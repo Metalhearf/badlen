@@ -32,9 +32,9 @@ export interface SecondFactorState {
  *
  * `enabled` is asked of the server rather than assumed, and it decides everything: an
  * account without a second factor is asked for nothing, sends nothing, and meets exactly
- * the password it met before. That is not a nicety. A self-hosted instance often holds
- * one person who never turned 2FA on, and making them unable to erase their own data
- * would be a defect dressed as a precaution.
+ * the password it would meet without one. That is not a nicety. A self-hosted instance
+ * often holds one person who never turned 2FA on, and making them unable to erase their
+ * own data would be a defect dressed as a precaution.
  *
  * The query key is SecurityTab's, deliberately: the tab that turns the second factor on
  * and the dialogs that ask for it must never disagree about whether it is on.

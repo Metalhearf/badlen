@@ -5,10 +5,10 @@ import { useScrollFade } from './useScrollFade';
 /**
  * Which edge of a scroller is hiding something.
  *
- * The defect this answers is one a reader met on a laptop: the sidebar's list of places
- * is 649px tall and the shell leaves it 649px at 910px of window, so from 909px down the
- * last entry was below the fold, inside a scroller that hides its scrollbar, and the list
- * still ended on a section divider. Nothing on screen said there was more.
+ * The defect this answers: the sidebar's list of places is 649px tall and the shell
+ * leaves it 649px at 910px of window, so from 909px down the last entry is below the
+ * fold, inside a scroller that hides its scrollbar, and the list still ends on a section
+ * divider. Nothing on screen says there is more.
  *
  * jsdom lays nothing out, so every box here is 0 by 0 and the hook would always answer
  * "nothing hidden". The geometry is therefore written onto the node by hand, which is the

@@ -26,8 +26,8 @@ export interface Situation {
  *
  * It carries no months of cover, and no liquid total to divide into one. That figure has
  * a single home, `cushionCoverage` in lib/goals, which reads the account the reader
- * linked to their cushion: an endpoint that also answered it, from every liquid account
- * instead, is how the Synthèse tile came to say 99 months where /objectifs said 66,2.
+ * linked to their cushion. An endpoint answering it as well, from every liquid account
+ * instead, is how the Synthèse tile and /objectifs come to state two different figures.
  */
 export interface ProfileData {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
@@ -50,14 +50,13 @@ export const PRO_OPTIONS = [
 /**
  * Baseline emergency-fund target (months) by employment stability.
  *
- * Three months on a permanent contract is the floor, and the whole scale sits one month
- * below where it started so that it does: three is the point the course calls covered
- * rather than exposed, which is where the steadiest situation should begin. The
+ * Three months on a permanent contract is the floor: three is the point the course calls
+ * covered rather than exposed, which is where the steadiest situation should begin. The
  * adjustments below move a reader up from here; nothing moves them under three.
  *
  * A fixed-term contract and an assignment sit at six, which is the figure French
- * financial advice states for them, and not at the five a mechanical shift of the whole
- * scale had left them on. Every other line here is a chosen value already.
+ * financial advice states for them. Every line here is a chosen value, so shifting the
+ * scale as a whole is never the right way to move one of them.
  */
 const TARGET_BASE: Record<string, number> = {
   cdi: 3,
@@ -78,14 +77,14 @@ const TARGET_BASE: Record<string, number> = {
  * the legend under this tile, which paints the same classes from `ASSET_CLASS_COLOR`,
  * agrees with the band above it rather than running on a second scale.
  *
- * Two of them used to be `--positive` and `--negative`. That painted Équilibré as good
- * and Offensif as bad, which is a verdict this product does not have: the right band is
- * the one matching the reader's horizon and the fall they can sit through, which is
- * what `risk.info` now says in full. It also contradicted the tile's own words, which
- * call the figure an exposure computed from an allocation, and `settings:about.
- * disclaimer`, which says nothing here is investment advice. Colour is the last part of
- * a tile a reader reads as an opinion and the first they take one from, so a measure
- * gets a ramp and not a traffic light.
+ * Not `--positive` and `--negative` for two of them: that paints Équilibré as good and
+ * Offensif as bad, which is a verdict this product does not have. The right band is the
+ * one matching the reader's horizon and the fall they can sit through, which is what
+ * `risk.info` says in full. It would also contradict the tile's own words, which call
+ * the figure an exposure computed from an allocation, and `settings:about.disclaimer`,
+ * which says nothing here is investment advice. Colour is the last part of a tile a
+ * reader reads as an opinion and the first they take one from, so a measure gets a ramp
+ * and not a traffic light.
  */
 export function riskBand(score: number): { key: string; color: string } {
   if (score < 25) return { key: 'cautious', color: 'var(--c-cash)' };
@@ -110,9 +109,9 @@ export type EmergencyFundStatus = 'low' | 'ok' | 'good';
  * The three standings of an emergency fund, as tokens.
  *
  * `InsightsGrid` writes the standing's word in this colour, so all three have to be ink.
- * The middle one was `--c-cash`, a chart hue that no palette tunes to hold text; `--gold`
- * is the token this app keeps for the middle of a three-band verdict, and it clears
- * 4.5:1 on the twenty-four palettes.
+ * The middle one cannot be a chart hue such as `--c-cash`, which no palette tunes to hold
+ * text; `--gold` is the token this app keeps for the middle of a three-band verdict, and
+ * it clears 4.5:1 on the twenty-four palettes.
  */
 export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   good: 'var(--positive)',
@@ -124,9 +123,8 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
  * Where a cushion stands against its target.
  *
  * A function of the two figures and nothing else, so it can be applied to the months the
- * cushion really covers. It used to be computed inside `deriveProfile`, from a liquid
- * total the reader never designated, which is how the verdict came to be about money the
- * cushion does not hold.
+ * cushion really covers. Computing it inside `deriveProfile` instead, from a liquid total
+ * the reader never designated, makes the verdict about money the cushion does not hold.
  */
 export function emergencyFundStatus(covered: number, targetMonths: number): EmergencyFundStatus {
   if (covered >= targetMonths) return 'good';
@@ -198,8 +196,8 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   const age = ageFrom(sit.birthDate);
 
   // An unrecognised profession lands on 'autre' rather than on a number written here: a
-  // literal would be a second copy of that baseline, and the two moved apart the first
-  // time the scale was shifted.
+  // literal would be a second copy of that baseline, and the two would move apart the
+  // first time the scale is shifted.
   let target = TARGET_BASE[sit.pro ?? 'autre'] ?? TARGET_BASE.autre!;
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;

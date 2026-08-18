@@ -255,9 +255,9 @@ describe('Objectifs, le matelas de sécurité', () => {
   /**
    * Opens the cushion's account dropdown and returns what it offers, in order.
    *
-   * `option` and not `button`: the list carries `role="listbox"`, and a listbox with no
-   * options in it is what a screen reader used to be handed here. The elements are the
-   * same buttons; only what they announce changed.
+   * `option` and not `button`: the list carries `role="listbox"`, and a listbox whose
+   * children carry no `option` role is handed to a screen reader with no options in it.
+   * They are the same buttons either way; the role is what they announce.
    */
   const cushionAccounts = () => {
     fireEvent.click(screen.getByLabelText('Compte qui le finance'));

@@ -295,8 +295,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
   const terId = useId();
   const [ter, setTer] = useState(fund.ter != null ? String(fund.ter) : '');
   const mut = useMutation({
-    // The line's own route, the one that repairs any of its fields. The TER used to have
-    // a route of its own and was the only thing a held line would let anybody change.
+    // The line's own route, the one that repairs any of its fields.
     mutationFn: (value: string | null) =>
       api.patch(`/accounts/${fund.accountId}/holdings/${fund.holdingId}`, { ter: value }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['fees'] }),

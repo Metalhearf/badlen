@@ -24,11 +24,11 @@ import { CategoriesTab } from './settings/CategoriesTab';
  * look rather than a guess between two.
  *
  * The word "Profile" is deliberately absent, as a tab name and as a section title:
- * it used to mean two unrelated things at once, the investor questionnaire on its
- * own tab and the name/email card inside "Account". Grouping by subject is what
- * resolves that, so nothing here may reintroduce it under another heading.
+ * it names two unrelated things at once, the investor questionnaire and the name/email
+ * card. Grouping by subject is what resolves that, so nothing here may reintroduce it
+ * under another heading.
  *
- * What moved, and why: the name and email join the questionnaire under "You", since
+ * What sits where, and why: the name and email join the questionnaire under "You", since
  * both answer "who am I"; the password joins the second factor and the sessions
  * under "Security", which is the one question "is this account still mine"; the
  * backup, the progress reset, the erasure and the deletion gather
@@ -38,13 +38,13 @@ import { CategoriesTab } from './settings/CategoriesTab';
  * account itself. Both destructive cards also offer the backup inside their own
  * confirmation, where the offer is adjacent to the gesture rather than to the tab.
  *
- * "Categories" is the newest, and arrived by the same rule: the tree of categories
- * and the rules that file operations into it are how the reader asks the app to sort
- * their money, which is a setting they choose and not a figure it computes. They were
- * two thirds of a `/categories` page whose remaining third, the spending donut, is
- * analysis and went to the synthesis instead. The page is gone; App.tsx redirects it.
+ * "Categories" is here by the same rule: the tree of categories and the rules that file
+ * operations into it are how the reader asks the app to sort their money, which is a
+ * setting they choose and not a figure it computes. The spending donut is analysis
+ * rather than a setting and lives in the synthesis; App.tsx redirects `/categories`
+ * here.
  *
- * "Access" is the newest, and left "Security" for the same rule that built the rest
+ * "Access" stands apart from "Security" for the same rule that built the rest
  * of this list. It holds every key that crosses the edge of the instance: the
  * programmatic keys a script or an assistant presents to come in, and the three
  * provider keys this instance presents to go out. They are credentials, which is
@@ -85,13 +85,12 @@ const TABS = [
 const href = (segment: string) => (segment ? `/reglages/${segment}` : '/reglages');
 
 /**
- * Where a ?tab= slug of the seven-tab layout lands now.
+ * Where a `?tab=` slug of an older layout lands.
  *
  * The five `Navigate` redirects in App.tsx cannot carry these: they match paths,
  * and this is a query on a path that still exists. So it is caught here instead,
  * on the way in, and only on /reglages itself, which is the only place ?tab= was
- * ever written. Those URL are in bookmarks and one of them, ?tab=administration,
- * was the account menu's own link until this change.
+ * ever written. Those URL are in bookmarks, `?tab=administration` included.
  */
 const MOVED: Record<string, string> = {
   profil: '/reglages',
@@ -120,7 +119,7 @@ export function Settings() {
   const legacy = tab === 'you' ? MOVED[params.get('tab') ?? ''] : undefined;
   if (legacy != null) return <Navigate to={legacy} replace />;
 
-  // The admin route exists for everyone now that it is a path, so a reader without
+  // The admin route exists for everyone, since it is a path, so a reader without
   // the role is sent to the landing tab rather than shown a page with no content and
   // no tab to leave by. `user` is null for the instant before AuthProvider answers,
   // and redirecting then would bounce an admin off their own bookmark.

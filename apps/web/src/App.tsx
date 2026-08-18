@@ -60,8 +60,8 @@ const ResetPassword = lazy(() =>
 );
 
 /**
- * `/apprendre/glossaire` and whatever it was asking for, sent to the page that answers it
- * now. A bare `<Navigate to>` would be a redirect that loses the question: the term is in
+ * `/apprendre/glossaire` and whatever it is asking for, sent to the page that answers it.
+ * A bare `<Navigate to>` would be a redirect that loses the question: the term is in
  * the query string, and half the links that reach here name one.
  */
 function GlossaryMoved() {

@@ -52,9 +52,9 @@ describe('Progression', () => {
 
   afterEach(cleanup);
 
-  // The tier cards used to carry "4/7" next to a bar drawing the same share. Worse,
-  // the four tiers hold 7, 7, 6 and 4 criteria, so "2/4" read as further along than
-  // "3/7" while being fewer steps done.
+  // A tier card carrying "4/7" next to a bar draws the same share twice, and the four
+  // tiers hold 7, 7, 6 and 4 criteria, so "2/4" reads as further along than "3/7" while
+  // being fewer steps done.
   it('shows no per-tier fraction, in any of the three states', async () => {
     for (const keys of [[], DEMO_KEYS, TIER_1_KEYS]) {
       payload = achievementsFixture(keys);
@@ -66,8 +66,8 @@ describe('Progression', () => {
   });
 
   // The countable criteria keep their own fraction: "1/3" says two accounts are
-  // missing, which nothing else on the page says. The bar that used to sit beside it
-  // drew the same share less precisely, and it was the last one on the page.
+  // missing, which nothing else on the page says. A bar beside it would draw the same
+  // share less precisely.
   it('keeps the fraction of a countable criterion, without a bar', () => {
     const { container } = mount();
     fireEvent.click(screen.getByRole('button', { name: /Prise en main/ }));
@@ -75,8 +75,8 @@ describe('Progression', () => {
     expect(container.querySelector('[class~="h-1.5"]')).toBeNull();
   });
 
-  // The point of the change: each tier says its own share, where four unlabelled
-  // bars invited the reader to compare lengths with nothing to check them against.
+  // Each tier says its own share: four unlabelled bars invite the reader to compare
+  // lengths with nothing to check them against.
   it('gives each tier its own percentage, in the ring the summary card uses', () => {
     mount();
     const tiers = screen

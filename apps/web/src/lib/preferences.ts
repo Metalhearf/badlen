@@ -66,10 +66,9 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
  * `skin` and `themeMode` because that is what ThemeProvider always wrote. The other three
  * because the non-React readers in `prefs.ts` compare the raw value — `readDefaultWindow`
  * against TIME_WINDOWS, `readDateFormat` against its three literals — and a JSON-quoted
- * `"3m"` matches neither. That is a defect this file inherited and now fixes: the settings
- * form wrote through `usePersistentState`, which encodes, so the default window and the
- * date format never took effect anywhere. `readLangPref` had already been given a
- * tolerance for it; the other two had not.
+ * `"3m"` matches neither. Writing one of these through anything that JSON-encodes leaves
+ * the default window and the date format taking effect nowhere, silently: only
+ * `readLangPref` has a tolerance for a quoted value.
  *
  * Reading still accepts a quoted value, so a browser holding one from an older build keeps
  * its choice instead of silently reverting.
@@ -213,8 +212,8 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
  * One preference, as state. Re-renders on any change to the store, the adopt included.
  *
  * The setter takes a value or an updater, like `useState`, so a caller that reasons from
- * the previous value — a toggle, an entry added to a list — reads the same as it did when
- * this was `usePersistentState`, and nothing at the call sites had to change shape.
+ * the previous value — a toggle, an entry added to a list — can be written the ordinary
+ * way.
  */
 export function usePreference<K extends keyof Preferences>(
   key: K,

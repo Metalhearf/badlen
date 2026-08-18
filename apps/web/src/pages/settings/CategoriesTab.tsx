@@ -40,14 +40,14 @@ const fold = (s: string) =>
  * How this account files its own spending: the rules that do the filing, and the tree
  * they file into.
  *
- * This was a page of its own, `/categories`, three unrelated blocks and 3975 px tall.
- * The donut that answered "where does my money go" is analysis and went to the
- * synthesis; these two answer "how should the app sort things", which is a setting the
- * reader chooses, so they are here.
+ * A page of its own, `/categories`, is three unrelated blocks and 3975 px tall. The
+ * donut that answers "where does my money go" is analysis and lives in the synthesis;
+ * these two answer "how should the app sort things", which is a setting the reader
+ * chooses, so they are here.
  *
- * The order is deliberate and is the reverse of the page's: the rules act, the tree is
- * inventory, and the rules used to sit below 2600 px of it. Everything a reader comes
- * to this tab to *do* is now above the fold.
+ * The order is deliberate: the rules act, the tree is inventory, and rules sitting below
+ * 2600 px of inventory are rules nobody reaches. Everything a reader comes to this tab
+ * to *do* is above the fold.
  */
 export function CategoriesTab() {
   const { t } = useTranslation('settings');
@@ -166,8 +166,8 @@ function OrganisationCard({
   const [renaming, setRenaming] = useState<string | null>(null);
 
   // Renaming is the only way to repair a category: deleting one detaches every
-  // operation it carried, so a mistyped name used to cost the categorisation work
-  // done under it.
+  // operation it carried, so a mistyped name would otherwise cost the categorisation
+  // work done under it.
   const rename = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       api.patch(`/categories/${id}`, { name }),

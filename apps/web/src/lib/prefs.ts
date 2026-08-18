@@ -20,11 +20,10 @@ function read(key: string): string | null {
 }
 
 /**
- * Same tolerance as `readLangPref` below, and for the same reason it needed one: the
- * settings form used to write through `usePersistentState`, which JSON-encodes, so storage
- * held `"3m"` with the quotes and this matched no window at all — the preference never
- * took effect on the dashboard. The preferences store writes it bare now; this keeps
- * reading a value an older build left behind.
+ * Same tolerance as `readLangPref` below, and for the same reason: anything that
+ * JSON-encodes leaves `"3m"` in storage, with the quotes, and a quoted value matches no
+ * window at all — the preference then takes effect nowhere. The preferences store writes
+ * it bare; this keeps reading a quoted value an older build left behind.
  */
 export function readDefaultWindow(): TimeWindow {
   const raw = read(PREF_WINDOW_KEY);

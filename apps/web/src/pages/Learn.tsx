@@ -97,18 +97,16 @@ interface Shown {
  * The one page of the Learn area that is not the course: the ideas, and the words each
  * idea is made of, in the same place.
  *
- * The glossary used to be the tab next door, sixty definitions deep and sorted A to Z.
- * The alphabet answers "where is the word I already know" and nothing else, so a reader
- * who had just met "enveloppe fiscale" on a card had to guess which of PEA, PER, CTO,
- * assurance-vie or fonds euro to look up, one at a time, on another screen. Filing each
- * term under the idea it belongs to answers the question they actually had, and it costs
- * the reader who does know the word nothing, because the search is still here and now
- * reads the cards as well as the definitions.
+ * A glossary of its own, sixty definitions deep and sorted A to Z, answers "where is the
+ * word I already know" and nothing else, so a reader who has just met "enveloppe fiscale"
+ * on a card has to guess which of PEA, PER, CTO, assurance-vie or fonds euro to look up,
+ * one at a time, on another screen. Filing each term under the idea it belongs to answers
+ * the question they actually had, and it costs the reader who does know the word nothing,
+ * because the search reads the cards as well as the definitions.
  *
  * Collapsed by default, and that is what keeps the page a page: sixteen cards with their
- * vocabulary open is the four screens the glossary already was. Closed, the whole thing
- * fits in about a third of the height the glossary alone used to take on a phone, and a
- * search opens exactly the groups it found something in.
+ * vocabulary open is four screens. Closed, the whole thing fits in about a third of that
+ * height on a phone, and a search opens exactly the groups it found something in.
  */
 function ConceptsView() {
   const { t, i18n } = useTranslation('learn');

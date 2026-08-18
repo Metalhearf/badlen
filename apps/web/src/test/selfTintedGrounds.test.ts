@@ -77,7 +77,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
       ACCENTS.filter((token) => {
         const name = token.slice(2);
         // `hover:` and `focus-visible:` count: a state is a rendering like any other, and
-        // the defect this family was found by lived in a selection state.
+        // a selection state hides this family of defects exactly as a resting one does.
         const wash = new RegExp(`(?:^|\\s|:)bg-${name}/`).test(value);
         return wash && new RegExp(`(?:^|\\s|:)text-${name}(?:\\s|$)`).test(value);
       }).map((token) => `${file}: ${token} sur « ${value} »`),
@@ -86,8 +86,8 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
   });
 
   it('aucun style en ligne ne peint un fond avec la couleur de son propre texte', () => {
-    // The score chip of `Advice` wrote its band colour twice, once as `color` and once as a
-    // twelve percent `background`, so the class-list rule above could never have seen it.
+    // A chip writing its band colour twice, once as `color` and once as a twelve percent
+    // `background`, is invisible to the class-list rule above.
     const offenders = sources.flatMap(({ file, text }) =>
       [...text.matchAll(/style=\{\{([^}]*)\}\}/g)]
         .map((m) => m[1]!)
@@ -137,8 +137,8 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
 
   it('la puce de demonstration melange vers --surface et non vers transparent', () => {
     // The same law seen from the other side: `--ink` is at its own floor against
-    // `--surface-2` since the night the inks were pushed there, so a wash of any colour
-    // over that ground eats a margin that no longer exists. The chip's ground is not its
+    // `--surface-2`, so a wash of any colour over that ground eats a margin that is not
+    // there. The chip's ground is not its
     // own to choose -- the account button paints `--surface-2` on hover and while its
     // menu is open -- unless the wash is opaque, which is what this holds.
     const layout = sources.find((s) => s.file === 'components/AppLayout.tsx')!;

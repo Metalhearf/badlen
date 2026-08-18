@@ -10,14 +10,14 @@ import { Select } from '../components/ui';
  * `listbox` is one of the roles whose name comes from the author and from nowhere else:
  * unlike a button, it is never named by what it contains, so a list of five categories
  * with no `aria-label` is announced as "list box, five items" and nothing more (WCAG
- * 4.1.2). Sixteen of this app's twenty-six `<Select>` call sites passed no `ariaLabel`,
- * and every one of them opened a list in exactly that state.
+ * 4.1.2). A `<Select>` call site that passes no `ariaLabel` opens a list in exactly that
+ * state.
  *
- * It took the overlay run of `tools/a11y.mjs` to see it, because a closed list is in no
- * accessibility tree, and it reported *one* finding for the sixteen: nameless panels all
- * share the same signature, so the sweep opens the first and counts the rest as repeats.
- * The count of the defect is therefore a fact about the sources, which is the half of this
- * file that reads them.
+ * Only the overlay run of `tools/a11y.mjs` sees it, because a closed list is in no
+ * accessibility tree, and it reports *one* finding however many there are: nameless panels
+ * all share the same signature, so the sweep opens the first and counts the rest as
+ * repeats. The count of the defect is therefore a fact about the sources, which is the
+ * half of this file that reads them.
  */
 describe('the list a Select opens', () => {
   const OPTIONS = [

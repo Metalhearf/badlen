@@ -5,16 +5,15 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 
 /**
- * The session that looked dead and was not.
+ * The session that looks dead and is not.
  *
- * Reported as "every time you restart the server I have to enter my 2FA again". The
- * session was never lost: both cookies stayed valid for the whole scene. What happened
- * is that the page reloaded during the twenty-odd seconds the API needs to recompile —
- * Vite is back and reloads the tab long before Nest listens again — and the boot-time
- * /auth/me came back 502. That was read as "nobody is signed in", ProtectedRoute
- * rewrote the URL to /connexion, and /connexion rendered the form whatever the API
- * answered afterwards. So the sign-in screen outlived the outage that produced it, and
- * the only exit the interface offered was a full sign-in: password *and* code.
+ * A page can reload during the twenty-odd seconds the API needs to recompile — Vite is
+ * back and reloads the tab long before Nest listens again — and the boot-time /auth/me
+ * then comes back 502 with both cookies still perfectly valid. Read as "nobody is signed
+ * in", that has ProtectedRoute rewrite the URL to /connexion, and /connexion renders the
+ * form whatever the API answers afterwards: the sign-in screen outlives the outage that
+ * produced it, and the only exit the interface offers is a full sign-in, password *and*
+ * code.
  *
  * Two rules are pinned here, because either one alone leaves the reader stuck:
  *
@@ -23,8 +22,8 @@ import { installLocalStorage } from '../test/localStorage';
  *   2. /connexion sends an already-signed-in reader home, so even a boot that gives up
  *      costs a reload rather than a password and a 2FA code.
  *
- * The whole chain is rendered rather than the pieces, because the defect lived in the
- * seam between them: each part was defensible on its own.
+ * The whole chain is rendered rather than the pieces, because the defect lives in the
+ * seam between them: each part is defensible on its own.
  */
 
 installLocalStorage();

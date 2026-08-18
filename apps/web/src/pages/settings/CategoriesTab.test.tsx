@@ -195,9 +195,9 @@ describe('trouver une categorie parmi les autres', () => {
 });
 
 /**
- * The control that adds a sub-category used to sit at the right edge of a full-width
- * row, roughly 500 px from the parent it belonged to. It is now beside its parent's
- * name, which is what this asserts: one button per parent, named after that parent.
+ * The control that adds a sub-category sits beside its parent's name, and not at the
+ * right edge of a full-width row some 500 px away from it. That is what this asserts:
+ * one button per parent, named after that parent.
  */
 describe('ajouter une sous-categorie', () => {
   it('ouvre le champ sous le parent nomme par le bouton', async () => {

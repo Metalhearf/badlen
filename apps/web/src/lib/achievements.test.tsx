@@ -93,8 +93,9 @@ describe('useAchievements', () => {
 
   // The read-only demo account cannot be written to, so trying privacy mode is kept
   // in the browser. Nothing else on the progress page moves when the amounts are
-  // masked, so the tick has to show up on its own: it used to sit there unseen until
-  // the next navigation or reload, which read as an achievement that never unlocks.
+  // masked, so the tick has to show up on its own: folded in anywhere else it sits
+  // there unseen until the next navigation or reload, which reads as an achievement
+  // that never unlocks.
   it('ticks a signal the API refused for the demo account, with nothing else re-rendering', async () => {
     post.mockRejectedValue(new ApiError(403, 'demo read-only'));
     mount();

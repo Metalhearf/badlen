@@ -72,18 +72,16 @@ afterEach(() => {
 });
 
 /**
- * What the cost-of-ownership page claims, and the two claims it used to make without
- * having anything to back them.
- *
- * Both come from the same night of recomputing this page against the database by hand: a
- * percentage printed where there was nothing to divide by, and a chart whose bars add up
- * to a fraction of the total above them with nothing on the page saying why.
+ * What the cost-of-ownership page claims, and the two claims it must never make with
+ * nothing to back them: a percentage printed where there is nothing to divide by, and a
+ * chart whose bars add up to a fraction of the total above them with nothing on the page
+ * saying why.
  */
 describe('Frais : ce que la page affirme', () => {
   it('remplace le pourcentage par un tiret quand il n y a rien a diviser', async () => {
-    // A reader holding coins and a livret: fees paid, no invested line. The tile used to
-    // read "0,00 %", which is not an absence of answer, it is the claim that this
-    // portfolio costs its owner nothing.
+    // A reader holding coins and a livret: fees paid, no invested line. A tile reading
+    // "0,00 %" there is not an absence of answer, it is the claim that this portfolio
+    // costs its owner nothing.
     get.mockResolvedValue(payload({ investedValue: 0, pctOfInvested: null }));
     renderPage();
     await settle();

@@ -40,10 +40,10 @@ describe('formatPercent', () => {
     expect(plain(formatPercent(77.6, 0))).toBe('78 %');
   });
 
-  // Ten screens used to write this figure with a bare toFixed, which spells the
-  // decimal point whatever the language: "8.3 mois de charges" sat beside
-  // "218 669,67 €" on the dashboard. The separator has to follow the reader, and a
-  // share asked for with no decimals keeps none: "78 %", never "78,0 %".
+  // A bare toFixed spells the decimal point whatever the language, which puts
+  // "8.3 mois de charges" beside "218 669,67 €" on one dashboard. The separator has to
+  // follow the reader, and a share asked for with no decimals keeps none: "78 %", never
+  // "78,0 %".
   it('keeps the point, and the space, in English', () => {
     setLang('en');
     expect(plain(formatPercent(12.5))).toBe('12.5 %');

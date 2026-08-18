@@ -12,18 +12,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  *    dialog is covering (WCAG 2.4.3).
  *  - **Focus stays in.** `Tab` and `Shift+Tab` cycle inside the panel. This is what
  *    `aria-modal="true"` already promises a screen reader: that the rest of the document
- *    is not there. Before this, the two halves of the page disagreed and a keyboard
- *    visitor was typing into a form they could not see.
+ *    is not there. Without it the two halves of the page disagree and a keyboard
+ *    visitor types into a form they cannot see.
  *  - **`Escape` closes it.** Not decoration: a dialog whose only way out is a mouse click
- *    on the backdrop is a keyboard trap (WCAG 2.1.2). Every dialog in this app had a
- *    Cancel button, so none of them was quite that, but none of them answered the key
- *    every visitor tries either.
- *  - **Focus comes back.** Closing a dialog destroys the element focus was on. Nothing
- *    caught it, so it fell to `<body>` and the next `Tab` restarted at the top of the
- *    document: on the operations page, three hundred stops from the row the visitor had
- *    just opened the dialog from (WCAG 2.4.3).
+ *    on the backdrop is a keyboard trap (WCAG 2.1.2). Every dialog in this app has a
+ *    Cancel button, so none of them is quite that, but a Cancel button is not the key
+ *    every visitor tries.
+ *  - **Focus comes back.** Closing a dialog destroys the element focus was on. Uncaught,
+ *    it falls to `<body>` and the next `Tab` restarts at the top of the document: on the
+ *    operations page, three hundred stops from the row the visitor had just opened the
+ *    dialog from (WCAG 2.4.3).
  *
- * All four were measured on the eight dialogs of this app by `tools/dialogs.mjs`, which
+ * All four are measured on the eight dialogs of this app by `tools/dialogs.mjs`, which
  * opens every overlay it can find and presses keys at it.
  *
  * ## Two choices worth their sentence

@@ -9,10 +9,10 @@ const { api, ApiError, onSessionExpired } = await import('./api');
  * What happens to a request whose cookies have stopped being accepted.
  *
  * The access token is short-lived by design, so a 401 lands under a reader who did
- * nothing wrong; a browser tab left open across the token's life met it every time.
- * Before this, react-query did not retry a 4xx and no page had anything to say about
- * one: /frais sat on "Chargement des frais…" for as long as anyone watched it, in a
- * shell still bearing the reader's name.
+ * nothing wrong; a browser tab left open across the token's life meets it every time.
+ * react-query does not retry a 4xx, and a page with nothing to say about one sits on
+ * "Chargement des frais…" for as long as anyone watches it, in a shell still bearing the
+ * reader's name.
  */
 
 type Answer = { status: number; body?: unknown };

@@ -91,8 +91,8 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     // The access token is short-lived by design, so it dies under a reader who did
     // nothing wrong. Renew once and send the request again: a reader whose refresh
     // cookie is still good never learns any of this happened. When the renewal fails
-    // too, the session is genuinely over, and saying so is the whole point — a page
-    // left sitting on "Chargement…" for ever is what this used to be.
+    // too, the session is genuinely over, and saying so is the whole point: the
+    // alternative is a page left sitting on "Chargement…" for ever.
     //
     // Only the guard's own 401 is renewed, which is what `code` marks (see
     // apps/api/src/auth/jwt-auth.guard.ts). A wrong password and a spent 2FA code are

@@ -304,12 +304,11 @@ describe('what the page costs to redraw', () => {
    * years drawn, once by the fan and once by the table, is three hundred thousand of
    * them, and the ordering pair adds its one scenario on top.
    *
-   * This used to be a wall clock, and a wall clock cannot hold this ceiling from either
-   * side. It fails on a machine that is merely busy, which says nothing about the code
-   * and has already cost this repository false alarms. And it passes the very regression
-   * it was written against: with `SCENARIOS` raised to ten thousand, the count
-   * `monteCarlo.ts` records at 13 to 19 frames a second, a screen measured 29 ms here
-   * against a budget of 150, and it took fifty thousand scenarios to redden it. Counting
+   * A wall clock cannot hold this ceiling from either side. It fails on a machine that
+   * is merely busy, which says nothing about the code. And it passes the very regression
+   * it would be watching: with `SCENARIOS` raised to ten thousand, the count
+   * `monteCarlo.ts` records at 13 to 19 frames a second, a screen measures 29 ms here
+   * against a budget of 150, and it takes fifty thousand scenarios to redden it. Counting
    * the work makes the ceiling exact instead: raising `SCENARIOS` or `MAX_YEARS` fails
    * here rather than on a reader's screen, on any machine, under any load.
    */
@@ -327,7 +326,7 @@ describe('what the page costs to redraw', () => {
    * The saving `calibrate` is built around, asserted rather than described: every rate
    * meets the same growth factor, so the six rows cost one exponential per scenario-year
    * and not six. Undoing it is the one change that multiplies the count above without
-   * touching a single constant, and it is what the old wall clock was really watching.
+   * touching a single constant.
    */
   it('pays one growth factor per scenario-year for the whole table', () => {
     const oneRate = factorsComputed(() => calibrate(shocks, BASE, [4]));

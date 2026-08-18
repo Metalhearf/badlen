@@ -9,16 +9,15 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
  * The ground under the cushion dialog's band message, and why it carries no tint.
  *
  * The dialog behind "Modifier mon matelas de sécurité" ends on a block that says which
- * band the slider is in: exposed, serene or ample. It used to be painted at 10% of the
- * band's own colour over `--surface-2`, and it was the only thing the contrast sweep
- * found once it learned to open what a click opens: the label at 3.80:1 and the sentence
- * under it at 3.86:1, on thirteen of the twenty-four palettes.
+ * band the slider is in: exposed, serene or ample. Painted at 10% of the band's own
+ * colour over `--surface-2`, it puts the label at 3.80:1 and the sentence under it at
+ * 3.86:1, on thirteen of the twenty-four palettes.
  *
  * `--tint-max` is the answer everywhere else in the app, and it cannot be the answer here.
  * Two of the three bands write their own accent on the ground that accent tints, and the
- * accents were pushed to their exact floor against `--surface-2` on the night the inks
- * were: a tint of a colour is a step towards the middle of the luminance scale, which is
- * where that colour holds least. The arithmetic below says what is left, and it is 0.2%
+ * accents sit at their exact floor against `--surface-2`, as the inks do: a tint of a
+ * colour is a step towards the middle of the luminance scale, which is where that colour
+ * holds least. The arithmetic below says what is left, and it is 0.2%
  * of colour on the worst palettes, which is no colour at all.
  *
  * So the block is `--surface-2`, flat, and the band's colour is carried by the dot in

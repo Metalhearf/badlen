@@ -8,25 +8,24 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
  *
  * The monthly grid of `/performance` paints each cell in its own polarity, its strength
  * proportional to the month's move, and it draws the figure on top of it in `--ink`. The
- * strength used to be a number written in the component, a flat 50% of the accent for the
- * biggest move of the dataset, and on the twenty-four palettes that put the month's label
- * at 1.31:1 and its figure at 2.28:1. It was 2 745 of the 3 026 readings a sweep of the
- * running app still had under the floor: one component, one number.
+ * strength as a number written in the component, a flat 50% of the accent for the biggest
+ * move of the dataset, puts the month's label at 1.31:1 and its figure at 2.28:1 on the
+ * twenty-four palettes: one component, one number, and thousands of readings under the
+ * floor.
  *
  * The number is a bound, not a taste. Mixing an accent into `--surface` walks the ground
  * towards the middle of the luminance scale, and the middle is exactly where an ink holds
  * least, whichever appearance it is. So the ceiling belongs to the palette: `--tint-max`
  * is per palette the largest share of the accent that still leaves `--ink` 4.5:1, and it
- * is never allowed above the 50% it used to be, because a palette that was already legal
- * has nothing to gain from more colour. Ten of the twenty-four keep that 50% and are
- * drawn today exactly as they were; solarized, whose ink has the least room of all, comes
- * down to 13%.
+ * is never allowed above 50%, because a palette that is already legal has nothing to gain
+ * from more colour. Ten of the twenty-four keep that 50%; solarized, whose ink has the
+ * least room of all, comes down to 13%.
  *
- * `--ink-soft` and `--ink-faint` are absent on purpose. They are already at exactly 4.5:1
- * against `--surface-2` since the inks were pushed to their floor, so they have no room
- * left for a tint of any strength: `--ink-faint` would cap this at 3%, which is no tint
- * at all. The calendar's month label was the one place in the app that put `--ink-faint`
- * on a tinted ground, and it is `--ink` now.
+ * `--ink-soft` and `--ink-faint` are absent on purpose. They sit at exactly 4.5:1 against
+ * `--surface-2`, their floor, so they have no room left for a tint of any strength:
+ * `--ink-faint` would cap this at 3%, which is no tint at all. The calendar's month label
+ * is the one place in the app that would put `--ink-faint` on a tinted ground, and it
+ * uses `--ink`.
  */
 const TEXT_MIN = 4.5;
 /** What the component drew before the ceiling became a token. */

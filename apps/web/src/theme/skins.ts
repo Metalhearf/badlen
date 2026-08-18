@@ -3,8 +3,8 @@
 //
 // Names and appearances only, no colours: index.css is the one place a palette is
 // described, and the preview in Settings reads it through the cascade rather than
-// through a copy kept here. A copy is what used to sit in this file, unread by
-// anything and free to drift from the stylesheet it paraphrased.
+// through a copy kept here. A copy kept in this file would be unread by anything
+// and free to drift from the stylesheet it paraphrases.
 export interface Skin {
   id: string;
   label: string; // proper noun, not translated

@@ -161,8 +161,8 @@ describe('privacy_tried : essayer le mode prive', () => {
   });
 
   // The setting follows the account, so someone who masked their amounts before this
-  // criterion existed arrives with it already on. Counting only the switching-on left
-  // them owing a step they had plainly taken.
+  // criterion existed arrives with it already on. Counting only the switching-on leaves
+  // them owing a step they have plainly taken.
   it('est rapporte aussi quand les montants etaient deja masques', async () => {
     localStorage.setItem('badlen:pref:hideAmounts', 'true');
     const mods = await freshModules();

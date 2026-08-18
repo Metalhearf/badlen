@@ -59,10 +59,10 @@ interface TransactionPage {
 }
 
 /** Transactions is where operations are read, categorized, entered, edited and deleted.
- * There is no Import page and no route to one: batch ingestion left the browser with the
- * import routes nobody called, and the "Complete my wealth" hub now says so in as many words
- * (`add.importNote` in wealth.json). It goes through the MCP server and `POST /v1/import`
- * instead, so this page owns every gesture a reader has on an operation.
+ * There is no Import page and no route to one: batch ingestion is not a browser gesture,
+ * and the "Complete my wealth" hub says so in as many words (`add.importNote` in
+ * wealth.json). It goes through the MCP server and `POST /v1/import` instead, so this
+ * page owns every gesture a reader has on an operation.
  *
  * The list this page holds is a slice, never the whole table: `GET /transactions` reads
  * `TRANSACTIONS_PAGE_SIZE` rows at a time. That slice reaches nothing but this screen, and
@@ -229,7 +229,7 @@ export function Transactions() {
   });
 
   // The page itself, rendered against sample answers with its ink taken away, rather
-  // than the card of grey lines it used to draw in the middle of an otherwise real page.
+  // than a card of grey lines in the middle of an otherwise real page.
   // It renders *this* component, which is the point: a skeleton that cannot drift from
   // the page it stands for, filter bar and eleven table columns included. Nothing is
   // drawn for the first 200 ms, which on a local network is the whole of this wait.
@@ -278,9 +278,9 @@ export function Transactions() {
 
       {list.isError && txs.length === 0 ? (
         /* A request that failed and an account with nothing in it look identical from
-          here, and this page used to print the second for the first: "Aucune opération
-          pour l'instant. Importez un relevé pour commencer." over four hundred of them,
-          because the API was down. Telling a reader their data is gone is the one thing
+          here, and printing the second for the first puts "Aucune opération pour
+          l'instant. Importez un relevé pour commencer." over four hundred of them
+          whenever the API is down. Telling a reader their data is gone is the one thing
           a failure must never do. */
         <LoadError onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : reversed ? (

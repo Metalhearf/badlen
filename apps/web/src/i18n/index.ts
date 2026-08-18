@@ -10,10 +10,10 @@ import { loadLocale, peekLocale, type LocaleBundle } from './localeBundles';
 // area reads, and they register themselves from the lazily loaded Learn chunk (see
 // components/learn/bundles.ts).
 //
-// What used to be here was one eager glob over every language, which put both of them
-// in the first-screen bundle: a French reader paid 108,8 kB raw for the whole English
-// translation on every cold load, and the other way round. A language is a chunk now,
-// fetched through this backend when it is the one being read.
+// One eager glob over every language would put both of them in the first-screen
+// bundle: a French reader would pay 108,8 kB raw for the whole English translation on
+// every cold load, and the other way round. A language is a chunk, fetched through
+// this backend when it is the one being read.
 const bundleBackend: BackendModule = {
   type: 'backend',
   init: () => {},
@@ -46,10 +46,10 @@ const bundleBackend: BackendModule = {
  * It is fetched *before* i18next is initialised, so the reader never sees French
  * defaults flash past on the way to English, an empty screen, or raw `common.save`
  * keys. The cost is one round trip added to the boot, and it buys back the 108,8 kB
- * of the other language that used to be inside the entry bundle.
+ * the other language would otherwise add to the entry bundle.
  *
- * If that fetch fails, French is tried once: the two languages are separate chunks
- * now, so one can be missing (a deploy mid-session, a broken cache entry) while the
+ * If that fetch fails, French is tried once: the two languages are separate chunks,
+ * so one can be missing (a deploy mid-session, a broken cache entry) while the
  * other is fine. If neither can be had there is nothing to render an interface
  * with, so the reader is told in plain words rather than left with a blank page.
  */

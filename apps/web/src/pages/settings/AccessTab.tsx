@@ -25,12 +25,12 @@ const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
  * "Access": every key that crosses the boundary of this instance, in both
  * directions, and nothing else.
  *
- * It used to be the bottom two thirds of "Security", under a password, a second
- * factor and a session list. Those three answer "is my account mine"; these answer
- * "what can reach my figures, and how far in". Both are credentials, which is what
- * held them together, but a reader does not arrive looking for a credential: they
- * arrive looking for the key they gave a script, and every time that meant scrolling
- * past the second factor to find it.
+ * A tab of its own, and not the bottom two thirds of "Security", under a password, a
+ * second factor and a session list. Those three answer "is my account mine"; these
+ * answer "what can reach my figures, and how far in". Both are credentials, which is
+ * what would hold them together, but a reader does not arrive looking for a credential:
+ * they arrive looking for the key they gave a script, and finding it under "Security"
+ * means scrolling past the second factor every time.
  *
  * The programmatic keys come first because they are the ones a reader comes here to
  * make or revoke; the provider keys follow, since they are set once and forgotten.

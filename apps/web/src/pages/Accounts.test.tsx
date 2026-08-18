@@ -580,12 +580,12 @@ describe('La page Comptes', () => {
   );
 
   /**
-   * The way out of a category, now that the link above its heading is gone.
+   * The way out of a category, which is the rail and not a link above its heading.
    *
-   * What the removed control promised is what is held here, and by the rail instead:
-   * the accounts home is reachable from inside a category without the browser's own
-   * button. The rail is drawn at every width -- a column from `xl` up and a row of
-   * chips below it -- so there is no size at which this stops being the answer.
+   * What such a link would promise is held here instead: the accounts home is reachable
+   * from inside a category without the browser's own button. The rail is drawn at every
+   * width -- a column from `xl` up and a row of chips below it -- so there is no size at
+   * which this stops being the answer.
    */
   it('ramene a la liste des categories par le rail, sans bouton du navigateur', async () => {
     renderAt('/comptes/investissement');
@@ -888,7 +888,7 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(panel.textContent).toContain('de gain sur la période');
     // The deposits are out of both figures, and the sentence says so with the amount.
     expect(panel.textContent).toContain('Hors vos versements de 500');
-    // And there is a curve, which is what the maintainer asked the tab for.
+    // And there is a curve, which is half of what the tab is for.
     expect(panel.querySelector('svg')).toBeTruthy();
   });
 
@@ -1046,7 +1046,7 @@ describe('L onglet Analyse de la page Comptes', () => {
 });
 
 /**
- * The first tab of either level, which is the table of assets the maintainer asked for.
+ * The first tab of either level, which is the table of assets.
  *
  * The claims here are the ones a screenshot cannot make: that a percentage on a total is
  * weighted rather than averaged, that a figure nobody may state is withheld while the
@@ -1177,7 +1177,7 @@ describe('Le premier onglet, en tableau', () => {
 
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
-    // The type column goes: the header above the rows now names it.
+    // The type column goes: the header above the rows names it.
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain('Type');
     const pea = screen.getByRole('button', { name: /^Plier ou déplier PEA$/ });
     const row = pea.closest('tr')!;
@@ -1212,8 +1212,8 @@ describe('Le premier onglet, en tableau', () => {
 
     expect(screen.queryByRole('link', { name: /PEA Boursobank/ })).toBeNull();
     expect(screen.getByRole('link', { name: /Linxea AV/ })).toBeTruthy();
-    // And the total follows the rows: a heading answering for rows nobody can see is the
-    // defect the older accounts table was repaired for.
+    // And the total follows the rows: a heading answering for rows nobody can see is a
+    // table of money lying quietly.
     expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 actif');
     expect(screen.getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
   });
@@ -1372,12 +1372,12 @@ describe('L adresse d une categorie', () => {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The address this screen was built at before it took /comptes.
+ * The older address this screen still answers, by redirect.
  *
  * Nothing renders here: what is asserted is where the reader lands, which is the
  * whole point of the redirect. A category, a tab, an account and an account's tab
- * each sat under the old address, so each of them is walked rather than the root
- * alone -- a redirect that dropped the tail would send every one of those bookmarks
+ * can each sit under that address, so each of them is walked rather than the root
+ * alone -- a redirect dropping the tail would send every one of those bookmarks
  * to the top of the list and look, from the outside, like it worked.
  */
 describe('L ancienne adresse /comptes-v2', () => {

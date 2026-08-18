@@ -219,10 +219,10 @@ const PREVIEW_LOSS = -1.8;
  *
  * The curve is `--brand`, which is the token `NetWorthChartCard` draws its own curve and
  * its own gradient with. This box is that card in miniature — a total, its variation, the
- * curve under them — so the accent is what it has to show. It used to be `--c-equities`,
- * an asset-class hue whose home is the strip below and the Evolution chart, and which the
- * headline card never draws: the swatch was promising a green curve on twelve palettes
- * that would go on to draw the accent. That token also sank under 3:1 against its own
+ * curve under them — so the accent is what it has to show. Not `--c-equities`, an
+ * asset-class hue whose home is the strip below and the Evolution chart, and which the
+ * headline card never draws: the swatch would promise a green curve on twelve palettes
+ * that go on to draw the accent. That token also sinks under 3:1 against its own
  * surface in ayu, catppuccin and solarized light (2.42, 2.75, 2.97), where `--brand`
  * clears it in all twenty-four combinations, 5.14 at its worst. `skinPreviewContrast.test.ts`
  * measures that against the stylesheet and fails under the floor.
@@ -231,8 +231,8 @@ const PREVIEW_LOSS = -1.8;
  * and the reader's own `data-theme`, so the palette's block for the appearance they are
  * actually in applies to it: those are attribute selectors, so a `[data-skin='<id>']`
  * pair of blocks paints one box the same way it paints the document. Showing the light
- * variant to a reader in dark was the previous shape, and it meant twelve white boxes
- * that matched nothing they would go on to see. The theme comes from the provider rather
+ * variant to a reader in dark means twelve white boxes that match nothing they will go
+ * on to see. The theme comes from the provider rather
  * than from the DOM, so flipping the appearance repaints the preview in the same render.
  *
  * It shows what a name cannot: whether a palette's curve and its red hold up against its

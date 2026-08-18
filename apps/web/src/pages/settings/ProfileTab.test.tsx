@@ -27,18 +27,17 @@ const i18n = (await import('../../i18n')).default;
 const { ProfileTab } = await import('./ProfileTab');
 
 /**
- * What the settings ask, now that the safety cushion has left them.
+ * What the settings ask, the safety cushion excepted.
  *
- * The cushion used to be a field here, "Matelas de sécurité visé (mois)", sitting above
- * the withholding rate and the dependents. It is a goal now and lives on /objectifs with
- * its two figures, its funding account and its states, so this form is one field shorter
- * and the two that follow it moved up into its place. That shift is what these tests
- * hold: the questionnaire keeps the withholding rate and the dependents, and asks for no
- * emergency fund of any kind.
+ * The cushion is not a field here, "Matelas de sécurité visé (mois)" above the
+ * withholding rate and the dependents: it is a goal, and it lives on /objectifs with its
+ * two figures, its funding account and its states. That is what these tests hold: the
+ * questionnaire keeps the withholding rate and the dependents, and asks for no emergency
+ * fund of any kind.
  *
- * The derived target the removed field named is untouched and still on the Dashboard
- * tile, computed by `lib/profile` from the same questionnaire, which is why the
- * dependents below matter to more than themselves.
+ * The derived target is untouched and still on the Dashboard tile, computed by
+ * `lib/profile` from the same questionnaire, which is why the dependents below matter to
+ * more than themselves.
  */
 const PROFILE = {
   risk: { score: 40, byClass: [] },

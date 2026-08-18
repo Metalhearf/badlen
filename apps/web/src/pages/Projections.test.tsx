@@ -35,9 +35,8 @@ interface Rung {
 }
 
 /**
- * The ladder as the server hands it over, with a net worth of 8 200 euros behind it: the
- * reader this page was failing, whose whole scale used to start at a figure four times
- * out of reach.
+ * The ladder as the server hands it over, with a net worth of 8 200 euros behind it: a
+ * reader whose whole scale would otherwise start at a figure four times out of reach.
  */
 function payload(milestones: Rung[], latestNet = 8200) {
   return {
@@ -398,8 +397,8 @@ describe('La part du chemin entre deux jalons', () => {
 
 describe('Projections : le jalon que le lecteur se fixe', () => {
   /**
-   * The panel is asked for now, so every test of it starts with the gesture that opens it:
-   * a named button beside the growth field, which is the whole point of the change.
+   * The panel is asked for, so every test of it starts with the gesture that opens it:
+   * a named button beside the growth field.
    */
   async function openOwn() {
     await act(async () => {

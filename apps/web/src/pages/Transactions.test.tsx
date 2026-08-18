@@ -206,8 +206,8 @@ const searchBox = () => screen.getByRole('searchbox', { name: 'Rechercher une op
  * Asks for the next page and waits for it to be on screen.
  *
  * The wait is a bounded run of macrotask turns rather than a `waitFor`, and that is the other
- * half of the cost this file used to carry. `waitFor` polls on a 50 ms interval, so a walk of
- * three pages spent most of its time asleep between turns, and every poll re-ran the
+ * half of what this file would otherwise cost. `waitFor` polls on a 50 ms interval, so a walk
+ * of three pages spends most of its time asleep between turns, and every poll re-runs the
  * document-wide role query the count above already avoids. React Query resolves a fetched
  * page on a `setTimeout(0)` a few microtask hops away, so the table is one or two turns behind
  * the click and never more: turning the loop by hand costs those turns and nothing else.
@@ -325,13 +325,13 @@ describe('les entetes du tableau', () => {
 });
 
 /**
- * The count beside the title used to be `{txs.length}` and nothing else, which is the
+ * The count beside the title cannot be `{txs.length}` and nothing else, which is the
  * size of what one request brought back. On an account holding more operations than a
- * request carries, that number was the cap, printed as if it were the total: 200 shown to
- * a reader who owned 5304, with nothing on screen saying the two were different numbers.
+ * request carries, that number is the cap, printed as if it were the total: 200 shown to
+ * a reader who owns 5304, with nothing on screen saying the two are different numbers.
  *
- * The list is still read a page at a time, deliberately. What changed is that the page says
- * which of the two numbers it is showing, and that the reader can ask for the rest.
+ * The list is read a page at a time, deliberately. So the page has to say which of the two
+ * numbers it is showing, and the reader has to be able to ask for the rest.
  */
 describe('le compte des operations', () => {
   it('nomme ce qu il compte, plutot que de poser un nombre nu', async () => {
@@ -363,7 +363,7 @@ describe('le chargement progressif', () => {
     await renderPage();
 
     // By role here and by text everywhere else, which is where the whole of this file's
-    // accessibility claim on this control now rests: this is the test that has the button
+    // accessibility claim on this control rests: this is the test that has the button
     // for a subject, so this is where a control that stopped being reachable, or stopped
     // being named after what it loads, has to be caught. The last line ties the cheap
     // lookup to it, so the two can never drift onto different buttons.
@@ -414,7 +414,7 @@ describe('la note libre', () => {
     await renderPage();
 
     // Scoped to the note, because the filter bar above the table carries two date boxes
-    // of its own and a bare `textbox` query now sweeps them up.
+    // of its own and a bare `textbox` query sweeps them up.
     expect(noteBoxes()).toEqual([]);
     // One button per row opens a note, and it lives in the group the row already had.
     expect(screen.getAllByRole('button', { name: /^Ajouter une note à/ })).toHaveLength(5);
@@ -920,12 +920,11 @@ describe("l'etat de la recherche dans l'adresse", () => {
 
 /**
  * A request that failed and an account with nothing in it are two different sentences,
- * and this page used to print the second for the first.
+ * and the second must never be printed for the first.
  *
- * With the API down, the operations screen said "Aucune opération pour l'instant.
- * Importez un relevé pour commencer." over a database holding four hundred of them.
- * That is worse than a blank screen: a blank screen puzzles a reader, and this one
- * tells them their money is gone.
+ * With the API down, saying "Aucune opération pour l'instant. Importez un relevé pour
+ * commencer." over a database holding four hundred of them is worse than a blank screen:
+ * a blank screen puzzles a reader, and this one tells them their money is gone.
  */
 describe("quand la liste n'arrive pas", () => {
   const refuse = () =>
@@ -990,13 +989,13 @@ describe("quand la liste n'arrive pas", () => {
 });
 
 /**
- * The wait, which used to wear the first-run page's clothes.
+ * The wait, which must not wear the first-run page's clothes.
  *
- * The guard above was written for the failure and stopped there: with the request merely
- * in flight, the chain of branches fell through to the empty state, and "Aucune operation
- * pour l'instant" stood over the demonstration account's four hundred operations for
- * 320 ms on a local network and 720 ms under Slow 3G. The sentence is the same one, and
- * so is the harm; only the cause differed.
+ * A guard written for the failure alone stops there: with the request merely in flight,
+ * the chain of branches falls through to the empty state, and "Aucune operation pour
+ * l'instant" stands over the demonstration account's four hundred operations for 320 ms
+ * on a local network and 720 ms under Slow 3G. The sentence is the same one, and so is
+ * the harm; only the cause differs.
  *
  * These four hold the whole distinction: nothing claimed before the answer, something said
  * to a reader who cannot see the screen, no verdict on a search either, and the account
@@ -1055,8 +1054,8 @@ describe('pendant que la liste arrive', () => {
  * The first-run page, which is the one state where the reader has nothing to act on
  * but the button.
  *
- * It used to offer that button twice: once in the header, where it lives in every
- * other state, and once again inside the empty card, 213px below and identical to it.
+ * That button is offered once, not twice: once in the header, where it lives in every
+ * other state, and not again inside the empty card, 213px below and identical to it.
  * Two primary buttons doing the same thing, with nothing between them but the sentence
  * explaining the page, is a reader asking which of the two is the real one.
  */

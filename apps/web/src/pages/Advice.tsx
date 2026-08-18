@@ -28,9 +28,10 @@ interface RecommendationsResponse {
 /**
  * The three severities, and the tokens they are drawn in.
  *
- * `info` used to be `--c-cash`, and `--c-cash` is a chart hue: it is tuned to stay apart
- * from its neighbours in a series, never to hold text. Its icon read 2.42:1 against the
- * card on five palettes and its metric 2.72:1 on eleven, under floors of 3 and 4.5. An
+ * `info` cannot be a chart hue such as `--c-cash`: those are tuned to stay apart from
+ * their neighbours in a series, never to hold text. As `info`, `--c-cash` puts the icon
+ * at 2.42:1 against the card on five palettes and the metric at 2.72:1 on eleven, under
+ * floors of 3 and 4.5. An
  * informational line has no polarity to announce, so it takes the body ink the rest of
  * the card is written in, which is the same answer `CushionDialog` already gives.
  */

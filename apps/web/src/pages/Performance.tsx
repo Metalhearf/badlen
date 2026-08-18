@@ -68,15 +68,14 @@ interface DrawdownPoint {
  * the hook's own comment gives: the sidebar appears at `md` and takes 248px, so a 768px
  * window leaves that box narrower than a 767px one does.
  *
- * The monthly one is 60rem and not the 46rem the table used to declare, because that
- * declaration was not true. Fourteen columns of compact euros measure 954px on the
- * demonstration account, so the table overflowed its own card at 1024px by 268px while
- * claiming to need 736. A minimum that lies is a minimum nothing can be decided from:
- * this one is the width the table actually takes.
+ * The monthly one is 60rem and not 46rem, because 46rem is not true. Fourteen columns of
+ * compact euros measure 954px on the demonstration account, so a table declaring 736
+ * overflows its own card at 1024px by 268px. A minimum that lies is a minimum nothing can
+ * be decided from: this one is the width the table actually takes.
  *
  * A consequence worth stating rather than discovering: a 1280px window gives this grid
  * 942px, which is 18px short, so at that width it is the list that is drawn. The table
- * comes back at about 1300px. It was overflowing there before, by those same 18px.
+ * comes back at about 1300px.
  */
 const MONTHLY_MIN_WIDTH = 60 * 16;
 const ANNUAL_MIN_WIDTH = 42 * 16;
@@ -191,13 +190,11 @@ export function Performance() {
 /**
  * The current year's net-worth change and its two drivers, on one line.
  *
- * This used to be a card of its own, « Cascade du patrimoine », spending some 260 px of
- * height and a whole heading on two bars. The split it drew is the last row of
- * « Apports vs gains par année » below, and its four euro figures are the last row of
- * the annual table: on the demonstration account the card read 205 653,84 €, 218 669,67 €,
- * +12 381,21 € and +634,62 €, and the table prints those same four in its 2026 row. Only
- * the variation, the sum of the two drivers, was written nowhere else, which is why the
- * three figures moved here rather than being dropped with the chart.
+ * One line and not a card of its own: the split it states is the last row of « Apports
+ * vs gains par année » below, and its four euro figures are the last row of the annual
+ * table. On the demonstration account those are 205 653,84 €, 218 669,67 €, +12 381,21 €
+ * and +634,62 €, and the table prints the same four in its 2026 row. Only the variation,
+ * the sum of the two drivers, is written nowhere else, which is what this line is for.
  *
  * It sits under the invested-portfolio grid and not inside it: the scope is the whole net
  * worth, not the invested lines, so it names that scope and stands behind its own rule.
@@ -965,11 +962,11 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
  * The share of the opening value one of the two signed amounts is, beside that amount
  * rather than under it.
  *
- * Under it is what this table used to do, and it cost the card a third of its height:
- * a row was 58.5px at 1280 against the 44.5px of the movements table on /positions,
- * which carries the same `py-3` cells and the same `text-sm`. The padding was never the
- * difference; the second line was. Sixteen years at 58.5px is a screen and a half, and a
- * yearly summary is read by running an eye down one column.
+ * Under it costs the card a third of its height: a row is 58.5px at 1280 against the
+ * 44.5px of the movements table, which carries the same `py-3` cells and the same
+ * `text-sm`. The padding is never the difference; the second line is. Sixteen years at
+ * 58.5px is a screen and a half, and a yearly summary is read by running an eye down one
+ * column.
  *
  * The card's own phone form already writes the pair on one line (`AnnualRecordLine`), so
  * this is the table catching up with it rather than a new idea.
@@ -1006,11 +1003,11 @@ function AnnualRecordLine({
 }) {
   return (
     /* The floor is on the line and not on the mark: `InfoDot` already carries its own 46
-       square of tap, and two of these lines used to sit 22px apart, so the second mark's
-       square covered the first one's right-hand half and took the tap for it. The mark
-       measured 28px wide there, on the phone, once per year of the record. Two marks
+       square of tap, and two of these lines sitting 22px apart put the second mark's
+       square over the first one's right-hand half, where it takes the tap for it. The
+       mark measures 28px wide there, on the phone, once per year of the record. Two marks
        cannot both have 44px of tap in 44px of column; the space has to exist first.
-       Under `pointer-coarse:` only, so a mouse reads the same four lines it did before,
+       Under `pointer-coarse:` only, so a mouse reads the same four lines,
        and `items-center` with it so the line sits in the middle of the room it gained
        rather than at the top of it. */
     <div className="flex items-baseline justify-between gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center">

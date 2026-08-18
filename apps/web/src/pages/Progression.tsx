@@ -85,9 +85,9 @@ function Chevron({ open }: { open: boolean }) {
  * locked, and someone who wants to start with the last one just opens it (their
  * choice is then remembered). The header carries enough to decide: ring, mark and
  * name. The ring is the summary card's, smaller, and it says the share done as a
- * number, which is what the bar it replaced never did. No fraction: the four tiers
- * hold 7, 7, 6 and 4 criteria, so `2/4` next to `3/7` invited a comparison that
- * means nothing, where percentages of each tier's own whole compare honestly. No
+ * number, which a bar alone does not. No fraction: the four tiers hold 7, 7, 6 and 4
+ * criteria, so `2/4` next to `3/7` invites a comparison that means nothing, where
+ * percentages of each tier's own whole compare honestly. No
  * tier number either, since the name, the mark and the fixed order place it.
  */
 function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onToggle: () => void }) {

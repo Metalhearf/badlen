@@ -192,9 +192,9 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
 /**
  * The pencil of a property, kept out of the collapse toggle so clicks don't clash.
  *
- * The app's own pencil, drawn by the app's own row button: this file used to trace its
- * own path for the same glyph, at its own weight and its own size, which is one more
- * drawing to keep in step with the others for no gain. The label names the property,
+ * The app's own pencil, drawn by the app's own row button: tracing a path here for the
+ * same glyph, at its own weight and its own size, is one more drawing to keep in step
+ * with the others for no gain. The label names the property,
  * because a page of six of them carries six of these.
  */
 function EditButton({ onClick, name }: { onClick: () => void; name: string }) {

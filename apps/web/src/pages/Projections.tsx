@@ -57,9 +57,9 @@ interface AnalyticsResponse {
 /**
  * "4 600 €", "148 100 €", "1 M€", "1,5 M€".
  *
- * Exact below the million, because the rungs stopped being round numbers: read through
- * the old `Math.round(v / 1000) k€` the fourth decile at 77 900 € printed "78 k€", which
- * is not the figure the reader is compared against and not a figure they can look up.
+ * Exact below the million, because the rungs are not round numbers: read through a
+ * `Math.round(v / 1000) k€` the fourth decile at 77 900 € prints "78 k€", which is not
+ * the figure the reader is compared against and not a figure they can look up.
  * Above it the short form is the honest one: a rung there is round by construction.
  */
 function formatThreshold(v: number): string {
@@ -237,11 +237,11 @@ export function Projections() {
    *
    * Its floor is arithmetic and not a guess: a dot is `w-4`, and the rule between two of
    * them has to be wide enough that two neighbouring texts do not touch. The widest of the
-   * three each milestone now hangs off its dot is the caption saying what the rung stands
+   * three each milestone hangs off its dot is the caption saying what the rung stands
    * for -- "devant la moitié des ménages" -- which measures about 128 px at `text-[10px]`,
    * so the rule is `w-28` and the dots sit 128 px apart. The two gutters are `px-16` for
    * the same measurement halved: the outermost caption overhangs its own dot by 64 px, and
-   * at `px-10` the first one was drawn with its first two letters outside the scroller.
+   * at `px-10` the first one is drawn with its first two letters outside the scroller.
    * Ten milestones therefore ask for 1 296 px, which most windows of this app never give a
    * card: on the demonstration account the strip hid 900 px at 390px and was still hiding
    * some at 1440. The strip is kept where it fits and stands up where it does not, so a
@@ -302,8 +302,8 @@ export function Projections() {
    *
    * Read off today's figure and not off `reached`, which is a fact about the past: the
    * server marks a rung reached at the first month the history ever touched it and never
-   * unmarks it, so a reader whose net worth has since fallen back below was told, in the
-   * present tense, that they stand ahead of half the country while they no longer do. The
+   * unmarks it, so a reader whose net worth has since fallen back below would be told, in
+   * the present tense, that they stand ahead of half the country while they no longer do. The
    * check under each dot is the right place for "you crossed this in June 2025"; this
    * sentence says where they are now, so it has to ask today's figure.
    */
@@ -963,13 +963,12 @@ function OwnMilestone({
             type="number"
             inputMode="decimal"
             min={0}
-            /* `any`, and not the thousand it used to be. The spinner is hidden here, so a
-               step bought no arrows to click; what it bought was the browser's own
-               constraint validation refusing every figure that is not a round thousand.
-               Typed 323 800 and pressed, the form did nothing at all: no request, no
+            /* `any`, and not a step of a thousand. The spinner is hidden here, so a step
+               buys no arrows to click; what it buys is the browser's own constraint
+               validation refusing every figure that is not a round thousand. Type
+               323 800 and press, and the form does nothing at all: no request, no
                refusal, no message -- Chrome blocks the submit and this field is the only
-               thing on screen that could have said why. Measured in a browser, on the
-               first amount that was not a multiple of a thousand. */
+               thing on screen that could say why. */
             step="any"
             value={draft}
             placeholder={t('projections.own.placeholder')}

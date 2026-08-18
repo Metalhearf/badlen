@@ -17,7 +17,7 @@ vi.mock('../lib/api', () => ({
 }));
 
 /**
- * The switch above the sign-in form, now that a language is a fetch.
+ * The switch above the sign-in form, where a language is a fetch.
  *
  * `switchLanguage` is stubbed here on purpose: what it does — fetch the chunk, apply
  * it only once it is in, survive a double click — is held by i18n/localeBundles.test.ts

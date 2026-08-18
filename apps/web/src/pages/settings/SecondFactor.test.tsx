@@ -112,7 +112,7 @@ describe.each([
     if (which === 'delete') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
     await act(async () => confirm(which).click());
 
-    // The body is what it was before this feature: the password, and nothing beside it.
+    // The body is the password, and nothing beside it.
     expect(del).toHaveBeenCalledWith(route, { password: 'correct horse battery' });
   });
 

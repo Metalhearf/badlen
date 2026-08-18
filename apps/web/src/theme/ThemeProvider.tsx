@@ -36,8 +36,8 @@ function systemTheme(): Theme {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Both follow the account now, seeded from the local cache so the first paint is already
-  // in the right palette. The initial* functions stay as the fallback: they are what a
+  // Both follow the account, seeded from the local cache so the first paint is already
+  // in the right palette. The initial* functions are the fallback: they are what a
   // browser that has never held either value falls back to, legacy-key migration included.
   const [storedMode, setStoredMode] = usePreference('themeMode', initialMode());
   const [storedSkin, setStoredSkin] = usePreference('skin', initialSkin());
@@ -66,7 +66,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Every skin ships both appearances, so the effective theme just follows the mode.
   const theme: Theme = mode === 'system' ? system : mode;
 
-  // Only the attributes here: caching the two values is the preferences store's job now,
+  // Only the attributes here: caching the two values is the preferences store's job,
   // and writing them twice would have this effect fight it.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

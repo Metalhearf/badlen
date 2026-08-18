@@ -207,10 +207,10 @@ function isSealed(file: unknown): boolean {
  * One side of the choice a passphrase makes, and the control that makes it: what the
  * file this option produces holds, what it does not, and the radio that picks it.
  *
- * The description and the control used to be two objects. A switch above decided, and
- * these boxes described what it had decided, so the reader clicked beside the thing
- * they were choosing: one decision scattered over two widgets, and a box that could be
- * read but not picked. The box is the control now.
+ * The description and the control are one object. Splitting them, with a switch above
+ * deciding and these boxes describing what it decided, scatters one decision over two
+ * widgets and leaves a box that can be read but not picked, with the reader clicking
+ * beside the thing they are choosing.
  *
  * It is a real radio inside a real label, and not a div with an onClick, because the
  * whole keyboard contract falls out of that structure and has to be hand-written the
@@ -284,18 +284,18 @@ function BackupChoice({
               className={clsx(
                 'mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] font-mono text-xs leading-none',
                 // Filled in the sign's colour with the glyph knocked out in --surface,
-                // rather than the colour on the glyph over the grey chip it replaces:
-                // when this was written, that arrangement measured --positive against
-                // --surface-2, which fell to 3.31:1 in dracula dark and never reached
-                // the 4.5:1 a glyph this size needs. Filled, the same two tokens are
-                // measured against --surface, where the floor across all twenty-four
-                // palettes is now 4.95:1 (nord dark). The measurement that ruled the
-                // other arrangement out no longer does: --positive and --negative are
-                // held at the text floor against --surface-2 too since accentsAsInk,
-                // worst 4.50:1. The chip stays filled because it also gains weight
+                // rather than the colour on the glyph over a grey chip. Filled, the two
+                // tokens are measured against --surface, where the floor across all
+                // twenty-four palettes is 4.95:1 (nord dark); the other arrangement
+                // measures them against --surface-2, where it is 4.50:1, and a glyph
+                // this size needs 4.5:1. Both clear it, so the choice between them is
+                // not a contrast one: the chip stays filled because it gains weight
                 // where the quiet box keeps its grey, which is the direction this
-                // screen promotes in. Every figure lives in
-                // backupChoiceContrast.test.ts.
+                // screen promotes in.
+                //
+                // Every figure lives in backupChoiceContrast.test.ts, which reads them
+                // off the stylesheet rather than off this comment, so a palette moving
+                // under them fails there instead of drifting into prose.
                 selected
                   ? clsx('text-surface', sign === '+' ? 'bg-positive' : 'bg-negative')
                   : 'bg-surface-2 text-ink',
@@ -424,12 +424,10 @@ export function DataCard() {
   /**
    * Whether the export will be sealed, chosen rather than inferred.
    *
-   * The passphrase field used to stand there always, and leaving it empty produced a
-   * plain file. So the mode was never picked by the reader: it was deduced from their
-   * inaction. Then a switch made the choice, and the two boxes below still only
-   * described it. Now the boxes are the choice. It starts on the plain file, which is
-   * the behaviour that shipped, so nobody meets a mandatory passphrase they never
-   * asked for.
+   * A passphrase field standing there always, with an empty one meaning a plain file,
+   * never has the reader pick the mode: it is deduced from their inaction. The two
+   * boxes below are the choice. It starts on the plain file, so nobody meets a
+   * mandatory passphrase they never asked for.
    */
   const [encrypt, setEncrypt] = useState(false);
   /** Set when the refusal below is about the passphrase, so it can be said beside it. */
@@ -598,22 +596,21 @@ export function DataCard() {
       {/*
         The decision, made rather than deduced, and made on the thing being chosen.
 
-        There was no control at all here once: a field that was always shown, and an
-        empty one meant plain, so the reader chose the mode by not touching something.
-        Then a switch made the choice while the two boxes below merely described it,
-        which put the click beside the thing it picked. The boxes are the control now,
+        A field that is always shown, with an empty one meaning plain, has the reader
+        choose the mode by not touching something. A switch above two boxes that merely
+        describe it puts the click beside the thing it picks. The boxes are the control,
         and one radio group is all of it.
 
-        Contents shown rather than folded behind an (i), and that is the decision the
-        two boxes replace a paragraph to make. The paragraph said a plain file "carries
-        no secret", which is true of provider keys and false of everything a reader
-        risks: DataExport in data-io.service.ts puts the investor profile with the
-        salary and the birth date, the categorization rules naming the reader's own
+        Contents shown rather than folded behind an (i), and that is the decision these
+        two boxes exist to make. A short paragraph in their place would say a plain file
+        "carries no secret", which is true of provider keys and false of everything a
+        reader risks: DataExport in data-io.service.ts puts the investor profile with
+        the salary and the birth date, the categorization rules naming the reader's own
         merchants, and every account, position and operation into a file anyone can
-        open in a text editor. That claim misled precisely because it was short, so
-        hiding its replacement behind a hover target would reproduce the failure for
-        every reader who does not hover. Two lists of four and two lines are not the
-        density that warrants folding; the run-on sentence they replace was.
+        open in a text editor. Such a claim misleads precisely because it is short, so
+        hiding these lists behind a hover target would reproduce the failure for every
+        reader who does not hover. Two lists of four and two lines are not the density
+        that warrants folding.
       */}
       <fieldset
         // The role and the name are spelled out rather than left to the fieldset: a
@@ -638,8 +635,8 @@ export function DataCard() {
             // The wallet addresses lead the list, and they are not there to be
             // complete: `connectorMeta` travels in `accounts` (data-io.service.ts:516),
             // so a plain file carries them, and an address is the one thing in it that
-            // cannot be revoked once it is seen. It used to sit under "does not
-            // contain", where it read as a reason not to worry.
+            // cannot be revoked once it is seen. Under "does not contain" it would
+            // read as a reason not to worry.
             has={[
               t('data.plainHas1'),
               t('data.plainHas2'),
@@ -872,8 +869,8 @@ function ProgressRecap() {
  * is recomputed from the data, so no step becomes impossible) and the place in the
  * course, which is genuinely erased.
  *
- * The title used to be "Start over", which promised the whole account and delivered
- * two rows of course progress. A title has to name what the button under it does,
+ * A title like "Start over" promises the whole account and delivers two rows of
+ * course progress. A title has to name what the button under it does,
  * and this one sits in a "Data" tab where the neighbouring cards really do erase
  * things: a reader who reads "start over" and clicks expecting a clean slate has been
  * misled by the heading rather than by the button. So it says progress, because

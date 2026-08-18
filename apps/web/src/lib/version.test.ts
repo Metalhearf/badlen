@@ -77,7 +77,7 @@ describe('reloading onto the build that is being served', () => {
     // The defect this closes: `update()` resolves while the new worker is still
     // installing (measured at 39 ms, with the claim 98 ms later), so a reload fired there
     // is answered by the old worker's precache and comes back on the same build, with the
-    // same notice on it. Measured in the container before this wait existed.
+    // same notice on it.
     const reload = vi.fn();
     const { registration, claim } = workerThatUpdates();
     vi.stubGlobal('window', { location: { reload } });

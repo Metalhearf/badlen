@@ -25,8 +25,8 @@ export function groupCategories<T extends CategoryNode>(categories: T[]) {
  * A sub-category shown by its own name is the one thing this has to prevent. The
  * default tree has `Assurance` under the car and `Assurance habitation` under the
  * home, `Eau` and `Énergie` that mean nothing alone, and eighty-three more; sorted
- * into one flat alphabetical list, as the transaction picker used to show them, the
- * reader is asked to file an operation under a word rather than under a category.
+ * into one flat alphabetical list, they ask the reader to file an operation under a
+ * word rather than under a category.
  */
 export function categoryOptions(categories: CategoryNode[]): { value: string; label: string }[] {
   return groupCategories(categories).flatMap(({ parent, children }) => [

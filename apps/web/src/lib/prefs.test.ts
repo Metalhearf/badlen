@@ -8,14 +8,13 @@ import { PREF_DATE_KEY, PREF_WINDOW_KEY, readDateFormat, readDefaultWindow } fro
 installLocalStorage();
 
 /**
- * Two preferences the settings form offered and that never took effect.
+ * Two preferences a settings form can offer without either of them taking effect.
  *
  * Both readers compare the raw stored string — one against TIME_WINDOWS, the other against
- * its three literals — while the form wrote through `usePersistentState`, which JSON
- * encodes. Storage therefore held `"3m"` with the quotes, matching nothing, and the
- * dashboard opened on 1y and the charts formatted dates as `locale` whatever the reader
- * had chosen. `readLangPref` had been given a tolerance for exactly this; these two had
- * not.
+ * its three literals — so anything that JSON encodes on the way in leaves `"3m"` in
+ * storage, with the quotes, matching nothing: the dashboard then opens on 1y and the
+ * charts format dates as `locale` whatever the reader chose. `readLangPref` has a
+ * tolerance for exactly this; the two below need their own.
  */
 afterEach(() => {
   localStorage.removeItem(PREF_WINDOW_KEY);

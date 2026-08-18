@@ -56,12 +56,11 @@ function toSituation(f: Form): Situation {
 /**
  * Settings > You: only the personal situation questionnaire, stored server-side.
  *
- * The safety cushion used to be asked here, as a number of months, and it left whole:
- * it is a goal now, and it lives on /objectifs with its own two figures, its funding
- * account and its states. What it used to write, `targetMonthsOverride`, is still what
- * the Synthèse tile reads, and the cushion writes it from there, so this form has one
- * fewer field and the tile lost nothing. The derived risk, emergency-fund and debt
- * views stay on the Dashboard.
+ * The safety cushion is not asked here as a number of months: it is a goal, and it lives
+ * on /objectifs with its own two figures, its funding account and its states. What it
+ * writes, `targetMonthsOverride`, is what the Synthèse tile reads, so this form carries
+ * no field for it and the tile still has its number. The derived risk, emergency-fund
+ * and debt views stay on the Dashboard.
  */
 export function ProfileTab() {
   const { t } = useTranslation('profile');

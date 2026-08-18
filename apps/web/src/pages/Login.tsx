@@ -120,12 +120,12 @@ export function Login() {
     }
   }
 
-  // A reader who is already signed in has no business on this screen, and he does not
+  // A reader who is already signed in has no business on this screen, and they do not
   // always arrive here on purpose: ProtectedRoute rewrites the URL to /connexion the
-  // moment the boot-time /auth/me fails, and this route used to render the form no
-  // matter what the API answered afterwards. So the sign-in screen outlived the
-  // failure that produced it, /auth/me answered 200 behind it, and the only exit the
-  // interface offered was to sign in again — password and 2FA code.
+  // moment the boot-time /auth/me fails. Rendering the form whatever the API answers
+  // afterwards leaves the sign-in screen outliving the failure that produced it, with
+  // /auth/me answering 200 behind it and no exit but signing in again — password and
+  // 2FA code.
   if (user) return <Navigate to="/" replace />;
 
   return (

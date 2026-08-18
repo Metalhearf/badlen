@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 /**
  * A message nobody hears is a message that does not exist.
  *
- * Three times over this run the defect found was the same one: a sentence the
- * server took the trouble to write, rendered into the page, and announced to
- * nobody. A screen reader does not notice a `<p>` that turns up under a form after
+ * The defect is always the same one: a sentence the server took the trouble to
+ * write, rendered into the page, and announced to nobody. A screen reader does not
+ * notice a `<p>` that turns up under a form after
  * a failed submit; it reads what it is told to read, and it is told by
  * `role="alert"` (interrupting, for a refusal) or `role="status"` (polite, for an
  * outcome that went well).

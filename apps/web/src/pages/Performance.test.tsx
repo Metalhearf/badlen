@@ -111,8 +111,8 @@ function investmentsCard(): HTMLElement {
 
 /**
  * The whole text of one tile of the investments card, found by its label. Scoped to
- * that card because the page repeats amounts further down. The heatmap chips no longer
- * collide with these labels: each one now names its scope and its unit.
+ * that card because the page repeats amounts further down. The heatmap chips do not
+ * collide with these labels: each one names its scope and its unit.
  */
 function tile(label: string): string {
   const heading = within(investmentsCard()).getByText(label);
@@ -281,8 +281,8 @@ describe('Performance', () => {
     expect(within(scope).queryByRole('button', { name: 'Patrimoine' })).toBeNull();
     expect(within(scope).queryByRole('button', { name: 'Investi' })).toBeNull();
 
-    // The note the chips point at stays, and the invested one now says where its grid
-    // starts, which is the question the labels alone could not answer.
+    // The note the chips point at stays, and the invested one says where its grid
+    // starts, which is the question the labels alone cannot answer.
     fireEvent.click(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' }));
     expect(screen.getByText(/La grille commence au premier mois investi/)).toBeTruthy();
   });

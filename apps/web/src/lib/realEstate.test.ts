@@ -7,10 +7,10 @@ import { DPE_COLOR, DPE_INK } from './realEstate';
 /**
  * The DPE badge, and the requirement rather than the values.
  *
- * The grades used to reuse four theme-relative palette accents, which put near-white
- * text on yellow at 1.97:1 — the worst contrast in the app — and no static text colour
- * could fix it, because an accent that is light in one palette is dark in the next. The
- * scale is now fixed, since it is the energy label's convention rather than a decoration.
+ * The grades cannot reuse theme-relative palette accents: four of them put near-white
+ * text on yellow at 1.97:1, and no static text colour fixes that, because an accent that
+ * is light in one palette is dark in the next. The scale is fixed, since it is the energy
+ * label's convention rather than a decoration.
  *
  * Those hex values approximate the label and are not verified against the arrêté that
  * defines it. This is what makes correcting them safe: the test asserts the contrast, so

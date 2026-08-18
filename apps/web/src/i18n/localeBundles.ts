@@ -1,10 +1,10 @@
 /**
  * Fetching the interface strings for one language.
  *
- * `index.ts` used to glob every locale file with `eager: true`, which put both
- * languages in the first-screen bundle: a French reader downloaded the whole English
- * translation on every cold load, and the other way round, for 108,8 kB raw. Here a
- * language is one dynamic import, so only the one being read comes down.
+ * Globbing every locale file with `eager: true` puts both languages in the
+ * first-screen bundle: a French reader then downloads the whole English translation on
+ * every cold load, and the other way round, for 108,8 kB raw. Here a language is one
+ * dynamic import, so only the one being read comes down.
  *
  * Each language gathers its own namespaces in `locales/<lng>/index.ts`, and this
  * module reaches for those rather than for the JSON directly — see that file for why.
@@ -20,10 +20,10 @@
 export type LocaleBundle = Record<string, Record<string, unknown>>;
 
 /**
- * The two languages, named. A glob would have found them by itself, but it goes
- * through a generated re-export module per match: the browser fetched a 100-byte
- * file and only then learned which chunk to fetch, so every language cost two
- * round trips in a row instead of one. Two lines are worth a round trip, and a
+ * The two languages, named. A glob would find them by itself, but it goes through a
+ * generated re-export module per match: the browser fetches a 100-byte file and only
+ * then learns which chunk to fetch, so every language costs two round trips in a row
+ * instead of one. Two lines are worth a round trip, and a
  * third language already has to declare itself in `Locale` in the shared package
  * and to add a `locales/<lng>/index.ts` — this is the third place, next to them.
  */

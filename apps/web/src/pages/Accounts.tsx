@@ -30,9 +30,7 @@ import {
 /**
  * The accounts screen, built around categories, at /comptes.
  *
- * It was built beside the table that used to hold this address and took it once it
- * was the better of the two; App.tsx keeps its own former address, /comptes-v2,
- * pointing here so no bookmark on it breaks.
+ * App.tsx keeps /comptes-v2 pointing here, so no bookmark on that address breaks.
  *
  * Six views behind one component, told apart by the URL:
  *   /comptes                                    the wealth curve, then the categories
@@ -42,10 +40,10 @@ import {
  *   /comptes/:category/compte/:accountId        the same as below, on its first tab
  *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own tabs
  *
- * The second and the third are one address short of what they were: a category's first
- * tab writes no segment, so `/comptes/investissement` is that category on its Comptes
- * tab rather than a hop towards `/comptes/investissement/comptes`, which said the same
- * word twice. Only the short form is ever written, so one address names that screen;
+ * The second and the third are one segment short on purpose: a category's first tab
+ * writes no segment, so `/comptes/investissement` is that category on its Comptes tab
+ * rather than a hop towards `/comptes/investissement/comptes`, which says the same word
+ * twice. Only the short form is ever written, so one address names that screen;
  * the long form is still answered here, with `replace`, because it is in bookmarks.
  *
  * Which tabs those are is derived from what the category or the account holds, so a
@@ -59,11 +57,11 @@ import {
  * keeps the fourth segment from being an account id and a tab slug at once.
  *
  * All five are framed by the same rail, which is why it is drawn here and not in any of
- * them: it is what makes the last four one screen rather than four. Leaving the bottom
- * of a crypto account for the livrets used to be a climb back to the list and a descent
- * from it; the rail is the shortcut, and it costs no address -- every entry is a link to
- * one of the addresses above, so what it reaches stays shareable, reloadable, and behind
- * the browser's own back button.
+ * them: it is what makes the last four one screen rather than four. Without it, leaving
+ * the bottom of a crypto account for the livrets is a climb back to the list and a
+ * descent from it; the rail is the shortcut, and it costs no address -- every entry is a
+ * link to one of the addresses above, so what it reaches stays shareable, reloadable, and
+ * behind the browser's own back button.
  */
 export function Accounts() {
   const { t } = useTranslation('wealth');
@@ -85,7 +83,7 @@ export function Accounts() {
   /* Before the first account there are no categories to list, and a curve of nothing
      over a heading reading "Actifs" over nothing says less than one card that names what
      this screen will hold and carries the way to fill it. The same shape every other
-     empty page of the app now uses. */
+     empty page of the app uses. */
   if (accounts.length === 0) {
     return (
       <EmptyState
@@ -269,7 +267,7 @@ export function Accounts() {
 }
 
 /**
- * This screen's former address, /comptes-v2, kept pointing at the one it has now.
+ * The older address, /comptes-v2, kept pointing at this one.
  *
  * The same `<Navigate replace>` the other retired addresses in App.tsx use, with one
  * difference: this one has a tail to carry. Five shapes sat under /comptes-v2 -- a

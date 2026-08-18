@@ -105,11 +105,10 @@ describe('the profile card speaks its outcome', () => {
 });
 
 /**
- * One button, and it takes everything. The card used to ask for `personal`, so a
- * reader who thought they were taking their backup left without their daily
- * snapshots, their price history and their achievement dates, and nothing on the
- * screen said so. The scope is not a detail of the URL here: it is the difference
- * between a backup and a partial one.
+ * One button, and it takes everything. A card asking for `personal` sends a reader who
+ * thought they were taking their backup away without their daily snapshots, their price
+ * history and their achievement dates, with nothing on the screen saying so. The scope is
+ * not a detail of the URL here: it is the difference between a backup and a partial one.
  */
 describe('the export button takes the whole backup', () => {
   function card() {
@@ -165,9 +164,9 @@ describe('the export button takes the whole backup', () => {
       });
       card();
       const box = boxOf('backup-plain');
-      // The four the old sentence hid behind "no secret", and the wallet addresses
-      // that a later rewrite filed under "does not contain" while accounts.service.ts
-      // was writing them in the clear and data-io.service.ts was exporting them.
+      // The four a "no secret" sentence hides, and the wallet addresses that filing
+      // them under "does not contain" hides too, while accounts.service.ts writes them
+      // in the clear and data-io.service.ts exports them.
       for (const key of ['data.plainHas1', 'data.plainHas2', 'data.plainHas3', 'data.plainHas4']) {
         expect(box.textContent, `${lng} ${key}`).toContain(i18n.t(`settings:${key}`));
       }
@@ -179,16 +178,15 @@ describe('the export button takes the whole backup', () => {
   });
 
   /**
-   * The regression this card has now made twice, and the second time in the direction
-   * that costs the most.
+   * The claim this card must never make.
    *
    * A wallet address is not a stored secret. `AccountsService.create` writes it in the
    * clear on `Account.connectorMeta` (accounts.service.ts:118), secret-crypto.service.ts
    * says so above the list of what it does encrypt, and `export()` copies the column
    * into `accounts` (data-io.service.ts:516) for both shapes of file. So the plain file
-   * holds it, and the card said the opposite: "does not contain: your wallet addresses".
-   * Somebody reading that mails the file to themselves, and an address ties them to a
-   * public balance that no passphrase taken later can take back.
+   * holds it, and a card saying the opposite — "does not contain: your wallet addresses"
+   * — has somebody mail the file to themselves, where an address ties them to a public
+   * balance that no passphrase taken later can take back.
    *
    * The passphrase buys the `secrets` block and nothing else, which today is the
    * `Credential` table: moralis, coingecko, openfigi.
@@ -632,11 +630,11 @@ describe('la carte qui efface les donnees financieres', () => {
 /**
  * The name the file lands under, from all three buttons that write one.
  *
- * They take the same full-scope backup and used to disagree about its name: the
- * export card wrote `badlen-export-…`, the wipe confirmation and the danger zone
- * wrote `badlen-backup-…`, for bytes that were identical. The name said which button
- * had been pressed. And nothing in any of them said whether a passphrase sealed the
- * file, which is the one property whose loss has no recourse.
+ * They take the same full-scope backup, so they must not disagree about its name: one
+ * writing `badlen-export-…` where the others write `badlen-backup-…`, for bytes that are
+ * identical, makes the name say which button was pressed. And a name that says nothing
+ * about whether a passphrase sealed the file leaves out the one property whose loss has
+ * no recourse.
  */
 describe('le nom du fichier de sauvegarde', () => {
   const nameWritten = () => downloaded.mock.calls.at(-1)![0] as string;
@@ -774,10 +772,10 @@ describe('le nom du fichier de sauvegarde', () => {
 /**
  * A restore that came back short says so out loud, and only then.
  *
- * The card has one `role="status"`, and it used to carry the good news alone: a reader
- * on a screen reader heard the table-by-table count and nothing about the entries the
- * restore had declined to write. The list of those entries was on screen and silent, so
- * the whole announcement said "it worked" about a backup that had not come back whole.
+ * The card has one `role="status"`, and it must not carry the good news alone: a reader
+ * on a screen reader then hears the table-by-table count and nothing about the entries
+ * the restore declined to write. The list of those entries is on screen and silent, so
+ * the whole announcement says "it worked" about a backup that has not come back whole.
  *
  * The count goes into that sentence. The list does not: reading it aloud is long, and it
  * arrives at the one moment nobody wants a paragraph. And the zero case is the reason

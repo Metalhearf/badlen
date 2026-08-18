@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   // Any request that met a 401 it could not renew lands here. Dropping the user is what
-  // sends the reader back to the sign-in screen: before this, a dead session left every
-  // page spinning on data that would never come, in a shell that still said "demo".
+  // sends the reader back to the sign-in screen: without it, a dead session leaves every
+  // page spinning on data that will never come, in a shell that still says "demo".
   useEffect(
     () =>
       onSessionExpired(() => {
@@ -114,9 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // A 401 is an answer: the API looked at the cookies and says nobody is signed
       // in. Anything else — a 502 from the dev proxy while the API recompiles, a
       // refused connection, a machine coming back from sleep — is the absence of an
-      // answer, and it must not be read as a sign-out. It used to be: the reader
-      // landed on /connexion with two perfectly valid cookies, and since that route
-      // has no way back he retyped his password *and* his 2FA code for nothing.
+      // answer, and it must not be read as a sign-out. Read as one, it lands the
+      // reader on /connexion with two perfectly valid cookies, and since that route
+      // has no way back they retype their password *and* their 2FA code for nothing.
       // So those failures are retried, and `loading` stays true meanwhile, which is
       // what ProtectedRoute renders as a stated wait instead of navigating away.
       for (let attempt = 0; !cancelled; attempt++) {
@@ -191,10 +191,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api.post<User>('/auth/demo'));
   };
   const logout = async () => {
-    // The local half happens whatever the server answers. Signing out with the API
-    // down used to do nothing at all: the promise rejected, the reader stayed on a
-    // dashboard bearing their figures, and the only trace was a console error. The
-    // cookies are the server's to revoke, but leaving the screen is ours.
+    // The local half happens whatever the server answers. Waiting on the server
+    // instead, with the API down, does nothing at all: the promise rejects, the reader
+    // stays on a dashboard bearing their figures, and the only trace is a console
+    // error. The cookies are the server's to revoke, but leaving the screen is ours.
     try {
       await api.post('/auth/logout');
     } catch {

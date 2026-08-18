@@ -3,9 +3,9 @@
  *
  * `navigator.clipboard` only exists in a secure context, which covers the two ways
  * this app is normally reached — localhost and HTTPS — but not a self-hosted instance
- * opened over plain HTTP on a LAN or VPN address. There the property is undefined and
- * every copy button silently did nothing, including the one offering the 2FA recovery
- * codes, which are shown once.
+ * opened over plain HTTP on a LAN or VPN address. There the property is undefined, and
+ * without a fallback every copy button silently does nothing, including the one offering
+ * the 2FA recovery codes, which are shown once.
  *
  * The fallback is `execCommand('copy')`: deprecated, but the only thing that works
  * outside a secure context and supported everywhere. It is tried second, so a modern

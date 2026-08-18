@@ -164,7 +164,7 @@ describe('SecurityTab two-factor flow', () => {
   /**
    * The account restored under another SECRET_ENCRYPTION_KEY. Its authenticator is
    * fine and its codes are right; the secret this instance holds is what cannot be
-   * opened, so the code field it used to be shown was a field no answer could satisfy.
+   * opened, so a code field shown here would be a field no answer could satisfy.
    */
   describe('when the stored secret can no longer be opened', () => {
     beforeEach(() => {
@@ -269,9 +269,9 @@ describe('SecurityTab two-factor flow', () => {
  *
  * Whoever is on this page is signed in, so `GET /auth/sessions` always answers with at
  * least their own session, and "Aucune autre session active" can only ever be a sentence
- * about a request that has not come back. The card already refused to print it over a
- * failure, and printed it over the wait: a reader who came to revoke a device they do not
- * recognise was told there was none to revoke, for as long as the request took.
+ * about a request that has not come back. The card refuses to print it over a failure and
+ * over the wait alike: a reader who came to revoke a device they do not recognise would
+ * otherwise be told there is none to revoke, for as long as the request takes.
  */
 describe('la liste des appareils connectés', () => {
   const TWO_FACTOR = { enabled: false, recoveryCodesLeft: 0, secretReadable: true };

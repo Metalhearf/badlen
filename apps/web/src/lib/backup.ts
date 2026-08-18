@@ -1,15 +1,15 @@
 /**
  * The name a downloaded backup lands under, in the reader's downloads folder.
  *
- * One name for one content. Three buttons take the same full-scope backup, and two
- * of them used to write `badlen-backup-…` while the third wrote `badlen-export-…`,
- * for bytes that were identical: the name said which button had been pressed rather
- * than what the file held.
+ * One name for one content. Three buttons take the same full-scope backup, so all
+ * three have to land under the same name: one writing `badlen-backup-…` where another
+ * writes `badlen-export-…`, for bytes that are identical, makes the name say which
+ * button was pressed rather than what the file holds.
  *
  * What the name does have to say is whether a passphrase seals the file, because
  * that is the one whose loss has no recourse: no reset, no recovery code, and the
  * instance that wrote it cannot open it either. Six months later, in a folder, a
- * sealed file and a readable one were indistinguishable.
+ * sealed file and a readable one are otherwise indistinguishable.
  *
  * `chiffre` carries no accent, on purpose. The app already writes
  * `badlen-codes-recuperation.txt`, French without accents, and an accent in a file

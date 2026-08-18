@@ -122,8 +122,8 @@ describe('AuthProvider et les preferences', () => {
   });
 
   it('garde les choix locaux d un compte dont le serveur ne tient rien', async () => {
-    // The maintainer's case: the migration back-filled nothing, so `preferences` is null for
-    // every account that existed before it.
+    // The migration back-filled nothing, so `preferences` is null for every account
+    // older than it.
     get.mockResolvedValue({ ...OWNER, preferences: null });
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:date': 'iso' });
 
