@@ -6,7 +6,7 @@ Two ways out of a Badlen instance, and they are not interchangeable.
 | --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | What it holds         | one reader's data, in a readable and editable file                     | the whole database, every reader, byte for byte            |
 | Where it goes back    | any Badlen, including a newer one, into an account that already exists | the same major version of PostgreSQL, into an empty volume |
-| What it does not hold | API keys                                                               | nothing                                                    |
+| What it does not hold | API keys, your second factor                                           | nothing                                                    |
 | Who it is for         | moving your data, keeping a copy you can read                          | restoring the machine                                      |
 
 Take both. The JSON export is the one that survives a schema change; the dump is the one that
@@ -154,6 +154,11 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 - **API keys.** A key is shown once when it is issued; a restored hash would name a secret
   nobody holds. Issue new ones.
+- **Your second factor**: its secret and your recovery codes. The secret is encrypted at rest
+  under `SECRET_ENCRYPTION_KEY` and no export decrypts it, a passphrase-encrypted one included,
+  since a passphrase only ever opens the provider keys below. A restored account has no
+  two-factor authentication, and turning it back on means enrolling afresh in your authenticator
+  app. Your old enrolment still shows codes; nothing reads them any more.
 
 And, in an **unencrypted** file only:
 

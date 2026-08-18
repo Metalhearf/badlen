@@ -74,7 +74,11 @@
       // `createRequire` on apps/api's own package.json, the way a script outside a
       // workspace has to reach a workspace's dependency. Knip reads the specifier and
       // not the require it was built from, so it files it against the root.
-      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg"],
+      //
+      // `otplib` is there for the same reason and reached the same way: `tools/roundtrip.mjs`
+      // needs a second-factor code to sign in as a reader who turned 2FA on, and the code
+      // has to come from the same library the API verifies with, never from a second one.
+      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg", "otplib"],
     },
     "apps/api": {
       // Two entry points, not one. The nest plugin finds `main.ts` on its own;

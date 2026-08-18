@@ -76,19 +76,48 @@ paragraph: `carried` has to come back whole, `never` has to come back empty, `sc
 carried at `full` only, `sealed` only under a passphrase. A table that comes back when it
 was not entitled to fails the run exactly like one that comes back short.
 
-| Flag           | Default                       | What it is                                          |
-| -------------- | ----------------------------- | --------------------------------------------------- |
-| `--db`         | `DATABASE_URL`                | The database both readers live in.                  |
-| `--api`        | `http://127.0.0.1:3055/api`   | The API of your own instance, never 3001.           |
-| `--user`       | none, and required            | The reader whose backup is being taken.             |
-| `--password`   | none, and required            | Their password, on your copy.                       |
-| `--scope`      | `full`                        | `full` or `personal`.                               |
-| `--passphrase` | none                          | Set it to take and restore a sealed file.           |
-| `--out`        | `/tmp/badlen-roundtrip-bench` | Where the file, both censuses and the gaps land.    |
-| `--label`      | the user                      | Names the files, so several runs can share `--out`. |
+| Flag           | Default                       | What it is                                           |
+| -------------- | ----------------------------- | ---------------------------------------------------- |
+| `--db`         | `DATABASE_URL`                | The database both readers live in.                   |
+| `--api`        | `http://127.0.0.1:3055/api`   | The API of your own instance, never 3001.            |
+| `--user`       | none, and required            | The reader whose backup is being taken.              |
+| `--password`   | none, and required            | Their password, on your copy.                        |
+| `--scope`      | `full`                        | `full` or `personal`.                                |
+| `--passphrase` | none                          | Set it to take and restore a sealed file.            |
+| `--totp`       | none                          | The base32 secret, when the reader has a 2nd factor. |
+| `--twice`      | unset                         | Restores the same file a second time and re-counts.  |
+| `--out`        | `/tmp/badlen-roundtrip-bench` | Where the file, both censuses and the gaps land.     |
+| `--label`      | the user                      | Names the files, so several runs can share `--out`.  |
+
+`--twice` answers the question a reader asks the day they click twice. A restore merges
+rather than replaces, so the second landing has to leave them exactly where the first one
+did; the second census is judged against the first, and a row that appears fails the run.
 
 It needs `apps/api/dist` built, because it borrows the generated Prisma client the way
 `inflate-transactions.mjs` does.
+
+## `edge-fixtures.mjs` — a database built to hurt
+
+```sh
+node tools/edge-fixtures.mjs \
+  --db 'postgresql://ar:ar@127.0.0.1:55440/ar?schema=public' \
+  --api http://127.0.0.1:3055/api
+```
+
+Registers a reader and plants nineteen named cases into them, then prints the
+`roundtrip.mjs` command that measures the lot: money at the widest and the narrowest its
+columns allow, dates from 1900 to 2999 and one that is not midnight, labels carrying
+accents, emoji, right-to-left script, a newline and a tab, a line with no lot behind it, a
+lot with no price and one with no asset, an account nobody ever entered anything into, an
+operation with no category, two accounts sharing a name, and an asset nothing points at.
+
+It writes with the Prisma client and not through the create routes, and that is the point:
+`@IsIn(ACCOUNT_TYPES)` and the DTOs are exactly what keeps some of these values out of an
+ordinary database, while the export and the restore both read the database rather than a
+DTO. A migration from another product puts rows in the same way.
+
+`--replace` deletes that one reader, by id, before planting again. Nothing else is ever
+removed, and it refuses `5432`, `5173` and `3001` like `inflate-transactions.mjs` does.
 
 ## `measure-transactions.mjs` — what the operations list costs
 

@@ -1246,7 +1246,7 @@ describe('DataIoService.import, what it restores', () => {
     });
     // The only remarks are the two every plain restore carries: what no export ever
     // holds, and what this one does not hold because it arrived unsealed.
-    expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'credentials']);
+    expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'secondFactor', 'credentials']);
     expect(report.encryption).toBe('none');
   });
 
@@ -1422,7 +1422,11 @@ describe('DataIoService.import, what it restores', () => {
       'EUR',
       'GBp',
     ]);
-    expect(fullReport.skipped.map((s) => s.what)).toEqual(['apiKeys', 'credentials']);
+    expect(fullReport.skipped.map((s) => s.what)).toEqual([
+      'apiKeys',
+      'secondFactor',
+      'credentials',
+    ]);
 
     const personal = fakeDb();
     const report = await restore(personal.service, await exportedFile('personal'));
@@ -1769,6 +1773,26 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(frLine.reason).toMatch(/nouvelle clé/i);
     expect(frLine.reason).not.toMatch(/correspondance/i);
     expect(frLine.reason).not.toMatch(/ressaisir/i);
+  });
+
+  it('says the second factor is in neither file, on every restore, in both languages', async () => {
+    const file = await exportedFile('full');
+
+    const { service } = fakeDb();
+    const line = (await restore(service, file)).skipped.find((s) => s.what === 'secondFactor')!;
+    expect(line.count).toBe(0);
+    expect(line.reason).toMatch(/two-factor/i);
+    expect(line.reason).toMatch(/recovery codes/i);
+    // The sentence has to hold for a sealed file too, which is the one a reader assumes
+    // carries everything: the passphrase opens the provider keys and nothing else, so
+    // saying "an unencrypted file" here would send them to make one that helps no more.
+    expect(line.reason).toMatch(/encrypted file as much as in a plain one/i);
+
+    const { service: other } = fakeDb();
+    const fr = await runWithLocale('fr', () => other.import(MINE, file as never));
+    const frLine = fr.skipped.find((s) => s.what === 'secondFactor')!;
+    expect(frLine.reason).toMatch(/double authentification/i);
+    expect(frLine.reason).toMatch(/codes de secours/i);
   });
 
   it('leaves the new columns alone in a version 2 file rather than blanking them', async () => {

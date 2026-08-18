@@ -980,6 +980,12 @@ export class DataIoService {
     // stood for was dropped for never having been written: a line about a table that no
     // longer exists sends a reader looking for something they never had.
     note('apiKeys', 0, msg('restore.neverCarried'));
+    // And the second factor, for the same reason and with the same silence to break: the
+    // secret is encrypted at rest under SECRET_ENCRYPTION_KEY and no export decrypts it,
+    // not even a sealed one, which only ever opens the provider keys. So a reader who had
+    // two-factor authentication comes out of a restore without it, and hears that here
+    // rather than the next time they are asked for a code that no longer exists.
+    note('secondFactor', 0, msg('restore.secondFactor'));
     // And the third one, which is now a property of the file rather than of the format:
     // a plain file carries no secret, and the reader hears why here rather than when a
     // connector goes quiet a week later.

@@ -157,6 +157,11 @@ const FR = {
     "Fichier non chiffré: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
     'par phrase de passe les porte, et lui seul. Vos adresses de portefeuille, elles, ne sont ' +
     'pas des secrets stockés: elles voyagent en clair avec vos comptes, dans les deux fichiers.',
+  'restore.secondFactor':
+    'Un export ne porte jamais le second facteur: ni son secret, ni les codes de secours, dans ' +
+    "un fichier chiffré comme dans un fichier nu. Le compte restauré n'a donc pas de double " +
+    'authentification, et la remettre en place demande une nouvelle inscription dans votre ' +
+    "application d'authentification.",
   'restore.secretUnreadableAtExport':
     "Secret que l'instance d'origine ne savait plus déchiffrer au moment de l'export, sa " +
     'SECRET_ENCRYPTION_KEY ayant changé depuis: le fichier ne le porte pas.',
@@ -499,6 +504,11 @@ const EN: Record<keyof typeof FR, string> = {
     'An unencrypted file, so it carries no provider API key. A passphrase-encrypted export ' +
     'carries them, and nothing else does. Your wallet addresses are not stored secrets: they ' +
     'travel in the clear with your accounts, in both files.',
+  'restore.secondFactor':
+    'An export never carries the second factor: neither its secret nor the recovery codes, in ' +
+    'an encrypted file as much as in a plain one. The restored account therefore has no ' +
+    'two-factor authentication, and setting it up again means enrolling afresh in your ' +
+    'authenticator app.',
   'restore.secretUnreadableAtExport':
     'A secret the original instance could no longer decrypt when the export was taken, its ' +
     'SECRET_ENCRYPTION_KEY having changed since: the file does not carry it.',

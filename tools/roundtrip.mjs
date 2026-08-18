@@ -24,6 +24,7 @@
  *     --db 'postgresql://ar:ar@127.0.0.1:55440/ar?schema=public' \
  *     --api http://127.0.0.1:3055/api \
  *     --user demo@badlen.app --password '...' [--scope full] [--passphrase '...']
+ *     [--totp BASE32SECRET] [--twice]
  *
  * It writes the two censuses and the file it took to --out (default /tmp/badlen-roundtrip-bench)
  * and prints the table of gaps. Exit code 0 means every gap was zero.
@@ -48,8 +49,17 @@ const USER = arg('user');
 const PASSWORD = arg('password');
 const SCOPE = arg('scope', 'full');
 const PASSPHRASE = arg('passphrase');
+// The second factor of the reader being measured, as the base32 string their
+// authenticator holds. Needed because a reader who turned two-factor authentication on
+// cannot be signed in without a code, and because what becomes of that second factor
+// across a restore is one of the questions this bench exists to answer.
+const TOTP = arg('totp');
 const OUT = arg('out', '/tmp/badlen-roundtrip-bench');
 const LABEL = arg('label', USER ?? 'run');
+// The same file restored a second time into the same reader. A restore merges rather
+// than replaces, so "what happens on the second one" is a question the reader will ask
+// the day they click twice, and the only honest way to answer it is to click twice.
+const TWICE = process.argv.includes('--twice');
 
 if (!DB_URL || !USER || !PASSWORD) {
   console.error('Need --db, --user and --password. See the header of this file.');
@@ -349,7 +359,41 @@ async function census(prisma, userId) {
   return out;
 }
 
-/** Every money column of a table, added up to the cent, as the cheap second opinion. */
+/**
+ * The eighteen decimals a holding's quantity is allowed, which is the widest scale any
+ * Decimal column in the schema declares. Every figure below is added as an integer of
+ * that many places, so no total this bench prints is ever the result of a rounding.
+ */
+const SCALE = 18;
+
+/**
+ * A stored decimal as an exact integer of 1e-18 units.
+ *
+ * `Decimal.prototype.toString` is decimal.js's, and decimal.js writes exponential
+ * notation past `toExpPos` (21) and below `toExpNeg` (-7). Both bounds are reachable
+ * here: a holding of 0.000000000000000001 comes out `1e-18` and an amount of thirty-six
+ * digits comes out `1e+36`, so splitting on the point and reading the two halves gives
+ * `1e` and `18`, and `BigInt` throws on the first while the second silently multiplies
+ * a total by 1e18. Both were what this function was written for.
+ */
+function scaled(value) {
+  const s = String(value).trim();
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s);
+  if (!m || (!m[2] && !m[3])) throw new Error(`Not a figure this bench can add: ${s}`);
+  const [, sign, int, frac = '', exp] = m;
+  const digits = (int || '') + frac;
+  // Where the point sits once the exponent has moved it, counted in digits from the left.
+  const point = (int || '').length + Number(exp ?? 0) + SCALE;
+  const padded =
+    (point < 0 ? '0'.repeat(-point) : '') + digits + '0'.repeat(Math.max(0, point - digits.length));
+  const cut = Math.max(0, point);
+  const kept = padded.slice(0, cut);
+  const dropped = padded.slice(cut);
+  if (/[1-9]/.test(dropped)) throw new Error(`${s} carries more than ${SCALE} decimals.`);
+  return BigInt(kept || '0') * (sign === '-' ? -1n : 1n);
+}
+
+/** Every money column of a table, added up exactly, as the cheap second opinion. */
 function totals(cens) {
   const out = {};
   for (const [model, columns] of Object.entries(MONEY)) {
@@ -359,11 +403,7 @@ function totals(cens) {
       for (const row of cens[model] ?? []) {
         if (row[c] === null || row[c] === undefined) continue;
         seen += 1;
-        // Cents as an integer, so a float never rounds a total this is meant to prove.
-        const [i, f = ''] = String(row[c]).split('.');
-        sum +=
-          BigInt(i.replace('-', '') + (f + '00000000').slice(0, 8)) *
-          (String(row[c]).startsWith('-') ? -1n : 1n);
+        sum += scaled(row[c]);
       }
       if (seen) out[`${model}.${c}`] = sum.toString();
     }
@@ -409,6 +449,55 @@ async function call(j, method, path, body) {
   }
   if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${text.slice(0, 400)}`);
   return json;
+}
+
+/**
+ * Signing in, second factor included.
+ *
+ * The API answers `401 {totpRequired: true}` rather than a session when the reader has
+ * one, so a bench that only knows a password stops at the door of exactly the readers
+ * whose backup is worth the most care.
+ */
+async function signIn(j, identifier, password) {
+  const first = await fetch(`${API}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier, password }),
+  });
+  j.take(first);
+  if (first.ok) return;
+  const body = await first.text();
+  if (!body.includes('totpRequired')) throw new Error(`login -> ${first.status} ${body}`);
+  if (!TOTP) {
+    throw new Error(
+      `${identifier} has a second factor. Pass --totp with the base32 secret their ` +
+        'authenticator holds.',
+    );
+  }
+  const require = createRequire(join(API_DIR, 'package.json'));
+  const { generateSync } = require('otplib');
+  // A code is one-time in fact and not only by contract: the API remembers the last time
+  // step it accepted and refuses anything at or below it. So two sign-ins inside the same
+  // thirty seconds present the same code, and the second is turned away as the replay it
+  // is, which is exactly what three runs of this bench in a row look like.
+  //
+  // The answer is not to wait the step out. `generateSync` takes an `epoch` in seconds,
+  // so a code a step ahead is mintable now, and the drift tolerance of one step accepts
+  // it on arrival while it sits above the watermark on either side of the boundary. Same
+  // trick as `nextCodeFor` in totp-disable.live.test.ts, and thirty seconds cheaper.
+  const now = Math.floor(Date.now() / 1000);
+  for (const epoch of [now, now + 30]) {
+    try {
+      await call(j, 'POST', '/auth/login', {
+        identifier,
+        password,
+        code: generateSync({ secret: TOTP, epoch }),
+      });
+      return;
+    } catch (e) {
+      if (epoch !== now || !String(e).includes('totpRequired')) throw e;
+    }
+  }
 }
 
 /* -------------------------------------------------------------------- the diff */
@@ -459,9 +548,18 @@ function compare(before, after, scope, sealed) {
   return rows;
 }
 
-function compareTotals(a, b) {
+/**
+ * The totals that do not agree, over the tables this file was entitled to carry.
+ *
+ * A table the scope leaves behind has no total on the far side, and reporting that as a
+ * gap turns a `personal` export working exactly as designed into four red lines. The
+ * entitlement is the same one the table above is judged on, so the two can never say
+ * different things about the same table.
+ */
+function compareTotals(a, b, owed) {
   const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
   return keys
+    .filter((k) => owed.has(k.split('.')[0]))
     .filter((k) => a[k] !== b[k])
     .map((k) => ({ figure: k, before: a[k] ?? '-', after: b[k] ?? '-' }));
 }
@@ -484,7 +582,7 @@ async function main() {
   const beforeTotals = totals(before);
 
   const src = jar();
-  await call(src, 'POST', '/auth/login', { identifier: USER, password: PASSWORD });
+  await signIn(src, USER, PASSWORD);
   const file = PASSPHRASE
     ? await call(src, 'POST', '/data/export', { scope: SCOPE, passphrase: PASSPHRASE })
     : await call(src, 'GET', `/data/export?scope=${encodeURIComponent(SCOPE)}`);
@@ -518,7 +616,11 @@ async function main() {
   writeFileSync(join(OUT, `${LABEL}-after.json`), JSON.stringify(after, null, 2));
 
   const gaps = compare(before, after, SCOPE, Boolean(PASSPHRASE));
-  const moneyGaps = compareTotals(beforeTotals, afterTotals);
+  const moneyGaps = compareTotals(
+    beforeTotals,
+    afterTotals,
+    new Set(gaps.filter((g) => g.owed).map((g) => g.table)),
+  );
 
   console.log('\n| table | droit | avant | apres | perdues | ajoutees | verdict |');
   console.log('| --- | --- | ---: | ---: | ---: | ---: | --- |');
@@ -543,7 +645,35 @@ async function main() {
     for (const m of moneyGaps) console.log(`- ${m.figure}: ${m.before} -> ${m.after}`);
   }
 
-  const failed = gaps.filter((g) => g.failed);
+  // The second restore, judged against the first rather than against the source: a file
+  // that lands twice must leave the reader exactly where the first landing left them.
+  let twiceGaps = null;
+  let secondReport = null;
+  if (TWICE) {
+    secondReport = await call(
+      dst,
+      'POST',
+      '/data/import',
+      PASSPHRASE ? { ...file, passphrase: PASSPHRASE } : file,
+    );
+    const again = await census(prisma, target.id);
+    writeFileSync(join(OUT, `${LABEL}-after-twice.json`), JSON.stringify(again, null, 2));
+    twiceGaps = compare(after, again, SCOPE, Boolean(PASSPHRASE));
+    const moved = twiceGaps.filter((g) => g.failed);
+    console.log('\n## le meme fichier restaure une seconde fois');
+    console.log('\n| table | apres 1 | apres 2 | ajoutees | verdict |');
+    console.log('| --- | ---: | ---: | ---: | --- |');
+    for (const g of twiceGaps) {
+      console.log(
+        `| ${g.table} | ${g.before} | ${g.after} | ${g.gained} | ${g.failed ? 'ECART' : 'inchange'} |`,
+      );
+    }
+    for (const g of moved) {
+      for (const r of g.samples.gained) console.log(`  + ${g.table}: ${stable(r).slice(0, 300)}`);
+    }
+  }
+
+  const failed = [...gaps, ...(twiceGaps ?? [])].filter((g) => g.failed);
   if (failed.length) {
     console.log('\n## ce qui ne revient pas');
     for (const g of failed) {
@@ -556,7 +686,16 @@ async function main() {
   writeFileSync(
     join(OUT, `${LABEL}-gaps.json`),
     JSON.stringify(
-      { label: LABEL, scope: SCOPE, sealed: Boolean(PASSPHRASE), gaps, moneyGaps, report },
+      {
+        label: LABEL,
+        scope: SCOPE,
+        sealed: Boolean(PASSPHRASE),
+        gaps,
+        moneyGaps,
+        report,
+        twiceGaps,
+        secondReport,
+      },
       null,
       2,
     ),

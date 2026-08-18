@@ -635,9 +635,13 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
           expect(before[table], table).not.toEqual([]);
           expect(after[table], table).toEqual([]);
         }
-        // Two sentences, not one: the table no file carries, and the secrets this
-        // file left out for being in the clear.
-        expect(report.skipped.map((s) => s.what).sort()).toEqual(['apiKeys', 'credentials']);
+        // Three sentences, not one: the table no file carries, the second factor no file
+        // carries either, and the secrets this file left out for being in the clear.
+        expect(report.skipped.map((s) => s.what).sort()).toEqual([
+          'apiKeys',
+          'credentials',
+          'secondFactor',
+        ]);
 
         // The stronger statement: exporting the restored account gives the same file.
         const again = await service.export(userId, 'full');
@@ -687,8 +691,10 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         for (const table of NEVER_CARRIED) {
           expect(after[table], table).toEqual([]);
         }
-        // The one table is still skipped, and the credentials are not: they arrived.
-        expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys']);
+        // The two things no file carries are still named, and the credentials are not:
+        // they arrived. A passphrase opens the provider keys and only those, which is
+        // exactly why the second factor is named here too.
+        expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'secondFactor']);
         expect(report.restored.credentials).toBe(1);
 
         // The address itself, not merely a row bearing its provider: read back out of the
