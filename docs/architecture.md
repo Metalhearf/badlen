@@ -41,13 +41,11 @@ in it rather than saying "too weak", so the reader is told what to stop doing an
 does not go on to recommend a way of choosing another one. NIST's requirement here is a blocklist of
 known compromised passwords; the choice recorded in that file is the scoring option instead.
 
-What the score is no longer allowed to see is who is asking. Until 2026-08-17 it was also given the
-reader's email, username and name, the product's name and the current year, and refused a password
-that resembled any of them. The maintainer released that half: the reader is responsible for their own
-password. It is not silently gone, it moved and stopped blocking — `passwordEchoes` in
-`@badlen/shared` is a plain containment test the browser runs on every keystroke, and the three
-screens print one sentence under the field when the password holds the username, the product's name
-or the year. Nothing on the server reads it and no button waits on it.
+The score is not told who is asking, and nothing on the server refuses a password for resembling the
+reader. Resemblance is a warning and nothing more: `passwordEchoes` in `@badlen/shared` is a plain
+containment test the browser runs on every keystroke, and the three screens print one sentence under
+the field when the password holds the username, the product's name or the year. Nothing on the
+server reads it and no button waits on it.
 
 Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret and one-time recovery
 code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled. A code is
@@ -132,12 +130,9 @@ entity through cascading relations.
   (currently whether registration is open and whether the demonstration account is offered), which
   is why each setting overrides its env default.
 
-There is no staging area behind the import, and that is worth stating because the schema used to
-suggest otherwise. `ImportBatch`, `StagedTransaction` and `MappingProfile` came with the initial
-schema, shaped for a two-step import (stage a file, review it row by row, commit or discard) and for
-the column mappings of a bank CSV. No route ever offered either, no code path ever wrote a row, and
-all three were dropped on 15 August 2026. The import that exists writes in one step,
-`POST /v1/import` taking canonical transactions and storing them straight away, with
+There is no staging area behind the import: nothing stages a file to be reviewed row by row before
+it is committed, and nothing maps the columns of a bank CSV. The import that exists writes in one
+step, `POST /v1/import` taking canonical transactions and storing them straight away, with
 `POST /v1/import/reconcile` as a dry run that reports what would happen and keeps nothing.
 
 ## Valuation, snapshots and backfill
@@ -250,16 +245,14 @@ import is held back by its gravestone rather than written again.
 A line is named by `batchDedupKeys` (`packages/shared/src/canonical.ts`): its date, amount and
 label, plus its rank among the identical lines of the same batch. The rank is what lets a statement
 carrying the same operation twice on the same day keep both lines, which is an ordinary thing for a
-statement to do and used to cost the account the difference; it lives in the fingerprint and never
-in the label, because the label is the reader's ledger. The dry run and the commit call that one
-function on the same batch, so a caller that reviews a batch before writing it reads back exactly
-what will be written. Callers do not get to supply a fingerprint of their own.
+statement to do; it lives in the fingerprint and never in the label, because the label is the
+reader's ledger. The dry run and the commit call that one function on the same batch, so a caller
+that reviews a batch before writing it reads back exactly what will be written. Callers do not get
+to supply a fingerprint of their own.
 
-The deterministic CSV parser and the AI extraction path that used the reader's own Claude API key
-are gone: they went on 31 July 2026 (`b5b85ce`) with the four routes that exposed them, none of
-which had a caller anywhere in the repository. The reading is the MCP client's job now. Your Claude
-client parses the statements on your own subscription and calls the two routes above, so no key for
-it is configured in Badlen, and `ImportService` injects nothing but Prisma.
+Nothing here parses a CSV or extracts anything from a statement: the reading is the MCP client's
+job. Your Claude client parses the statements on your own subscription and calls the two routes
+above, so no key for it is configured in Badlen, and `ImportService` injects nothing but Prisma.
 
 ## The /v1 API
 

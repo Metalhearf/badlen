@@ -113,9 +113,8 @@ tree is formatted, and CI checks it, so run it before you push.
 
 The four commands above do not cover everything CI runs. The `*.live.test.ts` files need a real
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
-as skipped and says nothing further; one of them was red for 81 commits that way. CI runs them on
-every push, in the `Against a real database` job, which then asserts test by test that none of them
-was skipped rather than reading the report.
+as skipped and says nothing further. CI runs them on every push, in the `Against a real database`
+job, which then asserts test by test that none of them was skipped rather than reading the report.
 
 Run them yourself before pushing anything that touches the API, with a free port of your own:
 
@@ -141,9 +140,8 @@ data. They drive a local dev server against the seeded demonstration account:
 pnpm --filter @badlen/web test:e2e
 ```
 
-CI does not run them on every push either, nor the production-image job beside them. Together the
-two were 11 of the 13 runner minutes a push cost, for an answer that rarely changes between two
-commits of the same afternoon. They run when it matters instead:
+CI does not run them on every push either, nor the production-image job beside them. They run when
+it matters instead:
 
 - on a `v*` tag, so cutting a release exercises the whole thing;
 - from the Actions tab (`workflow_dispatch`), against any branch;
@@ -201,10 +199,9 @@ reason to reach for build-time Brotli if this ever becomes the bottleneck.
 The version an installation reports is the single line in `VERSION`, at the root of the repository.
 It is committed rather than stamped at build time, because `.dockerignore` keeps `.git` out of the
 build context and somebody unpacking a source archive has no history to ask either: `git rev-parse`
-answered nothing in both cases, which is why every self-hosted instance used to call itself `dev`.
-Both halves of the app read that one file. `apps/web/vite.config.ts` compiles it into the app shell,
-which is what Settings > About shows; `apps/api/src/version` serves it at `GET /version`, which is
-what a browser left open across an update compares itself against.
+answers nothing in both cases. Both halves of the app read that one file. `apps/web/vite.config.ts`
+compiles it into the app shell, which is what Settings > About shows; `apps/api/src/version` serves
+it at `GET /version`, which is what a browser left open across an update compares itself against.
 
 So cutting a release is three gestures, in this order:
 
@@ -264,22 +261,15 @@ deleting parts of a third-party package from the inside, which means owning the 
 Prisma 7 loads at start and re-answering it at every upgrade. This project would rather carry the
 megabytes.
 
-The 210 MB is also less than it looks. Applying migrations from a separate service meant building a
-second image for them, which carried the same CLI plus 460 MB of content the runtime image did not
-share, so the stack left about 768 MB on disk against 534 MB now.
-
 The image ships `prisma.config.ts` too, since that is where the CLI reads the datasource URL. Which
 is why that file imports nothing but `prisma/config` and `node:fs`: everything it touches has to
 resolve from the pruned production closure. It loads `.env` through Node's own `process.loadEnvFile`
 when the file exists, so it does not need `dotenv` either.
 
-### One migration, and what it replaced
+### The baseline migration
 
-`migrations/0_init` is the whole schema in one file. It replaced the 38 migrations written between
-20 July and 15 August 2026, several of which added something a later one took away again: three
-tables and one column were created and dropped inside that history, and every install replayed both
-halves. A fresh database now costs one script instead of 38, and reads as the schema it is rather
-than as the order it was arrived at.
+`migrations/0_init` is the whole schema in one file. It replaced the 38 migrations an older database
+will already have replayed one by one.
 
 The schema it produces is the one those 38 produced, down to the physical column order, which is why
 it is generated from a migrated database rather than from `schema.prisma`: `pg_dump -s` of a database
@@ -352,9 +342,9 @@ External data providers are isolated as adapters under `apps/api/src/integration
 - `etf-composition.service.ts`: what a fund holds, for the exposure breakdown.
 - `http.ts`: the shared fetch wrapper every adapter above goes through.
 
-There is no adapter for a language model. `ai-extract.service.ts` was deleted on 31 July 2026 with
-the import routes that were its only caller; the extraction happens in the reader's own Claude
-client now, through `packages/mcp`, and this process never talks to it.
+There is no adapter for a language model, and `ai-extract.service.ts` is not one to bring back: the
+extraction happens in the reader's own Claude client, through `packages/mcp`, and this process never
+talks to it.
 
 Keep provider-specific logic in these adapters and depend on them from the domain modules, so a
 provider can be swapped without touching business logic.
@@ -384,12 +374,12 @@ page shot lands around 80 kB.
 does not get those woff2 files falls through the rest of `--font-sans` and `--font-mono`, and since
 a `@font-face` whose `src` fails is not replaced by a local font of the same name, the text lands on
 `system-ui` and the figures on the fontconfig `monospace` default, Nimbus Mono PS on a stock Arch
-box. The digits are then visibly wrong, which is what the set committed before this script was
-rendered in. Every shot therefore asks for the six faces by hand, waits for `document.fonts.ready`,
-and then asserts over CDP (`CSS.getPlatformFontsForNode`) that the glyphs on screen really came from
-the downloaded files; failed woff2 requests are watched too. A capture that cannot prove it fails
-rather than writing a wrong-looking PNG. Keep that guarantee if you touch the script: it is what
-makes the recipe durable, because it catches the fonts going missing whichever way they go missing.
+box. The digits are then visibly wrong. Every shot therefore asks for the six faces by hand, waits
+for `document.fonts.ready`, and then asserts over CDP (`CSS.getPlatformFontsForNode`) that the
+glyphs on screen really came from the downloaded files; failed woff2 requests are watched too. A
+capture that cannot prove it fails rather than writing a wrong-looking PNG. Keep that guarantee if
+you touch the script: it is what makes the recipe durable, because it catches the fonts going
+missing whichever way they go missing.
 
 The composites are laid out in a headless page served from a temporary directory, with the app's own
 woff2 files copied next to it, so a caption is set in the same typeface as the interface it labels.

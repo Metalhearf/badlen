@@ -34,7 +34,7 @@ In scope, on a default install:
 - secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
 - parsing of untrusted input leading to injection or server-side crashes: the JSON restore, and the
   canonical transactions `POST /v1/import` and `POST /v1/import/reconcile` take (the server parses no
-  CSV and no statement, and has done neither since July 2026);
+  CSV and no statement);
 - XSS, CSRF and cookie handling in the web app.
 
 Out of scope:
