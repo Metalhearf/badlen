@@ -38,7 +38,7 @@ interface ExportedAsset {
 // its own. So the derived tables (snapshots, market prices, achievements) are the only
 // keys that vary, and they are absent from a `personal` export rather than empty.
 export interface DataExport {
-  schemaVersion: 3;
+  schemaVersion: 4;
   exportedAt: string;
   scope: ExportScope;
   /** Hand-answered questionnaire (birth date, employment, salary...). Unrecoverable. */
@@ -52,6 +52,15 @@ export interface DataExport {
    * them.
    */
   categoryRules: Array<{ pattern: string; categoryName: string; priority: number }>;
+  /**
+   * Every security, fund and coin this reader has named, whether or not anything still
+   * points at one. Added in version 4, and the reason is a reader with seven of them of
+   * which one was neither held nor traded: an asset used to travel only inside the
+   * holdings and the trades that reached it, so that one, its hand-typed TER and its
+   * whole price series were in no file at all and nothing said so. A fund sold last year
+   * is exactly the fund whose charge nobody remembers.
+   */
+  assets: ExportedAsset[];
   /**
    * Where the reader is in the course, and what they answered. Kept on the server
    * precisely so it survives a cleared browser, which makes it something a restore has
@@ -283,11 +292,12 @@ type ExportedAccount = DataExport['accounts'][number];
  * What the restore reads.
  *
  * Three shapes are one of these, and `READABLE_VERSIONS` below is the authority on
- * which: a version 3 file, which is what the export writes today, and the version 1 and
- * version 2 files still sitting in readers' backup folders. An older file is this shape
- * minus the keys added since, which is why everything past the version is optional
- * here: a version 1 file carries neither `investorProfile` nor `preferences`, and a
- * version 2 one neither `categoryRules` nor `courseProgress`.
+ * which: a version 4 file, which is what the export writes today, and the version 1,
+ * version 2 and version 3 files still sitting in readers' backup folders. An older file
+ * is this shape minus the keys added since, which is why everything past the version is
+ * optional here: a version 1 file carries neither `investorProfile` nor `preferences`, a
+ * version 2 one neither `categoryRules` nor `courseProgress`, and a version 3 one no
+ * `assets` list, since an asset used to travel only inside the lines that held it.
  *
  * That optionality only covers the gaps that sit at this level, and most of what
  * version 3 added does not: the TER of an asset, `feesTotal` on a holding, `fee`, `tax`
@@ -299,6 +309,7 @@ type ExportedAccount = DataExport['accounts'][number];
 export interface ImportableExport {
   schemaVersion?: unknown;
   scope?: unknown;
+  assets?: DataExport['assets'];
   investorProfile?: unknown;
   preferences?: unknown;
   courseProgress?: DataExport['courseProgress'];
@@ -386,7 +397,7 @@ export interface ImportReport {
  * the keys it would carry and this code would not recognise are exactly the ones a
  * half-read would drop in silence, which is the defect being fixed here.
  */
-export const READABLE_VERSIONS = [1, 2, 3];
+export const READABLE_VERSIONS = [1, 2, 3, 4];
 
 /** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
 function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
@@ -404,6 +415,24 @@ function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | 
   if (v === undefined) return undefined;
   if (v === null) return Prisma.DbNull;
   return v as Prisma.InputJsonValue;
+}
+
+/**
+ * A stored instant, written as short as it can be written without losing anything.
+ *
+ * The columns below are days in the product: an operation happens on the 3rd, a balance
+ * is the balance of the 3rd. So the file says `2024-03-03`, which is what makes it
+ * readable and hand-editable, and `new Date` reads it back to the same instant.
+ *
+ * But nothing in the schema forces those columns to midnight, and a real database has
+ * rows that are not: 47 of one reader's 428 lots carry noon, written there by an
+ * importer years ago. Cutting an instant to ten characters silently moved those 47 lots
+ * back twelve hours on every restore. So the day form is used only when the instant is
+ * exactly midnight UTC, and anything else is written whole.
+ */
+function dayOrInstant(d: Date): string {
+  const iso = d.toISOString();
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
 }
 
 /** A date column, told apart the same three ways as a Json one. */
@@ -462,6 +491,7 @@ const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[
   ],
   [['accounts', 'trades', 'asset'], ['ter']],
   [['snapshots'], ['gross', 'liabilities', 'net']],
+  [['assets'], ['ter']],
   [['prices', 'asset'], ['ter']],
   [['prices', 'points'], ['price']],
 ];
@@ -622,6 +652,14 @@ export class DataIoService {
       this.prisma.courseProgress.findUnique({ where: { userId } }),
     ]);
 
+    // Every asset the reader owns, read on its own rather than gathered from the
+    // holdings and trades that happen to point at one: an asset nothing points at is
+    // still an asset the reader typed a name and a TER into.
+    const userAssets = await this.prisma.asset.findMany({
+      where: { userId },
+      orderBy: [{ kind: 'asc' }, { isin: 'asc' }, { coingeckoId: 'asc' }, { ticker: 'asc' }],
+    });
+
     const accounts = await this.prisma.account.findMany({
       where: { userId },
       include: {
@@ -642,7 +680,7 @@ export class DataIoService {
     });
 
     const base: DataExport = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       exportedAt: new Date().toISOString(),
       scope,
       investorProfile: user?.investorProfile ?? null,
@@ -675,6 +713,7 @@ export class DataIoService {
         contributionFrequency: g.contributionFrequency,
         accountNames: g.accountIds.map((id) => accName.get(id)).filter((n) => n !== undefined),
       })),
+      assets: userAssets.map((a) => assetKey(a)),
       accounts: accounts.map((a) => ({
         name: a.name,
         type: a.type,
@@ -685,7 +724,7 @@ export class DataIoService {
         syncMode: a.syncMode,
         connectorMeta: a.connectorMeta,
         archivedAt: a.archivedAt ? a.archivedAt.toISOString() : null,
-        openedAt: a.openedAt ? a.openedAt.toISOString().slice(0, 10) : null,
+        openedAt: a.openedAt ? dayOrInstant(a.openedAt) : null,
         costBasis: a.costBasis ? a.costBasis.toString() : null,
         contributionsEur: a.contributionsEur ? a.contributionsEur.toString() : null,
         contributionsStatedAt: a.contributionsStatedAt
@@ -709,13 +748,13 @@ export class DataIoService {
           entryDate: h.entryDate ? h.entryDate.toISOString() : null,
         })),
         manualBalances: a.manualBalances.map((b) => ({
-          date: b.date.toISOString().slice(0, 10),
+          date: dayOrInstant(b.date),
           balance: b.balance.toString(),
           currency: b.currency,
           changeKind: b.changeKind,
         })),
         transactions: a.transactions.map((t) => ({
-          date: t.date.toISOString().slice(0, 10),
+          date: dayOrInstant(t.date),
           amount: t.amount.toString(),
           currency: t.currency,
           label: t.label,
@@ -735,7 +774,7 @@ export class DataIoService {
           asset: t.asset ? assetKey(t.asset) : null,
           isin: t.isin,
           securityName: t.securityName,
-          date: t.date.toISOString().slice(0, 10),
+          date: dayOrInstant(t.date),
           side: t.side,
           quantity: t.quantity.toString(),
           unitPrice: t.unitPrice.toString(),
@@ -762,13 +801,13 @@ export class DataIoService {
     return {
       ...base,
       snapshots: snapshots.map((s) => ({
-        date: s.date.toISOString().slice(0, 10),
+        date: dayOrInstant(s.date),
         gross: s.gross.toString(),
         liabilities: s.liabilities.toString(),
         net: s.net.toString(),
         breakdown: s.breakdown,
       })),
-      prices: await this.exportPrices(accounts),
+      prices: await this.exportPrices(userAssets),
       achievements: achievements.map((a) => ({
         key: a.key,
         unlockedAt: a.unlockedAt.toISOString(),
@@ -816,21 +855,17 @@ export class DataIoService {
   }
 
   /**
-   * Price series for the assets this user actually reaches, through a holding or a
-   * trade. PriceHistory carries no `userId`, so a plain findMany would hand out every
-   * other reader's asset list along with a payload nobody wants to download.
+   * Price series for this user's assets. PriceHistory carries no `userId`, so a plain
+   * findMany would hand out every other reader's asset list along with a payload nobody
+   * wants to download; the ids come from the asset list of the file instead.
+   *
+   * That list used to be gathered from the holdings and the trades, which is how one
+   * reader's untouched fund lost its 8 387th price point along with the fund itself.
    */
-  private async exportPrices(
-    accounts: Array<{
-      holdings: Array<{ asset: AssetRow }>;
-      trades: Array<{ asset: AssetRow | null }>;
-    }>,
-  ): Promise<NonNullable<DataExport['prices']>> {
-    const assets = new Map<string, ExportedAsset>();
-    for (const a of accounts) {
-      for (const h of a.holdings) assets.set(h.asset.id, assetKey(h.asset));
-      for (const t of a.trades) if (t.asset) assets.set(t.asset.id, assetKey(t.asset));
-    }
+  private async exportPrices(userAssets: AssetRow[]): Promise<NonNullable<DataExport['prices']>> {
+    const assets = new Map<string, ExportedAsset>(
+      userAssets.map((a) => [a.id, assetKey(a)] as const),
+    );
     if (assets.size === 0) return [];
 
     const rows = await this.prisma.priceHistory.findMany({
@@ -848,7 +883,7 @@ export class DataIoService {
         byAsset.set(r.assetId, group);
       }
       group.points.push({
-        date: r.date.toISOString().slice(0, 10),
+        date: dayOrInstant(r.date),
         price: r.price.toString(),
         currency: r.currency,
       });
@@ -935,6 +970,7 @@ export class DataIoService {
 
     if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
     if (schemaVersion === 2) note('file', 0, msg('restore.v2File'));
+    if (schemaVersion === 3) note('file', 0, msg('restore.v3File'));
     // Said on every restore, because it is true of every export: one table a reader can
     // own is not in the file. POST /api-keys writes a row, the browser lists it, and
     // since the column keeps a SHA-256 and a prefix rather than the token, no restore
@@ -951,18 +987,26 @@ export class DataIoService {
 
     await this.restoreSecrets(userId, file, report, note);
     await this.restoreUser(userId, file, report, note);
+    // Before the accounts, so an asset the file carries exists whether or not a holding
+    // or a trade reaches it. A version 3 file has no such list and nothing happens here.
+    for (const a of file.assets ?? []) {
+      if (!a?.kind || !a.name) continue;
+      await this.resolveAsset(userId, a);
+    }
     const catByName = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, catByName, report, note);
-    const accountIdByName = await this.restoreAccounts(userId, file, report, note);
+    const restoredAccounts = await this.restoreAccounts(userId, file, report, note);
     // After the accounts, since a goal names the accounts that fund it and they have to
     // exist before they can be pointed at.
-    await this.restoreGoals(userId, file, accountIdByName, report, note);
+    await this.restoreGoals(userId, file, restoredAccounts.idByName, report, note);
 
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
     let repeated = 0;
-    for (const acc of file.accounts ?? []) {
-      const accountId = acc.name ? accountIdByName.get(acc.name) : undefined;
+    // By the line of the file and not by the name on it: two accounts may share a name,
+    // and their balances and operations belong to one each.
+    for (const [i, acc] of (file.accounts ?? []).entries()) {
+      const accountId = restoredAccounts.ids[i];
       if (!accountId) continue;
       await this.restoreHoldings(userId, accountId, acc, report);
       await this.restoreBalances(accountId, acc, report);
@@ -1244,20 +1288,50 @@ export class DataIoService {
    * date or a stale DPE behind would be the same silent drop under another name. Only
    * the keys the file actually carries are written, so a version 1 file, which knows
    * nothing of those columns, blanks none of them.
+   *
+   * **Each row of the database is taken by at most one line of the file.** Nothing
+   * anywhere makes an account's name unique, and two of the same product at two banks is
+   * an ordinary thing to own: one reader has two `Livret A` and two `PEL`. Matching each
+   * file line against the whole table by name and type used to hand all of them the same
+   * row, so the second `Livret A` merged into the first and its balances landed on the
+   * wrong account. Fourteen accounts came back as twelve, `restored.accounts` said 12,
+   * and `skipped` was empty. A row already taken is passed over here, so the second line
+   * either finds the second row or creates it, and a second restore of the same file
+   * pairs them the same way round: the candidates come back in a fixed order, and the
+   * institution decides between them when the file names one.
+   *
+   * What that still cannot fix is the reference: a goal, or a loan, names an account by
+   * its name alone, and two accounts of the same name make that name ambiguous. It lands
+   * on the first, and the reader is told rather than left to find out.
    */
   private async restoreAccounts(
     userId: string,
     file: ImportableExport,
     report: ImportReport,
     note: (what: string, count: number, reason: string) => void,
-  ): Promise<Map<string, string>> {
+  ): Promise<{ idByName: Map<string, string>; ids: Array<string | undefined> }> {
     const idByName = new Map<string, string>();
+    /** One id per line of the file, in the file's own order. Undefined where it was refused. */
+    const ids: Array<string | undefined> = [];
+    /** Rows already handed to a line of this file, which no later line may take again. */
+    const claimed = new Set<string>();
     const wanted = file.accounts ?? [];
     const nameless = wanted.filter((a) => !a.name || !a.type).length;
     if (nameless) note('accounts', nameless, msg('restore.namelessAccount'));
+    const seenNames = new Set<string>();
+    let sharedNames = 0;
+    for (const acc of wanted) {
+      if (!acc.name) continue;
+      if (seenNames.has(acc.name)) sharedNames++;
+      seenNames.add(acc.name);
+    }
+    if (sharedNames) note('accounts', sharedNames, msg('restore.sharedAccountName'));
 
     for (const acc of wanted) {
-      if (!acc.name || !acc.type) continue;
+      if (!acc.name || !acc.type) {
+        ids.push(undefined);
+        continue;
+      }
       const columns = present({
         institution: acc.institution,
         currency: acc.currency,
@@ -1280,27 +1354,41 @@ export class DataIoService {
         details: jsonColumn(acc.details),
       });
 
-      const existing = await this.prisma.account.findFirst({
+      // Ordered rather than left to the table's physical order, so a second restore of
+      // the same file pairs the same lines with the same rows.
+      const candidates = await this.prisma.account.findMany({
         where: { userId, name: acc.name, type: acc.type },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
+      const free = candidates.filter((c) => !claimed.has(c.id));
+      const existing =
+        (acc.institution !== undefined
+          ? free.find((c) => c.institution === acc.institution)
+          : undefined) ?? free[0];
+      let id: string;
       if (existing) {
         if (Object.keys(columns).length) {
           await this.prisma.account.update({ where: { id: existing.id }, data: columns });
         }
-        idByName.set(acc.name, existing.id);
+        id = existing.id;
       } else {
         const created = await this.prisma.account.create({
           data: { userId, name: acc.name, type: acc.type, ...columns },
         });
-        idByName.set(acc.name, created.id);
+        id = created.id;
         report.restored.accounts++;
       }
+      claimed.add(id);
+      ids.push(id);
+      // First one wins, so a name two accounts share resolves the same way on every
+      // restore rather than following the file's order.
+      if (!idByName.has(acc.name)) idByName.set(acc.name, id);
     }
 
     let unlinked = 0;
-    for (const acc of wanted) {
+    for (const [i, acc] of wanted.entries()) {
       if (!acc.name || acc.linkedAccountName === undefined) continue;
-      const id = idByName.get(acc.name);
+      const id = ids[i];
       if (!id) continue;
       let linkedAccountId: string | null = null;
       if (acc.linkedAccountName !== null) {
@@ -1320,7 +1408,7 @@ export class DataIoService {
       await this.prisma.account.update({ where: { id }, data: { linkedAccountId } });
     }
     if (unlinked) note('accounts', unlinked, msg('restore.unknownLinkedAccount'));
-    return idByName;
+    return { idByName, ids };
   }
 
   private async restoreHoldings(

@@ -125,6 +125,24 @@ const ASSET_BTC = {
 };
 // Held by nobody in this fixture: it exists only to prove the price scoping filters.
 const ASSET_ORPHAN = { ...ASSET_ETF, id: 'asset-orphan', userId: THEIRS, name: 'Someone else' };
+/**
+ * The reader's own, reached by neither a held line nor a lot. Until version 4 an asset
+ * travelled only inside the holdings and the trades that named it, so this one, the TER
+ * somebody typed into it by hand and its whole price series were in no file at all, and
+ * no `skipped` line said so.
+ */
+const ASSET_UNTOUCHED = {
+  id: 'asset-untouched',
+  userId: MINE,
+  kind: 'fund',
+  isin: 'FR0010315770',
+  ticker: null,
+  coingeckoId: null,
+  name: 'Fund sold last year',
+  currency: 'EUR',
+  ter: new Dec('1.7500'),
+};
+const ASSETS = [ASSET_ETF, ASSET_BTC, ASSET_UNTOUCHED, ASSET_ORPHAN];
 
 /**
  * One goal per reader, so the export is asked to name only its own and to resolve the
@@ -277,12 +295,16 @@ const ACCOUNTS = [
     trades: [
       // Asset-less lot (a fully sold line keeps only its ISIN), plus a crypto lot whose
       // asset is reachable through a trade and nothing else.
+      // Stamped at noon, and not by accident: nothing in the schema pins these columns
+      // to midnight, and one reader really has 47 lots at 12:00, written there by an
+      // importer years ago. The export cut every date to ten characters, so those 47 came
+      // back twelve hours early on every restore and no count anywhere moved.
       {
         id: 'tr2',
         asset: ASSET_BTC,
         isin: null,
         securityName: 'Bitcoin',
-        date: new Date('2023-11-04T00:00:00.000Z'),
+        date: new Date('2023-11-04T12:00:00.000Z'),
         side: 'buy',
         quantity: new Dec('0.05000000'),
         unitPrice: new Dec('31000.00000000'),
@@ -382,6 +404,13 @@ const PRICES = [
     price: new Dec('58000.00000000'),
     currency: 'EUR',
   },
+  // The series of the fund nothing points at. It has to come back too.
+  {
+    assetId: 'asset-untouched',
+    date: new Date('2024-03-01T00:00:00.000Z'),
+    price: new Dec('112.3400'),
+    currency: 'EUR',
+  },
   // Belongs to the other user's asset: must never surface.
   {
     assetId: 'asset-orphan',
@@ -445,6 +474,11 @@ function makeService() {
     account: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(ACCOUNTS.filter((a) => a.userId === where.userId)),
+      ),
+    },
+    asset: {
+      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(ASSETS.filter((a) => a.userId === where.userId)),
       ),
     },
     goal: {
@@ -535,7 +569,7 @@ describe('DataIoService.export', () => {
     for (const scope of ['personal', 'full'] as const) {
       const out = await service.export(MINE, scope);
 
-      expect(out.schemaVersion).toBe(3);
+      expect(out.schemaVersion).toBe(4);
       expect(out.scope).toBe(scope);
       expect(out.investorProfile).toEqual({ birthYear: 1986, homeowner: true });
       expect(out.preferences).toEqual({
@@ -663,15 +697,19 @@ describe('DataIoService.export', () => {
     ]);
   });
 
-  it('limits prices to the assets the user reaches, through a holding or a trade', async () => {
+  it("limits prices to this reader's assets, and carries the ones nothing points at", async () => {
     const { service, prisma } = makeService();
     const out = await service.export(MINE, 'full');
 
+    // Asked for by the reader's asset list rather than gathered from the lines and lots
+    // that reach one: `asset-untouched` is reached by neither, and its series used to be
+    // in no file at all. `asset-orphan` belongs to somebody else and still is not here.
     const asked = prisma.priceHistory.findMany.mock.calls[0]![0].where.assetId.in;
-    expect([...asked].sort()).toEqual(['asset-btc', 'asset-etf']);
+    expect([...asked].sort()).toEqual(['asset-btc', 'asset-etf', 'asset-untouched']);
 
     expect(out.prices!.map((p) => p.asset.name).sort()).toEqual([
       'Bitcoin',
+      'Fund sold last year',
       'iShares Core MSCI World',
     ]);
     // Bitcoin is held by no holding: it is reachable only through a trade.
@@ -998,7 +1036,7 @@ async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
 }
 
 describe('DataIoService.import, the version', () => {
-  it.each([4, 0, -1, 2.5, '2', null, {}])('refuses a file at version %p', async (version) => {
+  it.each([5, 0, -1, 2.5, '2', null, {}])('refuses a file at version %p', async (version) => {
     const { service, census } = fakeDb();
     const file = { ...(await exportedFile('personal')), schemaVersion: version };
     await expect(restore(service, file as never)).rejects.toThrow(/version/i);
@@ -1187,7 +1225,7 @@ describe('DataIoService.import, what it restores', () => {
     const report = await restore(service, await exportedFile('full'));
 
     expect(report).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       scope: 'full',
       restored: {
         profile: 1,
@@ -1202,7 +1240,7 @@ describe('DataIoService.import, what it restores', () => {
         trades: 2,
         tombstones: 2,
         snapshots: 1,
-        prices: 4,
+        prices: 5,
         achievements: 1,
       },
     });
@@ -1358,19 +1396,27 @@ describe('DataIoService.import, what it restores', () => {
     expect(String(lot.fee)).toBe('1.95');
     // The asset-less side of the same table: a lot reachable only through its asset key.
     expect(rows.trade).toHaveLength(2);
-    expect(rows.asset.map((a) => a.name).sort()).toEqual(['Bitcoin', 'iShares Core MSCI World']);
+    // Three assets for two reached through a line or a lot: the third is the fund the
+    // file now carries on its own, and its name is the whole of defect two.
+    expect(rows.asset.map((a) => a.name).sort()).toEqual([
+      'Bitcoin',
+      'Fund sold last year',
+      'iShares Core MSCI World',
+    ]);
+    expect(String(rows.asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe('1.7500');
   });
 
   it('restores the three recomputable tables of a full file, and says so on a personal one', async () => {
     const full = fakeDb();
     const fullReport = await restore(full.service, await exportedFile('full'));
     expect(full.rows.netWorthSnapshot).toHaveLength(1);
-    expect(full.rows.priceHistory).toHaveLength(4);
+    expect(full.rows.priceHistory).toHaveLength(5);
     expect(full.rows.userAchievement).toHaveLength(1);
-    // The fourth is the pence row, put back with the currency it left with rather than
+    // One of them is the pence row, put back with the currency it left with rather than
     // normalised to euros on the way in: the restore writes `p.currency` verbatim and
     // nothing validates it, so a roundtrip loses neither the figure nor its unit.
     expect(full.rows.priceHistory.map((p) => p.currency).sort()).toEqual([
+      'EUR',
       'EUR',
       'EUR',
       'EUR',
@@ -1734,6 +1780,9 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       schemaVersion: 2,
       courseProgress: undefined,
       categoryRules: undefined,
+      // A file of that vintage names its assets nowhere but inside the lines and the
+      // lots that reach one, which is what version 4 came to fix.
+      assets: undefined,
       accounts: three.accounts.map((a) => ({
         ...a,
         holdings: a.holdings.map((h) => ({
@@ -1831,7 +1880,7 @@ describe('DataIoService, the sealed backup', () => {
     expect((plain as DataExport).secrets).toBeUndefined();
     // And it is still what it advertises: JSON a person can open and edit.
     const text = JSON.stringify(plain, null, 2);
-    expect(text).toContain('"schemaVersion": 3');
+    expect(text).toContain('"schemaVersion": 4');
     expect(JSON.parse(text)).toEqual(plain);
   });
 
@@ -2061,5 +2110,123 @@ describe('the table an export never carries', () => {
     // in the list while nothing filled the table any more.
     expect(touching('apiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
     expect(touching('apiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
+  });
+});
+
+/**
+ * The three ways this path lost or bent something, each one measured on a copy of a real
+ * database on the night of 18 August 2026 and none of them visible in any count.
+ *
+ * They are together here because they share one shape: the file was short, or wrong, and
+ * `restored` said a number that looked right while `skipped` stayed empty. A restore that
+ * comes back short has to say so, and none of these three did.
+ */
+describe('what a roundtrip used to lose without saying so', () => {
+  it('carries an asset nothing holds and nothing traded, in both scopes', async () => {
+    const { service } = makeService();
+    for (const scope of ['personal', 'full'] as const) {
+      const out = await service.export(MINE, scope);
+      expect(out.assets.map((a) => a.name).sort()).toEqual([
+        'Bitcoin',
+        'Fund sold last year',
+        'iShares Core MSCI World',
+      ]);
+      // Scoped by `userId` like everything else: another reader's asset is not in it.
+      expect(out.assets.map((a) => a.name)).not.toContain('Someone else');
+      const sold = out.assets.find((a) => a.name === 'Fund sold last year')!;
+      // The charge is hand-typed and nothing recomputes it. That is the whole loss.
+      expect(sold.ter).toBe('1.7500');
+      expect(sold.isin).toBe('FR0010315770');
+    }
+  });
+
+  it('keeps the hour a lot was stamped with, and keeps a day a day', async () => {
+    const { service } = makeService();
+    const out = await service.export(MINE, 'personal');
+
+    const noon = out.accounts
+      .find((a) => a.name === 'Maison')!
+      .trades.find((t) => t.securityName === 'Bitcoin')!;
+    expect(noon.date).toBe('2023-11-04T12:00:00.000Z');
+    // And the other side of the same rule: a midnight stamp still writes ten characters,
+    // which is what keeps the file readable and hand-editable.
+    expect(out.accounts.find((a) => a.name === 'PEA')!.trades[0]!.date).toBe('2024-03-02');
+  });
+
+  it('puts that lot back at the hour it left with', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    const btc = rows.trade.find((t) => t.securityName === 'Bitcoin')!;
+    expect((btc.date as Date).toISOString()).toBe('2023-11-04T12:00:00.000Z');
+  });
+
+  /**
+   * Two accounts of the same name, which nothing forbids and one reader really owns
+   * twice over: the same regulated product at two banks. The file names an account by
+   * its name, so both lines used to find the same row, and the second merged into the
+   * first with its balances. Fourteen accounts came back as twelve.
+   */
+  const sameName = () => ({
+    schemaVersion: 4,
+    scope: 'personal',
+    accounts: [
+      {
+        name: 'Livret A',
+        type: 'livret',
+        institution: 'Boursorama',
+        manualBalances: [{ date: '2024-03-01', balance: '3000.00', currency: 'EUR' }],
+      },
+      {
+        name: 'Livret A',
+        type: 'livret',
+        institution: 'Fortuneo',
+        manualBalances: [{ date: '2024-03-01', balance: '7000.00', currency: 'EUR' }],
+      },
+    ],
+  });
+
+  it('restores two accounts that share a name, with a balance each', async () => {
+    const { service, rows } = fakeDb();
+    const report = await restore(service, sameName() as never);
+
+    expect(report.restored.accounts).toBe(2);
+    expect(rows.account).toHaveLength(2);
+    expect(rows.account.map((a) => a.institution).sort()).toEqual(['Boursorama', 'Fortuneo']);
+    // One balance each, and on the right one: the whole point is that the second account's
+    // money does not land on the first.
+    for (const [institution, balance] of [
+      ['Boursorama', '3000.00'],
+      ['Fortuneo', '7000.00'],
+    ]) {
+      const account = rows.account.find((a) => a.institution === institution)!;
+      const held = rows.manualBalance.filter((b) => b.accountId === account.id);
+      expect(held).toHaveLength(1);
+      expect(String(held[0]!.balance)).toBe(balance);
+    }
+  });
+
+  it('says that a name two accounts share makes a reference ambiguous', async () => {
+    const { service } = fakeDb();
+    const report = await restore(service, sameName() as never);
+
+    const line = report.skipped.find((s) => s.what === 'accounts')!;
+    expect(line.count).toBe(1);
+    expect(line.reason).toMatch(/same name/i);
+  });
+
+  it('pairs the same lines with the same rows on a second restore', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, sameName() as never);
+    const second = await restore(service, sameName() as never);
+
+    // Not four accounts, and not four balances: a restore run twice is a restore.
+    expect(rows.account).toHaveLength(2);
+    expect(rows.manualBalance).toHaveLength(2);
+    expect(second.restored.accounts).toBe(0);
+    const fortuneo = rows.account.find((a) => a.institution === 'Fortuneo')!;
+    expect(String(rows.manualBalance.find((b) => b.accountId === fortuneo.id)!.balance)).toBe(
+      '7000.00',
+    );
   });
 });

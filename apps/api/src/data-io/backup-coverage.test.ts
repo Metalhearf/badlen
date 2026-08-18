@@ -146,13 +146,15 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
   },
   Asset: {
     carried: {
-      kind: 'holdings[].asset.kind',
+      // On its own since version 4, and no longer only inside the held lines and the
+      // lots that happen to name one: an asset nothing points at used to be in no file.
+      kind: 'assets[].kind',
       isin: '',
       ticker: '',
       coingeckoId: '',
       name: '',
       currency: '',
-      ter: 'holdings[].asset.ter',
+      ter: 'assets[].ter',
     },
     leftOut: {
       id: SURROGATE,

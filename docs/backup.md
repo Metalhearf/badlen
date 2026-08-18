@@ -47,8 +47,11 @@ GET /api/data/export?scope=personal
 Anything else in that parameter, including nothing at all, is a full export: of the two ways to
 misread a scope, the one that carries too much loses nothing.
 
-The file states its own scope in `"scope"`, and its format in `"schemaVersion"`. Version 3 is what
-this build writes; it reads 1, 2 and 3, and refuses anything else rather than half-reading it.
+The file states its own scope in `"scope"`, and its format in `"schemaVersion"`. Version 4 is what
+this build writes; it reads 1, 2, 3 and 4, and refuses anything else rather than half-reading it.
+Version 4 added one key, `assets`: a security, a fund or a coin used to travel only inside the held
+lines and the lots that named it, so one you no longer hold, its hand-typed TER and its whole price
+series were in no file at all.
 
 ### The passphrase, and what it buys
 

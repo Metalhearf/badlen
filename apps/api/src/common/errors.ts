@@ -142,6 +142,14 @@ const FR = {
     'Fichier de version 2: il ne portait ni les frais courants des lignes détenues, ni les frais et ' +
     "taxes des opérations, ni le TER des supports, ni l'empreinte des opérations, ni les règles de " +
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
+  'restore.sharedAccountName':
+    'Plusieurs comptes portent le même nom. Chacun a bien été restauré avec ses soldes et ses ' +
+    'opérations, mais un export nomme un compte par son seul nom: un objectif ou un prêt qui ' +
+    'désigne ce nom a été rattaché au premier des deux.',
+  'restore.v3File':
+    'Fichier de version 3: les supports y voyageaient à travers les lignes détenues et les ordres ' +
+    "qui les nommaient, donc un support que plus rien ne détient n'y figure pas, ni son TER saisi à " +
+    "la main, ni son historique de cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.neverCarried':
     "Un export ne porte jamais les clés d'API: une restauration n'en rend aucune, et il " +
     'faut créer une nouvelle clé pour le client qui utilisait la précédente.',
@@ -476,6 +484,14 @@ const EN: Record<keyof typeof FR, string> = {
     'Version 2 file: it never carried the per-line ongoing fees, the fee and tax on an operation, ' +
     'the TER of the funds, the fingerprint of an operation, the categorization rules or the ' +
     'course progress. Nothing was dropped, there was nothing there.',
+  'restore.sharedAccountName':
+    'Several accounts carry the same name. Each one was restored with its own balances and ' +
+    'operations, but an export names an account by its name alone: a goal or a loan pointing at ' +
+    'that name was attached to the first of them.',
+  'restore.v3File':
+    'Version 3 file: an asset travelled through the held lines and the trades that named it, so an ' +
+    'asset nothing holds any more is not in it, and neither is its hand-typed TER nor its price ' +
+    'history. Nothing was dropped, there was nothing there.',
   'restore.neverCarried':
     'An export never carries the API keys: a restore puts none of them back, and a new ' +
     'key has to be created for whatever client used the old one.',
@@ -789,9 +805,9 @@ const PARAMETERIZED = {
   // the keys it does not recognise are exactly the ones it would drop in silence.
   'restore.unknownVersion': {
     fr: (version: string) =>
-      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1, 2 et 3.`,
+      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1, 2, 3 et 4.`,
     en: (version: string) =>
-      `Unknown export version: ${version}. This build of Badlen reads versions 1, 2 and 3.`,
+      `Unknown export version: ${version}. This build of Badlen reads versions 1, 2, 3 and 4.`,
   },
   // A hand-edited file with an amount written as a JSON number. Refused whole rather
   // than row by row: the figure has already been through a double before it got here.
