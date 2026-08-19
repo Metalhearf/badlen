@@ -45,6 +45,12 @@ export const SECTIONS: NavSection[] = [
       // wealth: a goal is not something the reader owns, it is what they are putting
       // what they own toward.
       { to: '/objectifs', labelKey: 'nav.goals', icon: IconFlag },
+      // And beside the goal, the month it is fed out of. Budget had a section of its own,
+      // QUOTIDIEN, which held it and the ledger of operations; that ledger is an entry of
+      // the rail inside /comptes now, and a section header over one link is noise. The two
+      // are one intention read at two ranges: what the reader is aiming at, and whether
+      // this month is going the way that needs.
+      { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
     ],
   },
   // Exactly the things the reader owns, and nothing else: an entry belongs here
@@ -62,16 +68,6 @@ export const SECTIONS: NavSection[] = [
       { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
       { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
     ],
-  },
-  // One entry left under this header. The ledger of every operation was the other one,
-  // and it is now an entry of the rail inside /comptes: an operation is a movement on an
-  // account, so it belongs where the accounts are, exactly as the overview of every held
-  // line does. What becomes of a header over a single budget is a question for the maintainer
-  // and not for this file.
-  {
-    titleKey: 'nav.section.daily',
-    collapsible: true,
-    items: [{ to: '/budget', labelKey: 'nav.budget', icon: IconBudget }],
   },
   {
     titleKey: 'nav.section.analysis',
