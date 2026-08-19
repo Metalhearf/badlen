@@ -72,10 +72,7 @@
       "accounts": "Accounts",
       "assets": "Assets",
       "details": "Details",
-      "performance": "Performance",
-      "analysis": "Analysis",
-      "transactions": "Transactions",
-      "distribution": "Distribution"
+      "transactions": "Transactions"
     },
     "perf": {
       "title": "Performance",

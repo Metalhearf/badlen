@@ -4,6 +4,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { CategoryDistribution } from './DistributionTab';
+import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
@@ -12,6 +13,7 @@ import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
+  categoryRows,
   categoryTabPath,
   categoryTabs,
   isDefaultCategoryTab,
@@ -28,11 +30,13 @@ import {
  * column. Two controls doing one thing on one screen is one more than the reader has
  * to weigh.
  *
- * How many tabs that is depends on the category, and on nothing written down about it:
- * `categoryTabs` asks the accounts filed here whether the two optional ones have
- * anything to work from. A category of comptes courants therefore has no Analyse tab
- * at all, rather than an Analyse tab explaining that a current account has no ongoing
- * charge, and it will grow one the day one of its accounts holds a security.
+ * Two tabs, at every category: what it holds, and what has moved through it. The three
+ * that used to sit between them are the rows of the first one now (`DetailRows`), and
+ * which of those are drawn depends on the category and on nothing written down about it:
+ * `categoryRows` asks the accounts filed here whether the two optional rows have anything
+ * to work from. A category of comptes courants therefore has no fee scanner at all, rather
+ * than one explaining that a current account has no ongoing charge, and it will grow one
+ * the day one of its accounts holds a security.
  */
 export function CategoryDetail({
   group,
@@ -48,7 +52,7 @@ export function CategoryDetail({
       title={group.label}
       subtitle={t('accounts.accountCount', { count: group.accounts.length })}
       amount={group.total}
-      tabs={categoryTabs(group.accounts).map((it) => ({
+      tabs={categoryTabs().map((it) => ({
         key: it.key,
         slug: it.slug,
         label: t(`accounts.tab.${it.labelKey}`),
@@ -67,13 +71,9 @@ export function CategoryDetail({
  *
  * A `switch` returning `ReactElement` rather than a chain of ternaries ending on a
  * fallback: with every tab built, a fallback would be a branch nothing can reach, and
- * the day a sixth key is added to `CategoryTabKey` it would silently draw the fifth
+ * the day a third key is added to `CategoryTabKey` it would silently draw the second
  * one's panel under the new name. Here the compiler refuses the file until the new key
  * has an answer, which is the same bargain the route inventories in the API make.
- *
- * Exhaustive over all five keys and not over the ones this category shows, for the
- * reason the account's own panel gives one file away: which tabs are drawn is
- * `categoryTabs`' answer, and narrowing here as well would put it in two places.
  */
 function CategoryPanel({
   group,
@@ -83,22 +83,29 @@ function CategoryPanel({
   tab: CategoryTabKey;
 }): ReactElement {
   switch (tab) {
-    case 'assets':
-      return <AccountList group={group} />;
-    case 'performance':
-      // The same component the account one level down draws, on the same rule: what
-      // this pot did once what its owner paid into it is taken back out.
-      return <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />;
-    case 'analysis':
-      // And the same again for what the pot costs to hold and what it is made of.
-      return <AnalysisTab scope={{ kind: 'category', categoryKey: group.key }} />;
+    case 'assets': {
+      const rows = categoryRows(group.accounts);
+      return (
+        <DetailRows
+          // The same component the account one level down draws, on the same rule: what
+          // this pot did once what its owner paid into it is taken back out.
+          performance={<PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />}
+          distribution={rows.distribution ? <CategoryDistribution group={group} /> : null}
+          contents={<AccountList group={group} />}
+          // And the same again for what the pot costs to hold and what it is made of.
+          analysis={
+            rows.analysis ? (
+              <AnalysisTab scope={{ kind: 'category', categoryKey: group.key }} />
+            ) : null
+          }
+        />
+      );
+    }
     case 'transactions':
       // The whole category as one perimeter: the movements of every account it holds,
       // interleaved in one calendar rather than listed account by account. That is the
       // question a reader asks of a category, and the route takes a set for that reason.
       return <MovementsTab accounts={group.accounts} />;
-    case 'distribution':
-      return <CategoryDistribution group={group} />;
   }
 }
 

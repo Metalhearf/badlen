@@ -328,6 +328,19 @@ function detailPanel() {
   return screen.getAllByRole('tabpanel').at(-1)!;
 }
 
+/**
+ * One card of the first tab, found by the heading it leads with.
+ *
+ * The first tab is four blocks now rather than one, so an assertion about any of them
+ * has to say which: read against the whole panel, "the list items" are the ring's legend
+ * as much as the sector bars, and "there is no chart here" is answered by the
+ * performance curve two rows up. Every one of these cards is a `Card` leading with its
+ * own `h2`, so the heading's parent is the card.
+ */
+function cardOf(heading: string | RegExp) {
+  return screen.getByRole('heading', { name: heading }).parentElement!;
+}
+
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
 });
@@ -560,51 +573,79 @@ describe('La page Comptes', () => {
     await settle();
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
-    // et c est un compte que le lecteur ouvre en cliquant une de ses lignes.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
-      'Comptes',
-      'Performance',
-      'Analyse',
-      'Transactions',
-      'Distribution',
-    ]);
+    // et c est un compte que le lecteur ouvre en cliquant une de ses lignes. Deux onglets
+    // et non cinq: Performance, Analyse et Distribution sont des rangees du premier.
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Transactions']);
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
   /**
-   * Une categorie dont aucun compte ne tient de lignes n a pas d onglet Analyse.
+   * Les trois rangees du premier onglet, dans l ordre du haut vers le bas.
    *
-   * Ce que cet onglet sait calculer, ce sont des frais courants et une exposition
-   * sectorielle, deux proprietes de titres detenus. Un livret n en detient aucun, donc
-   * la question n existe pas et l onglet non plus. La regle se lit sur les comptes et
-   * jamais sur le nom de la categorie: le jour ou un livret tiendrait des lignes,
-   * l onglet reviendrait sans que ce fichier bouge.
+   * C est la forme entiere de l ecran et elle se lit ici plutot que sur une capture: la
+   * bande (performance et repartition), la liste des comptes, puis ce que la categorie
+   * coute et ce dont elle est faite. Une rangee posee ailleurs passerait toutes les
+   * assertions de contenu de ce fichier sans que rien ne le dise.
    */
-  it('retire l onglet Analyse a une categorie qui ne tient aucun titre', async () => {
+  it('empile les trois rangees du premier onglet dans l ordre annonce', async () => {
+    renderAt('/comptes/investissement');
+    await settle();
+
+    const panel = detailPanel();
+    const order = [
+      'Performance',
+      'Part de chaque compte',
+      'Frais courants',
+      'Exposition sectorielle',
+    ].map((name) => cardOf(name));
+    for (const card of order) expect(panel.contains(card)).toBe(true);
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    // Et la liste des comptes est entre la bande et l analyse, ce qui est le seul
+    // endroit ou ce que le lecteur vient lire ligne a ligne a sa place. Un compte de la
+    // liste plutot qu une ligne de tableau: la largeur que jsdom rapporte ici est sous
+    // ce que six colonnes demandent, donc c est la liste d enregistrements qui est
+    // dessinee, et c est un detail de ce fichier et non de l ecran.
+    const account = screen.getByRole('link', { name: /PEA Boursobank/ });
+    expect(
+      cardOf('Part de chaque compte').compareDocumentPosition(account) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      account.compareDocumentPosition(cardOf('Frais courants')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  /**
+   * Une categorie dont aucun compte ne tient de lignes n a pas de rangee Analyse.
+   *
+   * Ce que cette rangee sait calculer, ce sont des frais courants et une exposition
+   * sectorielle, deux proprietes de titres detenus. Un livret n en detient aucun, donc
+   * la question n existe pas et la rangee non plus. La regle se lit sur les comptes et
+   * jamais sur le nom de la categorie: le jour ou un livret tiendrait des lignes, la
+   * rangee reviendrait sans que ce fichier bouge. Les onglets, eux, ne bougent plus: ils
+   * sont deux quoi que la categorie tienne.
+   */
+  it('retire la rangee Analyse a une categorie qui ne tient aucun titre', async () => {
     renderAt('/comptes/livret');
     await settle();
 
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
-      'Comptes',
-      'Performance',
-      'Transactions',
-      'Distribution',
-    ]);
-  });
-
-  it('renvoie au premier onglet l adresse de l Analyse d une telle categorie', async () => {
-    renderAt('/comptes/livret/analyse');
-    await settle();
-
-    expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByRole('tab', { name: 'Analyse' })).toBeNull();
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Transactions']);
+    expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
+    // Les deux autres rangees sont bien la, et la liste est remontee sous la bande.
+    expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Part de chaque compte' })).toBeTruthy();
   });
 
   /**
-   * Chaque onglet dessine ou dit quelque chose, et aucun ne promet. Un sixieme onglet
+   * Chaque onglet dessine ou dit quelque chose, et aucun ne promet. Un troisieme onglet
    * ajoute a `detailTabs` atterrit ici sans rien derriere lui et echoue sur son nom.
    */
-  it.each(['comptes', 'performance', 'analyse', 'transactions', 'distribution'])(
+  it.each(['comptes', 'transactions'])(
     'repond sur l onglet %s de la categorie, sans rien promettre',
     async (slug) => {
       renderAt(`/comptes/investissement/${slug}`);
@@ -738,23 +779,44 @@ describe('Un compte de la page Comptes', () => {
     expect(panel.textContent).not.toContain('Amundi CAC 40');
   });
 
-  it('porte les cinq onglets quand il tient des lignes, le premier nomme Actifs', async () => {
+  it('porte deux onglets quand il tient des lignes, le premier nomme Actifs', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
     // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
     // compte liste ce qu il contient. Un seul mot pour les deux listes en cachait une.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
-      'Actifs',
-      'Performance',
-      'Analyse',
-      'Transactions',
-      'Distribution',
-    ]);
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Actifs', 'Transactions']);
   });
 
-  /** The same claim one level down, over the five tabs a PEA shows. */
-  it.each(['actifs', 'performance', 'analyse', 'transactions', 'distribution'])(
+  /**
+   * Et les memes trois rangees qu une categorie, dans le meme ordre.
+   *
+   * C est tout l argument du composant partage: un lecteur qui descend d Actions & Fonds
+   * a son PEA retrouve la performance au meme endroit, la repartition a cote et
+   * l analyse en bas. Une fiche de compte rangee autrement serait une seconde forme a
+   * apprendre pour la meme question posee un cran plus bas.
+   */
+  it('empile les memes trois rangees sur la fiche d un compte a titres', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    const order = [
+      'Performance',
+      'Part de chaque ligne',
+      'Frais courants',
+      'Exposition sectorielle',
+    ].map((name) => cardOf(name));
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    // Et ce que le compte tient reste entre les deux, avec les gestes qui l accompagnent.
+    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
+  });
+
+  /** The same claim one level down, over the two tabs a PEA shows. */
+  it.each(['actifs', 'transactions'])(
     'repond sur l onglet %s du compte, sans rien promettre',
     async (slug) => {
       renderAt(`${PEA}/${slug}`);
@@ -828,27 +890,22 @@ describe('Un compte de la page Comptes', () => {
     expect(add.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
   });
 
-  it('appelle Details le premier onglet d un compte au solde saisi, et cache deux', async () => {
+  it('appelle Details le premier onglet d un compte au solde saisi, et cache deux rangees', async () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
     // "Actifs" ne decrivait rien ici: ce compte ne contient aucune ligne, sa valeur est
     // un solde saisi a la main, et ce que l onglet peut porter ce sont ses propres
-    // informations. Distribution diviserait ce solde par lui-meme et Analyse lirait des
-    // secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
-      'Détails',
-      'Performance',
-      'Transactions',
-    ]);
-  });
-
-  it('ramene au premier onglet une adresse d onglet que ce compte n a pas', async () => {
-    renderAt(`${LIVRET}/distribution`);
-    await settle();
-
-    expect(screen.getByRole('tab', { name: 'Détails' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.queryByRole('tab', { name: 'Distribution' })).toBeNull();
+    // informations. Une repartition diviserait ce solde par lui-meme et l analyse lirait
+    // des secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici,
+    // donc ni l une ni l autre n est dessinee. Reste la performance, qui en a une -- la
+    // variation de la valeur, sans pourcentage -- et ce que le compte est.
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Détails', 'Transactions']);
+    expect(screen.queryByRole('heading', { name: 'Part de chaque ligne' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Fiche du compte' })).toBeTruthy();
   });
 
   it('montre le solde d un compte qui en porte un, et la façon d en saisir un autre', async () => {
@@ -1040,7 +1097,9 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
-    const shares = [...detailPanel().querySelectorAll('li')].map((li) => li.textContent);
+    const shares = [...cardOf('Exposition sectorielle').querySelectorAll('li')].map(
+      (li) => li.textContent,
+    );
     // Largest first as the server sorted them, then one explicit line for the rest, so
     // the four still add up to the whole of what was analysed: 31 + 16 + 11 + 42.
     expect(shares).toEqual([
@@ -1081,13 +1140,17 @@ describe('L onglet Analyse de la page Comptes', () => {
    * d onglet Analyse du tout parce que la question ne s y posera jamais.
    */
   it('dit en une phrase qu un compte a titres sans ligne n a rien a analyser', async () => {
-    renderAt('/comptes/investissement/compte/acc-2/analyse');
+    renderAt('/comptes/investissement/compte/acc-2/actifs');
     await settle();
 
     const panel = detailPanel();
     expect(panel.textContent).toContain('ne détient aucune ligne');
-    // Not three cards of zeros: no chart, no bar, no threshold to judge against.
-    expect(panel.querySelector('svg')).toBeNull();
+    // Not three cards of zeros: no bar and no threshold to judge against. The sentence
+    // is the whole of the row, so the row holds no chart either -- asserted on the row
+    // and not on the panel, the performance curve two rows above being a chart of its
+    // own and a legitimate one.
+    const said = screen.getByText(/ne détient aucune ligne/).parentElement!;
+    expect(said.querySelector('svg')).toBeNull();
     expect(panel.textContent).not.toContain('Exposition sectorielle');
   });
 
@@ -1378,7 +1441,7 @@ describe('L adresse d une categorie', () => {
 
   /**
    * Une seule forme est ecrite: le rail, la carte de la categorie et l onglet lui-meme
-   * pointent tous la forme courte, et les quatre autres onglets pendent dessous.
+   * pointent tous la forme courte, et l autre onglet pend dessous.
    */
   it('n ecrit que la forme courte, partout ou elle est ecrite', async () => {
     renderAt('/comptes');
@@ -1397,31 +1460,71 @@ describe('L adresse d une categorie', () => {
 
     expect(detailTabs().map((tab) => tab.getAttribute('href'))).toEqual([
       '/comptes/investissement',
-      '/comptes/investissement/performance',
-      '/comptes/investissement/analyse',
       '/comptes/investissement/transactions',
-      '/comptes/investissement/distribution',
     ]);
   });
 
   /**
-   * L adresse du premier onglet est le prefixe de celles des quatre autres, donc sans
-   * `end` la barre allumerait deux onglets a la fois sur chacun d eux.
+   * L adresse du premier onglet est le prefixe de celle de l autre, donc sans `end` la
+   * barre allumerait deux onglets a la fois depuis Transactions.
    */
-  it('n allume qu un onglet, y compris depuis un onglet qui pend sous le premier', async () => {
-    renderAt('/comptes/investissement/performance');
+  it('n allume qu un onglet, y compris depuis l onglet qui pend sous le premier', async () => {
+    renderAt('/comptes/investissement/transactions');
     await settle();
 
     const lit = detailTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
-    expect(lit.map((tab) => tab.textContent)).toEqual(['Performance']);
+    expect(lit.map((tab) => tab.textContent)).toEqual(['Transactions']);
   });
 
   it('ramene sur la forme courte un onglet que la categorie ne connait pas', async () => {
-    renderAt('/comptes/livret/analyse');
+    renderAt('/comptes/livret/nimportequoi');
     await settle();
 
     expect(landedOn).toBe('/comptes/livret');
   });
+
+  /**
+   * Les trois adresses retirees le 2026-08-19, qui menent a l ecran qui a repris leur
+   * contenu.
+   *
+   * Performance, Analyse et Distribution ont ete des onglets a elles pendant assez
+   * longtemps pour etre dans des favoris et dans des liens envoyes. Chacune est
+   * aujourd hui une rangee du premier onglet, donc chacune doit y mener plutot que de
+   * tomber en erreur ou de rebondir sur la liste des categories. Rien n a ete ajoute pour
+   * cela: c est la meme branche qui renvoie un slug inconnu, et ce test est ce qui dit
+   * qu elle couvre bien ces trois-la.
+   */
+  it.each(['performance', 'analyse', 'distribution'])(
+    'mene au premier onglet l ancienne adresse /%s d une categorie',
+    async (slug) => {
+      renderAt(`/comptes/investissement/${slug}`);
+      await settle();
+
+      expect(landedOn).toBe('/comptes/investissement');
+      expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      // Et ce que l adresse promettait est bien sur cet ecran-la.
+      expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Part de chaque compte' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Frais courants' })).toBeTruthy();
+    },
+  );
+
+  /** La meme chose un niveau plus bas, ou c est une autre branche qui redirige. */
+  it.each(['performance', 'analyse', 'distribution'])(
+    'mene au premier onglet l ancienne adresse /%s d un compte',
+    async (slug) => {
+      renderAt(`${PEA}/${slug}`);
+      await settle();
+
+      expect(landedOn).toBe(`${PEA}/actifs`);
+      expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      expect(screen.getByRole('heading', { name: 'Part de chaque ligne' })).toBeTruthy();
+    },
+  );
 });
 
 /* -------------------------------------------------------------------------- */

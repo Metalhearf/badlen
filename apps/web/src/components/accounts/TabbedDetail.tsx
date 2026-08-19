@@ -12,7 +12,7 @@ import type { CategoryTabKey } from './categories';
  * the tabs it answers on.
  *
  * One component and not two, because the two levels are the same screen a level apart.
- * An account carries its own tabs 1 to 5, which only works if a tab bar means the same
+ * An account carries its own pair of tabs, which only works if a tab bar means the same
  * thing wherever it is: same order, same folder look, and a
  * figure in the same corner. Written twice, the two would drift the first time one of
  * them gained a tab.
@@ -58,10 +58,10 @@ export function TabbedDetail({
     label: string;
     to: string;
     /**
-     * Set on a tab whose address is a prefix of its siblings', which is the category's
+     * Set on a tab whose address is a prefix of its sibling's, which is the category's
      * first tab: it writes no segment of its own, so `/comptes/investissement` would
-     * otherwise stay matched from every one of the four tabs hanging off it and the bar
-     * would show two selected tabs at once.
+     * otherwise stay matched from the Transactions tab hanging off it and the bar would
+     * show two selected tabs at once.
      */
     end?: boolean;
   }[];

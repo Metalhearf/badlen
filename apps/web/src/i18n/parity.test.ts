@@ -239,14 +239,12 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:add.tiles.crypto.title',
     'wealth:add.addObject.cat.art',
     'wealth:add.addObject.cat.collection',
-    // Three of the five category tabs. Each is the same word in both languages, and
-    // the two that are not (Actifs/Assets, Analyse/Analysis) sit right beside them
-    // in the same block, which is what says these three were looked at.
-    'wealth:accounts.tab.performance',
+    // One of the two category tabs. The same word in both languages, and the three
+    // names the other one goes by (Comptes/Accounts, Actifs/Assets, Détails/Details)
+    // sit right beside it in the same block, which is what says this one was looked at.
     'wealth:accounts.tab.transactions',
-    'wealth:accounts.tab.distribution',
-    // The heading of the card inside that tab, which is the tab's own name repeated
-    // where a card needs one. The eleven sentences under it are translated.
+    // The heading of the first row of that first tab. The eleven sentences under it
+    // are translated.
     'wealth:accounts.perf.title',
     // The caption inside the distribution ring. "Total" is the same word in both
     // languages, and the caption it alternates with on a category of debts, Dû

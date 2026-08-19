@@ -10,14 +10,22 @@ function accountCategory(type: string): { key: string; label: string } {
 }
 
 /**
- * The five questions this screen can be asked, in the order the bar draws them.
+ * The two questions this screen can be asked, in the order the bar draws them.
  *
  * The key is what the panel switches on and never changes; the slug and the label do,
  * because the first tab lists a different thing at each level and is named for what it
- * lists. Which of the five are drawn at all is `categoryTabs` and `accountTabs` below.
+ * lists.
+ *
+ * It was five until 2026-08-19, and the three that went were not deleted: Performance,
+ * Distribution and Analyse are now rows of the first tab, stacked in that order above
+ * and below what it lists (see `DetailRows`). A reader opening a category had to visit
+ * four addresses to learn what the one screen now says at a glance, and three of those
+ * four were one block of content each -- a tab bar is for questions that do not fit
+ * together, and those three fit. Which rows are drawn at all is `categoryRows` and
+ * `accountRows` below, on the same rule that used to decide which tabs were: a block
+ * over nothing is worse than no block.
  */
-export type CategoryTabKey =
-  'assets' | 'performance' | 'analysis' | 'transactions' | 'distribution';
+export type CategoryTabKey = 'assets' | 'transactions';
 
 /** One tab, as the bar and the address both need it. */
 export interface DetailTab {
@@ -37,69 +45,95 @@ export interface DetailTab {
  * facts belong, with its lines added, corrected and removed on Transactions. Calling
  * all three "Actifs" made a category of livrets promise a list of assets and hand back
  * a list of comptes.
+ *
+ * The name still describes the middle row alone, which is the list, and that is the
+ * right thing for it to describe: the rows above and below it carry their own headings,
+ * and a tab named for the sum of three blocks would be named "Comptes, sa performance,
+ * sa répartition et son analyse" or else named nothing at all.
  */
 const CONTENTS_ACCOUNTS: DetailTab = { key: 'assets', slug: 'comptes', labelKey: 'accounts' };
 const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'actifs', labelKey: 'assets' };
 const CONTENTS_DETAILS: DetailTab = { key: 'assets', slug: 'details', labelKey: 'details' };
 
-/** The four that ask the same question of whatever is opened, so they keep one name. */
-const PERFORMANCE: DetailTab = { key: 'performance', slug: 'performance', labelKey: 'performance' };
-const ANALYSIS: DetailTab = { key: 'analysis', slug: 'analyse', labelKey: 'analysis' };
+/** The one that asks the same question of whatever is opened, so it keeps one name. */
 const TRANSACTIONS: DetailTab = {
   key: 'transactions',
   slug: 'transactions',
   labelKey: 'transactions',
 };
-const DISTRIBUTION: DetailTab = {
-  key: 'distribution',
-  slug: 'distribution',
-  labelKey: 'distribution',
-};
 
 /**
- * The tabs a perimeter opens on, from what it holds rather than from what it is called.
+ * What a perimeter holds, as the two questions the rows of the first tab depend on.
  *
- * A tab drawn over nothing is worse than one that is not there: it promises an answer
- * and hands back an apology, and the reader has no way of telling that from a screen
- * that failed to load. So each of the two optional tabs is asked what it would need:
- *
- *  - **Analyse** reads an ongoing charge and a sector split off held securities, and off
- *    nothing else. A category of comptes courants has neither, whatever is paid into it.
- *  - **Distribution** divides a whole into its parts, and needs at least one part to
- *    divide: the accounts of a category, the lines of a compte.
- *
- * Neither is a list of categories, which is the point. A category that gains its first
- * PEA gains the Analyse tab on the same render, and a type of account nobody has thought
- * of yet gets the right bar without this file being edited.
+ * Read off the accounts rather than off the category's name, which is the point: a
+ * category that gains its first PEA gains its Analyse row on the same render, and a
+ * type of account nobody has thought of yet gets the right screen without this file
+ * being edited.
  */
-function detailTabs(
-  contents: DetailTab,
-  { securities, parts }: { securities: boolean; parts: boolean },
-): DetailTab[] {
-  return [
-    contents,
-    PERFORMANCE,
-    ...(securities ? [ANALYSIS] : []),
-    TRANSACTIONS,
-    ...(parts ? [DISTRIBUTION] : []),
-  ];
+export interface RowsShown {
+  /**
+   * The ring dividing this whole into its parts, and it needs at least one part to
+   * divide: the accounts of a category, the lines of a compte.
+   */
+  distribution: boolean;
+  /**
+   * The ongoing charge and the sector split, which are read off held securities and
+   * off nothing else. A category of comptes courants has neither, whatever is paid
+   * into it.
+   */
+  analysis: boolean;
 }
 
-/** The tabs one category opens on: it divides into the accounts it was given. */
-export function categoryTabs(accounts: AccountRow[]): DetailTab[] {
-  return detailTabs(CONTENTS_ACCOUNTS, {
-    securities: accounts.some((it) => holdsLines(it.type)),
-    parts: accounts.length > 0,
-  });
+/**
+ * The rows the first tab of a perimeter draws, beside the one it always draws.
+ *
+ * The rule is the one this file has held since the tabs were five, moved down a level
+ * with them: a block drawn over nothing is worse than one that is not there, because it
+ * promises an answer and hands back an apology, and the reader has no way of telling
+ * that from a screen that failed to load. What changes is only what disappearing costs:
+ * a missing tab left a gap in a bar, a missing row leaves the rows under it to move up,
+ * which is why a compte courant comes out as its own facts and its own curve and
+ * nothing else -- and that is the right screen for a compte courant.
+ *
+ * Performance is not in here, and its absence is a decision rather than an oversight:
+ * every perimeter has a value and a history of that value, so the block always has
+ * something true to say. Where the flows are not dated it withholds the percentage and
+ * says why, which is an answer and not an apology (see `PerformanceTab`).
+ */
+export function categoryRows(accounts: AccountRow[]): RowsShown {
+  return {
+    distribution: accounts.length > 0,
+    analysis: accounts.some((it) => holdsLines(it.type)),
+  };
 }
 
-/** The tabs one account opens on: it divides into the lines it holds, if it holds any. */
-export function accountTabs(account: AccountRow): DetailTab[] {
+/** The same, for one account: it divides into the lines it holds, if it holds any. */
+export function accountRows(account: AccountRow): RowsShown {
   const lines = holdsLines(account.type);
-  return detailTabs(lines ? CONTENTS_LINES : CONTENTS_DETAILS, {
-    securities: lines,
-    parts: lines,
-  });
+  return { distribution: lines, analysis: lines };
+}
+
+/**
+ * The tabs a perimeter opens on. Two, at both levels and whatever it holds.
+ *
+ * They are not deduced from anything any more, and that is what folding three of the
+ * five into the first one bought: what it lists and what has moved through it are two
+ * questions every perimeter answers. `categoryTabs` and `accountTabs` stay separate
+ * because the first tab is named for what it lists, and that is a different list at
+ * each level.
+ */
+function detailTabs(contents: DetailTab): DetailTab[] {
+  return [contents, TRANSACTIONS];
+}
+
+/** The tabs one category opens on: what it holds, then what has moved through it. */
+export function categoryTabs(): DetailTab[] {
+  return detailTabs(CONTENTS_ACCOUNTS);
+}
+
+/** The tabs one account opens on, its first named for the shape of this account. */
+export function accountTabs(account: AccountRow): DetailTab[] {
+  return detailTabs(holdsLines(account.type) ? CONTENTS_LINES : CONTENTS_DETAILS);
 }
 
 /** Where this screen lives. The segment is French: it is user-visible URL. */
@@ -242,7 +276,7 @@ export interface AccountRailEntry {
  * category the rail declines to list.
  *
  * The address is the category itself: `/comptes/crypto` is what stays matched while the
- * reader moves between that category's five tabs and into an account of it. It is also
+ * reader moves between that category's two tabs and into an account of it. It is also
  * that category's first tab, since `categoryTabPath` leaves the default tab's segment
  * off, so the rail reaches the screen it points at with no redirect at all.
  */

@@ -41,9 +41,9 @@ import {
  *   /comptes/operations                         every operation at once, filtered and paged
  *   /comptes/lignes                             every held line at once, and its gains
  *   /comptes/:category                          one category, on its first tab
- *   /comptes/:category/:tab                     one category, on one of its other tabs
+ *   /comptes/:category/transactions             one category, on its second tab
  *   /comptes/:category/compte/:accountId        the same as below, on its first tab
- *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own tabs
+ *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own two tabs
  *
  * The two shapes naming no tab are one segment short on purpose: a category's first tab
  * writes no segment, so `/comptes/investissement` is that category on its Comptes tab
@@ -51,10 +51,13 @@ import {
  * twice. Only the short form is ever written, so one address names that screen;
  * the long form is still answered here, with `replace`, because it is in bookmarks.
  *
- * Which tabs those are is derived from what the category or the account holds, so a
- * slug that was minted before this reader's accounts looked the way they do now is a
- * slug this screen does not recognise: it redirects to the first tab rather than
- * drawing a panel with nothing in it.
+ * A slug this screen does not recognise is redirected to the first tab rather than
+ * drawing a panel with nothing in it, and that is what keeps three retired addresses
+ * working: `/comptes/<categorie>/performance`, `/comptes/<categorie>/analyse` and
+ * `/comptes/<categorie>/distribution` were tabs of their own until 2026-08-19 and are
+ * rows of the first tab now, so a bookmark on any of them lands on the screen that
+ * holds what it was taken for. The same holds one level down, for the same reason and
+ * through the same branch.
  *
  * The category, the account and the tab are in the address rather than in state, so a
  * reader can be sent a tab of one account, reload on it, and walk back out of it with
@@ -189,7 +192,7 @@ export function Accounts() {
     // reached by hand. Back to the list rather than a page explaining a typo.
     if (!group) return <Navigate to={ACCOUNTS_PATH} replace />;
 
-    const tabs = categoryTabs(group.accounts);
+    const tabs = categoryTabs();
 
     if (accountId) {
       // The account is looked for inside its category rather than in the whole list, so

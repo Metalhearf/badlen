@@ -23,7 +23,7 @@ import type { AccountCategoryGroup } from './categories';
 import { ChartFrame } from '../ChartFrame';
 
 /**
- * The fifth tab, at both levels: what the first tab lists, as shares of one whole.
+ * The ring, at both levels: what the row under it lists, as shares of one whole.
  *
  * A category divides into its accounts, an account into the lines it holds. One ring
  * and one legend for the two, because they are one question a level apart, and the
@@ -37,7 +37,7 @@ import { ChartFrame } from '../ChartFrame';
  * categories reads a full disc against a split one faster than they read two
  * paragraphs.
  *
- * What this tab still refuses to draw is what would be a lie rather than a triviality:
+ * What this row still refuses to draw is what would be a lie rather than a triviality:
  * a whole worth nothing has no shares to divide, and a share of a debt cannot be a
  * negative arc. Each of those is a sentence here, and each names the thing it is about.
  */
@@ -91,13 +91,13 @@ const MAX_SLICES = 8;
 /**
  * How solid the i-th slice is drawn, over the one hue its group already has.
  *
- * This is the whole colour rule of the tab, and it exists because the obvious
+ * This is the whole colour rule of the ring, and it exists because the obvious
  * alternative is wrong here. The accounts of a category share an asset class, so
  * colouring them by class paints the three accounts of "Actions & Fonds" in one
  * green; colouring them from a rotating palette paints the CTO purple in the ring
  * and green in the list beside it, which is two colour systems for one account on
  * one screen. So the hue is the group's own, the same one its card carries on the
- * list and its dot carries in the Actifs tab, and the slices are shades of it,
+ * list and its dot carries in the table beside it, and the slices are shades of it,
  * darkest first, so the ramp falls the same way the legend is ordered.
  */
 function shadeAt(index: number, count: number): number {
@@ -137,7 +137,7 @@ function buildDistribution(
   // Everything a slice cannot say: the caller's own reason where it had one (a line
   // with no price, one declared worthless), and otherwise the two this function can
   // tell apart on its own. Ordered like the items were, so the reader finds them
-  // where the list one tab away puts them.
+  // where the list one row down puts them.
   const drawnKeys = new Set(split.assets.map((s) => s.key));
   const redKeys = new Set(split.overdrawn.map((s) => s.key));
   const aside = items
@@ -188,7 +188,7 @@ function fold(slices: Slice[]): Slice[] {
  *
  * The debts get their own frame rather than an empty tab: a loan's share of the
  * assets is a negative arc nothing can draw, but its share of what is owed is an
- * ordinary one, and that is the only question this tab can answer under "Passifs".
+ * ordinary one, and that is the only question this row can answer under "Passifs".
  * The note under the ring says which of the two the reader is looking at.
  */
 export function CategoryDistribution({ group }: { group: AccountCategoryGroup }) {
@@ -295,7 +295,7 @@ function lineReason(line: PositionRow, t: TFunction<'wealth'>): string | undefin
 /**
  * The ring, its legend, and the sentences that replace them when a ring would lie.
  *
- * The heading stays whatever the answer is, so a reader who opened this tab is told
+ * The heading stays whatever the answer is, so a reader who reached this row is told
  * what it is about before being told why it holds no circle.
  */
 function DistributionCard({

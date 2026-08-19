@@ -38,7 +38,7 @@ import { ChartFrame } from '../ChartFrame';
  * the variation pill under the wealth curve at the top of this screen, and as the
  * monthly returns of the Performance page. One definition, so the day it is corrected it
  * is corrected once. A reader who transfers 1 000 euros in has not performed 1 000
- * euros, and a naive difference of two values is the one thing this tab must never show.
+ * euros, and a naive difference of two values is the one thing this block must never show.
  *
  * **When it is withheld.** The flows this rests on are the dated lots, and those exist
  * only on accounts whose value comes from the securities held inside them

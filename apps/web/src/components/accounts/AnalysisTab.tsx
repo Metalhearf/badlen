@@ -8,10 +8,11 @@ import { formatEur, formatPercent } from '../../lib/format';
 import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
+import { DETAIL_BAND } from './DetailRows';
 import { ChartFrame } from '../ChartFrame';
 
 /**
- * The ongoing charge at or below which this tab calls a scope optimised, as a
+ * The ongoing charge at or below which this row calls a scope optimised, as a
  * percentage per year.
  *
  * It is a threshold this application draws, not a rule anybody is held to, and the
@@ -32,18 +33,25 @@ const OPTIMISED_MAX_TER = 1;
 const SECTORS_NAMED = 3;
 
 /**
- * The Analyse tab, at both levels of the accounts screen.
+ * The Analyse row, at both levels of the accounts screen.
  *
  * One component for a category and for one account, on the same argument as the
- * Performance tab beside it: the two are one question a scale apart, and a reader
+ * Performance block above it: the two are one question a scale apart, and a reader
  * following a total down from Actions & Fonds to their PEA must not have to learn the
  * two figures again on the way.
+ *
+ * It was a tab of its own until 2026-08-19 and is the last row of the first tab now.
+ * Last on purpose: an ongoing charge and a sector split are the two figures on this
+ * screen that move least often, so they sit under the list the reader came to read.
+ * And laid out on `DETAIL_BAND`, the same band the Performance and Distribution row at
+ * the top of the screen uses, so the three rows read as three rows rather than as three
+ * drawings stacked. What that costs is written on that constant.
  *
  * It answers three questions and refuses the fourth:
  *
  * **What it costs to hold.** The value-weighted ongoing charge of this scope's funds,
  * ETFs and shares, and what twenty years of it come to on today's value. Both come
- * from the rule the fees page runs on, so /frais and this tab cannot disagree about
+ * from the rule the fees page runs on, so /frais and this row cannot disagree about
  * the same euros. The badge is a judgement and is written as one.
  *
  * **What it is made of.** The sector split the positions page already shows per line,
@@ -54,13 +62,13 @@ const SECTORS_NAMED = 3;
  *
  * **Nothing, when there is nothing to say.** A crypto wallet holds lines that carry
  * neither an ongoing charge nor a sector, and a securities account can be open and
- * still hold nothing. The tab says which of those two it is looking at, in one
+ * still hold nothing. The row says which of those two it is looking at, in one
  * sentence, rather than drawing three zeros. It does not have to explain a balance
- * somebody typed either: a perimeter holding no securities at all is not shown this
- * tab in the first place, which is `categoryTabs`/`accountTabs` in categories.ts, and
- * it is the same decision one step earlier. The empty sentence for a category is
- * therefore about a category that does have a PEA or an assurance vie, none of which
- * holds a line yet, and it says exactly that.
+ * somebody typed either: a perimeter holding no securities at all is not drawn this row
+ * in the first place, which is `categoryRows`/`accountRows` in categories.ts, and it is
+ * the same decision one step earlier. The empty sentence for a category is therefore
+ * about a category that does have a PEA or an assurance vie, none of which holds a line
+ * yet, and it says exactly that.
  *
  * **Where it is asked, geography.** No source in this product answers it. See
  * `GeographySection` at the bottom of this file.
@@ -80,7 +88,10 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
 
   // Nothing here can be read off what this scope holds, and the two reasons read
   // differently to whoever is holding it: an empty scope, and a scope full of lines
-  // that are not securities. Neither is a reason to draw a card of zeros.
+  // that are not securities. Neither is a reason to draw a card of zeros. This is not
+  // the same absence as a row that is not drawn at all: a securities account holding
+  // nothing yet is a place where the question has a meaning and no answer, and saying
+  // so is the answer. `accountRows` is what removes the row where it never will have one.
   if (data.investedLines === 0) {
     return (
       <Card className="measure-card">
@@ -96,21 +107,18 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   }
 
   return (
-    // Two questions side by side once there is room for both, and stacked below it.
+    // Two questions side by side once there is room for both, stacked below it, and on
+    // the band the row at the top of this screen is laid out on rather than on a
+    // proportion of its own. It was three fifths / two fifths while this was a tab, for
+    // a reason that was about this card alone: the sentence under the sector bars runs
+    // to forty characters a line at a quarter of the column. Under `DETAIL_BAND` it
+    // does exactly that and wraps to five lines, which is the price of the three rows
+    // matching, and it is the right price to pay -- the reader compares this row with
+    // the one above it far more often than they read that sentence twice.
     //
-    // Three cards down a 1600 px column leave every one of them four times wider than
-    // what it has to say: a projection curve does not need 1300 px, and four sector
-    // bars need it even less. Three fifths / two fifths and not 70/30, because under
-    // the bars lives a sentence about what they cover, and at 30 % of this column that
-    // sentence falls back to forty characters a line. At three fifths the fee curve
-    // still draws twenty years without dropping a tick.
-    //
-    // `xl` and not `lg`: at 1024 px the sidebar is already out, the column is 730 px,
-    // and two fifths of it is 280 px, which is narrower than a phone.
-    //
-    // `items-start` so the shorter of the two keeps its own height instead of being
-    // stretched into empty paper.
-    <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
+    // Geography stays in the first column under the fees rather than spanning both, so
+    // its width can never come out past the card above it.
+    <div className={DETAIL_BAND}>
       <FeesSection data={data} level={level} />
       <SectorSection data={data} level={level} />
       <GeographySection />

@@ -89,13 +89,15 @@ export function Button({
  * Under `sm` it is not a folder row at all: it is the two-column grid `TabsRail`
  * becomes at the same width, and for the same reason. The folder row's answer to
  * tabs that do not fit was to scroll, and a scroller with no visible edge hides
- * whatever it holds: measured on a 390 px phone, the five tabs of `/comptes`
- * ran 514 px wide inside 358 px, so "Transactions" was severed mid-word and
- * "Distribution" sat 63 px past the edge, on all 13 pages of that screen, with
- * nothing on screen to say so. Five tabs will not sit side by side on a phone
- * whatever is done to them, so the row wraps instead of scrolling, and the form
- * it wraps into is the one this app already uses for a tab list with no room:
- * every entry visible, no horizontal scrolling, targets around 172 px wide.
+ * whatever it holds: measured on a 390 px phone, `/comptes` carried five tabs
+ * then and they ran 514 px wide inside 358 px, so "Transactions" was severed
+ * mid-word and "Distribution" sat 63 px past the edge, on all 13 pages of that
+ * screen, with nothing on screen to say so. So the row wraps instead of
+ * scrolling, and the form it wraps into is the one this app already uses for a
+ * tab list with no room: every entry visible, no horizontal scrolling, targets
+ * around 172 px wide. That screen is down to two tabs since, which the grid draws
+ * side by side at 179 px each; the shape stays because it is the one that holds
+ * whatever it is handed, and `/apprendre` still hands it three.
  *
  * The folder look starts at `sm` and nothing above it moves: 608 px of content at
  * 640 px holds the widest of these bars with room to spare, and `overflow-x-auto`
@@ -286,7 +288,7 @@ export function TabsRail<T extends string>({
   /**
    * What a screen reader calls this list. Worth setting when the page carries a
    * second tablist inside the rail's own panel, which is the accounts screen: a
-   * category is an outer tab and its five detail tabs are inner ones, and two
+   * category is an outer tab and its two detail tabs are inner ones, and two
    * unnamed lists of tabs on one page are two lists a reader cannot tell apart.
    */
   label?: string;

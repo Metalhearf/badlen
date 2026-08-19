@@ -9,11 +9,13 @@ import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
 import { AccountDistribution } from './DistributionTab';
+import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import { AnalysisTab } from './AnalysisTab';
 import {
+  accountRows,
   accountTabPath,
   accountTabs,
   categoryTabPath,
@@ -28,11 +30,11 @@ import {
  * The level below a category, and deliberately the same screen: a reader following a
  * total down from the categories to Actions & Fonds to their PEA finds one bar in one
  * place all the way, which is the whole reason the frame is a component and not a
- * layout repeated twice. What changes here is which tabs are drawn -- an account with
- * no lines inside it cannot answer two of the five, and `accountTabs` is where that is
- * decided and said -- what the first one is called, since here it lists what this one
- * account holds rather than a list of accounts, and that it is somewhere to act rather
- * than only to read.
+ * layout repeated twice. What changes here is what the first tab is called, since it
+ * lists what this one account holds rather than a list of accounts; which rows that tab
+ * draws, an account with no lines inside it having neither a ring nor an analysis, which
+ * `accountRows` decides and says; and that it is somewhere to act rather than only to
+ * read.
  *
  * The way back names the category rather than the list, and it is the one level that
  * still carries one: the rail beside this frame reaches the section's home and every
@@ -61,7 +63,7 @@ export function AccountDetail({
   return (
     <TabbedDetail
       back={{
-        to: categoryTabPath(group.key, categoryTabs(group.accounts)[0]!.slug),
+        to: categoryTabPath(group.key, categoryTabs()[0]!.slug),
         label: t('accounts.backToCategory', { category: group.label }),
       }}
       title={account.name}
@@ -116,12 +118,9 @@ export function AccountDetail({
 /**
  * The panel behind one tab of the account.
  *
- * Exhaustive over the five keys for the same reason the category's own panel is, and
- * over all five rather than over the ones this account shows: which tabs are drawn is
- * `accountTabs`' answer and it depends on the account's type, so narrowing here as well
- * would put that decision in two places. An address for a tab this account does not
- * show never reaches this component, because AccountsV2 redirects it to the first tab
- * before rendering anything.
+ * Exhaustive over the two keys for the same reason the category's own panel is: with
+ * both built, a fallback would be a branch nothing can reach, and the day a third key
+ * is added it would silently draw the second one's panel under the new name.
  */
 function AccountPanel({
   account,
@@ -131,27 +130,34 @@ function AccountPanel({
   tab: CategoryTabKey;
 }): ReactElement {
   switch (tab) {
-    case 'assets':
-      return <AccountContents account={account} />;
-    case 'performance':
-      // The category's own tab draws this same component: one account and the category
-      // it sits in are the same question a scale apart, and a reader who has read the
-      // figure at one level must not have to learn it again at the other.
+    case 'assets': {
+      const rows = accountRows(account);
       return (
-        <PerformanceTab
-          scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
+        <DetailRows
+          // The category's own first tab draws this same component: one account and the
+          // category it sits in are the same question a scale apart, and a reader who has
+          // read the figure at one level must not have to learn it again at the other.
+          performance={
+            <PerformanceTab
+              scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
+            />
+          }
+          distribution={rows.distribution ? <AccountDistribution account={account} /> : null}
+          contents={<AccountContents account={account} />}
+          // The category draws this one too, for the same reason: the cost of holding a
+          // pot and what it is made of are one question at either scale.
+          analysis={
+            rows.analysis ? (
+              <AnalysisTab scope={{ kind: 'account', accountId: account.id }} />
+            ) : null
+          }
         />
       );
-    case 'analysis':
-      // The category's tab draws this one too, for the same reason: the cost of holding
-      // a pot and what it is made of are one question at either scale.
-      return <AnalysisTab scope={{ kind: 'account', accountId: account.id }} />;
+    }
     case 'transactions':
       // A perimeter of one, through the same component the category above uses: the two
       // levels ask the same question of the same route, and the only difference is how
       // many accounts the answer is about.
       return <MovementsTab accounts={[account]} />;
-    case 'distribution':
-      return <AccountDistribution account={account} />;
   }
 }
