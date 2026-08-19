@@ -780,7 +780,8 @@ all three are in this app.
 So the size is hit-tested: from the centre outward, as far as `elementFromPoint` still
 answers with the element, a descendant of it, or a label bound to it. `elementFromPoint` only
 answers inside the viewport, so the page is walked down a screenful at a time and each
-element is measured on the first screen that holds it whole. What never came into view whole
+element is measured on the first screen that holds it whole. What no screenful caught is then
+centred and probed there, one target at a time. What even that cannot bring into view whole
 — a row inside a horizontal scroller, mostly — is measured on its box alone and counted
 apart: that figure is a floor on the truth, never an overstatement.
 
@@ -799,9 +800,15 @@ The page is walked down **twice**, and the first pass asks for 44 px of room on 
 the box rather than for the box alone. Outside the viewport `elementFromPoint` answers
 `null`, which the walk cannot tell apart from "something else is there", so a mark measured
 two pixels below the top of the screen reads 45 × 36 and comes back a defect where the same
-mark reads 46 everywhere else. The second pass takes whatever the first left, on the old
-terms: an element taller than a screen has no pass that could give it that margin, and its
-reading is a floor on the truth either way.
+mark reads 46 everywhere else. The second pass **centres** each target the first left, with
+`scrollIntoView`, which is the most room the document can give it — the same thing the
+overlay mode does for every target, and for the same reason. It used to take whatever scroll
+position the walk happened to end on, and that made a reading depend on the height of the
+page _above_ the target: measured on 2026-08-19, the "Grouper par type" switch of
+`/comptes/<catégorie>` at 820 × 1180 has a 46 × 45 tap square and came back 45 × 41 and a
+defect, on a page whose rows had been shortened somewhere above it. An element taller than a
+screen still has no pass that can give it the margin, and its reading is a floor on the truth
+either way.
 
 ### Reading the report
 

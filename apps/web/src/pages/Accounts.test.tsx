@@ -594,7 +594,7 @@ describe('La page Comptes', () => {
     const panel = detailPanel();
     const order = [
       'Performance',
-      'Part de chaque compte',
+      'Répartition par compte',
       'Frais courants',
       'Exposition sectorielle',
     ].map((name) => cardOf(name));
@@ -611,7 +611,7 @@ describe('La page Comptes', () => {
     // dessinee, et c est un detail de ce fichier et non de l ecran.
     const account = screen.getByRole('link', { name: /PEA Boursobank/ });
     expect(
-      cardOf('Part de chaque compte').compareDocumentPosition(account) &
+      cardOf('Répartition par compte').compareDocumentPosition(account) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -638,7 +638,7 @@ describe('La page Comptes', () => {
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
     // Les deux autres rangees sont bien la, et la liste est remontee sous la bande.
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Part de chaque compte' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Répartition par compte' })).toBeTruthy();
   });
 
   /**
@@ -802,7 +802,7 @@ describe('Un compte de la page Comptes', () => {
 
     const order = [
       'Performance',
-      'Part de chaque ligne',
+      'Répartition par ligne',
       'Frais courants',
       'Exposition sectorielle',
     ].map((name) => cardOf(name));
@@ -901,7 +901,7 @@ describe('Un compte de la page Comptes', () => {
     // donc ni l une ni l autre n est dessinee. Reste la performance, qui en a une -- la
     // variation de la valeur, sans pourcentage -- et ce que le compte est.
     expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Détails', 'Transactions']);
-    expect(screen.queryByRole('heading', { name: 'Part de chaque ligne' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
@@ -1506,7 +1506,7 @@ describe('L adresse d une categorie', () => {
       );
       // Et ce que l adresse promettait est bien sur cet ecran-la.
       expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
-      expect(screen.getByRole('heading', { name: 'Part de chaque compte' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Répartition par compte' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Frais courants' })).toBeTruthy();
     },
   );
@@ -1522,7 +1522,7 @@ describe('L adresse d une categorie', () => {
       expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe(
         'true',
       );
-      expect(screen.getByRole('heading', { name: 'Part de chaque ligne' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Répartition par ligne' })).toBeTruthy();
     },
   );
 });

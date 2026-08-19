@@ -62,7 +62,10 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   const nothingToDraw = !isLoading && !!data && data.series.length < 2;
 
   return (
-    <Card className={clsx('animate-rise', nothingToDraw && 'measure-card')}>
+    // A column, so the chart below can be told to spend whatever height the row hands
+    // this card: it shares that height with the ring beside it (`DETAIL_BAND`), and which
+    // of the two is the taller depends on the category and on the window.
+    <Card className={clsx('animate-rise flex flex-col', nothingToDraw && 'measure-card')}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
         <WindowChips window={window} onChange={setWindow} label={t('accounts.perf.windowLabel')} />
@@ -169,8 +172,18 @@ function PerformanceBody({
 
       {/* The same 11 px ticks, 40 px minimum gap and 48 px axis as the wealth curve above
           it: those are the numbers that keep a six-figure amount and a date legible side
-          by side inside a card on a 390 px screen. */}
-      <ChartFrame className="mt-4 h-56 sm:h-72" name={t('accounts.perf.title')}>
+          by side inside a card on a 390 px screen.
+
+          A floor and not a height, and one floor rather than a phone value and a desktop
+          one. 224 px is what a phone was already given; the `sm:h-72` above it spent 288 px
+          on every wider screen, and that was the single tallest thing in this row -- it
+          made the band 514 px on the securities category at 1280 against 422 for the ring
+          beside it. The floor is what the curve is worth reading at, and `flex-1` is what
+          takes it back up when the ring is the taller of the two, which happens at 1920
+          where this card's own text wraps less (measured: 386 px of content against 422).
+          So the row is as tall as the taller block needs and no taller, and the reader
+          gets a bigger chart exactly where there is room for one rather than everywhere. */}
+      <ChartFrame className="mt-4 min-h-56 flex-1" name={t('accounts.perf.title')}>
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">

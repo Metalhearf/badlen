@@ -158,8 +158,8 @@
       }
     },
     "dist": {
-      "accountsTitle": "Each account's share",
-      "linesTitle": "Each line's share",
+      "accountsTitle": "Breakdown by account",
+      "linesTitle": "Breakdown by line",
       "total": "Total",
       "owed": "Owed",
       "owedNote": "A pie slice cannot be negative, so the shares above are shares of what you owe, each loan against the total owed, and not shares of your assets.",

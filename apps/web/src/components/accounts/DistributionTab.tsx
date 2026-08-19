@@ -341,7 +341,12 @@ function DistributionCard({
   const ring = dist.slices.length > 0;
 
   return (
-    <Card className={ring ? '@container' : 'measure-card'}>
+    // A column when there is a ring, so the ring and its legend can be told to spend the
+    // height the row hands this card rather than to sit at the top of it. This card shares
+    // that height with the curve beside it (`DETAIL_BAND`), and which of the two asks for
+    // more is not fixed: at 1280 the curve is the taller on all four perimeters measured,
+    // at 1920 its text wraps less and the ring is the taller on the two holding securities.
+    <Card className={ring ? '@container flex flex-col' : 'measure-card'}>
       <h2 className="mb-4 font-display text-lg tracking-tight">{title}</h2>
 
       {items.length === 0 ? (
@@ -352,8 +357,15 @@ function DistributionCard({
         /* The width this row splits on is the card's own and not the viewport's: the
            tab panel is full width beside a sidebar that appears at 768px, so the same
            viewport hands this card two very different widths. Below the split the ring
-           sits above its legend, which is what a phone needs anyway. */
-        <div className="flex flex-col items-start gap-8 @[34rem]:flex-row @[34rem]:items-center">
+           sits above its legend, which is what a phone needs anyway.
+
+           `flex-1 justify-center` is what this card does with a height it did not ask for.
+           Sharing the row with the curve means being handed, at 1280, 28 px more than the
+           ring and its legend need on the securities category, 130 on the livrets, 162 on
+           the current accounts and 10 on a securities account. The two answers to that are
+           a hole under the legend or the pair sitting in the middle of the paper it was
+           given, and the second reads as a measure. */
+        <div className="flex flex-1 flex-col items-start justify-center gap-8 @[34rem]:flex-row @[34rem]:items-center">
           <div className="relative h-52 w-52 shrink-0 self-center @[34rem]:self-auto">
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -399,8 +411,15 @@ function DistributionCard({
 
           {/* Capped, and not simply `flex-1`: on a 1280px screen the panel is some
               1000px wide, and a row spread over all of it left the name at one edge
-              and its share at the other, too far apart to be read as one line. */}
-          <ul className="min-w-0 flex-1 self-stretch @[34rem]:max-w-xl">
+              and its share at the other, too far apart to be read as one line.
+
+              And the growing is the wide orientation's alone. Below `34rem` this list is
+              stacked under the ring, so a bare `flex-1` grew it *downwards*: it swallowed
+              the whole of the height the row hands this card and pinned the ring to the top
+              of it, which is the hole `justify-center` above exists to close. Measured on
+              the current accounts category at 1280 before this line was qualified: 200 px
+              of paper under a single legend row. */}
+          <ul className="min-w-0 self-stretch @[34rem]:max-w-xl @[34rem]:flex-1">
             {dist.slices.map((slice) => {
               const label = slice.folded
                 ? t('accounts.dist.others', { count: slice.folded.count })

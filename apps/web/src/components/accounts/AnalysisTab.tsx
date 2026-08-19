@@ -8,7 +8,7 @@ import { formatEur, formatPercent } from '../../lib/format';
 import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
-import { DETAIL_BAND } from './DetailRows';
+import { DETAIL_TRIO } from './DetailRows';
 import { ChartFrame } from '../ChartFrame';
 
 /**
@@ -43,9 +43,10 @@ const SECTORS_NAMED = 3;
  * It was a tab of its own until 2026-08-19 and is the last row of the first tab now.
  * Last on purpose: an ongoing charge and a sector split are the two figures on this
  * screen that move least often, so they sit under the list the reader came to read.
- * And laid out on `DETAIL_BAND`, the same band the Performance and Distribution row at
- * the top of the screen uses, so the three rows read as three rows rather than as three
- * drawings stacked. What that costs is written on that constant.
+ * And laid out on `DETAIL_TRIO`: three equal thirds on one line, changing shape at the
+ * same panel width the Performance and Distribution band at the top of the screen changes
+ * at, so the three rows read as three rows rather than as three drawings stacked. What
+ * that costs is written on that constant.
  *
  * It answers three questions and refuses the fourth:
  *
@@ -107,18 +108,17 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   }
 
   return (
-    // Two questions side by side once there is room for both, stacked below it, and on
-    // the band the row at the top of this screen is laid out on rather than on a
-    // proportion of its own. It was three fifths / two fifths while this was a tab, for
-    // a reason that was about this card alone: the sentence under the sector bars runs
-    // to forty characters a line at a quarter of the column. Under `DETAIL_BAND` it
-    // does exactly that and wraps to five lines, which is the price of the three rows
-    // matching, and it is the right price to pay -- the reader compares this row with
-    // the one above it far more often than they read that sentence twice.
+    // Three questions across, a third each, once there is room for three; one column
+    // below that. `DETAIL_TRIO` carries why they are equal thirds and why the fallback is
+    // three to one; what it costs *here* is that the sentence under the sector bars runs
+    // to about thirty characters a line at a third of the panel and wraps to seven of
+    // them. That is the price of the row being a row, and it is the right price to pay:
+    // the reader compares an ongoing charge against what the money is made of far more
+    // often than they read that sentence twice.
     //
-    // Geography stays in the first column under the fees rather than spanning both, so
-    // its width can never come out past the card above it.
-    <div className={DETAIL_BAND}>
+    // Geography no longer hangs under the fees: it is the third column, which is also
+    // what stops its width from ever coming out past its neighbours.
+    <div className={DETAIL_TRIO}>
       <FeesSection data={data} level={level} />
       <SectorSection data={data} level={level} />
       <GeographySection />
@@ -143,7 +143,9 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
   const ratedShare = data.investedValue > 0 ? (data.ratedValue / data.investedValue) * 100 : 0;
 
   return (
-    <Card className="animate-rise">
+    // A column, for the same reason the curve at the top of this screen is one: the chart
+    // at the bottom of this card is what spends any height the row hands it back.
+    <Card className="animate-rise flex flex-col">
       <h2 className="mb-4 font-display text-lg tracking-tight">
         {t('accounts.analysis.fees.title')}
       </h2>
@@ -199,7 +201,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         </p>
       )}
 
-      <div className="mt-5 border-t border-line pt-4">
+      <div className="mt-5 flex flex-1 flex-col border-t border-line pt-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="tnum font-display text-2xl tracking-tight text-negative">
             <Money>{formatEur(data.projected.amount)}</Money>
@@ -223,7 +225,12 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         {/* The same 11 px ticks and small axis the performance curve beside it uses:
             those are the numbers that keep an amount and a year legible together
             inside a card on a 390 px screen. */}
-        <ChartFrame className="mt-4 h-48 sm:h-56" name={t('accounts.analysis.fees.title')}>
+        {/* A floor and not a height, and one floor rather than a phone value and a desktop
+            one: 192 px is what this chart is worth reading at, and `flex-1` is what takes
+            it up when the two cards beside it are the taller ones. The `sm:h-56` this
+            replaces was a viewport breakpoint deciding the height of a box whose width now
+            comes from a container query, so the two could disagree. */}
+        <ChartFrame className="mt-4 min-h-48 flex-1" name={t('accounts.analysis.fees.title')}>
           <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">
@@ -276,7 +283,11 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 
   if (data.sectors.length === 0) {
     return (
-      <Card className="animate-rise measure-card">
+      // No `measure-card` here: that class shrinks a card to its own paragraph past
+      // 1280 px of *window*, and this one is a third of the panel now, which is already
+      // the answer to a card being a metre of empty paper. Left on, it would pull this
+      // column in from its track and read as a ragged edge beside its two neighbours.
+      <Card className="animate-rise">
         <h2 className="mb-2 font-display text-lg tracking-tight">
           {t('accounts.analysis.sectors.title')}
         </h2>
@@ -318,7 +329,14 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
         {bars.map((bar) => (
           <li key={bar.key}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate">{bar.label}</span>
+              {/* Wrapped, never truncated. A third of the panel leaves this name 130 px at
+                  1280 and 122 at 1024, and the widest name this product prints is
+                  "Consumer defensive" at 128 -- so `truncate` here cut one name of twenty,
+                  in English, at one window width, with no `title` and no tooltip to read it
+                  by: a silent loss. Two lines cost this card height it has to spare, being
+                  the shortest of the three on every width measured. `break-words` is for
+                  the fallback, `t(key, key)` printing an unknown sector key as one token. */}
+              <span className="min-w-0 break-words">{bar.label}</span>
               <span className="tnum shrink-0 font-medium">{formatPercent(bar.pct, 1)}</span>
             </div>
             {/* Hidden from the reading order: the figure above says it in words, and a
@@ -369,14 +387,14 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 function GeographySection() {
   const { t } = useTranslation('wealth');
   return (
-    // Last, under the two above, which is where it belongs: it is waiting for a source
-    // and has nothing to show, so it is not promoted beside them. No wider than what it
-    // has to say either, a paragraph being the whole of this card, so the card is the
-    // width of the paragraph rather than a metre of empty paper beside seven short
-    // lines. It is left in the first column rather than spanning both so that width can
-    // never come out past the card above it: a card sticking ten pixels out from the one
-    // it sits under reads as a mistake, not as a measure.
-    <Card className="animate-rise measure-card">
+    // Third of the three and no longer under them, which is what a row of three asks and
+    // costs this card nothing it was keeping: it was `measure-card` so that a paragraph
+    // alone would not be a metre of empty paper, and a third of the panel is that same
+    // answer taken from the layout instead of from the card. It also settles the width
+    // this card must never exceed -- a card sticking ten pixels out from its neighbours
+    // reads as a mistake, not as a measure -- since a grid track is a ceiling and
+    // `fit-content` was not.
+    <Card className="animate-rise">
       <h2 className="mb-2 font-display text-lg tracking-tight">
         {t('accounts.analysis.geo.title')}
       </h2>

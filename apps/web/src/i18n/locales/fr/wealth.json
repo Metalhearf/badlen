@@ -158,8 +158,8 @@
       }
     },
     "dist": {
-      "accountsTitle": "Part de chaque compte",
-      "linesTitle": "Part de chaque ligne",
+      "accountsTitle": "Répartition par compte",
+      "linesTitle": "Répartition par ligne",
       "total": "Total",
       "owed": "Dû",
       "owedNote": "Une part de camembert ne peut pas être négative : les parts ci-dessus sont donc celles de ce que vous devez, chaque prêt rapporté au total dû, et non des parts de vos actifs.",

@@ -34,13 +34,15 @@
  * that is reported as its own fact rather than folded into a size.
  *
  * Hit-testing only works inside the viewport, so the page is walked down in screenfuls and
- * each element is measured on the first screenful that holds it whole. Twice down, and the
- * first pass asks for the floor's worth of room on every side of the box: outside the
- * viewport `elementFromPoint` answers null, which the probe cannot tell apart from
- * "something else is there", so a 14px mark measured two pixels below the top of the screen
- * reads 45 x 36 where the same mark reads 46 everywhere else. What never came into view
- * (a row inside a horizontal scroller, mostly) is measured on its box alone and counted
- * separately: its size is a floor on the truth, never an overstatement.
+ * each element is measured on the first screenful that holds it whole with the floor's worth
+ * of room on every side of the box: outside the viewport `elementFromPoint` answers null,
+ * which the probe cannot tell apart from "something else is there", so a 14px mark measured
+ * two pixels below the top of the screen reads 45 x 36 where the same mark reads 46
+ * everywhere else. Whatever no screenful caught that way is then centred with
+ * `scrollIntoView` and probed there, one target at a time, which is the most room the
+ * document can give it. What even that cannot bring into view whole (a row inside a
+ * horizontal scroller, mostly) is measured on its box alone and counted separately: its size
+ * is a floor on the truth, never an overstatement.
  *
  * ## What is not a finding
  *
@@ -471,24 +473,38 @@ function measureTargets([floor, scoped]) {
   };
 
   for (const margin of [floor, 0]) {
-    if (scoped) {
-      for (const el of candidates) {
-        if (measured.has(el)) continue;
-        // Centred rather than merely brought into view, so the probe has room on every
-        // side to walk out into: `elementFromPoint` answers null outside the viewport and
-        // a target measured against an edge reads short.
-        el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-        attempt(el, margin);
+    // A page's first pass is the screenful walk above; everything else -- a panel, and the
+    // page's own fallback pass -- centres each target before probing it.
+    if (!scoped && margin === floor) {
+      for (let y = 0; ; y += step) {
+        window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
+        for (const el of candidates) {
+          if (measured.has(el)) continue;
+          attempt(el, margin);
+        }
+        if (y >= bottom) break;
       }
       continue;
     }
-    for (let y = 0; ; y += step) {
-      window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
-      for (const el of candidates) {
-        if (measured.has(el)) continue;
-        attempt(el, margin);
-      }
-      if (y >= bottom) break;
+    for (const el of candidates) {
+      if (measured.has(el)) continue;
+      // Centred rather than merely brought into view, so the probe has room on every side
+      // to walk out into: `elementFromPoint` answers null outside the viewport and a target
+      // measured against an edge reads short.
+      //
+      // The fallback pass of a page walk needs it as much as a panel does, and that is what
+      // it was missing: whatever the screenful walk never caught with the floor's worth of
+      // room on each side was measured wherever the last scroll happened to leave it, edge
+      // included, which is the very reading the first pass exists to avoid. Measured on
+      // 2026-08-19: the "Grouper par type" switch of /comptes/<categorie> at 820x1180, whose
+      // `::after` gives it a 46 x 45 tap square, came back 45 x 41 and a defect -- and did so
+      // or not depending on the height of the page *above* it, that being what decides
+      // whether any screenful holds it with 44 px to spare. Shortening a row therefore
+      // reddened this sweep on a control nobody had touched. Centring costs one in-page
+      // scroll per unmeasured target and can only give a target more room, never less, so a
+      // short reading after it is a short target.
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      attempt(el, margin);
     }
   }
   // Whatever never came into view whole, or was covered wherever it did: its own box is
