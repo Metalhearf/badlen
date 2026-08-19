@@ -15,6 +15,7 @@ import ghostFixture from '../ghost/fixtures/lines.json';
 import { PriceFreshnessNote } from '../PriceFreshness';
 import { AssetsTable } from './AssetsTable';
 import { LinePanel } from './LinePanel';
+import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
 
 /**
@@ -46,7 +47,12 @@ export function HeldLinesOverview() {
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  // The line being read, and the line being repaired: two states because they are two
+  // dialogs onto two questions, and the id rather than the row in both cases -- every write
+  // behind the repair refreshes this query, and a row captured at opening time would go on
+  // showing the figures the reader has just corrected.
   const [opened, setOpened] = useState<string | null>(null);
+  const [repairing, setRepairing] = useState<string | null>(null);
 
   const archived = useMemo(
     () => new Set((accounts ?? []).filter((it) => it.archived).map((it) => it.id)),
@@ -103,6 +109,7 @@ export function HeldLinesOverview() {
   }
 
   const onSheet = data.positions.find((it) => it.id === opened) ?? null;
+  const onRepair = data.positions.find((it) => it.id === repairing) ?? null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -139,25 +146,33 @@ export function HeldLinesOverview() {
         institutionLabel={t('accounts.assets.filterAccount')}
         emptyLabel={t('accounts.noLines')}
         onOpenRow={(row) => setOpened(row.id)}
+        // The pencil beside each line, which is the one door onto the seven figures
+        // declared about it. A line held in a closed account does not get one, and the
+        // table reads `archived` off the row to decide that.
+        onRepairRow={(row) => setRepairing(row.id)}
       />
 
       {onSheet && (
-        <LinePanel
-          name={onSheet.name}
-          accountId={onSheet.accountId}
-          holdingId={onSheet.id}
+        <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
+      )}
+
+      {onRepair && (
+        <LineRepairDialog
+          name={onRepair.name}
+          accountId={onRepair.accountId}
+          holdingId={onRepair.id}
           // The declared state travels on the row rather than inside `editable`, exactly
           // as the account's own tab passes it: the list reads it too, and a second copy
           // in the payload would be one more thing to keep in step.
-          editable={{ ...onSheet.editable, worthlessAt: onSheet.worthlessAt }}
-          fromLots={onSheet.quantityFromLots}
-          feesFromLots={onSheet.feesFromLots}
-          heldQuantity={formatQty(onSheet.quantity)}
-          heldCostBasis={onSheet.costBasis === null ? '\u2014' : formatEur(onSheet.costBasis)}
-          heldFees={onSheet.feesTotal === null ? '\u2014' : formatEur(onSheet.feesTotal)}
-          // A deleted line has no row left to open, so the panel goes with it.
-          onDone={() => setOpened(null)}
-          onClose={() => setOpened(null)}
+          editable={{ ...onRepair.editable, worthlessAt: onRepair.worthlessAt }}
+          fromLots={onRepair.quantityFromLots}
+          feesFromLots={onRepair.feesFromLots}
+          heldQuantity={formatQty(onRepair.quantity)}
+          heldCostBasis={onRepair.costBasis === null ? '\u2014' : formatEur(onRepair.costBasis)}
+          heldFees={onRepair.feesTotal === null ? '\u2014' : formatEur(onRepair.feesTotal)}
+          // A deleted line has no row left to correct, so the dialog goes with it.
+          onDone={() => setRepairing(null)}
+          onClose={() => setRepairing(null)}
         />
       )}
     </div>

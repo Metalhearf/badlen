@@ -9,13 +9,12 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two screens correct the same lot, and both are the sheet of a compte: the thread of lots
- * on the panel of the line the order belongs to, and the Transactions tab, where a reader
- * meets that order inside the month it happened in. They are two ways in and they must not
- * be two ideas of what a lot is: the same five fields, the same normalisation, the same
- * shapes refused, and the same list of screens whose figures the write has just
- * invalidated. Written twice, the second copy is where the eighth decimal of a crypto
- * quantity quietly stops being accepted.
+ * Two forms fill one in, and both are on the Transactions tab of a compte: the dialog
+ * below, which corrects the order a reader met inside the month it happened in, and
+ * `accounts/AddLotDialog`, which records a new one. They must not be two ideas of what a lot
+ * is: the same five fields, the same normalisation, the same shapes refused, and the same
+ * list of screens whose figures the write has just invalidated. Written twice, the second
+ * copy is where the eighth decimal of a crypto quantity quietly stops being accepted.
  *
  * Nothing here goes through a float. Every value travels as the string that was typed,
  * punctuation normalised, and lands in its Decimal column untouched.
@@ -118,9 +117,9 @@ export function invalidateLots(qc: QueryClient, holdingId: string): void {
 /**
  * The five boxes of a lot, wherever they are being filled in.
  *
- * `idPrefix` because two of these can be on screen in one document -- the thread of lots
- * on a line's panel and a dialog opened over it -- and a duplicated id would point every
- * label at whichever box rendered first.
+ * `idPrefix` because two of these can be on screen in one document -- the dialog that
+ * records an order and the one that corrects a row of the list behind it -- and a duplicated
+ * id would point every label at whichever box rendered first.
  */
 export function LotFields({
   draft,
@@ -188,11 +187,10 @@ export function LotFields({
  * Correcting one order where the reader met it, rather than sending them to find it.
  *
  * The Transactions tab of a compte lists orders beside cash flows, and a cash flow has been
- * correctable there from the start. A lot only means something beside the other lots of the
- * same line, which is an argument for reading one and not for correcting it: a reader who
- * has spotted a price typed with one zero too many, in the month it happened in, is
- * correcting that one order, and walking them to the panel of its line to do it is the walk
- * this dialog removes.
+ * correctable there from the start. A reader who has spotted a price typed with one zero too
+ * many, in the month it happened in, is correcting that one order, and walking them
+ * somewhere else to do it is the walk this dialog removes. Recording an order is the button
+ * above the same list: see `accounts/AddLotDialog`.
  *
  * A dialog and not an inline form, because a table row is not a place to put five boxes: at
  * 390px they would push the row's own figures out of the way, and the correction has to be
@@ -202,6 +200,8 @@ export function LotFields({
  * itself is not deletable from here: a line is more than its orders -- it carries a TER, an
  * entry date, a declaration of worthlessness -- and offering to delete it from a row that
  * names one of its orders would let a reader lose all of that while meaning to lose one.
+ * That gesture lives on the row of the line itself, behind the pencil `AssetsTable` draws
+ * there: see `accounts/LineRepairDialog`.
  */
 export function LotDialog({
   holdingId,
@@ -270,9 +270,9 @@ export function LotDialog({
           <LotFields draft={draft} onChange={setDraft} idPrefix="lot-dialog" />
         </div>
 
-        {/* Said here as well as under the thread of lots: this dialog opens on a screen
-            that has no lot table on it, so a reader correcting a quantity here cannot see
-            what else the change decides. */}
+        {/* What else the correction decides, said because nothing on this screen shows it:
+            the reader is looking at one month of movements, not at the three figures of the
+            line this order belongs to. */}
         <p className="mt-3 text-xs text-ink-faint">{t('accounts.movements.lotDialogHint')}</p>
 
         {error && (

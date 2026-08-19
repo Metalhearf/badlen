@@ -11,7 +11,8 @@ import { Card, Switch } from '../ui';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
-import { IconCaretUp } from '../icons';
+import { IconCaretUp, IconEdit } from '../icons';
+import { RowIconButton } from '../rowActions';
 import { AssetSearch, FilterChip } from './AssetFilters';
 import {
   choicesOf,
@@ -53,6 +54,21 @@ import {
  * columns keep their table where six cannot, which is the same bargain the Transactions
  * tab strikes. The switch that groups by type is the same rule applied to a control: see
  * `canGroup` below.
+ *
+ * **A row of held lines carries two doors, and they answer two questions.** The name opens
+ * what the line has been worth and what it is made of; the pencil beside it opens the seven
+ * figures somebody declared about it, which is the only place in the product that corrects
+ * or deletes a line (`LineRepairDialog`). Both are on the row because both are about the
+ * row, and a reader is one reach from the figure they came to fix.
+ *
+ * **Beside the name, and not in a column of its own.** A column is what every other list of
+ * this app gives a row action, and it was written that way first: 4rem of it, added to the
+ * sum above, took the account's own Actifs tab past its threshold at 1280px and turned the
+ * table into a list of records on an ordinary laptop. Measured, not supposed -- that tab has
+ * 750px of card beside the sidebar and the category rail, against 736 the six columns ask
+ * for. So the pencil shares the cell of the name, which is the one column here that answers
+ * a squeeze by wrapping rather than by clipping: a fund whose name runs long takes a second
+ * line, and not one amount moves.
  */
 export function AssetsTable({
   rows,
@@ -63,6 +79,7 @@ export function AssetsTable({
   emptyLabel,
   valueNote,
   onOpenRow,
+  onRepairRow,
   footer,
 }: {
   rows: AssetRow[];
@@ -87,6 +104,14 @@ export function AssetsTable({
    * link, or plain text on a row that has neither.
    */
   onOpenRow?: (row: AssetRow) => void;
+  /**
+   * What the pencil beside a name corrects, where a row carries something to correct: a
+   * held line has seven figures somebody declared. Absent on a list of accounts, which are
+   * led to and corrected on their own sheet. A row held in a closed account keeps its name
+   * and loses its pencil, decided here rather than by each caller: a control that does
+   * nothing is worse than no control, and the flag saying so is already on the row.
+   */
+  onRepairRow?: (row: AssetRow) => void;
   /** What the card ends on, if anything: the way to add a line, on an account. */
   footer?: ReactNode;
 }) {
@@ -258,6 +283,7 @@ export function AssetsTable({
                             indented
                             note={valueNote?.(row)}
                             onOpen={onOpenRow}
+                            onRepair={onRepairRow}
                           />
                         ))}
                     </Fragment>
@@ -269,6 +295,7 @@ export function AssetsTable({
                       total={totals.value}
                       note={valueNote?.(row)}
                       onOpen={onOpenRow}
+                      onRepair={onRepairRow}
                     />
                   ))}
             </RecordList>
@@ -365,6 +392,7 @@ export function AssetsTable({
                                 indented
                                 note={valueNote?.(row)}
                                 onOpen={onOpenRow}
+                                onRepair={onRepairRow}
                               />
                             ))}
                         </Fragment>
@@ -378,6 +406,7 @@ export function AssetsTable({
                         columns={columns}
                         note={valueNote?.(row)}
                         onOpen={onOpenRow}
+                        onRepair={onRepairRow}
                       />
                     ))}
               </tbody>
@@ -673,6 +702,7 @@ function AssetTableRow({
   indented,
   note,
   onOpen,
+  onRepair,
 }: {
   row: AssetRow;
   total: string;
@@ -680,6 +710,7 @@ function AssetTableRow({
   indented?: boolean;
   note?: ReactNode;
   onOpen?: (row: AssetRow) => void;
+  onRepair?: (row: AssetRow) => void;
 }) {
   const { t } = useTranslation('wealth');
   return (
@@ -690,7 +721,7 @@ function AssetTableRow({
       )}
     >
       <td className={clsx('py-3', indented ? 'pl-11' : 'pl-5')}>
-        <AssetName row={row} onOpen={onOpen} />
+        <AssetName row={row} onOpen={onOpen} onRepair={onRepair} />
       </td>
       {columns.type && (
         <td className="py-3 pl-3">
@@ -756,12 +787,14 @@ function AssetRecord({
   indented,
   note,
   onOpen,
+  onRepair,
 }: {
   row: AssetRow;
   total: string;
   indented?: boolean;
   note?: ReactNode;
   onOpen?: (row: AssetRow) => void;
+  onRepair?: (row: AssetRow) => void;
 }) {
   const { t } = useTranslation('wealth');
   const ratio = row.value === null ? null : progressRatio(row.value, total);
@@ -769,7 +802,7 @@ function AssetRecord({
     <RecordCard
       indented={indented}
       muted={row.archived}
-      title={<AssetName row={row} onOpen={onOpen} />}
+      title={<AssetName row={row} onOpen={onOpen} onRepair={onRepair} />}
       amount={
         <RecordFact
           label={t('accounts.assets.colValue')}
@@ -839,8 +872,25 @@ export function ArchivedBadge() {
   );
 }
 
-/** What the asset is called, and the way into it when there is one. */
-function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) => void }) {
+/**
+ * What the asset is called, the way into it, and the way to correct it.
+ *
+ * Two controls side by side when a row carries both, and each is named after the row rather
+ * than after its gesture: forty holdings would otherwise announce forty buttons called
+ * "Corriger" with nothing to tell them apart. The pencil is the glyph every other list of
+ * this app gives a correction, through `RowIconButton`, so a reader who has learnt it once
+ * meets it again here.
+ */
+function AssetName({
+  row,
+  onOpen,
+  onRepair,
+}: {
+  row: AssetRow;
+  onOpen?: (row: AssetRow) => void;
+  onRepair?: (row: AssetRow) => void;
+}) {
+  const { t } = useTranslation('wealth');
   const body = (
     <>
       <span className="font-medium break-words">{row.name}</span>
@@ -857,26 +907,40 @@ function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) =>
 
   // An account is a place and is led to; a held line is a thing to act on and is opened
   // where it is read. Same box either way, so a reader learns one target.
-  if (row.to) {
-    return (
-      <Link to={row.to} aria-label={row.toLabel ?? undefined} className={reach}>
-        {body}
-      </Link>
-    );
-  }
-  if (onOpen) {
-    return (
-      <button
-        type="button"
-        onClick={() => onOpen(row)}
-        aria-label={row.toLabel ?? undefined}
-        className={reach}
+  const name = row.to ? (
+    <Link to={row.to} aria-label={row.toLabel ?? undefined} className={reach}>
+      {body}
+    </Link>
+  ) : onOpen ? (
+    <button
+      type="button"
+      onClick={() => onOpen(row)}
+      aria-label={row.toLabel ?? undefined}
+      className={reach}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className="block min-w-0 text-sm">{body}</span>
+  );
+
+  // A closed account is read and not written, so its rows keep the name and lose the pencil.
+  if (!onRepair || row.archived) return name;
+  return (
+    // `items-start`, so the pencil sits on the first line of a name that wrapped onto three
+    // rather than in the middle of the block. `min-w-0` on the name, or a long name would
+    // push the pencil out of the cell instead of wrapping inside it.
+    <span className="flex items-start gap-1">
+      <span className="min-w-0 flex-1">{name}</span>
+      <RowIconButton
+        label={t('accounts.assets.repairOf', { name: row.name })}
+        title={t('accounts.assets.repair')}
+        onClick={() => onRepair(row)}
       >
-        {body}
-      </button>
-    );
-  }
-  return <span className="block min-w-0 text-sm">{body}</span>;
+        <IconEdit width={16} height={16} />
+      </RowIconButton>
+    </span>
+  );
 }
 
 /** The kind of asset, as the chip the reference draws it as. */

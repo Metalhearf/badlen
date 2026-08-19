@@ -28,7 +28,6 @@ vi.mock('../lib/api', () => ({
 }));
 
 const { HoldingRepairForm } = await import('./HoldingRepairForm');
-const { LotsEditor } = await import('./LotsEditor');
 
 function wrap(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -98,20 +97,17 @@ function form(fromLots: boolean, feesFromLots = fromLots) {
  */
 describe('Avant le premier lot, l ecran annonce la bascule', () => {
   it('previent que la quantite et le montant cesseront d etre saisis', () => {
-    wrap(
-      <LotsEditor
-        holdingId="hold-1"
-        lots={[]}
-        notice={<p>{i18n.t('wealth:positions.lotEdit.firstLotSwitch', { quantity: '10' })}</p>}
-      />,
-    );
-    const said = screen.getByText(/Dès votre premier lot/);
-    expect(said.textContent).toContain('10');
-    expect(said.textContent).toMatch(/montant investi/);
+    // La phrase elle-même, et ses quatre clauses. Où elle est rendue est tenu ailleurs :
+    // le formulaire qui enregistre un ordre la porte tant que les lots ne décident pas
+    // encore de la ligne (`accounts/OrderRecording.test.tsx`), et cette moitié-ci existe
+    // pour que la phrase ne perde aucune de ses quatre clauses en étant réécrite.
+    const said = i18n.t('wealth:positions.lotEdit.firstLotSwitch', { quantity: '10' });
+    expect(said).toContain('10');
+    expect(said).toMatch(/montant investi/);
     // And what happens to what they typed, in the same breath: it is kept, and it comes
     // back. Without that sentence the warning reads as a threat to their data.
-    expect(said.textContent).toMatch(/conservée/);
-    expect(said.textContent).toMatch(/si vous supprimez tous les lots/);
+    expect(said).toMatch(/conservée/);
+    expect(said).toMatch(/si vous supprimez tous les lots/);
   });
 
   it('et la quantite reste un champ que l on saisit', async () => {

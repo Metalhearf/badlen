@@ -1,5 +1,4 @@
 import type { EditableHolding } from '../components/HoldingRepairForm';
-import type { PositionLot } from '../components/LotsEditor';
 import type { Pricing } from '../components/PriceFreshness';
 import { formatNumber } from './format';
 
@@ -51,13 +50,29 @@ export interface PositionRow {
 }
 
 /**
+ * One dated order of a line, as far as anything on this side still reads it.
+ *
+ * Two fields out of the nine the route sends, and that is the whole of it: the only thing
+ * drawn from a lot here is the mark on the line's curve, which needs the day it happened
+ * and whether it was a buy or a sell. The five figures a lot is made of are read from
+ * `movements` instead, which is the answer the Transactions tab of a compte lists them
+ * from, and its own `LotMovement` carries the stored Decimals its form prefills with.
+ * Declaring the other seven would be a type nobody could delete on the evidence of the
+ * sources. Not exported: `PositionDetail` below is the only thing that names it, and the
+ * chart drawing the marks reads them off that answer.
+ */
+interface PositionLot {
+  date: string;
+  type: string; // buy|sell
+}
+
+/**
  * GET /positions/:id: everything about one line that the list above does not carry.
  *
  * Read by the panel a line opens, wherever that line is listed: its rebuilt curve, with
- * the orders marked on it, and the thread of those orders under the two. Declared here
- * rather than beside the panel because the curve and the thread are drawn by two
- * components off one answer, and two declarations would be two chances to disagree about
- * what the route sends.
+ * its orders marked on it as dots. Declared here rather than beside the panel because
+ * the panel and the chart inside it are two components reading one answer, and two
+ * declarations would be two chances to disagree about what the route sends.
  */
 export interface PositionDetail {
   history: { date: string; value: number }[];

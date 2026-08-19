@@ -24,6 +24,7 @@ import { AssetsTable } from './AssetsTable';
 import { ContributionCap } from './ContributionCap';
 import { FiscalEstimate } from './FiscalEstimate';
 import { LinePanel } from './LinePanel';
+import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
 
 /**
@@ -119,11 +120,14 @@ export function AccountContents({ account }: { account: AccountRow }) {
  *    of its own to measure a year against, and inventing one here would be a second
  *    valuation rule beside `historyValuer`.
  *
- * The name of a line opens that line's own panel, and everything a reader does to a line
- * is behind it: the figures typed by hand, the day it entered the portfolio, the
- * declaration that it is worth nothing, its deletion, and the thread of its dated orders.
- * All of it opens here and nowhere else. See `LinePanel` for why a line's orders belong
- * beside the line rather than on a page of every line.
+ * Each row carries two doors and they answer two questions. The name opens the line's own
+ * panel, which is a reading of it: what it has been worth, and what it is made of. The
+ * pencil beside that name opens the seven figures somebody declared about it -- the
+ * quantity and the amount typed by hand, the brokerage, the TER, the day it entered the
+ * portfolio, the declaration that it is worth nothing, its deletion -- and it is the only
+ * door onto them in the product. A dated order is neither: it is a movement of the account
+ * and it is recorded, corrected and deleted on the Transactions tab, beside the cash flows
+ * of the same weeks.
  *
  * Under the table, what selling these lines would cost in tax, which is a fact about the
  * envelope before it is a fact about the lines: see `FiscalEstimate`.
@@ -134,11 +138,12 @@ function HeldLines({ account }: { account: AccountRow }) {
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
-  // The line being opened, held here and not on the row, so one panel is drawn for the
-  // list rather than one per line. The id and not the row: every write behind the panel
-  // refreshes this query, and a row captured at opening time would go on showing the
-  // figures the reader has just changed -- which is exactly what has to move when the
-  // first dated lot takes the quantity over.
+  // The line being read and the line being repaired, held here and not on the row, so one
+  // dialog of each is drawn for the list rather than one per line. The id and not the row:
+  // every write behind the repair refreshes this query, and a row captured at opening time
+  // would go on showing the figures the reader has just changed -- which is exactly what
+  // has to move when the first dated lot takes the quantity over.
+  const [opened, setOpened] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<string | null>(null);
 
   // The lines of this account alone, kept rather than derived twice: the table draws
@@ -178,6 +183,7 @@ function HeldLines({ account }: { account: AccountRow }) {
     );
   }
 
+  const onSheet = data.positions.find((it) => it.id === opened) ?? null;
   const onCorrection = data.positions.find((it) => it.id === correcting) ?? null;
 
   return (
@@ -189,11 +195,14 @@ function HeldLines({ account }: { account: AccountRow }) {
         withInstitution={false}
         emptyLabel={t('accounts.noLines')}
         valueNote={(row) => <LineValueNote line={row.id} lines={data.positions} />}
-        // The name of the line is the way into it, and it opens the line's panel here
-        // rather than leading to /positions: same gesture as the list this table replaces,
-        // one control instead of a name and a "Corriger" beside it. An archived account is
-        // read and not written, so its rows stay text.
-        onOpenRow={account.archived ? undefined : (row) => setCorrecting(row.id)}
+        // The name of the line is the way into what it has been worth and what it holds,
+        // opened here rather than on a page of every line. An archived account is read and
+        // not written, and its rows stay text.
+        onOpenRow={account.archived ? undefined : (row) => setOpened(row.id)}
+        // And the pencil beside it is the way into what was declared about the line. Two
+        // controls because they are two questions; the table draws neither on a row held in
+        // a closed account.
+        onRepairRow={account.archived ? undefined : (row) => setCorrecting(row.id)}
         footer={<AddLine account={account} />}
       />
 
@@ -204,8 +213,12 @@ function HeldLines({ account }: { account: AccountRow }) {
           can state it without averaging four tax regimes into one wrong figure. */}
       <FiscalEstimate lines={lines} type={account.type} openedAt={account.openedAt} />
 
+      {onSheet && (
+        <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
+      )}
+
       {onCorrection && (
-        <LinePanel
+        <LineRepairDialog
           name={onCorrection.name}
           accountId={account.id}
           holdingId={onCorrection.id}
@@ -220,7 +233,7 @@ function HeldLines({ account }: { account: AccountRow }) {
             onCorrection.costBasis === null ? '\u2014' : formatEur(onCorrection.costBasis)
           }
           heldFees={onCorrection.feesTotal === null ? '\u2014' : formatEur(onCorrection.feesTotal)}
-          // A deleted line has no row left to open, so the panel goes with it.
+          // A deleted line has no row left to correct, so the dialog goes with it.
           onDone={() => setCorrecting(null)}
           onClose={() => setCorrecting(null)}
         />

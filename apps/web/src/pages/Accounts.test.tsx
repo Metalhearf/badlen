@@ -786,25 +786,37 @@ describe('Un compte de la page Comptes', () => {
     ]);
   });
 
-  it('ouvre le panneau de la ligne, et corrige depuis lui sans quitter le compte', async () => {
+  it('ouvre le panneau de la ligne sur son nom, sans quitter le compte', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
     // A control and not a link: the panel opens here, so nothing leads away.
-    const correct = screen.getByRole('button', { name: /^Ouvrir la ligne iShares/ });
-    expect(correct.getAttribute('href')).toBeNull();
+    const open = screen.getByRole('button', { name: /^Ouvrir la ligne iShares/ });
+    expect(open.getAttribute('href')).toBeNull();
 
-    fireEvent.click(correct);
+    fireEvent.click(open);
+    const dialog = screen.getByRole('dialog');
+    // The security named, and the reading the panel exists for: what the line has been
+    // worth. Nothing to type into, which is the whole of the panel now -- the orders are
+    // a movement of the compte and the repair is a gesture on the row.
+    expect(dialog.textContent).toContain('iShares Core MSCI World');
+    expect(dialog.textContent).toContain('Valeur dans le temps');
+    expect(screen.queryByLabelText('Quantité')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Supprimer la ligne' })).toBeNull();
+  });
+
+  it('corrige la ligne depuis le crayon de sa rangee, sans quitter le compte', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Corriger la ligne iShares/ }));
     const dialog = screen.getByRole('dialog');
     // The line named, so the reader corrects a security and not a form, and the stored
     // values in the boxes rather than the rounded ones the row above shows.
     expect(dialog.textContent).toContain('iShares Core MSCI World');
-    // What the line has been worth, over the two things a reader types into: the panel
-    // opens on the curve the retired page drew, above the orders and the correction.
-    expect(dialog.textContent).toContain('Valeur dans le temps');
     expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42.5');
     expect(screen.getByLabelText<HTMLInputElement>('Montant investi').value).toBe('6000');
-    // Deleting the line is offered from here too, and asks before it happens.
+    // Deleting the line is offered from here, and asks before it happens.
     expect(screen.getByRole('button', { name: 'Supprimer la ligne' })).toBeTruthy();
   });
 

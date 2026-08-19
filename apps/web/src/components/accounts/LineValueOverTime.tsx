@@ -9,17 +9,18 @@ import { ChartFrame } from '../ChartFrame';
 /**
  * What one line has been worth, with its buys and its sells marked on the curve.
  *
- * The first thing inside a line's panel, and the reason it is: a reader opens a line to
- * look at it before they type anything into it. It is drawn wherever the lines are
- * listed: an account's own Actifs tab, and the overview of every line at once.
+ * The first thing inside a line's panel, and now one of two: the panel is a reading of the
+ * line and this is what a reader opens one to look at. It is drawn wherever the lines are
+ * listed -- an account's own Actifs tab, and the overview of every line at once.
  *
- * No quantity sits beside it, and that absence is deliberate: the
- * row the panel was opened from prints it under the name of the line, the correction form
- * further down carries it as a field or as a derived figure, and a number repeated a third
- * time is a number three places can disagree about.
+ * No quantity sits beside it, and that absence is deliberate: the row the panel was opened
+ * from prints it under the name of the line, and the form behind the pencil on that same
+ * row carries it as a field or as a derived figure. A number repeated a third time is a
+ * number three places can disagree about.
  *
- * `detail` is the answer the panel already asked for, passed in rather than fetched again:
- * the lots drawn as dots here and the thread of orders below are one query.
+ * `detail` is the answer the panel already asked for, passed in rather than fetched again.
+ * Two of the nine fields of a lot are read from it and no more: the day, for where the mark
+ * goes, and the side, for its colour.
  */
 export function LineValueOverTime({
   name,

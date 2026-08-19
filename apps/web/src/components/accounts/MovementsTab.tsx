@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -10,7 +10,8 @@ import { formatEur, formatNumber, formatPct, signClass } from '../../lib/format'
 import { formatDate } from '../../lib/prefs';
 import { Money } from '../../lib/privacy';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
-import type { AccountRow } from '../../lib/accounts';
+import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
+import type { PositionsData } from '../../lib/positions';
 import {
   monthHeading,
   movementsQuery,
@@ -23,7 +24,7 @@ import {
   type MovementsAnswer,
 } from '../../lib/movements';
 import { Button, Card, Loading } from '../ui';
-import { IconEdit, IconList, IconTrash } from '../icons';
+import { IconEdit, IconList, IconPlus, IconTrash } from '../icons';
 import { ACCOUNTS_OPERATIONS_PATH } from './categories';
 import { filtersToParams, NO_FILTERS } from '../../lib/transactionFilters';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
@@ -31,6 +32,7 @@ import { RowIconButton } from '../rowActions';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { TransactionDialog } from '../TransactionDialog';
 import { LotDialog, lotDraft } from '../lotEditing';
+import { AddLotDialog, type LineHome } from './AddLotDialog';
 
 /** What the two dropdowns of the operation form need, and nothing more. */
 interface AccountChoice {
@@ -85,10 +87,19 @@ interface CategoryChoice {
  * **Where the correction happens.** Here, for both natures, and nowhere else. A cash flow
  * opens the dialog the operations page already uses -- the same component, so there is one
  * form and one set of rules about what an amount may be. An order opens the five fields of
- * a lot, from `lotEditing`, which is the same module the thread of lots under a line reads:
- * the reader who spots a price typed with one zero too many, in the month it happened in,
- * corrects it there and then. A lot only means something beside the other lots of its
- * line, which is true of reading one and not of correcting it.
+ * a lot, from `lotEditing`, and so does the button above the list that records a new one:
+ * three ways in and one idea of what a lot is.
+ *
+ * **And where a dated order is recorded.** Here too, since this is the tab an order is a
+ * movement of. That button is the reason the thread of lots could leave the panel of a
+ * line: recording an order was the one thing the product did nowhere else, so as long as it
+ * lived inside that panel the panel had to exist. It is drawn above the list rather than at
+ * the foot of it, because a compte bought into monthly for five years puts sixty months
+ * between a reader and anything under them, and it is drawn on the strength of the accounts
+ * this perimeter holds rather than of the movements already recorded: the emptiest
+ * Transactions tab in the product, a PEA whose one line was typed by hand, is exactly the
+ * one whose first order matters most. See `AddLotDialog` for what the dialog asks and what
+ * it reads back.
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
@@ -107,6 +118,44 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     queryFn: () => api.get<MovementsAnswer>(movementsQuery(ids, limit)),
     enabled: ids.length > 0,
   });
+
+  /**
+   * The accounts of this perimeter a dated order can even be about: a PEA, an assurance
+   * vie, a CTO, a wallet. A livret carries a balance and never an order, so its Transactions
+   * tab is offered nothing to record. A closed one is read and not written, like everywhere
+   * else in this screen.
+   */
+  const lineAccounts = useMemo(
+    () => accounts.filter((it) => holdsLines(it.type) && !it.archived),
+    [accounts],
+  );
+
+  /**
+   * The lines an order could land on, from the answer the Actifs tab of the same compte
+   * already holds in the cache. Asked for only where an order is possible: a category of
+   * livrets would be fetching a portfolio to draw nothing.
+   */
+  const { data: positions, isLoading: linesLoading } = useQuery({
+    queryKey: ['positions'],
+    queryFn: () => api.get<PositionsData>('/positions'),
+    enabled: lineAccounts.length > 0,
+  });
+  const lines = useMemo(() => {
+    const held = new Set(lineAccounts.map((it) => it.id));
+    return (positions?.positions ?? []).filter((it) => held.has(it.accountId));
+  }, [positions, lineAccounts]);
+
+  // Where a line is created, for a perimeter that holds none yet: the form the Actifs tab
+  // of that same account ends on, so there is one place in the product that creates a line.
+  const homes = useMemo<LineHome[]>(
+    () =>
+      lineAccounts.map((it) => ({
+        id: it.id,
+        name: it.name,
+        path: `/ajouter/${LINE_FORM[it.type]}?account=${it.id}`,
+      })),
+    [lineAccounts],
+  );
 
   const months = useMemo(() => data?.months ?? [], [data]);
   const shown = months.reduce((n, m) => n + m.movements.length, 0);
@@ -172,6 +221,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     }
   };
 
+  const [addingOrder, setAddingOrder] = useState(false);
   const [editing, setEditing] = useState<CashMovement | null>(null);
   const [editingLot, setEditingLot] = useState<LotMovement | null>(null);
   const [toDelete, setToDelete] = useState<CashMovement | null>(null);
@@ -209,27 +259,91 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       setDeleteError(e instanceof ApiError ? e.message : tPages('transactions.form.error')),
   });
 
+  /**
+   * The row of controls above the list, and the dialog one of them opens, around whatever the
+   * list is doing.
+   *
+   * A frame rather than a line inside the list, because the list has four states -- refused,
+   * loading, empty, and a run of months -- and neither control belongs to any of them: the
+   * way out to the ledger is decided by the perimeter being one compte, and the way to record
+   * an order by that compte being able to hold lines. Written inside the last state they
+   * would have been missing from the three a reader needs them in most, an empty PEA first
+   * among them.
+   */
+  const frame = (children: ReactNode) => (
+    <div className="flex flex-col gap-4">
+      {(onlyAccount !== null || lineAccounts.length > 0) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {/* The same movements read the other way, for the one perimeter the ledger of
+              operations can be narrowed to. Drawn on a compte and not on a category, because
+              that list filters on one account and holds no shape for several: a link from a
+              category would land on every operation the reader owns while promising the
+              category's own, which is worse than no link. It is a way out and not a way in, so
+              it is a link and never the tab's content: what is under it here is the three
+              natures of this account, and what is over there is the one nature that can be
+              searched, filtered and categorised. */}
+          {onlyAccount && (
+            <Link
+              /* Through the codec that page reads its address with, rather than by spelling
+                 the parameter here: a second copy of the slug is a second place for it to go
+                 stale, and the ledger would answer an unfiltered list without saying so. */
+              to={`${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(
+                { ...NO_FILTERS, accountId: onlyAccount },
+                new URLSearchParams(),
+              )}`}
+              className="inline-flex w-fit items-center gap-1.5 text-sm text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11"
+            >
+              <IconList aria-hidden width={16} height={16} className="shrink-0" />
+              {t('accounts.movements.allOperations')}
+            </Link>
+          )}
+          {/* `ml-auto` and not a `justify-between` on the row: the way out beside it is drawn
+              on a compte and not on a category, and a row of one control would otherwise put
+              this button where the link is missing from. */}
+          {lineAccounts.length > 0 && (
+            <Button size="sm" className="ml-auto" onClick={() => setAddingOrder(true)}>
+              <IconPlus width={16} height={16} />
+              {t('accounts.movements.order.open')}
+            </Button>
+          )}
+        </div>
+      )}
+      {children}
+      {addingOrder && (
+        <AddLotDialog
+          lines={lines}
+          homes={homes}
+          loading={linesLoading}
+          // The security alone tells two rows apart on a compte; across a category it does
+          // not, and the account is what separates two lines of the same World fund.
+          namesAccount={lineAccounts.length > 1}
+          onClose={() => setAddingOrder(false)}
+        />
+      )}
+    </div>
+  );
+
   if (isError && !data) {
-    return (
+    return frame(
       <Card>
         <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
-      </Card>
+      </Card>,
     );
   }
 
   if (isLoading) {
-    return (
+    return frame(
       <Card>
         <Loading label={t('loading')} />
-      </Card>
+      </Card>,
     );
   }
 
   if (months.length === 0) {
-    return (
+    return frame(
       <Card className="measure-card">
         <p className="measure text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
-      </Card>
+      </Card>,
     );
   }
 
@@ -244,32 +358,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     qualifying: qualify.isPending ? qualify.variables.row.id : null,
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      {/* The same movements read the other way, for the one perimeter the ledger of
-          operations can be narrowed to. Drawn on a compte and not on a category, because
-          that list filters on one account and holds no shape for several: a link from a
-          category would land on every operation the reader owns while promising the
-          category's own, which is worse than no link. It is a way out and not a way in, so
-          it is a link and never the tab's content: what is under it here is the three
-          natures of this account, and what is over there is the one nature that can be
-          searched, filtered and categorised. */}
-      {onlyAccount && (
-        <Link
-          /* Through the codec that page reads its address with, rather than by spelling
-             the parameter here: a second copy of the slug is a second place for it to go
-             stale, and the ledger would answer an unfiltered list without saying so. */
-          to={`${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(
-            { ...NO_FILTERS, accountId: onlyAccount },
-            new URLSearchParams(),
-          )}`}
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11"
-        >
-          <IconList aria-hidden width={16} height={16} className="shrink-0" />
-          {t('accounts.movements.allOperations')}
-        </Link>
-      )}
-
+  return frame(
+    <>
       {/* What the percentage on an order means, said once. On screen and not only in a
           comment, because it is the one figure here a reader could take for something else:
           it is not the performance of the account, and it is not what the sale of those
@@ -441,7 +531,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           onConfirm={() => remove.mutate(toDelete.id)}
         />
       )}
-    </div>
+    </>,
   );
 }
 

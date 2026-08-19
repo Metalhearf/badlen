@@ -227,6 +227,10 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
     'wealth:positions.lotEdit.actions',
+    // Not a sentence but the frame around two proper nouns: the security and the account
+    // holding it, in that order, which is what tells two lines of the same fund apart in
+    // the list an order is recorded onto.
+    'wealth:accounts.movements.order.lineIn',
     'wealth:positions.composition',
     'wealth:positions.sector.communication_services',
     'wealth:allocation.title',

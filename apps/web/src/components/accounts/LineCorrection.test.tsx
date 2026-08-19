@@ -17,17 +17,23 @@ vi.mock('../../lib/api', () => ({
 }));
 
 const { AccountContents } = await import('./AccountContents');
+const { HeldLinesOverview } = await import('./HeldLinesOverview');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Corriger une ligne depuis la fiche de son compte.
+ * Corriger une ligne depuis la rangée qui la déclare.
  *
- * /positions n'existe plus, et la correction n'a jamais eu qu'une porte : ce fichier la
- * tient. Elle est au bas du panneau que le nom de la ligne ouvre -- la courbe, la
- * composition, le fil des ordres, puis « Corriger cette ligne » -- et les quatre choses
- * qu'elle est la seule à savoir faire sont vérifiées ici pour cette raison : corriger les
- * chiffres saisis, dater l'entrée de la ligne dans le patrimoine, la déclarer sans
- * valeur, la supprimer.
+ * La correction n'a jamais eu qu'une porte dans le produit, et ce fichier la tient. Elle
+ * était au fond du panneau que le nom de la ligne ouvre ; elle est maintenant sur la
+ * rangée elle-même, derrière le crayon que toutes les autres listes de cette application
+ * dessinent, donc atteignable sans ouvrir quoi que ce soit d'autre. Sept gestes n'ont pas
+ * d'autre chemin -- la quantité saisie, le montant investi, les frais, le TER, la date
+ * d'entrée, la déclaration de non-valeur, la suppression de la ligne -- et c'est pour cette
+ * raison qu'ils sont vérifiés ici.
+ *
+ * Les deux endroits qui listent une ligne sont tenus tous les deux : l'onglet Actifs d'un
+ * compte, et /comptes/lignes qui les croise. Ce qui disparaît d'ici disparaît là-bas, et un
+ * crayon posé sur une seule des deux listes serait une capacité perdue sur l'autre.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -101,24 +107,26 @@ const LINE = {
   },
 };
 
-function renderTab() {
+function serve() {
   get.mockImplementation((path: string) => {
-    if (path === '/positions') return Promise.resolve({ positions: [LINE] });
-    // The panel of a line asks for that line's own detail: its rebuilt curve and its
-    // dated orders, and then whether a source has a breakdown of what it holds. This
-    // file is about the four gestures beside them, so it answers a line that carries
-    // none of the three -- in the shape each route answers in, since a fake handing back
-    // an array would be a crash this tab never has.
-    if (path === `/positions/${LINE.id}`) return Promise.resolve({ history: [], lots: [] });
-    if (path === `/positions/${LINE.id}/composition`) return Promise.resolve(null);
+    // The overview reads `summary` and `pricing` off the same answer the account's tab
+    // filters, so one shape serves both renders.
+    if (path === '/positions') {
+      return Promise.resolve({
+        summary: { unrealized: 5000, realized: null, total: null },
+        positions: [LINE],
+        pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
+      });
+    }
     return Promise.resolve([]);
   });
+}
+
+function mount(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <AccountContents account={ACCOUNT as never} />
-      </QueryClientProvider>
+      <QueryClientProvider client={client}>{node}</QueryClientProvider>
     </MemoryRouter>,
   );
 }
@@ -132,12 +140,20 @@ async function settle() {
   }
 }
 
-/** Ce qu'un lecteur fait : ouvrir la ligne par son nom, ce qui ouvre son panneau. */
-async function openCorrection() {
-  renderTab();
+/**
+ * Ce qu'un lecteur fait : presser le crayon de la rangée, nommé d'après la ligne.
+ *
+ * Nommé d'après elle et non « Corriger » : une liste de quarante titres annoncerait
+ * autrement quarante boutons portant le même mot, et rien pour les distinguer.
+ */
+async function openCorrection(
+  node: React.ReactNode = <AccountContents account={ACCOUNT as never} />,
+) {
+  serve();
+  mount(node);
   await settle();
   await act(async () => {
-    screen.getByRole('button', { name: /Ouvrir la ligne Amundi MSCI World/ }).click();
+    screen.getByRole('button', { name: 'Corriger la ligne Amundi MSCI World' }).click();
   });
   return screen.getByRole('dialog');
 }
@@ -154,24 +170,26 @@ function repairQuantity(): HTMLInputElement {
   return screen.getByLabelText<HTMLInputElement>('Quantité', { selector: '#repair-quantity' });
 }
 
-describe('corriger une ligne depuis la fiche de son compte', () => {
-  it('ouvre la correction sur le nom de la ligne, et nomme le titre quelle concerne', async () => {
+describe('corriger une ligne depuis la rangee de la fiche du compte', () => {
+  it('ouvre la correction sur le crayon de la rangee, et nomme le titre quelle concerne', async () => {
     const dialog = await openCorrection();
 
     expect(dialog.textContent).toContain('Corriger cette ligne');
     expect(dialog.textContent).toContain('Amundi MSCI World');
   });
 
-  it('offre les quatre gestes qui ont quitte la page Positions', async () => {
+  it('offre les sept gestes dont elle est la seule porte', async () => {
     const dialog = await openCorrection();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    // Les chiffres saisis à la main, le jour d'entrée, la déclaration de non-valeur.
+    // Les quatre chiffres saisis à la main, le jour d'entrée, la déclaration de non-valeur.
     expect(repairQuantity()).toBeTruthy();
     expect(screen.getByLabelText(/montant investi/i)).toBeTruthy();
+    expect(screen.getByLabelText(/frais payés/i)).toBeTruthy();
+    expect(screen.getByLabelText(/frais courants/i)).toBeTruthy();
     expect(screen.getByLabelText(/date d'entrée/i)).toBeTruthy();
     expect(said).toContain('Cette ligne ne vaut plus rien');
-    // Et la suppression, qui est la seule chose que cette page peut faire disparaître.
+    // Et la suppression, qui est le geste que rien ne défait.
     expect(screen.getByRole('button', { name: /supprimer la ligne/i })).toBeTruthy();
   });
 
@@ -190,5 +208,32 @@ describe('corriger une ligne depuis la fiche de son compte', () => {
     // Le montant investi a suivi la quantité au prorata, ce qui laisse le prix de
     // revient par unité intact : c'est la fausse perte que cette page ne produit plus.
     expect(body).toMatchObject({ quantity: '10', costBasis: '1500.00' });
+  });
+});
+
+/**
+ * La deuxième liste qui montre une ligne, et l'autre porte du panneau : ce qui vaut sur
+ * l'onglet d'un compte vaut ici, sur les lignes de tous les comptes à la fois.
+ */
+describe('corriger une ligne depuis la vue de toutes les lignes', () => {
+  it('porte le meme crayon, nomme de la meme facon', async () => {
+    const dialog = await openCorrection(<HeldLinesOverview />);
+
+    expect(dialog.textContent).toContain('Corriger cette ligne');
+    expect(dialog.textContent).toContain('Amundi MSCI World');
+    expect(repairQuantity().value).toBe('100');
+  });
+
+  it('ecrit sur la route du compte qui porte la ligne', async () => {
+    await openCorrection(<HeldLinesOverview />);
+    const { fireEvent } = await import('@testing-library/react');
+
+    fireEvent.change(repairQuantity(), { target: { value: '10' } });
+    await act(async () => {
+      screen.getByRole('button', { name: /^enregistrer$/i }).click();
+    });
+
+    // Le compte vient de la ligne et non de l'écran : cette vue croise les enveloppes.
+    expect(patch.mock.calls[0]![0]).toBe('/accounts/acc-1/holdings/h1');
   });
 });
