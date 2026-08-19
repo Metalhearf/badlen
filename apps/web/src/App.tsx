@@ -21,9 +21,6 @@ import { Login } from './pages/Login';
 
 // Protected pages loaded on demand (per-route code splitting).
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
-const Transactions = lazy(() =>
-  import('./pages/Transactions').then((m) => ({ default: m.Transactions })),
-);
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
@@ -31,6 +28,11 @@ const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m
 // reader to, so following the redirect loads nothing it was not about to load anyway.
 const AccountsRedirect = lazy(() =>
   import('./pages/Accounts').then((m) => ({ default: m.RedirectToAccounts })),
+);
+// The ledger of operations left /transactions for a rail entry under /comptes. Same chunk
+// as the screen it sends the reader to, for the same reason as the redirect above it.
+const OperationsRedirect = lazy(() =>
+  import('./pages/Accounts').then((m) => ({ default: m.RedirectToOperations })),
 );
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
@@ -147,7 +149,12 @@ export function App() {
                     <Route path="ajouter/:kind" element={<Add />} />
                     <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
                     <Route path="patrimoine" element={<Navigate to="/comptes" replace />} />
-                    <Route path="transactions" element={<Transactions />} />
+                    {/* /transactions was the ledger of every operation, in the sidebar,
+                      beside a budget. An operation is a movement on an account, so that
+                      ledger is now an entry of the rail inside /comptes, and this
+                      address is in bookmarks -- filters included, since the page keeps the
+                      reader's question in its query string. The redirect carries it. */}
+                    <Route path="transactions" element={<OperationsRedirect />} />
                     {/* /categories was a page of three unrelated blocks: its donut is
                       on the dashboard now and its tree and rules are a settings tab.
                       The address is in bookmarks, so it lands on the two thirds that

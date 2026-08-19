@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import {
   IconDashboard,
-  IconList,
   IconBudget,
   IconAward,
   IconLayers,
@@ -57,20 +56,22 @@ export const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.wealth',
     collapsible: true,
     items: [
-      // Two entries and not three: the lines a reader holds are held in accounts, and
-      // the overview of every one of them at once is now the second entry of the rail
-      // inside /comptes rather than a sibling of it in this sidebar.
+      // Two entries and not four: the lines a reader holds are held in accounts and so
+      // are the operations that moved through them, and the overview of each of those at
+      // once is now an entry of the rail inside /comptes rather than a sibling of it here.
       { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
       { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
     ],
   },
+  // One entry left under this header. The ledger of every operation was the other one,
+  // and it is now an entry of the rail inside /comptes: an operation is a movement on an
+  // account, so it belongs where the accounts are, exactly as the overview of every held
+  // line does. What becomes of a header over a single budget is a question for the maintainer
+  // and not for this file.
   {
     titleKey: 'nav.section.daily',
     collapsible: true,
-    items: [
-      { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
-      { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
-    ],
+    items: [{ to: '/budget', labelKey: 'nav.budget', icon: IconBudget }],
   },
   {
     titleKey: 'nav.section.analysis',

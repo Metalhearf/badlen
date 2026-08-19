@@ -1,6 +1,4 @@
 {
-  "transactions.title": "Transactions",
-  "transactions.subtitle": "Your operations, to categorize and track.",
   "transactions.fee": "fee {{amount}}",
   "transactions.tax": "tax {{amount}}",
   "transactions.operations": "Operations",

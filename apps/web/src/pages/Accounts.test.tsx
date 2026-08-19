@@ -22,7 +22,7 @@ globalThis.ResizeObserver ??= ResizeObserverStub as never;
 Element.prototype.getBoundingClientRect = () =>
   ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
 
-const { Accounts, RedirectToAccounts } = await import('./Accounts');
+const { Accounts, RedirectToAccounts, RedirectToOperations } = await import('./Accounts');
 const i18n = (await import('../i18n')).default;
 
 function account(over: Record<string, unknown>) {
@@ -109,6 +109,40 @@ const DASHBOARD = {
     pct: 7.1,
   },
 };
+
+/** Two operations and the count they were cut from, as GET /transactions answers. */
+const OPERATIONS = {
+  total: 2,
+  rows: [
+    {
+      id: 'tx-1',
+      date: '2026-08-26',
+      label: 'Cinéma',
+      amount: '-28.00',
+      accountId: 'acc-1',
+      accountName: 'PEA Boursobank',
+      categoryId: null,
+      note: null,
+      fee: null,
+      tax: null,
+    },
+    {
+      id: 'tx-2',
+      date: '2026-08-25',
+      label: 'Salaire',
+      amount: '2400.00',
+      accountId: 'acc-3',
+      accountName: 'Livret A',
+      categoryId: 'cat-1',
+      note: null,
+      fee: null,
+      tax: null,
+    },
+  ],
+};
+
+/** The category tree the row dropdown and the filter bar are both filled from. */
+const CATEGORIES = [{ id: 'cat-1', name: 'Revenus', parentId: null }];
 
 /** The one line the demo's PEA holds, as GET /positions hands it over. */
 const POSITIONS = {
@@ -439,6 +473,10 @@ const VARIATIONS = {
 /** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
+  // The ledger of operations, at /comptes/operations: one page of rows and the size of the
+  // set it came from, plus the tree its row dropdown is filled from.
+  if (path.startsWith('/transactions')) return OPERATIONS;
+  if (path.startsWith('/categories')) return CATEGORIES;
   if (path.startsWith('/accounts/variations')) return VARIATIONS;
   if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
@@ -739,8 +777,13 @@ describe('Un compte de la page Comptes', () => {
     expect(panel.textContent).toContain('250,00');
     // An order is corrected where it is read: the row's control is a button opening the
     // five fields of its lot here, and no longer a link to another page.
-    expect(panel.querySelector('a')).toBeNull();
-    expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/).tagName).toBe('BUTTON');
+    // The one link the tab draws is the way out to the ledger of operations, narrowed to
+    // this account. Its own suite holds the address; here it is what says the row above is
+    // not that link.
+    expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/comptes/operations?compte=acc-1',
+    ]);
   });
 
   it('ouvre le panneau de la ligne, et corrige depuis lui sans quitter le compte', async () => {
@@ -1422,6 +1465,87 @@ describe('L ancienne adresse /comptes-v2', () => {
 /* -------------------------------------------------------------------------- */
 
 /**
+ * The ledger of every operation, at its entry of the rail.
+ *
+ * It was /transactions, a page of its own in the sidebar. What is asserted here is the
+ * three things that move when a view changes address: the view itself is what the address
+ * draws, the rail lights the entry that holds it and names the panel by it, and the old
+ * address lands on the new one carrying the question in its query string -- which is where
+ * that page keeps every filter, so a redirect dropping the tail would answer a different
+ * question while looking, from the outside, like it worked.
+ */
+describe('L adresse /comptes/operations', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('dessine le registre des operations, et allume son entree du rail', async () => {
+    renderAt('/comptes/operations');
+    await settle();
+
+    // The view: its own heading, its operations, and the search box the account's tab has
+    // not got. The count says the page held everything the set holds.
+    expect(screen.getByRole('heading', { name: 'Vos opérations', level: 2 })).toBeTruthy();
+    expect(screen.getByLabelText('Rechercher une opération')).toBeTruthy();
+    expect(detailPanel().textContent).toContain('Cinéma');
+    expect(detailPanel().textContent).toContain('Salaire');
+
+    const lit = within(rail())
+      .getAllByRole('tab')
+      .filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    expect(lit.map((tab) => tab.textContent)).toEqual(['Vos opérations']);
+    const panel = screen.getAllByRole('tabpanel')[0]!;
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Vos opérations',
+    );
+  });
+
+  /* Unlike the lines beside it, this entry is drawn whatever the reader holds: the view has
+     a first-run card of its own naming the gesture that fills it, so there is nothing to
+     send back to the list. */
+  it('reste dans le rail d un lecteur qui ne tient aucune ligne', async () => {
+    renderAt('/comptes/livret');
+    await settle();
+
+    expect(
+      within(rail())
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toContain('Vos opérations');
+  });
+
+  it('reprend l ancienne adresse, avec la question qu elle porte', () => {
+    let landed = '';
+    function Landed() {
+      const { pathname, search, hash } = useLocation();
+      landed = `${pathname}${search}${hash}`;
+      return null;
+    }
+    const follow = (from: string) => {
+      landed = '';
+      render(
+        <MemoryRouter initialEntries={[from]}>
+          <Routes>
+            <Route path="/transactions" element={<RedirectToOperations />} />
+            <Route path="/comptes/*" element={<Landed />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      return landed;
+    };
+
+    expect(follow('/transactions')).toBe('/comptes/operations');
+    // Six filters and a search live in that query string, and a bookmark is one question.
+    expect(follow('/transactions?recherche=plombier&sens=sorties')).toBe(
+      '/comptes/operations?recherche=plombier&sens=sorties',
+    );
+    expect(follow('/transactions?compte=acc-1#bas')).toBe('/comptes/operations?compte=acc-1#bas');
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
  * The age of a balance somebody typed, where the reader meets the account.
  *
  * Two voices that must not be mistaken for one another: the quote mark is a date in
@@ -1483,11 +1607,13 @@ describe('Le rail de la page Comptes', () => {
     renderAt('/comptes');
     await settle();
 
-    // L accueil, puis la seule vue qui traverse les enveloppes, puis les actifs par poids
+    // L accueil, les deux vues qui traversent les enveloppes -- la seconde toujours la, la
+    // troisieme seulement parce que ce lecteur tient une ligne -- puis les actifs par poids
     // (10 000 puis 5 000) et la dette apres. Rien d autre: ce lecteur n a ni crypto ni
     // immobilier, et une categorie vide n a pas d entree.
     expect(railTabs().map((tab) => tab.textContent)).toEqual([
       "Vue d'ensemble",
+      'Vos opérations',
       'Vos lignes',
       'Actions & Fonds',
       'Livrets',

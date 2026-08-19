@@ -140,7 +140,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'analytics:projections.scenarioMid',
     'analytics:performance.title',
     'auth:field.email',
-    'common:nav.transactions',
     'common:nav.budget',
     'common:nav.performance',
     'common:nav.projections',
@@ -174,7 +173,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The rightmost column header of the categorisation rules table. Same word in
     // both languages, as it was when the table lived on its own page.
     'settings:categories.table.action',
-    'pages:transactions.title',
     'pages:transactions.form.date',
     // The label on the free-text field of an operation. Same word in both languages.
     'pages:transactions.form.note',

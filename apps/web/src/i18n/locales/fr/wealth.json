@@ -179,6 +179,10 @@
     "quantityHeld": "{{qty}} détenus",
     "openLineOf": "Ouvrir la ligne {{name}}",
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
+    "operations": {
+      "title": "Vos opérations",
+      "subtitle": "Chaque mouvement d'argent enregistré, tous comptes confondus : à chercher, filtrer, catégoriser et corriger."
+    },
     "lines": {
       "title": "Vos lignes",
       "subtitle": "Chaque titre et chaque crypto que vous détenez, tous comptes confondus, valorisés au dernier cours connu.",
@@ -259,6 +263,7 @@
       "optional": "Tout est facultatif ici. Videz un champ pour l'effacer. La devise et le type ne se modifient pas : rien dans cette application ne convertit une devise, et changer le type ferait de ce compte un autre compte."
     },
     "movements": {
+      "allOperations": "Toutes les opérations de ce compte",
       "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté, ni écart entre deux soldes saisis.",
       "net": "Net",
       "invested": "Investi",

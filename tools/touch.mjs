@@ -66,7 +66,7 @@
  * `contrast.mjs` and `a11y.mjs` so the four sweeps open the same panels the same way.
  *
  * Inside an overlay the measure is bounded to the panel, so the two hundred rows of
- * `/transactions` are not measured a second time under the name of the dialog in front of
+ * `/comptes/operations` are not measured a second time under the name of the dialog in front of
  * them, and an overlay whose signature was already measured on this screen is opened and
  * skipped. The hit test stays a question asked of the whole document: what takes a tap at
  * a point is whatever is painted there, panel or not.
@@ -309,7 +309,7 @@ function measureTargets([floor, scoped]) {
    *
    * The check has to be the ancestor chain rather than "is the answer my ancestor": the
    * footer is the scroller's *sibling*, so the narrower test read four reachable controls
-   * on `/transactions` as covered.
+   * on `/comptes/operations` as covered.
    */
   const clippedOut = (el, x, y) => {
     for (let n = el.parentElement; n; n = n.parentElement) {

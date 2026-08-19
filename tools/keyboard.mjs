@@ -146,7 +146,7 @@ const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
  *
  * A ceiling and not a guess: a walk inside a dialog ends on its own by cycling back to a
  * stop it has already seen. The biggest dialog of this app is under twenty stops, and the
- * biggest panel of any kind is the category list of `/transactions`, whose 107 options are
+ * biggest panel of any kind is the category list of `/comptes/operations`, whose 107 options are
  * 107 stops. At 60 this cut both category lists in half and then filed the options it had
  * not reached as options a `Tab` cannot reach, which is the difference between a defect and
  * a ceiling. A panel that hits this is printed as cut short, and its unreached controls are

@@ -1,6 +1,4 @@
 {
-  "transactions.title": "Transactions",
-  "transactions.subtitle": "Vos opérations, à catégoriser et suivre.",
   "transactions.fee": "frais {{amount}}",
   "transactions.tax": "impôt {{amount}}",
   "transactions.operations": "Opérations",

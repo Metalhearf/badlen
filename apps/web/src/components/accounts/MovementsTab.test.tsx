@@ -38,7 +38,9 @@ const i18n = (await import('../../i18n')).default;
  *    draws no quantity and a PEA draws no dash where a category would;
  *  - the percentage is on a purchase and on nothing else;
  *  - both natures are corrected here, in a form that opens on the movement clicked, and
- *    neither sends the reader to another page to do it.
+ *    neither sends the reader to another page to do it;
+ *  - the one link out is the ledger of operations narrowed to this account, and it is drawn
+ *    on a compte alone, because that list has no filter naming several accounts.
  *
  * The month figures are asserted as coming from the answer rather than as computed here: an
  * amount summed in the browser is a cent waiting to be lost, so this screen must not be
@@ -516,9 +518,11 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     renderTab([account('acc-2')]);
     await settle();
 
-    // No link out any more: the row's one control is a button, and it opens here.
-    expect(document.querySelector('a')).toBeNull();
-    await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
+    // The row's own control is a button and it opens here, not a link to another page.
+    // The one link this tab draws is the way out above the list, asserted on its own below.
+    const correct = screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/);
+    expect(correct.tagName).toBe('BUTTON');
+    await click(correct);
 
     const dialog = document.querySelector('[role=dialog]')!;
     expect(dialog.textContent).toContain('MSCI World');
@@ -600,6 +604,38 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(row.textContent).toContain('Titre inconnu');
     expect(row.textContent).toContain('Sur aucune ligne');
     expect(row.querySelector('button')).toBeNull();
+  });
+});
+
+/**
+ * The one link this tab draws, and the perimeter it is drawn on.
+ *
+ * It is the other reading of the same movements: the ledger of operations, narrowed to this
+ * account. Asserted on its address rather than on its presence alone, and through the
+ * parameter the ledger actually reads its filters with -- a link landing on an unfiltered
+ * list would look identical from here and answer a different question.
+ */
+describe('la sortie vers le registre des operations', () => {
+  beforeEach(() => {
+    movementsAre(ORDERS_ONLY);
+  });
+
+  it('mene au registre filtre sur ce compte, depuis un compte', async () => {
+    renderTab([account('acc-2')]);
+    await settle();
+
+    const out = screen.getByRole('link', { name: 'Toutes les opérations de ce compte' });
+    expect(out.getAttribute('href')).toBe('/comptes/operations?compte=acc-2');
+  });
+
+  /* A category is several accounts and that list filters on one, so there is no address to
+     send the reader to: no link at all rather than one promising this category and landing
+     on every operation the reader owns. */
+  it('ne le dessine pas sur une categorie', async () => {
+    renderTab([account('acc-2'), account('acc-3')]);
+    await settle();
+
+    expect(screen.queryByRole('link', { name: /opérations/ })).toBeNull();
   });
 });
 

@@ -206,7 +206,9 @@ const PAGE_SHOTS = [
   },
   { name: 'fees', route: '/frais' },
   { name: 'add-hub', route: '/ajouter' },
-  { name: 'transactions', route: '/transactions' },
+  // The ledger of operations, at the rail entry that holds it now. /transactions only
+  // redirects here, and shooting a redirect photographs one frame of the wrong screen.
+  { name: 'transactions', route: '/comptes/operations' },
   // /categories is a redirect: its donut is on the dashboard, and the tree and the
   // rules that are left of it are a settings tab, which is the address to shoot.
   { name: 'categories', route: '/reglages/categories' },

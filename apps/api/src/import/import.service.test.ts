@@ -356,7 +356,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
  * feature table and its promise about what leaves the machine, SECURITY.md's in-scope
  * list (which would send a researcher looking for a parser that is not there),
  * CONTRIBUTING's adapter list, the canonical schema's own docblock in the shared
- * package, the body-limit comment in main.ts, the Transactions page's pointer to an
+ * package, the body-limit comment in main.ts, the operations ledger's pointer to an
  * Import page with no route, and the bug template's area picker.
  *
  * A deletion is exactly the change that leaves this kind of wreckage, because nothing
@@ -464,10 +464,12 @@ describe('the routes an operation arrives by', () => {
       /api\.post\(\s*'\/transactions'/.test(readFileSync(join(REPO, f), 'utf8')),
     );
     expect(posting).toEqual(['apps/web/src/components/TransactionDialog.tsx']);
-    // And it is reachable: the page renders the dialog rather than leaving it orphaned.
-    expect(readFileSync(join(REPO, 'apps/web/src/pages/Transactions.tsx'), 'utf8')).toContain(
-      '<TransactionDialog',
-    );
+    // And it is reachable: the ledger of operations renders the dialog rather than leaving
+    // it orphaned. That ledger left /transactions for a rail entry under /comptes, so it is
+    // a component of that section now and no longer a page of its own.
+    expect(
+      readFileSync(join(REPO, 'apps/web/src/components/accounts/OperationsOverview.tsx'), 'utf8'),
+    ).toContain('<TransactionDialog');
   });
 
   it('declares the single-operation route as well as the two that take a batch', () => {

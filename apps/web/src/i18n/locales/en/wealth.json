@@ -179,6 +179,10 @@
     "quantityHeld": "{{qty}} held",
     "openLineOf": "Open the {{name}} line",
     "noLines": "This account holds no line yet.",
+    "operations": {
+      "title": "Your operations",
+      "subtitle": "Every cash movement on file, across all your accounts: to search, filter, categorize and correct."
+    },
     "lines": {
       "title": "Your lines",
       "subtitle": "Every security and every coin you hold, across all your accounts, valued at the last known price.",
@@ -259,6 +263,7 @@
       "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
     },
     "movements": {
+      "allOperations": "All operations of this account",
       "empty": "No movement in this perimeter: no cash operation, no dated order, and no step between two entered balances.",
       "net": "Net",
       "invested": "Invested",

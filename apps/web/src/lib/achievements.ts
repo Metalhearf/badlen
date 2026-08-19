@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from './api';
 import { queryClient } from './queryClient';
 import { useAuth } from '../auth/AuthProvider';
+import { ACCOUNTS_OPERATIONS_PATH } from '../components/accounts/categories';
 
 /** One criterion, as the API resolves it. Labels live in the `progress` locale. */
 export interface AchievementState {
@@ -187,7 +188,11 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   course_first_section: '/apprendre',
   pyramid_visited: '/apprendre/pyramide',
   three_accounts: '/ajouter',
-  categorized_10: '/transactions',
+  // The three categorisation criteria are met on the ledger of operations, which left
+  // /transactions for a rail entry under /comptes. The old address only redirects there,
+  // and a nudge is a link the reader clicks: pointing it at a redirect would cost them a
+  // hop for nothing.
+  categorized_10: ACCOUNTS_OPERATIONS_PATH,
   concept_read: '/apprendre/concepts',
   tool_used: '/outils',
   course_chapter_1: '/apprendre',
@@ -196,10 +201,10 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   // /categories is gone and only redirects there.
   category_rule: '/reglages/categories',
   sub_category: '/reglages/categories',
-  categorized_80: '/transactions',
+  categorized_80: ACCOUNTS_OPERATIONS_PATH,
   accounts_opened_at: '/comptes',
   course_chapters_4: '/apprendre',
   course_done: '/apprendre',
-  categorized_95: '/transactions',
+  categorized_95: ACCOUNTS_OPERATIONS_PATH,
   data_exported: '/reglages/donnees',
 };

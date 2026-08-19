@@ -31,7 +31,7 @@ vi.mock('../lib/api', () => ({
 
 const { AssetsTable } = await import('./accounts/AssetsTable');
 const { HeldLinesOverview } = await import('./accounts/HeldLinesOverview');
-const { Transactions } = await import('../pages/Transactions');
+const { OperationsOverview } = await import('./accounts/OperationsOverview');
 const { Performance } = await import('../pages/Performance');
 const { Projections } = await import('../pages/Projections');
 const { MonteCarlo } = await import('./tools/MonteCarlo');
@@ -354,7 +354,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
   it('donne une liste d enregistrements, et non le tableau', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
-    mount(<Transactions />);
+    mount(<OperationsOverview />);
     await settle();
 
     expect(document.querySelector('table')).toBeNull();
@@ -368,7 +368,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
   it('ecrit le montant en entier et le nomme', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
-    mount(<Transactions />);
+    mount(<OperationsOverview />);
     await settle();
 
     const record = screen.getByRole('list', { name: 'Opérations' }).querySelector('li')!;
@@ -380,7 +380,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
   it('garde la categorisation et les trois gestes de la ligne', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
-    mount(<Transactions />);
+    mount(<OperationsOverview />);
     await settle();
 
     expect(screen.getByRole('combobox', { name: 'Catégorie de Cinéma' })).toBeTruthy();
@@ -392,7 +392,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
   it('garde le tableau des qu il tient', async () => {
     get.mockImplementation(route);
     restore = layOut(DESKTOP);
-    mount(<Transactions />);
+    mount(<OperationsOverview />);
     await settle();
 
     expect(document.querySelector('table')).toBeTruthy();

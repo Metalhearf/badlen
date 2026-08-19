@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { installLocalStorage } from '../test/localStorage';
+import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
@@ -18,7 +18,7 @@ class FakeApiError extends Error {
   }
 }
 
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   api: {
     get: (path: string) => get(path),
     post: vi.fn(),
@@ -28,8 +28,8 @@ vi.mock('../lib/api', () => ({
   ApiError: FakeApiError,
 }));
 
-const { Transactions } = await import('./Transactions');
-const i18n = (await import('../i18n')).default;
+const { OperationsOverview } = await import('./OperationsOverview');
+const i18n = (await import('../../i18n')).default;
 
 /**
  * How many rows the fake route below hands over per page.
@@ -250,7 +250,7 @@ async function renderPage(at = '/operations') {
     <MemoryRouter initialEntries={[at]}>
       <QueryClientProvider client={client}>
         <Routes>
-          <Route path="/operations" element={<Transactions />} />
+          <Route path="/operations" element={<OperationsOverview />} />
         </Routes>
         <Address />
       </QueryClientProvider>
@@ -267,7 +267,7 @@ function renderAt(at: string) {
     <MemoryRouter initialEntries={[at]}>
       <QueryClientProvider client={client}>
         <Routes>
-          <Route path="/operations" element={<Transactions />} />
+          <Route path="/operations" element={<OperationsOverview />} />
         </Routes>
         <Address />
       </QueryClientProvider>

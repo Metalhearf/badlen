@@ -148,6 +148,9 @@ export const APP_ROUTES = [
   '/ajouter/courant',
   '/ajouter/titres',
   '/ajouter/crypto',
+  // The ledger of every operation, at the address it moved to, and the old one beside it:
+  // both are walked because both are in bookmarks and only one of them renders anything.
+  '/comptes/operations',
   '/transactions',
   '/categories',
   '/budget',

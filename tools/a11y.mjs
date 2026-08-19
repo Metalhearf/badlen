@@ -57,7 +57,7 @@
  * the three sweeps open the same panels the same way.
  *
  * Inside an overlay the collection is bounded to the panel (`data-a11y-in`), so the two
- * hundred rows of `/transactions` are not measured a second time under the name of the
+ * hundred rows of `/comptes/operations` are not measured a second time under the name of the
  * dialog sitting in front of them, and an overlay whose signature has already been
  * measured on another route is opened and skipped.
  *

@@ -13,9 +13,12 @@ import { CategoryCard } from '../components/accounts/CategoryCard';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
 import { HeldLinesOverview } from '../components/accounts/HeldLinesOverview';
+import { OperationsOverview } from '../components/accounts/OperationsOverview';
 import {
   ACCOUNTS_HOME_KEY,
   ACCOUNTS_LINES_KEY,
+  ACCOUNTS_OPERATIONS_KEY,
+  ACCOUNTS_OPERATIONS_PATH,
   ACCOUNTS_PATH,
   accountTabPath,
   accountTabs,
@@ -30,17 +33,19 @@ import {
 /**
  * The accounts screen, built around categories, at /comptes.
  *
- * App.tsx keeps /comptes-v2 pointing here, so no bookmark on that address breaks.
+ * App.tsx keeps /comptes-v2 and /transactions pointing here, so no bookmark on either
+ * address breaks.
  *
- * Six views behind one component, told apart by the URL:
+ * Seven views behind one component, told apart by the URL:
  *   /comptes                                    the wealth curve, then the categories
+ *   /comptes/operations                         every operation at once, filtered and paged
  *   /comptes/lignes                             every held line at once, and its gains
  *   /comptes/:category                          one category, on its first tab
  *   /comptes/:category/:tab                     one category, on one of its other tabs
  *   /comptes/:category/compte/:accountId        the same as below, on its first tab
  *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own tabs
  *
- * The second and the third are one segment short on purpose: a category's first tab
+ * The two shapes naming no tab are one segment short on purpose: a category's first tab
  * writes no segment, so `/comptes/investissement` is that category on its Comptes tab
  * rather than a hop towards `/comptes/investissement/comptes`, which says the same word
  * twice. Only the short form is ever written, so one address names that screen;
@@ -56,8 +61,8 @@ import {
  * the browser as well as with the links the screen itself carries. `compte` is what
  * keeps the fourth segment from being an account id and a tab slug at once.
  *
- * All five are framed by the same rail, which is why it is drawn here and not in any of
- * them: it is what makes the last four one screen rather than four. Without it, leaving
+ * Every one of them is framed by the same rail, which is why it is drawn here and not in
+ * any of them: it is what makes them one screen rather than seven. Without it, leaving
  * the bottom of a crypto account for the livrets is a climb back to the list and a
  * descent from it; the rail is the shortcut, and it costs no address -- every entry is a
  * link to one of the addresses above, so what it reaches stays shareable, reloadable, and
@@ -137,6 +142,7 @@ export function Accounts() {
         items={accountsRail(split, {
           home: t('accounts.railHome'),
           lines: t('accounts.lines.title'),
+          operations: t('accounts.operations.title'),
         }).map(({ icon: Icon, label, ...entry }) => ({
           ...entry,
           label: (
@@ -163,6 +169,15 @@ export function Accounts() {
   // `lignes` is deliberately a word no category is keyed on. A reader who holds no line
   // has no such entry in the rail, so the address goes back to the list rather than
   // drawing a table of nothing -- the same answer an empty category gets below.
+  /* The other address under this screen that is not a category: every operation the reader
+     owns, whichever account it moved through. Answered before the categories are looked
+     through, since `operations` is deliberately a word no category is keyed on, and drawn
+     unconditionally -- unlike the lines above it, the view has a first-run card of its own
+     that names the way to fill it, so there is nothing to bounce back to the list. */
+  if (category === ACCOUNTS_OPERATIONS_KEY) {
+    return frame(ACCOUNTS_OPERATIONS_KEY, <OperationsOverview />);
+  }
+
   if (category === ACCOUNTS_LINES_KEY) {
     if (!holdsAnyLine(accounts)) return <Navigate to={ACCOUNTS_PATH} replace />;
     return frame(ACCOUNTS_LINES_KEY, <HeldLinesOverview />);
@@ -304,4 +319,20 @@ export function RedirectToAccounts() {
   const rest = useParams()['*'];
   const { search, hash } = useLocation();
   return <Navigate to={`${ACCOUNTS_PATH}${rest ? `/${rest}` : ''}${search}${hash}`} replace />;
+}
+
+/**
+ * /transactions, the address the ledger of operations had while it was a page of its own,
+ * kept pointing at the rail entry that holds it now.
+ *
+ * The query string is the reason this is a component rather than a bare `<Navigate to>`:
+ * that page keeps what the reader is asking the list for in the address and nowhere else
+ * (`transactionFilters.ts`), so `/transactions?recherche=plombier&sens=sorties` is a
+ * bookmark on one question, and a redirect dropping the tail would answer a different one
+ * while looking, from the outside, like it worked. `replace`, so the browser's back button
+ * leaves for wherever the reader came from rather than bouncing through the old address.
+ */
+export function RedirectToOperations() {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${ACCOUNTS_OPERATIONS_PATH}${search}${hash}`} replace />;
 }

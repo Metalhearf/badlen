@@ -1,7 +1,7 @@
 import { ACCOUNT_CATEGORY, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
 import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { categoryLabel } from '../../lib/assetClasses';
-import { CATEGORY_ICON, IconLayers, IconLines, type AppIcon } from '../icons';
+import { CATEGORY_ICON, IconLayers, IconLines, IconList, type AppIcon } from '../icons';
 
 /** Account category key + its label in the reader's language, from the type. */
 function accountCategory(type: string): { key: string; label: string } {
@@ -192,6 +192,20 @@ export const ACCOUNTS_LINES_KEY = 'lignes';
 /** The overview of every held line, as an address. */
 export const ACCOUNTS_LINES_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_LINES_KEY}`;
 
+/**
+ * The key of the entry crossing the envelopes the other way: every operation at once.
+ *
+ * Under the same rule as the two keys above and against the same list, so
+ * `/comptes/operations` can never be an address a category also answers to. It is where
+ * `/transactions` now lands: that page was the reader's one ledger of operations, it sat
+ * in the sidebar beside things this section already holds, and a bookmark on it has to
+ * come out on the screen that took it over rather than on a list of categories.
+ */
+export const ACCOUNTS_OPERATIONS_KEY = 'operations';
+
+/** The ledger of every operation, as an address. */
+export const ACCOUNTS_OPERATIONS_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_OPERATIONS_KEY}`;
+
 /** One entry of the rail: a place in this section, as a link. */
 export interface AccountRailEntry {
   key: string;
@@ -209,8 +223,8 @@ export interface AccountRailEntry {
 }
 
 /**
- * The rail beside this section: its home, the lines that cross every envelope, then one
- * entry per category the reader has.
+ * The rail beside this section: its home, the two readings that cross every envelope, then
+ * one entry per category the reader has.
  *
  * Deduced from the reader's own accounts and never listed here, which settles what an
  * empty category becomes: it is absent. It has no card on the home page and no accounts
@@ -234,7 +248,7 @@ export interface AccountRailEntry {
  */
 export function accountsRail(
   split: CategorySplit,
-  labels: { home: string; lines: string },
+  labels: { home: string; lines: string; operations: string },
 ): AccountRailEntry[] {
   const holders = [...split.assets, ...split.liabilities].flatMap((g) => g.accounts);
   return [
@@ -244,6 +258,27 @@ export function accountsRail(
     // `categoryIcons.test.tsx` holds is about a *different* thing borrowing a sidebar
     // drawing, which is the opposite case.
     { key: ACCOUNTS_HOME_KEY, label: labels.home, to: ACCOUNTS_PATH, icon: IconLayers, end: true },
+    // Second and not third, ahead of the lines: this entry is always drawn and that one is
+    // not, so putting the conditional one last is what keeps a fixed entry at a fixed place
+    // in the rail rather than at the second or the third row depending on whether the
+    // reader happens to hold a security.
+    //
+    // Always drawn, and it is the one entry here that is not asked what it would have to
+    // list. The rule one level down -- an entry drawn over nothing promises an answer and
+    // hands back an apology -- is about an address that bounces: an empty category is
+    // redirected straight back to the list. This one answers, with the ledger's own
+    // first-run card naming the gesture that fills it, which is the way in and not an
+    // apology. Asking first would also cost a request nothing else on this screen needs,
+    // since what a reader owns says nothing about what has moved through it.
+    //
+    // `IconList` is the drawing the sidebar gave /transactions for as long as that address
+    // was a page, so the reader who used to click it finds the same mark here.
+    {
+      key: ACCOUNTS_OPERATIONS_KEY,
+      label: labels.operations,
+      to: ACCOUNTS_OPERATIONS_PATH,
+      icon: IconList,
+    },
     // Only once there is a line to list, on the rule this file already states one level
     // down: an entry drawn over nothing promises an answer and hands back an apology. A
     // reader whose accounts are all livrets never sees it; the day they open a PEA and

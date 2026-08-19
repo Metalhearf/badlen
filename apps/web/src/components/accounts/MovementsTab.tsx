@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
@@ -22,7 +23,9 @@ import {
   type MovementsAnswer,
 } from '../../lib/movements';
 import { Button, Card, Loading } from '../ui';
-import { IconEdit, IconTrash } from '../icons';
+import { IconEdit, IconList, IconTrash } from '../icons';
+import { ACCOUNTS_OPERATIONS_PATH } from './categories';
+import { filtersToParams, NO_FILTERS } from '../../lib/transactionFilters';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { RowIconButton } from '../rowActions';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
@@ -68,6 +71,17 @@ interface CategoryChoice {
  * as a figure of zero. The table's own minimum width is the sum of the columns actually
  * drawn, so a list of four columns keeps its table down to where a list of eight cannot.
  *
+ * **What this is not.** It is not the ledger of operations, which is `OperationsOverview`
+ * at /comptes/operations: that one reads cash flows only, over every account at once, and
+ * carries the search, the six filters, the category box on every row, the note written in
+ * place and automatic categorisation. This one reads the three natures of one perimeter and
+ * carries the two gestures that correct the other two. Measured on the seeded account: a
+ * compte courant brings back the same 414 rows on both, a Livret A brings back 51 balance
+ * steps here and nothing there, a PEA 127 dated orders here and nothing there. Which is why one
+ * account links to the other view with its account filter set, below, and a category does
+ * not: the ledger narrows to one account and there is no shape of that filter naming
+ * several.
+ *
  * **Where the correction happens.** Here, for both natures, and nowhere else. A cash flow
  * opens the dialog the operations page already uses -- the same component, so there is one
  * form and one set of rules about what an amount may be. An order opens the five fields of
@@ -84,6 +98,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   // Sorted, so the perimeter of one category is one cache key however the list above it
   // happened to be ordered: the ids are the question, their sequence is not.
   const ids = useMemo(() => accounts.map((a) => a.id).sort(), [accounts]);
+  /** The account this tab is about, when it is about one: what the ledger can filter on. */
+  const onlyAccount = accounts.length === 1 ? accounts[0]!.id : null;
   const [limit, setLimit] = useState(MOVEMENTS_STEP);
 
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
@@ -230,6 +246,30 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* The same movements read the other way, for the one perimeter the ledger of
+          operations can be narrowed to. Drawn on a compte and not on a category, because
+          that list filters on one account and holds no shape for several: a link from a
+          category would land on every operation the reader owns while promising the
+          category's own, which is worse than no link. It is a way out and not a way in, so
+          it is a link and never the tab's content: what is under it here is the three
+          natures of this account, and what is over there is the one nature that can be
+          searched, filtered and categorised. */}
+      {onlyAccount && (
+        <Link
+          /* Through the codec that page reads its address with, rather than by spelling
+             the parameter here: a second copy of the slug is a second place for it to go
+             stale, and the ledger would answer an unfiltered list without saying so. */
+          to={`${ACCOUNTS_OPERATIONS_PATH}?${filtersToParams(
+            { ...NO_FILTERS, accountId: onlyAccount },
+            new URLSearchParams(),
+          )}`}
+          className="inline-flex w-fit items-center gap-1.5 text-sm text-brand underline-offset-2 hover:underline pointer-coarse:min-h-11"
+        >
+          <IconList aria-hidden width={16} height={16} className="shrink-0" />
+          {t('accounts.movements.allOperations')}
+        </Link>
+      )}
+
       {/* What the percentage on an order means, said once. On screen and not only in a
           comment, because it is the one figure here a reader could take for something else:
           it is not the performance of the account, and it is not what the sale of those

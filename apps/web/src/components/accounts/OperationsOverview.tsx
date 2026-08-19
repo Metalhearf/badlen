@@ -10,20 +10,20 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
-import { api, ApiError } from '../lib/api';
-import { Button, Card, EmptyState } from '../components/ui';
-import { LoadError } from '../components/LoadError';
-import { GhostPage } from '../components/ghost/GhostPage';
-import ghostFixture from '../components/ghost/fixtures/transactions.json';
-import { IconEdit, IconNote, IconPlus, IconTrash } from '../components/icons';
-import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
-import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
-import { formatEur, signClass } from '../lib/format';
-import { Money } from '../lib/privacy';
-import { categoryOptions } from '../lib/categoryTree';
-import { TransactionSearchBar } from '../components/TransactionSearchBar';
-import { RecordCard, RecordFact, RecordList } from '../components/recordList';
-import { useNarrowerThan } from '../lib/useNarrowerThan';
+import { api, ApiError } from '../../lib/api';
+import { Button, Card, EmptyState } from '../ui';
+import { LoadError } from '../LoadError';
+import { GhostPage } from '../ghost/GhostPage';
+import ghostFixture from '../ghost/fixtures/transactions.json';
+import { IconEdit, IconNote, IconPlus, IconTrash } from '../icons';
+import { TransactionDialog, type TxRow } from '../TransactionDialog';
+import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
+import { formatEur, signClass } from '../../lib/format';
+import { Money } from '../../lib/privacy';
+import { categoryOptions } from '../../lib/categoryTree';
+import { TransactionSearchBar } from '../TransactionSearchBar';
+import { RecordCard, RecordFact, RecordList } from '../recordList';
+import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import {
   filtersFromParams,
   filtersToParams,
@@ -32,7 +32,7 @@ import {
   periodReversed,
   transactionsQuery,
   type TransactionFilters,
-} from '../lib/transactionFilters';
+} from '../../lib/transactionFilters';
 
 /** What the table needs to hold its five columns. Under it, it stops being a table. */
 const TABLE_MIN_WIDTH = 40 * 16;
@@ -58,11 +58,33 @@ interface TransactionPage {
   total: number;
 }
 
-/** Transactions is where operations are read, categorized, entered, edited and deleted.
+/** Every operation the reader owns, whichever account it moved through: read,
+ * categorized, entered, edited and deleted.
+ *
+ * It sits under /comptes, at `/comptes/operations`, and it used to be `/transactions` in
+ * the sidebar. An operation is a movement on an account, so it belongs in the section
+ * that holds the accounts, beside the other reading that crosses the envelopes -- every
+ * held line at once, `HeldLinesOverview` -- and for the same reason: a rail entry costs no
+ * address of its own and the reader stops walking out of this section to answer a question
+ * about what is in it. The old address is in bookmarks and redirects here with its query
+ * string, which is where a filtered list is kept (see `transactionFilters.ts`).
+ *
+ * This is the one ledger of operations in the product, and it is not the same report as
+ * the Transactions tab of an account or of a category: that one is `MovementsTab`, a
+ * calendar of the three things a perimeter records -- cash flows, dated orders on a
+ * security, and steps between two typed balances -- month by month. Measured on the
+ * seeded account: for a compte courant the two answer 414 rows each, the same rows; for a
+ * Livret A the tab holds 51 balance steps and this ledger none, and for a PEA 127 dated
+ * orders and none. What is here and cannot be there is the search, the six filters, the category
+ * dropdown on every row, the note written in place, and automatic categorisation; what is
+ * there and cannot be here is the other two natures and the two gestures that correct
+ * them. `MovementsTab` links here for one account, which is this list with its account
+ * filter set.
+ *
  * There is no Import page and no route to one: batch ingestion is not a browser gesture,
  * and the "Complete my wealth" hub says so in as many words (`add.importNote` in
  * wealth.json). It goes through the MCP server and `POST /v1/import` instead, so this
- * page owns every gesture a reader has on an operation.
+ * view owns every gesture a reader has on an operation.
  *
  * The list this page holds is a slice, never the whole table: `GET /transactions` reads
  * `TRANSACTIONS_PAGE_SIZE` rows at a time. That slice reaches nothing but this screen, and
@@ -80,8 +102,11 @@ interface TransactionPage {
  * So the truncation never made a money figure wrong. What it did make wrong was this
  * page's own count, which is why the count says both numbers and the reader can ask for
  * the rest. */
-export function Transactions() {
+export function OperationsOverview() {
   const { t } = useTranslation('pages');
+  // The two strings naming this view live beside the rail entry that reaches it, in
+  // `wealth`, so the entry and the heading under it cannot come to say two things.
+  const { t: tWealth } = useTranslation('wealth');
   const qc = useQueryClient();
 
   const { data: categories } = useQuery({
@@ -240,16 +265,25 @@ export function Transactions() {
   if (list.isLoading && !reversed)
     return (
       <GhostPage fixture={ghostFixture} label={t('transactions.loadingList')}>
-        <Transactions />
+        <OperationsOverview />
       </GhostPage>
     );
 
   return (
     <div className="flex flex-col gap-6">
+      {/* An `h2` and not the `h1` this was when it was a page of its own: the screen
+        framing it names itself, and the overview of every held line beside it in the rail
+        heads its own panel exactly this way. The one primary action stays on the right,
+        the header pattern this app uses everywhere, and `flex-wrap` stacks the two on a
+        phone rather than squeezing the label. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
+        <div className="min-w-0 grow basis-80">
+          <h2 className="font-display text-xl tracking-tight">
+            {tWealth('accounts.operations.title')}
+          </h2>
+          <p className="measure mt-1 text-sm text-ink-soft">
+            {tWealth('accounts.operations.subtitle')}
+          </p>
         </div>
         {canRecord && (
           <Button onClick={() => setDialog(NEW)}>
@@ -394,7 +428,14 @@ export function Transactions() {
                       key={tx.id}
                       className="border-b border-line last:border-0 hover:bg-surface-2"
                     >
-                      <td className="py-2.5 pl-5 tnum text-ink-faint">{tx.date}</td>
+                      {/* One token, so it never breaks at its own hyphens. It had the room
+                        to when this list was a page of its own and the window was all it
+                        had; inside the rail's panel, 1280px leaves 752px and `2026-08-26`
+                        was drawn on two lines. `min-w-[40rem]` below is what the card
+                        scrolls to when there is genuinely no room. */}
+                      <td className="py-2.5 pl-5 tnum whitespace-nowrap text-ink-faint">
+                        {tx.date}
+                      </td>
                       <td className="py-2.5">
                         {tx.label}
                         <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
