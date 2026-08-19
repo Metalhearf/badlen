@@ -51,3 +51,66 @@ export function ageIn(days: number): { unit: AgeUnit; count: number } {
   // eleven and the reader never sees "il y a 12 mois" the day before "il y a 1 an".
   return { unit: 'month', count: Math.max(1, Math.floor(days / 30.44)) };
 }
+
+/**
+ * Calendar days from the reader's today to a stored `YYYY-MM-DD` day, negative once
+ * that day is behind them, and null when the string is not a day.
+ *
+ * Two decisions, and both are what keeps the figure honest.
+ *
+ * Calendar days, never elapsed time. A deadline is a day, not an instant: subtracting
+ * two timestamps and dividing by 86 400 000 answers "in 0 days" to a reader at 23:00
+ * whose deadline is tomorrow morning, because one hour is less than a day. So both
+ * ends are reduced to a calendar day first and subtracted only after. Reducing them
+ * through `Date.UTC` on the triple, rather than through the local midnights, also
+ * makes the division exact across a daylight-saving change, where one of those local
+ * days is 23 or 25 hours long.
+ *
+ * The reader's own days, not UTC's, which is where this parts company with `ageDays`
+ * above: `getDate()` and not `getUTCDate()`. How old a quote is belongs to the quote,
+ * and is read in the calendar the data is stored in; how long a reader has left
+ * belongs to the reader, and somebody in Auckland whose own calendar already says the
+ * 1st must not be told the 1st is still tomorrow. The day itself is split rather than
+ * parsed, since `new Date('2027-08-01')` is midnight UTC and is already 31/07 for
+ * every reader west of Greenwich.
+ */
+export function daysUntil(day: string, now: Date = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day);
+  if (!m) return null;
+  const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86_400_000);
+}
+
+/** The form a delay is worth saying in, on either side of today. */
+export type DelayUnit =
+  'today' | 'tomorrow' | 'days' | 'years' | 'yesterday' | 'daysAgo' | 'yearsAgo';
+
+/**
+ * A delay in days, told in the form that still says something to a reader.
+ *
+ * A day count is the point of the figure: the owner asked for "dans 487 jours" in as
+ * many words, and at a year and a half that is what a horizon is worth saying in.
+ * `ageIn` above coarsens at a month instead, for a question of its own (a stated price
+ * is either from this season or from another life), but its complaint holds at the far
+ * end of this scale too: "il y a 1 247 jours" is a fact nobody can read. Three digits
+ * is exactly as far as a day count goes without needing a thousands separator to be
+ * read at all, so 999 days is the last one, and past it the figure becomes the years a
+ * reader actually plans in: an assurance-vie opened this month matures in 2 922 days.
+ *
+ * Those years are floored and said as "plus de", never rounded to the nearest. A
+ * countdown that rounds up tells a reader they have longer to wait than they do, on a
+ * card whose whole point is that withdrawing early costs them something.
+ *
+ * Today and tomorrow are named rather than counted, so no reader is ever shown "dans
+ * 0 jour", and yesterday with them: a day that has just passed is the one case where a
+ * negative count would read as an error rather than as a fact.
+ */
+export function delayIn(days: number): { unit: DelayUnit; count: number } {
+  if (days === 0) return { unit: 'today', count: 0 };
+  if (days === 1) return { unit: 'tomorrow', count: 1 };
+  if (days === -1) return { unit: 'yesterday', count: 1 };
+  if (days > 999) return { unit: 'years', count: Math.floor(days / 365.25) };
+  if (days < -999) return { unit: 'yearsAgo', count: Math.floor(-days / 365.25) };
+  return days > 0 ? { unit: 'days', count: days } : { unit: 'daysAgo', count: -days };
+}

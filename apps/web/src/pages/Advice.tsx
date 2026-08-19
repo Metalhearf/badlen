@@ -7,6 +7,7 @@ import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/
 import { LoadError } from '../components/LoadError';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
 import { useUiLocale } from '../lib/useUiLocale';
+import { daysUntil, delayIn } from '../lib/date';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
 
@@ -17,6 +18,8 @@ interface Recommendation {
   title: string;
   detail: string;
   metric: string | null;
+  /** The day the advice counts down to, `YYYY-MM-DD`, or null when it counts down to nothing. */
+  deadline: string | null;
 }
 
 interface RecommendationsResponse {
@@ -40,6 +43,36 @@ const SEVERITY = {
   info: { icon: IconInfo, color: 'var(--ink-soft)' },
   good: { icon: IconCheck, color: 'var(--positive)' },
 } as const;
+
+/**
+ * How long is left, beside the day itself.
+ *
+ * The card already carried the date and left the reader to do the subtraction. The
+ * delay joins it rather than replacing it: the reader wants to know when, and how long
+ * that is. It takes the body ink and the smaller size the detail sentence below is
+ * written in, so the date stays the figure of the card and this qualifies it, which is
+ * the same hierarchy the score caption and the disclaimer already use. No badge and no
+ * colour of its own: a delay has no polarity to announce that the severity has not
+ * announced already.
+ *
+ * Read one after the other, the two say "01/08/2027" then "Dans 487 jours", which
+ * complete each other and repeat nothing, so neither needs to be hidden from a screen
+ * reader or relabelled for one.
+ *
+ * `now` is passed in rather than read here so that every card of one render counts from
+ * the same instant, and it is not memoised anywhere: the response it belongs to sits in
+ * the query cache and can be a day older than the reader's screen, which is exactly how
+ * a delay rendered once comes to tell the past.
+ */
+function Delay({ day, now }: { day: string; now: Date }) {
+  const { t } = useTranslation('advice');
+  const days = daysUntil(day, now);
+  if (days === null) return null;
+  const { unit, count } = delayIn(days);
+  return (
+    <span className="text-xs font-normal text-ink-soft">{t(`deadline.${unit}`, { count })}</span>
+  );
+}
 
 /**
  * Score band: >=80 solid, 60-79 fair, otherwise needs-attention. Green / amber / red.
@@ -68,6 +101,12 @@ export function Advice() {
   });
 
   const band = useMemo(() => (data?.score != null ? scoreBand(data.score) : null), [data]);
+  // The instant every delay below is counted from: this render, and nothing the response
+  // carries. A delay is the one figure a cached answer cannot hold, since the answer
+  // outlives the day it was fetched on and the number does not. Deliberately not
+  // memoised, so a reader who comes back the next day and reloads is counted from that
+  // day, not from the one their query cache was filled on.
+  const now = new Date();
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -182,11 +221,9 @@ export function Advice() {
                             </span>
                           </div>
                           {r.metric && (
-                            <span
-                              className="tabular-nums text-sm font-medium"
-                              style={{ color: sev.color }}
-                            >
-                              {r.metric}
+                            <span className="flex flex-wrap items-baseline justify-end gap-x-2 tabular-nums text-sm font-medium">
+                              <span style={{ color: sev.color }}>{r.metric}</span>
+                              {r.deadline && <Delay day={r.deadline} now={now} />}
                             </span>
                           )}
                         </div>

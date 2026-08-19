@@ -445,3 +445,89 @@ describe('RecommendationsService : les mois de reserve', () => {
     expect(card?.title).toBe('Part de liquidités élevée');
   });
 });
+
+/**
+ * The day a dated card counts down to.
+ *
+ * The delay itself is not written here and cannot be: counting calendar days needs the
+ * reader's timezone, and a delay rendered into a sentence would be as old as the
+ * response their cache still holds. So the assertion is that the day travels as a day,
+ * identical in both languages, and that the fifteen cards which count down to nothing
+ * say so rather than carrying a date they do not have.
+ */
+describe("RecommendationsService : l'échéance d'un conseil daté", () => {
+  /**
+   * An assurance-vie whose eight-year tax mark lands `days` calendar days from today,
+   * and a portfolio with nothing else in it. The opening date is derived from that
+   * distance rather than typed, so the expected day is never a literal that expires.
+   */
+  function makeAv(days: number) {
+    const now = new Date();
+    const mark = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days),
+    );
+    const openedAt = new Date(
+      Date.UTC(mark.getUTCFullYear() - 8, mark.getUTCMonth(), mark.getUTCDate()),
+    );
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '10000', liabilities: '0', net: '10000' },
+        allocation: [],
+        accounts: [
+          {
+            id: 'av-1',
+            name: 'Assurance-vie',
+            type: 'av',
+            institution: null,
+            assetClass: 'equities',
+            valueEur: '10000.00',
+            gainAbs: null,
+            gainPct: null,
+            costBasis: null,
+            archived: false,
+            openedAt: openedAt.toISOString().slice(0, 10),
+          },
+        ],
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
+    return { svc, day: mark.toISOString().slice(0, 10) };
+  }
+
+  it('porte le jour du cap fiscal, le même dans les deux langues', async () => {
+    const { svc, day } = makeAv(487);
+    const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
+    const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
+
+    expect(card?.severity).toBe('info');
+    expect(card?.deadline).toBe(day);
+    // The metric is the same day in the reader's punctuation, and the two must not be
+    // able to drift apart: the delay stands beside that date on the card.
+    expect(card?.metric).toBe(`${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`);
+    expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);
+  });
+
+  it('ne date pas un conseil qui ne compte les jours vers rien', async () => {
+    // The matured card names a day the reader has already passed, which is a fact and
+    // not a deadline, so it counts down to nothing. Neither do the fifteen others.
+    const { svc } = makeAv(-40);
+    const matured = await svc.build('user-1');
+    expect(matured.recommendations.find((r) => r.id === 'tax-av-1')?.severity).toBe('good');
+    expect(matured.recommendations.map((r) => r.deadline)).toEqual([null]);
+
+    const { svc: full } = makeService();
+    const res = await full.build('user-1');
+    expect(res.recommendations.map((r) => r.deadline)).toEqual(res.recommendations.map(() => null));
+  });
+});

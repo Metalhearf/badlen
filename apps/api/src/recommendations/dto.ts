@@ -11,6 +11,19 @@ export interface Recommendation {
   title: string; // short headline (French, server-rendered)
   detail: string; // one or two actionable sentences
   metric: string | null; // optional highlighted figure (e.g. "70,7 %")
+  /**
+   * The calendar day this advice counts down to, as `YYYY-MM-DD`, or null when it
+   * counts down to nothing.
+   *
+   * The remaining delay is deliberately not rendered here, unlike every other
+   * sentence in this module. A delay is the one figure that goes stale on its own:
+   * rendered into a string, it would be as old as the response the reader's cache
+   * still holds, and would say "in 487 days" on the 488th. It is also the one figure
+   * this process cannot compute, since counting calendar days needs the reader's
+   * timezone and this one runs in UTC. So the day travels as a day and the reader's
+   * browser does the subtraction, on every render (`lib/date.ts`).
+   */
+  deadline: string | null;
 }
 
 export interface RecommendationsResponse {

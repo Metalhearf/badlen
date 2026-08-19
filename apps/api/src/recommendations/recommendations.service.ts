@@ -14,6 +14,9 @@ const INVESTED_TYPES = ['pea', 'av', 'cto'];
 
 const SEVERITY_RANK: Record<RecoSeverity, number> = { warning: 0, info: 1, good: 2 };
 
+/** A card as a rule writes it: the deadline is the one field only a dated rule fills. */
+type Advice = Omit<Recommendation, 'deadline'> & { deadline?: string };
+
 /** The copy and the number formats for one request, passed to every rule. */
 interface Copy {
   c: (typeof COPY)[Locale];
@@ -51,8 +54,10 @@ export class RecommendationsService {
 
     const recos: Recommendation[] = [];
     const healths: number[] = []; // 0..1 per applied dimension, averaged into the score
-    const add = (r: Recommendation, health?: number) => {
-      recos.push(r);
+    // A rule states a deadline only when it has one, so the fifteen cards that count
+    // down to nothing stay written as what they say rather than each carrying a null.
+    const add = (r: Advice, health?: number) => {
+      recos.push({ ...r, deadline: r.deadline ?? null });
       if (health != null) healths.push(health);
     };
 
@@ -75,7 +80,7 @@ export class RecommendationsService {
   /** Concentration risk: how much of the invested book sits in a single line. */
   private diversification(
     pos: Awaited<ReturnType<PositionsService['computeForUser']>>,
-    add: (r: Recommendation, health?: number) => void,
+    add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
   ): void {
     if (pos.positions.length === 0) return;
@@ -132,7 +137,7 @@ export class RecommendationsService {
     net: Decimal,
     cash: Decimal,
     accounts: UserValuation['accounts'],
-    add: (r: Recommendation, health?: number) => void,
+    add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
   ): Promise<void> {
     const cashShare = net.gt(0) ? cash.div(net).mul(100).toNumber() : 0;
@@ -220,7 +225,7 @@ export class RecommendationsService {
   /** Investment regularity (dollar-cost averaging) over the last 12 months. */
   private async regularity(
     userId: string,
-    add: (r: Recommendation, health?: number) => void,
+    add: (r: Advice, health?: number) => void,
     { c }: Copy,
   ): Promise<void> {
     const buys = await this.prisma.trade.findMany({
@@ -284,11 +289,7 @@ export class RecommendationsService {
   }
 
   /** Crypto exposure as a share of assets. */
-  private crypto(
-    share: number,
-    add: (r: Recommendation, health?: number) => void,
-    { c, f }: Copy,
-  ): void {
+  private crypto(share: number, add: (r: Advice, health?: number) => void, { c, f }: Copy): void {
     if (share < 0.5) return; // negligible, not worth a card
     if (share > 15) {
       add(
@@ -332,7 +333,7 @@ export class RecommendationsService {
   /** PEA (5 years) and life-insurance (8 years) tax-maturity milestones. */
   private tax(
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
-    add: (r: Recommendation, health?: number) => void,
+    add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
   ): void {
     const now = new Date();
@@ -372,6 +373,9 @@ export class RecommendationsService {
             severity: 'info',
             title: c.tax.comingTitle(a.type),
             metric: f.date(mature),
+            // The same day the metric and the sentence show, as the day itself: the
+            // reader's browser turns it into the delay that stands beside it.
+            deadline: mature.toISOString().slice(0, 10),
             detail: c.tax.coming(wrapper, f.date(opened), years, f.date(mature)),
           },
           0.9,
@@ -384,7 +388,7 @@ export class RecommendationsService {
   private fees(
     positions: Awaited<ReturnType<PositionsService['computeForUser']>>['positions'],
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
-    add: (r: Recommendation, health?: number) => void,
+    add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
   ): void {
     const investedValue = accounts

@@ -23,6 +23,19 @@
     "tax": "Taxation",
     "fees": "Fees"
   },
+  "deadline": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "days_one": "In {{count}} day",
+    "days_other": "In {{count}} days",
+    "years_one": "In more than {{count}} year",
+    "years_other": "In more than {{count}} years",
+    "yesterday": "Yesterday",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago",
+    "yearsAgo_one": "More than {{count}} year ago",
+    "yearsAgo_other": "More than {{count}} years ago"
+  },
   "empty": "Not enough data yet to make recommendations. Add accounts and transactions to get started.",
   "loading": "Analyzing your portfolio…",
   "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice.",
