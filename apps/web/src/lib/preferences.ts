@@ -37,6 +37,12 @@ export interface Preferences {
    * it is editing.
    */
   customMilestone?: string;
+  /**
+   * The reference index /performance draws the reader's curve against, a key of
+   * `BENCHMARKS`. The server holds the same closed list and answers the default for
+   * anything else, so a stale value here costs a comparison nothing.
+   */
+  benchmark?: string;
 }
 
 /**
@@ -58,6 +64,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   sidebarCollapsed: 'badlen-sidebar',
   amountsHidden: 'badlen:pref:hideAmounts',
   customMilestone: 'badlen:pref:customMilestone',
+  benchmark: 'badlen:pref:benchmark',
 };
 
 /**
@@ -79,6 +86,10 @@ const BARE_STRING_KEYS = new Set<keyof Preferences>([
   'lang',
   'window',
   'dateFormat',
+  // Bare like the five above, and for a reason of its own: it travels to the API as a
+  // query parameter, so a JSON-quoted `"sp500"` would reach the server as a key it
+  // refuses and the reader would be answered a 400 for a choice they made in one click.
+  'benchmark',
 ]);
 
 /** Strips the quotes an older build's JSON encoding left around a plain string. */

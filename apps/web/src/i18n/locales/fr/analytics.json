@@ -14,11 +14,12 @@
       "title": "Dérive d'allocation"
     },
     "benchmark": {
-      "title": "Performance vs indice mondial",
+      "title": "Performance vs indice",
+      "pick": "Indice de référence",
       "you": "Vous",
       "yourPortfolio": "Votre portefeuille",
       "index": "Indice",
-      "note": "Base 100 au premier mois investi. Portefeuille investi (base TWR, hors apports) comparé à l'indice {{label}} ({{proxy}})."
+      "note": "Base 100 en {{month}}. Portefeuille investi (base TWR, hors apports) comparé au cours du fonds {{proxy}} ({{ticker}}), coté en euros, qui réplique l'indice {{label}} : le cours du fonds porte ses frais de gestion, l'indice non."
     },
     "drawdown": {
       "title": "Baisse depuis le sommet",

@@ -415,7 +415,11 @@
       ]
     },
     "benchmark": {
+      "key": "world",
       "label": "MSCI World",
+      "proxy": "Amundi MSCI World Swap UCITS ETF EUR Acc",
+      "proxyTicker": "CW8.PA",
+      "baseMonth": "2016-08",
       "series": [
         { "date": "2016-08-01", "index": 100, "portfolio": 100 },
         { "date": "2017-01-01", "index": 113.33, "portfolio": 103.08 },

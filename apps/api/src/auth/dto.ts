@@ -11,7 +11,12 @@ import {
   IsArray,
   ArrayMaxSize,
 } from 'class-validator';
-import { TIME_WINDOWS, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@badlen/shared';
+import {
+  BENCHMARK_KEYS,
+  TIME_WINDOWS,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+} from '@badlen/shared';
 import { says, saysAbout, saysLimit } from '../common/dto-message';
 import { ClearableDecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
 
@@ -267,4 +272,13 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @ClearableDecimalString(POSITIVE_AMOUNT)
   customMilestone?: string;
+
+  /**
+   * The reference index /performance draws the reader's curve against. A key from a closed
+   * list, checked here rather than pattern-matched like `skin`: this list is the server's
+   * own, since it is the server that turns a key into the price series it fetches.
+   */
+  @IsOptional()
+  @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
+  benchmark?: string;
 }

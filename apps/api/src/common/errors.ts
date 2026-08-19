@@ -956,6 +956,12 @@ const PARAMETERIZED = {
     fr: (formats: string) => `Le format de date se choisit parmi: ${formats}.`,
     en: (formats: string) => `The date format is one of: ${formats}.`,
   },
+  // One sentence for two doors onto the same closed list: the preference itself, and the
+  // `?benchmark=` of GET /analytics/performance, which names an index for one answer.
+  'preferences.benchmarkUnknown': {
+    fr: (keys: string) => `L'indice de référence se choisit parmi: ${keys}.`,
+    en: (keys: string) => `The reference index is one of: ${keys}.`,
+  },
   'preferences.hiddenTilesTooMany': {
     fr: (n: string) => `La liste des tuiles masquées porte ${frEntries(n)} au maximum.`,
     en: (n: string) => `The hidden-tile list holds ${enEntries(n)} at the most.`,

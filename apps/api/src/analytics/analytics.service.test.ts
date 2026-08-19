@@ -295,12 +295,16 @@ function makePerfService(
   txFees: unknown[] = [],
   held: unknown[] = [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
   etfPrice?: unknown,
+  // The preferences blob the reference index is read out of. Only reached when a price
+  // source is wired, since a page with no comparison to draw does not ask for one.
+  preferences: unknown = null,
 ) {
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
     trade: { findMany: vi.fn().mockResolvedValue(trades) },
     transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
     holding: { findMany: vi.fn().mockResolvedValue(held) },
+    user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
   };
   return new AnalyticsService(prisma as never, etfPrice as never);
 }
@@ -703,6 +707,25 @@ describe('AnalyticsService.performance', () => {
     });
   });
 
+  /** The one invested line every benchmark case below is drawn from. */
+  const onePeaLine = [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }];
+
+  /**
+   * A price source answering one close per month, in euros, as Yahoo's history reads.
+   * Keyed YYYY-MM because that is what the benchmark samples; the day is the month end.
+   */
+  function closesOf(byMonth: Record<string, number>) {
+    return {
+      getHistory: vi.fn().mockResolvedValue({
+        currency: 'EUR',
+        points: Object.entries(byMonth).map(([month, close]) => ({
+          date: `${month}-28`,
+          close,
+        })),
+      }),
+    };
+  }
+
   it('returns a null benchmark when no ETF price service is wired', async () => {
     const { snapshots, trades } = perfFixtures();
     const svc = makePerfService(snapshots, trades);
@@ -712,29 +735,20 @@ describe('AnalyticsService.performance', () => {
 
   it('builds a benchmark rebased to 100 with both return figures', async () => {
     const { snapshots, trades } = perfFixtures();
-    // Index closes for the three portfolio months: +21% over the period.
-    const etfPrice = {
-      getHistory: vi.fn().mockResolvedValue({
-        currency: 'EUR',
-        points: [
-          { date: '2025-01-31', close: 100 },
-          { date: '2025-02-28', close: 110 },
-          { date: '2025-03-31', close: 121 },
-        ],
-      }),
-    };
-    const svc = makePerfService(
-      snapshots,
-      trades,
-      [],
-      [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
-      etfPrice,
-    );
+    const etfPrice = closesOf({ '2025-01': 100, '2025-02': 110, '2025-03': 121 });
+    const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
     const res = await svc.performance('user-1');
 
     expect(res.benchmark).not.toBeNull();
     const b = res.benchmark!;
+    // The reader never chose, so the world index answers, and the answer names both what
+    // the reader asked for and what was really read.
+    expect(b.key).toBe('world');
     expect(b.label).toBe('MSCI World');
+    expect(b.proxyTicker).toBe('CW8.PA');
+    expect(b.proxy).toContain('Amundi MSCI World');
+    expect(etfPrice.getHistory).toHaveBeenCalledWith('CW8.PA', 'max');
+    expect(b.baseMonth).toBe('2025-01');
     expect(b.series).toHaveLength(3);
     // Both curves start at 100 on the shared first month.
     expect(b.series[0]!.index).toBe(100);
@@ -744,6 +758,176 @@ describe('AnalyticsService.performance', () => {
     expect(b.series[2]!.portfolio).toBeCloseTo(117.0, 1);
     expect(b.indexReturnPct).toBeCloseTo(21, 1);
     expect(b.portfolioReturnPct).toBeCloseTo(17.0, 1);
+  });
+
+  /**
+   * Which index the comparison is drawn against, and the one thing choosing must not do.
+   *
+   * The reader's choice lives with their other preferences, so it follows the account onto
+   * another browser instead of being a state of this one. The query parameter exists for a
+   * single reason, stated in the DTO: the page that has just written the preference asks
+   * for the matching curve without waiting on a write it does not await.
+   */
+  describe('the reference index the reader chose', () => {
+    const closes = { '2025-01': 100, '2025-02': 110, '2025-03': 121 };
+
+    it('reads the stored preference and fetches that tracker', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf(closes);
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+        benchmark: 'sp500',
+      });
+
+      const res = await svc.performance('user-1');
+
+      expect(etfPrice.getHistory).toHaveBeenCalledWith('500.PA', 'max');
+      expect(res.benchmark!.key).toBe('sp500');
+      expect(res.benchmark!.label).toBe('S&P 500');
+    });
+
+    it('lets the request name an index for that answer only', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf(closes);
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+        benchmark: 'sp500',
+      });
+
+      const res = await svc.performance('user-1', undefined, 'fr', 'eurostoxx50');
+
+      expect(etfPrice.getHistory).toHaveBeenCalledWith('C50.PA', 'max');
+      expect(res.benchmark!.key).toBe('eurostoxx50');
+    });
+
+    it('falls back to the world index on a key this build cannot read', async () => {
+      // The column is JSON and another build may have written it. A key nobody here knows
+      // has to cost the reader nothing: they get the default comparison, not an error and
+      // not an empty card.
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf(closes);
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice, {
+        benchmark: 'nikkei-eventually',
+      });
+
+      const res = await svc.performance('user-1');
+
+      expect(etfPrice.getHistory).toHaveBeenCalledWith('CW8.PA', 'max');
+      expect(res.benchmark!.key).toBe('world');
+    });
+
+    it('asks the user row nothing when there is no comparison to draw', async () => {
+      // No price source: the card is absent whatever the reader chose, so the preference
+      // is not worth a query.
+      const { snapshots, trades } = perfFixtures();
+      const svc = makePerfService(snapshots, trades);
+      const prisma = (
+        svc as unknown as { prisma: { user: { findUnique: ReturnType<typeof vi.fn> } } }
+      ).prisma;
+
+      const res = await svc.performance('user-1');
+
+      expect(res.benchmark).toBeNull();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The guarantee that makes the card readable: the reader's own performance is theirs,
+     * not a function of what they are compared to.
+     *
+     * Both figures are pinned, not just the total: a curve that agreed at the end and
+     * differed in the middle would be the same defect. The index figures are asserted to
+     * differ in the same breath, so a version that answered one frozen series for the
+     * three keys could not pass by holding everything still.
+     */
+    it('leaves every figure of the reader untouched from one index to the next', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const perIndex = {
+        world: { '2025-01': 100, '2025-02': 110, '2025-03': 121 },
+        sp500: { '2025-01': 50, '2025-02': 47, '2025-03': 61 },
+        eurostoxx50: { '2025-01': 4000, '2025-02': 4200, '2025-03': 4100 },
+      };
+      const answers = [];
+      for (const [key, closes] of Object.entries(perIndex)) {
+        const svc = makePerfService(snapshots, trades, [], onePeaLine, closesOf(closes), {
+          benchmark: key,
+        });
+        answers.push(await svc.performance('user-1'));
+      }
+      const [world, sp500, euro] = answers;
+
+      // The summary of the page: identical to the last decimal it prints.
+      expect(sp500!.summary).toEqual(world!.summary);
+      expect(euro!.summary).toEqual(world!.summary);
+      // And the portfolio curve of the comparison itself, point by point.
+      const own = (r: (typeof answers)[number]) => r.benchmark!.series.map((p) => p.portfolio);
+      expect(own(sp500!)).toEqual(own(world!));
+      expect(own(euro!)).toEqual(own(world!));
+      expect(sp500!.benchmark!.portfolioReturnPct).toBe(world!.benchmark!.portfolioReturnPct);
+      expect(euro!.benchmark!.portfolioReturnPct).toBe(world!.benchmark!.portfolioReturnPct);
+      // What did move: three indices, three different returns.
+      expect(world!.benchmark!.indexReturnPct).toBeCloseTo(21, 2);
+      expect(sp500!.benchmark!.indexReturnPct).toBeCloseTo(22, 2);
+      expect(euro!.benchmark!.indexReturnPct).toBeCloseTo(2.5, 2);
+    });
+  });
+
+  /**
+   * A comparison that cannot be made honestly is absent, the way a missing price already
+   * makes every other figure of this page absent rather than approximate.
+   */
+  describe('when the reference series cannot be compared', () => {
+    it('refuses a series quoted in another currency', async () => {
+      // The whole reason the catalogue names euro-quoted trackers: the reader's portfolio
+      // is in euros and nothing here converts money, so a dollar series would show an
+      // exchange rate as a difference in performance.
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = {
+        getHistory: vi.fn().mockResolvedValue({
+          currency: 'USD',
+          points: [
+            { date: '2025-01-31', close: 100 },
+            { date: '2025-02-28', close: 110 },
+            { date: '2025-03-31', close: 121 },
+          ],
+        }),
+      };
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+
+      const res = await svc.performance('user-1');
+
+      expect(res.benchmark).toBeNull();
+      // And the figures of the reader are answered all the same.
+      expect(res.summary.investedValue).toBe(2300);
+    });
+
+    it('skips a broken close instead of dividing by it', async () => {
+      // A zero in the base month would scale the whole curve to infinity, and a zero later
+      // would draw a fund that went to nothing. Both are a broken quote: the last real
+      // value is carried forward, which is what a month with no close already gets.
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf({ '2025-01': 100, '2025-02': 0, '2025-03': 121 });
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+
+      const res = await svc.performance('user-1');
+
+      expect(res.benchmark!.series.map((p) => p.index)).toEqual([100, 100, 121]);
+    });
+
+    it('starts later, and says so, when the series does not reach the first purchase', async () => {
+      // Measured against the source: the euro-quoted S&P 500 tracker starts a year after
+      // the world one. On a book older than that the comparison is the months the two
+      // really share, both curves rebased together on the first of them, and `baseMonth`
+      // is what puts that month on screen instead of leaving it to be guessed.
+      const { snapshots, trades } = perfFixtures();
+      const etfPrice = closesOf({ '2025-02': 110, '2025-03': 121 });
+      const svc = makePerfService(snapshots, trades, [], onePeaLine, etfPrice);
+
+      const b = (await svc.performance('user-1')).benchmark!;
+
+      expect(b.baseMonth).toBe('2025-02');
+      expect(b.series.map((p) => p.date)).toEqual(['2025-02-28', '2025-03-31']);
+      expect(b.series[0]!.index).toBe(100);
+      expect(b.series[0]!.portfolio).toBe(100);
+    });
   });
 
   /**

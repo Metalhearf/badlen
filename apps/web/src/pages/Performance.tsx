@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
@@ -17,16 +17,24 @@ import {
   YAxis,
 } from 'recharts';
 import { Link } from 'react-router';
+import {
+  BENCHMARK_KEYS,
+  BENCHMARKS,
+  DEFAULT_BENCHMARK,
+  benchmarkOf,
+  type BenchmarkKey,
+} from '@badlen/shared';
 import { api } from '../lib/api';
 import { AXIS, BAR_CURSOR, eurAxis, GRID, IN_FRONT } from '../lib/chart';
-import { Button, Card, Chip, EmptyState, StatTile } from '../components/ui';
+import { Button, Card, Chip, EmptyState, Select, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/performance.json';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
-import { formatDate } from '../lib/prefs';
+import { dateLocale, formatDate, readDateFormat } from '../lib/prefs';
+import { usePreference } from '../lib/preferences';
 import {
   perfNum2,
   perfPct,
@@ -43,7 +51,6 @@ import { RecordCard, RecordFact, RecordList } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { useUiLocale } from '../lib/useUiLocale';
 import {
-  BENCHMARK_PROXY,
   LegendItem,
   Row,
   TooltipShell,
@@ -116,14 +123,28 @@ export function Performance() {
   const { t } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
   const lang = useUiLocale();
+  // The reference index this reader chose, kept with their other preferences so it
+  // survives a reload and follows them onto another browser. Normalized through the
+  // shared catalogue rather than trusted: the value is cached in this browser, and a key
+  // from another build would otherwise be sent to an API that refuses it.
+  const [storedBenchmark, chooseBenchmark] = usePreference('benchmark', DEFAULT_BENCHMARK);
+  const benchmarkKey = benchmarkOf(storedBenchmark).key;
   const {
     data: perf,
     isError,
     isFetching,
     refetch,
   } = useQuery({
-    queryKey: ['analytics', 'performance', lang],
-    queryFn: () => api.get<PerformanceData>(`/analytics/performance?lang=${lang}`),
+    // `lang` stays the first parameter: errors.test.ts finds the calls that carry it by
+    // matching `?lang=` right after the path, so moving it costs that inventory its list.
+    // The index rides beside it so a reader who changes it is answered the matching curve
+    // without waiting on the preference write, which the store fires without awaiting.
+    queryKey: ['analytics', 'performance', lang, benchmarkKey],
+    queryFn: () =>
+      api.get<PerformanceData>(`/analytics/performance?lang=${lang}&benchmark=${benchmarkKey}`),
+    // Without it the whole page drops to its skeleton on every index the reader picks,
+    // when the only thing that moves is one curve inside one card.
+    placeholderData: keepPreviousData,
   });
 
   const formatTick = useMonthTick();
@@ -171,7 +192,14 @@ export function Performance() {
               columns wide, one column narrow; the grid collapses to nothing when the
               benchmark is missing, so the drawdown then keeps the full width. */}
           <div className={clsx('grid gap-6', perf.benchmark && 'grid-cols-2 max-lg:grid-cols-1')}>
-            {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
+            {perf.benchmark && (
+              <BenchmarkCard
+                benchmark={perf.benchmark}
+                formatTick={formatTick}
+                selected={benchmarkKey}
+                onSelect={chooseBenchmark}
+              />
+            )}
             <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           </div>
           <ContributionsVsGainsCard annual={perf.annual} />
@@ -336,33 +364,72 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
   );
 }
 
-/* Benchmark: portfolio TWR index vs a world equity index, both rebased to 100. */
+/**
+ * A `YYYY-MM` as the month a reader would say it, « août 2016 ».
+ *
+ * The base month of the comparison is a month and not a day, so it is not `formatDate`'s
+ * to print: that one would date it to the 1st, which is not what the two curves are
+ * rebased on. The date-format preference still decides between the spelled month and the
+ * ISO shape a reader who asked for ISO everywhere expects.
+ */
+function monthName(monthKey: string): string {
+  if (readDateFormat() === 'iso') return monthKey;
+  return new Intl.DateTimeFormat(dateLocale(), { month: 'long', year: 'numeric' }).format(
+    new Date(`${monthKey}-01T00:00:00Z`),
+  );
+}
+
+/**
+ * Benchmark: the portfolio TWR index against the reference index the reader chose, both
+ * rebased to 100 on the first month they share.
+ *
+ * The selector sits here and not in the settings, because this is the one screen where
+ * the choice means anything and the answer to it is on the same card. What it changes is
+ * the dashed curve and the figure beside it; the reader's own return is computed from
+ * their lots and their month ends, so it reads the same under every index that reaches
+ * back to the base month.
+ *
+ * The note under the chart is where the honest sentence lives: the series is a
+ * euro-quoted tracker's price, the label is the index it replicates, and those are two
+ * different numbers.
+ */
 function BenchmarkCard({
   benchmark,
   formatTick,
+  selected,
+  onSelect,
 }: {
   benchmark: PerformanceBenchmark;
   formatTick: (v: string) => string;
+  selected: BenchmarkKey;
+  onSelect: (key: BenchmarkKey) => void;
 }) {
   const { t } = useTranslation('analytics');
   return (
     <Card className="animate-rise">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('evolution.benchmark.title')}</h2>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-ink-soft">
-            {t('evolution.benchmark.you')}{' '}
-            <span className={clsx('tnum font-medium', signClass(benchmark.portfolioReturnPct))}>
-              {perfPctSigned(benchmark.portfolioReturnPct)}
-            </span>
+        <Select
+          value={selected}
+          onChange={onSelect}
+          options={BENCHMARK_KEYS.map((key) => ({ value: key, label: BENCHMARKS[key].label }))}
+          ariaLabel={t('evolution.benchmark.pick')}
+          align="right"
+        />
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-4 text-sm">
+        <span className="text-ink-soft">
+          {t('evolution.benchmark.you')}{' '}
+          <span className={clsx('tnum font-medium', signClass(benchmark.portfolioReturnPct))}>
+            {perfPctSigned(benchmark.portfolioReturnPct)}
           </span>
-          <span className="text-ink-soft">
-            {benchmark.label}{' '}
-            <span className={clsx('tnum font-medium', signClass(benchmark.indexReturnPct))}>
-              {perfPctSigned(benchmark.indexReturnPct)}
-            </span>
+        </span>
+        <span className="text-ink-soft">
+          {benchmark.label}{' '}
+          <span className={clsx('tnum font-medium', signClass(benchmark.indexReturnPct))}>
+            {perfPctSigned(benchmark.indexReturnPct)}
           </span>
-        </div>
+        </span>
       </div>
       <ChartFrame className="h-64" name={t('evolution.benchmark.title')}>
         <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -391,10 +458,20 @@ function BenchmarkCard({
       </ChartFrame>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--brand)" label={t('evolution.benchmark.yourPortfolio')} />
-        <LegendItem color="var(--ink-faint)" label={benchmark.label} />
+        {/* The drawn line, named by what is drawn: the index it follows and the symbol
+            of the fund the closes come from. */}
+        <LegendItem
+          color="var(--ink-faint)"
+          label={`${benchmark.label} (${benchmark.proxyTicker})`}
+        />
       </ul>
       <p className="mt-3 text-xs text-ink-faint">
-        {t('evolution.benchmark.note', { label: benchmark.label, proxy: BENCHMARK_PROXY })}
+        {t('evolution.benchmark.note', {
+          month: monthName(benchmark.baseMonth),
+          label: benchmark.label,
+          proxy: benchmark.proxy,
+          ticker: benchmark.proxyTicker,
+        })}
       </p>
     </Card>
   );

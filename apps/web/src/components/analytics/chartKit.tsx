@@ -47,9 +47,6 @@ export function monthTint(v: number | null): React.CSSProperties {
   return tintCell(v == null ? null : Math.min(Math.abs(v) / 8, 1), v != null && v >= 0);
 }
 
-// Human note about which ETF proxies the world index (kept in sync with the API).
-export const BENCHMARK_PROXY = 'CW8.PA';
-
 export function LegendItem({ color, label }: { color: string; label: string }) {
   return (
     <li className="flex items-center gap-2">

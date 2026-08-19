@@ -44,6 +44,9 @@ export interface UserPreferences {
   // A milestone of their own on /projections, as a decimal string; the empty string is a
   // reader taking it back. `AnalyticsService` is what reads it.
   customMilestone?: string;
+  // Which reference index /performance compares them to, a key of `BENCHMARKS`.
+  // `AnalyticsService` is what turns it into a price series.
+  benchmark?: string;
 }
 
 export interface PublicUser {

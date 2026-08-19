@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { BENCHMARK_KEYS, type BenchmarkKey } from '@badlen/shared';
 import { says, saysLimit } from '../common/dto-message';
 import type { SeriesGap, SeriesAssumption } from '../accounts/snapshot-pricing';
 import { WEALTH_CATEGORIES, type WealthCategory } from '../accounts/snapshot-breakdown';
@@ -156,6 +157,23 @@ export class PerformanceQueryDto {
   @IsOptional()
   @IsString(says('analytics.langNotText'))
   lang?: string;
+
+  /**
+   * Which reference index the comparison block is drawn against.
+   *
+   * A reader's choice is stored with their other preferences and the service reads it
+   * there, so this parameter is not how the choice is made: it is how the page that just
+   * changed it asks for the matching answer without waiting on its own write. The two
+   * cannot disagree for long, and the stored value is the one that survives a reload.
+   *
+   * Unlike the milestone of /projections, which is deliberately not a query parameter,
+   * there is nothing here for a caller to invent: the list is closed, every entry is a
+   * public price series, and no figure of the reader's own portfolio depends on which one
+   * is named.
+   */
+  @IsOptional()
+  @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
+  benchmark?: string;
 }
 
 interface PerformanceSummary {
@@ -204,12 +222,25 @@ export interface AnnualPerfRow {
 
 export interface BenchmarkPoint {
   date: string; // YYYY-MM-DD (month end)
-  index: number; // world index normalized to 100 at the common start
+  index: number; // reference index normalized to 100 at the common start
   portfolio: number; // portfolio TWR index normalized to 100 at the same start
 }
 
+/**
+ * The comparison block of /performance: the reader's own return and a reference index
+ * over the same months, both rebased to 100 so the two curves start together.
+ *
+ * The answer names its own index rather than leaving the caller to remember what it
+ * asked for, and it names the tracker whose closes were really read: the label is an
+ * index, the series is an exchange-traded fund replicating it, and the two are not the
+ * same number. `BENCHMARKS` in the shared package holds the pairing and why.
+ */
 export interface Benchmark {
-  label: string; // human label for the index proxy (e.g. "MSCI World")
+  key: BenchmarkKey; // which reference this is, as the reader's preference names it
+  label: string; // the index, e.g. "MSCI World"
+  proxy: string; // the euro-quoted tracker actually read, by name
+  proxyTicker: string; // and by symbol, e.g. "CW8.PA"
+  baseMonth: string; // YYYY-MM both curves are rebased to 100 on
   series: BenchmarkPoint[]; // both curves start at 100 on the first shared month
   indexReturnPct: number; // total index return over the period, %
   portfolioReturnPct: number; // total portfolio TWR over the same period, %
@@ -244,7 +275,10 @@ export interface PerformanceResponse {
   monthlyNet: MonthlyPerfRow[];
   annual: AnnualPerfRow[];
   drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
-  benchmark: Benchmark | null; // portfolio vs world-index comparison, null if the fetch fails
+  // The portfolio against the reference index the reader chose. Null when the comparison
+  // cannot be made honestly: no price source wired, a source that refused, an empty
+  // history, a series quoted in another currency, or fewer than two shared months.
+  benchmark: Benchmark | null;
   note: string; // known approximation caveat
   // Month-end points whose valuation was missing a price. Every figure on the page
   // is chained from those points: an understated month reads as a loss and the next

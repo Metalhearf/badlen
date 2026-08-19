@@ -1,9 +1,16 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_CATEGORY, categoryLabel, type Locale } from '@badlen/shared';
+import {
+  ACCOUNT_CATEGORY,
+  benchmarkOf,
+  categoryLabel,
+  type BenchmarkIndex,
+  type Locale,
+} from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
+import { isValuationCurrency } from '../common/valuation-currency';
 import {
   isIncomplete,
   seriesGapOf,
@@ -37,11 +44,6 @@ import {
   type PerformanceResponse,
   type SeriesPoint,
 } from './dto';
-
-// World-equity index proxy for the benchmark. Amundi MSCI World UCITS ETF on
-// Euronext Paris (EUR), already the reference world ETF used elsewhere in the app.
-const BENCHMARK_TICKER = 'CW8.PA';
-const BENCHMARK_LABEL = 'MSCI World';
 
 const DEFAULT_RATE = 5;
 const DEFAULT_RISK_FREE = 2;
@@ -207,6 +209,7 @@ export class AnalyticsService {
     userId: string,
     riskFreePct?: number,
     locale: Locale = 'fr',
+    benchmarkKey?: string,
   ): Promise<PerformanceResponse> {
     const rf =
       riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE : riskFreePct;
@@ -617,7 +620,15 @@ export class AnalyticsService {
 
     const drawdownPerf = computePerfDrawdown(months, returns);
 
-    const benchmark = await this.buildBenchmark(months, returns, firstContribIdx);
+    // Last, and on purpose: every figure above is already settled, so which index the
+    // reader picked cannot reach one of them. Only the comparison curve moves.
+    const benchmark = await this.buildBenchmark(
+      userId,
+      benchmarkKey,
+      months,
+      returns,
+      firstContribIdx,
+    );
 
     return {
       summary: {
@@ -651,42 +662,108 @@ export class AnalyticsService {
     };
   }
 
-  // Compare the portfolio TWR performance index to a world-equity index over the
-  // SAME month-end dates already computed for the portfolio. Both curves are
-  // rebased to 100 on the first month shared by the portfolio investment era and
-  // the index price history, so they are directly comparable. Any failure (no
-  // EtfPriceService, network error, empty history, too few months) yields null.
+  /**
+   * The reference index this reader is compared to.
+   *
+   * Read from their stored preferences, next to the palette and the default window,
+   * rather than taken from the caller: the choice belongs to the account and follows it
+   * onto another browser. `benchmarkOf` answers the default for an absent key, for a
+   * column shape this build cannot read, and for a key some other build wrote, so a
+   * preferences blob nobody here has seen cannot cost the reader their comparison.
+   *
+   * The one thing the caller may do is name the index for this answer only, which is how
+   * the page that has just changed the preference asks for the matching curve without
+   * waiting on its own write. It is validated against the same closed list before it
+   * arrives (see PerformanceQueryDto), and it decides nothing about the reader's own
+   * figures: every number of the summary above is computed before this is even read.
+   */
+  private async readBenchmark(userId: string, requested?: string): Promise<BenchmarkIndex> {
+    if (requested !== undefined) return benchmarkOf(requested);
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
+    const prefs: unknown = row?.preferences;
+    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return benchmarkOf(undefined);
+    return benchmarkOf((prefs as Record<string, unknown>).benchmark);
+  }
+
+  /**
+   * Compare the portfolio TWR performance index to a reference index over the SAME
+   * month-end dates already computed for the portfolio. Both curves are rebased to 100 on
+   * the first month shared by the portfolio investment era and the index price history, so
+   * they are directly comparable, and `baseMonth` says which month that is.
+   *
+   * What is read is a tracker's price and not the index itself, in the one currency this
+   * build values anything in. Both halves of that sentence are load-bearing:
+   *
+   *  - The reader's own performance is in euros, so an index quoted in dollars would put
+   *    an exchange rate inside the gap between the two curves and present it as a
+   *    difference in returns. Nothing here converts money, so a series that comes back
+   *    quoted in anything but `VALUATION_CURRENCY` is refused outright: the comparison is
+   *    then absent, which is what a missing price already does everywhere else on this
+   *    page, and never wrong.
+   *  - The tracker's price is not its index. It runs a little under it, by its ongoing
+   *    charges, and the card says so rather than printing an index name over a fund's
+   *    curve.
+   *
+   * Any failure (no EtfPriceService, network error, empty history, a currency this build
+   * cannot read, no shared month, fewer than two of them) yields null, and the page then
+   * draws the drawdown at full width.
+   */
   private async buildBenchmark(
+    userId: string,
+    requested: string | undefined,
     months: { date: Date; monthKey: string }[],
     returns: (number | null)[],
     firstContribIdx: number,
   ): Promise<Benchmark | null> {
     if (!this.etfPrice || firstContribIdx < 0) return null;
 
+    // Behind the guard above: a page with no comparison to draw has no reason to ask the
+    // user row which index it would have drawn.
+    const index = await this.readBenchmark(userId, requested);
+
     let history;
     try {
-      history = await this.etfPrice.getHistory(BENCHMARK_TICKER, 'max');
+      history = await this.etfPrice.getHistory(index.ticker, 'max');
     } catch {
       return null;
     }
     if (!history || history.points.length === 0) return null;
+    // A dollar series against a euro portfolio is a rate of exchange dressed as a
+    // performance gap, and it is the one failure that would look like an answer.
+    if (!history.currency || !isValuationCurrency(history.currency)) return null;
 
-    // Last daily close of each calendar month, keyed YYYY-MM. The benchmark is read
-    // as month-over-month ratios, so its quote currency cancels out and never needs
-    // converting — CW8.PA is quoted in euros anyway.
-    const closeByMonth = new Map<string, number>();
-    for (const p of history.points) closeByMonth.set(p.date.slice(0, 7), p.close);
+    // Last close of each calendar month, keyed YYYY-MM. Non-positive and non-finite
+    // closes are dropped rather than divided by: a zero in the base month would scale
+    // the whole curve to infinity, and a zero later would draw a fund that went to
+    // nothing. Both are a broken quote, not a price.
+    const closeByMonth = new Map<string, Decimal>();
+    for (const p of history.points) {
+      const close = new Decimal(p.close);
+      if (close.isFinite() && close.gt(0)) closeByMonth.set(p.date.slice(0, 7), close);
+    }
 
     // Portfolio investment era (from the first purchase month to the latest month).
     const era = months.slice(firstContribIdx);
-    // Common start: the first era month for which we also have an index close.
+    // Common start: the first era month for which we also have an index close. An index
+    // whose history begins after the reader's first purchase shortens the comparison
+    // instead of shifting one curve against the other, and `baseMonth` below is what
+    // states the shorter window on screen.
     const startK = era.findIndex((m) => closeByMonth.has(m.monthKey));
     if (startK < 0) return null;
-    const baseClose = closeByMonth.get(era[startK]!.monthKey)!;
+    const baseMonth = era[startK]!.monthKey;
+    const baseClose = closeByMonth.get(baseMonth)!;
 
     const series: BenchmarkPoint[] = [];
+    // The index side is exact: a price divided by a price, scaled to a hundred, in
+    // Decimal from the source's number to the two decimals of the answer. The portfolio
+    // side compounds the monthly returns of the page above, which are computed in
+    // doubles; wrapping them here would claim a precision they do not carry and would
+    // move figures this page has always printed.
     let portfolioIndex = 100; // portfolio TWR index, 100 at the common start
-    let indexValue = 100; // world index, 100 at the common start
+    let indexValue = new Decimal(100); // reference index, 100 at the common start
     for (let k = startK; k < era.length; k++) {
       const globalIdx = firstContribIdx + k;
       // Compound the portfolio return into each month after the start.
@@ -696,19 +773,23 @@ export class AnalyticsService {
       }
       // Carry the last index value forward when a month has no close.
       const close = closeByMonth.get(era[k]!.monthKey);
-      if (close !== undefined) indexValue = (close / baseClose) * 100;
+      if (close !== undefined) indexValue = close.div(baseClose).mul(100);
       series.push({
         date: ymd(era[k]!.date),
-        index: round2(indexValue),
+        index: round2(indexValue.toNumber()),
         portfolio: round2(portfolioIndex),
       });
     }
     if (series.length < 2) return null;
 
     return {
-      label: BENCHMARK_LABEL,
+      key: index.key,
+      label: index.label,
+      proxy: index.proxy,
+      proxyTicker: index.ticker,
+      baseMonth,
       series,
-      indexReturnPct: round2(indexValue - 100),
+      indexReturnPct: round2(indexValue.minus(100).toNumber()),
       portfolioReturnPct: round2(portfolioIndex - 100),
     };
   }

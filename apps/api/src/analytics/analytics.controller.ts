@@ -20,6 +20,6 @@ export class AnalyticsController {
 
   @Get('performance')
   performance(@CurrentUser() user: AuthUser, @Query() query: PerformanceQueryDto) {
-    return this.analytics.performance(user.id, query.rate, currentLocale());
+    return this.analytics.performance(user.id, query.rate, currentLocale(), query.benchmark);
   }
 }

@@ -1,3 +1,4 @@
+import type { BenchmarkKey } from '@badlen/shared';
 import { formatNumber, formatPct, formatPercent } from './format';
 import type { SeriesGap } from '../components/PriceFreshness';
 import type { SeriesAssumption } from '../components/SeriesAssumptionNote';
@@ -55,12 +56,20 @@ interface PerformanceDrawdown {
 
 interface PerformanceBenchmarkPoint {
   date: string;
-  index: number; // world index normalized to 100 at the common start
+  index: number; // reference index normalized to 100 at the common start
   portfolio: number; // portfolio TWR index normalized to 100 at the same start
 }
 
 export interface PerformanceBenchmark {
+  key: BenchmarkKey;
+  // The index, and the euro-quoted tracker whose closes were really read: two different
+  // names, which is exactly why the card prints both.
   label: string;
+  proxy: string;
+  proxyTicker: string;
+  // YYYY-MM the two curves are rebased to 100 on. Not always the reader's first invested
+  // month: an index whose history starts later shortens the comparison.
+  baseMonth: string;
   series: PerformanceBenchmarkPoint[];
   indexReturnPct: number;
   portfolioReturnPct: number;

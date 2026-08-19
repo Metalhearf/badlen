@@ -6,12 +6,16 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const get = vi.fn();
+// The preference write, which the store fires without awaiting it: the reader's choice is
+// stored server side, so this is the assertion that it leaves the browser at all.
+const patch = vi.fn(() => Promise.resolve({}));
 
 vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
+  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
 }));
 
 const { Performance } = await import('./Performance');
+const prefs = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
 /**
@@ -86,9 +90,16 @@ const FROM_COST_BASIS = {
 /**
  * An index comparison, so the card that carries it renders. Two points is enough: nothing
  * here reads the curve, only where the card sits and what it shares its row with.
+ *
+ * `proxy` and `proxyTicker` are the tracker whose closes the server really read, which the
+ * card has to say rather than print an index name over a fund's curve.
  */
 const BENCHMARK = {
+  key: 'world' as const,
   label: 'MSCI World',
+  proxy: 'Amundi MSCI World Swap UCITS ETF EUR Acc',
+  proxyTicker: 'CW8.PA',
+  baseMonth: '2025-01',
   series: [
     { date: '2025-01-31', index: 100, portfolio: 100 },
     { date: '2026-01-31', index: 112, portfolio: 108 },
@@ -140,6 +151,9 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // The preference store is a module-level one, so a choice made in one case would still
+  // be the reader's choice in the next.
+  prefs.clearPreferences();
 });
 
 describe('Performance', () => {
@@ -347,7 +361,7 @@ describe('Performance', () => {
 
     expect(blockOrder()).toEqual([
       'Performance des investissements',
-      'Performance vs indice mondial',
+      'Performance vs indice',
       'Baisse depuis le sommet',
       'Apports vs gains par année',
       'Performances mensuelles',
@@ -363,14 +377,68 @@ describe('Performance', () => {
   it('met les deux graphiques sur une ligne, empilee en etroit', async () => {
     get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
     renderPage();
-    await screen.findByText('Performance vs indice mondial');
+    await screen.findByText('Performance vs indice');
 
-    const row = screen.getByText('Performance vs indice mondial').closest('div.grid')!;
+    const row = screen.getByText('Performance vs indice').closest('div.grid')!;
     expect(row.className).toContain('grid-cols-2');
     expect(row.className).toContain('max-lg:grid-cols-1');
     // Both cards in it, and nothing else.
     expect(within(row as HTMLElement).getByText('Baisse depuis le sommet')).toBeTruthy();
     expect(row.children).toHaveLength(2);
+  });
+
+  /**
+   * The reference index is the reader's choice, it is stored with their other preferences,
+   * and it moves the comparison curve and nothing else.
+   *
+   * The three cases are the three things that have to hold for the choice to be worth
+   * making: the page asks for the stored index rather than a default, picking another one
+   * asks the server again and tells it to remember, and the card names the fund whose
+   * closes were read instead of leaving the index name to stand for it.
+   */
+  describe('l indice de reference', () => {
+    it('demande l indice deja enregistre, sans attendre un premier choix', async () => {
+      prefs.setPreference('benchmark', 'sp500');
+      get.mockResolvedValue({ ...COVERED, benchmark: { ...BENCHMARK, key: 'sp500' } });
+      renderPage();
+      await screen.findByText('Performance vs indice');
+
+      expect(get).toHaveBeenCalledWith('/analytics/performance?lang=fr&benchmark=sp500');
+    });
+
+    it('redemande la courbe et enregistre le choix cote serveur', async () => {
+      get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
+      renderPage();
+      await screen.findByText('Performance vs indice');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Indice de référence' }));
+      const list = screen.getByRole('listbox');
+      fireEvent.click(within(list).getByRole('option', { name: 'S&P 500' }));
+
+      // Stored where it survives a reload and another browser, not in this one.
+      expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { benchmark: 'sp500' });
+      await vi.waitFor(() =>
+        expect(get).toHaveBeenCalledWith('/analytics/performance?lang=fr&benchmark=sp500'),
+      );
+    });
+
+    it('nomme le fonds vraiment lu, et pas seulement l indice', async () => {
+      get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
+      renderPage();
+      const card = (await screen.findByText('Performance vs indice')).closest(
+        'div.card, div',
+      )!.parentElement!;
+
+      // The note carries the whole sentence: the base month of the comparison, the fund,
+      // its symbol, and the index it replicates.
+      const note = within(card).getByText(/Base 100 en/);
+      expect(note.textContent).toContain('janvier 2025');
+      expect(note.textContent).toContain('Amundi MSCI World Swap UCITS ETF EUR Acc');
+      expect(note.textContent).toContain('CW8.PA');
+      expect(note.textContent).toContain('MSCI World');
+      // And the drawn line is labelled by what is drawn.
+      expect(within(card).getByText('MSCI World (CW8.PA)')).toBeTruthy();
+    });
   });
 
   it('laisse la baisse prendre toute la ligne sans indice a comparer', async () => {

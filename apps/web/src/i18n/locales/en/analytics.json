@@ -14,11 +14,12 @@
       "title": "Allocation drift"
     },
     "benchmark": {
-      "title": "Performance vs world index",
+      "title": "Performance vs index",
+      "pick": "Reference index",
       "you": "You",
       "yourPortfolio": "Your portfolio",
       "index": "Index",
-      "note": "Base 100 at the first invested month. Invested portfolio (TWR basis, excluding contributions) compared to the {{label}} index ({{proxy}})."
+      "note": "Base 100 in {{month}}. Invested portfolio (TWR basis, excluding contributions) compared with the price of {{proxy}} ({{ticker}}), quoted in euros, which tracks the {{label}} index: the fund's price carries its ongoing charges, the index does not."
     },
     "drawdown": {
       "title": "Decline from the peak",
