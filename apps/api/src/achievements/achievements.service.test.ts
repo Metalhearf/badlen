@@ -336,9 +336,14 @@ describe('AchievementsService', () => {
     expect(upsert).toHaveBeenCalledOnce();
   });
 
-  it('ignores signals from the demo account', async () => {
+  it('ignores signals from the demo account, the export route included', async () => {
     const { service, upsert } = makeService({ isDemo: true });
     await service.record('demo', 'tool_used');
+    // `POST /data/export` is the one non-safe route `ReadOnlyGuard` lets the
+    // demonstration through, and this is the claim that makes it safe to: the write
+    // waiting on the other side of it never happens. Its docblock says so; this is
+    // where that sentence is checked.
+    await service.record('demo', 'data_exported');
     expect(upsert).not.toHaveBeenCalled();
   });
 });

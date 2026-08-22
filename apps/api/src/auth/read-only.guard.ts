@@ -6,11 +6,30 @@ import { msg } from '../common/errors';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * The only mutations the demonstration account is allowed to perform.
+ * The non-safe requests the demonstration account is allowed to make.
  *
- * Signing out, and nothing else. The visitor signs in, browses, signs out; the name,
- * the password, the sessions, the second factor and the preferences of the shared
- * account stay as the seed left them.
+ * Signing out, and taking the export. One of the two is a mutation and the other is
+ * not, which is why this is a list of routes and not a rule about verbs: what has to be
+ * refused is a write, and `POST` is only a guess at one. The name, the password, the
+ * sessions, the second factor and the preferences of the shared account stay as the
+ * seed left them.
+ *
+ * `POST /data/export` writes nothing. It reads the reader's own rows and answers with
+ * them, and its safe twin `GET /data/export?scope=full` has always passed through here,
+ * so nothing about the shared account becomes readable that was not readable already:
+ * the body exists so that a passphrase travels outside the URL, the access log and the
+ * browser history. The one write on that route is
+ * `AchievementsService.record(userId, 'data_exported')`, which reads `isDemo` itself and
+ * returns without writing, so the demonstration comes back through it having left no
+ * row. What the body does add over the query string is the seal, and a sealed payload
+ * is the one that carries the stored provider secrets: this account holds none and can
+ * hold none, because every route that writes a `Credential` is refused right here.
+ *
+ * That button was a `GET` until 1 August 2026, when the passphrase moved into a body
+ * (7d4bf81c). The demonstration lost its export in the same commit, unnoticed, and with
+ * it the tier-4 milestone that names it: the visitor read "La démonstration est en
+ * lecture seule" on a screen offering them a file, and `data_exported` stayed grey
+ * whatever they did.
  *
  * An allow list rather than the exemption it replaced, which passed every path holding
  * `/auth/`. That was written to let a visitor sign out and it also opened `PATCH
@@ -26,7 +45,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * lower-cased, because Express routes case-insensitively and the comparison has to
  * agree with what actually reached the handler.
  */
-const DEMO_ALLOWED = new Set(['POST /auth/logout']);
+const DEMO_ALLOWED = new Set(['POST /auth/logout', 'POST /data/export']);
 
 const API_PREFIX = /^\/api(?=\/|$)/;
 

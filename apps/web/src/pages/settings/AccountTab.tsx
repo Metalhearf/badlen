@@ -9,7 +9,11 @@ import { useAuth } from '../../auth/AuthProvider';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
-import { resetAchievements, useAchievements } from '../../lib/achievements';
+import {
+  rememberDemoAchievement,
+  resetAchievements,
+  useAchievements,
+} from '../../lib/achievements';
 import {
   readCount,
   resetCourseProgress,
@@ -416,7 +420,9 @@ const PASSPHRASE_ERROR_ID = 'data-passphrase-error';
 
 export function DataCard() {
   const { t } = useTranslation('settings');
+  const { user } = useAuth();
   const qc = useQueryClient();
+  const isDemo = user?.isDemo ?? false;
   const [result, setResult] = useState<string | null>(null);
   const [shape, setShape] = useState<RestoreReport['encryption'] | null>(null);
   const [skipped, setSkipped] = useState<RestoreReport['skipped']>([]);
@@ -517,6 +523,12 @@ export function DataCard() {
         JSON.stringify(data, null, 2),
         'application/json',
       );
+      // The route records this criterion itself, for every account it may write to. The
+      // demonstration is not one of them: it gets its file and the row is deliberately
+      // skipped, so the tick is remembered in the browser instead, beside the nine the
+      // visitor reports from a page. Without it the milestone stays grey on the one
+      // account whose whole purpose is to show what the application does.
+      if (isDemo) rememberDemoAchievement('data_exported');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
     }

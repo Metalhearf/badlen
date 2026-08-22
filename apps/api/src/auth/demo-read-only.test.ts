@@ -51,9 +51,13 @@ const CLOSED: [string, string, string][] = [
   ['turning it off again', 'POST', '/auth/2fa/disable'],
   ['rolling the recovery codes', 'POST', '/auth/2fa/recovery-codes'],
   ['deleting the account itself', 'DELETE', '/auth/me'],
+  // The neighbours of the one route below that had to be opened: the export reads and
+  // was refused for its verb alone, and these two are the writes it sits beside.
+  ['restoring a file over the shared account', 'POST', '/data/import'],
+  ['erasing the seeded portfolio everyone came to look at', 'DELETE', '/data/financial'],
 ];
 
-describe('the demonstration account, on its own auth routes', () => {
+describe('the demonstration account, on the routes that would change it', () => {
   for (const [what, method, path] of CLOSED) {
     it(`refuses ${what} (${method} ${path})`, async () => {
       await expect(guard().canActivate(context(method, path, DEMO))).rejects.toBeInstanceOf(
@@ -106,8 +110,34 @@ describe('what the demonstration keeps', () => {
     ['GET', '/auth/sessions'],
     ['GET', '/auth/2fa/status'],
     ['GET', '/accounts'],
+    // The export's own safe twin, which has never been refused: it is what makes the
+    // POST beside it a matter of the verb rather than of the data.
+    ['GET', '/data/export'],
   ])('reads: %s %s', async (method, path) => {
     await expect(guard().canActivate(context(method, path, DEMO))).resolves.toBe(true);
+  });
+
+  /**
+   * Takes the export, which is a read wearing a POST.
+   *
+   * The reproduction this pins: a visitor lands on Settings > Data, presses "Exporter
+   * mes données", and reads the read-only refusal on a screen that had just offered them
+   * a file. `data_exported` is a tier-4 criterion, its nudge points at that very button,
+   * and it therefore stayed grey however long the visitor stayed. The button was a GET
+   * until the passphrase moved into a body, and nothing about the demonstration was
+   * meant to change that day.
+   *
+   * The route writes nothing: it reads rows and answers them, and its one write asks
+   * `isDemo` itself and returns. So this is not a hole opened in the guard, it is the
+   * guard being told that a verb is not an effect.
+   */
+  it('takes the export, which reads and writes nothing', async () => {
+    await expect(guard().canActivate(context('POST', '/data/export', DEMO))).resolves.toBe(true);
+  });
+
+  it('takes it through a trailing slash and a shouted method too', async () => {
+    await expect(guard().canActivate(context('POST', '/data/export/', DEMO))).resolves.toBe(true);
+    await expect(guard().canActivate(context('post', '/DATA/Export', DEMO))).resolves.toBe(true);
   });
 
   it.each([

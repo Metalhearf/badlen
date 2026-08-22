@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
 import { backupFileName } from '../../lib/backup';
+import { queryClient } from '../../lib/queryClient';
+import { achievementsFixture } from '../../test/achievements';
+import { Progression } from '../Progression';
 
 installLocalStorage();
 
@@ -33,8 +36,11 @@ vi.mock('../../lib/download', () => ({
   downloadBlob: (filename: string, content: string) => downloaded(filename, content),
 }));
 
+/** Flipped by the one suite that signs in as the demonstration visitor. */
+let demo = false;
+
 vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: false }, refresh }),
+  useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }),
 }));
 
 const { ProfileCard, DataCard, FinancialWipeCard, DangerZoneCard } = await import('./AccountTab');
@@ -71,6 +77,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
+  demo = false;
   patch.mockReset();
   post.mockReset();
   get.mockReset();
@@ -839,5 +846,128 @@ describe("l'annonce de la restauration porte le nombre de ce qui manque", () => 
     const liste = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
     expect(liste.some((l) => l.includes('cours') && l.includes('inconnu'))).toBe(true);
     expect(screen.getByRole('status').textContent).not.toContain('inconnu');
+  });
+});
+
+/**
+ * The demonstration takes its backup, and the milestone that names it ticks.
+ *
+ * Reproduced in a browser on 22 August 2026, signed in as the demonstration visitor:
+ * pressing "Exporter mes données" answered 403 on `POST /api/data/export`, and the card
+ * that had just offered a file painted "La démonstration est en lecture seule" instead.
+ * `data_exported` is a tier-4 criterion whose own nudge points at that very button, so
+ * the export line stayed grey and tier 4 stayed at 50 % however long the visit lasted.
+ * The button had been a GET until the passphrase moved into a body, which is when the
+ * demonstration lost it without anyone noticing.
+ *
+ * Two things have to hold at once, and this walks both: the request goes through,
+ * because it writes nothing, and the tick appears without a row being written anywhere.
+ * So the export card and the progression screen are mounted side by side on the one
+ * query client the plain modules invalidate, which is what a visitor's browser holds.
+ */
+describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
+  /**
+   * The eleven criteria the seeded demonstration answers from its own rows, measured
+   * against a freshly seeded database. The other thirteen are signals it has to earn
+   * during the visit, or writes it is refused: `data_exported` was the only one of the
+   * ten signals that no gesture in the browser could reach.
+   */
+  const SEEDED = [
+    'account_created',
+    'profile_filled',
+    'first_account',
+    'account_valued',
+    'three_accounts',
+    'categorized_10',
+    'tracked_3m',
+    'categorized_80',
+    'accounts_opened_at',
+    'categorized_95',
+    'tracked_6m',
+  ];
+
+  beforeEach(() => {
+    demo = true;
+    localStorage.clear();
+    queryClient.clear();
+    // Tier 4 folded is the default (the reader is shown the tier they are on), and the
+    // line under test lives in it.
+    localStorage.setItem('badlen:progress:openTiers', JSON.stringify({ 4: true }));
+    get.mockImplementation((path: string) =>
+      path === '/achievements' ? Promise.resolve(achievementsFixture(SEEDED)) : Promise.resolve({}),
+    );
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    localStorage.clear();
+  });
+
+  function visit() {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <DataCard />
+          <Progression />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  /** The criterion's own line on the progression screen. */
+  function line() {
+    return screen.getByText(i18n.t('progress:items.data_exported.label')).closest('li');
+  }
+
+  /**
+   * Whether that line reads as earned. The nudge beside a label is drawn only while the
+   * criterion is still to do, which is the screen's own way of saying it: an arrow
+   * pointing at Settings > Data is what the visitor saw for ever.
+   */
+  function earned() {
+    const nudge = i18n.t('progress:goThere', {
+      label: i18n.t('progress:items.data_exported.label'),
+    });
+    return line()?.querySelector(`[aria-label="${nudge}"]`) === null;
+  }
+
+  async function pressExport() {
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+  }
+
+  it('coche le jalon dès que le fichier est produit, sans rien écrire', async () => {
+    post.mockResolvedValue({ schemaVersion: 4, scope: 'full' });
+    visit();
+    await waitFor(() => expect(line()).toBeTruthy());
+    expect(earned()).toBe(false);
+
+    await pressExport();
+
+    // The file first: a tick beside a refusal would be worse than no tick at all.
+    expect(post).toHaveBeenCalledWith('/data/export', { scope: 'full', passphrase: undefined });
+    expect(downloaded).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).toBe(null);
+    // And the screen says so on its own, with no reload and no navigation: the store the
+    // tick lives in is invisible to the query cache, so it is the refetch that carries it.
+    await waitFor(() => expect(earned()).toBe(true));
+    // Nothing was reported to the API. The route records this criterion itself for every
+    // account it may write to, and the demonstration is not one of them.
+    expect(post).toHaveBeenCalledOnce();
+  });
+
+  it('ne coche rien quand le fichier n’est pas produit', async () => {
+    // The refusal this replaces was exactly this shape. Whatever else refuses the export
+    // tomorrow, the milestone must not claim a backup nobody holds.
+    post.mockRejectedValue(new ApiError(403, 'La démonstration est en lecture seule'));
+    visit();
+    await waitFor(() => expect(line()).toBeTruthy());
+
+    await pressExport();
+
+    expect(downloaded).not.toHaveBeenCalled();
+    expect((await screen.findByRole('alert')).textContent).toContain('lecture seule');
+    expect(earned()).toBe(false);
   });
 });

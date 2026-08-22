@@ -38,9 +38,11 @@ export interface AchievementsData {
 /** @contract The storage key this module owns, named so a reader can find it from outside. */
 export const ACHIEVEMENTS_KEY = ['achievements'] as const;
 
-// Signals a demo visitor earns during their visit. The demo account is read-only,
-// so the API refuses to record them; keeping them here means what the visitor just
-// did still ticks, without inventing anything about the seeded data itself.
+// Criteria a demo visitor earns during their visit. The demo account is read-only, so
+// the API stores none of them — it refuses the signal outright, and the one route that
+// would record a fact of its own returns without writing; keeping them here means what
+// the visitor just did still ticks, without inventing anything about the seeded data
+// itself.
 const DEMO_SIGNALS_KEY = 'badlen:demo:signals';
 
 /** Set once the first-run card is dismissed by hand. Lives here so resetting the
@@ -60,7 +62,22 @@ function readDemoSignals(): Set<string> {
   }
 }
 
-function rememberDemoSignal(key: string): void {
+/**
+ * Ticks a criterion for the read-only demonstration, in the browser, since the API will
+ * not store one for it.
+ *
+ * `signalAchievement` comes here by itself, from the 403 the demonstration gets on `POST
+ * /achievements/signal`. It is exported for the one criterion the browser does not
+ * report: `data_exported` is recorded by the export route, and that route answers the
+ * demonstration with its file while deliberately writing no row for it, so there is no
+ * refusal to catch and the visitor who has just taken the backup would watch the
+ * milestone that names it stay grey.
+ *
+ * The refetch belongs here and not at the call sites: this store is invisible to the
+ * query cache, so a tick nobody invalidates after sits unseen until the next navigation,
+ * which reads as a criterion that never unlocks.
+ */
+export function rememberDemoAchievement(key: string): void {
   const all = readDemoSignals();
   all.add(key);
   try {
@@ -68,6 +85,7 @@ function rememberDemoSignal(key: string): void {
   } catch {
     // Private mode: the tick simply will not survive a reload.
   }
+  void queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
 }
 
 /** Folds the visitor's own actions into the response, then recomputes the counts. */
@@ -145,8 +163,7 @@ export function signalAchievement(key: SignalKey): void {
       // The read-only demo account cannot be written to: keep the tick locally so
       // the visitor still sees what they just did.
       if (err instanceof ApiError && err.status === 403) {
-        rememberDemoSignal(key);
-        void queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
+        rememberDemoAchievement(key);
         return;
       }
       // Anything else (offline, restarting API): retry on the next page load.

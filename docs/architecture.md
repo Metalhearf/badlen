@@ -186,12 +186,18 @@ no-op once it exists) with a synthetic multi-asset portfolio. Turning demo mode 
 panel refuses the demo sign-in and stops the nightly re-anchor, but deletes nothing, so turning it
 back on only re-anchors the existing data to today; turning it on with no account seeds one, which
 takes a while.
-`ReadOnlyGuard` rejects every mutating request from it bar one, so a public demo can be handed a
-one-click sign-in without exposing anything to change: the name, the password, the sessions, the
-second factor and the preferences of the shared account stay as the seed left them. The exception is
-an allow list of exactly `POST /auth/logout`, so the visitor can sign out; a route added under
-`/auth/` tomorrow is refused to the demonstration until someone writes it on that list. The
-screenshots in the README come from that account.
+`ReadOnlyGuard` rejects every mutating request from it, so a public demo can be handed a one-click
+sign-in without exposing anything to change: the name, the password, the sessions, the second factor
+and the preferences of the shared account stay as the seed left them. What passes is an allow list
+of two routes, and it is a list of routes rather than a rule about verbs because what has to be
+refused is a write and `POST` is only a guess at one: `POST /auth/logout`, so the visitor can sign
+out, and `POST /data/export`, which reads the account's own rows and answers with them under an
+optional passphrase the body keeps out of the URL. That second one writes nothing — its safe twin
+`GET /data/export?scope=full` was never refused, and the one write behind it reads `isDemo` itself
+and returns — and without it the visitor met a refusal on a screen offering them a file, and the
+tier-4 milestone naming the export could never be earned. A route added under `/auth/` tomorrow is
+refused to the demonstration until someone writes it on that list. The screenshots in the README
+come from that account.
 
 ## Real estate, loans and fees
 
