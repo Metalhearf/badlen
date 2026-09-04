@@ -23,40 +23,54 @@ import {
   IconMenu,
   IconClose,
 } from './icons';
+import { HoverCard, RailTip } from './HoverCard';
 import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
 
 /** Demo marker, as a chip right-aligned in the account button, just left of the
  * caret: one word is enough, and it sits on the account it describes, in the
- * same spot on desktop and in the mobile drawer. Explained by a native `title`
- * rather than the app's hover card, because the chip lives inside the account
- * button and must not add a second focusable target inside it. */
+ * same spot on desktop and in the mobile drawer.
+ *
+ * Explained by the app's own hover card, like every other passing explanation, and
+ * the chip itself takes no `tabIndex`: it lives inside the account button, and a
+ * focus stop inside a button is not a thing HTML allows. So the card here opens on
+ * hover only, which is exactly what the native `title` it replaces did, and nothing
+ * a reader could reach before has become unreachable -- the chip's own word is on
+ * screen at all times, and the account is named as a demonstration again on the
+ * pages that refuse to be written to. */
 function DemoBadge() {
   const { t } = useTranslation();
   return (
-    <span
-      title={`${t('demo.badgeTitle')} · ${t('demo.badgeSub')}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase max-md:text-xs"
-      style={{
-        // Mixed towards `--surface` and not towards `transparent`: the chip sits inside
-        // the account button, and that button paints itself `--surface-2` on hover and
-        // for as long as its menu is open. A translucent wash takes whichever ground is
-        // behind it, and `--ink` is at its exact floor against `--surface-2`, so the word
-        // read 3.85:1 on three palettes for as long as the pointer rested there. Opaque,
-        // the chip is the same colour in every state, and it is the colour it already had
-        // at rest, since the button's resting ground is `--surface`.
-        background: 'color-mix(in srgb, var(--c-cash) 15%, var(--surface))',
-        // Ink rather than the accent itself. `--c-*` are the chart colours, mid
-        // luminance and never tuned to carry text: the accent on a 15% wash of itself
-        // clears 4.5:1 in 7 of 23 palettes, ink in 22. The wash stays, so the badge
-        // still reads as blue; only the letters stop being the accent.
-        color: 'var(--ink)',
-      }}
+    <HoverCard
+      title={t('demo.badgeTitle')}
+      body={t('demo.badgeSub')}
+      align="center"
+      detached
+      className="shrink-0"
     >
-      <IconInfo width={10} height={10} style={{ flexShrink: 0 }} />
-      {t('demo.chip')}
-    </span>
+      <span
+        className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase max-md:text-xs"
+        style={{
+          // Mixed towards `--surface` and not towards `transparent`: the chip sits inside
+          // the account button, and that button paints itself `--surface-2` on hover and
+          // for as long as its menu is open. A translucent wash takes whichever ground is
+          // behind it, and `--ink` is at its exact floor against `--surface-2`, so the word
+          // read 3.85:1 on three palettes for as long as the pointer rested there. Opaque,
+          // the chip is the same colour in every state, and it is the colour it already had
+          // at rest, since the button's resting ground is `--surface`.
+          background: 'color-mix(in srgb, var(--c-cash) 15%, var(--surface))',
+          // Ink rather than the accent itself. `--c-*` are the chart colours, mid
+          // luminance and never tuned to carry text: the accent on a 15% wash of itself
+          // clears 4.5:1 in 7 of 23 palettes, ink in 22. The wash stays, so the badge
+          // still reads as blue; only the letters stop being the accent.
+          color: 'var(--ink)',
+        }}
+      >
+        <IconInfo width={10} height={10} style={{ flexShrink: 0 }} />
+        {t('demo.chip')}
+      </span>
+    </HoverCard>
   );
 }
 
@@ -82,12 +96,12 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
-  // This list scrolls and hides its scrollbar, so nothing said it did. Measured at
-  // 1280px of window: the whole list is 649px tall against the 649px the shell leaves
-  // it at 910px of window, so from 909px down the last entry is under the fold, and
-  // by 874px "Outils" is not on screen at all. Folded to the rail the list is 545px
-  // and the same happens from 781px. A laptop is routinely shorter than either, and
-  // the list ends on a section divider, so it read as finished rather than as cut.
+  // This list scrolls and hides its scrollbar, so nothing said it did. Re-measured at
+  // 1280px of window, the list having lost entries since: open it is 576px against the
+  // `windowHeight - 261` the shell leaves it, so the last entry goes under the fold at
+  // 837px and lower; folded to the rail it is 492px against `windowHeight - 237`, which
+  // is 729px. A laptop is routinely shorter than either, and the list ends on a section
+  // divider, so it read as finished rather than as cut.
   const { ref: navRef, fade } = useScrollFade();
   // Nothing here unlocks: achievements nudge, they never hide an entry.
   const itemActive = (to: string, end?: boolean) =>
@@ -162,13 +176,19 @@ function NavList({
             {isOpen &&
               section.items.map(({ to, labelKey, label, icon: Icon, end }) => {
                 const text = labelKey ? t(labelKey) : (label ?? '');
-                return (
+                const link = (
                   <NavLink
                     key={to}
                     to={to}
                     end={end}
                     onClick={onNavigate}
-                    title={collapsed ? text : undefined}
+                    // Folded, the icon is the whole of the entry and lucide hides it
+                    // from the accessibility tree, so without this the link has no
+                    // name at all. It used to borrow one from the `title` the hover
+                    // card replaced, and a card that only exists while the pointer
+                    // rests on it is not somewhere a name can live: this is the name,
+                    // and `RailTip` only draws it.
+                    aria-label={collapsed ? text : undefined}
                     className={({ isActive }) =>
                       clsx(
                         'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
@@ -178,7 +198,12 @@ function NavList({
                         // already scrolls (`overflow-y-auto`), so the list lengthens
                         // rather than crowds, in the drawer and in the rail alike.
                         'pointer-coarse:min-h-11',
-                        collapsed && 'justify-center px-0',
+                        // `w-full` because the entry is no longer a block-level child
+                        // of the column: folded it sits inside `RailTip`'s wrapper,
+                        // which lays its child out in a row, and a row's items are as
+                        // wide as their contents. Without it the target, and the pill
+                        // the active entry is painted in, shrink to the 18px icon.
+                        collapsed && 'w-full justify-center px-0',
                         isActive
                           ? 'bg-brand-soft font-medium text-brand'
                           : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
@@ -188,6 +213,15 @@ function NavList({
                     <Icon />
                     {!collapsed && <span className="flex-1">{text}</span>}
                   </NavLink>
+                );
+                // Only folded: open, the entry spells its own name out, and a card
+                // repeating a label the reader is already looking at is noise.
+                return collapsed ? (
+                  <RailTip key={to} label={text}>
+                    {link}
+                  </RailTip>
+                ) : (
+                  link
                 );
               })}
           </div>
@@ -214,46 +248,54 @@ function UserMenu({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  return (
-    <div className="relative mt-4 border-t border-line pt-4">
-      <div className={clsx('flex items-center gap-1', collapsed && 'flex-col')}>
-        <button
-          onClick={() => setMenuOpen((v) => !v)}
-          // The one thing this button owed a reader and did not say: that it opens
-          // something, and whether that something is open (WCAG 4.1.2). Everything else
-          // here is a disclosure written the same way and already saying it.
-          aria-expanded={menuOpen}
-          title={collapsed ? user?.username : undefined}
-          className={clsx(
-            'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-            collapsed ? 'justify-center px-1.5' : 'min-w-0 flex-1 px-2',
-            menuOpen && 'bg-surface-2',
-          )}
-        >
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
-            {(user?.username ?? '?').charAt(0).toUpperCase()}
-          </span>
-          {!collapsed && (
-            <>
-              {/* The name gives way (ellipsis) rather than the chip, and the
+  const name = user?.username ?? '';
+  const account = (
+    <button
+      onClick={() => setMenuOpen((v) => !v)}
+      // The one thing this button owed a reader and did not say: that it opens
+      // something, and whether that something is open (WCAG 4.1.2). Everything else
+      // here is a disclosure written the same way and already saying it.
+      aria-expanded={menuOpen}
+      // Folded, the button is one letter in a circle, and "B" is not the name of an
+      // account. The name the rail's card draws is the name the button carries, for
+      // the reason the navigation entries above give.
+      aria-label={collapsed ? name : undefined}
+      className={clsx(
+        'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
+        collapsed ? 'w-full justify-center px-1.5' : 'min-w-0 flex-1 px-2',
+        menuOpen && 'bg-surface-2',
+      )}
+    >
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
+        {(user?.username ?? '?').charAt(0).toUpperCase()}
+      </span>
+      {!collapsed && (
+        <>
+          {/* The name gives way (ellipsis) rather than the chip, and the
                   spacer pushes the chip and the caret to the right whatever the
                   name's length. The chip sits just left of the caret, so the caret
                   stays the button's outermost affordance; neither of them shrinks,
                   so a long name ellipsises instead of squashing the caret. */}
-              <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
-              <span className="flex-1" />
-              {user?.isDemo && <DemoBadge />}
-              <IconCaretUp
-                width={14}
-                height={14}
-                className={clsx(
-                  'shrink-0 text-ink-faint transition-transform group-hover:text-ink',
-                  !menuOpen && 'rotate-180',
-                )}
-              />
-            </>
-          )}
-        </button>
+          <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
+          <span className="flex-1" />
+          {user?.isDemo && <DemoBadge />}
+          <IconCaretUp
+            width={14}
+            height={14}
+            className={clsx(
+              'shrink-0 text-ink-faint transition-transform group-hover:text-ink',
+              !menuOpen && 'rotate-180',
+            )}
+          />
+        </>
+      )}
+    </button>
+  );
+
+  return (
+    <div className="relative mt-4 border-t border-line pt-4">
+      <div className={clsx('flex items-center gap-1', collapsed && 'flex-col')}>
+        {collapsed ? <RailTip label={name}>{account}</RailTip> : account}
       </div>
 
       {menuOpen && (

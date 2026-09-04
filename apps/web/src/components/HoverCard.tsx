@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { IconInfo } from './icons';
 
 /** Gap the card keeps from the edge of the viewport. Matches the `max-w` below, so a
@@ -35,14 +36,17 @@ interface Placed {
  * keeps the card inside the viewport while it is there.
  *
  * The trigger must stay focusable for the card to be reachable without a mouse;
- * `InfoDot` and `HintText` below do that for the two common shapes, and the card
- * opens on focus as well as on hover.
+ * `InfoDot`, `HintText` and `RailTip` below do that for the three common shapes,
+ * and the card opens on focus as well as on hover.
  */
-function HoverCard({
+export function HoverCard({
   title,
   body,
   align = 'left',
+  placement = 'block',
+  detached = false,
   className,
+  cardClassName = 'w-72',
   children,
 }: {
   /** Optional heading, e.g. the term being defined. */
@@ -51,7 +55,28 @@ function HoverCard({
   /** Which side of the trigger the card prefers to hang off, when the viewport
    * leaves the choice open. Never the difference between readable and off-screen. */
   align?: 'left' | 'center' | 'right';
+  /**
+   * Above or below the trigger (`block`, the default, for a mark sitting in a line of
+   * text), or beside it (`inline-end`, for a trigger in a column so narrow that above
+   * and below are its own neighbours -- the folded sidebar, where the card would
+   * otherwise cover the entries the reader is comparing it against).
+   */
+  placement?: 'block' | 'inline-end';
+  /**
+   * Hang the card off `<body>` instead of off the trigger.
+   *
+   * An absolutely positioned card is still a descendant of everything the trigger is
+   * inside, so one ancestor with `overflow` other than `visible` cuts it off, however
+   * well it is placed. The sidebar's list of places is exactly that: it scrolls
+   * (`overflow-y-auto`, which CSS computes to `auto` on the other axis too), so a card
+   * opening out of a 72px rail was clipped at the rail's edge. Detached it is nobody's
+   * descendant, is positioned against the viewport, and the clip walk below has nothing
+   * left to look for.
+   */
+  detached?: boolean;
   className?: string;
+  /** The card's own width, so a one-word label is not dressed in a 288px bubble. */
+  cardClassName?: string;
   children: ReactNode;
 }) {
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -84,14 +109,43 @@ function HoverCard({
     // placed. Nothing lost while no card was tall enough to reach it.
     let top0 = EDGE;
     let bottom0 = vh - EDGE;
+    // The innermost box the trigger scrolls inside, as a border box and so with its
+    // scrollbar counted in. `inline-end` opens off that edge rather than off the
+    // trigger's own: a scrollbar narrows the content box the trigger is laid out in,
+    // so a card measured from the trigger alone slides back by exactly the scrollbar's
+    // width and covers it -- covers, that is, the one other thing on screen saying the
+    // list continues. Read for every card, since a detached one is the case that needs
+    // it: nothing clips a detached card, which is why the clamps below skip it, but
+    // where its trigger ends is still a fact about the trigger.
+    let scroller = Number.NEGATIVE_INFINITY;
     for (let el = wrap.parentElement; el && el !== document.body; el = el.parentElement) {
       const cs = getComputedStyle(el);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
       const r = el.getBoundingClientRect();
+      if (scroller === Number.NEGATIVE_INFINITY) scroller = r.right;
+      if (detached) continue;
       left0 = Math.max(left0, r.left);
       right0 = Math.min(right0, r.right);
       top0 = Math.max(top0, r.top);
       bottom0 = Math.min(bottom0, r.bottom);
+    }
+
+    if (placement === 'inline-end') {
+      // Beside the trigger, and the side is worked out the way the block placement
+      // works out above-or-below: the end side by preference, the start side when the
+      // card does not fit there. A rail can be on either edge of a window, and a
+      // reader who has narrowed theirs to half a screen still has one.
+      const beside = Math.max(w.right, scroller) + GAP;
+      const wanted = beside + c.width <= right0 ? beside : w.left - GAP - c.width;
+      const left = Math.min(Math.max(wanted, left0), Math.max(left0, right0 - c.width));
+      // Centred on the entry it names rather than aligned to its top: the card is
+      // shorter than the row at the top of the rail and taller than it at the bottom,
+      // and centring is the only rule that reads as "this one" at both ends. Then
+      // clamped, so the last entry of a list does not open a card off the bottom.
+      const centred = w.top + w.height / 2 - c.height / 2;
+      const top = Math.min(Math.max(centred, top0), Math.max(top0, bottom0 - c.height));
+      setPlaced(detached ? { left, top } : { left: left - w.left, top: top - w.top });
+      return;
     }
 
     const wanted =
@@ -119,8 +173,8 @@ function HoverCard({
     const wanted0 = above ? w.top - GAP - c.height : w.bottom + GAP;
     const top = Math.min(Math.max(wanted0, top0), Math.max(top0, bottom0 - c.height));
 
-    setPlaced({ left: left - w.left, top: top - w.top });
-  }, [align]);
+    setPlaced(detached ? { left, top } : { left: left - w.left, top: top - w.top });
+  }, [align, placement, detached]);
 
   // Before paint, so the card is never seen at the unplaced position it is first
   // rendered at (it is measured there, then moved).
@@ -145,6 +199,37 @@ function HoverCard({
     };
   }, [open, place]);
 
+  const card = open ? (
+    <span
+      ref={cardRef}
+      role="tooltip"
+      style={
+        placed
+          ? { left: placed.left, top: placed.top }
+          : // First pass: in the DOM to be measured, and not yet on screen.
+            { left: 0, top: 0, visibility: 'hidden' }
+      }
+      className={clsx(
+        'pointer-events-none z-40 flex max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-line bg-surface p-3 text-left normal-case shadow-[var(--shadow-card)]',
+        // Against the viewport once it is out of the trigger's subtree, since there is
+        // no positioned ancestor left to be absolute inside of.
+        detached ? 'fixed' : 'absolute',
+        cardClassName,
+      )}
+    >
+      {title ? <span className="font-display text-sm tracking-tight text-ink">{title}</span> : null}
+      {/* `whitespace-pre-line` so a card explaining several things at once can
+          separate them with a blank line instead of running them into one block.
+          The risk / tax explanations both list bands or rates, and a wall of prose
+          at this width is a thing the reader gives up on rather than reads. It
+          cannot affect the short hints: JSX folds the newlines of its own source
+          into spaces, so only a `\n` written inside a string reaches the DOM. */}
+      <span className="text-xs leading-relaxed font-normal tracking-normal whitespace-pre-line text-ink-soft">
+        {body}
+      </span>
+    </span>
+  ) : null;
+
   return (
     <span
       ref={wrapRef}
@@ -155,32 +240,7 @@ function HoverCard({
       onBlur={() => setOpen(false)}
     >
       {children}
-      {open && (
-        <span
-          ref={cardRef}
-          role="tooltip"
-          style={
-            placed
-              ? { left: placed.left, top: placed.top }
-              : // First pass: in the DOM to be measured, and not yet on screen.
-                { left: 0, top: 0, visibility: 'hidden' }
-          }
-          className="pointer-events-none absolute z-40 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-line bg-surface p-3 text-left normal-case shadow-[var(--shadow-card)]"
-        >
-          {title ? (
-            <span className="font-display text-sm tracking-tight text-ink">{title}</span>
-          ) : null}
-          {/* `whitespace-pre-line` so a card explaining several things at once can
-              separate them with a blank line instead of running them into one block.
-              The risk / tax explanations both list bands or rates, and a wall of prose
-              at this width is a thing the reader gives up on rather than reads. It
-              cannot affect the short hints: JSX folds the newlines of its own source
-              into spaces, so only a `\n` written inside a string reaches the DOM. */}
-          <span className="text-xs leading-relaxed font-normal tracking-normal whitespace-pre-line text-ink-soft">
-            {body}
-          </span>
-        </span>
-      )}
+      {card && detached ? createPortal(card, document.body) : card}
     </span>
   );
 }
@@ -269,6 +329,42 @@ export function HintText({
       >
         {children}
       </span>
+    </HoverCard>
+  );
+}
+
+/**
+ * The label of a control that has been reduced to its icon: every entry of the
+ * folded sidebar, the progress chip above them and the account button below.
+ *
+ * The rail used to say those names through the browser's own `title` tooltip, which
+ * is drawn by the operating system in the system font, at the system size, after the
+ * system's own delay -- the one thing on screen the app has no say over. This is the
+ * same card the information marks use, so a name in the rail is set the way every
+ * other passing explanation in the app is.
+ *
+ * Detached and opening beside the trigger, for the two reasons the props above give:
+ * the list of places scrolls, so a card inside it would be cut off at the rail's
+ * edge, and a card above or below an entry would cover the entries either side of it.
+ *
+ * The name is NOT this card's to give. A card appears on hover and on focus and is
+ * gone the rest of the time, so an icon whose only name was in it would be a link
+ * with no name at all to a screen reader. Every caller therefore keeps a real
+ * accessible name on the trigger itself, and this only draws it.
+ */
+export function RailTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HoverCard
+      body={label}
+      placement="inline-end"
+      detached
+      // Shrink-to-fit rather than the 288px the explanations take: this card holds one
+      // word, and a bubble eight times wider than its contents reads as a panel.
+      cardClassName="w-auto"
+      // The wrapper is what the entry now sits in, and an entry is as wide as the rail.
+      className="w-full"
+    >
+      {children}
     </HoverCard>
   );
 }

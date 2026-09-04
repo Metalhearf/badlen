@@ -58,10 +58,18 @@ describe('ProgressBlock', () => {
     expect(container.querySelector('circle[stroke="var(--brand)"]')).toBeTruthy();
   });
 
-  it('collapses to the ring alone', () => {
+  // Folded, the ring is the whole of the chip, so the name has to come from
+  // somewhere: an `aria-label`, which is always there, and not the `title` this used
+  // to carry, which drew the browser's own tooltip in the system font and named
+  // nothing at all until a pointer rested on it. `AppLayout.railTips.test.tsx` holds
+  // the other half, the card the sidebar draws that name in.
+  it('collapses to the ring alone, and keeps its name without a native tooltip', () => {
     const { container } = mount(true);
     expect(container.textContent).toBe('🌱');
-    expect(screen.getByRole('link').getAttribute('title')).toBe('Progression');
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('title')).toBeNull();
+    expect(link.getAttribute('aria-label')).toBe('Progression');
+    expect(screen.getByRole('link', { name: 'Progression' })).toBe(link);
   });
 
   // The label and the percentage follow the reader too, down to the space before

@@ -1050,9 +1050,23 @@ body {
    window the list is cut 15px of blank after "Projections", so a 24px fade covered
    that blank and the bottom 9px of a row whose letters stop 10px higher, and nothing
    on screen changed at all. 40px reaches the ink of the last row while leaving its
-   top at full strength, which is what a reader reads as "this continues". */
+   top at full strength, which is what a reader reads as "this continues".
+
+   And it stops at 40% rather than at nothing, which is the other half of the same
+   sentence. A fade that reaches zero at the edge does not dim the row it lands on,
+   it deletes it: measured at 1280 x 820, the wide sidebar hides 17px of a 36px row,
+   so 19px of "Simulateurs" is on screen and every one of those pixels sits inside a
+   40px ramp ending at zero -- the entry is drawn, and there is nothing there to see.
+   A floor keeps the ramp (60 points of it, which still reads as a fade) and leaves
+   the cut row legible, which is what tells a reader there is a row to scroll to. The
+   scrollbar handed back below says the same thing from the other side; neither is
+   asked to carry the message alone. */
 [data-scroll-fade] {
   --scroll-fade-size: 2.5rem;
+  /* The ink left where the fade has run its course. Black at 40% opacity in a mask
+     means 40% of whatever is underneath, and the mask is the only thing here with a
+     colour of its own: the scroller keeps taking its own ground and its own ink. */
+  --scroll-fade-floor: rgb(0 0 0 / 0.4);
   /* Where the keyboard lands. Tabbing to an entry below the fold scrolls it *just*
      into view, which is exactly the strip the fade covers: the reader would arrive on
      an entry, and a focus ring, that the mask had dimmed. `scroll-padding` moves that
@@ -1078,27 +1092,35 @@ body {
   height: 6px;
 }
 [data-scroll-fade='top'] {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    var(--scroll-fade-floor) 0,
+    #000 var(--scroll-fade-size)
+  );
+  mask-image: linear-gradient(to bottom, var(--scroll-fade-floor) 0, #000 var(--scroll-fade-size));
 }
 [data-scroll-fade='bottom'] {
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 var(--scroll-fade-size));
-  mask-image: linear-gradient(to top, transparent 0, #000 var(--scroll-fade-size));
+  -webkit-mask-image: linear-gradient(
+    to top,
+    var(--scroll-fade-floor) 0,
+    #000 var(--scroll-fade-size)
+  );
+  mask-image: linear-gradient(to top, var(--scroll-fade-floor) 0, #000 var(--scroll-fade-size));
 }
 [data-scroll-fade='both'] {
   -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent 0,
+    var(--scroll-fade-floor) 0,
     #000 var(--scroll-fade-size),
     #000 calc(100% - var(--scroll-fade-size)),
-    transparent 100%
+    var(--scroll-fade-floor) 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    transparent 0,
+    var(--scroll-fade-floor) 0,
     #000 var(--scroll-fade-size),
     #000 calc(100% - var(--scroll-fade-size)),
-    transparent 100%
+    var(--scroll-fade-floor) 100%
   );
 }
 

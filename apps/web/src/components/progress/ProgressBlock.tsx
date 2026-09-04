@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TierRing, tierMedal } from './TierRing';
+import { RailTip } from '../HoverCard';
 import { useAchievements } from '../../lib/achievements';
 
 /**
@@ -37,15 +38,22 @@ export function ProgressBlock({
   if (!tier) return null;
   const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
 
-  return (
+  const chip = (
     <Link
       to="/progression"
       onClick={onNavigate}
-      title={collapsed ? t('title') : undefined}
+      // Folded, the ring is the whole of the chip and the medal inside it is hidden
+      // from the accessibility tree, so this is the link's only name. It used to be a
+      // `title`, which drew the browser's own tooltip in the system font beside a rail
+      // that now says its names in the app's card; `RailTip` below draws this one.
+      aria-label={collapsed ? t('title') : undefined}
       className={clsx(
         // Folded, ring and padding come to 42px square, two short of the floor.
         'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:border-line-strong hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-        collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2',
+        // `w-full` folded because the chip is no longer a block-level child of the
+        // sidebar's column: it sits inside `RailTip`'s wrapper, whose items are as
+        // wide as their contents, and the chip was as wide as the rail.
+        collapsed ? 'w-full justify-center p-1.5' : 'px-2.5 py-2',
         className,
       )}
     >
@@ -76,4 +84,8 @@ export function ProgressBlock({
       )}
     </Link>
   );
+
+  // Only folded, for the reason the sidebar's entries give: open, the chip spells
+  // "Progression" out on its own first line.
+  return collapsed ? <RailTip label={t('title')}>{chip}</RailTip> : chip;
 }
