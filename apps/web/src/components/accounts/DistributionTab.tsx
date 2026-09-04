@@ -27,9 +27,17 @@ import { ChartFrame } from '../ChartFrame';
  *
  * A category divides into its accounts, an account into the lines it holds. One ring
  * and one legend for the two, because they are one question a level apart, and the
- * ring is the product's ring: the same donut, the same legend, the same hover and the
- * same tooltip as the allocation on Synthèse. A third pie drawn its own way would be
- * an inconsistency two clicks wide.
+ * ring is the product's ring: the same donut, the same hover and the same tooltip as
+ * the allocation on Synthèse. A third pie drawn its own way would be an inconsistency
+ * two clicks wide.
+ *
+ * The one place this legend parts from that one is the row, which puts the name on a
+ * line of its own and the share and the amount under it. What it divides is what makes
+ * the difference: the allocation on Synthèse names asset classes, a closed set of
+ * translated labels that fit a single line at every width, while these are names the
+ * reader typed -- and at 272 px of column, which is what `DETAIL_BAND` leaves this card
+ * between 1030 and 1600 px of window, a one-line row left 56 px to a name needing 133.
+ * See `DETAIL_BAND` in `DetailRows.tsx` for the two prices that were compared.
  *
  * A whole made of one part is still drawn, and the full disc is the answer: it says at
  * a glance that this reader has one account open in the category, which is a thing
@@ -411,7 +419,9 @@ function DistributionCard({
 
           {/* Capped, and not simply `flex-1`: on a 1280px screen the panel is some
               1000px wide, and a row spread over all of it left the name at one edge
-              and its share at the other, too far apart to be read as one line.
+              and its share at the other, too far apart to be read as one line. The
+              two are on separate lines now and the cap still holds: a name stretched
+              over 800px of paper is a line the eye has to travel.
 
               And the growing is the wide orientation's alone. Below `34rem` this list is
               stacked under the ring, so a bare `flex-1` grew it *downwards*: it swallowed
@@ -429,28 +439,40 @@ function DistributionCard({
                   key={slice.key}
                   onMouseEnter={() => setActive(slice.key)}
                   onMouseLeave={() => setActive(null)}
-                  className={`flex items-center gap-3 rounded px-1 py-1.5 text-sm transition-colors ${
+                  className={`flex items-start gap-3 rounded px-1 py-1.5 text-sm transition-colors ${
                     active === slice.key ? 'bg-surface-2' : ''
                   }`}
                 >
+                  {/* `mt-1.5` and not `items-center`: the row is two lines now, and a dot
+                      centred on both of them sits beside the gap between them. This puts
+                      it on the first line, where the name it stands for is. */}
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: base, opacity: slice.shade }}
                   />
-                  <span
-                    className="min-w-0 flex-1 truncate text-ink-soft"
-                    title={slice.folded?.names ?? label}
-                  >
-                    {label}
-                  </span>
-                  {/* Minima and not widths: both columns hold mono figures whose
-                      length the class does not bound, and a fixed box clips the euro
-                      sign off a long one at 390px. */}
-                  <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
-                    {formatPercent(slice.pct)}
-                  </span>
-                  <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum font-medium">
-                    <Money>{formatEur(slice.value, { compact: true })}</Money>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="block truncate text-ink-soft"
+                      title={slice.folded?.names ?? label}
+                    >
+                      {label}
+                    </span>
+                    {/* The two figures under the name rather than beside it. `truncate`
+                        stays above as a floor and not as an expectation: nothing bounds
+                        an account's name, and a reader who does name one 300 characters
+                        long gets an ellipsis and the `title` rather than a broken row. */}
+                    <span className="flex items-baseline gap-3">
+                      {/* A minimum and not a width on the share: it holds a mono figure
+                          whose length the class does not bound, and a fixed box clips
+                          the last digit off a long one. The amount takes what is left
+                          and needs no minimum of its own, being last on its line. */}
+                      <span className="min-w-14 whitespace-nowrap tnum text-xs text-ink-faint">
+                        {formatPercent(slice.pct)}
+                      </span>
+                      <span className="whitespace-nowrap tnum text-xs font-medium">
+                        <Money>{formatEur(slice.value, { compact: true })}</Money>
+                      </span>
+                    </span>
                   </span>
                 </li>
               );

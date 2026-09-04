@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -143,12 +145,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** Trois comptes d'une meme categorie, du plus gros au plus petit une fois tries. */
+const THREE_ACCOUNTS = [
+  account({}),
+  account({ id: 'acc-2', name: 'Linxea AV', type: 'av', valueEur: '2000.00' }),
+  account({ id: 'acc-3', name: 'Compte-titres', type: 'cto', valueEur: '10000.00' }),
+];
+
 describe("La distribution d'une categorie", () => {
-  const THREE = [
-    account({}),
-    account({ id: 'acc-2', name: 'Linxea AV', type: 'av', valueEur: '2000.00' }),
-    account({ id: 'acc-3', name: 'Compte-titres', type: 'cto', valueEur: '10000.00' }),
-  ];
+  const THREE = THREE_ACCOUNTS;
 
   it('donne une part a chaque compte, et le total dont ces parts sont des parts', () => {
     const { container } = renderCard(
@@ -393,5 +398,50 @@ describe("La distribution d'un compte", () => {
     expect(screen.getByTitle(/^Ligne 7, Ligne 8, Ligne 9, Ligne 10, Ligne 11$/).textContent).toBe(
       '5 autres',
     );
+  });
+});
+
+/**
+ * Le nom d'une part entier, et la bande qui la porte inchangee.
+ *
+ * Les deux moities d'une meme decision, prise le 2026-09-04 apres mesure au navigateur
+ * sur la categorie Immobilier du compte de demonstration: entre 1030 et 1920 px de
+ * fenetre, la colonne de l'anneau faisait 272 px, une rangee de legende sur une seule
+ * ligne laissait 56 px au nom, et "Residence principale" en demande 133. Elargir la
+ * colonne reglait le nom mais faisait tomber la bande de 62,6/37,4 a 51,6/48,4 a
+ * 1280 px; donner sa ligne au nom lui achete 200 px sans deplacer un pixel de la bande.
+ *
+ * jsdom ne met rien en page, donc aucun test ici ne peut mesurer une troncature. Ce
+ * qu'il peut tenir, ce sont les deux formes dont la mesure decoulait: que le nom n'a
+ * pas de voisin sur sa ligne, et que le plancher de la colonne de l'anneau est reste
+ * celui d'avant. Une regression casserait l'une ou l'autre.
+ */
+describe("Le nom d'une part et la bande qui la porte", () => {
+  it('donne au nom une ligne pour lui seul, sans le pourcentage ni le montant a cote', () => {
+    const { container } = renderCard(
+      <CategoryDistribution group={groupOf(THREE_ACCOUNTS, 'investissement')} />,
+    );
+
+    const row = container.querySelector('li');
+    const name = row!.querySelector('[title="Compte-titres"]')!;
+    const share = [...row!.querySelectorAll('span')].find((s) => s.textContent === '50,0 %')!;
+
+    // Le nom et le pourcentage ne partagent plus de parent: ce sont deux lignes.
+    expect(name.parentElement).not.toBe(share.parentElement);
+    // Et le nom est un bloc, donc il prend toute la largeur que la colonne lui laisse.
+    expect(name.className).toContain('block');
+    expect(name.className).not.toContain('flex-1');
+  });
+
+  it("laisse la colonne de l'anneau au plancher qu'elle avait", () => {
+    // `import.meta.url` est une url http sous jsdom, que readFileSync refuse: le meme
+    // detour que CodeField.test.tsx, qui lit index.css depuis la racine de l'app.
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/accounts/DetailRows.tsx'),
+      'utf8',
+    );
+
+    // Le prix de la premiere moitie, s'il fallait la payer en largeur: 22rem, mesure.
+    expect(source).toContain('grid-cols-[minmax(0,3fr)_minmax(17rem,1fr)]');
   });
 });

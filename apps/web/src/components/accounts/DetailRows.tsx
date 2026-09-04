@@ -35,24 +35,25 @@ import type { ReactNode } from 'react';
  * 272 px at 1280, 616 against 272 at 1440. The alternative was a ring drawn smaller in a
  * narrow column, which is redrawing the ring.
  *
- * **What that costs, measured.** The ring's legend spends its width on a dot, a share and
- * an amount before the name gets any, so at 272 px of column the name is left 53 px and
- * truncates: "Assurance-vie" needs 89 px and reads "Assur…" between 1024 and 1600, and in
- * full at 1920 (123 px of room) and at 390 px (141 px, the card being the whole panel
- * there). It is the one thing on this screen that reads worse than it did in a tab of its
- * own, and it is worth the trade for a reason particular to this layout: the row
- * immediately under the ring lists every one of those same names in full, a hundred pixels
- * lower on the same screen. The `title` on each row and the ring's own tooltip are the
- * other two ways to the whole name.
+ * **The legend's names cost this row nothing, and that is a decision.** The floor above
+ * leaves the ring's column 272 px between 1030 and 1600 px of window, and a legend row
+ * that spent that width on a dot, a share and an amount before the name got any left the
+ * name 56 px: "Résidence principale" needs 133 and read "Réside…" at every width measured
+ * up to and including 1920, where 126 px was still one glyph short. Measured on the whole
+ * of a category rather than on one name, the two ways out were not the same price:
  *
- * The two ways out both cost something this row was told to keep, which is why neither is
- * taken here. The legend row is 177 px of dot, share and amount whatever the column is, so
- * the name is the column's width less that: widening the floor to 20 rem buys the name
- * 101 px, enough for "Assurance-vie", and makes the band 56/44 at 1280 rather than three
- * quarters anywhere. Giving the name a line of its own inside the legend buys it the whole
- * 230 px and costs the ring's card a second line per share, which is height on the one row
- * that was asked to lose some -- and at 1920, where the ring already governs the row, that
- * height would be the row's.
+ * - widening this floor to the 22 rem the longest name needs makes the band 51,6/48,4 at
+ *   1280 and 66,4/33,6 at 1600, which is the curve giving up 80 px and a date graduation;
+ * - giving the name a line of its own inside the legend buys it 200 px at 1280, leaves
+ *   every track of this band untouched to the pixel, and costs the ring's card a second
+ *   line per share -- measured, 30 px of row height at 1600 and at 1920, and nothing at
+ *   all at 1280, where the curve is the taller of the two anyway and the ring's card was
+ *   only filling height it had been handed.
+ *
+ * The second is what `DistributionTab` does, so this band keeps its proportion and the
+ * names are whole. Note that the three quarters are not what 1280 px shows and never
+ * were: at that width the floor already binds and the band reads 62,6/37,4. It is three
+ * quarters from about 1900 px of window up.
  *
  * Not exported, unlike its sibling below: the only row laid out this way is the one
  * `DetailRows` draws a few lines down. The bottom row's three thirds are a different shape
