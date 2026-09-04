@@ -60,15 +60,24 @@ describe('AllocationCard', () => {
     expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k €');
   });
 
-  it('names the gap with net worth, and its amount, under the legend', () => {
+  // The note is the mark's own name, so it is read from the accessibility tree and
+  // not from a paragraph: it is no longer written out at the foot of the card, it is
+  // an explanation asked for beside the title.
+  it('names the gap with net worth, and its amount, in the mark beside the title', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
-    const note = screen.getByText(/Actifs seuls/);
-    expect(plain(note.textContent ?? '')).toBe(
+    const dot = screen.getByRole('img', { name: /Actifs seuls/ });
+    expect(plain(dot.getAttribute('aria-label') ?? '')).toBe(
       "Actifs seuls. Les 124 524 € de dettes n'y sont pas déduits : c'est l'écart avec le patrimoine net.",
     );
+    // Beside the heading, and inside the same wrapping item as it: the mark explains
+    // the title, and a mark free to wrap on its own is a title cut in two.
+    const heading = screen.getByRole('heading', { name: 'Allocation' });
+    expect(heading.parentElement?.contains(dot)).toBe(true);
+    // And nowhere else: the paragraph under the legend is gone, not duplicated.
+    expect(screen.queryByText(/Actifs seuls/)).toBeNull();
   });
 
-  it('says nothing about a gap when there is none', () => {
+  it('shows no mark at all when there is no gap', () => {
     const debtFree = [account('a1', 'Livret A', 'savings', 'cash', '12000.00')];
     render(
       <AllocationCard
@@ -76,6 +85,7 @@ describe('AllocationCard', () => {
         netWorth={{ gross: '12000.00', liabilities: '0.00', net: '12000.00' }}
       />,
     );
+    expect(screen.queryByRole('img', { name: /Actifs seuls/ })).toBeNull();
     expect(screen.queryByText(/Actifs seuls/)).toBeNull();
     expect(rows()).toEqual(['Liquidités 100,0 % 12 k €']);
   });

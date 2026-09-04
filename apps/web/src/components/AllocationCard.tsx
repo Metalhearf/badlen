@@ -11,6 +11,7 @@ import {
 } from '@badlen/shared';
 import { Card, Chip, Select } from './ui';
 import { DonutTooltip } from './DonutTooltip';
+import { InfoDot } from './HoverCard';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
@@ -139,7 +140,23 @@ export function AllocationCard({
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('allocation.title')}</h2>
+        {/* The title and its mark are one item of the wrapping row, not two: the row
+            below still has to be able to drop under them whole at a narrow width,
+            which it cannot do if the mark is a third item free to wrap on its own.
+            The note the mark carries only exists when there is a gap to explain --
+            without a debt there is no difference between the ring and net worth, and
+            a permanent mark would open on an explanation of nothing. */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <h2 className="font-display text-lg tracking-tight">{t('allocation.title')}</h2>
+          {gap > 0 && (
+            <InfoDot
+              text={t('allocation.gapNote', {
+                amount: pf.amount(formatEur(gap, { decimals: 0 })),
+              })}
+              title={t('allocation.title')}
+            />
+          )}
+        </div>
         {/* The row wraps under its title when it must, but wrapping alone left the
             pair at the width of its contents: half the dashboard is narrower than
             that, and the two view buttons sat past the right edge of the page. */}
@@ -316,14 +333,6 @@ export function AllocationCard({
           </li>
         ))}
       </ul>
-
-      {/* Names the gap with the net worth shown beside this card, and its amount,
-          which is the question the ring raises and used to leave unanswered. */}
-      {gap > 0 && (
-        <p className="mt-3 text-xs leading-snug text-ink-faint">
-          {t('allocation.gapNote', { amount: pf.amount(formatEur(gap, { decimals: 0 })) })}
-        </p>
-      )}
     </Card>
   );
 }
