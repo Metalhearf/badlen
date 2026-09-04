@@ -74,6 +74,42 @@ function Page({
   );
 }
 
+/**
+ * Whether a skeleton was ever put into the page, asked of every insertion rather than of
+ * the page at one instant.
+ *
+ * The instant is what made this file flaky. Reading the DOM straight after an answer was
+ * sent means racing react-query, which hands an answer to React through a
+ * `setTimeout(cb, 0)` of its own, scheduled only once the query's promise has settled --
+ * that is, after a `setTimeout(cb, 0)` the test started in the same breath as `render`.
+ * Which millisecond each of the two lands in is the machine's business, and it was the
+ * wrong one on six of fifty local runs of this file. Five of twenty-five CI runs went
+ * down the same way, this test and one in `DangerZone.test.tsx` between them.
+ *
+ * Watching for the insertion needs no timing at all, and proves more than the instant
+ * did: not "no skeleton right now", but "no skeleton at any point", which is exactly the
+ * promise the page makes.
+ */
+function watchForGhost(container: HTMLElement): () => boolean {
+  const drew = (records: MutationRecord[]) =>
+    records.some((record) =>
+      [...record.addedNodes].some(
+        (node) =>
+          node instanceof HTMLElement && (node.matches('.ghost') || !!node.querySelector('.ghost')),
+      ),
+    );
+  let seen = container.querySelector('.ghost') !== null;
+  const observer = new MutationObserver((records) => {
+    seen ||= drew(records);
+  });
+  observer.observe(container, { childList: true, subtree: true });
+  return () => {
+    seen ||= drew(observer.takeRecords());
+    observer.disconnect();
+    return seen;
+  };
+}
+
 function mount(fixture?: Record<string, unknown>, answer?: { title: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -160,10 +196,11 @@ describe('GhostPage', () => {
    */
   it('never stands between an empty answer and the page that says so', async () => {
     const { container } = mount(FIXTURE, { title: '' });
-    await tick(0);
-    expect(container.querySelector('.ghost')).toBeNull();
-    expect(container.textContent).toContain('Aucune ligne');
+    const drewAGhost = watchForGhost(container);
+    // Past the threshold, so a skeleton that was ever going to be drawn has been drawn.
     await settle();
-    expect(container.querySelector('.ghost')).toBeNull();
+
+    expect(drewAGhost()).toBe(false);
+    expect(container.textContent).toContain('Aucune ligne');
   });
 });

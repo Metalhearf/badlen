@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
 import { reachable } from '../../test/inert';
@@ -70,6 +70,32 @@ const settle = async () => {
   });
 };
 
+/**
+ * The card once both of its queries have answered and the render carrying those answers
+ * has happened. The wait is on the condition and not on a stretch of time, and that is
+ * the whole of it.
+ *
+ * react-query hands an answer to React through a `setTimeout(cb, 0)` of its own, and it
+ * only schedules that timer once the query's promise has settled -- which is after the
+ * `setTimeout(cb, 0)` a test starts in the same breath as `render`. Which millisecond
+ * each of the two lands in is the machine's business, so `settle()` alone read the card
+ * before its `/auth/2fa` answer on five of a hundred local runs: the row that promises a
+ * one-time code had not yet been told there was one. The only reason the twenty-three
+ * other tests here survived that is `open()`, which polls.
+ *
+ * Once `isFetching` is back to zero the notification is already scheduled, so the tick
+ * below is an ordering rather than a race; and where the `/auth/2fa` answer has something
+ * to say, the card is waited on rather than the clock.
+ */
+const atRest = async (client: QueryClient, twoFactor: boolean) => {
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await settle();
+  if (twoFactor)
+    await waitFor(() =>
+      expect(screen.getAllByText(t('danger.needs.secondFactor'))).toHaveLength(2),
+    );
+};
+
 /** Mount the card with a second factor on or off, and let its two queries answer. */
 async function mount({ twoFactor = false }: { twoFactor?: boolean } = {}) {
   get.mockImplementation((path: string) => {
@@ -80,20 +106,17 @@ async function mount({ twoFactor = false }: { twoFactor?: boolean } = {}) {
     if (path.startsWith('/data/export')) return Promise.resolve({ scope: 'full' });
     return Promise.resolve({ tiers: [], reachedTier: 0, done: 0, total: 0, pct: 0, unseen: [] });
   });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   const view = render(
     <MemoryRouter>
-      <QueryClientProvider
-        client={
-          new QueryClient({
-            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-          })
-        }
-      >
+      <QueryClientProvider client={client}>
         <DangerZoneCard />
       </QueryClientProvider>
     </MemoryRouter>,
   );
-  await settle();
+  await atRest(client, twoFactor);
   return view;
 }
 
