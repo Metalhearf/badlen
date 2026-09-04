@@ -82,8 +82,8 @@
   --c-liability: #ab4500;
   --c-collectible: #0095b9;
 
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 9px;
+  --radius-sm: 6px;
   --shadow-card: 0 1px 2px rgba(27, 27, 23, 0.04), 0 8px 24px -12px rgba(27, 27, 23, 0.12);
 
   /*
@@ -969,6 +969,10 @@ body {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+/* The one radius here that is deliberately not `--radius-sm`: the thumb paints 6px of
+   the 10px track (2px of transparent border, clipped to the padding box), so any value
+   over 3px is clamped to half the width and the bar is a capsule. It asks to be fully
+   round, not to be a small element, and it must stay round if the tokens ever move. */
 ::-webkit-scrollbar-thumb {
   background: var(--line-strong);
   border-radius: 8px;
@@ -1297,6 +1301,8 @@ input[type='number'],
   background-repeat: no-repeat;
   background-attachment: fixed;
   background-size: 55vw 100%;
+  /* In `em`, and not `--radius-sm`, because this rounds a bar the height of the line of
+     text it stands in: a heading's placeholder has to round more than a caption's. */
   border-radius: 0.35em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
