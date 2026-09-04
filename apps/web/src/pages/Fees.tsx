@@ -229,7 +229,13 @@ function FundsCard({ funds }: { funds: FeesData['funds'] }) {
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="px-5 pt-5">
-        <div className="mb-1 flex items-baseline justify-between gap-3">
+        {/* The card's name and what it holds sit on one line only while there is a line
+            for both. Without the wrap they each shrank into a column of their own at a
+            phone's width: at 390px the three words of the title broke over three lines
+            beside a subtitle broken over three of its own, and the two read as one
+            block of interleaved text. Wrapping puts the subtitle underneath instead,
+            and leaves every width that already had the room untouched. */}
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-display text-lg tracking-tight">{t('funds.title')}</h2>
           <span className="text-xs uppercase tracking-wider text-ink-faint">
             {t('funds.subtitle')}

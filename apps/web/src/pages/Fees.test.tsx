@@ -128,4 +128,22 @@ describe('Frais : ce que la page affirme', () => {
 
     expect(screen.queryByText(/dans aucune barre/)).toBeNull();
   });
+
+  /**
+   * jsdom lays nothing out, so the two lines this test names cannot be measured here:
+   * the shape was measured in a real browser, at 320, 390, 430 and 768px, where the
+   * title and its subtitle each broke into a column of two to four lines beside each
+   * other. What jsdom can hold is the one rule that decided it: the row wraps, so the
+   * subtitle drops under the title instead of sharing the line with it.
+   */
+  it('laisse le sous-titre de la carte des fonds passer sous le titre', async () => {
+    get.mockResolvedValue(payload());
+    renderPage();
+    await settle();
+
+    const title = screen.getByText('Frais courants des fonds');
+    const row = title.parentElement;
+    expect(row?.className).toContain('flex-wrap');
+    expect(row?.textContent).toContain('Le pourcentage annuel prélevé par chaque fonds');
+  });
 });
