@@ -39,6 +39,8 @@
     "password-screens": "node tools/capture-password-screens.mjs",
     "password-legacy-check": "node tools/check-legacy-passwords.mjs",
     "password-refusal": "node tools/capture-password-refusal.mjs",
+    "api:reference": "node tools/api-reference.mjs",
+    "api:reference:check": "node tools/api-reference.mjs --check",
     "knip": "knip",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yaml,yml}\""

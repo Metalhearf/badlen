@@ -1,11 +1,13 @@
 # Tools
 
-Things you run against a live instance when you want to know something. None of them is
-part of `pnpm test`: each needs a server that is up and takes minutes, which is the
-opposite of what a test suite is for.
+Things you run against a live instance when you want to know something. Nearly none of
+them is part of `pnpm test`: each needs a server that is up and takes minutes, which is
+the opposite of what a test suite is for.
 
-`live-suites.mjs` is the exception worth reading first: it is not a measurement, it is
-the half of the gate `pnpm test` silently skips.
+Two are exceptions, and they are the two to read first. `live-suites.mjs` is not a
+measurement, it is the half of the gate `pnpm test` silently skips. And
+`api-reference.mjs` needs nothing running at all: it reads the code, and the API suite
+runs it on every `pnpm test` to refuse a reference that has drifted.
 
 ## `live-suites.mjs` — the live suites, the way CI runs them
 
@@ -1189,6 +1191,39 @@ Pointed at a hand-written page carrying one dialog of each kind: one that does e
 right (focus in, focus held, `Escape` out, focus back), one that does none of it, one with
 no way out but the mouse, and one that covers the page carrying no role. It names the last
 three in exactly the right sections, and leaves the good one out of all of them.
+
+## `api-reference.mjs` — the reference for the surface a key opens
+
+```sh
+pnpm api:reference          # write docs/api-v1.md
+pnpm api:reference:check    # fail if it no longer matches the code
+```
+
+Writes `docs/api-v1.md`: every route an API key reaches, each with the scope it requires,
+the body it accepts and the shape it answers (the file counts them, so this does not). Needs no server and no database;
+it builds the TypeScript program of `apps/api` and reads it.
+
+Where each half comes from, because that is what keeps it honest. The verb, the path and
+the scope come from the decorator nodes of `PublicApiController` -- not from a regex over
+the text, which a decorator written inside a docblock fools, and not from the running app,
+which would need a database to exist. The body comes from the DTO class the `@Body()`
+parameter is typed with, its validators printed as they are written beside each field;
+where a field's type was inferred from a zod schema (`CanonicalTransactionInput`, the
+canonical import line), the schema's own checks are printed too, read from the sources,
+since the built `.d.ts` apps/api compiles against has dropped them. The response comes
+from the compiler's return type for the handler, rendered as JSON sees it: a `Decimal` and
+a `Date` both leave as strings.
+
+The run stops rather than guessing. A handler wearing a decorator this script has not been
+taught, a handler with no `@Scopes`, a `@Body()` that is not a DTO class, a schema name
+declared in two files: each of those exits non-zero with the reason.
+
+`apps/api/src/api-keys/public-api-reference.test.ts` runs `--check` and then reads the
+_runtime_ Nest metadata of the same controller, and the class-validator metadata of the
+same DTOs, holding the file against both. That second reading is the point: an AST reader
+can miss something the framework cannot, so a route or a field the reference does not
+carry fails there. `mcp-surface.test.ts` beside it holds `packages/mcp` to the same
+routes -- the calls it makes, the tools its README lists, and the scope set a key needs.
 
 ## `ghost-fixtures.mjs` — the sample answers the loading skeletons are drawn from
 

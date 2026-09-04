@@ -9,7 +9,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { API_KEY_SCOPES, type ApiKeyScope } from '@badlen/shared';
+import { API_KEY_SCOPES, type ApiKeyScope, type CanonicalTransactionInput } from '@badlen/shared';
 import { says, saysLimit } from '../common/dto-message';
 
 export class CreateApiKeyDto {
@@ -37,6 +37,15 @@ export class V1ImportDto {
   @IsString(says('import.accountIdNotText'))
   accountId!: string;
 
+  /**
+   * Declared with the schema's own input type rather than `unknown[]`, which is what it
+   * carried while nothing read the declaration. `@IsArray` is the whole of what
+   * class-validator checks here on purpose -- the lines themselves are parsed by
+   * `canonicalTransactionSchema` in the import service, which answers 400 on a bad one --
+   * and the type says which schema that is. `docs/api-v1.md` prints the field from it, so
+   * a column added to the canonical line reaches the reference in the same edit instead of
+   * leaving it saying `unknown`.
+   */
   @IsArray(says('import.transactionsNotArray'))
-  transactions!: unknown[];
+  transactions!: CanonicalTransactionInput[];
 }

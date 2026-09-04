@@ -47,6 +47,15 @@ export const canonicalTransactionSchema = z.object({
 export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
 
 /**
+ * The same line as a caller writes it, which is not the type above: `currency` carries a
+ * default, so it is optional on the way in and always present on the way out. This is the
+ * one the two import routes accept, so it is the one `V1ImportDto` declares its array with
+ * and the one `docs/api-v1.md` prints -- a body documented from the output type would
+ * demand a field the schema fills in.
+ */
+export type CanonicalTransactionInput = z.input<typeof canonicalTransactionSchema>;
+
+/**
  * Deterministic fingerprint used to detect duplicates across imports.
  * Same date + amount + normalised label => same hash.
  *

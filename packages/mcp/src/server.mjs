@@ -10,8 +10,13 @@
  *
  * Env:
  *   BADLEN_URL      base URL of the API (default http://localhost:3001)
- *   BADLEN_API_KEY  a Badlen API key (Settings > Access & keys) with the
- *                    accounts:read, accounts:write and transactions:write scopes.
+ *   BADLEN_API_KEY  a Badlen API key (Settings > Access & keys) carrying every scope the
+ *                    tools below reach for: `accounts:read`, `dashboard:read`,
+ *                    `positions:read`, `accounts:write` and `transactions:write`. A key
+ *                    short of one is accepted at creation and answers 403 when the tool
+ *                    that needs it is called, so the set is derived from the routes and
+ *                    held against this list in
+ *                    apps/api/src/api-keys/mcp-surface.test.ts.
  *
  * Register with Claude Code:
  *   claude mcp add badlen -e BADLEN_API_KEY=sk_... -- node /abs/path/packages/mcp/src/server.mjs
