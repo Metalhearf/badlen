@@ -3,30 +3,66 @@ import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
+/** One account row as the platform-fee reading selects it. */
+interface AccountRow {
+  id: string;
+  name: string;
+  type: string;
+  archivedAt: Date | null;
+  platformFeeAnnual: string | null;
+  platformFeePerOperation: string | null;
+}
+
 /**
- * Minimal doubles: a positions result, a transactions query, and the two the dated
- * brokerage is read from.
+ * Minimal doubles: a positions result, a transactions query, the two the dated brokerage
+ * is read from, and the accounts the declared platform fees are read off.
  *
  * `orders` are `Trade` rows and `lines` the `(accountId, assetId)` pairs still held. They
  * default to an empty portfolio, so every case written before the orders were read keeps
  * saying what it said: no order, no bar of brokerage.
+ *
+ * `accounts` defaults to none, which is a reader with nothing to declare anything for
+ * rather than a reader who declared nothing: the two `groupBy` counts then answer empty
+ * and every case written before the platform fees existed keeps its figures.
  */
 function makeService(
   positions: unknown[],
   txs: unknown[],
   orders: unknown[] = [],
   lines: { accountId: string; assetId: string }[] = [],
+  accounts: AccountRow[] = [],
+  counts: { transactions?: Record<string, number>; trades?: Record<string, number> } = {},
 ) {
   const positionsService = {
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
+  const grouped = (by: Record<string, number> | undefined) =>
+    Object.entries(by ?? {}).map(([accountId, n]) => ({ accountId, _count: { _all: n } }));
   const prisma = {
-    transaction: { findMany: () => Promise.resolve(txs) },
-    trade: { findMany: () => Promise.resolve(orders) },
+    transaction: {
+      findMany: () => Promise.resolve(txs),
+      groupBy: () => Promise.resolve(grouped(counts.transactions)),
+    },
+    trade: {
+      findMany: () => Promise.resolve(orders),
+      groupBy: () => Promise.resolve(grouped(counts.trades)),
+    },
     holding: { findMany: () => Promise.resolve(lines) },
+    account: { findMany: () => Promise.resolve(accounts) },
   } as unknown as PrismaService;
   return new FeesService(prisma, positionsService);
 }
+
+/** An account the reader has declared nothing for, which is the ordinary state. */
+const account = (over: Partial<AccountRow> = {}): AccountRow => ({
+  id: 'a1',
+  name: 'PEA',
+  type: 'pea',
+  archivedAt: null,
+  platformFeeAnnual: null,
+  platformFeePerOperation: null,
+  ...over,
+});
 
 /** One dated order and the fee it paid, on the line `held` names by default. */
 const order = (over: Record<string, unknown> = {}) => ({
@@ -106,6 +142,181 @@ describe('FeesService', () => {
     expect(r.avgTer).toBeNull();
     expect(r.projected.ter).toBe(0.2);
     expect(r.projected.amount).toBe(400); // 10000 * 0.2% * 20
+  });
+});
+
+/**
+ * What the platform takes, in the three states the reader can be in: nothing declared, a
+ * flat amount per year declared, a flat amount per operation declared.
+ *
+ * The first is the one that matters most and the one this whole reading exists for. An
+ * account nobody has answered for has to come back null and be counted as unanswered: a
+ * zero there would have this page state that a broker charges nothing for holding an
+ * account, which is a claim about somebody else's tariff and one nothing in this database
+ * supports.
+ */
+describe('FeesService, the platform fees the reader declared', () => {
+  it('answers null and counts the account when nothing is declared', async () => {
+    const svc = makeService(
+      [pos({ value: 10000, ter: 0.2 })],
+      [],
+      [],
+      [],
+      [account({ id: 'a1', name: 'PEA' }), account({ id: 'a2', name: 'CTO', type: 'cto' })],
+      { trades: { a1: 12 } },
+    );
+    const r = await svc.build('u');
+
+    expect(r.platform.annual).toBeNull();
+    expect(r.platform.perOperationToDate).toBeNull();
+    expect(r.platform.undeclared).toBe(2);
+    expect(r.platform.openAccounts).toBe(2);
+    // Both accounts are listed all the same, each saying it was not told, and the
+    // operations it has are counted so the reader can see what a per-operation amount
+    // would be multiplied by before they type one.
+    expect(r.platform.accounts).toEqual([
+      {
+        accountId: 'a1',
+        name: 'PEA',
+        category: 'investissement',
+        archived: false,
+        annual: null,
+        perOperation: null,
+        operations: 12,
+        perOperationToDate: null,
+      },
+      {
+        accountId: 'a2',
+        name: 'CTO',
+        category: 'investissement',
+        archived: false,
+        annual: null,
+        perOperation: null,
+        operations: 0,
+        perOperationToDate: null,
+      },
+    ]);
+    // And nothing of it reached the projection, which is therefore the funds' alone.
+    expect(r.projected.platformAmount).toBe(0);
+    expect(r.projected.terAmount).toBe(400);
+    expect(r.projected.amount).toBe(400);
+  });
+
+  it('carries a declared annual amount into the projection and nowhere else', async () => {
+    const svc = makeService(
+      [pos({ accountId: 'a1', value: 10000, ter: 0.2, feesTotal: 60 })],
+      [],
+      [],
+      [],
+      [
+        account({ id: 'a1', name: 'PEA', platformFeeAnnual: '24.00' }),
+        account({ id: 'a2', name: 'CTO', type: 'cto', platformFeeAnnual: '12.50' }),
+      ],
+    );
+    const r = await svc.build('u');
+
+    expect(r.platform.annual).toBe(36.5);
+    expect(r.platform.undeclared).toBe(0);
+    // 36.50 a year over the twenty years the projection runs, on top of the funds' own
+    // 10 000 * 0.2 % * 20 = 400.
+    expect(r.projected.platformAmount).toBe(730);
+    expect(r.projected.terAmount).toBe(400);
+    expect(r.projected.amount).toBe(1130);
+    // A tariff is not a euro that was paid: nothing about it enters what has been paid,
+    // the per-account split of it, the annual bars, or the ratio built on the total.
+    expect(r.totalPaid).toBe(60);
+    expect(r.byAccount).toEqual([
+      { accountId: 'a1', name: 'PEA', category: 'investissement', fees: 60 },
+    ]);
+    expect(r.byYear).toEqual([]);
+    expect(r.pctOfInvested).toBe(0.6); // 60 / 10000, untouched by the 36.50 a year
+  });
+
+  it('leaves a closed account out of the annual figure and of the unanswered count', async () => {
+    const svc = makeService(
+      [],
+      [],
+      [],
+      [],
+      [
+        account({ id: 'a1', name: 'PEA', platformFeeAnnual: '24.00' }),
+        account({ id: 'a2', name: 'Ancien CTO', type: 'cto', archivedAt: new Date('2023-01-01') }),
+      ],
+    );
+    const r = await svc.build('u');
+
+    // The closed account is listed and flagged, so nothing the reader owns is invisible,
+    // but it is charged nothing next year: outside the annual figure, and not a gap in it.
+    expect(r.platform.annual).toBe(24);
+    expect(r.platform.openAccounts).toBe(1);
+    expect(r.platform.undeclared).toBe(0);
+    expect(r.platform.accounts[1]).toMatchObject({ name: 'Ancien CTO', archived: true });
+  });
+
+  it('multiplies a per-operation amount by the operations on file, out of the projection', async () => {
+    const svc = makeService(
+      [pos({ accountId: 'a1', value: 10000, ter: 0.2 })],
+      [],
+      [],
+      [],
+      [
+        account({ id: 'a1', name: 'PEA', platformFeePerOperation: '1.50' }),
+        account({ id: 'a2', name: 'Courant', type: 'checking', platformFeePerOperation: '0.25' }),
+      ],
+      { trades: { a1: 12 }, transactions: { a1: 3, a2: 40 } },
+    );
+    const r = await svc.build('u');
+
+    // a1: 15 operations * 1.50 = 22.50; a2: 40 * 0.25 = 10. Both scopes stated.
+    expect(r.platform.accounts[0]).toMatchObject({ operations: 15, perOperationToDate: 22.5 });
+    expect(r.platform.accounts[1]).toMatchObject({ operations: 40, perOperationToDate: 10 });
+    expect(r.platform.perOperationToDate).toBe(32.5);
+    expect(r.platform.operations).toBe(55);
+    // No annual pace can be read off it, so it is in no forward figure and the projection
+    // stays the funds' own. Nothing about how many orders the reader will place over
+    // twenty years is in this database, and guessing one is the one thing this page
+    // refuses to do.
+    expect(r.platform.annual).toBeNull();
+    expect(r.projected.platformAmount).toBe(0);
+    expect(r.projected.amount).toBe(400);
+    // And it is not a euro on file either: the paid total is untouched.
+    expect(r.totalPaid).toBe(0);
+  });
+
+  it('treats a declared zero as an answer and not as a silence', async () => {
+    // A reader who read their statement and found no custody fee has told us something,
+    // and it is the opposite of the account that says nothing. The count of unanswered
+    // accounts has to drop, and the annual figure has to be a stated zero rather than a
+    // null: the projection is complete for this reader, and the screen may say so.
+    const svc = makeService(
+      [pos({ value: 10000, ter: 0.2 })],
+      [],
+      [],
+      [],
+      [account({ id: 'a1', platformFeeAnnual: '0.00' })],
+    );
+    const r = await svc.build('u');
+
+    expect(r.platform.undeclared).toBe(0);
+    expect(r.platform.annual).toBe(0);
+    expect(r.platform.accounts[0]).toMatchObject({ annual: 0, perOperation: null });
+    expect(r.projected.platformAmount).toBe(0);
+    expect(r.projected.amount).toBe(400);
+  });
+
+  it('counts an account declaring only one of the two shapes as answered', async () => {
+    const svc = makeService(
+      [],
+      [],
+      [],
+      [],
+      [account({ id: 'a1', platformFeePerOperation: '2.00' })],
+      { trades: { a1: 4 } },
+    );
+    const r = await svc.build('u');
+    expect(r.platform.undeclared).toBe(0);
+    expect(r.platform.annual).toBeNull();
+    expect(r.platform.perOperationToDate).toBe(8);
   });
 });
 
@@ -198,7 +409,13 @@ describe('FeesService: cas limites', () => {
       funds: [],
     });
     // No invested value to project on: the default rate applies to nothing.
-    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 0 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.2,
+      amount: 0,
+      terAmount: 0,
+      platformAmount: 0,
+    });
   });
 
   it('ignore une transaction dont les frais et la taxe s annulent', async () => {
@@ -284,7 +501,7 @@ describe('FeesService: cas limites', () => {
   it('respecte un TER declare a zero au lieu du taux par defaut', async () => {
     const r = await makeService([pos({ value: 10000, ter: 0 })], []).build('u');
     expect(r.avgTer).toBe(0);
-    expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0 });
+    expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0, terAmount: 0, platformAmount: 0 });
   });
 
   // Fees paid on a line that is not an investment (crypto here) still count as
@@ -334,7 +551,13 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     // covers the 30 000 that declares none.
     expect(r.avgTer).toBe(0.1);
     expect(r.investedValue).toBe(40000);
-    expect(r.projected).toEqual({ years: 20, ter: 0.1, amount: 800 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.1,
+      amount: 800,
+      terAmount: 800,
+      platformAmount: 0,
+    });
     // 10 000 at 0.10 % plus 30 000 at the assumed 0.20 %, over twenty years.
     expect(r.projected.amount).not.toBe(1400);
   });
@@ -344,7 +567,13 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
       [pos({ id: 'h1', value: 10000, ter: 1.5 }), pos({ id: 'h2', value: 30000, ter: null })],
       [],
     ).build('u');
-    expect(r.projected).toEqual({ years: 20, ter: 1.5, amount: 12000 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 1.5,
+      amount: 12000,
+      terAmount: 12000,
+      platformAmount: 0,
+    });
     // The per-line reading, 150 + 60 a year, would have been 4 200.
     expect(r.projected.amount).not.toBe(4200);
   });
@@ -355,7 +584,13 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
       [],
     ).build('u');
     expect(r.avgTer).toBeNull();
-    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 1600 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.2,
+      amount: 1600,
+      terAmount: 1600,
+      platformAmount: 0,
+    });
   });
 
   it('ne devine que la projection: tout le reste est ce qui a ete saisi', async () => {
@@ -369,7 +604,13 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     expect(r.avgTer).toBeNull();
     expect(r.funds[0]!.annualCost).toBeNull();
     // The one figure nothing in the reader's data supports.
-    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 400 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.2,
+      amount: 400,
+      terAmount: 400,
+      platformAmount: 0,
+    });
   });
 });
 
@@ -401,7 +642,13 @@ describe('FeesService: les deux chiffres de frais dune meme ligne', () => {
     // Charges already paid would be part of what the page calls paid, and would not be
     // projected again; they are only projected, over the twenty years ahead.
     expect(r.avgTer).toBe(0.2);
-    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 1200 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.2,
+      amount: 1200,
+      terAmount: 1200,
+      platformAmount: 0,
+    });
     // Which is the share of the invested value the reader has paid so far, on the 16.
     expect(r.pctOfInvested).toBeCloseTo(0.05, 6);
   });

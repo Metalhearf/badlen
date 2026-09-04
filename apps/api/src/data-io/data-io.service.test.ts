@@ -1194,7 +1194,14 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
     // path: `accounts.holdings.asset.ter` is an Asset column reached through a holding.
     const watched: Record<string, string[]> = {
       Goal: ['targetAmount', 'monthlyExpenses', 'contributionAmount'],
-      Account: ['costBasis', 'contributionsEur', 'loanOriginalPrincipal', 'loanRatePct'],
+      Account: [
+        'costBasis',
+        'contributionsEur',
+        'platformFeeAnnual',
+        'platformFeePerOperation',
+        'loanOriginalPrincipal',
+        'loanRatePct',
+      ],
       Asset: ['ter'],
       Holding: ['quantity', 'costBasis', 'feesTotal'],
       ManualBalance: ['balance'],

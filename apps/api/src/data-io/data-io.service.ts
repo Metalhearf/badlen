@@ -122,6 +122,17 @@ export interface DataExport {
      */
     contributionsEur: string | null;
     contributionsStatedAt: string | null;
+    /**
+     * What the reader declared their platform takes for holding this account: a flat
+     * amount per year, and a flat amount per operation. Stated by a person and derivable
+     * from nothing in this file -- no operation and no order in it is an account fee, and
+     * no bareme is shipped to fall back on -- so a restore that dropped them would put the
+     * account back with the fees page saying it was never told. Absent from a file written
+     * before the keys existed, and absent means "leave the column alone", never "this
+     * platform charges nothing".
+     */
+    platformFeeAnnual: string | null;
+    platformFeePerOperation: string | null;
     loanOriginalPrincipal: string | null;
     loanRatePct: string | null;
     loanTermMonths: number | null;
@@ -473,7 +484,17 @@ function readVersion(file: ImportableExport): number {
  */
 const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
   [['goals'], ['targetAmount', 'monthlyExpenses', 'contributionAmount']],
-  [['accounts'], ['costBasis', 'contributionsEur', 'loanOriginalPrincipal', 'loanRatePct']],
+  [
+    ['accounts'],
+    [
+      'costBasis',
+      'contributionsEur',
+      'platformFeeAnnual',
+      'platformFeePerOperation',
+      'loanOriginalPrincipal',
+      'loanRatePct',
+    ],
+  ],
   [
     ['accounts', 'holdings'],
     ['quantity', 'costBasis', 'feesTotal'],
@@ -728,6 +749,10 @@ export class DataIoService {
         contributionsEur: a.contributionsEur ? a.contributionsEur.toString() : null,
         contributionsStatedAt: a.contributionsStatedAt
           ? a.contributionsStatedAt.toISOString()
+          : null,
+        platformFeeAnnual: a.platformFeeAnnual ? a.platformFeeAnnual.toString() : null,
+        platformFeePerOperation: a.platformFeePerOperation
+          ? a.platformFeePerOperation.toString()
           : null,
         loanOriginalPrincipal: a.loanOriginalPrincipal ? a.loanOriginalPrincipal.toString() : null,
         loanRatePct: a.loanRatePct ? a.loanRatePct.toString() : null,
@@ -1346,6 +1371,8 @@ export class DataIoService {
         costBasis: acc.costBasis,
         contributionsEur: acc.contributionsEur,
         contributionsStatedAt: dateColumn(acc.contributionsStatedAt),
+        platformFeeAnnual: acc.platformFeeAnnual,
+        platformFeePerOperation: acc.platformFeePerOperation,
         loanOriginalPrincipal: acc.loanOriginalPrincipal,
         loanRatePct: acc.loanRatePct,
         loanTermMonths: acc.loanTermMonths,

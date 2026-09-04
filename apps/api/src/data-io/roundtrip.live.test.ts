@@ -155,6 +155,8 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         archivedAt: str(a.archivedAt?.toISOString()),
         openedAt: str(a.openedAt?.toISOString()),
         costBasis: str(a.costBasis),
+        platformFeeAnnual: str(a.platformFeeAnnual),
+        platformFeePerOperation: str(a.platformFeePerOperation),
         loanOriginalPrincipal: str(a.loanOriginalPrincipal),
         loanRatePct: str(a.loanRatePct),
         loanTermMonths: a.loanTermMonths,
@@ -349,6 +351,12 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       type: 'cto',
       institution: 'Bourse Direct',
       costBasis: '18000.00',
+      // What the reader declared this platform takes, in both shapes: a figure no
+      // operation and no order in the file carries, so a restore that dropped it would
+      // come back with the fees page saying it was never told. Not a rate card of any
+      // broker -- two amounts picked to be told apart in the comparison.
+      platformFeeAnnual: '31.40',
+      platformFeePerOperation: '2.75',
       openedAt: new Date('2019-03-15'),
     },
   });

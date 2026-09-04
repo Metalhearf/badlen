@@ -36,9 +36,12 @@ function page(
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
   const prisma = {
-    transaction: { findMany: () => Promise.resolve(txs) },
-    trade: { findMany: () => Promise.resolve(orders) },
+    transaction: { findMany: () => Promise.resolve(txs), groupBy: () => Promise.resolve([]) },
+    trade: { findMany: () => Promise.resolve(orders), groupBy: () => Promise.resolve([]) },
     holding: { findMany: () => Promise.resolve(lines) },
+    // No account row, so nothing is declared and nothing is counted: every figure below
+    // is the funds' and the operations' own, which is what these recomputations pin.
+    account: { findMany: () => Promise.resolve([]) },
   } as unknown as PrismaService;
   return new FeesService(prisma, positionsService).build('u');
 }
@@ -130,7 +133,13 @@ describe('La page des frais, recalculee a la main', () => {
     // the average is 0.2 %. It is then charged on the whole 50000, the undeclared line
     // included: 100 a year, 2000 over twenty years.
     expect(r.avgTer).toBe(0.2);
-    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 2000 });
+    expect(r.projected).toEqual({
+      years: 20,
+      ter: 0.2,
+      amount: 2000,
+      terAmount: 2000,
+      platformAmount: 0,
+    });
     // And the column the reader can add up says 80, not 100: the line declaring nothing
     // shows no annual cost while being charged the average above. The gap is the
     // projection's own assumption, and the tile now states it.

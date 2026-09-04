@@ -248,6 +248,22 @@ model Account {
   // lets a screen say how old the figure is, exactly as a stated balance carries its own.
   contributionsEur      Decimal?  @db.Decimal(38, 2)
   contributionsStatedAt DateTime?
+  // What the reader says their platform takes for *holding* this account: a flat amount
+  // per year (droits de garde, frais de tenue de compte) and a flat amount taken on each
+  // operation. Both optional and independent -- a platform can charge one, the other,
+  // both or neither -- and both in euros, because that is the figure a statement prints.
+  //
+  // Stated and never derived, for the same reason `contributionsEur` above is: no bareme
+  // of any bank or broker is in this code, in this schema, in a default or in a field's
+  // placeholder. They differ per platform, they are renegotiated, and a self-hoster has
+  // neither of the maintainer's banks: a shipped table would be wrong for most readers and
+  // stale for the rest.
+  //
+  // Null means "not told", never "nothing charged", and the difference is load-bearing:
+  // fees.service.ts counts the accounts that say nothing and the fees page prints that
+  // count, so a total it cannot complete never reads as a total.
+  platformFeeAnnual       Decimal? @db.Decimal(38, 2)
+  platformFeePerOperation Decimal? @db.Decimal(38, 2)
   // Loan terms (type 'loan'): drive the amortization schedule (principal vs interest, payoff date).
   loanOriginalPrincipal Decimal? @db.Decimal(38, 2)
   loanRatePct           Decimal? @db.Decimal(9, 4) // annual nominal rate, percent

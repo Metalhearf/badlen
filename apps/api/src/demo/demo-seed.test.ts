@@ -148,11 +148,21 @@ describe('Trade.source, what the application writes into it', () => {
     }
     // Not an empty guard: several readers, all but one naming their columns.
     expect(reads.length).toBeGreaterThanOrEqual(5);
-    // No aggregate on this table. The positions page reads the lots themselves rather than
-    // grouping them to find the earliest buy per asset, because it needs the quantity at
-    // each drawn day and not only the day the line began, and a group keyed on the asset
-    // credits two lines of one security with each other's lots.
-    expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
+    // One group-by, and it is narrow the way a `count` is rather than by naming its
+    // columns: it groups on the account and brings back `_count` alone, so there is no
+    // column in the answer for this one to hide in. The fees page uses it to count the
+    // operations a declared per-operation platform fee is multiplied over.
+    //
+    // The positions page still reads the lots themselves rather than grouping them to find
+    // the earliest buy per asset, because it needs the quantity at each drawn day and not
+    // only the day the line began, and a group keyed on the asset credits two lines of one
+    // security with each other's lots.
+    const grouped = reads.filter((r) => r.body.includes('prisma.trade.groupBy'));
+    expect(grouped.map((r) => r.file)).toEqual(['fees/fees.service.ts']);
+    for (const group of grouped) {
+      expect(group.body).toContain("by: ['accountId']");
+      expect(group.body).toContain('_count');
+    }
     // A `count` brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take, and
     // the movement list counts them to say how much of a perimeter's past it left out.
@@ -165,7 +175,7 @@ describe('Trade.source, what the application writes into it', () => {
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads
-      .filter((r) => !counted.includes(r) && !r.body.includes('select:'))
+      .filter((r) => !counted.includes(r) && !grouped.includes(r) && !r.body.includes('select:'))
       .map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // And no query that names its columns asks for this one.

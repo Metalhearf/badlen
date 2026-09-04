@@ -108,6 +108,8 @@ Response:
   costBasis: string (decimal) | null
   contributionsEur: string (decimal) | null
   contributionsStatedAt: string (ISO 8601) | null
+  platformFeeAnnual: string (decimal) | null
+  platformFeePerOperation: string (decimal) | null
   loanOriginalPrincipal: string (decimal) | null
   loanRatePct: string (decimal) | null
   loanTermMonths: number | null

@@ -113,6 +113,28 @@ export class PatchAccountDto {
   @ClearableDecimalString(POSITIVE_AMOUNT)
   contributions?: string;
 
+  /**
+   * What the reader declares their platform takes for holding this account: a flat amount
+   * per year, and a flat amount taken on each operation. Both in euros, both optional and
+   * independent of each other, and an empty string clears either one -- which puts the
+   * fees page back to saying it was not told, not to saying the fee is zero.
+   *
+   * No bareme is validated against and none is suggested: any positive amount is accepted
+   * because these figures are read off a statement this application has never seen. The
+   * only thing held is the shape every amount on this surface is held to.
+   *
+   * Accepted on any account rather than on the securities ones alone, on the same argument
+   * `contributions` above makes: the column is a fact the reader stated, and a bank that
+   * bills its checking account per operation is charging exactly what this field is for.
+   */
+  @IsOptional()
+  @ClearableDecimalString(POSITIVE_AMOUNT)
+  platformFeeAnnual?: string;
+
+  @IsOptional()
+  @ClearableDecimalString(POSITIVE_AMOUNT)
+  platformFeePerOperation?: string;
+
   // Opening / first-payment date (empty string clears it). Drives tax maturity.
   @IsOptional()
   @IsString(says('account.openedAtNotText'))

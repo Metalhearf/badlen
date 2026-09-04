@@ -495,10 +495,16 @@ describe('FeesService: an unpriced fund does not dilute the average TER', () => 
     };
     // Nothing dated on file: this case is about the two lines above and the average they
     // do or do not enter, so no operation, no order and no line for an order to belong to.
+    // No account row either, so nothing is declared for a platform and the figures below
+    // are the funds' own.
     const prisma = {
-      transaction: { findMany: vi.fn().mockResolvedValue([]) },
-      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: {
+        findMany: vi.fn().mockResolvedValue([]),
+        groupBy: vi.fn().mockResolvedValue([]),
+      },
+      trade: { findMany: vi.fn().mockResolvedValue([]), groupBy: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      account: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const res = await new FeesService(prisma as never, positions as never).build('u1');
 

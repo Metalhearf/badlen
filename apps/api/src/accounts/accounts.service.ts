@@ -200,6 +200,8 @@ export class AccountsService {
       iban,
       bic,
       contributions,
+      platformFeeAnnual,
+      platformFeePerOperation,
       ...rest
     } = dto;
     // The second identifier this route accepts, in the body rather than the path: the
@@ -233,6 +235,22 @@ export class AccountsService {
               contributionsEur: contributions || null,
               contributionsStatedAt: contributions ? new Date() : null,
             }
+          : {}),
+        // What the reader says the platform takes for holding the account. Cleared by an
+        // empty string like every other clearable field here, and cleared to null rather
+        // than to zero on purpose: the fees page reads null as "not told" and counts it
+        // among the accounts it cannot answer for, where a zero would have it state that
+        // this platform charges nothing.
+        //
+        // No date beside them, unlike the stated contributions above. A versement total is
+        // a figure arrested at a day and ages; a tariff is what the platform charges until
+        // it changes, and stamping it would put an age on the wrong thing -- the reader
+        // would read "declared in January" as "January's fees" rather than as their fees.
+        ...(platformFeeAnnual !== undefined
+          ? { platformFeeAnnual: platformFeeAnnual || null }
+          : {}),
+        ...(platformFeePerOperation !== undefined
+          ? { platformFeePerOperation: platformFeePerOperation || null }
           : {}),
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },
