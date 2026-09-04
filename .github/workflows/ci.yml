@@ -78,6 +78,48 @@ jobs:
       - name: Build
         run: pnpm -r build
 
+  # A hook only guards the machine it is installed on. This is the half that covers the
+  # rest: a commit made in a clone where nobody ran `pnpm install`, one edited through
+  # GitHub's web UI, one arriving by patch or cherry-pick, or one made with `--no-verify`.
+  #
+  # A job of its own rather than a step in `check`, for one reason: it needs the history
+  # to name a range, and `fetch-depth: 0` on `check` would slow down every run for a
+  # comparison the other steps never make. It needs no install either, the script has no
+  # dependencies, so it costs about fifteen seconds beside a five-minute job.
+  #
+  # Only what this push or pull request adds is examined. The rule arrived on 2026-09-04
+  # and the history before it is not being rewritten, so a range is the whole point:
+  # asserting over `main` would fail on 78 of the last 200 commits and never go green.
+  subjects:
+    name: Commit subjects fit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # `github.event.before` is all zeros when a branch is created, and a tag or a manual
+      # dispatch adds no commit at all; in both cases there is no range and nothing to say.
+      - name: Every subject this change adds
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ]; then
+            echo "this event carries no earlier commit; nothing to compare against"
+            exit 0
+          fi
+          case "$BASE" in
+            *[!0]*) ;;
+            *) echo "branch created here; nothing to compare against"; exit 0 ;;
+          esac
+          node tools/check-commit-subject.mjs --range "$BASE..$HEAD_SHA"
+
   # The tests `check` cannot run, because they need a PostgreSQL and
   # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,
   # nothing in the repository ever set that variable, and a skipped test says nothing:

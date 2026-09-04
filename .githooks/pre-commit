@@ -1,0 +1,8 @@
+#!/bin/sh
+# This repository has no pre-commit check of its own. The file exists so that pointing
+# `core.hooksPath` at this directory does not silence a pre-commit hook configured
+# elsewhere on the machine; `delegate` is the whole of it.
+set -e
+root="$(git rev-parse --show-toplevel)"
+. "$root/.githooks/delegate.sh"
+delegate pre-commit "$@"

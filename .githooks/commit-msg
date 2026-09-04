@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuse a commit subject longer than CONTRIBUTING.md's limit, then hand over.
+#
+# `git commit --no-verify` skips this hook, which is the intended escape hatch and the
+# only one: no environment variable of our own, nothing to remember.
+set -e
+root="$(git rev-parse --show-toplevel)"
+. "$root/.githooks/delegate.sh"
+
+# A git GUI can run hooks with a PATH that has no node on it. Saying so is better than
+# refusing every commit made from one, and CI checks the same rule on every commit
+# anyway (.github/workflows/ci.yml, "Commit subjects fit").
+if command -v node >/dev/null 2>&1; then
+  node "$root/tools/check-commit-subject.mjs" --file "$1" || exit 1
+else
+  echo "commit-msg: node is not on PATH, subject length unchecked" >&2
+fi
+
+delegate commit-msg "$@"
