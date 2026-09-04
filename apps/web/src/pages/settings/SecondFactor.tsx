@@ -28,6 +28,32 @@ export interface SecondFactorState {
 }
 
 /**
+ * Whether this account carries a second factor at all.
+ *
+ * Its own hook because the danger zone needs the answer with nothing open: a row that will
+ * ask for a code says so on the row, before it is clicked, and a row that will not must
+ * not promise one.
+ *
+ * The query key is SecurityTab's, deliberately: the tab that turns the second factor on
+ * and the confirmations that ask for it must never disagree about whether it is on.
+ *
+ * `ask` is a hard no and not just a query that does not run. Another component on the page
+ * may already have filled that cache, and a confirmation that declared no second factor
+ * would then find `true` sitting there and demand a code it never announced.
+ */
+export function useTotpEnabled(ask = true): boolean {
+  const status = useQuery({
+    queryKey: ['totp-status'],
+    queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
+    enabled: ask,
+  });
+  // Unanswered counts as off, so a slow or failed status call never bars a reader from
+  // their own data. The server is the one that decides: it re-reads `totpEnabled` and
+  // refuses an empty proof, so being wrong here costs a refusal and never a bypass.
+  return ask && (status.data?.enabled ?? false);
+}
+
+/**
  * The state behind the code an irreversible action asks for.
  *
  * `enabled` is asked of the server rather than assumed, and it decides everything: an
@@ -36,22 +62,15 @@ export interface SecondFactorState {
  * often holds one person who never turned 2FA on, and making them unable to erase their
  * own data would be a defect dressed as a precaution.
  *
- * The query key is SecurityTab's, deliberately: the tab that turns the second factor on
- * and the dialogs that ask for it must never disagree about whether it is on.
+ * `needed` is the caller saying whether its own gesture asks for a code at all. The danger
+ * zone drives four confirmations through one component and only two of them do, so this is
+ * how the lighter two ask for nothing and send nothing.
  */
-export function useSecondFactor(): SecondFactorState {
-  const status = useQuery({
-    queryKey: ['totp-status'],
-    queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
-  });
+export function useSecondFactor(needed = true): SecondFactorState {
+  const enabled = useTotpEnabled(needed);
   const [mode, setMode] = useState<'app' | 'recovery'>('app');
   const [code, setCode] = useState('');
   const [recovery, setRecovery] = useState('');
-
-  // Unanswered counts as off, so a slow or failed status call never bars a reader from
-  // their own data. The server is the one that decides: it re-reads `totpEnabled` and
-  // refuses an empty proof, so being wrong here costs a refusal and never a bypass.
-  const enabled = status.data?.enabled ?? false;
   const typed = mode === 'app' ? code : recovery.trim();
 
   return {

@@ -3,14 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
 import { TabsRail } from '../components/ui';
-import {
-  ProfileCard,
-  PasswordCard,
-  DataCard,
-  ProgressResetCard,
-  FinancialWipeCard,
-  DangerZoneCard,
-} from './settings/AccountTab';
+import { ProfileCard, PasswordCard, DataCard } from './settings/AccountTab';
+import { DangerZoneCard } from './settings/DangerZone';
 import { AccessTab } from './settings/AccessTab';
 import { PreferencesCard } from './settings/PreferencesTab';
 import { SecurityTab } from './settings/SecurityTab';
@@ -171,8 +165,6 @@ export function Settings() {
           {tab === 'data' && (
             <>
               <DataCard />
-              <ProgressResetCard />
-              <FinancialWipeCard />
               <DangerZoneCard />
             </>
           )}

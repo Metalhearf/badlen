@@ -1,0 +1,339 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from '../../i18n';
+import { installLocalStorage } from '../../test/localStorage';
+
+installLocalStorage();
+
+/**
+ * The rule of the danger zone, in one file: nothing on this card destroys anything on a
+ * single click, and merging the three cards into one list relaxed none of what the three
+ * of them used to ask for.
+ *
+ * The second half is the one worth spelling out. Before the merge the lightest of the
+ * three ran on a browser `window.confirm()` — a native box that a stray Enter dismisses —
+ * while the two below it wanted a password, a typed account name and a one-time code. A
+ * refactor that made those three look alike could have made them *be* alike, and the
+ * cheapest way for that to happen is for the heaviest to drift down to meet the lightest.
+ * So every demand is asserted per row, by id, and the row that asks for nothing is
+ * asserted to still take two presses.
+ *
+ * The exclusivity is here for a reason of its own: a half-filled confirmation left behind
+ * a row nobody can see is a password sitting in the page after the reader believes they
+ * cancelled. Opening another row must unmount the first, not hide it.
+ */
+
+const get = vi.fn();
+const del = vi.fn();
+const logout = vi.fn();
+
+vi.mock('../../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/api')>()),
+  api: {
+    get: (path: string) => get(path),
+    del: (path: string, body: unknown) => del(path, body),
+  },
+}));
+
+vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
+
+/** Flipped by the suite that reads the card as the demonstration visitor. */
+let demo = false;
+
+vi.mock('../../auth/AuthProvider', () => ({
+  useAuth: () => ({ user: { username: 'ada', isDemo: demo }, logout, refresh: vi.fn() }),
+}));
+
+const { DangerZoneCard } = await import('./DangerZone');
+
+const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${key}`, opts ?? {});
+
+/** Every id of the list, in the order the card draws them. */
+type Id = 'achievements' | 'course' | 'financial' | 'account';
+const IDS: Id[] = ['achievements', 'course', 'financial', 'account'];
+
+/** What each row is entitled to ask for, held here rather than read off the component. */
+const DEMANDS: Record<Id, string[]> = {
+  achievements: [],
+  course: [],
+  financial: ['password', 'secondFactor'],
+  account: ['password', 'username', 'secondFactor'],
+};
+
+/** Let react-query's notifications, which go through a `setTimeout(cb, 0)`, land. */
+const settle = async () => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
+/** Mount the card with a second factor on or off, and let its two queries answer. */
+async function mount({ twoFactor = false }: { twoFactor?: boolean } = {}) {
+  get.mockImplementation((path: string) => {
+    if (path.startsWith('/auth/2fa'))
+      return Promise.resolve({ enabled: twoFactor, recoveryCodesLeft: twoFactor ? 10 : 0 });
+    if (path.includes('deletion')) return Promise.resolve({ allowed: true, lastRealUser: false });
+    if (path === '/course/progress') return Promise.resolve({ read: {}, quiz: {} });
+    if (path.startsWith('/data/export')) return Promise.resolve({ scope: 'full' });
+    return Promise.resolve({ tiers: [], reachedTier: 0, done: 0, total: 0, pct: 0, unseen: [] });
+  });
+  const view = render(
+    <MemoryRouter>
+      <QueryClientProvider
+        client={
+          new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+          })
+        }
+      >
+        <DangerZoneCard />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  await settle();
+  return view;
+}
+
+/** The `<li>` of one action, which is what scopes every query below to its own row. */
+const row = (id: Id) => document.querySelector(`[data-action="${id}"]`) as HTMLElement;
+
+/** The button that opens a row, which is the only button a row shows at rest. */
+const opener = (id: Id) =>
+  within(row(id)).getByRole('button', { name: t(`danger.list.${id}.action`) });
+
+/** The button that finishes an open row. */
+const finisher = (id: Id) =>
+  within(row(id)).getByRole('button', {
+    name: t(`danger.list.${id}.confirmAction`),
+  }) as HTMLButtonElement;
+
+/**
+ * Press a row's button and wait for its panel. The account row is shut while the instance
+ * is still being asked whether this account may go, and a click on a disabled button is a
+ * click that does nothing: without this the suite fails at random, on a race and not on a
+ * defect.
+ */
+const open = async (id: Id) => {
+  for (let tries = 0; tries < 20 && (opener(id) as HTMLButtonElement).disabled; tries++)
+    await settle();
+  await act(async () => opener(id).click());
+  await settle();
+};
+
+/** Fill a labelled field the way a person would. */
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+/**
+ * Everything a row wants, so that only the omission under test is missing. The code is
+ * filled only when the account carries a second factor, since that is the only case where
+ * the field is on the screen at all.
+ */
+function satisfy(id: Id, { skip }: { skip?: string } = {}) {
+  const wants = DEMANDS[id];
+  if (wants.includes('password') && skip !== 'password')
+    type(t('danger.passwordLabel'), 'saumon-quai-1867');
+  if (wants.includes('username') && skip !== 'username')
+    type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
+  if (
+    wants.includes('secondFactor') &&
+    skip !== 'secondFactor' &&
+    screen.queryByLabelText(t('secondFactor.codeLabel'))
+  )
+    type(t('secondFactor.codeLabel'), '123456');
+}
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(() => {
+  cleanup();
+  demo = false;
+  get.mockReset();
+  del.mockReset();
+  logout.mockReset();
+});
+
+describe('one click destroys nothing', () => {
+  it.each(IDS)('%s opens a confirmation instead of acting', async (id) => {
+    await mount();
+    await open(id);
+
+    // The request has not gone anywhere, and the button that would send it is a second,
+    // different button inside the row that just unfolded.
+    expect(del).not.toHaveBeenCalled();
+    expect(finisher(id)).not.toBe(opener(id));
+    expect(opener(id).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each(IDS)('%s leaves its own second button shut until it is satisfied', async (id) => {
+    await mount({ twoFactor: true });
+    await open(id);
+
+    // The two rows that demand nothing are the ones this could have got wrong: their
+    // second press is the whole of their confirmation, so it has to be live from the
+    // start while the request is still not sent.
+    if (DEMANDS[id].length === 0) {
+      expect(finisher(id).disabled).toBe(false);
+      return;
+    }
+    expect(finisher(id).disabled).toBe(true);
+    await act(async () => finisher(id).click());
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('runs no browser dialog of its own anywhere on the card', async () => {
+    // The reset used to be a native `window.confirm()`: one system-font box, one Enter.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    del.mockResolvedValue({});
+    await mount();
+    for (const id of ['achievements', 'course'] as const) {
+      await open(id);
+      await act(async () => finisher(id).click());
+      await settle();
+    }
+    expect(confirm).not.toHaveBeenCalled();
+    expect(del.mock.calls.map((c) => c[0])).toEqual(['/achievements', '/course/progress']);
+    confirm.mockRestore();
+  });
+});
+
+/**
+ * The floor rose and no ceiling dropped. Each row is asked, one omission at a time, to
+ * refuse what it announced it would want.
+ */
+describe('the merge relaxed nothing', () => {
+  it.each([
+    ['financial', 'password'],
+    ['financial', 'secondFactor'],
+    ['account', 'password'],
+    ['account', 'username'],
+    ['account', 'secondFactor'],
+  ] as const)('%s still refuses to go without the %s', async (id, missing) => {
+    await mount({ twoFactor: true });
+    await open(id);
+    satisfy(id, { skip: missing });
+
+    expect(finisher(id).disabled).toBe(true);
+    await act(async () => finisher(id).click());
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('takes the account name only when it is the account name', async () => {
+    await mount();
+    await open('account');
+    type(t('danger.passwordLabel'), 'saumon-quai-1867');
+    type(t('danger.confirmLabel', { username: 'ada' }), 'Ada');
+    expect(finisher('account').disabled).toBe(true);
+
+    type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
+    expect(finisher('account').disabled).toBe(false);
+  });
+
+  it('asks the lighter of the two irreversible rows for one thing less', async () => {
+    await mount();
+    await open('financial');
+    // No typed name here, which is the whole difference in weight: this one leaves the
+    // reader able to sign in and restore the file they just took.
+    expect(screen.queryByLabelText(t('danger.confirmLabel', { username: 'ada' }))).toBeNull();
+    expect(screen.getByLabelText(t('danger.passwordLabel'))).toBeTruthy();
+  });
+
+  it('announces on every row, at rest, exactly what that row will ask for', async () => {
+    await mount({ twoFactor: true });
+    for (const id of IDS) {
+      const said = within(row(id))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+      const wants = DEMANDS[id];
+      for (const demand of wants) expect(said).toContain(t(`danger.needs.${demand}`));
+      // And a row that asks for nothing beyond the second press says that much rather
+      // than nothing at all.
+      if (wants.length === 0) expect(said).toContain(t('danger.needs.confirm'));
+    }
+  });
+
+  it('promises no code to an account that carries none', async () => {
+    await mount({ twoFactor: false });
+    expect(screen.queryByText(t('danger.needs.secondFactor'))).toBeNull();
+    await open('financial');
+    expect(screen.queryByLabelText(t('secondFactor.codeLabel'))).toBeNull();
+  });
+
+  it('sends the password in the body, and only what the row demanded', async () => {
+    del.mockResolvedValue({ deleted: { accounts: 2, prices: 224 } });
+    await mount();
+    await open('financial');
+    satisfy('financial');
+    await act(async () => finisher('financial').click());
+    await settle();
+
+    expect(del).toHaveBeenCalledWith('/data/financial', { password: 'saumon-quai-1867' });
+    expect(del.mock.calls[0]![0]).not.toContain('saumon');
+    // The count comes back on the row, which is where the reader learns how many price
+    // points they just lost.
+    expect((await screen.findByRole('status')).textContent).toContain('224');
+  });
+
+  it('signs the reader out and leaves once the account is gone', async () => {
+    del.mockResolvedValue({});
+    await mount();
+    await open('account');
+    satisfy('account');
+    await act(async () => finisher('account').click());
+    await settle();
+
+    expect(del).toHaveBeenCalledWith('/auth/me', { password: 'saumon-quai-1867' });
+    expect(logout).toHaveBeenCalled();
+  });
+});
+
+describe('one row open at a time', () => {
+  it('closes the row that was open, and takes its password with it', async () => {
+    await mount();
+    await open('financial');
+    type(t('danger.passwordLabel'), 'saumon-quai-1867');
+    expect((screen.getByLabelText(t('danger.passwordLabel')) as HTMLInputElement).value).toBe(
+      'saumon-quai-1867',
+    );
+
+    await open('account');
+    // One confirmation on the screen, and it is the new one.
+    expect(opener('financial').getAttribute('aria-expanded')).toBe('false');
+    expect(opener('account').getAttribute('aria-expanded')).toBe('true');
+    expect(within(row('financial')).queryByLabelText(t('danger.passwordLabel'))).toBeNull();
+
+    // And going back finds an empty field rather than what was typed into it: the panel
+    // was unmounted, not hidden.
+    await open('financial');
+    expect((screen.getByLabelText(t('danger.passwordLabel')) as HTMLInputElement).value).toBe('');
+  });
+
+  it('closes on Escape and hands focus back to the button that opened it', async () => {
+    await mount();
+    await open('account');
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(opener('account').getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(opener('account'));
+  });
+});
+
+describe('the demonstration account', () => {
+  it('reads the whole list and is offered none of it', async () => {
+    demo = true;
+    await mount();
+    expect(screen.getByText(t('danger.demoBlocked'))).toBeTruthy();
+    for (const id of IDS) {
+      // The gradation is still readable — that is the point of showing the list — but
+      // there is nothing to press.
+      expect(within(row(id)).getByText(t(`danger.list.${id}.title`))).toBeTruthy();
+      expect(within(row(id)).queryByRole('button')).toBeNull();
+    }
+  });
+});

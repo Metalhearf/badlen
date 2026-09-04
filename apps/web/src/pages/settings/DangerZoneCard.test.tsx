@@ -29,7 +29,7 @@ vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', isDemo: false }, logout: vi.fn() }),
 }));
 
-const { DangerZoneCard } = await import('./AccountTab');
+const { DangerZoneCard } = await import('./DangerZone');
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${key}`, opts ?? {});
 
@@ -67,7 +67,7 @@ describe('the danger zone of the last administrator', () => {
   it('explains the refusal instead of offering the button', async () => {
     await mount({ allowed: false, blockedBy: 'lastAdmin', lastRealUser: false });
     expect(screen.getByText(t('danger.lastAdminBlocked'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t('danger.delete') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('danger.list.account.action') })).toBeNull();
     // No password field anywhere: the refusal is read, not discovered on submit.
     expect(screen.queryByLabelText(t('danger.passwordLabel'))).toBeNull();
   });
@@ -75,7 +75,7 @@ describe('the danger zone of the last administrator', () => {
   it('warns, but lets the sole account of an instance go', async () => {
     await mount({ allowed: true, lastRealUser: true });
     await act(async () => {
-      screen.getByRole('button', { name: t('danger.delete') }).click();
+      screen.getByRole('button', { name: t('danger.list.account.action') }).click();
     });
     expect(screen.getByText(t('danger.lastUserWarning'))).toBeTruthy();
     expect(screen.getByLabelText(t('danger.passwordLabel'))).toBeTruthy();
@@ -84,7 +84,7 @@ describe('the danger zone of the last administrator', () => {
   it('says nothing extra to someone the instance can spare', async () => {
     await mount({ allowed: true, lastRealUser: false });
     await act(async () => {
-      screen.getByRole('button', { name: t('danger.delete') }).click();
+      screen.getByRole('button', { name: t('danger.list.account.action') }).click();
     });
     expect(screen.queryByText(t('danger.lastUserWarning'))).toBeNull();
     expect(screen.getByLabelText(t('danger.passwordLabel'))).toBeTruthy();

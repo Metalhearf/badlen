@@ -45,7 +45,8 @@ vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }),
 }));
 
-const { ProfileCard, DataCard, FinancialWipeCard, DangerZoneCard } = await import('./AccountTab');
+const { ProfileCard, DataCard } = await import('./AccountTab');
+const { DangerZoneCard } = await import('./DangerZone');
 const { ApiError } = await import('../../lib/api');
 
 /** Write into an input the way the browser does, so React's onChange runs. */
@@ -551,92 +552,6 @@ describe('the export button takes the whole backup', () => {
 });
 
 /**
- * The card that erases the figures and keeps the account.
- *
- * Two things are pinned here and they are the two a browser found the hard way. The
- * request, because it is the whole feature and a password does not belong in a URL. And
- * where the dialog is mounted: `animate-rise` leaves a `transform` on every Card, which
- * makes each one a stacking context, so a `z-50` dialog rendered inside this card is
- * painted over by the danger-zone card that follows it and every click on it lands on
- * that card instead. Nothing about it looks wrong in a screenshot; the buttons simply do
- * not respond. So the assertion is structural: the dialog must not be a descendant of the
- * card, which is what the portal guarantees whatever order the cards end up in.
- */
-describe('la carte qui efface les donnees financieres', () => {
-  function card() {
-    return render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
-      >
-        <FinancialWipeCard />
-      </QueryClientProvider>,
-    );
-  }
-
-  /** Opens the confirmation and hands back the card element and the dialog. */
-  async function openConfirmation() {
-    const { container } = card();
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:wipe.action') }).click();
-    });
-    return { container, dialog: screen.getByRole('dialog') };
-  }
-
-  it('monte sa confirmation hors de la carte, pas dedans', async () => {
-    const { container, dialog } = await openConfirmation();
-    expect(container.contains(dialog)).toBe(false);
-    expect(document.body.contains(dialog)).toBe(true);
-  });
-
-  it('n efface rien tant que le mot de passe n est pas saisi', async () => {
-    await openConfirmation();
-    const confirm = screen.getByRole('button', { name: i18n.t('settings:wipe.confirmAction') });
-    expect((confirm as HTMLButtonElement).disabled).toBe(true);
-    await act(async () => confirm.click());
-    expect(del).not.toHaveBeenCalled();
-  });
-
-  it('envoie le mot de passe dans le corps, et jamais dans le chemin', async () => {
-    del.mockResolvedValue({ deleted: { accounts: 2, prices: 224 } });
-    await openConfirmation();
-    typeInto(screen.getByLabelText(i18n.t('settings:danger.passwordLabel')), 'saumon-quai-1867');
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:wipe.confirmAction') }).click();
-    });
-
-    expect(del).toHaveBeenCalledWith('/data/financial', { password: 'saumon-quai-1867' });
-    expect(del.mock.calls[0]![0]).not.toContain('saumon');
-    // And the count comes back on the card, which is where the reader learns how many
-    // price points they just lost.
-    const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('224');
-  });
-
-  it('offre la sauvegarde complete depuis la confirmation elle-meme', async () => {
-    get.mockResolvedValue({ scope: 'full' });
-    await openConfirmation();
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
-    });
-    expect(get).toHaveBeenCalledWith('/data/export?scope=full');
-    expect(downloaded).toHaveBeenCalledTimes(1);
-  });
-
-  it('dit le refus du serveur sans fermer la confirmation', async () => {
-    del.mockRejectedValue(new ApiError(401, 'Mot de passe incorrect'));
-    await openConfirmation();
-    typeInto(screen.getByLabelText(i18n.t('settings:danger.passwordLabel')), 'pas-le-bon');
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:wipe.confirmAction') }).click();
-    });
-
-    expect((await screen.findByRole('alert')).textContent).toBe('Mot de passe incorrect');
-    // Still open, so the reader corrects the password rather than starting again.
-    expect(screen.getByRole('dialog')).toBeTruthy();
-  });
-});
-
-/**
  * The name the file lands under, from all three buttons that write one.
  *
  * They take the same full-scope backup, so they must not disagree about its name: one
@@ -702,39 +617,37 @@ describe('le nom du fichier de sauvegarde', () => {
     cleanup();
 
     render(
-      <QueryClientProvider client={new QueryClient()}>
-        <FinancialWipeCard />
-      </QueryClientProvider>,
-    );
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:wipe.action') }).click();
-    });
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
-    });
-    const depuisLEffacement = nameWritten();
-    cleanup();
-
-    render(
       <MemoryRouter>
         <QueryClientProvider client={new QueryClient()}>
           <DangerZoneCard />
         </QueryClientProvider>
       </MemoryRouter>,
     );
-    // The card asks the instance whether this account may go before it offers the
+    // The card asks the instance whether this account may go before it offers that row's
     // button at all, so the answer has to land first.
-    const supprimer = await screen.findByRole('button', {
-      name: i18n.t('settings:danger.delete'),
-    });
-    await waitFor(() => expect((supprimer as HTMLButtonElement).disabled).toBe(false));
-    await act(async () => {
-      supprimer.click();
-    });
-    await act(async () => {
-      screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
-    });
-    const depuisLaZoneRouge = nameWritten();
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole('button', {
+            name: i18n.t('settings:danger.list.account.action'),
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
+
+    /** Open one row of the danger zone and press the backup button inside it. */
+    async function backupFrom(id: 'financial' | 'account') {
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t(`settings:danger.list.${id}.action`) }).click();
+      });
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
+      });
+      return nameWritten();
+    }
+
+    const depuisLEffacement = await backupFrom('financial');
+    const depuisLaZoneRouge = await backupFrom('account');
 
     // Same scope, same bytes, same name: only the stamp may differ between them.
     const sansHorodatage = (n: string) =>

@@ -8,7 +8,8 @@ import { installLocalStorage } from '../../test/localStorage';
 installLocalStorage();
 
 /**
- * The second factor in front of the two irreversible cards, from the reader's side.
+ * The second factor in front of the two irreversible rows of the danger zone, from the
+ * reader's side.
  *
  * What the server does with a wrong code is settled in the API's own file, where an
  * in-memory database can be counted before and after. What is settled here is the half
@@ -40,7 +41,7 @@ vi.mock('../../auth/AuthProvider', () => ({
   }),
 }));
 
-const { DangerZoneCard, FinancialWipeCard } = await import('./AccountTab');
+const { DangerZoneCard } = await import('./DangerZone');
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${key}`, opts ?? {});
 
@@ -48,7 +49,7 @@ const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${ke
  * Mount one card with a given 2FA state. The deletion policy always allows, so the only
  * thing under test is the code.
  */
-async function mount(which: 'wipe' | 'delete', twoFactor: boolean) {
+async function mount(which: 'financial' | 'account', twoFactor: boolean) {
   get.mockImplementation((path: string) =>
     path.startsWith('/auth/2fa/status')
       ? Promise.resolve({ enabled: twoFactor, recoveryCodesLeft: twoFactor ? 10 : 0 })
@@ -65,19 +66,17 @@ async function mount(which: 'wipe' | 'delete', twoFactor: boolean) {
             })
           }
         >
-          {which === 'wipe' ? <FinancialWipeCard /> : <DangerZoneCard />}
+          <DangerZoneCard />
         </QueryClientProvider>
       </MemoryRouter>,
     );
   });
-  // Both cards ask the server before deciding what to offer; let those answers land.
+  // The card asks the server two questions before deciding what to offer; let both land.
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   await act(async () => {
-    screen
-      .getByRole('button', { name: t(which === 'wipe' ? 'wipe.action' : 'danger.delete') })
-      .click();
+    screen.getByRole('button', { name: t(`danger.list.${which}.action`) }).click();
   });
 }
 
@@ -87,10 +86,10 @@ function type(label: string, value: string) {
   fireEvent.change(field, { target: { value } });
 }
 
-/** The confirm button of whichever dialog is open. */
-const confirm = (which: 'wipe' | 'delete') =>
+/** The button that finishes whichever row is open. */
+const confirm = (which: 'financial' | 'account') =>
   screen.getByRole('button', {
-    name: t(which === 'wipe' ? 'wipe.confirmAction' : 'danger.confirmDelete'),
+    name: t(`danger.list.${which}.confirmAction`),
   }) as HTMLButtonElement;
 
 afterEach(() => {
@@ -100,8 +99,8 @@ afterEach(() => {
 });
 
 describe.each([
-  { which: 'wipe' as const, route: '/data/financial' },
-  { which: 'delete' as const, route: '/auth/me' },
+  { which: 'financial' as const, route: '/data/financial' },
+  { which: 'account' as const, route: '/auth/me' },
 ])('$route, the second factor in the confirmation', ({ which, route }) => {
   it('asks for nothing and sends nothing extra when the reader has no 2FA', async () => {
     await mount(which, false);
@@ -109,7 +108,7 @@ describe.each([
     expect(screen.queryByText(t('secondFactor.why'))).toBeNull();
 
     type(t('danger.passwordLabel'), 'correct horse battery');
-    if (which === 'delete') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
+    if (which === 'account') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
     await act(async () => confirm(which).click());
 
     // The body is the password, and nothing beside it.
@@ -121,7 +120,7 @@ describe.each([
     expect(screen.getByText(t('secondFactor.why'))).toBeTruthy();
 
     type(t('danger.passwordLabel'), 'correct horse battery');
-    if (which === 'delete') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
+    if (which === 'account') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
     // Password right, code missing: the button is still shut. A request sent here would
     // be refused by the server anyway, but a reader should not have to learn that.
     expect(confirm(which).disabled).toBe(true);
@@ -138,7 +137,7 @@ describe.each([
   it('takes a recovery code instead, trimmed, for a reader without their phone', async () => {
     await mount(which, true);
     type(t('danger.passwordLabel'), 'correct horse battery');
-    if (which === 'delete') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
+    if (which === 'account') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');
 
     await act(async () => {
       screen.getByRole('button', { name: t('secondFactor.useRecovery') }).click();
