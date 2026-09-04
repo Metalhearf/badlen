@@ -372,8 +372,12 @@ function TwoFactorCard() {
 
   return (
     <Card className="animate-rise">
+      {/* From `sm` up the description shrinks rather than pushing the control onto a
+          line of its own; below it the row wraps and `ml-auto` keeps that control at the
+          right edge. Not `flex-1` at every width: on a phone it broke this title over
+          three lines to seat one button beside it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 sm:flex-1">
           <div className="flex items-center gap-2">
             <h2 className="font-display text-lg tracking-tight">{t('twoFactor.title')}</h2>
             {enabled ? (
@@ -397,12 +401,16 @@ function TwoFactorCard() {
           )}
         </div>
         {!isDemo && enabled && !disabling && (
-          <Button variant="outline" onClick={() => setDisabling(true)}>
+          <Button className="ml-auto" variant="outline" onClick={() => setDisabling(true)}>
             {t('twoFactor.disable')}
           </Button>
         )}
         {!isDemo && !enabled && !setup && (
-          <Button onClick={() => startSetup.mutate()} disabled={startSetup.isPending}>
+          <Button
+            className="ml-auto"
+            onClick={() => startSetup.mutate()}
+            disabled={startSetup.isPending}
+          >
             {startSetup.isPending ? '…' : t('twoFactor.enable')}
           </Button>
         )}
@@ -439,15 +447,21 @@ function TwoFactorCard() {
                   describedBy={codeError ? 'totp-enable-code-error' : undefined}
                 />
               </div>
-              <Button
-                onClick={() => enable.mutate()}
-                disabled={code.length !== 6 || enable.isPending}
-              >
-                {enable.isPending ? '…' : t('twoFactor.confirm')}
-              </Button>
-              <Button variant="ghost" onClick={cancel}>
-                {t('twoFactor.cancel')}
-              </Button>
+              {/* The pair in a box of its own, so they wrap together: loose in the
+                  row, the short one squeezed in beside the shrunk field and left the
+                  long one alone on the next line. `ml-auto` and not `justify-end` on
+                  the row, which would push the field right along with them. */}
+              <div className="ml-auto flex items-center gap-3">
+                <Button variant="ghost" onClick={cancel}>
+                  {t('twoFactor.cancel')}
+                </Button>
+                <Button
+                  onClick={() => enable.mutate()}
+                  disabled={code.length !== 6 || enable.isPending}
+                >
+                  {enable.isPending ? '…' : t('twoFactor.confirm')}
+                </Button>
+              </div>
             </div>
             {codeError && <CodeError id="totp-enable-code-error" message={codeError} />}
           </div>
@@ -491,18 +505,20 @@ function TwoFactorCard() {
                 />
               )}
             </div>
-            <Button
-              variant="outline"
-              onClick={() => disable.mutate()}
-              disabled={
-                (secretLost ? password.length === 0 : code.length !== 6) || disable.isPending
-              }
-            >
-              {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
-            </Button>
-            <Button variant="ghost" onClick={cancel}>
-              {t('twoFactor.cancel')}
-            </Button>
+            <div className="ml-auto flex items-center gap-3">
+              <Button variant="ghost" onClick={cancel}>
+                {t('twoFactor.cancel')}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => disable.mutate()}
+                disabled={
+                  (secretLost ? password.length === 0 : code.length !== 6) || disable.isPending
+                }
+              >
+                {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
+              </Button>
+            </div>
           </div>
           {codeError && <CodeError id="totp-disable-code-error" message={codeError} />}
         </div>
@@ -559,6 +575,7 @@ function TwoFactorCard() {
             </p>
           </div>
           <Button
+            className="ml-auto"
             variant="outline"
             onClick={() => regenerate.mutate()}
             disabled={regenerate.isPending}
@@ -621,7 +638,7 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
         <Button variant="outline" onClick={copy}>
           {copied ? t('recoveryBox.copied') : t('recoveryBox.copy')}
         </Button>
@@ -640,13 +657,17 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
           <span>{t('recoveryBox.ackCheckbox')}</span>
         </label>
         <p className="mt-1 pl-6 text-xs text-ink-soft">{t('recoveryBox.ackWhy')}</p>
-        <Button
-          className="mt-3 w-full px-6 py-3 sm:w-auto"
-          disabled={!acknowledged}
-          onClick={onDismiss}
-        >
-          {t('recoveryBox.saved')}
-        </Button>
+        {/* Full width on a phone, and at the right edge from `sm` up: the wrapper
+            carries the alignment, an inline-flex button having no box to push. */}
+        <div className="mt-3 sm:flex sm:justify-end">
+          <Button
+            className="w-full px-6 py-3 sm:w-auto"
+            disabled={!acknowledged}
+            onClick={onDismiss}
+          >
+            {t('recoveryBox.saved')}
+          </Button>
+        </div>
       </div>
     </div>
   );

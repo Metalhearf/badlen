@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
-import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
+import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
@@ -52,6 +52,16 @@ function toSituation(f: Form): Situation {
     taxRate: num(f.taxRate),
   };
 }
+const sameForm = (a: Form, b: Form) =>
+  (Object.keys(EMPTY_FORM) as (keyof Form)[]).every((k) => a[k] === b[k]);
+
+/** What the reader typed and has not sent yet. */
+interface Draft {
+  form: Form;
+  firstName: string;
+  lastName: string;
+}
+const DRAFT_KEY = ['profile-draft'];
 
 /**
  * Settings > You: only the personal situation questionnaire, stored server-side.
@@ -70,51 +80,107 @@ export function ProfileTab() {
     queryKey: ['profile'],
     queryFn: () => api.get<ProfileData>('/profile'),
   });
-  const [form, setForm] = useState<Form>(EMPTY_FORM);
-  const [firstName, setFirstName] = useState(user?.firstName ?? '');
-  const [lastName, setLastName] = useState(user?.lastName ?? '');
+  /**
+   * The typing that has not been saved yet, kept for as long as the session lasts.
+   *
+   * Saving on click instead of on blur protects the stored value, which was the point:
+   * a mistyped figure no longer overwrites the good one. It opens the opposite hole,
+   * though — the reader who types and walks away to another settings tab used to have
+   * their value kept, and would now lose it — and this closes that one. The query cache
+   * is the store because it is already the thing that lives exactly as long as it should:
+   * emptied on logout, so a second reader signing in to the same browser never inherits
+   * the first one's unsaved figures. `beforeunload` below covers what it cannot, the tab
+   * going away entirely.
+   */
+  const restored = qc.getQueryData<Draft>(DRAFT_KEY) ?? null;
+  const [form, setForm] = useState<Form>(restored?.form ?? EMPTY_FORM);
+  const [firstName, setFirstName] = useState(restored?.firstName ?? user?.firstName ?? '');
+  const [lastName, setLastName] = useState(restored?.lastName ?? user?.lastName ?? '');
+  // What the server last confirmed, which is what "modified" is measured against.
+  const [saved, setSaved] = useState<Form>(EMPTY_FORM);
+  const hasDraft = useRef(restored !== null);
 
   useEffect(() => {
-    if (data) setForm(toForm(data.situation));
+    if (!data) return;
+    const fresh = toForm(data.situation);
+    setSaved(fresh);
+    // A draft is the reader's own typing and outranks what the fetch brings back.
+    if (hasDraft.current) return;
+    setForm(fresh);
   }, [data]);
   useEffect(() => {
+    if (hasDraft.current) return;
     setFirstName(user?.firstName ?? '');
     setLastName(user?.lastName ?? '');
   }, [user?.firstName, user?.lastName]);
 
+  const dirty =
+    !sameForm(form, saved) ||
+    firstName !== (user?.firstName ?? '') ||
+    lastName !== (user?.lastName ?? '');
+
+  // Kept in step with every keystroke, so the draft is already there whichever way the
+  // reader leaves: an unmount runs no cleanup we could rely on for this.
+  useEffect(() => {
+    // No expiry on it: a draft nobody is watching is still the reader's own typing, and
+    // the default five minutes would drop it while they read another tab.
+    qc.setQueryDefaults(DRAFT_KEY, { gcTime: Infinity });
+    if (dirty) qc.setQueryData<Draft>(DRAFT_KEY, { form, firstName, lastName });
+    else qc.removeQueries({ queryKey: DRAFT_KEY });
+    hasDraft.current = dirty;
+  }, [qc, dirty, form, firstName, lastName]);
+
+  // The one departure the cache cannot survive.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   /**
-   * Every field of this card saves on blur, with nothing to click and nothing to
-   * confirm, so a refusal that says nothing leaves a reader believing a value was
-   * kept. Which is what the demonstration account meets on all of them.
+   * Every field of this card used to save on blur, with nothing to click and nothing to
+   * confirm, so a refusal that said nothing left a reader believing a value was kept —
+   * which is what the demonstration account met on all of them. There is a button now,
+   * and a refusal stops on the card next to it, in the state the reader typed.
    */
   const [saveError, setSaveError] = useState<string | null>(null);
-  const saveFailed = (e: unknown) =>
-    setSaveError(e instanceof ApiError ? e.message : t('situation.saveFailed'));
+  const [savedMsg, setSavedMsg] = useState(false);
 
+  // The names live on the user and the questionnaire on the profile, so one click is two
+  // requests. They are sent together and reported together: a reader who edits a first
+  // name and a salary and presses one button has made one change, whatever the routes.
   const save = useMutation({
-    mutationFn: (f: Form) => api.put<ProfileData>('/profile', toSituation(f)),
-    onSuccess: (fresh) => {
-      setSaveError(null);
-      qc.setQueryData(['profile'], fresh);
+    mutationFn: async () => {
+      if (firstName !== (user?.firstName ?? '') || lastName !== (user?.lastName ?? '')) {
+        await api.patch('/auth/me', { firstName, lastName });
+        await refresh();
+      }
+      if (!sameForm(form, saved)) {
+        const fresh = await api.put<ProfileData>('/profile', toSituation(form));
+        qc.setQueryData(['profile'], fresh);
+      }
     },
-    onError: saveFailed,
-  });
-  const commit = (next: Form) => save.mutate(next);
-  const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
-
-  // Names live on the user (not the questionnaire); saved via /auth/me on blur.
-  const saveName = useMutation({
-    mutationFn: (patch: { firstName: string; lastName: string }) => api.patch('/auth/me', patch),
     onSuccess: () => {
       setSaveError(null);
-      void refresh();
+      setSavedMsg(true);
+      setSaved(form);
     },
-    onError: saveFailed,
+    onError: (e: unknown) => {
+      setSavedMsg(false);
+      setSaveError(e instanceof ApiError ? e.message : t('situation.saveFailed'));
+    },
   });
-  const commitName = () => {
-    if (firstName !== (user?.firstName ?? '') || lastName !== (user?.lastName ?? '')) {
-      saveName.mutate({ firstName, lastName });
-    }
+  // Any edit puts the card back in the "holding something" state: an answer to the
+  // previous click, whether a refusal or a confirmation, no longer describes what is on
+  // screen once a figure has moved.
+  const touched = () => {
+    setSavedMsg(false);
+    setSaveError(null);
+  };
+  const set = (patch: Partial<Form>) => {
+    touched();
+    setForm((f) => ({ ...f, ...patch }));
   };
 
   // A skeleton that will never be filled is a promise this card cannot keep.
@@ -137,26 +203,25 @@ export function ProfileTab() {
           The reason to fill them is the one a reader needs first. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
-      {saveError && (
-        <p role="alert" className="mt-2 text-sm text-negative">
-          {saveError}
-        </p>
-      )}
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
         <TextField
           id="p-first"
           label={t('situation.firstName')}
           value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-          onBlur={commitName}
+          onChange={(e) => {
+            touched();
+            setFirstName(e.target.value);
+          }}
           autoComplete="given-name"
         />
         <TextField
           id="p-last"
           label={t('situation.lastName')}
           value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-          onBlur={commitName}
+          onChange={(e) => {
+            touched();
+            setLastName(e.target.value);
+          }}
           autoComplete="family-name"
         />
         <DateField
@@ -166,18 +231,13 @@ export function ProfileTab() {
           }
           value={form.birthDate}
           onChange={(iso) => set({ birthDate: iso })}
-          onBlur={() => commit(form)}
         />
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">{t('situation.pro')}</span>
           <Select
             fullWidth
             value={form.pro}
-            onChange={(v) => {
-              const next = { ...form, pro: v };
-              setForm(next);
-              commit(next);
-            }}
+            onChange={(v) => set({ pro: v })}
             options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
           />
         </label>
@@ -187,7 +247,6 @@ export function ProfileTab() {
           label={t('situation.salary')}
           value={form.salary}
           onChange={(e) => set({ salary: e.target.value })}
-          onBlur={() => commit(form)}
         />
         <TextField
           id="p-fixed"
@@ -195,7 +254,6 @@ export function ProfileTab() {
           label={t('situation.fixedExpenses')}
           value={form.fixedExpenses}
           onChange={(e) => set({ fixedExpenses: e.target.value })}
-          onBlur={() => commit(form)}
           placeholder={t('situation.fixedExpensesHint')}
         />
         <TextField
@@ -204,7 +262,6 @@ export function ProfileTab() {
           label={t('situation.taxRate')}
           value={form.taxRate}
           onChange={(e) => set({ taxRate: e.target.value })}
-          onBlur={() => commit(form)}
         />
         <TextField
           id="p-dep"
@@ -212,8 +269,33 @@ export function ProfileTab() {
           label={t('situation.dependents')}
           value={form.dependents}
           onChange={(e) => set({ dependents: e.target.value })}
-          onBlur={() => commit(form)}
         />
+      </div>
+      {/* The state of the card, then the button, both at the right edge: a form that
+          saves on click has to say out loud whether it is holding anything, or the
+          button becomes the opposite trap — the reader typed, saw no complaint, and
+          believes it went. A refusal takes that place rather than the head of the card,
+          because it answers the click and the click happened here; it replaces the
+          unsaved mark rather than joining it, the two saying the same thing. */}
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+        {saveError ? (
+          <span role="alert" className="text-sm text-negative">
+            {saveError}
+          </span>
+        ) : dirty ? (
+          <span role="status" className="text-sm text-ink-soft">
+            {t('situation.unsaved')}
+          </span>
+        ) : (
+          savedMsg && (
+            <span role="status" className="text-sm text-positive">
+              {t('situation.saved')}
+            </span>
+          )
+        )}
+        <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
+          {save.isPending ? '…' : t('situation.save')}
+        </Button>
       </div>
     </Card>
   );

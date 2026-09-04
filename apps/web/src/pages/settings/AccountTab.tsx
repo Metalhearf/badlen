@@ -71,10 +71,10 @@ export function ProfileCard() {
           spellCheck={false}
         />
       </div>
-      <div className="mt-4 flex items-center gap-3">
-        <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
-          {mut.isPending ? '…' : t('profile.save')}
-        </Button>
+      {/* The action sits at the right edge of the card, and whatever the card has to
+          say about it stays to its left, in reading order: the answer is met on the way
+          to the button rather than past it. */}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {msg && (
           <span role="status" className="text-sm text-positive">
             {msg}
@@ -85,6 +85,9 @@ export function ProfileCard() {
             {err}
           </span>
         )}
+        <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
+          {mut.isPending ? '…' : t('profile.save')}
+        </Button>
       </div>
     </Card>
   );
@@ -160,10 +163,7 @@ export function PasswordCard() {
           boxes stack, and a rule sitting between "new" and "confirm" would read as
           belonging to whichever one the eye landed on. */}
       <PasswordRule id="pw-rule" password={next} owner={user ?? undefined} />
-      <div className="mt-4 flex items-center gap-3">
-        <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
-          {mut.isPending ? '…' : t('password.submit')}
-        </Button>
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {mismatch && (
           <span role="alert" className="text-sm text-negative">
             {t('password.mismatch')}
@@ -179,6 +179,9 @@ export function PasswordCard() {
             {err}
           </span>
         )}
+        <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
+          {mut.isPending ? '…' : t('password.submit')}
+        </Button>
       </div>
     </Card>
   );
@@ -718,7 +721,7 @@ export function DataCard() {
           </BackupChoice>
         </div>
       </fieldset>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
         <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft">
           {/* The label is the target here, the file input being hidden, and an inline
@@ -743,16 +746,7 @@ export function DataCard() {
               onChange={(e) => setOpenWith(e.target.value)}
             />
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button
-              onClick={() => {
-                setError(null);
-                importMut.mutate({ ...(sealed as object), passphrase: openWith });
-              }}
-              disabled={!openWith || importMut.isPending}
-            >
-              {importMut.isPending ? t('data.importing') : t('data.openAndRestore')}
-            </Button>
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
               className="text-sm text-ink-soft hover:text-ink"
@@ -763,6 +757,15 @@ export function DataCard() {
             >
               {t('data.cancelSealed')}
             </button>
+            <Button
+              onClick={() => {
+                setError(null);
+                importMut.mutate({ ...(sealed as object), passphrase: openWith });
+              }}
+              disabled={!openWith || importMut.isPending}
+            >
+              {importMut.isPending ? t('data.importing') : t('data.openAndRestore')}
+            </Button>
           </div>
         </div>
       )}
@@ -931,7 +934,7 @@ export function ProgressResetCard() {
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
           <Button
             variant="outline"
             onClick={() => run(achievements, 'progressReset.confirmAchievements')}
@@ -1061,7 +1064,7 @@ export function FinancialWipeCard() {
         {isDemo ? (
           <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
         ) : (
-          <div className="mt-4">
+          <div className="mt-4 flex justify-end">
             <button
               onClick={() => {
                 setDone(null);
@@ -1231,7 +1234,7 @@ export function DangerZoneCard() {
       ) : blocked ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.lastAdminBlocked')}</p>
       ) : (
-        <div className="mt-4">
+        <div className="mt-4 flex justify-end">
           <button
             onClick={() => setOpen(true)}
             disabled={deletion.isPending}

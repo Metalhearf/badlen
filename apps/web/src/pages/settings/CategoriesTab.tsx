@@ -236,12 +236,12 @@ function OrganisationCard({
         autoFocus
         required
       />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={rename.isPending}>
-          {rename.isPending ? '…' : t('categories.rename.save')}
-        </Button>
+      <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
           {t('categories.cancel')}
+        </Button>
+        <Button type="submit" disabled={rename.isPending}>
+          {rename.isPending ? '…' : t('categories.rename.save')}
         </Button>
       </div>
     </form>
@@ -407,12 +407,12 @@ function OrganisationCard({
                       autoFocus
                       required
                     />
-                    <div className="flex gap-2">
-                      <Button type="submit" disabled={addSub.isPending}>
-                        {addSub.isPending ? '…' : t('categories.add')}
-                      </Button>
+                    <div className="flex justify-end gap-2">
                       <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
                         {t('categories.cancel')}
+                      </Button>
+                      <Button type="submit" disabled={addSub.isPending}>
+                        {addSub.isPending ? '…' : t('categories.add')}
                       </Button>
                     </div>
                   </form>

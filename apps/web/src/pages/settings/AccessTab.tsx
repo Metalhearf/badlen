@@ -222,13 +222,21 @@ function ApiKeysCard() {
 
   return (
     <Card className="animate-rise">
+      {/* `sm:flex-1` on the text and `ml-auto` on the button, which are two halves of
+          one rule: from `sm` up the description shrinks rather than pushing the action
+          onto a line of its own, and below it the row wraps — where `ml-auto` keeps the
+          action at the right edge instead of falling back to the left. Not `flex-1` at
+          every width: on a phone it left the description a narrow column beside an
+          empty half-row. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 sm:flex-1">
           <h2 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
         {!creating && !fresh && (
-          <Button onClick={() => setCreating(true)}>{t('apiKeys.new')}</Button>
+          <Button className="ml-auto" onClick={() => setCreating(true)}>
+            {t('apiKeys.new')}
+          </Button>
         )}
       </div>
 
@@ -246,7 +254,7 @@ function ApiKeysCard() {
               secret is on screen. It was written for this card and rendered nowhere
               until now. */}
           <p className="mt-3 text-xs text-ink-soft">{t('apiKeys.warning')}</p>
-          <div className="mt-3">
+          <div className="mt-3 flex justify-end">
             <Button variant="ghost" onClick={() => setFresh(null)}>
               {t('apiKeys.copiedDone')}
             </Button>
@@ -293,10 +301,14 @@ function ApiKeysCard() {
               onChange={setExpiresAt}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => create.mutate()} disabled={!canCreate}>
-              {create.isPending ? '…' : t('apiKeys.create')}
-            </Button>
+          {/* Cancel then create, at the right edge of the card like every other action
+              row in the settings, and the refusal to their left rather than past them. */}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {error && (
+              <span role="alert" className="text-sm text-negative">
+                {error}
+              </span>
+            )}
             <Button
               variant="ghost"
               onClick={() => {
@@ -306,11 +318,9 @@ function ApiKeysCard() {
             >
               {t('apiKeys.cancel')}
             </Button>
-            {error && (
-              <span role="alert" className="text-sm text-negative">
-                {error}
-              </span>
-            )}
+            <Button onClick={() => create.mutate()} disabled={!canCreate}>
+              {create.isPending ? '…' : t('apiKeys.create')}
+            </Button>
           </div>
         </div>
       )}
@@ -429,7 +439,7 @@ function CredentialCard({
   return (
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 sm:flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg tracking-tight">
               {t(`providers.${providerKey}.name`)}
@@ -449,7 +459,7 @@ function CredentialCard({
           <button
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
-            className="text-xs text-ink-faint hover:text-negative"
+            className="ml-auto text-xs text-ink-faint hover:text-negative"
           >
             {t('credential.remove')}
           </button>
