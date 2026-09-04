@@ -64,6 +64,7 @@ import {
   Gem,
   Shapes,
   ListTree,
+  Lock,
   type LucideProps,
 } from 'lucide-react';
 
@@ -211,6 +212,7 @@ export type AppIcon = ComponentType<{
  * no dash the same length as its neighbour.
  */
 export const IconLines = make(ListTree);
+export const IconLock = make(Lock);
 
 /**
  * Projections, in the sidebar: what the figures become further out, not what they

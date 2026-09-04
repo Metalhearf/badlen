@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { Button, Card, DateField, TextField } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
+import { DemoLock } from '../../components/DemoLock';
 import { IconEdit, IconEye } from '../../components/icons';
 
 interface CredentialInfo {
@@ -197,7 +199,17 @@ function ApiKeysCard() {
     setCopied(await copyText(fresh.key));
   }
 
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
   const canCreate = name.trim().length > 0 && scopes.length > 0 && !create.isPending;
+
+  /** Written once, drawn at the right of the heading or inside the veil. */
+  const newKeyButton =
+    !creating && !fresh ? (
+      <Button className="ml-auto" onClick={() => setCreating(true)}>
+        {t('apiKeys.new')}
+      </Button>
+    ) : null;
 
   const scopeBox = (s: ApiKeyScope) => (
     <label
@@ -233,161 +245,168 @@ function ApiKeysCard() {
           <h2 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
-        {!creating && !fresh && (
-          <Button className="ml-auto" onClick={() => setCreating(true)}>
-            {t('apiKeys.new')}
-          </Button>
-        )}
+        {!isDemo && newKeyButton}
       </div>
 
-      {/* Freshly created key: shown exactly once. */}
-      {fresh && (
-        <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
-          <p className="text-sm font-medium text-brand">{t('apiKeys.copyNow')}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
-              {fresh.key}
-            </code>
-            <Button onClick={copyFresh}>{copied ? t('apiKeys.copied') : t('apiKeys.copy')}</Button>
-          </div>
-          {/* The one moment this sentence is worth reading is the one moment the
+      {/* Minting a key on the shared demonstration account would hand the next visitor
+          a live credential against it, which is the leak the maintainer named, and revoking
+          one takes away a key somebody else is holding. So the whole of the card under
+          its heading goes behind the veil, the button moving out of the heading row to
+          join it. */}
+      <DemoLock className="mt-4">
+        {isDemo && newKeyButton && <div className="mb-4 flex">{newKeyButton}</div>}
+
+        {/* Freshly created key: shown exactly once. */}
+        {fresh && (
+          <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
+            <p className="text-sm font-medium text-brand">{t('apiKeys.copyNow')}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
+                {fresh.key}
+              </code>
+              <Button onClick={copyFresh}>
+                {copied ? t('apiKeys.copied') : t('apiKeys.copy')}
+              </Button>
+            </div>
+            {/* The one moment this sentence is worth reading is the one moment the
               secret is on screen. It was written for this card and rendered nowhere
               until now. */}
-          <p className="mt-3 text-xs text-ink-soft">{t('apiKeys.warning')}</p>
-          <div className="mt-3 flex justify-end">
-            <Button variant="ghost" onClick={() => setFresh(null)}>
-              {t('apiKeys.copiedDone')}
-            </Button>
+            <p className="mt-3 text-xs text-ink-soft">{t('apiKeys.warning')}</p>
+            <div className="mt-3 flex justify-end">
+              <Button variant="ghost" onClick={() => setFresh(null)}>
+                {t('apiKeys.copiedDone')}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Creation form. */}
-      {creating && (
-        <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
-          <TextField
-            id="apikey-name"
-            label={t('apiKeys.nameLabel')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('apiKeys.namePlaceholder')}
-            spellCheck={false}
-            autoComplete="off"
-          />
-          {/* The two groups are the answer to the same question the list of keys
+        {/* Creation form. */}
+        {creating && (
+          <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
+            <TextField
+              id="apikey-name"
+              label={t('apiKeys.nameLabel')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('apiKeys.namePlaceholder')}
+              spellCheck={false}
+              autoComplete="off"
+            />
+            {/* The two groups are the answer to the same question the list of keys
               answers above: which of these lets the holder change something. They are
               named and separated rather than mixed into one column of nine identical
               boxes, so the choice is made knowingly instead of by reading nine help
               lines to the end. The write heading is not conditional: it says what the
               group costs before anything in it is ticked. */}
-          <fieldset className="min-w-0">
-            <legend className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('apiKeys.scopesLabel')}
-            </legend>
-            <p className="mb-2 text-sm font-medium">{t('apiKeys.readGroup')}</p>
-            <div className="flex flex-col gap-2">{READ_SCOPES.map(scopeBox)}</div>
-            <p className="mt-4 mb-1 flex items-center gap-1.5 text-sm font-medium text-negative">
-              <IconEdit width={14} height={14} aria-hidden="true" />
-              {t('apiKeys.writeGroup')}
-            </p>
-            <p className="mb-2 text-xs text-ink-soft">{t('apiKeys.writeGroupHelp')}</p>
-            <div className="flex flex-col gap-2">{WRITE_SCOPES.map(scopeBox)}</div>
-          </fieldset>
-          <div className="sm:max-w-xs">
-            <DateField
-              id="apikey-expiry"
-              label={t('apiKeys.expiryLabel')}
-              value={expiresAt}
-              onChange={setExpiresAt}
-            />
-          </div>
-          {/* Cancel then create, at the right edge of the card like every other action
+            <fieldset className="min-w-0">
+              <legend className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('apiKeys.scopesLabel')}
+              </legend>
+              <p className="mb-2 text-sm font-medium">{t('apiKeys.readGroup')}</p>
+              <div className="flex flex-col gap-2">{READ_SCOPES.map(scopeBox)}</div>
+              <p className="mt-4 mb-1 flex items-center gap-1.5 text-sm font-medium text-negative">
+                <IconEdit width={14} height={14} aria-hidden="true" />
+                {t('apiKeys.writeGroup')}
+              </p>
+              <p className="mb-2 text-xs text-ink-soft">{t('apiKeys.writeGroupHelp')}</p>
+              <div className="flex flex-col gap-2">{WRITE_SCOPES.map(scopeBox)}</div>
+            </fieldset>
+            <div className="sm:max-w-xs">
+              <DateField
+                id="apikey-expiry"
+                label={t('apiKeys.expiryLabel')}
+                value={expiresAt}
+                onChange={setExpiresAt}
+              />
+            </div>
+            {/* Cancel then create, at the right edge of the card like every other action
               row in the settings, and the refusal to their left rather than past them. */}
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            {error && (
-              <span role="alert" className="text-sm text-negative">
-                {error}
-              </span>
-            )}
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setCreating(false);
-                setError(null);
-              }}
-            >
-              {t('apiKeys.cancel')}
-            </Button>
-            <Button onClick={() => create.mutate()} disabled={!canCreate}>
-              {create.isPending ? '…' : t('apiKeys.create')}
-            </Button>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {error && (
+                <span role="alert" className="text-sm text-negative">
+                  {error}
+                </span>
+              )}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setCreating(false);
+                  setError(null);
+                }}
+              >
+                {t('apiKeys.cancel')}
+              </Button>
+              <Button onClick={() => create.mutate()} disabled={!canCreate}>
+                {create.isPending ? '…' : t('apiKeys.create')}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Existing keys. */}
-      <div className="mt-4 border-t border-line pt-4">
-        {keys && keys.length > 0 ? (
-          <ul className="flex flex-col divide-y divide-line">
-            {keys.map((k) => (
-              <li key={k.id} className="flex items-start justify-between gap-3 py-3 first:pt-0">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">
-                    {k.name}
-                    <span className="ml-2 font-mono text-xs text-ink-faint">{k.prefix}…</span>
-                  </p>
-                  {/* The reach leads the row of scopes rather than sitting beside the
+        {/* Existing keys. */}
+        <div className="mt-4 border-t border-line pt-4">
+          {keys && keys.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-line">
+              {keys.map((k) => (
+                <li key={k.id} className="flex items-start justify-between gap-3 py-3 first:pt-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      {k.name}
+                      <span className="ml-2 font-mono text-xs text-ink-faint">{k.prefix}…</span>
+                    </p>
+                    {/* The reach leads the row of scopes rather than sitting beside the
                       name: on a 390px screen the name and its prefix already fill their
                       line, and a reader scanning several keys wants the one-word answer
                       in the same column each time. The scopes that write follow it in
                       the same ink, so the summary and the detail cannot disagree. */}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <KeyReach scopes={k.scopes} />
-                    {[...k.scopes]
-                      .sort((a, b) => Number(isWriteScope(b)) - Number(isWriteScope(a)))
-                      .map((s) => (
-                        <span
-                          key={s}
-                          className={clsx(
-                            'rounded-full px-2 py-0.5 text-xs',
-                            isWriteScope(s)
-                              ? 'border border-negative text-negative'
-                              : 'bg-surface-2 text-ink-soft',
-                          )}
-                        >
-                          {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}
-                        </span>
-                      ))}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                      <KeyReach scopes={k.scopes} />
+                      {[...k.scopes]
+                        .sort((a, b) => Number(isWriteScope(b)) - Number(isWriteScope(a)))
+                        .map((s) => (
+                          <span
+                            key={s}
+                            className={clsx(
+                              'rounded-full px-2 py-0.5 text-xs',
+                              isWriteScope(s)
+                                ? 'border border-negative text-negative'
+                                : 'bg-surface-2 text-ink-soft',
+                            )}
+                          >
+                            {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}
+                          </span>
+                        ))}
+                    </div>
+                    <p className="mt-1 text-xs text-ink-faint">
+                      {k.lastUsedAt
+                        ? t('apiKeys.lastUsed', { date: formatDate(k.lastUsedAt) })
+                        : t('apiKeys.neverUsed')}
+                      {' · '}
+                      {k.expiresAt
+                        ? t('apiKeys.expiresOn', { date: formatDate(k.expiresAt) })
+                        : t('apiKeys.neverExpires')}
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-ink-faint">
-                    {k.lastUsedAt
-                      ? t('apiKeys.lastUsed', { date: formatDate(k.lastUsedAt) })
-                      : t('apiKeys.neverUsed')}
-                    {' · '}
-                    {k.expiresAt
-                      ? t('apiKeys.expiresOn', { date: formatDate(k.expiresAt) })
-                      : t('apiKeys.neverExpires')}
-                  </p>
-                </div>
-                <button
-                  onClick={() => revoke.mutate(k.id)}
-                  disabled={revoke.isPending}
-                  aria-label={t('apiKeys.revokeNamed', { name: k.name })}
-                  className="shrink-0 text-xs text-ink-faint hover:text-negative"
-                >
-                  {t('apiKeys.revoke')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : keysFailed ? (
-          /* "Aucune clé pour l'instant" over a list that could not be read is how a
+                  <button
+                    onClick={() => revoke.mutate(k.id)}
+                    disabled={revoke.isPending}
+                    aria-label={t('apiKeys.revokeNamed', { name: k.name })}
+                    className="shrink-0 text-xs text-ink-faint hover:text-negative"
+                  >
+                    {t('apiKeys.revoke')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : keysFailed ? (
+            /* "Aucune clé pour l'instant" over a list that could not be read is how a
             reader concludes their keys were revoked and mints new ones. */
-          <LoadError inline onRetry={() => void refetchKeys()} retrying={keysFetching} />
-        ) : (
-          <p className="text-sm text-ink-faint">{t('apiKeys.empty')}</p>
-        )}
-      </div>
+            <LoadError inline onRetry={() => void refetchKeys()} retrying={keysFetching} />
+          ) : (
+            <p className="text-sm text-ink-faint">{t('apiKeys.empty')}</p>
+          )}
+        </div>
+      </DemoLock>
     </Card>
   );
 }
@@ -400,6 +419,8 @@ function CredentialCard({
   current?: CredentialInfo;
 }) {
   const { t } = useTranslation('settings');
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
   const qc = useQueryClient();
   const [value, setValue] = useState('');
   const invalidate = () => qc.invalidateQueries({ queryKey: ['credentials'] });
@@ -415,6 +436,17 @@ function CredentialCard({
     mutationFn: () => api.del(`/credentials/${providerKey}`),
     onSuccess: () => void invalidate(),
   });
+
+  /** Written once, drawn at the right of the heading or inside the veil below it. */
+  const removeButton = current ? (
+    <button
+      onClick={() => remove.mutate()}
+      disabled={remove.isPending}
+      className="ml-auto text-xs text-ink-faint hover:text-negative"
+    >
+      {t('credential.remove')}
+    </button>
+  ) : null;
 
   /**
    * Three states, not two. A row can be there and still be unopenable: the hint is
@@ -455,33 +487,32 @@ function CredentialCard({
             </p>
           )}
         </div>
-        {current && (
-          <button
-            onClick={() => remove.mutate()}
-            disabled={remove.isPending}
-            className="ml-auto text-xs text-ink-faint hover:text-negative"
-          >
-            {t('credential.remove')}
-          </button>
-        )}
+        {!isDemo && removeButton}
       </div>
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <TextField
-            id={`cred-${providerKey}`}
-            label={current ? t('credential.replaceKey') : t('credential.key')}
-            type="password"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={t('credential.placeholder')}
-            spellCheck={false}
-            autoComplete="off"
-          />
+      {/* The field below takes a real provider key, typed by a real reader. On the
+          shared demonstration account it would be stored against an account anyone can
+          sign into, so this is the one lock here that is about the visitor's own secret
+          rather than about the demonstration's data. */}
+      <DemoLock className="mt-4">
+        {isDemo && removeButton && <div className="mb-3 flex">{removeButton}</div>}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <TextField
+              id={`cred-${providerKey}`}
+              label={current ? t('credential.replaceKey') : t('credential.key')}
+              type="password"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={t('credential.placeholder')}
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </div>
+          <Button onClick={() => save.mutate()} disabled={!value.trim() || save.isPending}>
+            {save.isPending ? '…' : t('credential.save')}
+          </Button>
         </div>
-        <Button onClick={() => save.mutate()} disabled={!value.trim() || save.isPending}>
-          {save.isPending ? '…' : t('credential.save')}
-        </Button>
-      </div>
+      </DemoLock>
     </Card>
   );
 }

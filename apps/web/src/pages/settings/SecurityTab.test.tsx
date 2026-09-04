@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
@@ -320,9 +321,14 @@ describe('la liste des appareils connectés', () => {
  * visits. Offering it an "Activer" button was a promise the product cannot keep: the
  * server refuses the write, so the visitor met a refusal after choosing to act.
  *
- * In its place stands one short mention, and both halves are anchored here on purpose.
- * The lock is worthless if the mention hides the feature from somebody weighing whether
- * to install Badlen at home, and it is a regression if an ordinary account inherits it.
+ * The card answered that by taking the button away and printing "Désactivé en mode
+ * démonstration." in its place, which told the truth and showed nothing: the reader
+ * this demonstration exists for is somebody weighing whether to run Badlen at home, and
+ * a settings card with its control removed is an argument against it. The button is
+ * back, under the veil `DemoLock` draws on every locked setting, and the three things
+ * anchored here are the three that make the veil worth more than the sentence: the
+ * feature is still legible, the control cannot be reached, and an ordinary account
+ * inherits none of it.
  */
 describe('la double authentification sur le compte de démonstration', () => {
   beforeEach(async () => {
@@ -341,20 +347,24 @@ describe('la double authentification sur le compte de démonstration', () => {
 
   afterEach(cleanup);
 
-  it('remplace la commande par la raison, sans masquer la fonctionnalité', async () => {
+  it('montre la commande, la verrouille, et la sort du parcours clavier', async () => {
     isDemo = true;
-    mount();
+    const { container } = mount();
 
     // The card is still there, badge and all: a reader deciding whether to self-host
     // has to see that Badlen carries a second factor.
     expect(await screen.findByText(i18n.t('settings:twoFactor.title'))).toBeTruthy();
     expect(screen.getByText(i18n.t('settings:twoFactor.disabled'))).toBeTruthy();
-    // And in the place of the button, the short mention that the demonstration turns
-    // the option off.
-    expect(screen.getByText(i18n.t('settings:twoFactor.demoBlocked'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: i18n.t('settings:twoFactor.enable') })).toBeNull();
+    // And the button with it, which the removed sentence never showed.
+    const enable = screen.getByRole('button', { name: i18n.t('settings:twoFactor.enable') });
+    expect(enable).toBeTruthy();
 
-    // Nothing was even offered, so nothing could be started.
+    // The lock, which is what a blur alone would not be: the button sits inside the
+    // inert subtree, so no Tab reaches it and no click starts anything.
+    expect(enable.closest('[inert]')).not.toBeNull();
+    expect(reachable(container).map((el) => el.textContent)).toEqual([]);
+    // One marker per locked card: the second factor and the session list.
+    expect(screen.getAllByText(i18n.t('demoLock.note'))).toHaveLength(2);
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -363,20 +373,100 @@ describe('la double authentification sur le compte de démonstration', () => {
     await act(() => i18n.changeLanguage('en'));
     mount();
 
-    const en = i18n.t('settings:twoFactor.demoBlocked');
-    expect(await screen.findByText(en)).toBeTruthy();
+    const en = i18n.t('demoLock.note');
+    expect(await screen.findByText(i18n.t('settings:twoFactor.title'))).toBeTruthy();
+    expect(screen.getAllByText(en).length).toBeGreaterThan(0);
     expect(en).toContain('demonstration');
     await act(() => i18n.changeLanguage('fr'));
-    expect(i18n.t('settings:twoFactor.demoBlocked')).toContain('démonstration');
+    expect(i18n.t('demoLock.note')).toContain('démonstration');
   });
 
   it('ne change rien pour un compte ordinaire', async () => {
     isDemo = false;
-    mount();
+    const { container } = mount();
 
-    expect(
-      await screen.findByRole('button', { name: i18n.t('settings:twoFactor.enable') }),
-    ).toBeTruthy();
-    expect(screen.queryByText(i18n.t('settings:twoFactor.demoBlocked'))).toBeNull();
+    const enable = await screen.findByRole('button', {
+      name: i18n.t('settings:twoFactor.enable'),
+    });
+    expect(enable.closest('[inert]')).toBeNull();
+    expect(reachable(container)).toContain(enable);
+    expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
+    expect(container.querySelector('[inert]')).toBeNull();
+  });
+});
+
+/**
+ * The other half of the tab, and the two gestures the maintainer named by hand: signing
+ * the other devices out, and the bin on each row. The list they act on is veiled with
+ * them, because a bin under a veil beside a live row reads as a drawing rather than a
+ * refusal.
+ */
+describe('les sessions sur le compte de démonstration', () => {
+  const SESSIONS = [
+    {
+      id: 'a',
+      userAgent: 'Mozilla/5.0 (Macintosh) Chrome/1',
+      ip: '10.0.0.1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      expiresAt: '2026-02-01T00:00:00.000Z',
+      current: true,
+    },
+    {
+      id: 'b',
+      userAgent: 'Mozilla/5.0 (X11; Linux) Firefox/1',
+      ip: '10.0.0.2',
+      createdAt: '2026-01-02T00:00:00.000Z',
+      expiresAt: '2026-02-02T00:00:00.000Z',
+      current: false,
+    },
+  ];
+
+  beforeEach(async () => {
+    enabled = false;
+    secretReadable = true;
+    isDemo = false;
+    get.mockReset();
+    post.mockReset();
+    get.mockImplementation((path: string) =>
+      path === '/auth/sessions'
+        ? Promise.resolve(SESSIONS)
+        : Promise.resolve({ enabled, recoveryCodesLeft: 0, secretReadable }),
+    );
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  it('laisse voir les appareils et ne laisse presser ni la corbeille ni la révocation', async () => {
+    isDemo = true;
+    const { container } = mount();
+
+    // The devices are still legible — that is the point of a veil rather than a
+    // removal — and so are the two controls.
+    expect(await screen.findByText(/Firefox/)).toBeTruthy();
+    const bin = screen.getByRole('button', { name: i18n.t('settings:sessions.revoke') });
+    const others = screen.getByRole('button', {
+      name: i18n.t('settings:sessions.revokeOthers', { count: 1 }),
+    });
+    expect(bin.closest('[inert]')).not.toBeNull();
+    expect(others.closest('[inert]')).not.toBeNull();
+    // Nothing anywhere on the tab answers a Tab.
+    expect(reachable(container)).toEqual([]);
+  });
+
+  it('laisse les deux commandes vivantes sur un compte ordinaire', async () => {
+    isDemo = false;
+    const { container } = mount();
+
+    expect(await screen.findByText(/Firefox/)).toBeTruthy();
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(reachable(container)).toContain(
+      screen.getByRole('button', { name: i18n.t('settings:sessions.revoke') }),
+    );
+    expect(reachable(container)).toContain(
+      screen.getByRole('button', {
+        name: i18n.t('settings:sessions.revokeOthers', { count: 1 }),
+      }),
+    );
   });
 });

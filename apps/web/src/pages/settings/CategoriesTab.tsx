@@ -3,8 +3,10 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
 import { LoadError, type LoadFailure } from '../../components/LoadError';
+import { DemoLock } from '../../components/DemoLock';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
 import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
 
@@ -256,172 +258,181 @@ function OrganisationCard({
         <p className="text-xs text-ink-faint">{t('categories.organisation.desc')}</p>
       </div>
 
-      {!loading && grouped.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <TextField
-            id="category-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.currentTarget.value)}
-            label={t('categories.search.label')}
-            placeholder={t('categories.search.placeholder')}
-            /* `no-native-clear` for the reason index.css gives: a search box draws a
+      {/* The search goes under the veil with the list rather than staying live above
+          it: every name in this card is a rename target and every parent carries an
+          add, so there is no line of it a demonstration visitor could act on. A search
+          box that filters a blur would be the one control on the card that answers,
+          and it would answer by moving something nobody may touch. */}
+      <DemoLock>
+        {!loading && grouped.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <TextField
+              id="category-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+              label={t('categories.search.label')}
+              placeholder={t('categories.search.placeholder')}
+              /* `no-native-clear` for the reason index.css gives: a search box draws a
                cross of its own in the browser's colours, and it lands exactly where
                the magnifier sits. `pr-9` keeps a long name out from under it. */
-            className="no-native-clear w-64 pr-9 max-sm:w-full"
-            trailing={<IconSearch width={15} height={15} aria-hidden className="text-ink-faint" />}
-          />
-          <p className="pb-2.5 text-xs text-ink-faint">
-            {searching
-              ? t('categories.search.matches', { count: shownCount, total })
-              : t('categories.search.total', { count: total })}
-          </p>
-        </div>
-      )}
+              className="no-native-clear w-64 pr-9 max-sm:w-full"
+              trailing={
+                <IconSearch width={15} height={15} aria-hidden className="text-ink-faint" />
+              }
+            />
+            <p className="pb-2.5 text-xs text-ink-faint">
+              {searching
+                ? t('categories.search.matches', { count: shownCount, total })
+                : t('categories.search.total', { count: total })}
+            </p>
+          </div>
+        )}
 
-      {failure ? (
-        <LoadError inline {...failure} />
-      ) : loading ? (
-        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
-      ) : grouped.length === 0 ? (
-        <p className="py-6 text-sm text-ink-faint">{t('categories.organisation.empty')}</p>
-      ) : shown.length === 0 ? (
-        <p className="py-6 text-sm text-ink-faint">{t('categories.search.none')}</p>
-      ) : (
-        /* Short names in a wide page: one column left about sixty percent of it empty
+        {failure ? (
+          <LoadError inline {...failure} />
+        ) : loading ? (
+          <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
+        ) : grouped.length === 0 ? (
+          <p className="py-6 text-sm text-ink-faint">{t('categories.organisation.empty')}</p>
+        ) : shown.length === 0 ? (
+          <p className="py-6 text-sm text-ink-faint">{t('categories.search.none')}</p>
+        ) : (
+          /* Short names in a wide page: one column left about sixty percent of it empty
            and made the list four screens long. Parents start folded, so the reader sees
            nineteen headings rather than a hundred and six lines. */
-        <ul className="grid items-start gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map(({ parent, children }) => {
-            // A search result opens itself: hiding the child that matched behind a
-            // fold would make the search useless.
-            const expanded = searching || open.has(parent.id);
-            return (
-              <li key={parent.id} className="min-w-0 border-b border-line py-1.5">
-                {renaming === parent.id ? (
-                  renameForm(parent)
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-expanded={expanded}
-                      /* Read from the content, the two spans give "Logement3": they
+          <ul className="grid items-start gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map(({ parent, children }) => {
+              // A search result opens itself: hiding the child that matched behind a
+              // fold would make the search useless.
+              const expanded = searching || open.has(parent.id);
+              return (
+                <li key={parent.id} className="min-w-0 border-b border-line py-1.5">
+                  {renaming === parent.id ? (
+                    renameForm(parent)
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        /* Read from the content, the two spans give "Logement3": they
                          are adjacent elements and nothing puts a space between them.
                          Spelt out here instead, and it still opens on the visible
                          name, which is what a voice-control user will say. */
-                      aria-label={t('categories.parentToggle', {
-                        name: parent.name,
-                        count: children.length,
-                      })}
-                      onClick={() =>
-                        setOpen((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(parent.id)) next.delete(parent.id);
-                          else next.add(parent.id);
-                          return next;
-                        })
-                      }
-                      className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-1 text-left text-sm font-medium hover:bg-surface-2 pointer-coarse:min-h-11"
-                    >
-                      <IconCaretUp
-                        width={13}
-                        height={13}
-                        className={clsx(
-                          'shrink-0 text-ink-faint transition-transform',
-                          !expanded && 'rotate-180',
-                        )}
-                      />
-                      <span className="min-w-0 truncate" title={parent.name}>
-                        {parent.name}
-                      </span>
-                      {children.length > 0 && (
-                        <span className="shrink-0 tnum text-xs text-ink-faint">
-                          {children.length}
+                        aria-label={t('categories.parentToggle', {
+                          name: parent.name,
+                          count: children.length,
+                        })}
+                        onClick={() =>
+                          setOpen((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(parent.id)) next.delete(parent.id);
+                            else next.add(parent.id);
+                            return next;
+                          })
+                        }
+                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-1 text-left text-sm font-medium hover:bg-surface-2 pointer-coarse:min-h-11"
+                      >
+                        <IconCaretUp
+                          width={13}
+                          height={13}
+                          className={clsx(
+                            'shrink-0 text-ink-faint transition-transform',
+                            !expanded && 'rotate-180',
+                          )}
+                        />
+                        <span className="min-w-0 truncate" title={parent.name}>
+                          {parent.name}
                         </span>
-                      )}
-                    </button>
-                    {/* Both controls beside the name they act on. The add used to sit
+                        {children.length > 0 && (
+                          <span className="shrink-0 tnum text-xs text-ink-faint">
+                            {children.length}
+                          </span>
+                        )}
+                      </button>
+                      {/* Both controls beside the name they act on. The add used to sit
                         at the right edge of a full-width row, 500 px from its parent. */}
-                    <button
-                      type="button"
-                      onClick={() => setRenaming(parent.id)}
-                      aria-label={t('categories.renameOne', { name: parent.name })}
-                      title={t('categories.renameOne', { name: parent.name })}
-                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                    >
-                      <IconEdit width={14} height={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingFor(addingFor === parent.id ? null : parent.id);
-                        setOpen((prev) => new Set(prev).add(parent.id));
-                      }}
-                      aria-label={t('categories.addSubTo', { name: parent.name })}
-                      title={t('categories.addSubTo', { name: parent.name })}
-                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                    >
-                      <IconPlus width={14} height={14} />
-                    </button>
-                  </div>
-                )}
+                      <button
+                        type="button"
+                        onClick={() => setRenaming(parent.id)}
+                        aria-label={t('categories.renameOne', { name: parent.name })}
+                        title={t('categories.renameOne', { name: parent.name })}
+                        className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      >
+                        <IconEdit width={14} height={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingFor(addingFor === parent.id ? null : parent.id);
+                          setOpen((prev) => new Set(prev).add(parent.id));
+                        }}
+                        aria-label={t('categories.addSubTo', { name: parent.name })}
+                        title={t('categories.addSubTo', { name: parent.name })}
+                        className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      >
+                        <IconPlus width={14} height={14} />
+                      </button>
+                    </div>
+                  )}
 
-                {expanded && children.length > 0 && (
-                  <ul className="mb-1 ml-2.5 mt-1 space-y-0.5 border-l border-line pl-3">
-                    {children.map((c) => (
-                      <li key={c.id} className="text-sm text-ink-soft">
-                        {renaming === c.id ? (
-                          renameForm(c)
-                        ) : (
-                          /* A child row has nothing to expand, so its name stays the
+                  {expanded && children.length > 0 && (
+                    <ul className="mb-1 ml-2.5 mt-1 space-y-0.5 border-l border-line pl-3">
+                      {children.map((c) => (
+                        <li key={c.id} className="text-sm text-ink-soft">
+                          {renaming === c.id ? (
+                            renameForm(c)
+                          ) : (
+                            /* A child row has nothing to expand, so its name stays the
                              rename target it has always been rather than growing a
                              button of its own on eighty-seven rows. */
-                          <button
-                            type="button"
-                            onClick={() => setRenaming(c.id)}
-                            title={t('categories.renameOne', { name: c.name })}
-                            className="block w-full truncate rounded-[var(--radius-sm)] px-1 py-0.5 text-left hover:bg-surface-2 pointer-coarse:min-h-11"
-                          >
-                            {c.name}
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                            <button
+                              type="button"
+                              onClick={() => setRenaming(c.id)}
+                              title={t('categories.renameOne', { name: c.name })}
+                              className="block w-full truncate rounded-[var(--radius-sm)] px-1 py-0.5 text-left hover:bg-surface-2 pointer-coarse:min-h-11"
+                            >
+                              {c.name}
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                {addingFor === parent.id && (
-                  <form
-                    onSubmit={(e: FormEvent<HTMLFormElement>) => {
-                      e.preventDefault();
-                      const name = String(new FormData(e.currentTarget).get('name')).trim();
-                      if (name) addSub.mutate({ name, parentId: parent.id });
-                    }}
-                    className="ml-2.5 mt-1 flex flex-col gap-2 border-l border-line pb-1 pl-3"
-                  >
-                    <TextField
-                      id={`sub-${parent.id}`}
-                      name="name"
-                      label={t('categories.subName.label')}
-                      placeholder={t('categories.subName.placeholder')}
-                      autoFocus
-                      required
-                    />
-                    <div className="flex justify-end gap-2">
-                      <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
-                        {t('categories.cancel')}
-                      </Button>
-                      <Button type="submit" disabled={addSub.isPending}>
-                        {addSub.isPending ? '…' : t('categories.add')}
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {addingFor === parent.id && (
+                    <form
+                      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+                        e.preventDefault();
+                        const name = String(new FormData(e.currentTarget).get('name')).trim();
+                        if (name) addSub.mutate({ name, parentId: parent.id });
+                      }}
+                      className="ml-2.5 mt-1 flex flex-col gap-2 border-l border-line pb-1 pl-3"
+                    >
+                      <TextField
+                        id={`sub-${parent.id}`}
+                        name="name"
+                        label={t('categories.subName.label')}
+                        placeholder={t('categories.subName.placeholder')}
+                        autoFocus
+                        required
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
+                          {t('categories.cancel')}
+                        </Button>
+                        <Button type="submit" disabled={addSub.isPending}>
+                          {addSub.isPending ? '…' : t('categories.add')}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </DemoLock>
     </Card>
   );
 }
@@ -471,7 +482,26 @@ function RulesCard({
       onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed'), true),
   });
 
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
   const selectedCat = categoryId || catOptions[0]?.value || '';
+
+  /**
+   * Written once and placed twice: at the right of the heading for an account that may
+   * press it, and inside the locked region for the one that may not. Re-running the
+   * categorisation rewrites every operation of the account, which is precisely the
+   * "tout casser pour les autres" this card is being locked against.
+   */
+  const recategorizeButton = (
+    <Button
+      variant="outline"
+      onClick={onRecategorize}
+      disabled={recategorizing}
+      className="shrink-0"
+    >
+      {recategorizing ? t('categories.recategorizing') : t('categories.recategorize')}
+    </Button>
+  );
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -494,97 +524,95 @@ function RulesCard({
           <h2 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h2>
           <p className="text-xs text-ink-faint">{t('categories.rules.desc')}</p>
         </div>
-        <Button
-          variant="outline"
-          onClick={onRecategorize}
-          disabled={recategorizing}
-          className="shrink-0"
-        >
-          {recategorizing ? t('categories.recategorizing') : t('categories.recategorize')}
-        </Button>
+        {!isDemo && recategorizeButton}
       </div>
 
-      {failure ? (
-        <LoadError inline {...failure} />
-      ) : loading ? (
-        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
-      ) : rules.length === 0 ? (
-        <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <th className="py-2.5 text-left font-medium">{t('categories.table.keyword')}</th>
-                <th className="py-2.5 text-left font-medium">{t('categories.table.category')}</th>
-                <th className="py-2.5 text-right font-medium">{t('categories.table.priority')}</th>
-                <th className="py-2.5 pl-4 text-right font-medium">
-                  {t('categories.table.action')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rules.map((r) => (
-                <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                  <td className="py-3 font-medium">{r.pattern}</td>
-                  <td className="py-3 text-ink-soft">
-                    {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
-                  </td>
-                  <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
-                  <td className="py-3 pl-4 text-right">
-                    <button
-                      onClick={() => deleteRule.mutate(r.id)}
-                      disabled={deleteRule.isPending}
-                      aria-label={t('categories.deleteRule')}
-                      title={t('categories.deleteRule')}
-                      className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                    >
-                      <IconTrash width={16} height={16} />
-                    </button>
-                  </td>
+      <DemoLock>
+        {isDemo && <div className="mb-4 flex justify-end">{recategorizeButton}</div>}
+        {failure ? (
+          <LoadError inline {...failure} />
+        ) : loading ? (
+          <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
+        ) : rules.length === 0 ? (
+          <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  <th className="py-2.5 text-left font-medium">{t('categories.table.keyword')}</th>
+                  <th className="py-2.5 text-left font-medium">{t('categories.table.category')}</th>
+                  <th className="py-2.5 text-right font-medium">
+                    {t('categories.table.priority')}
+                  </th>
+                  <th className="py-2.5 pl-4 text-right font-medium">
+                    {t('categories.table.action')}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rules.map((r) => (
+                  <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                    <td className="py-3 font-medium">{r.pattern}</td>
+                    <td className="py-3 text-ink-soft">
+                      {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
+                    </td>
+                    <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
+                    <td className="py-3 pl-4 text-right">
+                      <button
+                        onClick={() => deleteRule.mutate(r.id)}
+                        disabled={deleteRule.isPending}
+                        aria-label={t('categories.deleteRule')}
+                        title={t('categories.deleteRule')}
+                        className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      >
+                        <IconTrash width={16} height={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      <form
-        onSubmit={submit}
-        className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
-      >
-        <TextField
-          id="rule-pattern"
-          name="pattern"
-          label={t('categories.keyword.label')}
-          placeholder={t('categories.keyword.placeholder')}
-          className="w-48"
-          required
-        />
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-            {t('categories.table.category')}
-          </span>
-          <Select
-            value={selectedCat}
-            onChange={setCategoryId}
-            options={catOptions}
-            ariaLabel={t('categories.ruleCategory.aria')}
+        <form
+          onSubmit={submit}
+          className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
+        >
+          <TextField
+            id="rule-pattern"
+            name="pattern"
+            label={t('categories.keyword.label')}
+            placeholder={t('categories.keyword.placeholder')}
+            className="w-48"
+            required
           />
-        </label>
-        <TextField
-          id="rule-priority"
-          name="priority"
-          type="number"
-          step="1"
-          label={t('categories.table.priority')}
-          placeholder="0"
-          className="w-24"
-        />
-        <Button type="submit" disabled={addRule.isPending || catOptions.length === 0}>
-          {addRule.isPending ? t('categories.adding') : t('categories.add')}
-        </Button>
-      </form>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('categories.table.category')}
+            </span>
+            <Select
+              value={selectedCat}
+              onChange={setCategoryId}
+              options={catOptions}
+              ariaLabel={t('categories.ruleCategory.aria')}
+            />
+          </label>
+          <TextField
+            id="rule-priority"
+            name="priority"
+            type="number"
+            step="1"
+            label={t('categories.table.priority')}
+            placeholder="0"
+            className="w-24"
+          />
+          <Button type="submit" disabled={addRule.isPending || catOptions.length === 0}>
+            {addRule.isPending ? t('categories.adding') : t('categories.add')}
+          </Button>
+        </form>
+      </DemoLock>
     </Card>
   );
 }

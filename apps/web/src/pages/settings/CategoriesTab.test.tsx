@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
@@ -25,6 +26,13 @@ vi.mock('../../lib/api', () => ({
     del: vi.fn(),
   },
   ApiError: FakeApiError,
+}));
+
+// Which account is reading. Mutable, because the demonstration suite below asks the
+// same components to answer the other way.
+let isDemo = false;
+vi.mock('../../auth/AuthProvider', () => ({
+  useAuth: () => ({ user: { username: 'ada', isDemo } }),
 }));
 
 const { CategoriesTab } = await import('./CategoriesTab');
@@ -212,5 +220,40 @@ describe('ajouter une sous-categorie', () => {
     const item = field.closest('li');
     expect(item?.textContent).toContain('Loisirs');
     expect(item?.textContent).not.toContain('Logement');
+  });
+});
+
+/**
+ * "Si un malveillant est là il peut tout casser pour les autres": these two cards are
+ * where a demonstration visitor could rename a hundred and six categories, delete the
+ * rules that place every operation, or re-run the categorisation over the whole
+ * account. All of it is one shared account, so any one of those gestures rewrites what
+ * the next visitor arrives to read.
+ *
+ * The search box goes under the veil with the list rather than staying live above it:
+ * every name in that card is a rename target, so there is no line of it a demonstration
+ * visitor could act on, and a search that filtered a blur would be the one control on
+ * the card that answered.
+ */
+describe('les catégories sur le compte de démonstration', () => {
+  it('laisse tout lire et ne laisse rien atteindre', async () => {
+    isDemo = true;
+    const { container } = await renderTab();
+
+    // Both cards still name themselves and still draw what they are for.
+    expect(screen.getByText(i18n.t('settings:categories.rules.title'))).toBeTruthy();
+    expect(screen.getAllByText('Logement').length).toBeGreaterThan(0);
+    // One marker per card, and no Tab stop anywhere on the tab.
+    expect(screen.getAllByText(i18n.t('demoLock.note'))).toHaveLength(2);
+    expect(reachable(container)).toEqual([]);
+  });
+
+  it('ne change rien pour un compte ordinaire', async () => {
+    isDemo = false;
+    const { container } = await renderTab();
+
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
+    expect(reachable(container).length).toBeGreaterThan(0);
   });
 });

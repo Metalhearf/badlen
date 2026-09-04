@@ -2,6 +2,7 @@ import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 import type { Situation } from '../../lib/profile';
 
 installLocalStorage();
@@ -31,8 +32,14 @@ vi.mock('../../lib/api', () => ({
 }));
 
 const refresh = vi.fn();
+// Which account is reading. Mutable, because the demonstration suite at the foot of
+// this file asks the same card to answer the other way.
+let isDemo = false;
 vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', firstName: 'Demo', lastName: 'Compte' }, refresh }),
+  useAuth: () => ({
+    user: { id: 'u1', firstName: 'Demo', lastName: 'Compte', isDemo },
+    refresh,
+  }),
 }));
 
 const i18n = (await import('../../i18n')).default;
@@ -256,5 +263,40 @@ describe('ProfileTab, enregistrement explicite', () => {
     const back = await screen.findByLabelText('Salaire net mensuel');
     expect((back as HTMLInputElement).value).toBe('4200');
     expect(screen.getByText('Modifications non enregistrées')).toBeTruthy();
+  });
+});
+
+/**
+ * The questionnaire is the demonstration's own figures: the salary, the fixed expenses,
+ * the withholding rate and the dependents are what every projection, every budget and
+ * every cushion the visitor reads is computed from. A visitor who rewrote the salary
+ * would move the numbers the next visitor arrives to look at — "pour pas niquer les
+ * chiffres", in the maintainer's words — which is why the eight fields go under the veil
+ * and the title and the two sentences above them do not.
+ */
+describe('la situation personnelle sur le compte de démonstration', () => {
+  it('laisse voir les huit champs et n’en laisse atteindre aucun', async () => {
+    isDemo = true;
+    const { container } = mount();
+    await screen.findByLabelText('Salaire net mensuel');
+
+    // Legible: the fields are drawn, filled, and named.
+    expect((screen.getByLabelText('Salaire net mensuel') as HTMLInputElement).value).toBe(
+      String(PROFILE.situation.salary),
+    );
+    expect(screen.getByText(i18n.t('demoLock.note'))).toBeTruthy();
+    // And unreachable, the save button with them.
+    expect(reachable(container)).toEqual([]);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('ne change rien pour un compte ordinaire', async () => {
+    isDemo = false;
+    const { container } = mount();
+    const salary = await screen.findByLabelText('Salaire net mensuel');
+
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
+    expect(reachable(container)).toContain(salary);
   });
 });

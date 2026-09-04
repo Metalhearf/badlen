@@ -3,6 +3,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
@@ -30,6 +31,13 @@ vi.mock('../../lib/api', () => ({
 }));
 
 vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
+
+// Which account is reading. Mutable, because the demonstration suite below asks the
+// same components to answer the other way.
+let isDemo = false;
+vi.mock('../../auth/AuthProvider', () => ({
+  useAuth: () => ({ user: { username: 'ada', isDemo } }),
+}));
 
 // Imported after the mocks so the component picks them up.
 const { AccessTab } = await import('./AccessTab');
@@ -196,5 +204,42 @@ describe('the access tab', () => {
     expect(del).toHaveBeenCalledWith(`/api-keys/${WRITER.id}`);
     expect(says(label('apiKeys.reachWrite'))).toBe(false);
     expect(says(label('apiKeys.reachRead'))).toBe(true);
+  });
+});
+
+/**
+ * "Pour éviter un leak d'une vraie clé d'un user."
+ *
+ * Two different leaks live on this tab and both are locked. Minting an API key on the
+ * demonstration account hands the next visitor a live credential against it. And the
+ * provider fields below take the reader's own Moralis or CoinGecko key: typed into an
+ * account whose password is public, a real key would be stored where anyone can reach
+ * it. The second is the one that costs the visitor rather than the demonstration, which
+ * is why the field is locked and not merely the button above it.
+ */
+describe('les clés sur le compte de démonstration', () => {
+  it('montre les deux moitiés et n’en laisse atteindre aucune', async () => {
+    isDemo = true;
+    keys = [READER];
+    mount();
+    await settle();
+
+    // Both halves of the tab still say what they are for.
+    expect(says(i18n.t('settings:apiKeys.title'))).toBe(true);
+    expect(says(i18n.t('settings:apiKeys.new'))).toBe(true);
+    expect(root.querySelector('input[type=password]')).not.toBeNull();
+    // One marker on the API keys card and one on each of the three provider cards.
+    expect(root.querySelectorAll('[inert]')).toHaveLength(4);
+    expect(reachable(root)).toEqual([]);
+  });
+
+  it('ne change rien pour un compte ordinaire', async () => {
+    isDemo = false;
+    keys = [READER];
+    mount();
+    await settle();
+
+    expect(root.querySelector('[inert]')).toBeNull();
+    expect(reachable(root)).toContain(buttonSaying(i18n.t('settings:apiKeys.new')));
   });
 });

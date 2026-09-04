@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 import { backupFileName } from '../../lib/backup';
 import { queryClient } from '../../lib/queryClient';
 import { resetAchievements } from '../../lib/achievements';
@@ -45,7 +46,7 @@ vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }),
 }));
 
-const { ProfileCard, DataCard } = await import('./AccountTab');
+const { ProfileCard, PasswordCard, DataCard } = await import('./AccountTab');
 const { DangerZoneCard } = await import('./DangerZone');
 const { ApiError } = await import('../../lib/api');
 
@@ -987,5 +988,56 @@ describe('l’export annonce le succès qu’il vient de faire gagner', () => {
 
     await waitFor(() => expect(card()).toBeTruthy());
     expect(screen.getByText(i18n.t('progress:items.data_exported.label'))).toBeTruthy();
+  });
+});
+
+/**
+ * The two cards the maintainer named on this tab: the name and the email, and the
+ * password. Both write to the one account every visitor of the demonstration shares, so
+ * either of them succeeding would take the demonstration away from the next reader —
+ * and the server has always refused them, silently as far as this screen was concerned.
+ *
+ * The export card below them is deliberately not locked: it works on the demonstration
+ * account, and taking a backup is one of the things a visitor is meant to try.
+ */
+describe('le compte et le mot de passe sur la démonstration', () => {
+  const both = () =>
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
+      >
+        <ProfileCard />
+        <PasswordCard />
+      </QueryClientProvider>,
+    );
+
+  it('montre les deux formulaires et n’en laisse atteindre aucun champ', () => {
+    demo = true;
+    const { container } = both();
+
+    // Both cards still name themselves and still show their fields.
+    expect(screen.getByText(i18n.t('settings:profile.title'))).toBeTruthy();
+    expect(screen.getByText(i18n.t('settings:password.title'))).toBeTruthy();
+    expect(
+      (screen.getByLabelText(i18n.t('settings:profile.username')) as HTMLInputElement).value,
+    ).toBe('ada');
+    // One marker each, and not a single Tab stop between them.
+    expect(screen.getAllByText(i18n.t('demoLock.note'))).toHaveLength(2);
+    expect(reachable(container)).toEqual([]);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('ne change rien pour un compte ordinaire', () => {
+    demo = false;
+    const { container } = both();
+
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
+    expect(reachable(container)).toContain(
+      screen.getByLabelText(i18n.t('settings:profile.username')),
+    );
+    expect(reachable(container)).toContain(
+      screen.getByRole('button', { name: i18n.t('settings:password.submit') }),
+    );
   });
 });

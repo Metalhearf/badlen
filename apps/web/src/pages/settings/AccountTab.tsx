@@ -8,6 +8,7 @@ import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
 import { ACHIEVEMENTS_KEY, rememberDemoAchievement } from '../../lib/achievements';
 import { Button, Card, TextField } from '../../components/ui';
+import { DemoLock } from '../../components/DemoLock';
 import { PasswordRule } from '../../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH, passwordLength } from '@badlen/shared';
 
@@ -37,41 +38,47 @@ export function ProfileCard() {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h2>
-      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-        <TextField
-          id="p-username"
-          label={t('profile.username')}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          spellCheck={false}
-        />
-        <TextField
-          id="p-email"
-          label={t('profile.email')}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          spellCheck={false}
-        />
-      </div>
-      {/* The action sits at the right edge of the card, and whatever the card has to
+      {/* The heading stays outside the veil deliberately. `inert` takes its subtree out
+          of the accessibility tree along with the tab order, so a reader who cannot see
+          the blur would otherwise meet a card with a name and nothing inside it: the
+          name comes first, then the sentence saying why the rest is locked. */}
+      <DemoLock>
+        <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+          <TextField
+            id="p-username"
+            label={t('profile.username')}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            spellCheck={false}
+          />
+          <TextField
+            id="p-email"
+            label={t('profile.email')}
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            spellCheck={false}
+          />
+        </div>
+        {/* The action sits at the right edge of the card, and whatever the card has to
           say about it stays to its left, in reading order: the answer is met on the way
           to the button rather than past it. */}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {msg && (
-          <span role="status" className="text-sm text-positive">
-            {msg}
-          </span>
-        )}
-        {err && (
-          <span role="alert" className="text-sm text-negative">
-            {err}
-          </span>
-        )}
-        <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
-          {mut.isPending ? '…' : t('profile.save')}
-        </Button>
-      </div>
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+          {msg && (
+            <span role="status" className="text-sm text-positive">
+              {msg}
+            </span>
+          )}
+          {err && (
+            <span role="alert" className="text-sm text-negative">
+              {err}
+            </span>
+          )}
+          <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
+            {mut.isPending ? '…' : t('profile.save')}
+          </Button>
+        </div>
+      </DemoLock>
     </Card>
   );
 }
@@ -113,59 +120,61 @@ export function PasswordCard() {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('password.title')}</h2>
-      <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
-        <TextField
-          id="pw-cur"
-          label={t('password.current')}
-          type="password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          autoComplete="current-password"
-        />
-        <TextField
-          id="pw-new"
-          label={t('password.new')}
-          type="password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          minLength={PASSWORD_MIN_LENGTH}
-          aria-describedby="pw-rule"
-          autoComplete="new-password"
-        />
-        <TextField
-          id="pw-cfm"
-          label={t('password.confirm')}
-          type="password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          minLength={PASSWORD_MIN_LENGTH}
-          autoComplete="new-password"
-        />
-      </div>
-      {/* Under the row rather than under the middle field: at one column the three
+      <DemoLock>
+        <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+          <TextField
+            id="pw-cur"
+            label={t('password.current')}
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            autoComplete="current-password"
+          />
+          <TextField
+            id="pw-new"
+            label={t('password.new')}
+            type="password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            minLength={PASSWORD_MIN_LENGTH}
+            aria-describedby="pw-rule"
+            autoComplete="new-password"
+          />
+          <TextField
+            id="pw-cfm"
+            label={t('password.confirm')}
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            minLength={PASSWORD_MIN_LENGTH}
+            autoComplete="new-password"
+          />
+        </div>
+        {/* Under the row rather than under the middle field: at one column the three
           boxes stack, and a rule sitting between "new" and "confirm" would read as
           belonging to whichever one the eye landed on. */}
-      <PasswordRule id="pw-rule" password={next} owner={user ?? undefined} />
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        {mismatch && (
-          <span role="alert" className="text-sm text-negative">
-            {t('password.mismatch')}
-          </span>
-        )}
-        {msg && (
-          <span role="status" className="text-sm text-positive">
-            {msg}
-          </span>
-        )}
-        {err && (
-          <span role="alert" className="text-sm text-negative">
-            {err}
-          </span>
-        )}
-        <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
-          {mut.isPending ? '…' : t('password.submit')}
-        </Button>
-      </div>
+        <PasswordRule id="pw-rule" password={next} owner={user ?? undefined} />
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+          {mismatch && (
+            <span role="alert" className="text-sm text-negative">
+              {t('password.mismatch')}
+            </span>
+          )}
+          {msg && (
+            <span role="status" className="text-sm text-positive">
+              {msg}
+            </span>
+          )}
+          {err && (
+            <span role="alert" className="text-sm text-negative">
+              {err}
+            </span>
+          )}
+          <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
+            {mut.isPending ? '…' : t('password.submit')}
+          </Button>
+        </div>
+      </DemoLock>
     </Card>
   );
 }
@@ -596,6 +605,19 @@ export function DataCard() {
     e.target.value = '';
   }
 
+  /** Written once, drawn in the action row or inside the veil under it. */
+  const importControl = (
+    <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft">
+      {/* The label is the target here, the file input being hidden, and an inline
+          label's box is its line: 20px, whatever the padded span inside it draws.
+          `inline-flex` gives it the span's box, and the floor goes on the span. */}
+      <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
+        {importMut.isPending ? t('data.importing') : t('data.import')}
+      </span>
+      <input type="file" accept=".json" onChange={onFile} className="hidden" />
+    </label>
+  );
+
   return (
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
@@ -706,16 +728,15 @@ export function DataCard() {
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
-        <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft">
-          {/* The label is the target here, the file input being hidden, and an inline
-              label's box is its line: 20px, whatever the padded span inside it draws.
-              `inline-flex` gives it the span's box, and the floor goes on the span. */}
-          <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
-            {importMut.isPending ? t('data.importing') : t('data.import')}
-          </span>
-          <input type="file" accept=".json" onChange={onFile} className="hidden" />
-        </label>
+        {!isDemo && importControl}
       </div>
+      {/* The one half-locked card in the settings, and deliberately so: the export works
+          on the demonstration account and taking a backup is one of the things a visitor
+          is meant to try, milestone included. Restoring a file over it is the write that
+          would take the demonstration away from the next reader, so it is the restore
+          alone that goes behind the veil — and it leaves the action row to get there,
+          rather than sitting hatched beside a button that works. */}
+      {isDemo && <DemoLock className="mt-4 flex flex-col items-end">{importControl}</DemoLock>}
       {/* A sealed file that has been chosen and not yet opened. */}
       {sealed !== null && (
         <div className="mt-4 max-w-md rounded-[var(--radius-sm)] border border-line p-4">

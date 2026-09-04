@@ -16,6 +16,7 @@ import {
 import { COURSE_OUTLINE, COURSE_SECTIONS } from '../../lib/courseOutline';
 import { Button, Card, TextField } from '../../components/ui';
 import { TierRing, tierMedal } from '../../components/progress/TierRing';
+import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
 
 /**
@@ -512,78 +513,84 @@ export function DangerZoneCard() {
     <Card className="animate-rise border-negative/40">
       <h2 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
-      {isDemo && <p className="mt-3 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>}
+      {/* The sentence this card printed here — "Le compte de démonstration ne peut rien
+          détruire." — is gone, and the veil below says the same thing in the same words
+          as every other locked setting. Keeping both would have the page say it twice
+          in two shapes, which is worse than the silence this replaced. The four action
+          buttons come back with it: a list of four gestures with an empty right-hand
+          column showed nothing of what this card is for. */}
+      <DemoLock className="mt-4">
+        <ul>
+          {actions.map((a) => {
+            const panelId = `${baseId}-${a.id}`;
+            const open = openId === a.id;
+            return (
+              <li
+                key={a.id}
+                data-action={a.id}
+                className="border-t border-line py-4 first:border-t-0 first:pt-0"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                  <div className="min-w-0 flex-1 basis-72">
+                    <h3 className="font-medium text-ink">{a.title}</h3>
+                    <p className="mt-1 text-sm text-ink-soft">{a.loses}</p>
+                    <p className="mt-1 text-sm text-ink-soft">
+                      <span className="text-ink-faint">{t('danger.kept')}</span> {a.keeps}
+                    </p>
+                    <Demands demands={a.demands} />
+                  </div>
+                  <div className="shrink-0">
+                    {a.blocked ? (
+                      <p className="max-w-xs text-sm text-ink-faint">{a.blocked}</p>
+                    ) : (
+                      <Button
+                        variant="danger"
+                        // The ink of a refusal, on the house control boundary. `danger`
+                        // draws no fill and no line of its own, which is right beside two
+                        // other buttons and wrong here: four bare labels down the right of
+                        // a list read as links, and the thing a reader must not press by
+                        // accident is the last one to leave looking unpressable. The ring
+                        // is an inset shadow and not a border because `* { border-color }`
+                        // in the stylesheet outranks every border colour utility, so a
+                        // bordered spelling would silently paint `--line` instead.
+                        className="shadow-[inset_0_0_0_1px_var(--line-strong)]"
+                        ref={(el) => {
+                          triggers.current[a.id] = el;
+                        }}
+                        aria-expanded={open}
+                        aria-controls={open ? panelId : undefined}
+                        disabled={a.pending}
+                        onClick={() => toggle(a.id)}
+                      >
+                        {a.action}
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-      <ul className="mt-4">
-        {actions.map((a) => {
-          const panelId = `${baseId}-${a.id}`;
-          const open = openId === a.id;
-          return (
-            <li
-              key={a.id}
-              data-action={a.id}
-              className="border-t border-line py-4 first:border-t-0 first:pt-0"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-                <div className="min-w-0 flex-1 basis-72">
-                  <h3 className="font-medium text-ink">{a.title}</h3>
-                  <p className="mt-1 text-sm text-ink-soft">{a.loses}</p>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    <span className="text-ink-faint">{t('danger.kept')}</span> {a.keeps}
+                {open && (
+                  <DangerConfirm
+                    action={a}
+                    panelId={panelId}
+                    onClose={close}
+                    onDone={(message) => {
+                      setOpenId(null);
+                      triggers.current[a.id]?.focus();
+                      if (message) setDone({ id: a.id, message });
+                    }}
+                  />
+                )}
+
+                {done?.id === a.id && (
+                  <p role="status" className="mt-3 text-sm text-positive">
+                    {done.message}
                   </p>
-                  <Demands demands={a.demands} />
-                </div>
-                <div className="shrink-0">
-                  {isDemo ? null : a.blocked ? (
-                    <p className="max-w-xs text-sm text-ink-faint">{a.blocked}</p>
-                  ) : (
-                    <Button
-                      variant="danger"
-                      // The ink of a refusal, on the house control boundary. `danger`
-                      // draws no fill and no line of its own, which is right beside two
-                      // other buttons and wrong here: four bare labels down the right of
-                      // a list read as links, and the thing a reader must not press by
-                      // accident is the last one to leave looking unpressable. The ring
-                      // is an inset shadow and not a border because `* { border-color }`
-                      // in the stylesheet outranks every border colour utility, so a
-                      // bordered spelling would silently paint `--line` instead.
-                      className="shadow-[inset_0_0_0_1px_var(--line-strong)]"
-                      ref={(el) => {
-                        triggers.current[a.id] = el;
-                      }}
-                      aria-expanded={open}
-                      aria-controls={open ? panelId : undefined}
-                      disabled={a.pending}
-                      onClick={() => toggle(a.id)}
-                    >
-                      {a.action}
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {open && (
-                <DangerConfirm
-                  action={a}
-                  panelId={panelId}
-                  onClose={close}
-                  onDone={(message) => {
-                    setOpenId(null);
-                    triggers.current[a.id]?.focus();
-                    if (message) setDone({ id: a.id, message });
-                  }}
-                />
-              )}
-
-              {done?.id === a.id && (
-                <p role="status" className="mt-3 text-sm text-positive">
-                  {done.message}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </DemoLock>
     </Card>
   );
 }

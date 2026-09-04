@@ -10,6 +10,7 @@
   "demo.chip": "Démo",
   "demo.badgeTitle": "Version de démonstration",
   "demo.badgeSub": "Lecture seule · données d'exemple",
+  "demoLock.note": "Verrouillé pour le compte de démonstration",
   "nav.budget": "Budget",
   "nav.evolution": "Évolution",
   "nav.performance": "Performance",

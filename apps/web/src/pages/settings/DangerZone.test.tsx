@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
@@ -324,16 +325,39 @@ describe('one row open at a time', () => {
   });
 });
 
+/**
+ * This card said "Le compte de démonstration ne peut rien détruire." above a list whose
+ * right-hand column was empty. The sentence was true and the empty column was the
+ * defect: four gestures with nothing beside them show none of what the card offers, to
+ * the one reader — somebody weighing a self-hosted install — the demonstration is for.
+ *
+ * The sentence is gone rather than kept beside the veil: two spellings of one refusal in
+ * one card is worse than the silence the sentence was written against.
+ */
 describe('the demonstration account', () => {
-  it('reads the whole list and is offered none of it', async () => {
+  it('reads the whole list, sees every button, and can press none of them', async () => {
     demo = true;
-    await mount();
-    expect(screen.getByText(t('danger.demoBlocked'))).toBeTruthy();
+    const { container } = await mount();
+    expect(screen.getByText(i18n.t('demoLock.note'))).toBeTruthy();
     for (const id of IDS) {
-      // The gradation is still readable — that is the point of showing the list — but
-      // there is nothing to press.
-      expect(within(row(id)).getByText(t(`danger.list.${id}.title`))).toBeTruthy();
-      expect(within(row(id)).queryByRole('button')).toBeNull();
+      // The gradation is still readable — that is the point of a veil rather than a
+      // removal — and so is the button each row would offer.
+      expect(
+        within(row(id)).getByRole('heading', { name: t(`danger.list.${id}.title`) }),
+      ).toBeTruthy();
+      const button = within(row(id)).getByRole('button');
+      expect(button.textContent).toBe(t(`danger.list.${id}.action`));
+      expect(button.closest('[inert]')).not.toBeNull();
     }
+    // And nothing anywhere in the card answers a Tab.
+    expect(reachable(container)).toEqual([]);
+  });
+
+  it('leaves an ordinary account its four buttons, live', async () => {
+    demo = false;
+    const { container } = await mount();
+    expect(screen.queryByText(i18n.t('demoLock.note'))).toBeNull();
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(reachable(container).length).toBe(IDS.length);
   });
 });

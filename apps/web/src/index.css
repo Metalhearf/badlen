@@ -1128,6 +1128,29 @@ body {
   );
 }
 
+/*
+ * The diagonal hatch of a setting the demonstration account may not change
+ * (`components/DemoLock.tsx`).
+ *
+ * Drawn from `--ink`, so it follows the palette rather than carrying a colour of its
+ * own, and kept faint on purpose: the reader has to still make out the field or the
+ * button underneath. It is a texture and never a message — the sentence above the veil
+ * is the message — so it is `aria-hidden` at the call site and takes no pointer.
+ *
+ * The stops are all in `px` and none of them is a `calc()`: a stop the engine cannot
+ * parse takes the whole gradient with it, and jsdom drops a `calc()` inside one
+ * silently, which is how a test asserting this rule would read an empty string.
+ */
+.demo-lock-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 7%, transparent) 0px,
+    color-mix(in srgb, var(--ink) 7%, transparent) 1px,
+    transparent 1px,
+    transparent 9px
+  );
+}
+
 /* Subtle grain/texture on the paper background for depth without noise. */
 .bg-grain {
   background-image: radial-gradient(var(--line) 0.5px, transparent 0.5px);

@@ -9,6 +9,7 @@ import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
 import { Button, Card, CodeField, PendingRows, TextField } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
+import { DemoLock } from '../../components/DemoLock';
 import { IconTrash } from '../../components/icons';
 
 interface TotpStatus {
@@ -82,6 +83,7 @@ const SESSIONS_SHOWN = 5;
 
 export function SecurityTab() {
   const { t } = useTranslation('settings');
+  const { user } = useAuth();
   const qc = useQueryClient();
   const [showAll, setShowAll] = useState(false);
   const {
@@ -117,6 +119,24 @@ export function SecurityTab() {
   const all = sessions ?? [];
   const others = all.filter((s) => !s.current).length;
   const visible = showAll ? all : all.slice(0, SESSIONS_SHOWN);
+  const isDemo = user?.isDemo ?? false;
+
+  /**
+   * Written once and placed twice, because the demonstration account puts it somewhere
+   * else. It belongs at the right of the heading, where an account that may press it
+   * finds it; under the veil it has to be inside the locked region instead, and a
+   * second spelling of the same button is how the two would drift apart.
+   */
+  const revokeOthersButton =
+    others > 0 ? (
+      <button
+        onClick={() => revokeOthers.mutate()}
+        disabled={revokeOthers.isPending}
+        className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+      >
+        {t('sessions.revokeOthers', { count: others })}
+      </button>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -130,102 +150,107 @@ export function SecurityTab() {
             <h2 className="font-display text-lg tracking-tight">{t('sessions.title')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('sessions.description')}</p>
           </div>
-          {others > 0 && (
-            <button
-              onClick={() => revokeOthers.mutate()}
-              disabled={revokeOthers.isPending}
-              className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
-            >
-              {t('sessions.revokeOthers', { count: others })}
-            </button>
-          )}
+          {!isDemo && revokeOthersButton}
         </div>
         {revokeError && (
           <p role="alert" className="border-b border-line px-5 py-3 text-sm text-negative">
             {revokeError}
           </p>
         )}
-        {all.length ? (
-          <>
-            <ul>
-              {visible.map((s) => {
-                const info = parseAgent(s.userAgent, t);
-                return (
-                  <li
-                    key={s.id}
-                    className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="shrink-0 text-2xl leading-none" aria-hidden>
-                        {info.deviceEmoji}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                          <span>
-                            {info.browser}
-                            {info.os && (
-                              <span className="text-ink-soft">
-                                {' · '}
-                                {info.os}
-                                {info.osEmoji && ` ${info.osEmoji}`}
+        {/* The heading and the sentence above stay outside: `inert` takes its subtree
+            out of the accessibility tree, and a card that named itself and then went
+            silent would be worse than the blur it replaces. What is locked is the two
+            gestures the maintainer named — signing the other devices out, and the bin on
+            each row — and the list they act on comes with them, since a bin veiled on
+            its own beside a live row reads as a drawing rather than a refusal. */}
+        <DemoLock noteClassName="px-5 pt-4">
+          {isDemo && revokeOthersButton && (
+            <div className="flex justify-end border-b border-line px-5 py-3">
+              {revokeOthersButton}
+            </div>
+          )}
+          {all.length ? (
+            <>
+              <ul>
+                {visible.map((s) => {
+                  const info = parseAgent(s.userAgent, t);
+                  return (
+                    <li
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="shrink-0 text-2xl leading-none" aria-hidden>
+                          {info.deviceEmoji}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                            <span>
+                              {info.browser}
+                              {info.os && (
+                                <span className="text-ink-soft">
+                                  {' · '}
+                                  {info.os}
+                                  {info.osEmoji && ` ${info.osEmoji}`}
+                                </span>
+                              )}
+                            </span>
+                            {s.current && (
+                              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                                {t('sessions.current')}
                               </span>
                             )}
-                          </span>
-                          {s.current && (
-                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                              {t('sessions.current')}
-                            </span>
-                          )}
-                        </p>
-                        <p className="truncate text-xs text-ink-faint">
-                          {s.ip ? `${s.ip} · ` : ''}
-                          {t('sessions.since', {
-                            created: formatDate(s.createdAt),
-                            expires: formatDate(s.expiresAt),
-                          })}
-                        </p>
+                          </p>
+                          <p className="truncate text-xs text-ink-faint">
+                            {s.ip ? `${s.ip} · ` : ''}
+                            {t('sessions.since', {
+                              created: formatDate(s.createdAt),
+                              expires: formatDate(s.expiresAt),
+                            })}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    {!s.current && (
-                      <button
-                        onClick={() => revoke.mutate(s.id)}
-                        disabled={revoke.isPending}
-                        aria-label={t('sessions.revoke')}
-                        className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                      >
-                        <IconTrash width={16} height={16} />
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            {all.length > SESSIONS_SHOWN && (
-              <button
-                onClick={() => setShowAll((v) => !v)}
-                // 41px on `py-3` around a line of `text-xs`, three short of the floor.
-                // It is only drawn once there are more sessions than the card shows,
-                // which is why no earlier sweep had it in view.
-                className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
-              >
-                {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
-              </button>
-            )}
-          </>
-        ) : sessionsFailed ? (
-          /* "Aucune autre session active" is a claim about who is signed in to this
+                      {!s.current && (
+                        <button
+                          onClick={() => revoke.mutate(s.id)}
+                          disabled={revoke.isPending}
+                          aria-label={t('sessions.revoke')}
+                          className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        >
+                          <IconTrash width={16} height={16} />
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {all.length > SESSIONS_SHOWN && (
+                <button
+                  onClick={() => setShowAll((v) => !v)}
+                  // 41px on `py-3` around a line of `text-xs`, three short of the floor.
+                  // It is only drawn once there are more sessions than the card shows,
+                  // which is why no earlier sweep had it in view.
+                  className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+                >
+                  {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
+                </button>
+              )}
+            </>
+          ) : sessionsFailed ? (
+            /* "Aucune autre session active" is a claim about who is signed in to this
             account, and printing it because a request failed is how a reader stops
             looking for the session they came here to revoke. */
-          <LoadError inline onRetry={() => void refetchSessions()} retrying={sessionsFetching} />
-        ) : sessionsLoading ? (
-          /* The same sentence, and the same reason to withhold it, while the list is
+            <LoadError inline onRetry={() => void refetchSessions()} retrying={sessionsFetching} />
+          ) : sessionsLoading ? (
+            /* The same sentence, and the same reason to withhold it, while the list is
             still on the wire: this reader is signed in, so the answer holds at least
             their own session and "aucune autre session active" cannot be true yet. It
             was printed all the same, for as long as the request took. */
-          <PendingRows label={t('sessions.loading')} className="px-5 py-5" />
-        ) : (
-          <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
-        )}
+            <PendingRows label={t('sessions.loading')} className="px-5 py-5" />
+          ) : (
+            <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
+          )}
+        </DemoLock>
       </Card>
     </div>
   );
@@ -370,6 +395,26 @@ function TwoFactorCard() {
       </Card>
     );
 
+  /**
+   * The one control this card offers right now, whichever of the two it is. Named
+   * rather than written twice, because the demonstration account draws it somewhere
+   * else and two spellings of one button drift apart.
+   */
+  const action =
+    enabled && !disabling ? (
+      <Button className="ml-auto" variant="outline" onClick={() => setDisabling(true)}>
+        {t('twoFactor.disable')}
+      </Button>
+    ) : !enabled && !setup ? (
+      <Button
+        className="ml-auto"
+        onClick={() => startSetup.mutate()}
+        disabled={startSetup.isPending}
+      >
+        {startSetup.isPending ? '…' : t('twoFactor.enable')}
+      </Button>
+    ) : null;
+
   return (
     <Card className="animate-rise">
       {/* From `sm` up the description shrinks rather than pushing the control onto a
@@ -400,27 +445,16 @@ function TwoFactorCard() {
             </p>
           )}
         </div>
-        {!isDemo && enabled && !disabling && (
-          <Button className="ml-auto" variant="outline" onClick={() => setDisabling(true)}>
-            {t('twoFactor.disable')}
-          </Button>
-        )}
-        {!isDemo && !enabled && !setup && (
-          <Button
-            className="ml-auto"
-            onClick={() => startSetup.mutate()}
-            disabled={startSetup.isPending}
-          >
-            {startSetup.isPending ? '…' : t('twoFactor.enable')}
-          </Button>
-        )}
+        {!isDemo && action}
       </div>
 
-      {/* In the place the controls would have been, the same shape the account tab's
-          blocked cards use: a sentence, not a disabled button. */}
-      {isDemo && (
-        <p className="mt-4 max-w-prose text-sm text-ink-faint">{t('twoFactor.demoBlocked')}</p>
-      )}
+      {/* The sentence this card used to print in the place of its button — "Désactivé en
+          mode démonstration." — said the right thing and showed nothing: a visitor
+          weighing whether to run this app on their own machine could not see that it
+          offers a second factor at all. The button is back, under the veil every other
+          locked setting now wears, and it leaves the heading row to get there so the
+          sentence can read across the card instead of into its right-hand column. */}
+      {isDemo && action && <DemoLock className="mt-4">{action}</DemoLock>}
 
       {/* Setup step: show the QR + secret, then confirm with a code. */}
       {!enabled && setup && (

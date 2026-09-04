@@ -5,6 +5,7 @@ import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
+import { DemoLock } from '../../components/DemoLock';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
@@ -203,100 +204,107 @@ export function ProfileTab() {
           The reason to fill them is the one a reader needs first. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
-      <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        <TextField
-          id="p-first"
-          label={t('situation.firstName')}
-          value={firstName}
-          onChange={(e) => {
-            touched();
-            setFirstName(e.target.value);
-          }}
-          autoComplete="given-name"
-        />
-        <TextField
-          id="p-last"
-          label={t('situation.lastName')}
-          value={lastName}
-          onChange={(e) => {
-            touched();
-            setLastName(e.target.value);
-          }}
-          autoComplete="family-name"
-        />
-        <DateField
-          id="p-birth"
-          label={
-            t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')
-          }
-          value={form.birthDate}
-          onChange={(iso) => set({ birthDate: iso })}
-        />
-        <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-ink-soft">{t('situation.pro')}</span>
-          <Select
-            fullWidth
-            value={form.pro}
-            onChange={(v) => set({ pro: v })}
-            options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
+      {/* The title and the two sentences above stay outside the veil: they are what
+          this card is for, and `inert` would take them out of the accessibility tree
+          along with the fields. What is locked here is the eight figures and the
+          button, because they are the demonstration's own numbers — a visitor who
+          rewrote the salary would move every projection the next visitor reads. */}
+      <DemoLock className="mt-4">
+        <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+          <TextField
+            id="p-first"
+            label={t('situation.firstName')}
+            value={firstName}
+            onChange={(e) => {
+              touched();
+              setFirstName(e.target.value);
+            }}
+            autoComplete="given-name"
           />
-        </label>
-        <TextField
-          id="p-salary"
-          type="number"
-          label={t('situation.salary')}
-          value={form.salary}
-          onChange={(e) => set({ salary: e.target.value })}
-        />
-        <TextField
-          id="p-fixed"
-          type="number"
-          label={t('situation.fixedExpenses')}
-          value={form.fixedExpenses}
-          onChange={(e) => set({ fixedExpenses: e.target.value })}
-          placeholder={t('situation.fixedExpensesHint')}
-        />
-        <TextField
-          id="p-tax"
-          type="number"
-          label={t('situation.taxRate')}
-          value={form.taxRate}
-          onChange={(e) => set({ taxRate: e.target.value })}
-        />
-        <TextField
-          id="p-dep"
-          type="number"
-          label={t('situation.dependents')}
-          value={form.dependents}
-          onChange={(e) => set({ dependents: e.target.value })}
-        />
-      </div>
-      {/* The state of the card, then the button, both at the right edge: a form that
+          <TextField
+            id="p-last"
+            label={t('situation.lastName')}
+            value={lastName}
+            onChange={(e) => {
+              touched();
+              setLastName(e.target.value);
+            }}
+            autoComplete="family-name"
+          />
+          <DateField
+            id="p-birth"
+            label={
+              t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')
+            }
+            value={form.birthDate}
+            onChange={(iso) => set({ birthDate: iso })}
+          />
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-ink-soft">{t('situation.pro')}</span>
+            <Select
+              fullWidth
+              value={form.pro}
+              onChange={(v) => set({ pro: v })}
+              options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
+            />
+          </label>
+          <TextField
+            id="p-salary"
+            type="number"
+            label={t('situation.salary')}
+            value={form.salary}
+            onChange={(e) => set({ salary: e.target.value })}
+          />
+          <TextField
+            id="p-fixed"
+            type="number"
+            label={t('situation.fixedExpenses')}
+            value={form.fixedExpenses}
+            onChange={(e) => set({ fixedExpenses: e.target.value })}
+            placeholder={t('situation.fixedExpensesHint')}
+          />
+          <TextField
+            id="p-tax"
+            type="number"
+            label={t('situation.taxRate')}
+            value={form.taxRate}
+            onChange={(e) => set({ taxRate: e.target.value })}
+          />
+          <TextField
+            id="p-dep"
+            type="number"
+            label={t('situation.dependents')}
+            value={form.dependents}
+            onChange={(e) => set({ dependents: e.target.value })}
+          />
+        </div>
+        {/* The state of the card, then the button, both at the right edge: a form that
           saves on click has to say out loud whether it is holding anything, or the
           button becomes the opposite trap — the reader typed, saw no complaint, and
           believes it went. A refusal takes that place rather than the head of the card,
           because it answers the click and the click happened here; it replaces the
           unsaved mark rather than joining it, the two saying the same thing. */}
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-        {saveError ? (
-          <span role="alert" className="text-sm text-negative">
-            {saveError}
-          </span>
-        ) : dirty ? (
-          <span role="status" className="text-sm text-ink-soft">
-            {t('situation.unsaved')}
-          </span>
-        ) : (
-          savedMsg && (
-            <span role="status" className="text-sm text-positive">
-              {t('situation.saved')}
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          {saveError ? (
+            <span role="alert" className="text-sm text-negative">
+              {saveError}
             </span>
-          )
-        )}
-        <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
-          {save.isPending ? '…' : t('situation.save')}
-        </Button>
-      </div>
+          ) : dirty ? (
+            <span role="status" className="text-sm text-ink-soft">
+              {t('situation.unsaved')}
+            </span>
+          ) : (
+            savedMsg && (
+              <span role="status" className="text-sm text-positive">
+                {t('situation.saved')}
+              </span>
+            )
+          )}
+          <Button onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
+            {save.isPending ? '…' : t('situation.save')}
+          </Button>
+        </div>
+      </DemoLock>
     </Card>
   );
 }
