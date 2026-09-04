@@ -318,12 +318,11 @@ describe('la liste des appareils connectés', () => {
 /**
  * The demonstration account is one account behind one password, shared by everybody who
  * visits. Offering it an "Activer" button was a promise the product cannot keep: the
- * server refuses the write, so the visitor met a refusal after choosing to act, and had
- * they somehow succeeded they would have locked out every visitor after them.
+ * server refuses the write, so the visitor met a refusal after choosing to act.
  *
- * Both halves are anchored here on purpose. The lock is worthless if the sentence hides
- * the feature from somebody weighing whether to install Badlen at home, and it is a
- * regression if an ordinary account inherits it.
+ * In its place stands one short mention, and both halves are anchored here on purpose.
+ * The lock is worthless if the mention hides the feature from somebody weighing whether
+ * to install Badlen at home, and it is a regression if an ordinary account inherits it.
  */
 describe('la double authentification sur le compte de démonstration', () => {
   beforeEach(async () => {
@@ -350,8 +349,8 @@ describe('la double authentification sur le compte de démonstration', () => {
     // has to see that Badlen carries a second factor.
     expect(await screen.findByText(i18n.t('settings:twoFactor.title'))).toBeTruthy();
     expect(screen.getByText(i18n.t('settings:twoFactor.disabled'))).toBeTruthy();
-    // And in the place of the button, the reason, which names the sharing rather than
-    // saying "indisponible" and leaving the reader to guess.
+    // And in the place of the button, the short mention that the demonstration turns
+    // the option off.
     expect(screen.getByText(i18n.t('settings:twoFactor.demoBlocked'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: i18n.t('settings:twoFactor.enable') })).toBeNull();
 
@@ -366,9 +365,9 @@ describe('la double authentification sur le compte de démonstration', () => {
 
     const en = i18n.t('settings:twoFactor.demoBlocked');
     expect(await screen.findByText(en)).toBeTruthy();
-    expect(en).toContain('shared');
+    expect(en).toContain('demonstration');
     await act(() => i18n.changeLanguage('fr'));
-    expect(i18n.t('settings:twoFactor.demoBlocked')).toContain('partagé');
+    expect(i18n.t('settings:twoFactor.demoBlocked')).toContain('démonstration');
   });
 
   it('ne change rien pour un compte ordinaire', async () => {
