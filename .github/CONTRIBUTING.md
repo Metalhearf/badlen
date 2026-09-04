@@ -86,6 +86,11 @@ report, and the measurement errors each has already paid for. They drive a brows
 machine without the Chromium system libraries means the Playwright image; that file carries the
 `docker run` line.
 
+Only those four sweeps are in regular use. The rest of the list above answered one question each,
+during the work that wrote them, and has not been run since: those keep their script and their
+recipe, one line each in a table in that README and the full recipe in
+[tools/ARCHIVE.md](../tools/ARCHIVE.md).
+
 ## Quality gate
 
 Run the same checks the CI runs (`.github/workflows/ci.yml`):
@@ -122,11 +127,27 @@ Run them yourself before pushing anything that touches the API, with a free port
 PG_PORT=55613 pnpm live
 ```
 
-That is `tools/live-suites.mjs`, and it is the `Against a real database` job step for step: a
+That is [`tools/live-suites.mjs`](../tools/README.md#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
+and it is the `Against a real database` job step for step: a
 postgres container of its own, one server and three databases, the file list found on disk, and the
 roundtrip file invoked twice because its two phases cannot share a database. It removes the
 container when it is done. About a minute, against a push and a wait. Each suite's own header also
 names a container and a command for running that one file alone.
+
+One more thing the four commands do cover, and that is worth knowing before it fails on you:
+`docs/api-v1.md` is generated, not written. `apps/api/src/api-keys/public-api-reference.test.ts`
+re-runs the generator on every `pnpm test` and fails on any difference, so a route added to
+`PublicApiController` -- or a DTO field, a validator, a scope -- reddens the API suite until the file
+is rewritten:
+
+```sh
+pnpm api:reference          # write docs/api-v1.md
+pnpm api:reference:check    # what the suite does, on its own
+```
+
+It needs no server and no database; it builds the TypeScript program of `apps/api` and reads it.
+[tools/README.md](../tools/README.md#api-referencemjs--the-reference-for-the-surface-a-key-opens)
+says where each half of that file comes from, and what makes the generator stop rather than guess.
 
 Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
 `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` from the repository secrets, and generate a

@@ -357,3 +357,10 @@ Its confirmation offers the same full export, and taking it is the whole point. 
 is not re-typed but re-downloaded: the price history goes with the securities, so a portfolio held
 for years loses years of daily quotes, one provider call per day to get back. An export taken a
 minute earlier hands them back at once.
+
+## Where next
+
+Two directions from here. [self-hosting.md](self-hosting.md) is the instance these files come out
+of: the compose file, the volume that holds the database, and updating without losing it -- which is
+the moment a backup exists for. [architecture.md](architecture.md) is what the files carry: the
+data model, `Decimal` amounts, and the `userId` scoping that makes one export one reader.
