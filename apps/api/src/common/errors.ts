@@ -254,7 +254,6 @@ const FR = {
   'account.addressNotText': "L'adresse se transmet en texte.",
   'account.archivedNotBoolean': "L'archivage se transmet en booléen.",
   'account.openedAtNotText': "La date d'ouverture se transmet en texte.",
-  'account.realEstateKindNotText': 'Le type de bien se transmet en texte.',
   'account.areaSqmNotNumber': 'La surface se transmet en nombre de mètres carrés.',
   'account.builtYearNotNumber': "L'année de construction se transmet en nombre.",
   'account.loanTermMonthsNotNumber': 'La durée du prêt se transmet en nombre de mois.',
@@ -262,7 +261,6 @@ const FR = {
   'account.detailsNotObject': 'La fiche du bien se transmet en objet JSON.',
 
   // Soldes datés (POST /accounts/:id/balance, PATCH /accounts/:id/balance/:balanceId)
-  'balance.dateNotIso': "La date du solde s'écrit au format ISO 8601.",
   'balance.dateFormat': "La date du solde s'écrit au format AAAA-MM-JJ.",
 
   // Lignes détenues (POST /accounts/:id/holdings, /crypto-holding, PATCH .../:holdingId)
@@ -577,14 +575,12 @@ const EN: Record<keyof typeof FR, string> = {
   'account.addressNotText': 'The address travels as text.',
   'account.archivedNotBoolean': 'Archiving travels as a boolean.',
   'account.openedAtNotText': 'The opening date travels as text.',
-  'account.realEstateKindNotText': 'The kind of property travels as text.',
   'account.areaSqmNotNumber': 'The floor area travels as a number of square metres.',
   'account.builtYearNotNumber': 'The year built travels as a number.',
   'account.loanTermMonthsNotNumber': 'The loan term travels as a number of months.',
   'account.linkedAccountIdNotText': 'The id of the funded property travels as text.',
   'account.detailsNotObject': 'The property sheet travels as a JSON object.',
 
-  'balance.dateNotIso': 'The date of the balance is written in ISO 8601.',
   'balance.dateFormat': 'The date of the balance is written YYYY-MM-DD.',
 
   'holding.symbolNotText': 'The ticker travels as text.',
@@ -1000,9 +996,9 @@ const PARAMETERIZED = {
     fr: (n: string) => `L'adresse fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The address is ${enChars(n)} at the longest.`,
   },
-  'account.realEstateKindTooLong': {
-    fr: (n: string) => `Le type de bien fait ${frChars(n)} au maximum.`,
-    en: (n: string) => `The kind of property is ${enChars(n)} at the longest.`,
+  'account.realEstateKindUnknown': {
+    fr: (kinds: string) => `Le type de bien se choisit parmi: ${kinds}.`,
+    en: (kinds: string) => `The kind of property is one of: ${kinds}.`,
   },
   'account.linkedAccountIdTooLong': {
     fr: (n: string) => `L'identifiant du bien financé fait ${frChars(n)} au maximum.`,

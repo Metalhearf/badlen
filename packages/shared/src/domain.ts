@@ -638,3 +638,35 @@ export const OPENING_DATE_ACCOUNT_TYPES = ['pea', 'av', 'loan'] as const;
 export function isOpeningDateMeaningful(type: string): boolean {
   return (OPENING_DATE_ACCOUNT_TYPES as readonly string[]).includes(type);
 }
+
+/**
+ * What a `real_estate` account can be filed under (`Account.realEstateKind`).
+ *
+ * Stored values rather than identifiers -- they are the strings in the column -- and the
+ * six the kind selector of the property dialog offers. `''` beside them means "not
+ * stated", which is what the dialog's first option writes and what the API reads as an
+ * instruction to clear the column.
+ *
+ * Here rather than beside either reader, because both had it and only one of them
+ * enforced it. The interface offered these six; the API validated
+ * `@IsString @MaxLength(40)`, so `PATCH /accounts/:id` accepted `chateau-fort` with a
+ * 200 and the property card then drew the literal string `kind.chateau-fort`: the
+ * translation lookup has no fallback language and no default value, so an unknown value
+ * renders as its own key. The value could only come from the reader themselves, which
+ * makes it a self-inflicted display defect rather than a breach -- and a defect the
+ * server was in a position to refuse.
+ *
+ * Each value has a `realEstate.kind.<value>` entry in both locale files. Adding one here
+ * without adding those two is how the card goes back to showing a key.
+ */
+export const REAL_ESTATE_KINDS = [
+  'residence_principale',
+  'residence_secondaire',
+  'locatif',
+  'lmnp',
+  'scpi',
+  'autre',
+] as const;
+
+/** What a property is filed under. See the list above. */
+export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];

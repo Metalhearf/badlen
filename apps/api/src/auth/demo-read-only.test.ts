@@ -1,6 +1,26 @@
-import { describe, it, expect } from 'vitest';
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
+import { Controller, ForbiddenException, Get, Post, type ExecutionContext } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { API_KEY_SCOPES } from '@badlen/shared';
 import { ReadOnlyGuard } from './read-only.guard';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { AppModule } from '../app.module';
+import { PrismaService } from '../prisma/prisma.service';
+import { ApiKeysService } from '../api-keys/api-keys.service';
+import { ApiKeyGuard } from '../api-keys/api-key.guard';
+import { PublicApiController } from '../api-keys/public-api.controller';
+import { AccountsService } from '../accounts/accounts.service';
+import { ValuationService } from '../accounts/valuation.service';
+import { InsightsService } from '../insights/insights.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { PositionsService } from '../positions/positions.service';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { ImportService } from '../import/import.service';
+import { localeContext } from '../common/request-locale';
 import { msg } from '../common/errors';
 
 /**
@@ -147,5 +167,186 @@ describe('what the demonstration keeps', () => {
   ])('signs in and renews: %s %s', async (method, path) => {
     // Public routes: no session, so no account to judge.
     await expect(guard().canActivate(context(method, path))).resolves.toBe(true);
+  });
+});
+
+/**
+ * The same guard, asked of a running application, because the order of the guards is
+ * the half a hand-built context cannot see.
+ *
+ * Every case above hands `canActivate` a request object with `user` already on it,
+ * which is the one thing Nest does not guarantee. Nest runs every global guard before
+ * any controller-scoped one, and the five /v1 writes are `@Public()`: nothing had set
+ * `req.user` by the time the global ReadOnlyGuard looked, so it took the `!userId`
+ * branch, answered "public route, nothing to protect", and ApiKeyGuard set the user
+ * from the bearer key afterwards. Measured on an `isDemo` account holding a key:
+ * `POST /api/accounts` answered 403 and `POST /api/v1/accounts` answered 201, on the
+ * same account, in the same minute. Nothing in this file could fail on that.
+ *
+ * So the application below is the real arrangement: the two global guards in the order
+ * `app.module.ts` declares them (pinned, further down, off that module's own metadata),
+ * the real `PublicApiController` with its own `@UseGuards`, and one ordinary
+ * session-authenticated route standing in for the session surface -- whose route-by-route
+ * refusals the cases above already hold. The stand-ins are the services behind the
+ * handlers: what is under test is which requests reach them.
+ *
+ * Three senses have to hold at once, and the third is the one a fix like this breaks
+ * without anybody noticing: a demonstration is refused by session, a demonstration
+ * holding a key is refused by bearer, and an ordinary key holder is refused nothing.
+ */
+
+@Controller('session-probe')
+class SessionProbeController {
+  @Post()
+  write() {
+    return { reached: 'session' };
+  }
+
+  @Get()
+  read() {
+    return { reached: 'session' };
+  }
+}
+
+/** The five /v1 requests that write, and the one read kept beside them. */
+const V1_WRITES: [string, string, unknown][] = [
+  ['POST', '/api/v1/accounts', { name: 'Livret', type: 'livret' }],
+  ['POST', '/api/v1/import', { accountId: 'a-1', transactions: [] }],
+  ['POST', '/api/v1/import/reconcile', { accountId: 'a-1', transactions: [] }],
+  ['POST', '/api/v1/accounts/a-1/balance', { balance: '10.00' }],
+  ['POST', '/api/v1/accounts/a-1/holdings', { isin: 'FR0000000000', quantity: '1' }],
+];
+
+/** A bearer key per reader, carrying every scope so no 403 can come from a scope. */
+const KEYS: Record<string, string> = { sk_demo: DEMO, sk_reader: READER };
+
+let app: NestExpressApplication;
+let base: string;
+
+beforeAll(async () => {
+  const stub = () => Promise.resolve({ ok: true });
+  const valuation = { computeForUser: () => Promise.resolve({ netWorth: 0, pricing: {} }) };
+  const livePrisma = {
+    ...prisma,
+    priceHistory: { findMany: () => Promise.resolve([]) },
+  };
+  const moduleRef = await Test.createTestingModule({
+    controllers: [PublicApiController, SessionProbeController],
+    providers: [
+      // The two global guards, in the order app.module.ts declares them. The throttler
+      // is the first of the three there and is left out: it decides nothing here.
+      { provide: APP_GUARD, useClass: JwtAuthGuard },
+      { provide: APP_GUARD, useClass: ReadOnlyGuard },
+      // The session token is the reader's own id, so a request says who it is.
+      {
+        provide: JwtService,
+        useValue: { verifyAsync: (t: string) => Promise.resolve({ sub: t }) },
+      },
+      {
+        provide: ApiKeysService,
+        useValue: {
+          verify: (token: string) =>
+            Promise.resolve(
+              KEYS[token] ? { userId: KEYS[token], scopes: [...API_KEY_SCOPES] } : null,
+            ),
+        },
+      },
+      { provide: PrismaService, useValue: livePrisma },
+      { provide: AccountsService, useValue: { create: stub, addBalance: stub, addHolding: stub } },
+      { provide: ImportService, useValue: { importCanonical: stub, reconcile: stub } },
+      { provide: ValuationService, useValue: valuation },
+      { provide: InsightsService, useValue: { build: stub } },
+      { provide: TransactionsService, useValue: { list: stub } },
+      { provide: PositionsService, useValue: { computeForUser: stub } },
+      { provide: AnalyticsService, useValue: { performance: stub, build: stub } },
+    ],
+  }).compile();
+
+  app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  // Same order as main.ts, so a guard that throws does it inside a resolved locale.
+  app.use(localeContext());
+  app.setGlobalPrefix('api');
+  await app.listen(0);
+  base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
+});
+
+afterAll(async () => {
+  await app.close();
+});
+
+/** Fires one request, by bearer key or by session token, and reads back the status. */
+async function call(
+  method: string,
+  path: string,
+  auth: string,
+  body?: unknown,
+): Promise<{ status: number; message?: string }> {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const payload = (await res.json().catch(() => ({}))) as { message?: string };
+  return { status: res.status, message: payload.message };
+}
+
+describe('the demonstration account, on a running application', () => {
+  it('is still refused on the session surface', async () => {
+    const res = await call('POST', '/api/session-probe', DEMO);
+    expect(res.status).toBe(403);
+    expect(res.message).toBe(msg('auth.demoReadOnly'));
+  });
+
+  it('still reads on the session surface', async () => {
+    expect((await call('GET', '/api/session-probe', DEMO)).status).toBe(200);
+  });
+
+  for (const [method, path, body] of V1_WRITES) {
+    it(`is refused by bearer key on ${method} ${path}`, async () => {
+      const res = await call(method, path, 'sk_demo', body);
+      expect(res.status).toBe(403);
+      expect(res.message).toBe(msg('auth.demoReadOnly'));
+    });
+  }
+
+  it('still reads by bearer key, since a read changes nothing', async () => {
+    expect((await call('GET', '/api/v1/net-worth', 'sk_demo')).status).toBe(200);
+  });
+});
+
+describe('an ordinary reader holding a key is not in the way of this', () => {
+  it.each(V1_WRITES)('writes by bearer key: %s %s', async (method, path, body) => {
+    // The case a fix to the above breaks silently: the guard now runs on every /v1
+    // write, so a key holder who is not the demonstration has to come through it.
+    const res = await call(method, path, 'sk_reader', body);
+    expect(res.status).toBe(201);
+  });
+
+  it('writes on the session surface too', async () => {
+    expect((await call('POST', '/api/session-probe', READER)).status).toBe(201);
+  });
+
+  it('is refused for the one reason that is left: no key at all', async () => {
+    expect((await call('POST', '/api/v1/accounts', 'sk_nothing', {})).status).toBe(401);
+  });
+});
+
+describe('the guard order the two refusals above rest on', () => {
+  it('is declared globally after the authenticator, as app.module.ts has it', () => {
+    const providers = Reflect.getMetadata('providers', AppModule) as Array<{
+      provide?: unknown;
+      useClass?: unknown;
+    }>;
+    const globals = providers.filter((p) => p?.provide === APP_GUARD).map((p) => p.useClass);
+    expect(globals).toContain(ReadOnlyGuard);
+    expect(globals.indexOf(ReadOnlyGuard)).toBeGreaterThan(globals.indexOf(JwtAuthGuard));
+  });
+
+  it('and again on the /v1 controller, after the guard that resolves the key', () => {
+    // Nest runs the global pass first, where a @Public() route carries no user at all.
+    // This second declaration is the only place this guard can see a key's owner, and
+    // it has to come after ApiKeyGuard: before it, req.user is still unset.
+    const guards = Reflect.getMetadata(GUARDS_METADATA, PublicApiController) as unknown[];
+    expect(guards).toEqual([ApiKeyGuard, ReadOnlyGuard]);
   });
 });

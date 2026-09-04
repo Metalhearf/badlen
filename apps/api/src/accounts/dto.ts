@@ -1,7 +1,6 @@
 import {
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNumber,
   IsObject,
   IsOptional,
@@ -15,8 +14,10 @@ import {
 import {
   ACCOUNT_TYPES,
   BALANCE_CHANGE_KINDS,
+  REAL_ESTATE_KINDS,
   type AccountType,
   type BalanceChangeKind,
+  type RealEstateKind,
 } from '@badlen/shared';
 import {
   AMOUNT,
@@ -140,11 +141,29 @@ export class PatchAccountDto {
   @IsString(says('account.openedAtNotText'))
   openedAt?: string;
 
-  // Real-estate metadata (empty string clears the text fields).
-  @IsOptional()
-  @IsString(says('account.realEstateKindNotText'))
-  @MaxLength(40, saysLimit('account.realEstateKindTooLong'))
-  realEstateKind?: string;
+  // Real-estate metadata: the kind, the surface, the address, the year built.
+  /**
+   * What the property is filed under, out of the six `REAL_ESTATE_KINDS` in
+   * packages/shared, and `''` to clear the column.
+   *
+   * `@IsString @MaxLength(40)` until 5 September 2026, which accepted any forty
+   * characters: `chateau-fort` came back with a 200 and the property card then drew the
+   * literal `kind.chateau-fort`, i18next having neither a fallback language nor a
+   * default value for a key it does not know. The six lived in a comment and in the
+   * locale files; they are one exported list now, read by this decorator and by the
+   * dialog's kind selector, so neither can offer what the other refuses.
+   *
+   * `@ValidateIf` and not `@IsOptional`, on the argument `changeKind` makes further
+   * down: `@IsOptional` also skips its validators on `null`, and the key being present
+   * is what has to run the check. So `''` is what clears the column -- allowed here on
+   * purpose and by name, since the selector's first option is "not stated" and the
+   * service reads it as a clear -- while `null` under this name is refused rather than
+   * treated as a second way to say the same thing. Nothing sends it: the dialog writes
+   * the empty string.
+   */
+  @ValidateIf((o: PatchAccountDto) => o.realEstateKind !== undefined && o.realEstateKind !== '')
+  @IsIn(REAL_ESTATE_KINDS, saysLimit('account.realEstateKindUnknown'))
+  realEstateKind?: RealEstateKind | '';
 
   @IsOptional()
   @IsNumber({}, says('account.areaSqmNotNumber'))
@@ -193,8 +212,24 @@ export class AddBalanceDto {
   @DecimalString(AMOUNT)
   balance!: string;
 
+  /**
+   * The day the balance is stated for, and a day only -- the same `ISO_DAY` shape
+   * `PatchBalanceDto` below has always held the correction to.
+   *
+   * `@IsISO8601` until 5 September 2026, which also accepted a full instant, and that
+   * was a day of drift dressed as a success. The row is keyed on (account, day) and
+   * `accounts.service.ts` reaches that day with `startOfUtcDay`, so a caller in Paris
+   * sending the instant they typed -- `2026-09-04T00:30:00+02:00` -- got a 201 naming
+   * the 3rd, and the upsert overwrote whatever real balance the 3rd already held.
+   * Truncating on the server's own zone instead would have moved the guess rather than
+   * removed it: the caller's offset is the one thing the body does not carry.
+   *
+   * So an instant is a 400 that says what shape to send. This is the /v1 surface as
+   * well as the app's, and `docs/api-v1.md` prints the constraint for a key holder
+   * outside this repository; the MCP `set_balance` tool already asked for YYYY-MM-DD.
+   */
   @IsOptional()
-  @IsISO8601({}, says('balance.dateNotIso'))
+  @Matches(ISO_DAY, says('balance.dateFormat'))
   date?: string;
 }
 

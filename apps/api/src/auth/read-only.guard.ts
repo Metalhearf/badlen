@@ -55,9 +55,30 @@ function routeOf(req: Request): string {
 }
 
 /**
- * Blocks every mutation performed by a read-only demo account. Runs after
- * JwtAuthGuard, so req.user is set on protected routes. Read methods pass
- * through, as do the sign-in routes, which are public and carry no user at all.
+ * Blocks every mutation performed by a read-only demo account.
+ *
+ * Declared twice, and both declarations are load-bearing.
+ *
+ * As the third global guard in `app.module.ts` it covers the session surface: it runs
+ * after JwtAuthGuard, so `req.user` is set on a protected route and the account behind
+ * it can be read. Read methods pass through, and so do the sign-in routes, which are
+ * public and carry no user at all -- which is what the `!userId` branch below is for.
+ *
+ * That branch is also why the guard has to be named a second time, on
+ * `PublicApiController`. The /v1 routes are `@Public()`, so nothing has set `req.user`
+ * by the time a global guard runs; the guard concluded "public route" and returned true,
+ * and ApiKeyGuard set `req.user` from the bearer key *afterwards*, because Nest runs
+ * every global guard before any controller-scoped one. The five /v1 writes were
+ * therefore outside this guard altogether: measured on an `isDemo` account holding a
+ * key, `POST /api/accounts` answered 403 and `POST /api/v1/accounts` answered 201.
+ * Declared after ApiKeyGuard on that controller, this same class runs a second time
+ * with the key's owner in `req.user` and refuses what the session surface refuses.
+ *
+ * Not exploitable on a standard install when it was found -- `isDemo` is set only by
+ * `demo-seed.service.ts`, and that account cannot mint a key because `POST /api-keys` is
+ * refused right here. The defect was that the sentence above said otherwise, and the
+ * test that read it built its own ExecutionContext with `user` already set, so it could
+ * not see the order it claimed to check. It boots a real application now.
  */
 @Injectable()
 export class ReadOnlyGuard implements CanActivate {

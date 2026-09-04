@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { REAL_ESTATE_KINDS } from '@badlen/shared';
 import { ApiError } from '../../lib/api';
 import { Button, DateField, Select, TextField } from '../../components/ui';
-import { REAL_ESTATE_KINDS, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
+import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { buildPropertyDetails, PropertySheet, readPropertySheet } from './propertySheet';
 import { saveProperty } from './saveProperty';
 

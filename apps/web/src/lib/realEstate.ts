@@ -38,18 +38,6 @@ export interface RealEstateDetails {
   amenities?: Partial<Record<AmenityKey, Amenity>>;
 }
 
-// Categories a property can be filed under (Account.realEstateKind), offered by the
-// kind selector of both edit dialogs. Stored values, not identifiers: they live in
-// the database.
-export const REAL_ESTATE_KINDS = [
-  'residence_principale',
-  'residence_secondaire',
-  'locatif',
-  'lmnp',
-  'scpi',
-  'autre',
-];
-
 export const PROPERTY_TYPES: PropertyType[] = [
   'appartement',
   'maison',

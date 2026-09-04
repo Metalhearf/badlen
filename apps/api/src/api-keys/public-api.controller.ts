@@ -11,6 +11,7 @@ import { AnalyticsService } from '../analytics/analytics.service';
 import { ImportService } from '../import/import.service';
 import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto';
 import { ApiKeyGuard } from './api-key.guard';
+import { ReadOnlyGuard } from '../auth/read-only.guard';
 import { Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
@@ -43,12 +44,29 @@ import { VALUATION_CURRENCY } from '../common/valuation-currency';
  * sets req.user from the key's owner. A logged-in browser session cannot reach
  * these routes without also presenting a valid bearer key.
  *
+ * ReadOnlyGuard is named again beside it, second, and that order is the whole point.
+ * It is one of the three global guards in app.module.ts, Nest runs every global guard
+ * before a controller-scoped one, and it reads `req.user` -- which nothing has set at
+ * that moment on a @Public() route. So the global pass concluded "public route, nothing
+ * to protect" and the four writes below were outside it entirely: a demonstration
+ * account holding a key created accounts and imported operations by bearer while the
+ * same writes were refused to it by session. Declared here it runs after ApiKeyGuard,
+ * on the user that guard resolved from the key, and the refusal is the same one the
+ * session surface gets. `demo-read-only.test.ts` boots a real application to hold that
+ * ordering, because a hand-built ExecutionContext cannot see it.
+ *
+ * That refusal covers `import/reconcile` too, which writes nothing. The guard's list of
+ * what a read-only account may still POST is an allow list, and a route stays off it
+ * until somebody argues it on; nothing asks for a demonstration to dry-run an import.
+ * An ordinary key holder is untouched: the guard reads `isDemo` off the key's owner and
+ * returns, one indexed lookup on the five POSTs and none at all on the reads.
+ *
  * Full URL under the global "api" prefix: /api/v1/...
  * These are static bearer credentials: serve over HTTPS in production. The app
  * defaults to cleartext localhost (COOKIE_SECURE=false, WEB_ORIGIN localhost).
  */
 @Public()
-@UseGuards(ApiKeyGuard)
+@UseGuards(ApiKeyGuard, ReadOnlyGuard)
 @Controller('v1')
 export class PublicApiController {
   constructor(

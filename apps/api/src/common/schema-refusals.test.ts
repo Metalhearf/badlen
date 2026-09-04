@@ -2,6 +2,7 @@
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { describe, expect, it } from 'vitest';
+import { REAL_ESTATE_KINDS } from '@badlen/shared';
 import { runWithLocale } from './request-locale';
 import {
   AddBalanceDto,
@@ -276,5 +277,86 @@ describe('Le nombre JSON, refuse famille par famille', () => {
     for (const value of ['0', '42', '-1', '0.01', '-1234.56']) {
       expect(await fr(AddBalanceDto, { balance: value })).toEqual([]);
     }
+  });
+});
+
+/**
+ * Les deux resserrements du 5 septembre 2026, et ce qu'ils laissent passer.
+ *
+ * Chacun transforme une entree acceptee en 400, et les deux etaient des defauts
+ * d'affichage plutot que des breches : un solde range la veille, et une carte de bien
+ * qui dessine la cle de traduction. Ce que ces cas tiennent, c'est le refus explicite --
+ * un silence etait le probleme -- et, tout autant, ce qui doit continuer de passer.
+ */
+describe('La date d un solde est un jour, pas un instant', () => {
+  it('refuse un horodatage, qui etait accepte et rangeait le solde la veille', async () => {
+    // La preuve de l'audit : depuis Paris, 00 h 30 le 4 devenait le 3 en UTC, avec un
+    // 201 pour toute reponse, et l'upsert sur (compte, jour) ecrasait le solde du 3.
+    expect(
+      await fr(AddBalanceDto, { balance: '1234.56', date: '2026-09-04T00:30:00+02:00' }),
+    ).toEqual(["La date du solde s'écrit au format AAAA-MM-JJ."]);
+    expect(await en(AddBalanceDto, { balance: '1234.56', date: '2026-09-04T00:30:00Z' })).toEqual([
+      'The date of the balance is written YYYY-MM-DD.',
+    ]);
+  });
+
+  it('accepte le jour, et l absence de jour, qui vaut aujourd hui', async () => {
+    expect(await fr(AddBalanceDto, { balance: '1234.56', date: '2026-09-04' })).toEqual([]);
+    expect(await fr(AddBalanceDto, { balance: '1234.56' })).toEqual([]);
+  });
+
+  it('tient la correction au meme format, comme elle l a toujours ete', async () => {
+    expect(await fr(PatchBalanceDto, { date: '2026-09-04T00:30:00+02:00' })).toEqual([
+      "La date du solde s'écrit au format AAAA-MM-JJ.",
+    ]);
+    expect(await fr(PatchBalanceDto, { date: '2026-09-04' })).toEqual([]);
+  });
+});
+
+describe('Le type d un bien se choisit dans la liste', () => {
+  it('refuse une valeur inconnue, en nommant celles qui existent', async () => {
+    // `chateau-fort` repondait 200 et la carte affichait « kind.chateau-fort ».
+    const said = await fr(PatchAccountDto, { realEstateKind: 'chateau-fort' });
+    expect(said).toEqual([
+      'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
+        'locatif, lmnp, scpi, autre.',
+    ]);
+    expect(await en(PatchAccountDto, { realEstateKind: 'chateau-fort' })).toEqual([
+      'The kind of property is one of: residence_principale, residence_secondaire, ' +
+        'locatif, lmnp, scpi, autre.',
+    ]);
+  });
+
+  it('accepte les six que le selecteur propose', async () => {
+    for (const kind of REAL_ESTATE_KINDS) {
+      expect(await fr(PatchAccountDto, { realEstateKind: kind })).toEqual([]);
+    }
+  });
+
+  it('accepte la chaine vide, qui vide la colonne', async () => {
+    // La premiere option du selecteur, « Non precise », et le service la lit comme un
+    // effacement. Un refus ici enleverait au lecteur le droit de se retracter.
+    expect(await fr(PatchAccountDto, { realEstateKind: '' })).toEqual([]);
+  });
+
+  it('refuse null, qui n est pas une deuxieme facon de dire « vide »', async () => {
+    // `@ValidateIf` plutot que `@IsOptional` : ce dernier passe aussi sur `null`, et un
+    // champ qui accepte deux ecritures du meme effacement en accepte bientot une
+    // troisieme. Rien n'envoie null : le selecteur ecrit la chaine vide.
+    expect(await fr(PatchAccountDto, { realEstateKind: null })).toEqual([
+      'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
+        'locatif, lmnp, scpi, autre.',
+    ]);
+  });
+
+  it('laisse details libre, ce que son propre commentaire affirme', async () => {
+    // La decision prise avec le resserrement du type : une fiche riche est validee et
+    // typee cote client, et la colonne est un JSON. Seul un non-objet est refuse.
+    expect(
+      await fr(PatchAccountDto, { details: { propertyType: 'donjon', nImporteQuoi: 42 } }),
+    ).toEqual([]);
+    expect(await fr(PatchAccountDto, { details: 'rien' })).toEqual([
+      'La fiche du bien se transmet en objet JSON.',
+    ]);
   });
 });

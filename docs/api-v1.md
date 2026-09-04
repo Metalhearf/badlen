@@ -27,6 +27,13 @@ in, so a JSON number is refused with `400` rather than quietly rounded. What com
 says which it is shape by shape below -- `string (decimal)` where the figure is a stored
 column handed over untouched, a plain `number` where this API computed it.
 
+A day is _sent_ as the ten characters `YYYY-MM-DD`, which is what `Matches(ISO_DAY)` means
+in the tables below. An instant is refused with `400` rather than truncated, and that is
+deliberate: the body carries no offset, so a server truncating one would be guessing, and
+a guess here is a day of drift dressed up as a success. The balance route took a full
+timestamp until 5 September 2026 and truncated it on UTC, which dated a Paris caller's
+00:30 entry to the day before and overwrote whatever that day already held.
+
 Bodies go through a global validating pipe with `whitelist` and `forbidNonWhitelisted`,
 so a key the route does not declare is refused by name with a `400` rather than ignored.
 
@@ -282,10 +289,10 @@ Body (`AddBalanceDto`):
 }
 ```
 
-| Field     | Checked with          |
-| --------- | --------------------- |
-| `balance` | DecimalString(AMOUNT) |
-| `date`    | IsOptional, IsISO8601 |
+| Field     | Checked with                 |
+| --------- | ---------------------------- |
+| `balance` | DecimalString(AMOUNT)        |
+| `date`    | IsOptional, Matches(ISO_DAY) |
 
 Response:
 
