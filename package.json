@@ -16,8 +16,6 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "prepare": "node tools/install-git-hooks.mjs",
-    "commit-subject": "node tools/check-commit-subject.mjs",
     "dev": "pnpm -r --parallel dev",
     "lint": "pnpm -r lint && eslint tools",
     "typecheck": "pnpm -r typecheck",

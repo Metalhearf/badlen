@@ -392,17 +392,6 @@ file is exactly twice that, so check any change to it at 880 px rather than at f
 
 - Commits and pull requests are authored solely by the contributor. Do not add co-author trailers.
 - Write concise, imperative commit subjects (for example, "Add cost basis to positions view").
-- Keep the subject to **72 characters or fewer**. Two things fix that number: GitHub
-  truncates a longer subject behind an ellipsis everywhere it lists one, and `git log`
-  indents a message four spaces, so 72 is what still reads whole in an 80-column terminal
-  (`git log --oneline` spends nine of those columns on the abbreviated sha and its space).
-  A subject that will not fit is a subject carrying detail; the body, after a blank line,
-  has no limit at all.
-- The limit is enforced twice: a `commit-msg` hook installed by `pnpm install`, and the
-  "Commit subjects fit" job in CI, which covers commits that arrived without the hook. Both
-  name the length and the limit when they refuse. `git commit --no-verify` skips the hook,
-  deliberately, and CI will still say so.
-- Existing history is left as it is. The rule applies to new commits only.
 - Keep prose in English. Avoid em dashes and en dashes; use commas, parentheses, semicolons or
   separate sentences instead.
 

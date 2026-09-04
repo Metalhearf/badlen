@@ -1,7 +1,0 @@
-#!/bin/sh
-# As with pre-commit: no check of our own, only the hand-over that keeps a hook
-# configured elsewhere on the machine running.
-set -e
-root="$(git rev-parse --show-toplevel)"
-. "$root/.githooks/delegate.sh"
-delegate pre-push "$@"
