@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../lib/api';
-import { useAchievements } from '../../lib/achievements';
+import { markAchievementsSeen, useAchievements } from '../../lib/achievements';
 import { tierMedal } from './TierRing';
 import { IconClose } from '../icons';
 
@@ -57,9 +56,7 @@ export function AchievementToasts() {
       .map(([tier, keys]) => ({ id: nextId.current++, tier, keys }));
 
     setShown((s) => [...s, ...groups]);
-    void api.post('/achievements/seen', { keys: fresh }).catch(() => {
-      // Nothing to do: the celebration was shown, and the next read will retry.
-    });
+    markAchievementsSeen(fresh);
     const ids = new Set(groups.map((g) => g.id));
     timers.current.push(
       setTimeout(() => setShown((s) => s.filter((x) => !ids.has(x.id))), LINGER_MS),

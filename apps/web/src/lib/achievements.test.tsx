@@ -4,12 +4,19 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { installLocalStorage } from '../test/localStorage';
 import { ApiError } from './api';
 import { queryClient } from './queryClient';
-import { signalAchievement, useAchievements, type AchievementsData } from './achievements';
+import {
+  markAchievementsSeen,
+  resetAchievements,
+  signalAchievement,
+  useAchievements,
+  type AchievementsData,
+} from './achievements';
 
 installLocalStorage();
 
 const get = vi.fn();
 const post = vi.fn();
+const del = vi.fn();
 
 // The real ApiError is kept: the 403 branch of signalAchievement recognises the
 // demo account with an `instanceof` check.
@@ -20,6 +27,7 @@ vi.mock('./api', async () => {
     api: {
       get: (path: string) => get(path) as Promise<unknown>,
       post: (path: string, body?: unknown) => post(path, body) as Promise<unknown>,
+      del: (path: string) => del(path) as Promise<unknown>,
     },
   };
 });
@@ -67,7 +75,14 @@ const snapshot = (): AchievementsData => ({
  */
 function Probe() {
   const { data } = useAchievements();
-  return <span data-testid="done">{data ? String(data.done) : '-'}</span>;
+  return (
+    <>
+      <span data-testid="done">{data ? String(data.done) : '-'}</span>
+      {/* What the celebration card reads, and the only thing that decides whether it
+          appears at all. */}
+      <span data-testid="unseen">{data ? data.unseen.join(',') : '-'}</span>
+    </>
+  );
 }
 
 const mount = () =>
@@ -78,13 +93,19 @@ const mount = () =>
   );
 
 describe('useAchievements', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     demo = true;
     localStorage.clear();
     queryClient.clear();
     get.mockReset();
     post.mockReset();
+    del.mockReset();
+    del.mockResolvedValue({ cleared: 0 });
     get.mockImplementation(() => Promise.resolve(snapshot()));
+    // Module state outlives a test: the keys already reported, and the ticks still
+    // owed a card. Starting the path over is what this module offers to clear both,
+    // and a test inheriting either from the one before it proves nothing.
+    await resetAchievements();
   });
 
   afterEach(() => {
@@ -105,6 +126,56 @@ describe('useAchievements', () => {
 
     await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('2'));
     expect(post).toHaveBeenCalledWith('/achievements/signal', { key: 'privacy_tried' });
+  });
+
+  /**
+   * The other half of that tick, and the one the demonstration never had: the card in
+   * the corner of the screen.
+   *
+   * `unseen` is computed by the API from the `UserAchievement` rows whose `seenAt` is
+   * null, and the shared account has none and can have none. So its answer lists nothing
+   * to celebrate whatever the visitor does, and the criterion they have just earned went
+   * green in silence while every other account got a card for it.
+   */
+  it('lists what this visit has just earned as unseen, so the card can name it', async () => {
+    post.mockRejectedValue(new ApiError(403, 'demo read-only'));
+    mount();
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
+    expect(screen.getByTestId('unseen').textContent).toBe('');
+
+    signalAchievement('privacy_tried');
+
+    await waitFor(() => expect(screen.getByTestId('unseen').textContent).toBe('privacy_tried'));
+  });
+
+  // Announced once. The component's own memory covers a card only while it stays
+  // mounted, and the answer is read again on every navigation.
+  it('stops listing a tick the card has announced', async () => {
+    post.mockRejectedValue(new ApiError(403, 'demo read-only'));
+    mount();
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
+
+    signalAchievement('privacy_tried');
+    await waitFor(() => expect(screen.getByTestId('unseen').textContent).toBe('privacy_tried'));
+    markAchievementsSeen(['privacy_tried']);
+
+    // The next read, brought about the way any other tick brings one about.
+    signalAchievement('theme_picked');
+    await waitFor(() => expect(screen.getByTestId('unseen').textContent).toBe('theme_picked'));
+    expect(screen.getByTestId('done').textContent).toBe('3');
+  });
+
+  /**
+   * A reload is not an unlock. The ticks survive it, in `localStorage`, and the
+   * congratulations must not: a visitor coming back to the tab would be congratulated
+   * again for the whole visit, every time.
+   */
+  it('celebrates nothing on a page that only found earlier ticks stored', async () => {
+    localStorage.setItem('badlen:demo:signals', JSON.stringify(['privacy_tried']));
+    mount();
+
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('2'));
+    expect(screen.getByTestId('unseen').textContent).toBe('');
   });
 
   it('ticks a signal the API accepted, from the answer itself', async () => {

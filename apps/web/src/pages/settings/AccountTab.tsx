@@ -10,6 +10,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
 import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
 import {
+  ACHIEVEMENTS_KEY,
   rememberDemoAchievement,
   resetAchievements,
   useAchievements,
@@ -528,7 +529,15 @@ export function DataCard() {
       // skipped, so the tick is remembered in the browser instead, beside the nine the
       // visitor reports from a page. Without it the milestone stays grey on the one
       // account whose whole purpose is to show what the application does.
+      //
+      // And on an account the row was written for, the answer holding it has to be asked
+      // for again, which is the half no gesture here used to do. Every other reported
+      // criterion invalidates from `signalAchievement` the moment the API accepts it;
+      // this one is reported by a route of its own, so nothing did, and the card naming
+      // the backup waited for the next read — up to a minute later, on whatever page the
+      // reader had wandered off to, or not at all while they stayed on this one.
       if (isDemo) rememberDemoAchievement('data_exported');
+      else void qc.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
     }

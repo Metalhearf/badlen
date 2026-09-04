@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -6,7 +6,9 @@ import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
 import { backupFileName } from '../../lib/backup';
 import { queryClient } from '../../lib/queryClient';
+import { resetAchievements } from '../../lib/achievements';
 import { achievementsFixture } from '../../test/achievements';
+import { AchievementToasts } from '../../components/progress/AchievementToasts';
 import { Progression } from '../Progression';
 
 installLocalStorage();
@@ -969,5 +971,108 @@ describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
     expect(downloaded).not.toHaveBeenCalled();
     expect((await screen.findByRole('alert')).textContent).toContain('lecture seule');
     expect(earned()).toBe(false);
+  });
+});
+
+/**
+ * The other half of an unlock, and the one nobody was getting here: the card in the
+ * corner of the screen that names what the reader has just earned.
+ *
+ * Both accounts were silent, for two different reasons, which is why both are walked
+ * here. The demonstration is sent an empty `unseen` by an API that has no row to put in
+ * it and never will, so no gesture of the visit could raise a card. And on an ordinary
+ * account the row is written by the export route itself, server-side, with nothing in
+ * the browser asking for the answer again: every other reported criterion invalidates
+ * from `signalAchievement` the moment the API accepts it, this one did not, and the
+ * card arrived at the next read — a minute later, on another page, or never.
+ */
+describe('l’export annonce le succès qu’il vient de faire gagner', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    queryClient.clear();
+    del.mockResolvedValue({ cleared: 0 });
+    // The ticks owed a card live in a module, so they outlive a test. Starting the
+    // path over is what clears them, and the suite above has just taken an export.
+    await resetAchievements();
+    post.mockReset();
+    get.mockReset();
+    del.mockReset();
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    localStorage.clear();
+  });
+
+  /** The export card and the announcer, on the one query client a browser holds. */
+  function visit() {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <DataCard />
+          <AchievementToasts />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  async function pressExport() {
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+  }
+
+  /** The card, read by what it says: the tier heading and the criterion it names. */
+  function card() {
+    return screen.queryByText(i18n.t('progress:toast.title', { count: 1 }));
+  }
+
+  it('félicite le visiteur de la démonstration, sans rien écrire', async () => {
+    demo = true;
+    get.mockImplementation((path: string) =>
+      path === '/achievements' ? Promise.resolve(achievementsFixture([])) : Promise.resolve({}),
+    );
+    post.mockImplementation((path: string) =>
+      path === '/data/export'
+        ? Promise.resolve({ schemaVersion: 4, scope: 'full' })
+        : Promise.resolve({ ok: true }),
+    );
+    visit();
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/achievements'));
+    expect(card()).toBe(null);
+
+    await pressExport();
+
+    await waitFor(() => expect(card()).toBeTruthy());
+    expect(screen.getByText(i18n.t('progress:items.data_exported.label'))).toBeTruthy();
+    // Told to the API all the same, which refuses it like every other write to the
+    // shared account. What must not happen is the card coming back for it.
+    expect(post).toHaveBeenCalledWith('/achievements/seen', { keys: ['data_exported'] });
+  });
+
+  it('félicite aussi un compte ordinaire, sans attendre la lecture suivante', async () => {
+    demo = false;
+    // The route records the criterion itself: before the export there is nothing to
+    // celebrate, after it the next read lists it as unseen. Which is the whole point —
+    // something has to ask for that next read.
+    let exported = false;
+    get.mockImplementation((path: string) => {
+      if (path !== '/achievements') return Promise.resolve({});
+      const data = achievementsFixture(exported ? ['data_exported'] : []);
+      return Promise.resolve(exported ? { ...data, unseen: ['data_exported'] } : data);
+    });
+    post.mockImplementation((path: string) => {
+      if (path !== '/data/export') return Promise.resolve({ ok: true });
+      exported = true;
+      return Promise.resolve({ schemaVersion: 4, scope: 'full' });
+    });
+    visit();
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/achievements'));
+    expect(card()).toBe(null);
+
+    await pressExport();
+
+    await waitFor(() => expect(card()).toBeTruthy());
+    expect(screen.getByText(i18n.t('progress:items.data_exported.label'))).toBeTruthy();
   });
 });
