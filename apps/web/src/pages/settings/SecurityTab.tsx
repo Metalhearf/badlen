@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
@@ -233,6 +234,13 @@ export function SecurityTab() {
 function TwoFactorCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
+  const { user } = useAuth();
+  // The demonstration account is one account behind one password, handed to everybody
+  // who visits. A visitor who turned a second factor on would hold the door shut behind
+  // them for every visitor after. The server already refuses the write, so this changes
+  // nothing about what can happen; it changes what is promised. The card still says the
+  // feature exists, and says why it cannot be started here.
+  const isDemo = user?.isDemo ?? false;
   const {
     data: status,
     isError: statusFailed,
@@ -388,17 +396,23 @@ function TwoFactorCard() {
             </p>
           )}
         </div>
-        {enabled && !disabling && (
+        {!isDemo && enabled && !disabling && (
           <Button variant="outline" onClick={() => setDisabling(true)}>
             {t('twoFactor.disable')}
           </Button>
         )}
-        {!enabled && !setup && (
+        {!isDemo && !enabled && !setup && (
           <Button onClick={() => startSetup.mutate()} disabled={startSetup.isPending}>
             {startSetup.isPending ? '…' : t('twoFactor.enable')}
           </Button>
         )}
       </div>
+
+      {/* In the place the controls would have been, the same shape the account tab's
+          blocked cards use: a sentence, not a disabled button. */}
+      {isDemo && (
+        <p className="mt-4 max-w-prose text-sm text-ink-faint">{t('twoFactor.demoBlocked')}</p>
+      )}
 
       {/* Setup step: show the QR + secret, then confirm with a code. */}
       {!enabled && setup && (

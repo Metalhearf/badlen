@@ -28,6 +28,13 @@ vi.mock('../../lib/api', () => ({
   ApiError: FakeApiError,
 }));
 
+// Which account is reading. Mutable, because the whole point of the demonstration test
+// below is that one component answers two ways.
+let isDemo = false;
+vi.mock('../../auth/AuthProvider', () => ({
+  useAuth: () => ({ user: { username: 'ada', isDemo } }),
+}));
+
 vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
 vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
 
@@ -82,6 +89,7 @@ describe('SecurityTab two-factor flow', () => {
   beforeEach(async () => {
     enabled = false;
     secretReadable = true;
+    isDemo = false;
     get.mockReset();
     post.mockReset();
     get.mockImplementation((path: string) =>
@@ -304,5 +312,72 @@ describe('la liste des appareils connectés', () => {
     mount();
 
     expect(await screen.findByText(i18n.t('settings:sessions.empty'))).toBeTruthy();
+  });
+});
+
+/**
+ * The demonstration account is one account behind one password, shared by everybody who
+ * visits. Offering it an "Activer" button was a promise the product cannot keep: the
+ * server refuses the write, so the visitor met a refusal after choosing to act, and had
+ * they somehow succeeded they would have locked out every visitor after them.
+ *
+ * Both halves are anchored here on purpose. The lock is worthless if the sentence hides
+ * the feature from somebody weighing whether to install Badlen at home, and it is a
+ * regression if an ordinary account inherits it.
+ */
+describe('la double authentification sur le compte de démonstration', () => {
+  beforeEach(async () => {
+    enabled = false;
+    secretReadable = true;
+    isDemo = false;
+    get.mockReset();
+    post.mockReset();
+    get.mockImplementation((path: string) =>
+      path === '/auth/sessions'
+        ? Promise.resolve([])
+        : Promise.resolve({ enabled, recoveryCodesLeft: 0, secretReadable }),
+    );
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  it('remplace la commande par la raison, sans masquer la fonctionnalité', async () => {
+    isDemo = true;
+    mount();
+
+    // The card is still there, badge and all: a reader deciding whether to self-host
+    // has to see that Badlen carries a second factor.
+    expect(await screen.findByText(i18n.t('settings:twoFactor.title'))).toBeTruthy();
+    expect(screen.getByText(i18n.t('settings:twoFactor.disabled'))).toBeTruthy();
+    // And in the place of the button, the reason, which names the sharing rather than
+    // saying "indisponible" and leaving the reader to guess.
+    expect(screen.getByText(i18n.t('settings:twoFactor.demoBlocked'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: i18n.t('settings:twoFactor.enable') })).toBeNull();
+
+    // Nothing was even offered, so nothing could be started.
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('le dit dans les deux langues', async () => {
+    isDemo = true;
+    await act(() => i18n.changeLanguage('en'));
+    mount();
+
+    const en = i18n.t('settings:twoFactor.demoBlocked');
+    expect(await screen.findByText(en)).toBeTruthy();
+    expect(en).toContain('shared');
+    await act(() => i18n.changeLanguage('fr'));
+    expect(i18n.t('settings:twoFactor.demoBlocked')).toContain('partagé');
+  });
+
+  it('ne change rien pour un compte ordinaire', async () => {
+    isDemo = false;
+    mount();
+
+    expect(
+      await screen.findByRole('button', { name: i18n.t('settings:twoFactor.enable') }),
+    ).toBeTruthy();
+    expect(screen.queryByText(i18n.t('settings:twoFactor.demoBlocked'))).toBeNull();
   });
 });

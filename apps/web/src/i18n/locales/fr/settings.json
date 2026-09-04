@@ -149,6 +149,7 @@
   "twoFactor.description": "Protégez votre compte avec un code à usage unique généré par une application d'authentification (Google Authenticator, Aegis, etc.).",
   "twoFactor.disable": "Désactiver",
   "twoFactor.enable": "Activer",
+  "twoFactor.demoBlocked": "Le compte de démonstration est partagé entre tous les visiteurs : si l'un d'eux y activait la double authentification, il enfermerait dehors tous les suivants. L'option existe et fonctionne, mais elle ne peut être mise en place que sur votre propre installation.",
   "twoFactor.setupFailed": "Échec de la configuration",
   "twoFactor.qrAlt": "QR code de configuration 2FA",
   "twoFactor.scanPrompt": "Scannez ce QR code, ou saisissez cette clé manuellement :",
