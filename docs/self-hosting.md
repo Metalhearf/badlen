@@ -399,7 +399,7 @@ volume.
 
 ## Running from source
 
-Self-hosting does not need it, but a contributor does: [CONTRIBUTING.md](../CONTRIBUTING.md) has the
+Self-hosting does not need it, but a contributor does: [CONTRIBUTING.md](../.github/CONTRIBUTING.md) has the
 local setup (Postgres on its own, `pnpm dev`, API on `:3001` and web on `:5173`), the monorepo layout,
 the quality gate and the end-to-end tests. [architecture.md](architecture.md) has the module map, the
 data model and the request flow.

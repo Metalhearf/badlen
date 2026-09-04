@@ -52,7 +52,7 @@ This is a pnpm workspace with four packages.
   and by the web app through a Vite alias to its `src` (for hot reload). Because the API imports the
   compiled output, `shared` must be built before the API or web typechecks or builds.
 - **`packages/mcp`**: a standalone MCP server bridging a Claude client to the scoped `/api/v1`
-  surface. It is not part of the app runtime; see its own [README](./packages/mcp/README.md).
+  surface. It is not part of the app runtime; see its own [README](../packages/mcp/README.md).
 
 `tools/` sits beside those four and is not a package: it holds things you run against a live
 instance when you want to know something. They need a server that is up and take minutes, so none
@@ -81,7 +81,7 @@ of them is part of `pnpm test`, and each has a script at the root:
 `dialogs` exists; those same four take `OVERLAYS=1` (`pnpm a11y:overlays` and its siblings) to ask
 their own questions inside what a click opens. Each states facts and never a verdict, and nothing
 there fails a build.
-[tools/README.md](./tools/README.md) has what each one measures, its variables, how to read its
+[tools/README.md](../tools/README.md) has what each one measures, its variables, how to read its
 report, and the measurement errors each has already paid for. They drive a browser, which on a
 machine without the Chromium system libraries means the Playwright image; that file carries the
 `docker run` line.
@@ -293,8 +293,8 @@ there, and stops on `ERROR: relation "Account" already exists`. Nothing is lost 
 the migration runs in one transaction, so no statement of it survives, and the recovery is
 `prisma migrate resolve --rolled-back 0_init` followed by the `--applied` line above. Only the
 container is down until then, since it starts the server only if the migration exits zero.
-[docs/self-hosting.md](docs/self-hosting.md) carries the same command for an installation that is
-updated rather than developed on, and [docs/backup.md](docs/backup.md) for a dump taken before the
+[docs/self-hosting.md](../docs/self-hosting.md) carries the same command for an installation that is
+updated rather than developed on, and [docs/backup.md](../docs/backup.md) for a dump taken before the
 flatten and restored after it.
 
 A database stopped part-way through those 38 cannot be baselined, and this is the one case the
@@ -398,4 +398,4 @@ file is exactly twice that, so check any change to it at 880 px rather than at f
 ## License
 
 By contributing you agree that your contributions are licensed under the project's
-[AGPL-3.0](./LICENSE) license.
+[AGPL-3.0](../LICENSE) license.

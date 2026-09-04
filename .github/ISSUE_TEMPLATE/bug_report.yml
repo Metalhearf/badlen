@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Please do not report a security vulnerability here. See
-        [SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/SECURITY.md) instead.
+        [SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md) instead.
 
         Badlen reads your financial data, so scrub amounts, account numbers and names from
         anything you paste.

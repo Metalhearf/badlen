@@ -414,13 +414,13 @@ describe('the import surface, against the prose that describes it', () => {
     expect(matching(new RegExp([...deleted, '@anthropic' + '-ai'].join('|'), 'i'))).toEqual([
       // The adapter list, where the file name is now spelled out as deleted rather than
       // offered as somewhere to put provider logic.
-      'CONTRIBUTING.md',
+      '.github/CONTRIBUTING.md',
     ]);
   });
 
   it('mentions a CSV nowhere but where it is denied, inventoried or a fixture name', () => {
     expect(matching(/\bcsv\b/i)).toEqual([
-      'SECURITY.md', // what a researcher may report: the JSON restore, no parser
+      '.github/SECURITY.md', // what a researcher may report: the JSON restore, no parser
       'apps/api/prisma/schema.prisma', // Transaction.source, and no table behind an import
       'apps/api/src/import/dto.ts', // the one DTO there is, and the ones there are not
       'apps/api/src/import/import.module.ts', // the routes it does not expose

@@ -248,9 +248,9 @@ the module map, the data model and the request flow.
 
 ## Contributing
 
-Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the local setup, the
+Issues and pull requests are welcome. [CONTRIBUTING.md](.github/CONTRIBUTING.md) has the local setup, the
 repository layout, the quality gate and the conventions, and please read the
-[code of conduct](CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](SECURITY.md), not
+[code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
 
 ## License
