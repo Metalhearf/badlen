@@ -1110,7 +1110,17 @@ describe('a docblock and the declaration it opens', () => {
         const isFileHeader = above.every((l) => /^\s*import\b/.test(l) || l.trim().endsWith(';'));
         const isTagOnly = /^\s*\/\*\*\s*@\w/.test(lines[i + 1]!);
         if (isFileHeader || isTagOnly) continue;
-        orphans.push(`${file.slice(file.lastIndexOf('/src/') + 1)}:${open + 1}`);
+        // The pair is named by the declaration it now sits on rather than by its line
+        // number. That declaration is the sweep's own subject — the defect is a block whose
+        // declaration walked away from underneath it — so the name expires the day the pair
+        // is folded into one block, the declaration is renamed, or something else is slipped
+        // in between the two blocks, and it does not move for a line inserted anywhere above.
+        let close = i + 1;
+        while (close < lines.length && !lines[close]!.trim().endsWith('*/')) close++;
+        let decl = close + 1;
+        while (decl < lines.length && lines[decl]!.trim() === '') decl++;
+        const under = lines[decl]?.trim() ?? '(rien ne suit)';
+        orphans.push(`${file.slice(file.lastIndexOf('/src/') + 1)}  ${under}`);
       }
     }
     // One stacked pair is deliberate and stays: `throttling.ts` heads the (window, limit)
@@ -1118,6 +1128,6 @@ describe('a docblock and the declaration it opens', () => {
     // it, and the limit on the next line inherits the summary. Named rather than pattern-
     // exempted, so a second pair claiming the same excuse still has to be looked at, and so
     // this list goes red the day somebody tidies that one away.
-    expect(orphans).toEqual(['src/common/throttling.ts:51']);
+    expect(orphans).toEqual(['src/common/throttling.ts  export const GLOBAL_TTL_MS = 60_000;']);
   });
 });

@@ -50,45 +50,100 @@ const OUTCOME =
 /** `role="alert"`, `role="status"`, or a live region declared by hand. */
 const ANNOUNCED = /\brole=(?:"|')(?:alert|status)(?:"|')|\baria-live=/;
 
-/**
- * Coloured text that is not an outcome, with the reason it stays silent. Keyed by
- * `file:line` so that moving the code makes the exemption expire rather than
- * follow it unnoticed.
- */
-const NOT_AN_OUTCOME: Record<string, string> = {
-  'pages/settings/SecurityTab.tsx:199':
-    'marque la session en cours dans la liste, un état permanent et non le résultat d’un geste',
-  'pages/settings/AccountTab.tsx:374':
-    'désigne celle des deux cases que le lecteur a choisie, un état et non le résultat d’un geste ; le bouton radio de la case le dit déjà par checked, que le lecteur d’écran annonce avec « 1 sur 2 », donc l’annoncer une deuxième fois ferait entendre deux fois le même choix',
+/** One source line's worth of indentation and wrapping is not part of the code. */
+const flatten = (code: string): string => code.replace(/\s+/g, ' ').trim();
+
+type Coloured = {
+  /** Path under `src/`, and the line the element opens on: for the report only. */
+  rel: string;
+  line: number;
+  tag: string;
+  attrs: string;
+  text: string;
+  /** Everything the sweep read, whitespace flattened. This is the exemption key. */
+  code: string;
 };
+
+function colouredMessages(): Coloured[] {
+  const found: Coloured[] = [];
+  for (const file of tsxFiles(WEB_SRC)) {
+    const rel = file.slice(WEB_SRC.length + 1);
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(OUTCOME)) {
+      // The line named is the one that opens the element, not the one that opens the
+      // condition: it is the line a reader of the report has to go and look at.
+      const opens = m.index + m[0].indexOf(`<${m[1]}`);
+      found.push({
+        rel,
+        line: text.slice(0, opens).split('\n').length,
+        tag: m[1]!,
+        attrs: m[2]!,
+        text: m[3]!,
+        code: flatten(m[0]),
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * Coloured text that is not an outcome, with the reason it stays silent.
+ *
+ * Keyed by the file and by the source of the element itself — the condition, the
+ * tag, the class list and the one piece of text, exactly the four things the sweep
+ * read to catch it — rather than by `file:line`. The point of a key that can expire
+ * is that rewriting the exempted element makes the exemption stop applying, instead
+ * of following the rewrite unnoticed; a line number does expire, but it also expires
+ * on any insertion anywhere above, which is a false alarm and cost sixteen
+ * recalibrations in thirty days. This key holds both halves of that bargain: it
+ * cannot survive a change to the condition, the tag, the colour or the sentence,
+ * which is the whole set of edits that could turn the element into a real outcome
+ * message, and it does not notice a line inserted a hundred lines higher up.
+ *
+ * `keeps no exemption on an element that is not there any more` below is the other
+ * half: it fails if an exemption matches no element, and if it matches more than one,
+ * so a copy of the exempted element elsewhere in the same file has to be looked at
+ * rather than being covered for free.
+ */
+const NOT_AN_OUTCOME: { rel: string; code: string; reason: string }[] = [
+  {
+    rel: 'pages/settings/SecurityTab.tsx',
+    code: `{s.current && ( <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand"> {t('sessions.current')`,
+    reason:
+      'marque la session en cours dans la liste, un état permanent et non le résultat d’un geste',
+  },
+  {
+    rel: 'pages/settings/AccountTab.tsx',
+    code: `{selected && ( <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand"> {t('data.boxActive')`,
+    reason:
+      'désigne celle des deux cases que le lecteur a choisie, un état et non le résultat d’un geste ; le bouton radio de la case le dit déjà par checked, que le lecteur d’écran annonce avec « 1 sur 2 », donc l’annoncer une deuxième fois ferait entendre deux fois le même choix',
+  },
+];
+
+const exempted = (m: Coloured): boolean =>
+  NOT_AN_OUTCOME.some((e) => e.rel === m.rel && flatten(e.code) === m.code);
 
 describe('every outcome message is announced', () => {
   it('finds none rendered into silence', () => {
-    const silent: string[] = [];
-
-    for (const file of tsxFiles(WEB_SRC)) {
-      const rel = file.slice(WEB_SRC.length + 1);
-      const text = readFileSync(file, 'utf8');
-
-      for (const m of text.matchAll(OUTCOME)) {
-        // The line named is the one that opens the element, not the one that
-        // opens the condition: it is the line an exemption would have to point at.
-        const opens = m.index + m[0].indexOf(`<${m[1]}`);
-        const at = `${rel}:${text.slice(0, opens).split('\n').length}`;
-        if (ANNOUNCED.test(m[2]!) || at in NOT_AN_OUTCOME) continue;
-        silent.push(`${at}  <${m[1]}> ${m[3]}`);
-      }
-    }
+    const silent = colouredMessages()
+      .filter((m) => !ANNOUNCED.test(m.attrs) && !exempted(m))
+      .map((m) => `${m.rel}:${m.line}  <${m.tag}> ${m.text}`);
 
     expect(silent).toEqual([]);
   });
 
-  it('keeps no exemption on a line that no longer says what it said', () => {
-    for (const [at, reason] of Object.entries(NOT_AN_OUTCOME)) {
-      const [rel, line] = at.split(':');
-      const source = readFileSync(join(WEB_SRC, rel!), 'utf8').split('\n');
-      expect(reason.length, `${at} sans raison écrite`).toBeGreaterThan(20);
-      expect(source[Number(line) - 1], at).toMatch(/text-(positive|brand|negative)/);
+  it('keeps no exemption on an element that is not there any more', () => {
+    const found = colouredMessages();
+    for (const e of NOT_AN_OUTCOME) {
+      const hits = found.filter((m) => m.rel === e.rel && m.code === flatten(e.code));
+      expect(
+        e.reason.length,
+        `${e.rel} — ${e.code} : exemption sans raison écrite`,
+      ).toBeGreaterThan(20);
+      // Zero: the element was rewritten or removed, and the exemption has to be
+      // rewritten with it or dropped. More than one: two elements now answer to the
+      // same reason, and only one of them was ever looked at.
+      expect(hits.length, `${e.rel} — ${e.code}`).toBe(1);
     }
   });
 });

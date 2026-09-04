@@ -69,7 +69,17 @@ describe('a docblock and the declaration it opens', () => {
         let open = i;
         while (open >= 0 && !lines[open]!.trim().startsWith('/**')) open--;
         if (open < 0) continue;
-        stacked.push(`${file.slice(file.lastIndexOf('/src/') + 1)}:${open + 1}`);
+        // The pair is named by the declaration it now sits on rather than by its line
+        // number. That declaration is the sweep's own subject — the defect is a block whose
+        // declaration walked away from underneath it — so the name expires the day the pair
+        // is folded into one block, the declaration is renamed, or something else is slipped
+        // in between the two blocks, and it does not move for a line inserted anywhere above.
+        let close = i + 1;
+        while (close < lines.length && !lines[close]!.trim().endsWith('*/')) close++;
+        let decl = close + 1;
+        while (decl < lines.length && lines[decl]!.trim() === '') decl++;
+        const under = lines[decl]?.trim() ?? '(rien ne suit)';
+        stacked.push(`${file.slice(file.lastIndexOf('/src/') + 1)}  ${under}`);
       }
     }
     // One pair is deliberate and stays: `TierRing.tsx` explains why the tier marks are
@@ -77,6 +87,8 @@ describe('a docblock and the declaration it opens', () => {
     // exempts it by. Named rather than exempted by pattern, so a second pair claiming
     // the same excuse still has to be looked at, and so this list goes red the day
     // somebody folds that one into a single block.
-    expect(stacked).toEqual(['src/components/progress/TierRing.tsx:3']);
+    expect(stacked).toEqual([
+      "src/components/progress/TierRing.tsx  export const TIER_MARKS = ['🌱', '🌿', '🌳', '🏆'] as const;",
+    ]);
   });
 });
