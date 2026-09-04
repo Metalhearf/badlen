@@ -892,13 +892,17 @@ describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
  * The other half of an unlock, and the one nobody was getting here: the card in the
  * corner of the screen that names what the reader has just earned.
  *
- * Both accounts were silent, for two different reasons, which is why both are walked
- * here. The demonstration is sent an empty `unseen` by an API that has no row to put in
- * it and never will, so no gesture of the visit could raise a card. And on an ordinary
- * account the row is written by the export route itself, server-side, with nothing in
- * the browser asking for the answer again: every other reported criterion invalidates
- * from `signalAchievement` the moment the API accepts it, this one did not, and the
- * card arrived at the next read — a minute later, on another page, or never.
+ * What is walked here is the demonstration's half: it is sent an empty `unseen` by an
+ * API that has no row to put in it and never will, so no gesture of the visit could
+ * raise a card, and the tick this module keeps for it is what does.
+ *
+ * The ordinary account's half moved out of this file, to
+ * `apps/web/src/lib/achievementRefresh.test.tsx`. Its row is written by the export
+ * route itself, server-side, so what was missing was the browser asking for the answer
+ * again — and that is no longer this card's business: the write layer sees the request
+ * go through and asks for it, for this gesture and for the twelve others that earn a
+ * criterion the API derives. Proving it needs the real transport under `api`, which this
+ * file replaces wholesale.
  */
 describe('l’export annonce le succès qu’il vient de faire gagner', () => {
   beforeEach(async () => {
@@ -962,32 +966,6 @@ describe('l’export annonce le succès qu’il vient de faire gagner', () => {
     // Told to the API all the same, which refuses it like every other write to the
     // shared account. What must not happen is the card coming back for it.
     expect(post).toHaveBeenCalledWith('/achievements/seen', { keys: ['data_exported'] });
-  });
-
-  it('félicite aussi un compte ordinaire, sans attendre la lecture suivante', async () => {
-    demo = false;
-    // The route records the criterion itself: before the export there is nothing to
-    // celebrate, after it the next read lists it as unseen. Which is the whole point —
-    // something has to ask for that next read.
-    let exported = false;
-    get.mockImplementation((path: string) => {
-      if (path !== '/achievements') return Promise.resolve({});
-      const data = achievementsFixture(exported ? ['data_exported'] : []);
-      return Promise.resolve(exported ? { ...data, unseen: ['data_exported'] } : data);
-    });
-    post.mockImplementation((path: string) => {
-      if (path !== '/data/export') return Promise.resolve({ ok: true });
-      exported = true;
-      return Promise.resolve({ schemaVersion: 4, scope: 'full' });
-    });
-    visit();
-    await waitFor(() => expect(get).toHaveBeenCalledWith('/achievements'));
-    expect(card()).toBe(null);
-
-    await pressExport();
-
-    await waitFor(() => expect(card()).toBeTruthy());
-    expect(screen.getByText(i18n.t('progress:items.data_exported.label'))).toBeTruthy();
   });
 });
 

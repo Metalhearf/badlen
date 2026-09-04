@@ -21,10 +21,22 @@ interface Group {
  * One card per tier, not per criterion. The API only spares a burst on the very
  * first read (an existing user who already satisfies a dozen criteria has them
  * marked seen straight away); after that, everything earned between two reads
- * arrives in one answer, and the answer is only refetched once a minute. So
- * finishing a tier, or just adding an account and giving it a value in the same
- * sitting, would otherwise stack a card per criterion down the corner of the screen,
- * seven of them on a freshly completed tier, covering the page underneath.
+ * arrives in one answer. So finishing a tier, or just adding an account and giving it
+ * a value in the same sitting, would otherwise stack a card per criterion down the
+ * corner of the screen, seven of them on a freshly completed tier, covering the page
+ * underneath.
+ *
+ * And one card per tier across reads too, not only within one, which is what the
+ * grouping alone stopped being enough for. The answer used to be refetched once a
+ * minute, so everything one gesture earned reached this component together whatever
+ * shape the gesture had; it is now asked for again the moment a write lands, and a
+ * single gesture is often several writes. Adding an account with a value is two of them
+ * (`POST /accounts`, then `POST .../balance`), three when the form also dates it, and
+ * each carries its own read: `first_account` raised a card, then `account_valued` raised
+ * a second one under it, for one click on Enregistrer. So a group whose tier already has
+ * a card on screen joins that card instead, and the card then reads what it has always
+ * read for several criteria at once — the count, and the tier to look in. Measured in
+ * chromium: one card saying "2 succès dans « Découverte »", 994 ms after the click.
  */
 export function AchievementToasts() {
   const { t } = useTranslation('progress');
@@ -55,12 +67,30 @@ export function AchievementToasts() {
       .sort(([a], [b]) => a - b)
       .map(([tier, keys]) => ({ id: nextId.current++, tier, keys }));
 
-    setShown((s) => [...s, ...groups]);
+    // Only the tiers with no card up yet are scheduled to leave: a group folded into a
+    // visible card leaves with it, on the timer that card already has. Extending that
+    // timer instead was the other option and is worse — a reader earning something
+    // every few seconds would keep a card alive indefinitely.
+    const fresher = new Set<number>();
+    setShown((s) => {
+      const next = [...s];
+      for (const g of groups) {
+        const at = next.findIndex((x) => x.tier === g.tier);
+        if (at === -1) {
+          next.push(g);
+          fresher.add(g.id);
+        } else {
+          next[at] = { ...next[at]!, keys: [...next[at]!.keys, ...g.keys] };
+        }
+      }
+      return next;
+    });
     markAchievementsSeen(fresh);
-    const ids = new Set(groups.map((g) => g.id));
-    timers.current.push(
-      setTimeout(() => setShown((s) => s.filter((x) => !ids.has(x.id))), LINGER_MS),
-    );
+    if (fresher.size) {
+      timers.current.push(
+        setTimeout(() => setShown((s) => s.filter((x) => !fresher.has(x.id))), LINGER_MS),
+      );
+    }
   }, [data]);
 
   if (!shown.length) return null;

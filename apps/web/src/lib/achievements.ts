@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from './api';
+import { onApiWrite } from './apiWrites';
 import { queryClient } from './queryClient';
 import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_OPERATIONS_PATH } from '../components/accounts/categories';
@@ -35,8 +36,8 @@ export interface AchievementsData {
   unseen: string[];
 }
 
-/** The query key this module owns, named so a caller with a fact of its own to report can
- * ask for the answer again: the export card does, from the route that records itself. */
+/** The query key this module owns, named so a test can wait on the answer being asked
+ * for again, and so the reset below can take back what it has just undone. */
 export const ACHIEVEMENTS_KEY = ['achievements'] as const;
 
 // Criteria a demo visitor earns during their visit. The demo account is read-only, so
@@ -158,6 +159,54 @@ export function useAchievements() {
     staleTime: 60_000,
   });
 }
+
+/**
+ * Whether a write to this path can move a criterion the API derives from the reader's
+ * own rows.
+ *
+ * Written as a refusal and not as a list of the routes that count, on purpose. Fourteen
+ * of the twenty-four criteria are derived — accounts owned and valued, the share of
+ * operations categorised, a category rule, a sub-category, the investor profile, the
+ * second factor — and they are recomputed from the stored rows on every read, so no
+ * gesture reports them and nothing in the browser knows one has just been earned. A
+ * list of the writes that can earn one would be a list to keep, and the eleventh route
+ * added next year would be the one nobody remembered: the reader would go back to
+ * learning about their unlock a minute later, on another page. The default is therefore
+ * "ask again", and the only writes named here are the ones where asking is wrong or
+ * pointless:
+ *
+ * - the achievements' own bookkeeping. `signalAchievement` already asks for the answer
+ *   again itself, marking a celebration seen must not send the browser round a second
+ *   time for a list it has just emptied, and starting the path over ends with an
+ *   invalidation of its own.
+ * - the session routes. Signing in mounts the answer fresh, and signing out (or
+ *   deleting the account) must not fire a read the reader has no right to any more.
+ *   `/auth/2fa/` is the exception, and the one derived criterion under `/auth`:
+ *   enabling the second factor earns `totp_enabled` on the spot.
+ *
+ * Everything else asks again, including a handful of writes that cannot possibly move a
+ * criterion (a goal, a preference, an API key). That costs one read of an answer the
+ * page already holds, after a gesture the reader has just made by hand, and it is the
+ * price of a rule nobody has to maintain.
+ */
+export function movesDerivedCriterion(path: string): boolean {
+  if (path.startsWith('/achievements')) return false;
+  if (path.startsWith('/auth/') && !path.startsWith('/auth/2fa/')) return false;
+  return true;
+}
+
+// The one subscription, taken when this module loads, which is as soon as the
+// application shell does: `AppLayout` imports the announcing card from here.
+//
+// Refetching rather than reading the answer differently: `useAchievements` holds a
+// minute of `staleTime`, deliberately, because that answer is asked for by every screen
+// carrying the progress block and re-reading it on every render would be a query per
+// breath. An invalidation is how a fact of the browser's own gets past that without
+// undoing it.
+onApiWrite((path) => {
+  if (!movesDerivedCriterion(path)) return;
+  void queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
+});
 
 /** Facts the API cannot observe on its own; the server refuses anything else. */
 export type SignalKey =

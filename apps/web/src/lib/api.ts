@@ -1,4 +1,5 @@
 import { readLangPref } from './prefs';
+import { notifyApiWrite } from './apiWrites';
 
 /** Thin fetch wrapper around the API. Cookies carry auth, so always send credentials. */
 
@@ -109,6 +110,10 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     const msg = Array.isArray(body.message) ? body.message.join(', ') : body.message;
     throw new ApiError(res.status, msg ?? res.statusText, body);
   }
+  // Past the refusals: the API accepted this one. Only accepted writes are announced,
+  // and only writes: a refused one changed nothing, and a GET is the read itself.
+  if (init?.method && init.method !== 'GET') notifyApiWrite(path);
+
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
