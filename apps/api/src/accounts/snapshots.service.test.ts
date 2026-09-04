@@ -207,6 +207,51 @@ describe('SnapshotsService: reconstruction historique', () => {
     }
   });
 
+  /**
+   * The counterpart, on a reconstructed point, of `regroupe les comptes par categorie`
+   * above: the stored `byCat` is what the stacked curve of /evolution is drawn from, and
+   * the three totals it was pinned on cannot see it. The share of a category is what
+   * moves when a part is filed under the wrong account, and the totals do not move at
+   * all: the reconstruction sums the same parts either way.
+   *
+   * Which is the whole reason `historyValuer` hands its parts back keyed by account
+   * rather than summed. Filing a part under the category of the last account found
+   * holding the security is the wrong answer for a fund held on a PEA and on a CTO at
+   * once, and this is the only assertion that would notice.
+   *
+   * `accountId` is spelt out on the holding here, unlike the shared fixture, because the
+   * key looked up in that map is what is being asserted.
+   */
+  it('ventile un point reconstruit par categorie, au centime', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      holdings: [
+        {
+          accountId: 'acc-pea',
+          assetId: 'a-etf',
+          quantity: new Decimal('10'),
+          createdAt: CREATED,
+          account: { type: 'pea' },
+        },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    const [first, second] = rowsOf(prisma);
+    // The house and its mortgage under their own categories, and the 10 ETF units under
+    // the category of the PEA holding them, not under the one the balances brought.
+    expect(first.breakdown.byCat).toEqual({
+      immobilier: '300000.00',
+      passif: '-180000.00',
+      investissement: '1500.00',
+    });
+    // Next day, one price higher: only the investment share moves.
+    expect(second.breakdown.byCat).toEqual({
+      immobilier: '300000.00',
+      passif: '-180000.00',
+      investissement: '1600.00',
+    });
+  });
+
   it('value chaque date au dernier prix connu a cette date', async () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
