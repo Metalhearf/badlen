@@ -10,7 +10,9 @@ Please also read the [code of conduct](./CODE_OF_CONDUCT.md). A security problem
 
 ## Prerequisites
 
-- **Node.js** 22 or newer (see the `engines` field in `package.json`).
+- **Node.js** 22.12 or newer (the `engines` field in `package.json`). Not 22.0 to 22.11: the
+  NestJS packages are native ESM called from CommonJS, and `require(esm)` is only unflagged
+  from 22.12. CI and the production image both run 24.
 - **pnpm** 11.3.0. The exact version is pinned in the `packageManager` field of `package.json`; if
   you use Corepack, run `corepack enable` and pnpm will match it automatically.
 - **Docker** (with Compose) to run PostgreSQL locally.

@@ -1,16 +1,18 @@
 # Tools
 
-Things you run against a live instance when you want to know something. Nearly none of
-them is part of `pnpm test`: each needs a server that is up and takes minutes, which is
-the opposite of what a test suite is for.
+Things you run when you want to know something, most of them against a live instance.
+Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
+which is the opposite of what a test suite is for.
 
-Six of the sixteen are in use, and those are the six documented below.
-[`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them) and
-[`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens) are
-the two to read first, because neither is a measurement: the first is the half of the gate
-`pnpm test` silently skips, and the second needs nothing running at all, since it reads
-the code and the API suite runs it on every `pnpm test` to refuse a reference that has
-drifted. Then come the four sweeps —
+Seven of the seventeen are in use, and those are the seven documented below.
+[`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
+[`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens) and
+[`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
+are the three to read first, because none of them is a measurement: the first is the half
+of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
+reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
+has drifted, and the third asks the npm registry one question on a schedule and is silent
+until the answer changes. Then come the four sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
 [`touch`](#touchmjs--how-big-every-target-is-under-a-finger) and
@@ -117,6 +119,37 @@ same DTOs, holding the file against both. That second reading is the point: an A
 can miss something the framework cannot, so a route or a field the reference does not
 carry fails there. `mcp-surface.test.ts` beside it holds `packages/mcp` to the same
 routes -- the calls it makes, the tools its README lists, and the scope set a key needs.
+
+## `check-ts7-blockers.mjs` — is the TypeScript alias free to go yet?
+
+```sh
+pnpm ts7:check     # prints nothing, exits 0, while either blocker still pins a 6
+```
+
+Two TypeScript packages are installed side by side, and the root `package.json` says why:
+`@typescript/native` is the 7 that compiles everything, and `typescript` is an alias of
+`@typescript/typescript6` that compiles nothing and exists only because two tools refuse
+to load beside a 7 — `typescript-eslint`, whose parser declares `typescript >=4.8.4
+<6.1.0` as a peer, and `@nestjs/cli`, which depends on `typescript ~6.0.2` outright and
+is what `nest build` runs.
+
+The release date of that debt is not ours to pick, and nothing here would announce it: a
+package installed under an alias never shows up in `pnpm outdated`, so the range could
+open months before anyone looked. This script is that announcement. It reads the
+`typescript` range the _latest published_ version of each blocker declares, and speaks
+only when both accept a 7 — one of the two opening is not a release — printing what to
+delete when it does.
+
+Two properties worth keeping if it is ever edited. It is silent when there is nothing to
+say, because a watch that prints on every run is one that gets filtered out. And an
+unreachable registry, or a range its reader does not recognise, is reported as "unknown"
+on stderr and exits 0, never as an opening and never as a failure: a check that reddens
+because a registry blinked is a worse thing than the debt it watches.
+
+[`.github/workflows/ts7-watch.yml`](../.github/workflows/ts7-watch.yml) runs it on
+Mondays and by hand. Not in the local quality gate, and not in `check`: the answer moves
+when someone else publishes a release, never because of a commit here, and that gate is
+offline and fast on purpose.
 
 ## `contrast.mjs`: every page on all twenty-four palettes
 
