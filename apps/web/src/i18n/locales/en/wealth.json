@@ -34,7 +34,7 @@
     },
     "unrealizedGain": {
       "label": "Unrealized gain",
-      "info": "Unrealized gain: the current value of your envelopes less the amount invested (as long as you have not sold). Cash sitting idle in an envelope is part of its value, and so part of this gain, whereas the Positions page counts only the lines held."
+      "info": "Unrealized gain: the current value of your envelopes less the amount invested (as long as you have not sold). Cash sitting idle in an envelope is part of its value, and so part of this gain, whereas Your lines counts only the lines held."
     },
     "tri": {
       "label": "IRR",
@@ -70,9 +70,9 @@
     "categoryEmpty": "No account in this category.",
     "tab": {
       "accounts": "Accounts",
-      "assets": "Assets",
+      "lines": "Lines",
       "details": "Details",
-      "transactions": "Transactions"
+      "movements": "Movements"
     },
     "perf": {
       "title": "Performance",
@@ -178,7 +178,7 @@
     "noLines": "This account holds no line yet.",
     "operations": {
       "title": "Your operations",
-      "subtitle": "Every cash movement on file, across all your accounts: to search, filter, categorize and correct."
+      "subtitle": "Every payment in and every payment out on file, across all your accounts: to search, filter, categorize and correct."
     },
     "lines": {
       "title": "Your lines",
@@ -214,7 +214,7 @@
       "saved": "Cash balance saved.",
       "share": "of which {{amount}} in cash",
       "historyTitle": "Cash history",
-      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the row."
+      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the entry."
     },
     "cap": {
       "title": "Payment ceiling",
@@ -245,7 +245,7 @@
     "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
     "sheet": {
       "title": "Account details",
-      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Transactions.",
+      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Movements.",
       "edit": "Edit",
       "institution": "Bank",
       "institutionPlaceholder": "BoursoBank, Revolut…",
@@ -261,7 +261,7 @@
     },
     "movements": {
       "allOperations": "All operations of this account",
-      "empty": "No movement in this perimeter: no cash operation, no dated order, and no step between two entered balances.",
+      "empty": "No movement in this perimeter: no cash operation, no dated order, and no change between two stated balances.",
       "net": "Net",
       "invested": "Invested",
       "earned": "Interest",
@@ -272,8 +272,8 @@
         "transferUp": "Deposit",
         "transferDown": "Withdrawal",
         "since": "since {{date}}",
-        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
-        "say": "The step of {{date}} on {{account}} was: {{kind}}",
+        "note": "A balance change is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
+        "say": "The change of {{date}} on {{account}} was: {{kind}}",
         "failed": "The qualification was not saved."
       },
       "buy": "Buy",
@@ -289,7 +289,7 @@
       "unnamedLot": "Unknown security",
       "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
       "more": "Show more months",
-      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none.",
+      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash operation has none.",
       "colLabel": "Label",
       "colPerf": "Since",
       "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
@@ -308,8 +308,8 @@
         "addLineTo": "Add a line to {{account}}"
       }
     },
-    "assetCount_one": "{{count}} asset",
-    "assetCount_other": "{{count}} assets",
+    "lineCount_one": "{{count}} line",
+    "lineCount_other": "{{count}} lines",
     "assets": {
       "colName": "Name",
       "colType": "Type",
@@ -325,7 +325,8 @@
       "filterOn": "{{label}}: {{count}}",
       "filterClear": "Clear the {{label}} filter",
       "search": "Search",
-      "noMatch": "No asset matches your search.",
+      "noMatchAccounts": "No account matches your search.",
+      "noMatchLines": "No line matches your search.",
       "unvalued": "Not valued",
       "filterAccount": "Account",
       "repair": "Correct",
@@ -349,7 +350,7 @@
       "delete": "Delete",
       "deleting": "Deleting…",
       "deleteTitle": "Delete this account?",
-      "deleteBody": "and all its data (positions, balances, transactions) will be permanently deleted. This action cannot be undone."
+      "deleteBody": "and all its data (its lines, its balances, its operations) will be permanently deleted. This action cannot be undone."
     }
   },
   "addLine": {
@@ -419,7 +420,7 @@
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "From the dated sells: proceeds less the average cost of the units sold, brokerage fees apart on both sides.",
-    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Record your orders from the Transactions tab of the account holding the line.",
+    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Record your orders from the Movements tab of the account holding the line.",
     "summaryTotal": "Total gain",
     "colTrend": "Trend",
     "trendOf": "Trend: {{name}}",
@@ -482,7 +483,7 @@
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
-      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the order itself from the Transactions tab of the account holding this line.",
+      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the order itself from the Movements tab of the account holding this line.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
       "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held, brokerage fees apart. It is no longer typed here.",
@@ -686,7 +687,7 @@
   },
   "balances": {
     "title": "Balance history",
-    "hint": "Every balance entered by hand, with its date. The pencil repairs the amount or the date, the bin removes the line.",
+    "hint": "Every balance entered by hand, with its date. The pencil repairs the amount or the date, the bin removes the entry.",
     "date": "Date",
     "amount": "Amount",
     "edit": "Repair",

@@ -174,7 +174,7 @@ describe("La distribution d'une categorie", () => {
     );
 
     // La meme teinte que la carte de la categorie et que les pastilles de l'onglet
-    // Actifs: une part violette a cote d'un point vert serait deux systemes de
+    // Lignes: une part violette a cote d'un point vert serait deux systemes de
     // couleur pour un meme compte.
     const drawn = arcs(container);
     expect(drawn.map((a) => a.fill)).toEqual([

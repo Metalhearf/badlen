@@ -30,6 +30,7 @@ vi.mock('../lib/api', () => ({
 }));
 
 const { AssetsTable } = await import('./accounts/AssetsTable');
+const { LISTS_ACCOUNTS } = await import('./accounts/categories');
 const { HeldLinesOverview } = await import('./accounts/HeldLinesOverview');
 const { OperationsOverview } = await import('./accounts/OperationsOverview');
 const { Performance } = await import('../pages/Performance');
@@ -171,6 +172,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
     <AssetsTable
       rows={[asset(), asset({ id: 'acc-2', name: 'Studio locatif', value: '120000' })]}
       label="Vos comptes"
+      holds={LISTS_ACCOUNTS}
       storageKey="badlen:test:assets"
       emptyLabel="Aucun compte"
     />

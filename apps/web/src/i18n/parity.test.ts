@@ -239,10 +239,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:add.tiles.crypto.title',
     'wealth:add.addObject.cat.art',
     'wealth:add.addObject.cat.collection',
-    // One of the two category tabs. The same word in both languages, and the three
-    // names the other one goes by (Comptes/Accounts, Actifs/Assets, Détails/Details)
-    // sit right beside it in the same block, which is what says this one was looked at.
-    'wealth:accounts.tab.transactions',
     // The heading of the first row of that first tab. The eleven sentences under it
     // are translated.
     'wealth:accounts.perf.title',

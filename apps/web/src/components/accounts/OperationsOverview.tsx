@@ -70,7 +70,7 @@ interface TransactionPage {
  * string, which is where a filtered list is kept (see `transactionFilters.ts`).
  *
  * This is the one ledger of operations in the product, and it is not the same report as
- * the Transactions tab of an account or of a category: that one is `MovementsTab`, a
+ * the Mouvements tab of an account or of a category: that one is `MovementsTab`, a
  * calendar of the three things a perimeter records -- cash flows, dated orders on a
  * security, and steps between two typed balances -- month by month. Measured on the
  * seeded account: for a compte courant the two answer 414 rows each, the same rows; for a

@@ -27,7 +27,7 @@ const { formatDate } = await import('../../lib/prefs');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * L'onglet Transactions d'une categorie et d'un compte.
+ * L'onglet Mouvements d'une categorie et d'un compte.
  *
  * What is under test is the four decisions this tab makes, because each of them shows on
  * screen and each could have been made the other way:
@@ -749,7 +749,7 @@ describe('la liste dit quand elle est bornee', () => {
  *    back when pressed again;
  *  - the answer travels to the balance it ends on, through the route that repairs one.
  */
-describe('un ecart entre deux soldes saisis', () => {
+describe('une variation entre deux soldes saisis', () => {
   it('porte sa date, son montant signe, et les deux figures dont il est la difference', async () => {
     movementsAre(STEPS_ONLY);
     renderTab([account('acc-3')]);
@@ -863,17 +863,19 @@ describe('un ecart entre deux soldes saisis', () => {
     expect(words).toEqual(['Frais', 'Retrait']);
   });
 
-  it('dit ce qu un ecart est, une fois, et seulement s il y en a un', async () => {
+  it('dit ce qu une variation est, une fois, et seulement s il y en a une', async () => {
     movementsAre(CASH_ONLY);
     renderTab([account('acc-1')]);
     await settle();
-    expect(plain(document.body.textContent)).not.toContain("Un écart de solde n'est pas");
+    expect(plain(document.body.textContent)).not.toContain("Une variation de solde n'est pas");
 
     cleanup();
     movementsAre(STEPS_ONLY);
     renderTab([account('acc-3')]);
     await settle();
-    expect(plain(document.body.textContent)).toContain("Un écart de solde n'est pas une opération");
+    expect(plain(document.body.textContent)).toContain(
+      "Une variation de solde n'est pas une opération",
+    );
   });
 
   it('compte les interets du mois a part, sans les melanger au net ni a l investi', async () => {

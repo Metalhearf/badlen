@@ -136,7 +136,7 @@ export function App() {
                     <Route path="comptes-v2/*" element={<AccountsRedirect />} />
                     {/* /positions is gone. What was left on it when the reader was asked
                       is written elsewhere -- the concentration on /conseils, the last
-                      orders on the Transactions tab of the account and of its category --
+                      orders on the Mouvements tab of the account and of its category --
                       except its table of lines, its trend and the panel a row opened,
                       which are now the overview under /comptes. Both addresses are in
                       bookmarks, so both land there rather than on a 404. */}

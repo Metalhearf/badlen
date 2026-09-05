@@ -11,7 +11,7 @@ import { ChartFrame } from '../ChartFrame';
  *
  * The first thing inside a line's panel, and now one of two: the panel is a reading of the
  * line and this is what a reader opens one to look at. It is drawn wherever the lines are
- * listed -- an account's own Actifs tab, and the overview of every line at once.
+ * listed -- an account's own Lignes tab, and the overview of every line at once.
  *
  * No quantity sits beside it, and that absence is deliberate: the row the panel was opened
  * from prints it under the name of the line, and the form behind the pencil on that same

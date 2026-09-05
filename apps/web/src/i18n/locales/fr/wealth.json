@@ -34,7 +34,7 @@
     },
     "unrealizedGain": {
       "label": "Plus-value latente",
-      "info": "Gain non réalisé: valeur actuelle des enveloppes moins le montant investi (tant que vous n'avez pas vendu). Le liquide qui dort dans une enveloppe fait partie de sa valeur, donc de ce gain, alors que la page Positions ne compte que les lignes détenues."
+      "info": "Gain non réalisé: valeur actuelle des enveloppes moins le montant investi (tant que vous n'avez pas vendu). Le liquide qui dort dans une enveloppe fait partie de sa valeur, donc de ce gain, alors que Vos lignes ne compte que les lignes détenues."
     },
     "tri": {
       "label": "TRI",
@@ -70,9 +70,9 @@
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "tab": {
       "accounts": "Comptes",
-      "assets": "Actifs",
+      "lines": "Lignes",
       "details": "Détails",
-      "transactions": "Transactions"
+      "movements": "Mouvements"
     },
     "perf": {
       "title": "Performance",
@@ -178,7 +178,7 @@
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
     "operations": {
       "title": "Vos opérations",
-      "subtitle": "Chaque mouvement d'argent enregistré, tous comptes confondus : à chercher, filtrer, catégoriser et corriger."
+      "subtitle": "Chaque entrée et chaque sortie d'argent enregistrée, tous comptes confondus : à chercher, filtrer, catégoriser et corriger."
     },
     "lines": {
       "title": "Vos lignes",
@@ -214,7 +214,7 @@
       "saved": "Solde espèces enregistré.",
       "share": "dont {{amount}} en espèces",
       "historyTitle": "Historique des espèces",
-      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la ligne."
+      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie."
     },
     "cap": {
       "title": "Plafond de versements",
@@ -245,7 +245,7 @@
     "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un.",
     "sheet": {
       "title": "Fiche du compte",
-      "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Les lignes, elles, s'ajoutent et se corrigent dans Transactions.",
+      "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Les lignes, elles, s'ajoutent et se corrigent dans Mouvements.",
       "edit": "Modifier",
       "institution": "Banque",
       "institutionPlaceholder": "BoursoBank, Revolut…",
@@ -261,7 +261,7 @@
     },
     "movements": {
       "allOperations": "Toutes les opérations de ce compte",
-      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté, ni écart entre deux soldes saisis.",
+      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté, ni variation entre deux soldes saisis.",
       "net": "Net",
       "invested": "Investi",
       "earned": "Intérêts",
@@ -272,8 +272,8 @@
         "transferUp": "Versement",
         "transferDown": "Retrait",
         "since": "depuis le {{date}}",
-        "note": "Un écart de solde n'est pas une opération : c'est ce que le solde a changé entre deux jours que vous avez saisis. L'application ne peut pas savoir toute seule si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement, alors elle dit « variation » tant que vous ne l'avez pas dit. Dites-le d'un clic, et recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part, et rien d'autre ne bouge.",
-        "say": "L'écart du {{date}} sur {{account}} était : {{kind}}",
+        "note": "Une variation de solde n'est pas une opération : c'est ce que le solde a changé entre deux jours que vous avez saisis. L'application ne peut pas savoir toute seule si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement, alors elle dit « variation » tant que vous ne l'avez pas dit. Dites-le d'un clic, et recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part, et rien d'autre ne bouge.",
+        "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
         "failed": "La qualification n'a pas été enregistrée."
       },
       "buy": "Achat",
@@ -289,7 +289,7 @@
       "unnamedLot": "Titre inconnu",
       "partial": "{{shown}} mouvements affichés sur {{total}} : le mois le plus ancien ci-dessus est peut-être incomplet.",
       "more": "Afficher plus de mois",
-      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et un mouvement de trésorerie n'en a pas.",
+      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et une opération de trésorerie n'en a pas.",
       "colLabel": "Libellé",
       "colPerf": "Depuis",
       "lotDialogHint": "Cet ordre compte parmi les lots datés de sa ligne : ce sont eux qui décident de ce qu'elle détient, de ce qu'elle a coûté et des frais qu'elle a payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
@@ -308,8 +308,8 @@
         "addLineTo": "Ajouter une ligne dans {{account}}"
       }
     },
-    "assetCount_one": "{{count}} actif",
-    "assetCount_other": "{{count}} actifs",
+    "lineCount_one": "{{count}} ligne",
+    "lineCount_other": "{{count}} lignes",
     "assets": {
       "colName": "Nom",
       "colType": "Type",
@@ -325,7 +325,8 @@
       "filterOn": "{{label}} : {{count}}",
       "filterClear": "Retirer le filtre {{label}}",
       "search": "Rechercher",
-      "noMatch": "Aucun actif ne correspond à votre recherche.",
+      "noMatchAccounts": "Aucun compte ne correspond à votre recherche.",
+      "noMatchLines": "Aucune ligne ne correspond à votre recherche.",
       "unvalued": "Non valorisé",
       "filterAccount": "Compte",
       "repair": "Corriger",
@@ -349,7 +350,7 @@
       "delete": "Supprimer",
       "deleting": "Suppression…",
       "deleteTitle": "Supprimer ce compte ?",
-      "deleteBody": "et toutes ses données (positions, soldes, transactions) seront définitivement supprimés. Cette action est irréversible."
+      "deleteBody": "et toutes ses données (ses lignes, ses soldes, ses opérations) seront définitivement supprimées. Cette action est irréversible."
     }
   },
   "addLine": {
@@ -419,7 +420,7 @@
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées : prix de vente moins le coût moyen des unités vendues, frais de courtage exclus des deux côtés.",
-    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul. Enregistrez vos ordres depuis l'onglet Transactions du compte qui porte la ligne.",
+    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul. Enregistrez vos ordres depuis l'onglet Mouvements du compte qui porte la ligne.",
     "summaryTotal": "Plus-value totale",
     "colTrend": "Tendance",
     "trendOf": "Tendance : {{name}}",
@@ -482,7 +483,7 @@
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer",
-      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez l'ordre concerné depuis l'onglet Transactions du compte qui porte cette ligne.",
+      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez l'ordre concerné depuis l'onglet Mouvements du compte qui porte cette ligne.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
       "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues, frais de courtage exclus. Il ne se saisit plus ici.",
@@ -686,7 +687,7 @@
   },
   "balances": {
     "title": "Historique des soldes",
-    "hint": "Chaque solde saisi à la main, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la ligne.",
+    "hint": "Chaque solde saisi à la main, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie.",
     "date": "Date",
     "amount": "Montant",
     "edit": "Corriger",

@@ -9,7 +9,7 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two forms fill one in, and both are on the Transactions tab of a compte: the dialog
+ * Two forms fill one in, and both are on the Mouvements tab of a compte: the dialog
  * below, which corrects the order a reader met inside the month it happened in, and
  * `accounts/AddLotDialog`, which records a new one. They must not be two ideas of what a lot
  * is: the same five fields, the same normalisation, the same shapes refused, and the same
@@ -186,7 +186,7 @@ export function LotFields({
 /**
  * Correcting one order where the reader met it, rather than sending them to find it.
  *
- * The Transactions tab of a compte lists orders beside cash flows, and a cash flow has been
+ * The Mouvements tab of a compte lists orders beside cash flows, and a cash flow has been
  * correctable there from the start. A reader who has spotted a price typed with one zero too
  * many, in the month it happened in, is correcting that one order, and walking them
  * somewhere else to do it is the walk this dialog removes. Recording an order is the button

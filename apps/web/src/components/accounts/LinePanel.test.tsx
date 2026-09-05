@@ -26,13 +26,13 @@ const i18n = (await import('../../i18n')).default;
  *
  * Il a porté trois blocs de plus -- le fil des lots datés, le formulaire qui en ajoutait
  * un, celui qui réparait la ligne -- et les trois sont partis vers des endroits à eux :
- * un ordre est un mouvement du compte et vit dans l'onglet Transactions
+ * un ordre est un mouvement du compte et vit dans l'onglet Mouvements
  * (`OrderRecording.test.tsx`), une réparation est un geste sur la ligne et vit derrière le
  * crayon de sa rangée (`LineCorrection.test.tsx`). Ce qui reste ici est une lecture, et
  * c'est cette moitié-ci qui empêche l'un des trois de revenir s'empiler dessus : un
  * formulaire de plus dans ce panneau fait rougir ce fichier.
  *
- * La deuxième porte du panneau, l'onglet Actifs d'un compte, est celle qui est pilotée ici.
+ * La deuxième porte du panneau, l'onglet Lignes d'un compte, est celle qui est pilotée ici.
  * L'autre, /comptes/lignes, ouvre le même composant avec les mêmes props.
  */
 beforeAll(async () => {

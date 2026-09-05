@@ -55,7 +55,7 @@ export interface PositionRow {
  * Two fields out of the nine the route sends, and that is the whole of it: the only thing
  * drawn from a lot here is the mark on the line's curve, which needs the day it happened
  * and whether it was a buy or a sell. The five figures a lot is made of are read from
- * `movements` instead, which is the answer the Transactions tab of a compte lists them
+ * `movements` instead, which is the answer the Mouvements tab of a compte lists them
  * from, and its own `LotMovement` carries the stored Decimals its form prefills with.
  * Declaring the other seven would be a type nobody could delete on the evidence of the
  * sources. Not exported: `PositionDetail` below is the only thing that names it, and the
@@ -84,7 +84,7 @@ export interface PositionDetail {
  *
  * The route also sends `movements`, the ten newest dated orders, and nothing on this side
  * reads them any more: the card that did was the last thing on /positions, and the same
- * orders are listed by the Transactions tab of an account and of its category, from the
+ * orders are listed by the Mouvements tab of an account and of its category, from the
  * same Trade table, banded by month and uncapped. Declaring a field no screen consumes
  * would be a type nobody could delete on the evidence of the sources.
  */

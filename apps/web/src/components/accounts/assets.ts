@@ -6,7 +6,7 @@ import { accountTabPath, accountTabs } from './categories';
 import type { AccountVariation } from './performance';
 
 /**
- * One thing the Actifs tab lists, at either of its two levels.
+ * One thing the first tab lists, at either of its two levels.
  *
  * A category lists the accounts filed under it; an account lists the securities held
  * inside it. Those are two readings of one question -- what is this pot made of, and what
@@ -249,7 +249,7 @@ export function choicesOf(
 }
 
 /**
- * The accounts of one category, as the rows of its Actifs tab.
+ * The accounts of one category, as the rows of its Comptes tab.
  *
  * The type is the account type and not its category: every account here is already in one
  * category, so grouping by the category would be one group holding everything. What tells
@@ -297,7 +297,7 @@ export function accountsAsAssets(
 }
 
 /**
- * The securities held, as the rows of the Actifs tab of the account holding them and of
+ * The securities held, as the rows of the Lignes tab of the account holding them and of
  * the overview listing every one of them at once.
  *
  * The same four columns a category draws, minus the one nothing can fill and plus the one

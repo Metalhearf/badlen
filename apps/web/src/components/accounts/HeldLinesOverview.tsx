@@ -14,6 +14,7 @@ import { GhostPage } from '../ghost/GhostPage';
 import ghostFixture from '../ghost/fixtures/lines.json';
 import { PriceFreshnessNote } from '../PriceFreshness';
 import { AssetsTable } from './AssetsTable';
+import { LISTS_LINES } from './categories';
 import { LinePanel } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
@@ -23,7 +24,7 @@ import { linesAsAssets } from './assets';
  *
  * It sits under /comptes rather than beside it because a line is held in an account, and
  * this section is the only reading of them that crosses the envelopes. The account's own
- * Actifs tab answers the same question inside one perimeter, from the same route and
+ * Lignes tab answers the same question inside one perimeter, from the same route and
  * through the same table; what is here and cannot be there is the account column, the
  * filter over it, and the three figures below -- a plus-value is a fact about the whole
  * book, and the realized half of it is not attributable to one envelope at all.
@@ -138,6 +139,7 @@ export function HeldLinesOverview() {
       <AssetsTable
         rows={rows}
         label={t('accounts.lines.title')}
+        holds={LISTS_LINES}
         storageKey="badlen:accounts:assets:lines"
         // The filter over the account holding each line, which is the one narrowing this
         // list has that an account's own tab cannot: there, every row is held in the same

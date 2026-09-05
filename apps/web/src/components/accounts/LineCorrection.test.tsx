@@ -31,7 +31,7 @@ const i18n = (await import('../../i18n')).default;
  * d'entrée, la déclaration de non-valeur, la suppression de la ligne -- et c'est pour cette
  * raison qu'ils sont vérifiés ici.
  *
- * Les deux endroits qui listent une ligne sont tenus tous les deux : l'onglet Actifs d'un
+ * Les deux endroits qui listent une ligne sont tenus tous les deux : l'onglet Lignes d'un
  * compte, et /comptes/lignes qui les croise. Ce qui disparaît d'ici disparaît là-bas, et un
  * crayon posé sur une seule des deux listes serait une capacité perdue sur l'autre.
  */

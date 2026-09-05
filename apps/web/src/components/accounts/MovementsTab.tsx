@@ -97,7 +97,7 @@ interface CategoryChoice {
  * the foot of it, because a compte bought into monthly for five years puts sixty months
  * between a reader and anything under them, and it is drawn on the strength of the accounts
  * this perimeter holds rather than of the movements already recorded: the emptiest
- * Transactions tab in the product, a PEA whose one line was typed by hand, is exactly the
+ * Mouvements tab in the product, a PEA whose one line was typed by hand, is exactly the
  * one whose first order matters most. See `AddLotDialog` for what the dialog asks and what
  * it reads back.
  */
@@ -131,7 +131,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   );
 
   /**
-   * The lines an order could land on, from the answer the Actifs tab of the same compte
+   * The lines an order could land on, from the answer the Lignes tab of the same compte
    * already holds in the cache. Asked for only where an order is possible: a category of
    * livrets would be fetching a portfolio to draw nothing.
    */
@@ -145,7 +145,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     return (positions?.positions ?? []).filter((it) => held.has(it.accountId));
   }, [positions, lineAccounts]);
 
-  // Where a line is created, for a perimeter that holds none yet: the form the Actifs tab
+  // Where a line is created, for a perimeter that holds none yet: the form the Lignes tab
   // of that same account ends on, so there is one place in the product that creates a line.
   const homes = useMemo<LineHome[]>(
     () =>

@@ -11,10 +11,10 @@ import { Button, Card, TextField } from '../ui';
  * What this account *is*: the bank holding it, what it is denominated in, what kind of
  * account it is, and the two identifiers a bank prints on its RIB.
  *
- * The split, and the reason this tab is called Détails rather than Actifs: an
- * account whose value is a balance somebody typed holds no list of assets to show, so
- * the first tab is where its own facts live, and Transactions is where its lines are
- * added, corrected and removed. Five lines, and every one of them is a fact rather than
+ * The split, and the reason this tab is called Détails rather than Lignes: an
+ * account whose value is a balance somebody typed holds no line to list, so the first
+ * tab is where its own facts live, and Mouvements is where its lines are added,
+ * corrected and removed. Five lines, and every one of them is a fact rather than
  * a figure -- nothing here is computed, which is why nothing here is qualified by a date.
  *
  * Three of the five can be edited and two cannot, and the split is not an oversight:

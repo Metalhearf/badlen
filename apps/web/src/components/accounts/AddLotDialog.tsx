@@ -14,12 +14,12 @@ import { EMPTY_LOT, invalidateLots, LotFields, lotBody, type LotDraft } from '..
 export interface LineHome {
   id: string;
   name: string;
-  /** Where a line is created for this account: the form the Actifs tab already links to. */
+  /** Where a line is created for this account: the form the Lignes tab already links to. */
   path: string;
 }
 
 /**
- * Recording a dated order, from the Transactions tab that lists the orders already there.
+ * Recording a dated order, from the Mouvements tab that lists the orders already there.
  *
  * **Why here.** An order is a movement of the account, and this is the tab of movements:
  * the reader who has just read October's four purchases is the reader who records the
@@ -34,8 +34,8 @@ export interface LineHome {
  * name: an order lands on a line that already exists and on no other. When the perimeter
  * holds none, the list would be empty and the dialog says so instead, with the way to
  * create the line -- one link per account that can hold one, which is the same form the
- * Actifs tab links to. Refusing to open at all was the other option and it teaches
- * nothing: a reader on the Transactions tab of an empty PEA has to learn that an order
+ * Lignes tab links to. Refusing to open at all was the other option and it teaches
+ * nothing: a reader on the Mouvements tab of an empty PEA has to learn that an order
  * dates onto a line, not that the tab is broken.
  *
  * **What the reader reads back.** The three figures the order decides -- what the line
@@ -139,7 +139,7 @@ export function AddLotDialog({
           <p className="mt-4 text-sm text-ink-faint">{t('loading')}</p>
         ) : line === null ? (
           /* Nothing to date an order onto. The sentence says why, and the links are the
-             way out of it: the form each of them opens is the one the Actifs tab of that
+             way out of it: the form each of them opens is the one the Lignes tab of that
              account already ends on, so there is one place lines are created. */
           <div className="mt-4">
             <p className="text-sm text-ink-soft">{t('accounts.movements.order.noLine')}</p>

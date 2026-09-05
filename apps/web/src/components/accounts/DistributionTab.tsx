@@ -224,7 +224,7 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
 /**
  * One account divided into the lines it holds.
  *
- * The lines come from the same `positions` answer the Actifs tab reads, filtered the
+ * The lines come from the same `positions` answer the Lignes tab reads, filtered the
  * same way: one computation of what a line is worth, whichever tab is asking. The
  * ring divides the lines and says so, which matters on an account that also carries a
  * balance stated by hand, since that balance is part of the figure in the heading and
@@ -291,7 +291,7 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
 
 /**
  * Why a line weighs nothing, when that is already known about it: the same three
- * answers the Actifs tab gives beside the same line, in the same words.
+ * answers the Lignes tab gives beside the same line, in the same words.
  */
 function lineReason(line: PositionRow, t: TFunction<'wealth'>): string | undefined {
   if (line.worthlessAt) return t('freshness.worthless');
@@ -514,7 +514,7 @@ function AsideList({ rows }: { rows: Aside[] }) {
               {row.label}
             </span>
             <span className="shrink-0 whitespace-nowrap tnum text-ink-faint">
-              {/* The same placeholder the Actifs tab puts where an unvalued line's
+              {/* The same placeholder the Lignes tab puts where an unvalued line's
                   amount would be, so an unknown reads as unknown in both places. */}
               {row.amount === null ? '—' : <Money>{formatEur(row.amount)}</Money>}
             </span>

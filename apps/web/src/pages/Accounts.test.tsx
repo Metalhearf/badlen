@@ -573,9 +573,9 @@ describe('La page Comptes', () => {
     await settle();
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
-    // et c est un compte que le lecteur ouvre en cliquant une de ses lignes. Deux onglets
+    // et c est un compte que le lecteur ouvre en cliquant une de ses rangees. Deux onglets
     // et non cinq: Performance, Analyse et Distribution sont des rangees du premier.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Transactions']);
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Mouvements']);
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -633,7 +633,7 @@ describe('La page Comptes', () => {
     renderAt('/comptes/livret');
     await settle();
 
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Transactions']);
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Mouvements']);
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
     // Les deux autres rangees sont bien la, et la liste est remontee sous la bande.
@@ -779,13 +779,18 @@ describe('Un compte de la page Comptes', () => {
     expect(panel.textContent).not.toContain('Amundi CAC 40');
   });
 
-  it('porte deux onglets quand il tient des lignes, le premier nomme Actifs', async () => {
+  it('porte deux onglets quand il tient des lignes, le premier nomme Lignes', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
     // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
-    // compte liste ce qu il contient. Un seul mot pour les deux listes en cachait une.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Actifs', 'Transactions']);
+    // compte liste ses lignes. Un seul mot pour les deux listes en cachait une.
+    //
+    // "Lignes" et non "Actifs": sur cet ecran un actif est ce que le lecteur possede par
+    // opposition a ce qu il doit -- c est le titre qui coiffe les categories sur
+    // /comptes, en face de Passifs -- et "ligne" est deja le mot du produit pour un titre
+    // detenu ("Vos lignes", "Ajouter une ligne", "Repartition par ligne").
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Lignes', 'Mouvements']);
   });
 
   /**
@@ -828,7 +833,7 @@ describe('Un compte de la page Comptes', () => {
     },
   );
 
-  it('ouvre les mouvements du compte sur son onglet Transactions', async () => {
+  it('ouvre les mouvements du compte sur son onglet Mouvements', async () => {
     renderAt(`${PEA}/transactions`);
     await settle();
 
@@ -894,13 +899,13 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
-    // "Actifs" ne decrivait rien ici: ce compte ne contient aucune ligne, sa valeur est
+    // "Lignes" ne decrirait rien ici: ce compte ne contient aucune ligne, sa valeur est
     // un solde saisi a la main, et ce que l onglet peut porter ce sont ses propres
     // informations. Une repartition diviserait ce solde par lui-meme et l analyse lirait
     // des secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici,
     // donc ni l une ni l autre n est dessinee. Reste la performance, qui en a une -- la
     // variation de la valeur, sans pourcentage -- et ce que le compte est.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Détails', 'Transactions']);
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Détails', 'Mouvements']);
     expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
@@ -1220,11 +1225,38 @@ describe('Le premier onglet, en tableau', () => {
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
     expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Var. YTD']);
 
-    // The total leads the rows rather than closing them, and says how many it answers for.
+    // The total leads the rows rather than closing them, and says how many it answers
+    // for -- in the word for what they are. These rows are accounts, so it counts
+    // comptes; it used to say "2 actifs" whatever it was over.
     const rows = screen.getAllByRole('row');
     expect(rows[1]!.textContent).toContain('Total');
-    expect(rows[1]!.textContent).toContain('2 actifs');
+    expect(rows[1]!.textContent).toContain('2 comptes');
     expect(rows[1]!.textContent).toContain('10\u202f000,00');
+  });
+
+  /**
+   * Le mot "actif" ne nomme qu une chose sur cet ecran: ce que le lecteur possede par
+   * opposition a ce qu il doit -- le titre qui coiffe les categories sur /comptes, en
+   * face de Passifs, et la phrase qui les separe ("Une dette n'est pas un actif").
+   *
+   * La ligne de total du meme tableau disait "3 actifs" au-dessus de trois comptes,
+   * "1 actif" au-dessus d une ligne, et "2 actifs" au-dessus de deux dettes -- soit
+   * exactement le contraire de cette phrase, sur le meme ecran. Elle compte desormais ce
+   * qu elle a sous elle, et le mot vient du perimetre (`ListedThing`, dans
+   * `categories.ts`, a cote des noms d onglets qui se decident au meme endroit).
+   */
+  it.each([
+    ['/comptes/investissement', '2 comptes'],
+    ['/comptes/passif', '1 compte'],
+    [`${PEA}/actifs`, '1 ligne'],
+  ])('compte ce que %s liste, et jamais des actifs', async (route, said) => {
+    renderAt(route);
+    await settle();
+
+    const total = screen.getAllByRole('row')[1]!;
+    expect(total.textContent).toContain('Total');
+    expect(total.textContent).toContain(said);
+    expect(total.textContent).not.toMatch(/actifs?/);
   });
 
   it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
@@ -1299,7 +1331,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain('Type');
     const pea = screen.getByRole('button', { name: /^Plier ou déplier PEA$/ });
     const row = pea.closest('tr')!;
-    expect(row.textContent).toContain('1 actif');
+    expect(row.textContent).toContain('1 compte');
     expect(row.textContent).toContain('8\u202f000,00');
     expect(row.textContent).toContain('+2\u202f000,00');
   });
@@ -1332,7 +1364,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getByRole('link', { name: /Linxea AV/ })).toBeTruthy();
     // And the total follows the rows: a heading answering for rows nobody can see is a
     // table of money lying quietly.
-    expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 actif');
+    expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 compte');
     expect(screen.getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
   });
 
@@ -1350,7 +1382,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getAllByRole('row').length).toBe(3);
   });
 
-  it('mene le nom du compte a son propre onglet Actifs', async () => {
+  it('mene le nom du compte a son propre onglet Lignes', async () => {
     renderAt('/comptes/investissement');
     await settle();
 
@@ -1466,14 +1498,14 @@ describe('L adresse d une categorie', () => {
 
   /**
    * L adresse du premier onglet est le prefixe de celle de l autre, donc sans `end` la
-   * barre allumerait deux onglets a la fois depuis Transactions.
+   * barre allumerait deux onglets a la fois depuis Mouvements.
    */
   it('n allume qu un onglet, y compris depuis l onglet qui pend sous le premier', async () => {
     renderAt('/comptes/investissement/transactions');
     await settle();
 
     const lit = detailTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
-    expect(lit.map((tab) => tab.textContent)).toEqual(['Transactions']);
+    expect(lit.map((tab) => tab.textContent)).toEqual(['Mouvements']);
   });
 
   it('ramene sur la forme courte un onglet que la categorie ne connait pas', async () => {
@@ -1519,7 +1551,7 @@ describe('L adresse d une categorie', () => {
       await settle();
 
       expect(landedOn).toBe(`${PEA}/actifs`);
-      expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe(
+      expect(screen.getByRole('tab', { name: 'Lignes' }).getAttribute('aria-selected')).toBe(
         'true',
       );
       expect(screen.getByRole('heading', { name: 'Répartition par ligne' })).toBeTruthy();

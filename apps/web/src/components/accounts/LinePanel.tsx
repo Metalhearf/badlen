@@ -22,7 +22,7 @@ import { LineValueOverTime } from './LineValueOverTime';
  * **What left, and where it went.** The thread of dated orders, the form that added one and
  * the form that repaired the line all stood here until the three of them found homes of
  * their own. An order is a movement of the account, so it is read, recorded, corrected and
- * deleted on the Transactions tab, month by month, beside the cash flows of the same weeks
+ * deleted on the Mouvements tab, month by month, beside the cash flows of the same weeks
  * (`AddLotDialog`, `lotEditing`). Repairing what was declared about the line is a gesture on
  * the row that declares it, behind the pencil `AssetsTable` draws there
  * (`LineRepairDialog`). Neither of them was a reading of the line, and stacked under one it

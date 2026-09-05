@@ -9,6 +9,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
+import type { ListedThing } from './categories';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
 import { IconCaretUp, IconEdit } from '../icons';
@@ -26,7 +27,11 @@ import {
 } from './assets';
 
 /**
- * The Actifs tab, at both levels of the accounts screen.
+ * The first tab of a perimeter, at both levels of the accounts screen.
+ *
+ * Named for what it lists and so named twice: Comptes over a category, Lignes over an
+ * account. `holds` below carries that same distinction into the total and into the
+ * sentence a fruitless search gets.
  *
  * What a reader asks of a list of assets is not "how much is each one worth" but "which
  * of these carries my money, and which of them is working". Four columns answer that:
@@ -63,7 +68,7 @@ import {
  *
  * **Beside the name, and not in a column of its own.** A column is what every other list of
  * this app gives a row action, and it was written that way first: 4rem of it, added to the
- * sum above, took the account's own Actifs tab past its threshold at 1280px and turned the
+ * sum above, took the account's own Lignes tab past its threshold at 1280px and turned the
  * table into a list of records on an ordinary laptop. Measured, not supposed -- that tab has
  * 750px of card beside the sidebar and the category rail, against 736 the six columns ask
  * for. So the pencil shares the cell of the name, which is the one column here that answers
@@ -73,6 +78,7 @@ import {
 export function AssetsTable({
   rows,
   label,
+  holds,
   storageKey,
   withInstitution = true,
   institutionLabel,
@@ -85,6 +91,13 @@ export function AssetsTable({
   rows: AssetRow[];
   /** Names the list for a reader who hears it rather than sees it. */
   label: string;
+  /**
+   * What the rows are, in the one word the product uses for that thing: the total says
+   * "3 comptes" over a category and "1 ligne" over an account, and a search that finds
+   * nothing says which of the two it found none of. It comes from `categories.ts`, next
+   * to the tab names, because it is the same decision made once.
+   */
+  holds: ListedThing;
   /** Where the grouping switch and the folded groups are remembered. */
   storageKey: string;
   /** False where every row is held in the same place, which is inside one account. */
@@ -248,7 +261,7 @@ export function AssetsTable({
       <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
         {shown.length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-soft">
-            {rows.length === 0 ? emptyLabel : t('accounts.assets.noMatch')}
+            {rows.length === 0 ? emptyLabel : t(holds.noMatchKey)}
           </p>
         ) : narrow ? (
           <>
@@ -263,7 +276,7 @@ export function AssetsTable({
                 }
               />
             </div>
-            <TotalRecord totals={totals} />
+            <TotalRecord totals={totals} holds={holds} />
             <RecordList label={label}>
               {grouped
                 ? groups.map((group) => (
@@ -271,6 +284,7 @@ export function AssetsTable({
                       <GroupRecord
                         label={group.label}
                         totals={group.totals}
+                        holds={holds}
                         open={!(folded[group.key] ?? false)}
                         onToggle={foldToggle(group.key)}
                       />
@@ -367,7 +381,7 @@ export function AssetsTable({
                 </tr>
               </thead>
               <tbody>
-                <TotalRow totals={totals} columns={columns} />
+                <TotalRow totals={totals} columns={columns} holds={holds} />
                 {grouped
                   ? groups.map((group) => {
                       const open = !(folded[group.key] ?? false);
@@ -379,6 +393,7 @@ export function AssetsTable({
                             share={progressRatio(group.totals.value, totals.value)}
                             color={group.rows[0]?.color ?? 'var(--brand)'}
                             columns={columns}
+                            holds={holds}
                             open={open}
                             onToggle={foldToggle(group.key)}
                           />
@@ -501,13 +516,21 @@ function ariaSort(sort: AssetSort, col: AssetSortKey): 'ascending' | 'descending
  * lines would otherwise put it below the fold on the screen that needs it most. It counts
  * the rows on screen, which is what makes it move when a filter does.
  */
-function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }) {
+function TotalRow({
+  totals,
+  columns,
+  holds,
+}: {
+  totals: AssetTotals;
+  columns: Columns;
+  holds: ListedThing;
+}) {
   const { t } = useTranslation('wealth');
   return (
     <tr className="border-b border-line bg-surface-2">
       <th scope="row" className="py-3 pl-5 text-left font-medium">
         {t('accounts.assets.total')}
-        <CountBadge count={totals.count} />
+        <CountBadge count={totals.count} holds={holds} />
       </th>
       {columns.type && <td />}
       <td />
@@ -538,13 +561,13 @@ function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }
 }
 
 /** The same total, for the shape that has no columns to spread it across. */
-function TotalRecord({ totals }: { totals: AssetTotals }) {
+function TotalRecord({ totals, holds }: { totals: AssetTotals; holds: ListedThing }) {
   const { t } = useTranslation('wealth');
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-2 px-5 py-3">
       <p className="text-sm font-medium">
         {t('accounts.assets.total')}
-        <CountBadge count={totals.count} />
+        <CountBadge count={totals.count} holds={holds} />
       </p>
       <p className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
         <span className="tnum text-sm font-medium">
@@ -557,12 +580,19 @@ function TotalRecord({ totals }: { totals: AssetTotals }) {
   );
 }
 
-/** How many assets a total answers for, beside the word Total. */
-function CountBadge({ count }: { count: number }) {
+/**
+ * How many of them a total answers for, beside the word Total.
+ *
+ * Named by the caller and never by this file, which is the whole of the fix: the badge
+ * used to say "actifs" whatever it was over, so a category of three comptes was totalled
+ * as "3 actifs" and, worse, two dettes as "2 actifs" -- on the one screen whose own note
+ * reads "Une dette n'est pas un actif".
+ */
+function CountBadge({ count, holds }: { count: number; holds: ListedThing }) {
   const { t } = useTranslation('wealth');
   return (
     <span className="ml-2 rounded-full bg-surface px-2 py-0.5 align-middle text-[11px] max-md:text-xs font-normal tnum text-ink-faint">
-      {t('accounts.assetCount', { count })}
+      {t(holds.countKey, { count })}
     </span>
   );
 }
@@ -581,6 +611,7 @@ function GroupRow({
   share,
   color,
   columns,
+  holds,
   open,
   onToggle,
 }: {
@@ -589,6 +620,7 @@ function GroupRow({
   share: number | null;
   color: string;
   columns: Columns;
+  holds: ListedThing;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -610,7 +642,7 @@ function GroupRow({
             className={clsx('shrink-0 text-ink-faint transition-transform', !open && 'rotate-180')}
           />
           <span className="min-w-0 break-words">{label}</span>
-          <CountBadge count={totals.count} />
+          <CountBadge count={totals.count} holds={holds} />
         </button>
       </th>
       <td className="py-3 pl-3">
@@ -650,11 +682,13 @@ function GroupRow({
 function GroupRecord({
   label,
   totals,
+  holds,
   open,
   onToggle,
 }: {
   label: string;
   totals: AssetTotals;
+  holds: ListedThing;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -675,7 +709,7 @@ function GroupRecord({
           className={clsx('shrink-0 text-ink-faint transition-transform', !open && 'rotate-180')}
         />
         <span className="min-w-0 flex-1 break-words text-sm font-medium">{label}</span>
-        <CountBadge count={totals.count} />
+        <CountBadge count={totals.count} holds={holds} />
         <span className="shrink-0 whitespace-nowrap tnum text-sm font-medium">
           <Money>{formatEur(totals.value)}</Money>
         </span>

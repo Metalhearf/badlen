@@ -21,6 +21,7 @@ import { IconPlus } from '../icons';
 import { AccountActions } from './AccountActions';
 import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
+import { LISTS_LINES } from './categories';
 import { ContributionCap } from './ContributionCap';
 import { FiscalEstimate } from './FiscalEstimate';
 import { LinePanel } from './LinePanel';
@@ -126,7 +127,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
  * quantity and the amount typed by hand, the brokerage, the TER, the day it entered the
  * portfolio, the declaration that it is worth nothing, its deletion -- and it is the only
  * door onto them in the product. A dated order is neither: it is a movement of the account
- * and it is recorded, corrected and deleted on the Transactions tab, beside the cash flows
+ * and it is recorded, corrected and deleted on the Mouvements tab, beside the cash flows
  * of the same weeks.
  *
  * Under the table, what selling these lines would cost in tax, which is a fact about the
@@ -190,7 +191,8 @@ function HeldLines({ account }: { account: AccountRow }) {
     <>
       <AssetsTable
         rows={rows}
-        label={t('accounts.tab.assets')}
+        label={t('accounts.tab.lines')}
+        holds={LISTS_LINES}
         storageKey="badlen:accounts:assets:account"
         withInstitution={false}
         emptyLabel={t('accounts.noLines')}

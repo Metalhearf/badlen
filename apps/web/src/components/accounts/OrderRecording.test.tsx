@@ -25,7 +25,7 @@ type PositionRow = import('../../lib/positions').PositionRow;
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Enregistrer un ordre daté depuis l'onglet Transactions du compte.
+ * Enregistrer un ordre daté depuis l'onglet Mouvements du compte.
  *
  * C'était le seul geste du produit qui n'existait qu'à un endroit : le fil des lots, au
  * fond du panneau qu'ouvrait le nom d'une ligne. Tant qu'il vivait là, le panneau devait
@@ -396,7 +396,7 @@ describe('un perimetre sans aucune ligne', () => {
     const way = within(dialog).getByRole('link', {
       name: 'Ajouter une ligne dans PEA Bourse Direct',
     });
-    // Le formulaire que l'onglet Actifs de ce compte propose déjà, avec le compte choisi :
+    // Le formulaire que l'onglet Lignes de ce compte propose déjà, avec le compte choisi :
     // une seule porte dans le produit crée une ligne.
     expect(way.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
     // Et aucun champ d'ordre, puisqu'il n'y aurait rien à quoi le rattacher.

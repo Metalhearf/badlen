@@ -40,11 +40,19 @@ export interface DetailTab {
  * The first tab, in its three shapes: it is named and addressed for what it lists.
  *
  * A category lists the accounts filed under it, so it is "Comptes"; an account holding
- * securities lists them, so it is "Actifs"; and an account whose whole value is a
- * balance somebody typed lists nothing at all, so it is "Détails" -- the place its own
- * facts belong, with its lines added, corrected and removed on Transactions. Calling
- * all three "Actifs" made a category of livrets promise a list of assets and hand back
- * a list of comptes.
+ * securities lists the lines it holds, so it is "Lignes"; and an account whose whole
+ * value is a balance somebody typed lists nothing at all, so it is "Détails" -- the
+ * place its own facts belong, with its lines added, corrected and removed on
+ * Mouvements. Calling all three "Actifs" made a category of livrets promise a list of
+ * assets and hand back a list of comptes.
+ *
+ * "Actif" is not one of the three, and that is the second half of the same decision:
+ * on this screen an actif is what the reader owns as against what they owe, which is
+ * what the two headings of the home view already oppose ("Une dette n'est pas un
+ * actif"). A tab named for it over a list of held lines made the word mean two things
+ * one click apart, and the total under it then counted debts as assets. "Ligne" is the
+ * word the rest of this section already uses for a held security -- "Vos lignes",
+ * "Ajouter une ligne", "Répartition par ligne" -- so nothing here is invented.
  *
  * The name still describes the middle row alone, which is the list, and that is the
  * right thing for it to describe: the rows above and below it carry their own headings,
@@ -52,14 +60,58 @@ export interface DetailTab {
  * sa répartition et son analyse" or else named nothing at all.
  */
 const CONTENTS_ACCOUNTS: DetailTab = { key: 'assets', slug: 'comptes', labelKey: 'accounts' };
-const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'actifs', labelKey: 'assets' };
+const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'actifs', labelKey: 'lines' };
 const CONTENTS_DETAILS: DetailTab = { key: 'assets', slug: 'details', labelKey: 'details' };
 
-/** The one that asks the same question of whatever is opened, so it keeps one name. */
+/**
+ * What one of these lists holds, in the one word the product uses for that thing.
+ *
+ * The table drawing the list is the same component at all three places, and it used to
+ * name what it counted itself: "3 actifs" under a category of three comptes, "2 actifs"
+ * under two dettes, "5 actifs" on the rail entry called Vos lignes. A total that counts
+ * something has to say what, and only its caller knows -- so the word travels with the
+ * list, from here, beside the tab names that are made the same way and for the same
+ * reason.
+ *
+ * Two shapes and not three, because `CONTENTS_DETAILS` lists nothing: an account whose
+ * value is a typed balance has its own facts on that tab and no table at all.
+ */
+export interface ListedThing {
+  /** `{{count}} compte` or `{{count}} ligne`, beside the word Total. */
+  countKey: string;
+  /** What a search that matches nothing says it matched none of. */
+  noMatchKey: string;
+}
+
+/** A category's own tab, and the only list here whose rows are accounts. */
+export const LISTS_ACCOUNTS: ListedThing = {
+  countKey: 'accounts.accountCount',
+  noMatchKey: 'accounts.assets.noMatchAccounts',
+};
+
+/** An account's own tab, and the overview crossing every envelope: both list lines. */
+export const LISTS_LINES: ListedThing = {
+  countKey: 'accounts.lineCount',
+  noMatchKey: 'accounts.assets.noMatchLines',
+};
+
+/**
+ * The one that asks the same question of whatever is opened, so it keeps one name.
+ *
+ * "Mouvements" and not "Transactions", because a movement is the genus and the tab
+ * lists three species of it: a cash operation, a dated order on a line, and a variation
+ * between two stated balances. The body of the tab has always said so -- "Aucun
+ * mouvement sur ce périmètre", "{{shown}} mouvements affichés" -- and only its own name
+ * said otherwise. "Opération" is one of the three and stays that: it is what the rail's
+ * ledger at /comptes/operations reads, and it reads nothing else.
+ *
+ * The slug stays `transactions`: it is a user-visible address and it is in bookmarks.
+ * The key it switches on stays `transactions` too, which is the shape of the route.
+ */
 const TRANSACTIONS: DetailTab = {
   key: 'transactions',
   slug: 'transactions',
-  labelKey: 'transactions',
+  labelKey: 'movements',
 };
 
 /**

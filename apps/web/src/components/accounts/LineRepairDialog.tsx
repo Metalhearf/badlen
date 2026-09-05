@@ -11,7 +11,7 @@ import { IconClose } from '../icons';
  * them is a repair of a statement rather than an event of the money: a quantity typed with
  * one zero too many, an amount invested, the brokerage paid, the fund's TER, the day the
  * line entered the portfolio, the declaration that it is worth nothing, and the deletion of
- * the line. None of them is a movement of a month, which is why the Transactions tab is
+ * the line. None of them is a movement of a month, which is why the Mouvements tab is
  * not their home; and none of them is what a reader opens a line to *look* at, which is why
  * they are no longer at the bottom of the panel the name of the line opens. What they are
  * about is the row: the quantity being corrected is printed under the name of the security,

@@ -17,6 +17,7 @@ import {
   categoryTabPath,
   categoryTabs,
   isDefaultCategoryTab,
+  LISTS_ACCOUNTS,
   type AccountCategoryGroup,
   type CategoryTabKey,
 } from './categories';
@@ -137,6 +138,7 @@ function AccountList({ group }: { group: AccountCategoryGroup }) {
     <AssetsTable
       rows={rows}
       label={t('accounts.tab.accounts')}
+      holds={LISTS_ACCOUNTS}
       storageKey="badlen:accounts:assets:category"
       emptyLabel={t('accounts.categoryEmpty')}
       valueNote={(row) => <AccountValueNote account={row.id} accounts={group.accounts} />}
