@@ -247,3 +247,157 @@ export function formatPct(
   const plus = opts.sign && value > 0 ? '+' : '';
   return `${plus}${body} %`;
 }
+
+/**
+ * The dots that stand in for the digits of a masked amount.
+ *
+ * Four, matching what the reader already sees where a whole amount is replaced, and
+ * a fixed count on purpose: a mask as long as the number it hides would still say
+ * how big that number is, which is half of what the mode is asked to keep.
+ */
+const MASK_DIGITS = '••••';
+
+/** The parts `Intl` uses for the number itself, as opposed to what frames it. */
+const NUMBER_PARTS = new Set(['integer', 'group', 'decimal', 'fraction', 'compact']);
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * A group or decimal separator as a pattern. One made of whitespace is matched by
+ * `\s`, which covers the whole family at once: French groups its digits with a narrow
+ * no-break space (U+202F), and a string that has travelled through JSON, an editor or
+ * a clipboard may carry another of them where the formatter wrote that one.
+ */
+function separatorPattern(value: string): string {
+  return /^\s+$/.test(value) ? '\\s' : escapeForRegExp(value);
+}
+
+/**
+ * Every compact suffix the locale actually produces, longest first.
+ *
+ * Asked of the formatter rather than listed here, because the list is not guessable:
+ * French says `k M Md Bn` and English `k m bn tn`, and the hand-written list this
+ * replaced had `Md` and `bn` from two different languages sitting side by side.
+ * Longest first so `Md` is tried before `M`.
+ */
+function compactSuffixes(tag: string): string[] {
+  const compact = numberFormat(tag, {
+    style: 'currency',
+    currency: 'EUR',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const found = new Set<string>();
+  for (let exponent = 3; exponent <= 15; exponent += 3) {
+    const part = compact.formatToParts(10 ** exponent).find((p) => p.type === 'compact');
+    if (part) found.add(part.value);
+  }
+  return [...found].sort((a, b) => b.length - a.length);
+}
+
+interface EurShape {
+  /** Matches an amount `formatEur` wrote, anywhere in a longer string. */
+  pattern: RegExp;
+  /** What one of those amounts becomes when the reader has asked for privacy. */
+  mask: string;
+}
+
+const shapes = new Map<Locale, EurShape>();
+
+/**
+ * What an amount looks like in one language, read off the formatter that writes it.
+ *
+ * Privacy mode has to find amounts inside prose — a sentence composed by the API, a
+ * label built by a translation — where the amount arrives already formatted, inside a
+ * single string, with no seam left to hang a component on. So a recognition in text is
+ * unavoidable; what is avoidable is describing the amount a second time.
+ *
+ * A hand-written pattern is that second description, and it drifted the moment a
+ * second language arrived: it expected the digits then the sign, so `€18,900.00` did
+ * not match and an English reader's amounts stayed on screen with the mode on. Here
+ * the pattern is composed from `Intl.NumberFormat.formatToParts` of the very formatter
+ * `formatEur` calls: the currency sign, its side of the number, the group and decimal
+ * separators and the compact suffixes are all whatever that formatter says they are.
+ * A new language, a new currency or a changed notation moves both at once.
+ *
+ * The probe is a negative, grouped, fractional amount, which is the one value that
+ * exercises every part a standard amount can carry.
+ */
+function eurShape(locale: Locale): EurShape {
+  const kept = shapes.get(locale);
+  if (kept) return kept;
+
+  const tag = BCP47[locale];
+  // The options `formatEur` itself passes for an ordinary amount, so this reuses the
+  // formatter it already keeps rather than building an eleventh one.
+  const standard = numberFormat(tag, {
+    style: 'currency',
+    currency: 'EUR',
+    notation: 'standard',
+    maximumFractionDigits: 2,
+  });
+  const parts = standard.formatToParts(-1234.56);
+  const first = parts.findIndex((p) => NUMBER_PARTS.has(p.type));
+  const last = parts.length - 1 - [...parts].reverse().findIndex((p) => NUMBER_PARTS.has(p.type));
+
+  const group = parts.find((p) => p.type === 'group')?.value ?? '';
+  const decimal = parts.find((p) => p.type === 'decimal')?.value ?? '';
+  const number =
+    '\\d+' +
+    (group ? `(?:${separatorPattern(group)}\\d+)*` : '') +
+    (decimal ? `(?:${separatorPattern(decimal)}\\d+)?` : '') +
+    `(?:\\s*(?:${compactSuffixes(tag).map(escapeForRegExp).join('|')}))?`;
+
+  // What frames the number: the sign is optional, because the same shape has to catch
+  // a positive amount; a literal is spacing, and the formatter's own no-break space
+  // must not be the only thing accepted there.
+  const framing = (part: Intl.NumberFormatPart): string =>
+    part.type === 'literal'
+      ? '\\s*'
+      : part.type === 'minusSign' || part.type === 'plusSign'
+        ? `(?:${escapeForRegExp(part.value)})?`
+        : escapeForRegExp(part.value);
+
+  const before = parts.slice(0, first).map(framing).join('');
+  const after = parts
+    .slice(last + 1)
+    .map(framing)
+    .join('');
+  // The placeholder is the same probe with its number collapsed to dots and its sign
+  // dropped: read off the same parts as the pattern, so the two cannot disagree about
+  // which side of the amount the currency sits on.
+  const shape: EurShape = {
+    pattern: new RegExp(before + number + after, 'g'),
+    mask: parts
+      .map((p, i) =>
+        i === first
+          ? MASK_DIGITS
+          : NUMBER_PARTS.has(p.type) || p.type === 'minusSign'
+            ? ''
+            : p.value,
+      )
+      .join(''),
+  };
+  shapes.set(locale, shape);
+  return shape;
+}
+
+/**
+ * A masked amount, punctuated like a real one: `•••• €` in French, `€••••` in
+ * English. Taken from the same formatter, so the placeholder sits on the side of the
+ * number the reader's own amounts sit on rather than on French's.
+ */
+export function maskedEur(locale: Locale = DEFAULT_LOCALE): string {
+  return eurShape(locale).mask;
+}
+
+/**
+ * Every EUR amount inside a string, replaced by `maskedEur`. The rest of the string is
+ * untouched, so a sentence keeps its words and a detail keeps its percentages.
+ */
+export function maskAmountsIn(text: string, locale: Locale = DEFAULT_LOCALE): string {
+  const { pattern, mask } = eurShape(locale);
+  return text.replace(pattern, mask);
+}

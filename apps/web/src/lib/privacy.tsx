@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { maskAmounts, maskedEur } from './format';
 import { usePreference } from './preferences';
 
 interface PrivacyCtx {
@@ -34,20 +35,25 @@ export function usePrivacyFormat() {
   return {
     hidden,
     axis: (formatted: string) => (hidden ? '' : formatted),
-    amount: (formatted: string) => (hidden ? '••• €' : formatted),
+    amount: (formatted: string) => (hidden ? maskedEur() : formatted),
   };
 }
 
-// Matches a euro amount inside prose: digits + separators (+ optional k/M/Md) + EUR.
-// \s covers the non-breaking spaces formatEur uses as thousands separators.
-const EUR_IN_TEXT = /\d[\d\s.,]*\s*(?:k|M|Md|bn)?\s*€/g;
-
-/** Masks euro amounts embedded in a text string (keeps the rest, e.g. a sentence
- * or an "18 900 EUR (54 %)" detail), leaving percentages and words intact. */
+/**
+ * Masks euro amounts embedded in a text string (keeps the rest, e.g. a sentence or an
+ * "18 900 EUR (54 %)" detail), leaving percentages and words intact.
+ *
+ * What an amount looks like is asked of `maskAmounts`, which derives it from the very
+ * formatter that wrote the amount. It used to be described here a second time, by a
+ * regular expression expecting the digits and then the sign — French's order. An
+ * English reader gets `€18,900.00`, which that pattern did not match, so the mode was
+ * on and every amount inside a sentence stayed on screen. Nothing here describes an
+ * amount any more, so the two cannot come apart again.
+ */
 export function MoneyText({ children }: { children: string }) {
   const { hidden } = usePrivacy();
   if (!hidden || typeof children !== 'string') return <>{children}</>;
-  return <>{children.replace(EUR_IN_TEXT, '••• €')}</>;
+  return <>{maskAmounts(children)}</>;
 }
 
 /** Wraps a (pre-formatted) euro amount so it is masked in privacy mode. Renders
@@ -59,7 +65,7 @@ export function Money({ children }: { children: ReactNode }) {
   if (!hidden) return <>{children}</>;
   return (
     <span className="select-none tracking-[0.15em]" aria-label={t('privacy.maskedAmount')}>
-      ••••&nbsp;€
+      {maskedEur()}
     </span>
   );
 }

@@ -2,6 +2,8 @@ import {
   formatEur as formatEurShared,
   formatNumber as formatNumberShared,
   formatPct as formatPctShared,
+  maskAmountsIn,
+  maskedEur as maskedEurShared,
   type Locale,
 } from '@badlen/shared';
 import { readLangPref } from './prefs';
@@ -38,6 +40,26 @@ export function formatEur(
   opts: { compact?: boolean; decimals?: number } = {},
 ): string {
   return formatEurShared(value, { ...opts, locale: activeLocale() });
+}
+
+/**
+ * The same amount with its digits replaced by dots, for privacy mode. It comes from
+ * the shared module rather than from a literal here so that the placeholder sits where
+ * the reader's own amounts sit: `•••• €` in French, `€••••` in English.
+ */
+export function maskedEur(): string {
+  return maskedEurShared(activeLocale());
+}
+
+/**
+ * Every amount inside an already-composed string, masked. What needs this is prose
+ * carrying a figure — a sentence from the API, a label built by a translation — where
+ * the amount is no longer a value the code can wrap, only characters in a string.
+ * The recognition lives beside `formatEur` in the shared module and is derived from it,
+ * so the two cannot describe an amount differently.
+ */
+export function maskAmounts(text: string): string {
+  return maskAmountsIn(text, activeLocale());
 }
 
 /** A plain number, e.g. a quantity of shares or a rate typed by the user. */

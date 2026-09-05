@@ -4,10 +4,13 @@ import {
   formatEur,
   formatNumber,
   formatPct,
+  maskAmountsIn,
+  maskedEur,
   multiplyToCents,
   proportionalAmount,
   toDecimalString,
 } from './money.js';
+import { LOCALES } from './locale.js';
 
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -205,5 +208,66 @@ describe('un montant remis au prorata d une quantite', () => {
     // A ratio with nothing to take it over: the form has no figure to offer, and
     // saying zero would be a claim about what the line cost.
     expect(proportionalAmount('15000.00', '0', '10')).toBe(null);
+  });
+});
+
+/**
+ * The masking knows what an amount is because the formatter told it.
+ *
+ * These two used to be two descriptions of the same thing — `formatEur` letting Intl
+ * decide, and a regular expression in the web app spelling out digits-then-sign — and
+ * they came apart the moment English arrived, where the sign leads. So the cases below
+ * are generated from `formatEur` itself rather than typed out: every language the app
+ * ships, every notation it uses, and the amount is whatever the formatter answers. A
+ * new language joins these tests by joining LOCALES.
+ */
+describe('masking an amount inside prose', () => {
+  const shapes = [
+    { name: 'full', opts: {} },
+    { name: 'compact', opts: { compact: true } },
+    { name: 'whole euros', opts: { decimals: 0 } },
+  ] as const;
+  // 18 900 is the report's figure; the others reach a group separator, a compact
+  // suffix at each magnitude the app can show, a negative and a zero.
+  const amounts = [18900, 290300, -1234.56, 0, 1_500_000, 1e9];
+
+  for (const locale of LOCALES) {
+    for (const shape of shapes) {
+      it(`masks a ${shape.name} amount in a ${locale} sentence`, () => {
+        for (const value of amounts) {
+          const written = formatEur(value, { ...shape.opts, locale });
+          const masked = maskAmountsIn(`Cushion: ${written} per month (54 %)`, locale);
+          expect(masked).toBe(`Cushion: ${maskedEur(locale)} per month (54 %)`);
+          // The words and the percentage survive; only the amount's digits are gone.
+          expect(masked).not.toContain(written);
+        }
+      });
+    }
+
+    it(`puts the ${locale} placeholder on the side that language puts its sign`, () => {
+      // Not "•••• €" everywhere: the placeholder is punctuated like the amounts
+      // around it, so an English reader is not shown a French-shaped mask.
+      const mask = maskedEur(locale);
+      const written = formatEur(1234.56, { locale });
+      expect(mask).toContain('€');
+      expect(mask.indexOf('€') < mask.indexOf('•')).toBe(
+        written.indexOf('€') < written.search(/\d/u),
+      );
+      // And an amount on its own masks to exactly that placeholder.
+      expect(maskAmountsIn(written, locale)).toBe(mask);
+    });
+
+    it(`leaves ${locale} words, counts and percentages alone`, () => {
+      const prose = 'Objectif 2030 : 12 mois, 54 % de 3 comptes';
+      expect(maskAmountsIn(prose, locale)).toBe(prose);
+    });
+  }
+
+  it('masks every amount in a sentence that names two', () => {
+    const from = formatEur(100, { locale: 'en' });
+    const to = formatEur(2500.5, { locale: 'en' });
+    expect(maskAmountsIn(`from ${from} to ${to}`, 'en')).toBe(
+      `from ${maskedEur('en')} to ${maskedEur('en')}`,
+    );
   });
 });
