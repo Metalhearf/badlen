@@ -89,6 +89,13 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
+  // What the axis covers, now that it frames the data instead of starting at zero: an
+  // axis a few hundred euros tall on a six-figure wealth would draw the same compact
+  // label twice. See `eurAxis`.
+  const span = useMemo<[number, number]>(() => {
+    const values = chartData.map((p) => p.value);
+    return values.length ? [Math.min(...values), Math.max(...values)] : [0, 0];
+  }, [chartData]);
   const marked = hasOutagePoint(chartData);
   const stackPoints = useMemo<StackPoint[]>(
     () => chartData.map((p) => ({ ...p, byCat: p.byCat ?? {} })),
@@ -210,7 +217,22 @@ export function NetWorthChartCard({
                 </linearGradient>
               </defs>
               <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-              <YAxis {...eurAxis(pf)} />
+              <YAxis
+                {...eurAxis(pf, 48, span)}
+                // The data's own range, never zero. recharts anchors a numeric axis at
+                // zero by default, and a wealth that lives between 221 k and 242 k then
+                // gets an axis from 0 to 260 k: measured on the demonstration account at
+                // 390 px, the curve spent 17 px of a 256 px plot and read as a flat rule
+                // under a card announcing +9,49 %. A block that contradicts its own
+                // label teaches the reader to stop looking at it. This is the convention
+                // `PerformanceTab` already applies to the same shape of curve one click
+                // away, and the reason is the same one written there: the axis frames
+                // what is drawn on it.
+                //
+                // Only this reading of the card. The stacked one beside it is parts of a
+                // whole and its baseline is a real zero, so it keeps recharts' default.
+                domain={['auto', 'auto']}
+              />
               <Tooltip
                 cursor={LINE_CURSOR}
                 contentStyle={TOOLTIP_STYLE}
@@ -223,6 +245,12 @@ export function NetWorthChartCard({
                 stroke="var(--brand)"
                 strokeWidth={2}
                 fill={`url(#${gradientId})`}
+                // The band hangs under the curve, whatever sign the curve has. With the
+                // domain above, recharts would fill from the top of the plot down on a
+                // net worth that is negative all window long -- the wash would then read
+                // as the quantity when the quantity is the line. Same reasoning, same
+                // spelling, as `PerformanceTab` on a category of debts.
+                baseValue="dataMin"
                 dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
               />
               {/* Laid over the filled band rather than cutting it: an area cannot be

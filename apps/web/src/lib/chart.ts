@@ -44,17 +44,51 @@ export const GRID = { vertical: false, stroke: 'var(--line)' };
 export const EUR_TICK = (v: number) => formatEur(v, { compact: true });
 
 /**
+ * Whether compact notation can still tell this axis's ticks apart.
+ *
+ * `compact` keeps one decimal of its own unit, so a "k" axis resolves to 100 € and
+ * nothing finer: 1 000 and 1 020 both come out `1 k €`. On the Crypto category, whose
+ * curve runs from 1 000 to 1 020, that put two graduations reading `1 k €` one above the
+ * other -- an axis that says the same thing twice says nothing.
+ *
+ * The unit comes from the amounts, the step from the domain, and neither can be read
+ * inside a tick formatter: recharts hands it one value at a time and never its
+ * neighbours. So the decision is taken here, once, from the domain the caller knows, and
+ * an axis it would collapse writes whole euros instead. Five ticks is recharts' own
+ * default `tickCount`, which makes the step a quarter of the domain.
+ */
+function compactResolves([min, max]: [number, number]): boolean {
+  const largest = Math.max(Math.abs(min), Math.abs(max));
+  const unit = largest >= 1000 ? 10 ** (3 * Math.floor(Math.log10(largest) / 3)) : 1;
+  return (max - min) / 4 >= unit / 10;
+}
+
+/**
  * The euro y-axis of the screens that read real holdings: the same compact amounts,
  * blanked by the privacy switch like the figures above the chart.
  *
  * The gutter is a parameter because the labels do not all need the same room: 44 px
- * fits a plain number, 48 px the usual "1,2 M", 52 px a wider one.
+ * fits a plain number, 48 px the usual "1,2 M", 52 px a wider one. An axis that has had
+ * to drop compact notation gets 68 px instead of whatever it asked for, because that is
+ * what a label like `1 020 €` needs where `1 k €` fitted in 48; it takes the wider of the
+ * two rather than the caller's number, the caller's being about the compact form.
+ *
+ * `domain` is optional and only the two curves framed on their own data pass it: an axis
+ * anchored at zero always spans enough to resolve, and one that is handed nothing keeps
+ * exactly the compact form it has always had.
  */
-export const eurAxis = (pf: { axis: (formatted: string) => string }, width = 48) => ({
-  ...AXIS,
-  width,
-  tickFormatter: (v: number) => pf.axis(EUR_TICK(v)),
-});
+export const eurAxis = (
+  pf: { axis: (formatted: string) => string },
+  width = 48,
+  domain?: [number, number],
+) => {
+  const dense = domain !== undefined && !compactResolves(domain);
+  return {
+    ...AXIS,
+    width: dense ? Math.max(width, 68) : width,
+    tickFormatter: (v: number) => pf.axis(dense ? formatEur(v, { decimals: 0 }) : EUR_TICK(v)),
+  };
+};
 
 /**
  * The body of the tooltip of a chart that draws one euro series: the hovered amount,

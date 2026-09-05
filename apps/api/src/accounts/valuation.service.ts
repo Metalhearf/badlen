@@ -422,7 +422,38 @@ export class ValuationService {
       });
     }
 
-    const nw = computeNetWorth(positions);
+    // The net worth adds the account amounts this very payload states, and never the
+    // holding-level `positions` behind them.
+    //
+    // Both are the same money and they are not the same number: valuing each holding
+    // exactly and rounding the grand total once gave 396 850,34 on the demonstration
+    // account, while the six category cards drawn from `accounts[]` -- 285 000,00 +
+    // 85 050,35 + 18 000,00 + 5 300,00 + 2 500,00 + 1 000,00 -- add up to 396 850,35. Both
+    // figures are on `/comptes` at once, the second one six times, and a reader who checks
+    // a header against the cards under it reads a contradiction, not a rounding note.
+    //
+    // Rounding still happens exactly once per amount, which is the rule: a valuation
+    // becomes money the moment this payload states it, `valueEur` is where that happens,
+    // and adding those amounts rounds nothing again. What went is the *second*
+    // quantisation, of the same money, at a different moment. The allocation below keeps
+    // `positions` because its slices cut across accounts -- an account's cash and its
+    // holdings can fall in different classes -- so its parts are holdings, which this
+    // payload does not state one by one and nobody can add up on screen.
+    //
+    // `isLiabilityAccount` and not the sign of the figure: a current account in the red
+    // is a negative asset, exactly as it was when `positions` carried it, and a loan
+    // carries its debt positively with the flag, which is what `computeNetWorth` reads.
+    const nw = computeNetWorth(
+      accountValuations.map((a) =>
+        isLiabilityAccount(a.type)
+          ? {
+              assetClass: a.assetClass,
+              valueEur: new Decimal(a.valueEur).abs().toString(),
+              liability: true,
+            }
+          : { assetClass: a.assetClass, valueEur: a.valueEur },
+      ),
+    );
     return {
       netWorth: {
         gross: new Decimal(nw.gross).toFixed(2),

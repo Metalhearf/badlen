@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import {
+  Fragment,
   useEffect,
   useId,
   useRef,
@@ -113,6 +114,14 @@ export interface TabItem<T extends string> {
   label: ReactNode;
   to?: string;
   end?: boolean;
+  /**
+   * This entry opens a second kind of destination, and the rail says so above it.
+   * Honoured by `TabsRail` in its `wrap` shape, which is the accounts screen: its
+   * debts followed its assets with nothing between them, while the page the last
+   * asset entry opens separates the two under two headings and a paragraph saying
+   * why. Ignored by the bar and by the `grid` rail, neither of which has a group.
+   */
+  startsGroup?: boolean;
 }
 /**
  * One entry of the rail beside the content, which is also what a tab of the bar
@@ -330,16 +339,33 @@ export function TabsRail<T extends string>({
       className={clsx(RAIL_LAYOUTS[layout], className)}
     >
       {items.map((it, i) => (
-        <TabLink
-          key={it.key}
-          item={it}
-          styleFor={railTab}
-          // So the panel beside the rail can name the entry it belongs to.
-          id={`tab-${it.key}`}
-          ref={(el) => {
-            links.current[i] = el;
-          }}
-        />
+        <Fragment key={it.key}>
+          {/* Where one kind of destination stops and the next begins (`startsGroup`).
+              Two shapes, because the rail has two: a rule across the column at `xl`, and
+              below it, where the rail is a row of chips that wraps, an upright hairline
+              between two chips. Not a forced line break there, which was the other
+              candidate and reads better: it cost a whole row of rail -- 48 px on a
+              390 px screen, where this navigation already stands between the reader and
+              the first figure of the page -- to say what one pixel says.
+
+              `role="presentation"` because a `tablist` owns tabs: this is a drawing
+              between two of them and must not be counted as an eleventh. */}
+          {it.startsGroup && layout === 'wrap' && (
+            <div
+              role="presentation"
+              className="max-xl:mx-1 max-xl:w-px max-xl:self-stretch max-xl:bg-line xl:my-1 xl:border-t xl:border-line"
+            />
+          )}
+          <TabLink
+            item={it}
+            styleFor={railTab}
+            // So the panel beside the rail can name the entry it belongs to.
+            id={`tab-${it.key}`}
+            ref={(el) => {
+              links.current[i] = el;
+            }}
+          />
+        </Fragment>
       ))}
     </div>
   );

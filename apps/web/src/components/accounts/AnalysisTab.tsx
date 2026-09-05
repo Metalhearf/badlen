@@ -43,12 +43,12 @@ const SECTORS_NAMED = 3;
  * It was a tab of its own until 2026-08-19 and is the last row of the first tab now.
  * Last on purpose: an ongoing charge and a sector split are the two figures on this
  * screen that move least often, so they sit under the list the reader came to read.
- * And laid out on `DETAIL_TRIO`: three equal thirds on one line, changing shape at the
+ * And laid out on `DETAIL_TRIO`: equal thirds on one line, changing shape at the
  * same panel width the Performance and Distribution band at the top of the screen changes
  * at, so the three rows read as three rows rather than as three drawings stacked. What
  * that costs is written on that constant.
  *
- * It answers three questions and refuses the fourth:
+ * It answers two questions and refuses a third:
  *
  * **What it costs to hold.** The value-weighted ongoing charge of this scope's funds,
  * ETFs and shares, and what twenty years of it come to on today's value. Both come
@@ -71,8 +71,13 @@ const SECTORS_NAMED = 3;
  * about a category that does have a PEA or an assurance vie, none of which holds a line
  * yet, and it says exactly that.
  *
- * **Where it is asked, geography.** No source in this product answers it. See
- * `GeographySection` at the bottom of this file.
+ * **What it does not hold.** A geographic split. No source in this product answers that
+ * question, and the row carried a full card saying so on every securities perimeter --
+ * four screens on the demonstration account -- ending on "Cet onglet attend une source",
+ * a sentence about a tab bar that stopped having five tabs on 2026-08-19. This file's own
+ * rule is the one that took it out: a block drawn over nothing promises an answer and
+ * hands back an apology, which is why a wallet of crypto gets one sentence here rather
+ * than three cards of zeros. The absence is not worth a card of its own.
  */
 export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   const { t } = useTranslation('wealth');
@@ -116,12 +121,9 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
     // the reader compares an ongoing charge against what the money is made of far more
     // often than they read that sentence twice.
     //
-    // Geography no longer hangs under the fees: it is the third column, which is also
-    // what stops its width from ever coming out past its neighbours.
     <div className={DETAIL_TRIO}>
       <FeesSection data={data} level={level} />
       <SectorSection data={data} level={level} />
-      <GeographySection />
     </div>
   );
 }
@@ -225,12 +227,20 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         {/* The same 11 px ticks and small axis the performance curve beside it uses:
             those are the numbers that keep an amount and a year legible together
             inside a card on a 390 px screen. */}
-        {/* A floor and not a height, and one floor rather than a phone value and a desktop
-            one: 192 px is what this chart is worth reading at, and `flex-1` is what takes
-            it up when the two cards beside it are the taller ones. The `sm:h-56` this
-            replaces was a viewport breakpoint deciding the height of a box whose width now
-            comes from a container query, so the two could disagree. */}
-        <ChartFrame className="mt-4 min-h-48 flex-1" name={t('accounts.analysis.fees.title')}>
+        {/* A height and `grow`, one value rather than a phone one and a desktop one:
+            192 px is what this chart is worth reading at, and `grow` is what takes it up
+            when the card beside it is the taller one. The `sm:h-56` this replaces was a
+            viewport breakpoint deciding the height of a box whose width now comes from a
+            container query, so the two could disagree.
+
+            Never `min-h` with `flex-1`, which is what stood here: a flex item whose basis
+            is zero has no definite height for the `height: 100%` container `ChartFrame`
+            puts inside it, so the chart is drawn at zero under the blank paper the
+            `min-height` reserves, on every card whose own height is its content. This one
+            was saved by the row it sits in always stretching it; the Performance curve
+            beside it was not, and drew nothing at all on a passbook. `chartFrameHeight`
+            in `src/test` refuses the pair now. */}
+        <ChartFrame className="mt-4 h-48 grow" name={t('accounts.analysis.fees.title')}>
           <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">
@@ -363,42 +373,6 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
           )}
         </MoneyText>
       </p>
-    </Card>
-  );
-}
-
-/**
- * Geographic exposure, which this product cannot state.
- *
- * The section exists and is empty on purpose. Its copy names the sector exposure
- * rather than "the sectors above", because there are scopes with no sector split to be
- * above it: an assurance vie holding one fund the source does not cover draws this
- * panel under a sector panel that is itself an absence.
- *
- * The keyless source behind the sector
- * split gives a fund's sectors and its top holdings and no country breakdown, and
- * nothing else in the product records where a line's money is invested. What could be
- * built from what is here is a guess off a fund's name or its domicile, and a MSCI
- * World, the most widely held line there is, is exactly where such a guess is
- * furthest from the truth: it is domiciled in Ireland and holds about seven tenths of
- * its money in the United States. A wrong figure about somebody's money is worse than
- * no figure, so the panel says what it is waiting for and shows nothing.
- */
-function GeographySection() {
-  const { t } = useTranslation('wealth');
-  return (
-    // Third of the three and no longer under them, which is what a row of three asks and
-    // costs this card nothing it was keeping: it was `measure-card` so that a paragraph
-    // alone would not be a metre of empty paper, and a third of the panel is that same
-    // answer taken from the layout instead of from the card. It also settles the width
-    // this card must never exceed -- a card sticking ten pixels out from its neighbours
-    // reads as a mistake, not as a measure -- since a grid track is a ceiling and
-    // `fit-content` was not.
-    <Card className="animate-rise">
-      <h2 className="mb-2 font-display text-lg tracking-tight">
-        {t('accounts.analysis.geo.title')}
-      </h2>
-      <p className="measure text-sm text-ink-soft">{t('accounts.analysis.geo.noSource')}</p>
     </Card>
   );
 }

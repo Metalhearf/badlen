@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import type { TimeWindow } from '@badlen/shared';
+import { isLiabilityAccount, isLiabilityCategory, type TimeWindow } from '@badlen/shared';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { WindowChips } from '../WindowChips';
@@ -55,6 +55,20 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const { data, isLoading } = useScopePerformance(scope, window);
   const level = scope.kind === 'category' ? 'category' : 'account';
+  // Which sentence explains the missing percentage, when there is one to explain: a
+  // perimeter whose value is a balance somebody typed, or one that is nothing but debt.
+  // Both withhold the ratio for the same reason -- nothing dates the money that moved --
+  // and the words are not interchangeable: the passbook sentence was being printed word
+  // for word on Prets / passifs, where it told the reader that their mortgage might have
+  // earned nothing because the difference could be a transfer.
+  const nature: NoReturnNature =
+    scope.kind === 'category'
+      ? isLiabilityCategory(scope.categoryKey)
+        ? 'debt'
+        : 'stated'
+      : isLiabilityAccount(scope.accountType)
+        ? 'debt'
+        : 'stated';
 
   // No curve means the card holds a heading, its period chips and one sentence, and
   // nothing in there wants a metre of width. It then takes the width of the widest of
@@ -81,19 +95,24 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
           {t(data.flowsKnown ? 'accounts.perf.tooShort' : `accounts.perf.tooShortStated.${level}`)}
         </p>
       ) : (
-        <PerformanceBody data={data} level={level} window={window} />
+        <PerformanceBody data={data} level={level} nature={nature} window={window} />
       )}
     </Card>
   );
 }
 
+/** Why a perimeter has no return to state: a typed balance, or a debt. */
+type NoReturnNature = 'stated' | 'debt';
+
 function PerformanceBody({
   data,
   level,
+  nature,
   window,
 }: {
   data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
   level: 'category' | 'account';
+  nature: NoReturnNature;
   window: TimeWindow;
 }) {
   const { t } = useTranslation('wealth');
@@ -110,6 +129,13 @@ function PerformanceBody({
   // The dashed overlay carrying the points taken while a source was down, the same
   // second key the wealth curve uses, so a hole left by an outage cannot read as a fall.
   const rows = useMemo(() => outageSplit(data.series, (p) => p.value), [data.series]);
+  // What the axis covers, so it can tell whether `1 k €` is still a distinct label at
+  // this scale: see `eurAxis`. Read off the series and not off `rows`, which carries a
+  // second key holding nulls.
+  const span = useMemo<[number, number]>(() => {
+    const values = data.series.map((p) => p.value);
+    return [Math.min(...values), Math.max(...values)];
+  }, [data.series]);
   const marked = hasOutagePoint(data.series);
   const formatTick = (v: string) =>
     dateFmt === 'locale'
@@ -154,7 +180,17 @@ function PerformanceBody({
           )}
           <InfoDot
             title={t(flowsKnown ? 'accounts.perf.method.title' : 'accounts.perf.noReturn.title')}
-            text={t(flowsKnown ? 'accounts.perf.method.text' : `accounts.perf.noReturn.${level}`)}
+            text={t(
+              flowsKnown
+                ? 'accounts.perf.method.text'
+                : `accounts.perf.noReturn.${nature}.${level}`,
+            )}
+            // The same sentence is printed in full under the chart whenever the flows are
+            // unknown, and the mark carried it as its accessible name: a screen reader
+            // read the paragraph, then read it again off this mark. Hidden rather than
+            // removed -- with a mouse it is still the way to those words without
+            // scrolling past the curve.
+            repeatsVisibleText={!flowsKnown}
           />
         </span>
       </div>
@@ -174,16 +210,30 @@ function PerformanceBody({
           it: those are the numbers that keep a six-figure amount and a date legible side
           by side inside a card on a 390 px screen.
 
-          A floor and not a height, and one floor rather than a phone value and a desktop
-          one. 224 px is what a phone was already given; the `sm:h-72` above it spent 288 px
-          on every wider screen, and that was the single tallest thing in this row -- it
-          made the band 514 px on the securities category at 1280 against 422 for the ring
-          beside it. The floor is what the curve is worth reading at, and `flex-1` is what
-          takes it back up when the ring is the taller of the two, which happens at 1920
-          where this card's own text wraps less (measured: 386 px of content against 422).
-          So the row is as tall as the taller block needs and no taller, and the reader
-          gets a bigger chart exactly where there is room for one rather than everywhere. */}
-      <ChartFrame className="mt-4 min-h-56 flex-1" name={t('accounts.perf.title')}>
+          224 px, one value rather than a phone one and a desktop one. That is what a
+          phone was already given; the `sm:h-72` above it spent 288 px on every wider
+          screen, and that was the single tallest thing in this row -- it made the band
+          514 px on the securities category at 1280 against 422 for the ring beside it.
+          224 px is what the curve is worth reading at, and `grow` is what takes it back
+          up when the ring is the taller of the two, which happens at 1920 where this
+          card's own text wraps less (measured: 386 px of content against 422). So the row
+          is as tall as the taller block needs and no taller, and the reader gets a bigger
+          chart exactly where there is room for one rather than everywhere.
+
+          A height and `grow`, never a floor and `flex-1`, and that is the whole of the
+          bug this card had on a passbook. `flex-1` is `flex-basis: 0`, and a flex item
+          whose basis is zero has no definite height for a percentage child to resolve
+          against unless the flex container itself has one; `ChartFrame` puts a
+          `height: 100%` container inside. Where the ring stands beside this card the row
+          gives the card a height and the percentage resolved; where this card stands
+          alone -- a passbook, a current account, every perimeter with nothing to divide
+          into parts -- the card is as tall as its own content, the percentage resolved to
+          zero and the curve was never drawn, under 224 px of blank paper that the
+          `min-height` was faithfully reserving. Measured on the demonstration Livret A:
+          the box 700 x 224, the container inside it 700 x 0, no `<svg>` at all.
+          `h-56 grow` keeps every measurement above (224 alone, 244 on the securities
+          category at 1280) and draws the curve in both. */}
+      <ChartFrame className="mt-4 h-56 grow" name={t('accounts.perf.title')}>
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">
@@ -193,7 +243,7 @@ function PerformanceBody({
           </defs>
           <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis
-            {...eurAxis(pf)}
+            {...eurAxis(pf, 48, span)}
             // A category of debts is drawn where it belongs, below zero, so the domain
             // is the data's own and never anchored at zero.
             domain={['auto', 'auto']}
@@ -242,7 +292,7 @@ function PerformanceBody({
           to be told so where the missing figure would have been, and told once. */}
       {!flowsKnown && (
         <p className="mt-3 measure text-xs text-ink-faint">
-          {t(`accounts.perf.noReturn.${level}`)}
+          {t(`accounts.perf.noReturn.${nature}.${level}`)}
         </p>
       )}
       <SeriesGapNote gap={data.seriesGap} />

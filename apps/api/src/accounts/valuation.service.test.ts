@@ -149,6 +149,77 @@ describe('ValuationService.computeForUser', () => {
     expect(totalPct).toBeCloseTo(100, 6);
   });
 
+  /**
+   * The net worth adds the account amounts this payload states, so a reader who checks
+   * the header of /comptes against the category cards under it finds the same figure.
+   *
+   * It used to add the holdings behind those amounts and round once at the end, which is
+   * the more accurate of the two and was a cent away from the six cards on the
+   * demonstration account (396 850,34 against 396 850,35). Two accuracies of the same
+   * money on one screen is not accuracy. The fixture below is that shape in miniature:
+   * three lines each worth a third of a cent more than the cent they are stated at.
+   */
+  it('somme les montants des comptes, ceux que la reponse affiche', async () => {
+    const holdings = ['a1', 'a2', 'a3'].map((assetId) => ({
+      assetId,
+      quantity: new Decimal('1'),
+      costBasis: null,
+      asset: { kind: 'etf', currency: 'EUR' },
+    }));
+    const { svc } = makeService({
+      accounts: [
+        {
+          id: 'acc-a',
+          name: 'CTO A',
+          type: 'cto',
+          institution: null,
+          costBasis: null,
+          archivedAt: null,
+          createdAt: new Date('2020-01-01'),
+          holdings: [holdings[0]!],
+          manualBalances: [],
+        },
+        {
+          id: 'acc-b',
+          name: 'CTO B',
+          type: 'cto',
+          institution: null,
+          costBasis: null,
+          archivedAt: null,
+          createdAt: new Date('2020-01-01'),
+          holdings: [holdings[1]!],
+          manualBalances: [],
+        },
+        {
+          id: 'acc-c',
+          name: 'CTO C',
+          type: 'cto',
+          institution: null,
+          costBasis: null,
+          archivedAt: null,
+          createdAt: new Date('2020-01-01'),
+          holdings: [holdings[2]!],
+          manualBalances: [],
+        },
+      ],
+      prices: ['a1', 'a2', 'a3'].map((assetId) => ({
+        assetId,
+        price: new Decimal('10.004'),
+        date: new Date('2026-07-20'),
+      })),
+    });
+
+    const res = await svc.computeForUser('u1');
+
+    // Each account states 10,00 -- 10,004 rounded, which is what the card draws.
+    expect(res.accounts.map((a) => a.valueEur)).toEqual(['10.00', '10.00', '10.00']);
+    // So the header says thirty, and not the 30,012 -> 30,01 the exact walk answers.
+    expect(res.netWorth.gross).toBe('30.00');
+    expect(res.netWorth.net).toBe('30.00');
+    const summed = res.accounts.reduce((t, a) => t.plus(new Decimal(a.valueEur)), new Decimal(0));
+    expect(res.netWorth.gross).toBe(summed.toFixed(2));
+  });
+
   it('renvoie zero partout sans compte', async () => {
     const { svc } = makeService({ accounts: [], prices: [] });
     const res = await svc.computeForUser('u1');

@@ -50,7 +50,16 @@ export function ValueAgeMark({
   const token = t(`valueAge.${unit}`, { count });
   return (
     <span
-      className={clsx('font-normal text-ink-faint', className)}
+      // `font-sans` because this is a sentence, not a figure. It is drawn beside amounts
+      // and inherited their mono from the `tnum` cell it hangs in: at 10 px JetBrains
+      // Mono, "il y a 11 jours" is fifteen fixed-pitch characters and measures 90 px,
+      // which is exactly the content width of the value column of a category table. It
+      // therefore wrapped, and the one row of the demonstration account carrying an age
+      // stood at 85 px against 64 for its neighbours -- one row in three, right after the
+      // work that had made those heights uniform. In the sans it is 60 px and the row is
+      // 64 like the others. Nothing here is a column of digits to be lined up, which is
+      // the only thing the mono is for.
+      className={clsx('font-sans font-normal text-ink-faint', className)}
       title={t('valueAge.title', { date: formatDate(date), age: token })}
     >
       <span aria-hidden="true">{token}</span>

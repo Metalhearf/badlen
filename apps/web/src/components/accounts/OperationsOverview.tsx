@@ -19,6 +19,7 @@ import { IconEdit, IconNote, IconPlus, IconTrash } from '../icons';
 import { TransactionDialog, type TxRow } from '../TransactionDialog';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { formatEur, signClass } from '../../lib/format';
+import { formatDate } from '../../lib/prefs';
 import { Money } from '../../lib/privacy';
 import { categoryOptions } from '../../lib/categoryTree';
 import { TransactionSearchBar } from '../TransactionSearchBar';
@@ -271,16 +272,23 @@ export function OperationsOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* An `h2` and not the `h1` this was when it was a page of its own: the screen
-        framing it names itself, and the overview of every held line beside it in the rail
-        heads its own panel exactly this way. The one primary action stays on the right,
-        the header pattern this app uses everywhere, and `flex-wrap` stacks the two on a
-        phone rather than squeezing the label. */}
+      {/* The `h1` of this address, and the same 30 px as the rail's other destinations. It was demoted to a 20 px `h2` when this stopped being a page of its own
+        and became a panel: nothing else names the screen, so `/comptes/operations` and
+        `/comptes/lignes` were the two entries out of ten with no main heading at all --
+        "go to the main heading" landed nowhere, and the two arrived visibly smaller than
+        their eight neighbours, as if the reader had gone down a level without asking. The
+        rail's ten destinations are of one rank and read as one. It also puts 12 px between
+        this and the `Opérations` heading of the list below, which at 20 against 18 were
+        two titles four pixels apart.
+
+        The one primary action stays on the right, the header pattern this app uses
+        everywhere, and `flex-wrap` stacks the two on a phone rather than squeezing the
+        label. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 grow basis-80">
-          <h2 className="font-display text-xl tracking-tight">
+          <h1 className="font-display text-3xl tracking-tight">
             {tWealth('accounts.operations.title')}
-          </h2>
+          </h1>
           <p className="measure mt-1 text-sm text-ink-soft">
             {tWealth('accounts.operations.subtitle')}
           </p>
@@ -428,15 +436,20 @@ export function OperationsOverview() {
                       key={tx.id}
                       className="border-b border-line last:border-0 hover:bg-surface-2"
                     >
-                      {/* One token, so it never breaks at its own hyphens. It had the room
-                        to when this list was a page of its own and the window was all it
-                        had; inside the rail's panel, 1280px leaves 752px and `2026-08-26`
-                        was drawn on two lines. `min-w-[40rem]` below is what the card
-                        scrolls to when there is genuinely no room. */}
+                      {/* One line, whatever the reader's date format spells: this cell had
+                        the room to wrap when this list was a page of its own and the window
+                        was all it had, and inside the rail's panel 1280px leaves 752px and
+                        `2026-08-26` was drawn on two lines. `min-w-[40rem]` below is what
+                        the card scrolls to when there is genuinely no room.
+
+                        And `pl-3` on the cell beside it, the gutter every other column of
+                        this table already has: without it the date ended exactly where the
+                        label began, and two hundred rows read `2026-09-26Cinéma`. Measured
+                        at 1280: 0 px between the two boxes. */}
                       <td className="py-2.5 pl-5 tnum whitespace-nowrap text-ink-faint">
-                        {tx.date}
+                        {formatDate(tx.date)}
                       </td>
-                      <td className="py-2.5">
+                      <td className="py-2.5 pl-3">
                         {tx.label}
                         <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
                         <TransactionCharges tx={tx} />
@@ -792,7 +805,7 @@ function TransactionCard({
       meta={
         <span className="min-w-0 break-words">
           <RecordFact label={t('transactions.form.date')} className="tnum">
-            {tx.date}
+            {formatDate(tx.date)}
           </RecordFact>
           {' · '}
           <RecordFact label={t('transactions.form.account')}>{tx.accountName}</RecordFact>

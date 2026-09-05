@@ -90,8 +90,14 @@
       },
       "noReturn": {
         "title": "No performance shown",
-        "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
-        "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
+        "stated": {
+          "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
+          "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
+        },
+        "debt": {
+          "category": "No percentage is shown here: this category holds nothing but debts, and a debt earns nothing. A loan going from 165,000 EUR to 153,000 EUR has produced nothing: the difference is the instalments you repaid. The amount above is therefore the change in what you owe, not a gain.",
+          "account": "No percentage is shown here: this account is a debt, and a debt earns nothing. A loan going from 165,000 EUR to 153,000 EUR has produced nothing: the difference is the instalments you repaid. The amount above is therefore the change in what you owe, not a gain."
+        }
       },
       "tooShort": "Not enough history yet to measure anything over this period: comparing needs two points. Pick a wider period.",
       "tooShortStated": {
@@ -151,10 +157,6 @@
           "category": "These shares cover {{share}} of the invested value of this category, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover.",
           "account": "These shares cover {{share}} of the invested value of this account, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover."
         }
-      },
-      "geo": {
-        "title": "Geographic exposure",
-        "noSource": "No source in this product gives a country breakdown. The one behind the sector exposure exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
       }
     },
     "dist": {

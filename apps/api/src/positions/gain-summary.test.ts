@@ -10,8 +10,12 @@ import { PositionsService } from './positions.service';
  * this service, and both were out. Not by much, and that is the point: a gestionnaire de
  * patrimoine that is wrong by a cent is wrong in a way nobody can see, so it stays wrong.
  *
- *  - the unrealized total was the sum of the rounded per-line gains rather than the rounded
- *    sum. Sixty lines each half a cent out is thirty cents on the tile;
+ *  - the unrealized total did not agree with the rows it is the total of. It has been both
+ *    things: the sum of the rounded per-line gains, then the rounded sum, and now the sum
+ *    again. See the case below and `PositionsResponse.summary` for the argument -- what
+ *    settled it is that both figures are on one screen, the card above the table and the
+ *    Total row of the table itself, where they were a cent apart on the demonstration
+ *    account (18 937,16 against 18 937,17);
  *  - the realized total left out every round trip whose security never resolved to an
  *    `Asset` row. A portfolio arbitraged in 2023 through three funds an import could not
  *    match had bought and sold each of them whole, and the page counted none of the money
@@ -102,7 +106,7 @@ function service(db: FakePrisma) {
 }
 
 describe('the unrealized total of the positions page', () => {
-  it('rounds the sum, and not each of its terms', async () => {
+  it('is the sum of the gains the rows themselves carry', async () => {
     const db = new FakePrisma();
     db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
     db.seed('account', [account('acc', 'PEA')]);
@@ -133,9 +137,52 @@ describe('the unrealized total of the positions page', () => {
 
     // Each row shows a cent, because half a cent has to be drawn as something.
     expect(res.positions.map((p) => p.gainAbs)).toEqual([0.01, 0.01, 0.01]);
-    // The total is 0.015, which is two cents, and deliberately not the three the rows add
-    // up to. Rounding on the way in would make the tile drift a cent per two lines.
-    expect(res.summary.unrealized).toBe(0.02);
+    // And the total is those three cents. The exact sum is 0.015, which rounds to two,
+    // and two is what this used to answer -- the more accurate of the two figures, and
+    // the one that reads as an error, because the reader has the three rows in front of
+    // them. A valuation becomes an amount when the response states it, `gainAbs` is
+    // where that happens for a line, and adding amounts rounds nothing again.
+    expect(res.summary.unrealized).toBe(0.03);
+    // The other two stay null: no dated lot on file means nothing was sold, which is
+    // unknown and not zero, and the combined total is unknown with it.
+    expect(res.summary.realized).toBeNull();
+    expect(res.summary.total).toBeNull();
+  });
+
+  it('leaves the rows and their total agreeing on a portfolio of sixty lines', async () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
+    db.seed('account', [account('acc', 'PEA')]);
+    // Sixty lines each half a cent out is the volume the old rule was defended on: it
+    // put the tile thirty cents from the rows. The rule is the same at three lines and
+    // at sixty, and so is the check.
+    const ids = Array.from({ length: 60 }, (_, i) => `a${i}`);
+    db.seed(
+      'asset',
+      ids.map((id, i) => asset(id, `FR000000${String(i).padStart(4, '0')}`)),
+    );
+    db.seed(
+      'holding',
+      ids.map((id, i) => holding(`h${i}`, 'acc', id, '10.00')),
+    );
+    db.seed(
+      'priceHistory',
+      ids.map((id, i) => ({
+        id: `px-${i}`,
+        assetId: id,
+        date: day('2026-05-31'),
+        price: '10.005',
+        currency: 'EUR',
+      })),
+    );
+
+    const res = await service(db).computeForUser(USER);
+
+    const rows = res.positions.map((p) => p.gainAbs as number);
+    expect(rows).toHaveLength(60);
+    const summed = Math.round(rows.reduce((s, g) => s + g, 0) * 100) / 100;
+    expect(res.summary.unrealized).toBe(summed);
+    expect(res.summary.unrealized).toBe(0.6);
   });
 });
 

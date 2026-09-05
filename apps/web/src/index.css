@@ -993,16 +993,41 @@ body {
  * could be tuned away from: a twenty-third would have inherited it by copy and
  * the next reader would have had no single place to argue with it.
  *
- * 68ch, measured in the browser, puts about eighty characters on a line: the
- * top of the range a line of text stays comfortable at. It is deliberately a
- * ceiling and not a width. On a phone the box is narrower than the measure and
- * nothing here applies; it only bites on a wide screen, which is where an
- * unbounded paragraph runs to 114 characters a line (the balance hint on a
- * livret did, at 1600 px) and the eye loses the start of the next line.
+ * 68ch is deliberately a ceiling and not a width. On a phone the box is
+ * narrower than the measure and nothing here applies; it only bites on a wide
+ * screen, which is where an unbounded paragraph runs to 114 characters a line
+ * (the balance hint on a livret did, at 1600 px) and the eye loses the start of
+ * the next line.
  *
  * `ch` and not `rem` on purpose: it is a count of characters, so it tracks the
  * font size of the paragraph it is put on. The same class therefore reads the
  * same on a 12 px note and on a 14 px explanation.
+ *
+ * ## What 68ch is worth, counted rather than estimated
+ *
+ * This paragraph used to claim "about eighty characters on a line". It is not:
+ * the lines were counted one by one in Chromium at 1280 and at 1600, on the
+ * paragraphs of /comptes, and they run **84 to 93 characters**. `ch` is the
+ * width of the digit zero, 0.6 em in IBM Plex Sans, while a line of French
+ * averages 0.44 to 0.49 em a character, so a count expressed in `ch` delivers a
+ * quarter to a third more characters than it names.
+ *
+ *   /comptes/lignes, the page's own lead, 14 px .... 84 (571 px wide)
+ *   /comptes/passif, the note under the curve, 12 px  91 (490 px)
+ *   an account's Transactions, the order note, 12 px  88, 91 (490 px)
+ *   a livret's four notes, 12 px ................... 90, 91, 92, 93 (490 px)
+ *
+ * The comfortable band for continuous text is 45 to 75 characters, and about 90
+ * is the ceiling past which the return sweep starts missing the next line. This
+ * ceiling therefore already sits at the top of the band, and the 12 px notes sit
+ * at the very top of it: they carry the longest lines in the app, on the
+ * tightest leading it has (16 px on 12 px, against 20 on 14).
+ *
+ * So this number does not go up. It was asked to, because a 490 px paragraph
+ * inside a 1062 px card leaves half the card empty and that reads like a
+ * mistake; the measurement is the answer to that request, and it says the
+ * paragraphs are not narrow, the cards are wide. Which is the paragraph below,
+ * and it has not moved.
  *
  * What it does NOT fix is a paragraph alone in a card four times its width.
  * That is the card being too wide, not the text being too narrow, and it is

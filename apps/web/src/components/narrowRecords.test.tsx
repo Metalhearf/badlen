@@ -375,7 +375,9 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
 
     const record = screen.getByRole('list', { name: 'Opérations' }).querySelector('li')!;
     expect(plain(record.textContent)).toContain('Montant -28,00 €');
-    expect(plain(record.textContent)).toContain('Date 2026-08-26');
+    // Au format du lecteur, comme la meme date dans le tableau que cette carte remplace:
+    // ce registre ecrivait de l ISO en dur, et il etait le seul de la section a le faire.
+    expect(plain(record.textContent)).toContain('Date 26 août 2026');
     expect(plain(record.textContent)).toContain('Compte Compte courant');
   });
 

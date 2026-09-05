@@ -1126,16 +1126,24 @@ describe('L onglet Analyse de la page Comptes', () => {
     );
   });
 
-  it('n avance aucune exposition geographique, et dit qu elle attend une source', async () => {
+  /**
+   * L exposition geographique n a jamais eu de source dans ce produit, et elle avait une
+   * carte pleine hauteur pour le dire -- soixante et un mots, sur la categorie et sur
+   * chacun de ses comptes a titres, quatre ecrans de la demonstration. Elle finissait sur
+   * « Cet onglet attend une source », a propos d une barre d onglets qui n en a plus que
+   * deux depuis le 19 aout. La regle du fichier tranche: un bloc dessine sur rien promet
+   * une reponse et rend une excuse.
+   */
+  it('ne dessine plus de carte pour l exposition geographique', async () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
     const panel = detailPanel();
-    expect(panel.textContent).toContain('Exposition géographique');
-    expect(panel.textContent).toContain('Aucune source de ce produit ne donne la répartition');
-    expect(panel.textContent).toContain('attend une source');
-    // And no figure invented from a fund's name or its domicile.
-    expect(panel.textContent).not.toContain('États-Unis70');
+    expect(panel.textContent).not.toContain('Exposition géographique');
+    expect(panel.textContent).not.toContain('attend une source');
+    // Ce qui reste est ce qui a une reponse: le cout et la composition.
+    expect(panel.textContent).toContain('Frais courants');
+    expect(panel.textContent).toContain('Exposition sectorielle');
   });
 
   /**
@@ -1632,7 +1640,7 @@ describe('L adresse /comptes/operations', () => {
 
     // The view: its own heading, its operations, and the search box the account's tab has
     // not got. The count says the page held everything the set holds.
-    expect(screen.getByRole('heading', { name: 'Vos opérations', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vos opérations', level: 1 })).toBeTruthy();
     expect(screen.getByLabelText('Rechercher une opération')).toBeTruthy();
     expect(detailPanel().textContent).toContain('Cinéma');
     expect(detailPanel().textContent).toContain('Salaire');
@@ -1766,6 +1774,34 @@ describe('Le rail de la page Comptes', () => {
       'Livrets',
       'Prêts / passifs',
     ]);
+  });
+
+  /**
+   * Les dix destinations du rail sont de meme rang, et arrivent de meme rang.
+   *
+   * Deux ne le faisaient pas: « Vos opérations » et « Vos lignes » venaient des anciennes
+   * pages /transactions et /positions et avaient garde leur titre de composant embarque,
+   * un `h2` de 20 px la ou les cinq autres vues ouvrent sur un `h1` de 30. Rien d autre
+   * sur ces deux adresses ne portait de `h1`: « aller au titre principal » n y trouvait
+   * rien du tout, et a l oeil elles arrivaient plus petites, comme si l on etait descendu
+   * d un cran sans l avoir demande.
+   */
+  it('ouvre chaque entree du rail sur un titre de page, et un seul', async () => {
+    for (const path of [
+      '/comptes',
+      '/comptes/operations',
+      '/comptes/lignes',
+      '/comptes/investissement',
+      '/comptes/livret',
+      '/comptes/passif',
+    ]) {
+      const view = renderAt(path);
+      await settle();
+      const titles = screen.getAllByRole('heading', { level: 1 });
+      expect(titles.map((h) => h.textContent)).toHaveLength(1);
+      expect(titles[0]!.textContent).toBeTruthy();
+      view.unmount();
+    }
   });
 
   it('allume l entree que porte l adresse, jusqu au fond d une fiche de compte', async () => {

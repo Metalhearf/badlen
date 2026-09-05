@@ -90,8 +90,14 @@
       },
       "noReturn": {
         "title": "Aucune performance affichée",
-        "category": "Aucun pourcentage n'est affiché ici : cette catégorie porte des comptes dont la valeur est un solde que vous saisissez, et rien n'y date l'argent que vous y versez. Un livret qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain.",
-        "account": "Aucun pourcentage n'est affiché ici : la valeur de ce compte est un solde que vous saisissez, et rien ne date l'argent que vous y versez. Un solde qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain."
+        "stated": {
+          "category": "Aucun pourcentage n'est affiché ici : cette catégorie porte des comptes dont la valeur est un solde que vous saisissez, et rien n'y date l'argent que vous y versez. Un livret qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain.",
+          "account": "Aucun pourcentage n'est affiché ici : la valeur de ce compte est un solde que vous saisissez, et rien ne date l'argent que vous y versez. Un solde qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain."
+        },
+        "debt": {
+          "category": "Aucun pourcentage n'est affiché ici : cette catégorie ne porte que des dettes, et une dette ne rapporte rien. Un prêt qui passe de 165 000 € à 153 000 € n'a rien produit : la différence, ce sont les mensualités que vous avez remboursées. Le montant ci-dessus est donc la variation de ce que vous devez, et pas un gain.",
+          "account": "Aucun pourcentage n'est affiché ici : ce compte est une dette, et une dette ne rapporte rien. Un prêt qui passe de 165 000 € à 153 000 € n'a rien produit : la différence, ce sont les mensualités que vous avez remboursées. Le montant ci-dessus est donc la variation de ce que vous devez, et pas un gain."
+        }
       },
       "tooShort": "Pas encore assez d'historique pour mesurer quoi que ce soit sur cette période : il faut deux points pour comparer. Choisissez une période plus large.",
       "tooShortStated": {
@@ -151,10 +157,6 @@
           "category": "Ces parts portent sur {{share}} de la valeur investie de cette catégorie, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas.",
           "account": "Ces parts portent sur {{share}} de la valeur investie de ce compte, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas."
         }
-      },
-      "geo": {
-        "title": "Exposition géographique",
-        "noSource": "Aucune source de ce produit ne donne la répartition par pays. Celle qui alimente l'exposition sectorielle expose les secteurs d'un fonds et ses principales lignes, jamais son découpage géographique. Rien n'est affiché ici plutôt qu'une approximation déduite du nom ou du domicile d'un fonds : un MSCI World est domicilié en Irlande et place environ 70 % de son argent aux États-Unis, l'approximation serait donc la plus fausse là où elle compte le plus. Cet onglet attend une source."
       }
     },
     "dist": {

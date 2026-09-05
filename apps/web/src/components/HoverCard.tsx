@@ -258,22 +258,34 @@ export function HoverCard({
  * role, which is not allowed to carry a name, and with no text inside the trigger the
  * `aria-label` is the only name there is: axe calls that prohibited, on every one of
  * these marks. The mark is a graphic that means something, so it says so.
+ *
+ * **Unless the page already says it.** A caller that draws the same sentence in plain
+ * text beside the mark hands it `repeatsVisibleText`, and the mark then carries neither a
+ * name nor a tab stop: a screen reader on the Performance card of a passbook read the
+ * whole paragraph twice, once off this `aria-label` and once off the paragraph under the
+ * chart. Both halves have to go together. Keeping the tab stop and dropping the name
+ * would leave a focusable thing that announces nothing, and keeping the name and dropping
+ * the stop would leave the sentence in the tree twice, which is the defect. The mark stays
+ * on screen, where it is a mouse reader's way to the same words without scrolling.
  */
 export function InfoDot({
   text,
   title,
   align = 'left',
+  repeatsVisibleText = false,
 }: {
   text: string;
   title?: string;
   align?: 'left' | 'center' | 'right';
+  /** True when the caller prints `text` in full beside the mark. See above. */
+  repeatsVisibleText?: boolean;
 }) {
   return (
     <HoverCard title={title} body={text} align={align}>
       <span
-        tabIndex={0}
-        role="img"
-        aria-label={text}
+        {...(repeatsVisibleText
+          ? { tabIndex: -1, 'aria-hidden': true }
+          : { tabIndex: 0, role: 'img' as const, 'aria-label': text })}
         /* The mark is 14px of drawing and it sits inside a line of text, so it cannot be
            grown to 44 without pushing that line apart. What a finger needs is 44 square of
            *tap*, which is not the same thing: an empty `::after` stretched 15px past every

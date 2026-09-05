@@ -115,7 +115,10 @@ export function HeldLinesOverview() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="font-display text-xl tracking-tight">{t('accounts.lines.title')}</h2>
+        {/* The `h1` of this address, at the same 30 px as the rail's eight other
+            destinations; see the twin block in `OperationsOverview` for why these two
+            were the only entries arriving without a main heading. */}
+        <h1 className="font-display text-3xl tracking-tight">{t('accounts.lines.title')}</h1>
         <p className="measure mt-1 text-sm text-ink-soft">{t('accounts.lines.subtitle')}</p>
         <PriceFreshnessNote pricing={data.pricing} className="mt-1" />
       </div>

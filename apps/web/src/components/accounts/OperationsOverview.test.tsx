@@ -285,6 +285,59 @@ afterEach(() => {
 });
 
 /**
+ * La date d une rangee: celle du reglage du lecteur, et separee de son libelle.
+ *
+ * Le registre ecrivait `tx.date` telle que l API l envoie, en ISO, et c etait le seul
+ * ecran de la section a le faire -- l onglet Transactions d un compte, a deux clics de la,
+ * passe par `formatDate` depuis toujours. Et la cellule voisine n avait pas de gouttiere:
+ * zero pixel entre la fin de la date et le debut du libelle, sur deux cents rangees, ce
+ * qui se lisait « 2026-09-26Cinéma ».
+ */
+describe('la date d une operation', () => {
+  const firstRow = () => document.querySelector('tbody tr')!;
+  const dateCell = () => firstRow().children[0]!;
+
+  afterEach(() => {
+    localStorage.removeItem('badlen:pref:date');
+  });
+
+  it('suit le reglage de format, et n ecrit pas d ISO par defaut', async () => {
+    answer(3);
+    await renderPage();
+
+    // `locale` est la valeur par defaut du reglage, et la seule chose que cet ecran
+    // affichait etait la forme ISO, qui en est une autre.
+    expect(dateCell().textContent).toBe('01 juil. 2026');
+  });
+
+  it('ecrit l ISO quand c est l ISO que le lecteur a choisi', async () => {
+    localStorage.setItem('badlen:pref:date', 'iso');
+    answer(3);
+    await renderPage();
+
+    expect(dateCell().textContent).toBe('2026-07-01');
+  });
+
+  it('ecrit le jour/mois/annee quand c est celui-la', async () => {
+    localStorage.setItem('badlen:pref:date', 'dmy');
+    answer(3);
+    await renderPage();
+
+    expect(dateCell().textContent).toBe('01/07/2026');
+  });
+
+  it('separe la date du libelle par la gouttiere des autres colonnes', async () => {
+    answer(3);
+    await renderPage();
+
+    // jsdom ne met rien en page, donc la preuve est la classe et non les pixels: c est
+    // `pl-3`, la meme gouttiere que porte deja la derniere colonne du meme tableau et
+    // chaque colonne de celui de l onglet Transactions.
+    expect((firstRow().children[1] as HTMLElement).className).toContain('pl-3');
+  });
+});
+
+/**
  * The ledger draws no column titles, and for a reader who sees the table that costs
  * nothing: the five columns are read from their shape. A screen reader has no shape to
  * read. It announced a row as five values in a row, with nothing saying which was the date

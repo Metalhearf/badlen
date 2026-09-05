@@ -193,9 +193,20 @@ export interface PositionsResponse {
    * one an import never matched to an `Asset` row has no line at all (see `bookKey`).
    * Both are money that changed hands, and a total short of them is short of the truth.
    *
-   * `unrealized` is the rounded sum of the per-line gains and not the sum of the rounded
-   * ones, so it does not always equal what the rows of the table add up to. Rounding on
-   * the way in drifts by half a cent a line.
+   * `unrealized` is the sum of the per-line gains **as this response states them**, to
+   * the cent, and it is deliberately not `round2` of the exact sum. It used to be the
+   * latter, and the two answers are not the same number: on the demonstration account the
+   * exact sum rounds to 18 937,16 while the five gains published beside it add up to
+   * 18 937,17. Both figures were on one screen -- the card at the top of `/comptes/lignes`
+   * and the Total row of the table under it -- and a reader who checks a total against
+   * its parts does not read "half a cent a line", they read "one of these two is wrong".
+   *
+   * The rule this answers to, and the reason it is not a compensation: a valuation becomes
+   * an *amount* the moment this response states it, and an amount is quantised to the
+   * cent. Each line is therefore rounded exactly once, where its gain stops being a
+   * quantity and starts being money; adding those amounts is exact addition and rounds
+   * nothing a second time. The old total quantised the same money a second time, at a
+   * different moment, which is where the cent came from.
    */
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
@@ -383,15 +394,22 @@ export class PositionsService {
 
     // First pass: value each holding.
     //
-    // Both figures the summary is made of are kept here as the Decimals they were computed
-    // in, beside the rounded ones the row carries. A total summed from rounded rows is not
-    // the rounded total: sixty lines each half a cent out give a figure thirty cents away
-    // from the one the same arithmetic answers in one go, and this page's own total was a
-    // cent off the sum of its lots for exactly that reason. The rule is the one the
-    // valuation holds: round once, at the end, never on the way in.
+    // The exact value is kept beside the rounded one the row carries, because the weights
+    // divide by the whole and a weight is not an amount: there is nothing to quantise to
+    // the cent in a share of a portfolio, and dividing rounded values by a rounded total
+    // would put the drift into the percentages as well.
+    //
+    // The gain is not kept that way and must not be. A total summed from rounded rows is
+    // indeed not the rounded total -- sixty lines each half a cent out sit up to thirty
+    // cents from the figure the same arithmetic answers in one go -- and this file used to
+    // choose the second, on the argument that it is the more accurate of the two. It is,
+    // as a measurement. But `summary.unrealized` is not published as a measurement: it is
+    // published beside the very rows it is the total of, and both end up on one screen,
+    // where the reader adds five printed amounts and gets a sixth that is not the one
+    // printed under them. Accuracy nobody can check loses to a total that adds up. See
+    // `PositionsResponse.summary`.
     interface Computed extends PositionRow {
       valueDec: Decimal;
-      gainDec: Decimal | null;
     }
     const computed: Computed[] = [];
     let totalValue = new Decimal(0);
@@ -495,20 +513,23 @@ export class PositionsService {
           entryDate: h.entryDate ? h.entryDate.toISOString().slice(0, 10) : null,
         },
         valueDec: value,
-        gainDec: gainAbs,
       });
     }
 
     // Second pass: weights + summary.
+    //
+    // The summary adds `gainAbs`, the figure each row of this response carries, and never
+    // the exact Decimal behind it: see `PositionsResponse.summary` for why the total of a
+    // set of amounts is the sum of those amounts.
     let unrealized = new Decimal(0);
     for (const c of computed) {
       c.weight = totalValue.gt(0) ? c.valueDec.div(totalValue).mul(100).toNumber() : null;
-      if (c.gainDec !== null) unrealized = unrealized.plus(c.gainDec);
+      if (c.gainAbs !== null) unrealized = unrealized.plus(c.gainAbs);
     }
 
     const positions = computed
       .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
-      .map(({ valueDec: _valueDec, gainDec: _gainDec, ...rest }) => rest);
+      .map(({ valueDec: _valueDec, ...rest }) => rest);
 
     // Realized gains from dated sell lots, read off the very books the cost basis of each
     // line came from: one average-cost walk answers both, so the gain already taken and
@@ -531,9 +552,13 @@ export class PositionsService {
     }
     return {
       summary: {
+        // `unrealized` is already a whole number of cents: it is the sum of figures this
+        // response states. `round2` here is the Decimal-to-number conversion and not a
+        // second rounding. `realized` has no published parts on any screen -- it is over
+        // round trips whose lines are gone -- so it is rounded where it is stated, once.
         unrealized: round2(unrealized),
         realized: realized === null ? null : round2(realized),
-        total: realized === null ? null : round2(unrealized.plus(realized)),
+        total: realized === null ? null : round2(unrealized.plus(new Decimal(round2(realized)))),
       },
       positions,
       movements,

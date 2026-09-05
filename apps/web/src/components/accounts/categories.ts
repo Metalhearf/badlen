@@ -306,6 +306,8 @@ export interface AccountRailEntry {
   icon: AppIcon;
   /** True of the home entry alone: every other address hangs off it. */
   end?: boolean;
+  /** True of the first debt category: see the entry that sets it, and `TabItem`. */
+  startsGroup?: boolean;
 }
 
 /**
@@ -372,10 +374,18 @@ export function accountsRail(
     ...(holdsAnyLine(holders)
       ? [{ key: ACCOUNTS_LINES_KEY, label: labels.lines, to: ACCOUNTS_LINES_PATH, icon: IconLines }]
       : []),
-    ...[...split.assets, ...split.liabilities].map((group) => ({
+    ...[...split.assets, ...split.liabilities].map((group, i) => ({
       key: group.key,
       label: group.label,
       to: `${ACCOUNTS_PATH}/${group.key}`,
+      // The rail draws a break here, because the screen this entry opens draws one: the
+      // overview files debts under a heading of their own, under a paragraph explaining
+      // that a debt is not an asset and enters no share of anything. In the rail they
+      // simply followed the assets, so the tenth chip read as a ninth category. First of
+      // the liabilities and only where there are two kinds to tell apart: a reader who
+      // owes nothing, and one who owns nothing but debts, each get one kind of entry and
+      // a rule over a single group separates nothing.
+      startsGroup: split.assets.length > 0 && i === split.assets.length,
       // Exactly the drawing this category's card carries a few centimetres to the right,
       // read from the one table that holds them. A second choice made here would leave
       // the rail and the card naming the same category with two marks, which costs the
