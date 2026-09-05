@@ -943,6 +943,154 @@ export function Select<T extends string>({
 }
 
 /**
+ * The same dropdown as `Select`, for a question that takes more than one answer.
+ *
+ * A popover of tick boxes and not a dialog: eight boxes are not worth a modal, and the
+ * trigger has to keep its place in the card header beside the period chips. It is also
+ * not a list of chips laid out in the open, because the header already wraps onto a
+ * second row on a phone and eight always-visible boxes would take a third.
+ *
+ * `emptyLabel` is what the trigger reads when nothing is ticked, and that state is a
+ * real answer rather than a blank: the caller decides what no restriction means (for
+ * the wealth filter, all of them) and the first entry of the list is the way back to
+ * it. An empty selection that showed an empty screen would be a control whose one
+ * clumsy click loses the page.
+ *
+ * The a11y contract is `Select`'s, with the one difference the role asks for:
+ * `aria-multiselectable` on the listbox, so a reader is told the options are not
+ * exclusive before ticking one and finding the list still open. The list stays open on
+ * a click, since a set is built one box at a time; Escape and a focus leaving the
+ * control are what close it, exactly as above.
+ */
+export function MultiSelect<T extends string>({
+  value,
+  onChange,
+  options,
+  emptyLabel,
+  summarize,
+  ariaLabel,
+  align = 'left',
+}: {
+  value: T[];
+  onChange: (v: T[]) => void;
+  options: SelectOption<T>[];
+  /** The trigger's label, and the first entry's, when nothing is ticked. */
+  emptyLabel: string;
+  /** The trigger's label when something is. Given the ticked options, in list order. */
+  summarize: (picked: SelectOption<T>[]) => string;
+  ariaLabel?: string;
+  align?: 'left' | 'right';
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const triggerId = useId();
+  const picked = options.filter((o) => value.includes(o.value));
+  const toggle = (v: T) =>
+    onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  return (
+    <div
+      className="relative inline-block min-w-0"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        e.stopPropagation();
+        setOpen(false);
+        trigger.current?.focus();
+      }}
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        id={triggerId}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="field-border pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink"
+      >
+        <span className="min-w-0 truncate">
+          {picked.length === 0 ? emptyLabel : summarize(picked)}
+        </span>
+        <IconCaretUp
+          width={13}
+          height={13}
+          className={clsx('shrink-0 transition-transform', !open && 'rotate-180')}
+        />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div
+            role="listbox"
+            aria-multiselectable
+            aria-label={ariaLabel}
+            aria-labelledby={ariaLabel ? undefined : triggerId}
+            className={clsx(
+              'absolute z-20 mt-1 max-h-72 min-w-[13rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              align === 'right' ? 'right-0' : 'left-0',
+            )}
+          >
+            {/* The way back, and the state the control starts in. Above the boxes rather
+                than beside them as a "clear" link, because it is one of the answers:
+                ticking nothing and ticking this are the same request. */}
+            <button
+              type="button"
+              role="option"
+              aria-selected={picked.length === 0}
+              autoFocus
+              onClick={() => onChange([])}
+              className={clsx(
+                'pointer-coarse:min-h-11 flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                picked.length === 0
+                  ? 'bg-surface-2 font-medium text-ink'
+                  : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+              )}
+            >
+              {emptyLabel}
+            </button>
+            <div className="my-1 h-px bg-line" />
+            {options.map((o) => {
+              const on = value.includes(o.value);
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  onClick={() => toggle(o.value)}
+                  className={clsx(
+                    'pointer-coarse:min-h-11 flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                    on
+                      ? 'bg-surface-2 font-medium text-ink'
+                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                  )}
+                >
+                  {/* Drawn, never an <input>: the button already carries the state to a
+                      screen reader through `aria-selected`, and a real checkbox inside it
+                      would say it twice and take a tab stop of its own. */}
+                  <span
+                    aria-hidden
+                    className={clsx(
+                      'flex size-4 shrink-0 items-center justify-center rounded-[3px]',
+                      on ? 'bg-brand text-paper' : 'shadow-[inset_0_0_0_1px_var(--line-strong)]',
+                    )}
+                  >
+                    {on && <IconCheck width={11} height={11} />}
+                  </span>
+                  <span className="min-w-0 truncate">{o.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
  * An on/off control for a setting that takes effect as it is flipped, rather than on
  * a form's submit. 44 by 25, fully rounded, --line-strong at rest and --brand in
  * motion, with a 19px knob sliding the 19px between the two ends in 160ms.

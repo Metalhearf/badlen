@@ -12,7 +12,9 @@
     "blank": {
       "title": "Your net worth starts here",
       "help": "This page brings together the value of everything you hold, how it splits between savings, equities, property and crypto, and where your money went over the period you pick. Open a first account, even a rough one: a current-account balance is enough to bring it to life."
-    }
+    },
+    "categoryFilter": "Categories shown",
+    "someCategories": "{{count}} categories"
   },
   "perf": {
     "title": "Investment performance",
@@ -536,7 +538,8 @@
     "stack": {
       "debts": "Of which debts",
       "outageOnTotal": "The total is dashed around the points taken during a price outage: the composition of those days is understated."
-    }
+    },
+    "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation above is the move of the value, your own deposits included."
   },
   "add": {
     "title": "Complete my wealth",

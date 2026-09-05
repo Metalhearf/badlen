@@ -92,3 +92,46 @@ export function categoriesHoldingAssets(breakdowns: unknown[]): WealthCategory[]
   }
   return WEALTH_CATEGORIES.filter((key) => seen.has(key));
 }
+
+/**
+ * What a set of categories was worth on one stored point, as the two figures a
+ * gross/net switch needs.
+ *
+ * `net` is the signed sum of the categories asked for and `gross` the sum of the
+ * positive ones, which is the same rule the whole-portfolio columns follow: a debt is
+ * not a smaller asset, it is the gap between the two. On a set of asset categories the
+ * two figures are one number, which is what the single-category curve always drew.
+ *
+ * The keys are read straight off the stored map rather than through `readByCat`,
+ * because `passif` is a real category a request may name and deliberately not a
+ * `WEALTH_CATEGORIES` member: a stack of what is owned must never offer it a band, and
+ * a curve of it must still be drawable. A key the point never held is worth nothing
+ * here, which is what makes "crypto before the first coin" a flat zero rather than a
+ * hole in the curve.
+ */
+export function sumOfCategories(
+  breakdown: unknown,
+  categories: readonly string[],
+): { gross: Decimal; net: Decimal } {
+  let gross = new Decimal(0);
+  let net = new Decimal(0);
+  const byCat =
+    breakdown && typeof breakdown === 'object'
+      ? (breakdown as { byCat?: unknown }).byCat
+      : undefined;
+  if (!byCat || typeof byCat !== 'object') return { gross, net };
+  for (const key of categories) {
+    const raw = (byCat as Record<string, unknown>)[key];
+    if (raw === undefined || raw === null) continue;
+    let value: Decimal;
+    try {
+      value = new Decimal(typeof raw === 'string' ? raw : String(raw));
+    } catch {
+      continue;
+    }
+    if (!value.isFinite()) continue;
+    net = net.plus(value);
+    if (value.isPositive()) gross = gross.plus(value);
+  }
+  return { gross, net };
+}

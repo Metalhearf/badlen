@@ -3,6 +3,7 @@ import {
   computeWindowChange,
   windowStart,
   ACCOUNT_CATEGORY,
+  categoryRecordsDatedFlows,
   type PeriodFlow,
   type TimeWindow,
 } from '@badlen/shared';
@@ -10,7 +11,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
-import { assetsByCat, categoriesHoldingAssets } from './snapshot-breakdown';
+import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
 import { LOT_ORDER } from '../common/lot-quantity';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
@@ -21,7 +22,7 @@ export class DashboardService {
     private readonly prisma: PrismaService,
   ) {}
 
-  async build(userId: string, window: TimeWindow, category: string | null) {
+  async build(userId: string, window: TimeWindow, categories: string[] | null) {
     const valuation = await this.valuation.computeForUser(userId);
 
     const snapshots = await this.prisma.netWorthSnapshot.findMany({
@@ -30,26 +31,32 @@ export class DashboardService {
       select: { date: true, net: true, gross: true, breakdown: true },
     });
     // Series value = the whole net worth and the whole gross (two distinct stored
-    // columns: the header's net/gross toggle switches between these two curves),
-    // or the selected category, which carries no debt of its own and is therefore
-    // the same number on both sides.
+    // columns: the header's net/gross toggle switches between these two curves), or
+    // what the selected categories were worth together, read off the same stored
+    // breakdown the decomposition below is drawn from. One category is that sum over a
+    // set of one, which is what keeps the reader who ticks a single box on exactly the
+    // curve the old single-choice filter drew.
     const series = snapshots.map((s) => {
-      const byCat = (s.breakdown as { byCat?: Record<string, string> } | null)?.byCat;
       const date = s.date.toISOString().slice(0, 10);
       // Whether the sources answered for every line the day this point was taken.
       // The curve draws such a point differently, because a figure understated by a
       // source that was down is otherwise indistinguishable from a real fall.
       const incomplete = isIncomplete(s.breakdown);
-      if (category) {
-        const value = byCat?.[category] ?? '0';
-        return { date, net: value, gross: value, incomplete };
+      if (categories) {
+        // Gross and net part company on a set holding a debt -- `passif`, or an
+        // overdrawn current account -- and that is the one place this pair says
+        // something the old code could not: it wrote the signed sum into both columns,
+        // so a negative category read as a negative *gross* while the headline beside
+        // it reported a gross of zero and the debt under liabilities.
+        const { gross, net } = sumOfCategories(s.breakdown, categories);
+        return { date, net: net.toFixed(2), gross: gross.toFixed(2), incomplete };
       }
       return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
     });
 
     // What the reader themselves paid into the accounts on screen, dated, so the
     // variation below can be what the market did and nothing else.
-    const flows = await this.contributions(userId, category);
+    const flows = await this.contributions(userId, categories);
 
     // One change per curve, so the pill matches the curve the header is showing.
     const now = new Date();
@@ -93,13 +100,16 @@ export class DashboardService {
     // eight figures on each of the ones outside the window is payload spent on a
     // chart that will never draw them.
     //
-    // And only when the reader is looking at the whole wealth. Under a category
-    // filter the series already is that one category, so its stack would be a single
-    // band the width of the curve: nothing taken apart, and a control offering to do
-    // it would promise what the data cannot give.
-    const stackCategories = category
-      ? null
-      : categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown));
+    // And only over what the filter is actually showing. The bands are the selected
+    // categories that carry an asset, so a reader who ticked Livrets and Crypto gets
+    // their curve split in two the way the whole wealth is split in eight. Under one
+    // category the series already is that category, so its stack would be a single band
+    // the width of the curve: fewer than two bands is returned as null, which is what
+    // tells the header not to offer a decomposition that decomposes nothing.
+    const holding = categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown)).filter(
+      (key) => !categories || categories.includes(key),
+    );
+    const stackCategories = holding.length < 2 ? null : holding;
     const breakdownByDate = new Map(visiblePoints.map((p) => [p.date, p.breakdown]));
     const drawnSeries =
       stackCategories === null
@@ -114,9 +124,9 @@ export class DashboardService {
             return { ...s, byCat };
           });
 
-    // Accounts in the selected category (grouped by account type).
-    const accounts = category
-      ? valuation.accounts.filter((a) => ACCOUNT_CATEGORY[a.type] === category)
+    // Accounts in the selected categories (grouped by account type).
+    const accounts = categories
+      ? valuation.accounts.filter((a) => categories.includes(ACCOUNT_CATEGORY[a.type]))
       : valuation.accounts;
 
     // Current headline value: total, or the category's accounts split by sign into
@@ -125,7 +135,7 @@ export class DashboardService {
     // at zero, which read a negative gross for the one category that is nothing but
     // debt. Splitting costs nothing for the asset categories — every balance is
     // positive there, so the numbers are unchanged.
-    const netWorth = category
+    const netWorth = categories
       ? (() => {
           let assets = new Decimal(0);
           let debts = new Decimal(0);
@@ -144,11 +154,15 @@ export class DashboardService {
 
     return {
       window,
-      category: category ?? 'all',
+      // What was asked for, in the shape it was asked in. `all` is the empty filter and
+      // not a category, so it stays the one word it always was rather than becoming a
+      // list of eight the caller would have to recognise.
+      category: categories ? categories.join(',') : 'all',
+      categories,
       netWorth,
       // The freshness of the headline figure, recomputed on the filtered accounts
       // so it describes the number actually on screen and not the whole portfolio.
-      pricing: category ? freshnessOf(accounts) : valuation.pricing,
+      pricing: categories ? freshnessOf(accounts) : valuation.pricing,
       allocation: valuation.allocation,
       accounts,
       series: drawnSeries,
@@ -163,11 +177,19 @@ export class DashboardService {
       seriesAssumption,
       change,
       changeGross,
+      // Whether the two figures beside the curve had every movement of the period
+      // handed to them. False on a filter whose pot mixes dated flows with typed
+      // balances (see `contributions`), and on the whole wealth, where no deposit from
+      // outside every tracked account is dated anywhere in this product. The whole
+      // wealth nets its own transfers, so the card only says this of a filter: money
+      // crossing into a subset is money from somewhere the subset does not show.
+      flowsKnown: categories !== null && categories.every(categoryRecordsDatedFlows),
     };
   }
 
   /**
-   * The money the reader moved into or out of one category, on the day they moved it.
+   * The money the reader moved into or out of the selected categories, on the day they
+   * moved it.
    *
    * A dated lot is the only movement of this kind the product records: the reconstructed
    * history values a line at the quantity its lots say was held that day (see
@@ -177,18 +199,30 @@ export class DashboardService {
    * performance page already subtracts to separate `gainEur` from `apports`, so the two
    * pages cannot disagree about what a contribution is.
    *
-   * Scoped to the accounts of the selected category, because that is the boundary the
-   * money crossed. Whole-portfolio (`category` null) gets nothing on purpose: a buy takes
+   * Scoped to the accounts of the selected categories, because that is the boundary the
+   * money crossed. Whole-portfolio (`categories` null) gets nothing on purpose: a buy takes
    * cash out of a current account the same reader is tracking, so the net worth already
    * nets it out, and subtracting it again would take a real 24 205 down to 14 195 and
    * count the transfer twice. What a whole net worth would need is the household savings
    * that came in from outside every tracked account, and nothing in this product records
    * those with a date. The performance page names that split (`apports` against `gainEur`)
    * off the invested bucket, which is where it can be told honestly.
+   *
+   * And nothing either for a set that mixes a category whose flows are dated with one
+   * whose flows are not. `categoryRecordsDatedFlows` already refuses that mix inside a
+   * single category, all-or-nothing, and a set of categories is one pot for exactly the
+   * reason its docblock gives -- it names this very pair. Livrets with Crypto would
+   * otherwise subtract every coin bought and none of the savings paid into the livret,
+   * then label the remainder "hors vos versements": a correction that names itself while
+   * only half done. Handed no flow, `computeWindowChange` degrades to the plain move of
+   * the value, which is something the product can honestly say about that pot, and
+   * `flowsKnown` in the payload is how the card says so on screen.
    */
-  private async contributions(userId: string, category: string | null): Promise<PeriodFlow[]> {
-    if (!category) return [];
-    const types = Object.keys(ACCOUNT_CATEGORY).filter((t) => ACCOUNT_CATEGORY[t] === category);
+  private async contributions(userId: string, categories: string[] | null): Promise<PeriodFlow[]> {
+    if (!categories || !categories.every(categoryRecordsDatedFlows)) return [];
+    const types = Object.keys(ACCOUNT_CATEGORY).filter((t) =>
+      categories.includes(ACCOUNT_CATEGORY[t]),
+    );
     if (types.length === 0) return [];
     const trades = await this.prisma.trade.findMany({
       where: { userId, account: { type: { in: types } } },

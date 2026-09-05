@@ -259,7 +259,7 @@ describe('each drawn point says whether its own figure was complete', () => {
   it('marks it on a filtered category too, whose curve is the one on screen', async () => {
     vi.setSystemTime(day('2026-03-05'));
     const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 60, 2)]);
-    const res = await svc.build('u1', 'all', 'investissement');
+    const res = await svc.build('u1', 'all', ['investissement']);
     expect(res.series.map((s) => s.incomplete)).toEqual([false, true]);
     vi.useRealTimers();
   });

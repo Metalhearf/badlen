@@ -364,7 +364,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   it('filtre sur une categorie sans ligne cotee: plus rien a signaler', async () => {
     // The current account is shown alone: its 500 EUR rests on no price at all,
     // so carrying the portfolio's stale warning here would be a false alarm.
-    const res = await dashboard().build('u1', 'all', 'courant');
+    const res = await dashboard().build('u1', 'all', ['courant']);
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
@@ -376,7 +376,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
   });
 
   it('filtre sur la categorie concernee: l avertissement suit', async () => {
-    const res = await dashboard().build('u1', 'all', 'investissement');
+    const res = await dashboard().build('u1', 'all', ['investissement']);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,

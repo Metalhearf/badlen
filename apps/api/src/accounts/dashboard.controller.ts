@@ -26,8 +26,19 @@ export class DashboardController {
     // The set is ACCOUNT_CATEGORY's values, not the six the dashboard's own selector
     // offers: `passif`, `immobilier` and `objets` hold real accounts and stay
     // reachable here even though no screen asks for them.
-    const category = categoryParam && KNOWN_CATEGORIES.has(categoryParam) ? categoryParam : null;
+    //
+    // One name or several, comma-separated, because the reader can now tick more than
+    // one box: `livret,crypto` is the pair the multi-select was asked for. Order and
+    // repeats are dropped rather than honoured -- the answer is a set, and letting two
+    // spellings of one request through would split the cache in two for nothing. A list
+    // where nothing survives the filter is the same fallback as a single typo: the whole
+    // wealth, which is also what an empty tick-list means on screen.
+    const named = (categoryParam ?? '')
+      .split(',')
+      .filter((c) => KNOWN_CATEGORIES.has(c))
+      .sort();
+    const categories = named.length > 0 ? [...new Set(named)] : null;
 
-    return this.dashboard.build(user.id, window, category);
+    return this.dashboard.build(user.id, window, categories);
   }
 }

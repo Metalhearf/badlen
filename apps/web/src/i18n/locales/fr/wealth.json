@@ -12,7 +12,9 @@
     "blank": {
       "title": "Votre patrimoine commence ici",
       "help": "Cette page réunit la valeur de tout ce que vous détenez, sa répartition entre livrets, actions, immobilier et crypto, et le détail de vos dépenses sur la période choisie. Ouvrez un premier compte, même approximatif : un solde de compte courant suffit à la faire vivre."
-    }
+    },
+    "categoryFilter": "Catégories affichées",
+    "someCategories": "{{count}} catégories"
   },
   "perf": {
     "title": "Performance des investissements",
@@ -536,7 +538,8 @@
     "stack": {
       "debts": "Dont dettes",
       "outageOnTotal": "Le total est tracé en pointillé autour des points relevés pendant une panne de cours : la composition de ces jours-là est sous-estimée."
-    }
+    },
+    "flowsUnknown": "Les versements sur ces comptes ne sont datés nulle part : la variation ci-dessus est le mouvement de la valeur, vos versements compris."
   },
   "add": {
     "title": "Compléter mon patrimoine",

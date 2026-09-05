@@ -99,7 +99,7 @@ describe('DashboardService.build', () => {
   });
 
   it('reads a selected category off the breakdown, where gross and net are one number', async () => {
-    const res = await makeService(history()).build('user-1', 'all', 'immobilier');
+    const res = await makeService(history()).build('user-1', 'all', ['immobilier']);
 
     expect(res.series.map((s) => s.net)).toEqual(['234000.00', '238800.00', '240000.00']);
     expect(res.series.map((s) => s.gross)).toEqual(['234000.00', '238800.00', '240000.00']);
@@ -122,7 +122,7 @@ describe('DashboardService.build', () => {
   // offer this category, but the API takes any string, so the columns have to hold
   // up on their own.
   it('puts the debt category in the liabilities column, not in a negative gross', async () => {
-    const res = await makeService(history()).build('user-1', 'all', 'passif');
+    const res = await makeService(history()).build('user-1', 'all', ['passif']);
     expect(res.netWorth).toEqual({
       gross: '0.00',
       liabilities: '123323.87',
@@ -169,7 +169,7 @@ describe('DashboardService.build', () => {
     };
     const svc = new DashboardService(valuation as never, prisma as never);
 
-    const res = await svc.build('user-1', 'all', 'courant');
+    const res = await svc.build('user-1', 'all', ['courant']);
     expect(res.netWorth).toEqual({
       gross: '20500.00',
       liabilities: '500.00',
@@ -181,8 +181,12 @@ describe('DashboardService.build', () => {
   });
 
   it('reads zero for a category absent from a stored point', async () => {
-    const res = await makeService(history()).build('user-1', 'all', 'crypto');
-    expect(res.series.map((s) => s.net)).toEqual(['0', '0', '0']);
+    const res = await makeService(history()).build('user-1', 'all', ['crypto']);
+    // Two decimals because the figure is now summed rather than copied out of the
+    // stored map: a set of one is still a set. The reader is unaffected -- the chart
+    // reads it as a number and the pill's own `startValue` still prints `0` -- and the
+    // stored values are themselves written to two decimals, so no other point moves.
+    expect(res.series.map((s) => s.net)).toEqual(['0.00', '0.00', '0.00']);
     expect(res.netWorth).toEqual({ gross: '0.00', liabilities: '0.00', net: '0.00' });
     expect(res.change).toMatchObject({ startValue: '0', endValue: '0', abs: '0', pct: 0 });
   });
@@ -210,7 +214,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
 
   it('retire les achats de la periode du gain affiche sur les actions', async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '5008.64'), buy('2026-05-20', '5001.48')]);
-    const res = await svc.build('user-1', 'ytd', 'investissement');
+    const res = await svc.build('user-1', 'ytd', ['investissement']);
 
     expect(res.change!.contributions).toBe('10010.12');
     // 105 168,85 - 82 089,30 - 10 010,12, and not the 23 079,55 that was on screen.
@@ -224,7 +228,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
 
   it('lit les lots des seuls comptes de la categorie demandee', async () => {
     const svc = makeService(ytd(), []);
-    await svc.build('user-1', 'ytd', 'investissement');
+    await svc.build('user-1', 'ytd', ['investissement']);
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
       .findMany.mock.calls[0]![0].where;
     expect(where.userId).toBe('user-1');
@@ -250,7 +254,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
   // With no flow at all, Dietz is the plain variation: a category nothing was paid into
   // reads exactly what it read before.
   it('laisse une categorie sans mouvement exactement ou elle etait', async () => {
-    const res = await makeService(ytd(), []).build('user-1', 'ytd', 'investissement');
+    const res = await makeService(ytd(), []).build('user-1', 'ytd', ['investissement']);
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('23079.55');
     expect(res.change!.pct).toBeCloseTo(28.1152, 4);
@@ -258,11 +262,9 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
 
   // A sale is money out, so the market made more than the value shows, not less.
   it('compte une vente avec le signe oppose', async () => {
-    const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build(
-      'user-1',
-      'ytd',
+    const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build('user-1', 'ytd', [
       'investissement',
-    );
+    ]);
     expect(res.change!.contributions).toBe('-3000');
     expect(res.change!.abs).toBe('26079.55');
   });
@@ -297,7 +299,7 @@ describe('DashboardService.build: la decomposition par categorie', () => {
   // A curve already filtered to one category has nothing to be taken apart into, and
   // the header reads this null as "do not offer the control at all".
   it('ne propose aucune decomposition d une courbe deja filtree sur une categorie', async () => {
-    const res = await makeService(history()).build('user-1', 'all', 'immobilier');
+    const res = await makeService(history()).build('user-1', 'all', ['immobilier']);
 
     expect(res.stackCategories).toBeNull();
     expect(res.series.every((s) => s.byCat === undefined)).toBe(true);
@@ -310,5 +312,142 @@ describe('DashboardService.build: la decomposition par categorie', () => {
 
     expect(res.series.length).toBeLessThan(history().length);
     expect(res.series.every((s) => s.byCat !== undefined)).toBe(true);
+  });
+});
+
+/**
+ * The filter with more than one box ticked. What has to be true of it is not the
+ * drawing -- the stack was already there -- but the arithmetic under it: the curve is
+ * the sum of what was ticked, the pill describes that curve and not the wealth around
+ * it, and the bands add back up to the figure on top.
+ */
+describe('DashboardService.build: plusieurs categories a la fois', () => {
+  it('trace la somme des categories cochees, et rien d autre', async () => {
+    const svc = makeService(history());
+    const pair = await svc.build('user-1', 'all', ['courant', 'immobilier']);
+    const courant = await svc.build('user-1', 'all', ['courant']);
+    const immobilier = await svc.build('user-1', 'all', ['immobilier']);
+
+    // Point by point, the sum of the two curves drawn on their own.
+    expect(pair.series.map((s) => s.net)).toEqual(
+      courant.series.map((s, i) => (Number(s.net) + Number(immobilier.series[i]!.net)).toFixed(2)),
+    );
+    // And on this book those two categories are every asset there is, so the pair is
+    // the whole gross curve: a filter that adds up to everything draws everything.
+    expect(pair.series.map((s) => s.gross)).toEqual(['252000.00', '258800.00', '260500.00']);
+  });
+
+  it('decoupe le sous-ensemble en ses categories, et les bandes refont le brut', async () => {
+    const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
+
+    expect(res.stackCategories).toEqual(['courant', 'immobilier']);
+    for (const point of res.series) {
+      const bands = Object.values(point.byCat!).reduce((acc, v) => acc + Number(v), 0);
+      expect(bands.toFixed(2)).toBe(Number(point.gross).toFixed(2));
+    }
+  });
+
+  // A category with nothing under it is a band nobody can see, so it is not offered
+  // even when the reader ticked it -- and with one band left there is nothing to take
+  // apart, which is the null the header reads as "do not offer the control".
+  it('ne propose pas de decomposition quand une seule categorie cochee porte quelque chose', async () => {
+    const res = await makeService(history()).build('user-1', 'all', ['courant', 'crypto']);
+
+    expect(res.stackCategories).toBeNull();
+    expect(res.series.every((s) => s.byCat === undefined)).toBe(true);
+    // The curve is still the sum: crypto is worth zero here, not missing.
+    expect(res.series.map((s) => s.net)).toEqual(['18000.00', '20000.00', '20500.00']);
+  });
+
+  it('borne la pastille, le titre et les comptes au sous-ensemble', async () => {
+    const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
+
+    // The pill is measured on the curve that is drawn, both ends of it.
+    expect(res.change).toMatchObject({ startValue: '252000', endValue: '260500' });
+    expect(res.change!.pct).toBeCloseTo(3.373, 3);
+    expect(res.netWorth).toEqual({
+      gross: '260500.00',
+      liabilities: '0.00',
+      net: '260500.00',
+    });
+    expect(res.accounts.map((a) => a.id)).toEqual(['a1', 'a2']);
+  });
+
+  // The one place gross and net say different things about a set, and the reason the
+  // two are summed apart: a debt is the gap between them, never a smaller asset.
+  it('separe le brut du net quand une dette est dans le lot', async () => {
+    const withDebt = [
+      snap('2026-07-29', 260500, 123323.87, {
+        immobilier: '240000.00',
+        courant: '20500.00',
+        passif: '-123323.87',
+      }),
+    ];
+    const res = await makeService(withDebt).build('user-1', 'all', ['courant', 'passif']);
+
+    expect(res.series[0]!.gross).toBe('20500.00');
+    expect(res.series[0]!.net).toBe('-102823.87');
+    // And the headline read off the accounts agrees with the curve's own two ends.
+    expect(res.netWorth).toEqual({
+      gross: '20500.00',
+      liabilities: '123323.87',
+      net: '-102823.87',
+    });
+  });
+});
+
+/**
+ * The pot, and what may be subtracted from its variation. `categoryRecordsDatedFlows`
+ * refuses to mix dated flows with typed balances inside one category; a set of
+ * categories is one pot for the same reason, and this is that rule applied to it.
+ */
+describe('DashboardService: un lot melange ne retranche aucun versement', () => {
+  const mixed = () => [
+    snap('2026-01-01', 100000, 0, { livret: '30000.00', crypto: '10000.00' }),
+    snap('2026-08-06', 130000, 0, { livret: '35000.00', crypto: '20000.00' }),
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-06T12:00:00.000Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  // Livrets with Crypto is the pair the reader asked for. Subtracting the coins bought
+  // and none of the savings paid in would leave a figure labelled "hors vos versements"
+  // that only half is.
+  it('ne demande meme pas les lots quand un livret est dans le lot', async () => {
+    const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
+    const res = await svc.build('user-1', 'ytd', ['crypto', 'livret']);
+
+    expect(res.flowsKnown).toBe(false);
+    expect(res.change!.contributions).toBe('0');
+    // 55 000 - 40 000, the plain move of the value, versements included.
+    expect(res.change!.abs).toBe('15000');
+    expect(
+      (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade.findMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  // Two categories that both date their movements are a pot the product can talk about,
+  // and the lots of both are what it talks about it with.
+  it('retranche les versements quand toutes les categories du lot les datent', async () => {
+    const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
+    const res = await svc.build('user-1', 'ytd', ['crypto', 'investissement']);
+
+    expect(res.flowsKnown).toBe(true);
+    expect(res.change!.contributions).toBe('4000');
+    const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
+      .findMany.mock.calls[0]![0].where;
+    expect(where.account.type.in.sort()).toEqual(['av', 'crypto_wallet', 'cto', 'pea']);
+  });
+
+  // The whole wealth is not a pot with an edge: its transfers are internal and already
+  // netted out, which is why nothing is subtracted there either -- and why the card
+  // says nothing about it. See `contributions`.
+  it('laisse le patrimoine entier hors de cette question', async () => {
+    const res = await makeService(mixed(), []).build('user-1', 'ytd', null);
+    expect(res.flowsKnown).toBe(false);
+    expect(res.categories).toBeNull();
   });
 });

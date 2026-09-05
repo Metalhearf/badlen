@@ -11,7 +11,15 @@ import { SeriesAssumptionNote, type SeriesAssumption } from './SeriesAssumptionN
 /** What GET /dashboard answers. Read by every page that draws the wealth curve. */
 export interface DashboardData {
   window: TimeWindow;
+  /** The filter as it was asked for: the ticked categories joined, or `all`. */
   category: string;
+  /**
+   * The same answer as a set, and null for the whole wealth. What tells this block it
+   * is describing a part of the portfolio rather than the portfolio, which is the
+   * difference between a transfer that nets itself out and one that comes in from
+   * somewhere the reader cannot see on this curve.
+   */
+  categories: string[] | null;
   netWorth: { gross: string; liabilities: string; net: string };
   // What that figure rests on: lines it could not value, and the age of the
   // oldest price behind it. The headline number says neither on its own.
@@ -68,6 +76,13 @@ export interface DashboardData {
   // One change per curve: the pill has to describe the curve on screen.
   change: WindowChange | null;
   changeGross: WindowChange | null;
+  /**
+   * Whether every movement of the period behind that change was handed to it. False
+   * on a filter whose accounts hold typed balances -- a livret records no dated
+   * deposit -- and the reason the two figures then describe the move of the value
+   * rather than a gain. See `contributions` in the API's dashboard service.
+   */
+  flowsKnown: boolean;
 }
 
 /** A value's move over a window, net of the flows the reader themselves made. */
@@ -175,6 +190,16 @@ export function NetWorthOverviewCard({
         <>
           {data.series.length < 2 && (
             <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
+          )}
+          {/* Only under a filter, and this is the whole of why. On the whole wealth a
+              transfer is internal: the cash leaves one tracked account for another and
+              the figure never moves, so nothing is missing from the variation. Filter to
+              a part and the same transfer crosses the edge of what is drawn, arriving
+              from accounts this curve does not show; when none of the categories in the
+              pot dates its movements, the product cannot tell that arrival from a gain,
+              and says so here rather than letting the pill above be read as a return. */}
+          {data.categories && !data.flowsKnown && (
+            <p className="mt-2 text-xs text-ink-soft">{t('netWorth.flowsUnknown')}</p>
           )}
           <PriceFreshnessNote pricing={data.pricing} />
           <SeriesGapNote gap={data.seriesGap} />

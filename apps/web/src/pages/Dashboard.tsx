@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
-import { Button, EmptyState, Select } from '../components/ui';
+import { Button, EmptyState, MultiSelect } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/prefs';
+import { usePersistentState } from '../lib/usePersistentState';
 import { categoryLabel } from '../lib/assetClasses';
 import { AllocationCard } from '../components/AllocationCard';
 import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
@@ -15,23 +16,55 @@ import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
 
 // Order of the category filter dropdown. Values are the API's account categories
-// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
-const CATEGORIES = [
-  'all',
-  'investissement',
-  'courant',
-  'livret',
-  'crypto',
-  'crowdlending',
-  'autre',
-];
+// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling. `all` is not one of
+// them: no box means every category, so the way back is the first entry of the list
+// rather than a seventh value competing with the six.
+const CATEGORIES = ['investissement', 'courant', 'livret', 'crypto', 'crowdlending', 'autre'];
+
+/**
+ * Which categories the curve is filtered to, kept where the card's own line/stack
+ * choice is kept and for the same reason: a filter the reader set two clicks ago and
+ * finds reset on every reload is a filter they stop setting.
+ *
+ * Local, like `PREF_NW_VIEW_KEY` beside it, rather than an account preference synced
+ * to the server. Two reasons, and the second is the decisive one: this is a reading of
+ * one screen and not a setting of the account, and the demonstration account refuses
+ * every write it makes (see the read-only guard), so a server-backed filter would 403
+ * on the one account a visitor tries the product with.
+ */
+export const PREF_DASHBOARD_CATEGORIES_KEY = 'badlen:pref:dashboardCategories';
+
+/**
+ * What the API is asked for, from what is ticked.
+ *
+ * The empty set is the whole wealth, and that is a decision rather than a fallback: a
+ * filter is a restriction, no restriction is everything, and the alternative -- an
+ * empty chart under an empty pill -- costs a reader who unticked their last box the
+ * whole page for one click, with nothing on screen saying how to get it back. The
+ * route makes the same reading of an empty list, so the two ends agree.
+ *
+ * Sorted, so ticking Livrets then Crypto and ticking them the other way round are one
+ * cache entry and one request rather than two.
+ */
+export function categoryParam(picked: string[]): string {
+  return picked.length === 0 ? 'all' : [...picked].sort().join(',');
+}
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
-  const [category, setCategory] = useState('all');
+  const [categories, setCategories] = usePersistentState<string[]>(
+    PREF_DASHBOARD_CATEGORIES_KEY,
+    [],
+  );
+  // A category dropped from the domain since the reader last chose it would otherwise
+  // sit in storage for ever, filtering on a name no account can carry.
+  const picked = categories.filter((c) => CATEGORIES.includes(c));
 
-  const { data, isError, isFetching, isLoading, refetch } = useDashboardData(window, category);
+  const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
+    window,
+    categoryParam(picked),
+  );
 
   // Before the blank card below, which is about a reader who owns nothing yet: with
   // the API down this page sat on "Chargement…" for ever, and it is the one every
@@ -49,7 +82,7 @@ export function Dashboard() {
       </GhostPage>
     );
 
-  if (data.accounts.length === 0 && category === 'all') {
+  if (data.accounts.length === 0 && picked.length === 0) {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
@@ -92,13 +125,20 @@ export function Dashboard() {
           chartHeightClass="h-72"
           className="h-full lg:col-span-7"
           controls={
-            <Select
-              value={category}
-              onChange={setCategory}
-              options={CATEGORIES.map((c) => ({
-                value: c,
-                label: c === 'all' ? t('dashboard.allCategories') : categoryLabel(c),
-              }))}
+            <MultiSelect
+              value={picked}
+              onChange={setCategories}
+              ariaLabel={t('dashboard.categoryFilter')}
+              options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))}
+              emptyLabel={t('dashboard.allCategories')}
+              // Two names fit the header at every width this card is drawn at; past that
+              // the count is what a trigger 11rem wide can say without truncating the
+              // second word of a label the reader picked.
+              summarize={(p) =>
+                p.length <= 2
+                  ? p.map((o) => o.label).join(', ')
+                  : t('dashboard.someCategories', { count: p.length })
+              }
             />
           }
         />
