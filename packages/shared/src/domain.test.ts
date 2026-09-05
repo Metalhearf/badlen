@@ -95,6 +95,50 @@ describe('the fold a search compares through', () => {
   });
 });
 
+/**
+ * Crowdlending is money lent at interest, so it files under `bonds` and not under
+ * `real_estate`, where it sat until this pass. The two views of the same money used to
+ * disagree out loud: the allocation by asset class filed a crowdlending line under
+ * property, while the ring by category already drew it in the bonds hue
+ * (`CATEGORY_COLOR` in the web app). What the class answers is a risk question, and the
+ * risk of a crowdlending line is a borrower defaulting, not a property market falling.
+ *
+ * The category is untouched: `crowdlending` stays its own bucket, so a reader who wants
+ * to see it apart still can. Only the coarser view merges it, and it now merges it with
+ * the other lending.
+ */
+describe('crowdlending as an asset class', () => {
+  it('files under bonds, not under real estate', () => {
+    expect(accountAssetClass('crowdlending')).toBe('bonds');
+  });
+
+  it('leaves real estate to property alone', () => {
+    expect(accountAssetClass('real_estate')).toBe('real_estate');
+  });
+
+  it('keeps its own category, so the finer view still separates the two', () => {
+    expect(ACCOUNT_CATEGORY.crowdlending).toBe('crowdlending');
+    expect(ACCOUNT_CATEGORY.real_estate).toBe('immobilier');
+  });
+
+  /** Neither label names the other thing any more, in either language. */
+  it('names one thing per class label, in both languages', () => {
+    for (const locale of LOCALES) {
+      for (const text of [
+        assetClassLabel('real_estate', locale),
+        assetClassPhrase('real_estate', locale),
+        assetClassLabel('bonds', locale),
+        assetClassPhrase('bonds', locale),
+      ]) {
+        expect(text.toLowerCase(), `${text}/${locale}`).not.toContain('crowdlending');
+      }
+    }
+    expect(assetClassLabel('real_estate', 'fr')).toBe('Immobilier');
+    expect(assetClassLabel('real_estate', 'en')).toBe('Real estate');
+    expect(assetClassPhrase('real_estate', 'fr')).toBe("L'immobilier");
+  });
+});
+
 describe('object (collectible) account type', () => {
   it('maps to the collectible asset class', () => {
     expect(accountAssetClass('object')).toBe('collectible');

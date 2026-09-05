@@ -108,7 +108,8 @@ describe('ValuationService.computeForUser', () => {
     const crowd = res.accounts.find((a) => a.id === 'acc-crowd')!;
     // 3362 - 3000 = 362 (+12.07%).
     expect(crowd.valueEur).toBe('3362.00');
-    expect(crowd.assetClass).toBe('real_estate');
+    // Lent at interest, so the class is `bonds`; the category stays `crowdlending`.
+    expect(crowd.assetClass).toBe('bonds');
     expect(crowd.gainAbs).toBe('362.00');
     expect(crowd.gainPct).toBeCloseTo((362 / 3000) * 100, 6);
     expect(crowd.costBasis).toBe('3000.00');
@@ -139,11 +140,11 @@ describe('ValuationService.computeForUser', () => {
   it('regroupe l allocation par classe d actif, triee par valeur', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
-    // cash (24979.12) > real_estate (3362) > equities (1500).
-    expect(res.allocation.map((a) => a.assetClass)).toEqual(['cash', 'real_estate', 'equities']);
+    // cash (24979.12) > bonds (3362, the crowdlending account) > equities (1500).
+    expect(res.allocation.map((a) => a.assetClass)).toEqual(['cash', 'bonds', 'equities']);
     const byClass = Object.fromEntries(res.allocation.map((a) => [a.assetClass, a.valueEur]));
     expect(byClass.cash).toBe('24979.12');
-    expect(byClass.real_estate).toBe('3362.00');
+    expect(byClass.bonds).toBe('3362.00');
     expect(byClass.equities).toBe('1500.00');
     const totalPct = res.allocation.reduce((s, a) => s + a.pct, 0);
     expect(totalPct).toBeCloseTo(100, 6);

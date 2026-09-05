@@ -173,7 +173,15 @@ export function transactionSearchText(label: string, note?: string | null): stri
 export const TRANSACTION_DIRECTIONS = ['in', 'out'] as const;
 export type TransactionDirection = (typeof TRANSACTION_DIRECTIONS)[number];
 
-/** Buckets used for the allocation pie chart. */
+/**
+ * Buckets used for the allocation pie chart.
+ *
+ * `bonds` is the class of money lent at interest, not the class of listed bonds alone:
+ * crowdlending files here, because what a crowdlending line risks is a borrower
+ * defaulting, which is a bond's risk and not a property market's. It used to file under
+ * `real_estate`, and the two views of the same money then said different things -- the
+ * category ring already drew it in the bonds hue.
+ */
 export const ASSET_CLASSES = [
   'cash',
   'bonds',
@@ -192,7 +200,7 @@ const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
     bonds: 'Obligations',
     equities: 'Actions / ETF',
     crypto: 'Crypto',
-    real_estate: 'Immobilier / Crowdlending',
+    real_estate: 'Immobilier',
     collectible: 'Objets & collections',
     other: 'Autre',
   },
@@ -201,7 +209,7 @@ const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
     bonds: 'Bonds',
     equities: 'Equities / ETFs',
     crypto: 'Crypto',
-    real_estate: 'Real estate / Crowdlending',
+    real_estate: 'Real estate',
     collectible: 'Objects & collections',
     other: 'Other',
   },
@@ -218,7 +226,7 @@ const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, string>> = {
     bonds: 'Les obligations',
     equities: 'Les actions / ETF',
     crypto: 'La crypto',
-    real_estate: "L'immobilier / crowdlending",
+    real_estate: "L'immobilier",
     collectible: 'Les objets & collections',
     other: 'La catégorie « autre »',
   },
@@ -227,7 +235,7 @@ const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, string>> = {
     bonds: 'Bonds',
     equities: 'Equities and ETFs',
     crypto: 'Crypto',
-    real_estate: 'Real estate and crowdlending',
+    real_estate: 'Real estate',
     collectible: 'Objects and collections',
     other: 'The "other" category',
   },
@@ -258,6 +266,8 @@ export function accountAssetClass(type: string): AssetClass {
     case 'crypto_wallet':
       return 'crypto';
     case 'crowdlending':
+      // Lent at interest, so its risk is a borrower's, not a property market's.
+      return 'bonds';
     case 'real_estate':
       return 'real_estate';
     case 'object':

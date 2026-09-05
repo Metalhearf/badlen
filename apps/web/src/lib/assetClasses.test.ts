@@ -29,14 +29,14 @@ describe('domain labels', () => {
     setLang('fr');
     expect(assetClassLabel('cash')).toBe('Liquidités');
     expect(assetClassLabel('equities')).toBe('Actions / ETF');
-    expect(assetClassLabel('real_estate')).toBe('Immobilier / Crowdlending');
+    expect(assetClassLabel('real_estate')).toBe('Immobilier');
   });
 
   it('reads asset classes in English', () => {
     setLang('en');
     expect(assetClassLabel('cash')).toBe('Cash');
     expect(assetClassLabel('equities')).toBe('Equities / ETFs');
-    expect(assetClassLabel('real_estate')).toBe('Real estate / Crowdlending');
+    expect(assetClassLabel('real_estate')).toBe('Real estate');
   });
 
   it('falls back to French when no preference is stored', () => {
@@ -94,6 +94,18 @@ describe('CATEGORY_COLOR', () => {
     // rather than --negative, which is reserved for polarity
     expect(CATEGORY_COLOR.passif).toBe('var(--c-liability)');
     expect(Object.values(CATEGORY_COLOR)).not.toContain('var(--negative)');
+  });
+
+  /**
+   * The two views of the same money now agree. The ring by category has always drawn a
+   * crowdlending account in the bonds hue; what disagreed was the asset class, which
+   * filed it under real estate until `accountAssetClass` was corrected. Pinned here so
+   * that moving one of the two without the other is a red test rather than a screen
+   * where the same account changes colour when the grouping changes.
+   */
+  it('draws a crowdlending account in the hue of the class it now belongs to', () => {
+    expect(CATEGORY_COLOR.crowdlending).toBe(ASSET_CLASS_COLOR.bonds);
+    expect(CATEGORY_COLOR.immobilier).toBe(ASSET_CLASS_COLOR.real_estate);
   });
 });
 

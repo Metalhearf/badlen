@@ -50,10 +50,7 @@ describe('AllocationCard', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
 
     // Grouped by asset class, the default: the cash class carries the overdraft.
-    expect(rows()).toEqual([
-      'Immobilier / Crowdlending 100,0 % 240 k €',
-      'Liquidités -0,5 % -1,2 k €',
-    ]);
+    expect(rows()).toEqual(['Immobilier 100,0 % 240 k €', 'Liquidités -0,5 % -1,2 k €']);
     // The ring's centre reads "assets", not "total", and holds gross assets: the
     // same 240 000 the API serves, and not 240 000 by the luck of a filter.
     const centre = screen.getByText('Actifs');
@@ -104,7 +101,7 @@ describe('AllocationCard', () => {
       account('a1', 'PEA', 'pea', 'equities', '48360.00'),
       account('a2', 'Compte courant', 'checking', 'cash', '31060.00'),
       account('a3', 'BTC', 'crypto_wallet', 'crypto', '14980.00'),
-      account('a4', 'Crowdlending', 'crowdlending', 'real_estate', '5600.00'),
+      account('a4', 'Crowdlending', 'crowdlending', 'bonds', '5600.00'),
     ];
     render(
       <AllocationCard
@@ -124,9 +121,6 @@ describe('AllocationCard', () => {
    */
   it('leaves a red balance out of the apportionment', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
-    expect(rows()).toEqual([
-      'Immobilier / Crowdlending 100,0 % 240 k €',
-      'Liquidités -0,5 % -1,2 k €',
-    ]);
+    expect(rows()).toEqual(['Immobilier 100,0 % 240 k €', 'Liquidités -0,5 % -1,2 k €']);
   });
 });
