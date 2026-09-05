@@ -410,3 +410,53 @@ describe('Transaction.source, what the application writes into it', () => {
     expect([...byFile.values()].flat().sort()).toEqual(['demo', 'import', 'manual']);
   });
 });
+
+/**
+ * The guard the demonstration was missing, and the reason this file is where it lives.
+ *
+ * The model can be held to whatever it publishes, but nothing there knows how many accounts
+ * the seeding creates or which run each of them is handed. That pairing is made here, one
+ * line per account, and it is exactly the pairing that was wrong: seven accounts were
+ * created and given one balance each, so seven screens opened on "no history over this
+ * period" while the model already knew what those accounts had been worth every month.
+ *
+ * So the question is asked of the rows rather than of the code: an account the seeding
+ * writes has either lines somebody prices or a run of dated balances, and an eighth account
+ * added tomorrow with a single figure reddens this without anyone having to remember.
+ */
+describe('every account the demonstration seeds', () => {
+  it('has a history to draw, either priced lines or a run of dated balances', async () => {
+    const rows = await seed();
+    // Not an empty guard: the portfolio really is a dozen accounts wide.
+    expect(rows.account!.length).toBeGreaterThan(10);
+    for (const account of rows.account!) {
+      const name = String(account.name);
+      const lines = rows.holding!.filter((h) => h.accountId === account.id).length;
+      const days = new Set(
+        rows
+          .manualBalance!.filter((b) => b.accountId === account.id)
+          .map((b) => (b.date as Date).toISOString().slice(0, 10)),
+      );
+      // A line is priced day by day, so one line is already a curve. A typed balance is a
+      // value: it takes two of them on two days to be a history, which is the threshold
+      // `PerformanceTab` draws at and the one `MovementsTab` reads a step between.
+      expect(lines > 0 || days.size > 1, `${name}: ${lines} lignes, ${days.size} soldes`).toBe(
+        true,
+      );
+    }
+  });
+
+  it('states what its platform charges on some of them and stays silent on the others', async () => {
+    const rows = await seed();
+    // Three states and not two: an amount, a declared zero, and nothing said. The Frais
+    // page tells the three apart and had only ever been shown the last one, so its whole
+    // platform card read "Non renseigné" thirteen times over.
+    const declared = (field: string) =>
+      rows.account!.filter((a) => a[field] !== undefined && a[field] !== null);
+    expect(declared('platformFeeAnnual').length).toBeGreaterThan(0);
+    expect(declared('platformFeeAnnual').length).toBeLessThan(rows.account!.length);
+    expect(
+      declared('platformFeePerOperation').some((a) => Number(a.platformFeePerOperation) === 0),
+    ).toBe(true);
+  });
+});

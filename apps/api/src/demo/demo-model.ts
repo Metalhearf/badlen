@@ -62,6 +62,7 @@ export const STUDIO_DOWN_PAYMENT = STUDIO_PURCHASE - STUDIO_PRINCIPAL;
 export const CHECKING_NOW = 2_500;
 export const LIVRET_A_NOW = 12_000;
 export const LDDS_NOW = 6_000;
+/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const CROWD_NOW = 5_300;
 /**
  * What waits on the PEA's compte espèces, and since when.
@@ -119,6 +120,29 @@ export const LIVRET_RATE = 0.03;
  * @contract A parameter of the demo model, stated for the reader as much as for the code.
  */
 export const WITHDRAWAL_DAY = 5;
+
+/**
+ * How often a reader writes down the balance of an account nobody prices for them, in
+ * months, and how far back they have been doing it.
+ *
+ * Two cadences, because "what is it worth today" is not a question asked at the same rate
+ * of every holding. A current account and a crowdlending wallet are looked at every month,
+ * and they carry `BALANCE_YEARS` of readings for the same reason the two livrets do: that
+ * is a movement list a reader can still read. A flat, a studio, an SCPI and the capital
+ * still owed on a loan move on a quarter's timescale -- an estimate re-read every month
+ * would be four readings of one number, and the movement list would carry three steps of
+ * nothing between each pair that says something -- so those go back to the day the account
+ * opened, which a quarterly cadence keeps in the same range of rows: forty-five readings
+ * for a home owned eleven years, against thirty-seven for three years of a livret.
+ *
+ * Neither is a sampling rate of a curve, and that is what makes them safe. Each reading is
+ * that account's own category on that day, the very figure the stored history holds, so the
+ * account's Performance tab and the category above it are one curve read at two grains and
+ * cannot drift apart. The livrets are the exception and pay for it: their run is a running
+ * total, which is why it needs `BALANCE_ANCHOR_MONTHS` to bound the drift.
+ */
+export const STATED_EVERY_MONTHS = 1;
+export const REVALUED_EVERY_MONTHS = 3;
 
 // Invested contributions, which is what a saver actually decides. The lump sums
 // are small because each one is taken out of the savings modelled below: an
@@ -301,6 +325,24 @@ interface TypedBalance {
   changeKind: BalanceChangeKind | null;
 }
 
+/**
+ * The accounts of the demonstration whose value is a balance somebody typed.
+ *
+ * Named here rather than counted in the seeding, because the list is the guarantee: every
+ * account the seeding creates that holds no priced line has to appear in it, or it lands
+ * on the screen with one reading and no history. `demo-seed.test.ts` holds that to it.
+ */
+export type DemoBalanceKey =
+  | 'livretA'
+  | 'ldds'
+  | 'checking'
+  | 'crowd'
+  | 'scpi'
+  | 'house'
+  | 'studio'
+  | 'mortgage'
+  | 'studioLoan';
+
 export interface DemoModel {
   monthDate: (age: number) => Date;
   price: Record<PriceKey, (age: number) => number>;
@@ -316,10 +358,17 @@ export interface DemoModel {
   priceDates: { date: Date; age: number }[];
   snapshots: SnapshotPoint[];
   /**
-   * The days each livret's balance was typed on, oldest first, ending on today's figure.
-   * The accounts valued by hand that hold none carry today's figure alone: see the seeding.
+   * The days each account valued by hand had its balance typed on, oldest first, every run
+   * ending on today's figure -- the one every other screen shows, so nothing moves.
+   *
+   * Every account whose value is a figure somebody states is in here, and that is the
+   * point: one reading is a value and not a history, so an account carrying today's alone
+   * had a Performance tab with nothing to draw and a movement list with nothing to list.
+   * The two livrets keep a running total (`typedBalances`); the seven others are their own
+   * category's curve read at the cadence that holding is really read at
+   * (`statedBalances`).
    */
-  typedBalances: { livretA: TypedBalance[]; ldds: TypedBalance[] };
+  typedBalances: Record<DemoBalanceKey, TypedBalance[]>;
   /**
    * The day the PEA's cash was last stated, and the figure stated on it. One reading and
    * not a run: the plan's espèces are what a transfer left there, and nothing about them
@@ -644,6 +693,52 @@ export function buildDemoModel(now: Date): DemoModel {
     return run;
   };
 
+  /**
+   * The days one account nobody prices was written down on, and what it was worth on each.
+   *
+   * The run every account valued by hand carries except the two livrets, which keep the
+   * running total above. Here each reading is `value` on that very day -- the same function
+   * the stored history is written with, so the account's own Performance tab and the
+   * category above it are one curve read at two grains and can never drift apart. That is
+   * why nothing is derived from a step here and why no step is qualified: `changeKind` is
+   * the reader's answer about what moved the money, and a demonstration that answered it
+   * for a house or a current account would be inventing the answer. Absent is the third
+   * state and the honest one -- see `BALANCE_CHANGE_KINDS`.
+   *
+   * One reading is not a history, which is the state this whole run exists to leave: a
+   * current account, an SCPI, two flats and two loans each carried today's figure alone, so
+   * their Performance tab said "no history over this period" and their movement list said
+   * there had never been a movement, on a portfolio sixteen years old. `every` and `oldest`
+   * are the cadence and the depth that kind of holding is really read at; see
+   * `STATED_EVERY_MONTHS` for which is which and why.
+   *
+   * Every reading falls on the first of a month, which is a day the stored history has a
+   * point for, and is taken at the very age that point was written with -- an integer
+   * number of months out where the history is monthly, and the fractional age the daily
+   * window is sampled at inside it. Both grains of one function on one day, so the two
+   * curves agree to the cent and not merely in shape.
+   */
+  const statedBalances = (
+    value: (age: number) => number,
+    { every, oldest }: { every: number; oldest: number },
+  ): TypedBalance[] => {
+    const run: TypedBalance[] = [];
+    for (let age = Math.floor(oldest / every) * every; age >= 0; age -= every) {
+      const date = monthDay(age, 1);
+      if (date.getTime() >= today.getTime()) continue;
+      const daysAgo = (today.getTime() - date.getTime()) / MS_PER_DAY;
+      const balance = cents(value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age));
+      // An account worth nothing is an account that did not exist yet: the two ramps open
+      // at zero on the month they start from, and nobody writes a nought down on the day
+      // they open an SCPI. The run starts on the first reading there was something to read.
+      if (balance === 0) continue;
+      run.push({ date, balance, changeKind: null });
+    }
+    // Today closes the run on the figure every other screen shows, so no total moves.
+    run.push({ date: today, balance: cents(value(0)), changeKind: null });
+    return run;
+  };
+
   const snapshots: SnapshotPoint[] = points.map(({ date, age }) => {
     // Property is carried at its gross value, with the outstanding loans on their
     // own `passif` line: exactly the shape a real user's snapshot is written in.
@@ -679,6 +774,22 @@ export function buildDemoModel(now: Date): DemoModel {
     typedBalances: {
       livretA: typedBalances(LIVRET_A_NOW, LIVRET_A_DEPOSIT),
       ldds: typedBalances(LDDS_NOW, LDDS_DEPOSIT),
+      checking: statedBalances(checkingAt, {
+        every: STATED_EVERY_MONTHS,
+        oldest: BALANCE_YEARS * 12,
+      }),
+      crowd: statedBalances(crowdAt, { every: STATED_EVERY_MONTHS, oldest: BALANCE_YEARS * 12 }),
+      scpi: statedBalances(scpiAt, { every: REVALUED_EVERY_MONTHS, oldest: SCPI_AGE }),
+      house: statedBalances(house.value, { every: REVALUED_EVERY_MONTHS, oldest: HOUSE_AGE }),
+      studio: statedBalances(studio.value, { every: REVALUED_EVERY_MONTHS, oldest: STUDIO_AGE }),
+      mortgage: statedBalances(house.remaining, {
+        every: REVALUED_EVERY_MONTHS,
+        oldest: HOUSE_AGE,
+      }),
+      studioLoan: statedBalances(studio.remaining, {
+        every: REVALUED_EVERY_MONTHS,
+        oldest: STUDIO_AGE,
+      }),
     },
     peaCash: { date: dayDate(PEA_CASH_DAYS), amount: PEA_CASH_NOW },
   };

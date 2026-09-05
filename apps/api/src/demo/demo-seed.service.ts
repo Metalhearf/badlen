@@ -12,14 +12,13 @@ import {
   buildDemoModel,
   AV_AGE,
   BALANCE_DAY,
-  CHECKING_NOW,
-  CROWD_NOW,
   CRYPTO_AGE,
   CTO_AGE,
   ETF_TER,
   FUND_TER,
   HOUSE_AGE,
   HOUSE_PURCHASE,
+  LDDS_DEPOSIT,
   LIVRET_A_DEPOSIT,
   LOAN_PRINCIPAL,
   LOAN_RATE,
@@ -29,12 +28,12 @@ import {
   PEA_MONTHLY,
   SCPI_AGE,
   SCPI_COST,
-  SCPI_NOW,
   STUDIO_AGE,
   STUDIO_PRINCIPAL,
   STUDIO_PURCHASE,
   STUDIO_RATE,
   STUDIO_TERM,
+  type DemoBalanceKey,
   type PriceKey,
 } from './demo-model';
 
@@ -295,11 +294,20 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // mod-97, which is what the write route holds a real one to, and the bank and branch
     // codes belong to nobody. A demonstration reader sees the sheet masked, exactly as a
     // reader of their own account does.
+    // Two of the thirteen accounts say what their platform charges for holding them, and
+    // the eleven others say nothing, because the Frais screen draws three states and had
+    // only ever been shown one. `platformFeeAnnual` on this account is the very eighteen
+    // euros the `Frais de tenue de compte` operation shows leaving it, so the declaration
+    // and the ledger corroborate one fact; the zero beside it is a declaration too -- this
+    // bank bills nothing per operation -- and it is the state the page most needs to be
+    // able to tell apart from silence.
     const checking = await acc('Compte courant', 'checking', {
       institution: 'BoursoBank',
       iban: 'FR1330004000011234567890143',
       bic: 'BOUSFRPPXXX',
       openedAt: monthDate(MONTHS - 1),
+      platformFeeAnnual: '18.00',
+      platformFeePerOperation: '0.00',
     });
     const livretA = await acc('Livret A', 'savings', {
       institution: 'BoursoBank',
@@ -322,6 +330,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const cto = await acc('Compte-titres', 'cto', {
       institution: 'Bourse Direct',
       openedAt: monthDate(CTO_AGE),
+      // Droits de garde, which a securities account really pays and which appear on no
+      // operation: exactly the fee the platform card exists for. Not declared on the PEA
+      // beside it, whose brokerage is already stated order by order -- naming it twice
+      // would have the page count one bill as two.
+      platformFeeAnnual: '12.00',
     });
     const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Ledger' });
     const crowd = await acc('Crowdlending', 'crowdlending', {
@@ -444,19 +457,15 @@ export class DemoSeedService implements OnApplicationBootstrap {
       });
     }
 
-    // --- manual balances (today's point, for the accounts valued by hand) ---
-    const today = m.snapshots[m.snapshots.length - 1]!.date;
-    const balance = (accountId: string, amount: number) =>
-      this.prisma.manualBalance.create({
-        data: { accountId, date: today, balance: amount.toFixed(2) },
-      });
-    await balance(checking.id, CHECKING_NOW);
+    // --- manual balances -----------------------------------------------------
     // The PEA's compte espèces, on the day the transfer landed rather than today: a
     // stated balance on an account that also holds lines is the cash beside them, which
     // is the whole of what the Espèces card draws, and a demonstration that never showed
     // one left the card with nothing to demonstrate. The crypto wallet is a Ledger, keys
     // in hand and no exchange behind it, and the compte-titres keeps its pocket empty:
     // between the three, a visitor meets cash stated, cash absent, and cash impossible.
+    // One reading and not a run, and that is the same rule as below rather than an
+    // exception to it: nothing about those espèces moves until the visitor moves them.
     await this.prisma.manualBalance.create({
       data: {
         accountId: pea.id,
@@ -464,34 +473,42 @@ export class DemoSeedService implements OnApplicationBootstrap {
         balance: m.peaCash.amount.toFixed(2),
       },
     });
-    await balance(crowd.id, CROWD_NOW);
-    await balance(scpi.id, SCPI_NOW);
-    await balance(house.id, m.house.value(0));
-    await balance(mortgage.id, m.house.remaining(0));
-    await balance(studio.id, m.studio.value(0));
-    await balance(studioMortgage.id, m.studio.remaining(0));
 
     /**
-     * The two livrets carry every day their balance was typed on, not today's alone.
+     * Every account valued by hand carries all the days its balance was typed on.
      *
-     * One figure is no movement: the Mouvements tab reads a step between two typed
-     * balances, so an account read once has nothing to show there, which is exactly what
-     * the demonstration must not be. The run comes from the model, ends on today's
-     * figure -- the same one every other screen already shows, so no total moves -- and
-     * carries what each step was where the schedule knows it.
+     * One figure is not a history. An account read once has a Performance tab that says
+     * "no history over this period" and a Mouvements tab that says nothing ever moved,
+     * because a movement there is a step between two typed balances: seven of the nine
+     * accounts below were in that state, on a portfolio the demonstration says is sixteen
+     * years old. It is the seeding that was thin, not the screens, and this is where that
+     * is repaired.
      *
-     * The other accounts valued by hand keep their single figure, each for its own reason.
-     * The checking account states its past as operations, and a step of its balance beside
-     * them would say the same money twice. A property and a loan move by revaluation and
-     * by amortization, neither of which is a movement a reader made or has anything to
-     * answer about.
+     * Every run comes from the model, so each account's curve is the very figure the
+     * stored history holds for its category on the same day, and every run ends on today's
+     * figure -- the one every other screen already shows, so no total moves. What each run
+     * says between two days is the account's own nature: a running total for the two
+     * livrets, where the schedule knows what moved the money and says so; the category's
+     * own curve read every month or every quarter for the seven others, where nobody knows
+     * and no step is qualified.
      */
-    for (const [accountId, run] of [
-      [livretA.id, m.typedBalances.livretA],
-      [ldds.id, m.typedBalances.ldds],
-    ] as const) {
+    // A `Record` over the model's own key type and not a list, so the pairing is checked
+    // rather than remembered: a run added to the model with no account named for it here
+    // stops the build, which is the only place that mistake could otherwise hide.
+    const runOf: Record<DemoBalanceKey, string> = {
+      checking: checking.id,
+      livretA: livretA.id,
+      ldds: ldds.id,
+      crowd: crowd.id,
+      scpi: scpi.id,
+      house: house.id,
+      mortgage: mortgage.id,
+      studio: studio.id,
+      studioLoan: studioMortgage.id,
+    };
+    for (const [key, accountId] of Object.entries(runOf) as [DemoBalanceKey, string][]) {
       await this.prisma.manualBalance.createMany({
-        data: run.map((point) => ({
+        data: m.typedBalances[key].map((point) => ({
           accountId,
           date: point.date,
           balance: point.balance.toFixed(2),
@@ -569,14 +586,24 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 18, -95, 'Restaurant', 'Loisirs et sorties', 'Restaurants et bars');
       line(age, 20, -35, 'Abonnement streaming', 'Numérique', 'Contenus en ligne');
       line(age, 22, -75, 'Carburant', 'Auto et moto', 'Carburant');
-      // The same day and the same amount the Livret A's own balance steps up by, because it
-      // is the one transfer: read on the checking account it is money leaving, read on the
-      // livret it is the step its balance took, and the two must not disagree.
+      // The same day and the same amounts the two livrets' own balances step up by, because
+      // they are the two transfers: read on the checking account it is money leaving, read
+      // on the livret it is the step its balance took, and the two must not disagree. The
+      // LDDS one was missing while only the Livret A's was written: the LDDS's balance rose
+      // by a hundred euros every month that left no account at all.
       line(
         age,
         BALANCE_DAY,
         -LIVRET_A_DEPOSIT,
         'Virement Livret A',
+        'Épargne et placements',
+        'Épargne bancaire',
+      );
+      line(
+        age,
+        BALANCE_DAY,
+        -LDDS_DEPOSIT,
+        'Virement LDDS',
         'Épargne et placements',
         'Épargne bancaire',
       );

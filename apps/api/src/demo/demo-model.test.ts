@@ -27,6 +27,8 @@ import {
   PEA_EXTRA_BUYS,
   PEA_ORDER_STEPS,
   peaOrderAt,
+  REVALUED_EVERY_MONTHS,
+  STATED_EVERY_MONTHS,
   AV_TOP_UPS,
   HOUSE_VALUE_NOW,
   LOAN_PRINCIPAL,
@@ -524,5 +526,130 @@ describe('anchoring', () => {
     expect(
       near(later.snapshots[later.snapshots.length - 1]!.byCat.scpi ?? SCPI_NOW, SCPI_NOW, 1),
     ).toBe(true);
+  });
+});
+
+/**
+ * The seven accounts nobody prices, and the run that took each of them out of the state
+ * the maintainer found them in: one figure typed today, a Performance tab saying "no history
+ * over this period" and a movement list saying nothing had ever moved.
+ *
+ * The property every one of these tests is about is the same and it is a data property:
+ * a reading is its own category's stored curve on that day, never a second idea of it.
+ * `two-sources-for-one-curve` is the defect family here -- the account's tab values the
+ * typed balances and the category's reads the stored history -- and the only way the two
+ * can be made to agree is to write one from the other.
+ */
+describe('the days an account valued by hand was written down on', () => {
+  const runs = [
+    { name: 'Compte courant', key: 'checking' as const, every: STATED_EVERY_MONTHS },
+    { name: 'Crowdlending', key: 'crowd' as const, every: STATED_EVERY_MONTHS },
+    { name: 'SCPI Corum', key: 'scpi' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'Résidence principale', key: 'house' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'Studio locatif', key: 'studio' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'Prêt immobilier', key: 'mortgage' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'Prêt studio', key: 'studioLoan' as const, every: REVALUED_EVERY_MONTHS },
+  ];
+
+  it('gives every one of them a curve to draw, on every window worth drawing', () => {
+    for (const { name, key } of runs) {
+      const run = model.typedBalances[key];
+      // Two readings is the whole threshold: `PerformanceTab` draws nothing under it, and
+      // `MovementsTab` reads a step between two balances, so one row is silence on both.
+      expect(run.length, name).toBeGreaterThan(1);
+      // And a year's window has to hold two of them as well, which is where the default
+      // window lands. A run three years deep whose readings all sat further back than that
+      // would pass the line above and still open on the empty sentence.
+      const aYearAgo = new Date(Date.UTC(NOW.getUTCFullYear() - 1, NOW.getUTCMonth(), 1));
+      const recent = run.filter((b) => b.date.getTime() >= aYearAgo.getTime());
+      expect(recent.length, name).toBeGreaterThan(1);
+    }
+  });
+
+  it('publishes each day once, in order, and never a day still to come', () => {
+    for (const { name, key } of runs) {
+      const run = model.typedBalances[key];
+      const days = run.map((b) => b.date.toISOString().slice(0, 10));
+      expect(new Set(days).size, name).toBe(days.length);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i]!.date.getTime(), `${name} ${days[i]}`).toBeGreaterThan(
+          run[i - 1]!.date.getTime(),
+        );
+      }
+      expect(run[run.length - 1]!.date.toISOString().slice(0, 10), name).toBe('2026-07-29');
+    }
+  });
+
+  it('answers no step, because nobody has said what moved a house or a current account', () => {
+    for (const { name, key } of runs) {
+      for (const point of model.typedBalances[key]) expect(point.changeKind, name).toBeNull();
+    }
+  });
+
+  it('keeps every run to a length a reader can still scroll', () => {
+    for (const { name, key } of runs) {
+      expect(model.typedBalances[key].length, name).toBeLessThan(60);
+    }
+  });
+
+  it('reads each of them off the very curve the stored history is written with', () => {
+    // A stored point breaks a day down by category and by nothing finer, so the comparison
+    // is per category and the accounts filed under one are summed. Every reading falls on a
+    // first of month, which is a day the history has a point for, so there is nothing to
+    // interpolate: the two figures are either the same to the cent or the demonstration is
+    // telling a reader two things about one holding.
+    const byDate = new Map(model.snapshots.map((s) => [s.date.toISOString().slice(0, 10), s]));
+    const categories: [string, (typeof runs)[number]['key'][], number][] = [
+      ['courant', ['checking'], 1],
+      ['crowdlending', ['crowd'], 1],
+      ['immobilier', ['scpi', 'house', 'studio'], 1],
+      // The loans are carried as a negative line, and each account states what it owes.
+      ['passif', ['mortgage', 'studioLoan'], -1],
+    ];
+    let compared = 0;
+    for (const [category, keys, sign] of categories) {
+      const days = keys
+        .map((k) => new Set(model.typedBalances[k].map((b) => b.date.toISOString().slice(0, 10))))
+        .reduce((a, b) => new Set([...a].filter((d) => b.has(d))));
+      for (const day of days) {
+        const stored = byDate.get(day);
+        if (!stored) continue;
+        const typed = keys.reduce(
+          (s, k) =>
+            s +
+            model.typedBalances[k].find((b) => b.date.toISOString().slice(0, 10) === day)!.balance,
+          0,
+        );
+        expect(near(typed, sign * stored.byCat[category]!, 0.02), `${category} ${day}`).toBe(true);
+        compared += 1;
+      }
+    }
+    // Not an empty guard: a comparison that matched no day at all would pass in silence.
+    expect(compared).toBeGreaterThan(50);
+  });
+
+  it('never writes a balance of nothing, which is a day the account did not exist', () => {
+    for (const { name, key } of runs) {
+      for (const point of model.typedBalances[key]) {
+        expect(Math.abs(point.balance), `${name} ${point.date.toISOString()}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('reads a home and a loan four times less often than a current account', () => {
+    // The cadence is what keeps a quarterly run over eleven years the same size as a
+    // monthly one over three, and what keeps a revaluation from being four readings of one
+    // number. Measured on the gaps themselves rather than on the constants.
+    const gapsOf = (key: (typeof runs)[number]['key']) => {
+      const run = model.typedBalances[key];
+      // The last gap is today against the first of the month and is shorter by design.
+      return run
+        .slice(0, -1)
+        .map((b, i) => (run[i + 1]!.date.getTime() - b.date.getTime()) / 86_400_000);
+    };
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+    expect(near(median(gapsOf('checking')), 30.4, 2)).toBe(true);
+    expect(near(median(gapsOf('house')), 91.3, 3)).toBe(true);
+    expect(near(median(gapsOf('mortgage')), 91.3, 3)).toBe(true);
   });
 });
