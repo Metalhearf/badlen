@@ -13,8 +13,16 @@ insights, positions, categories, real-estate, fees, recommendations, profile, cr
 import, data-io, settings, admin and auth). External data providers are isolated behind adapters
 under `apps/api/src/integrations`. Domain modules depend on those adapter services rather than on
 provider SDKs directly, so a provider can be replaced without touching business logic. Shared
-calculation logic (money arithmetic, valuation, performance) lives in `packages/shared` and is reused
-by several modules.
+calculation logic (money arithmetic, valuation, performance, the loan instalment of
+`packages/shared/src/loan.ts`) lives in `packages/shared` and is reused by several modules.
+
+A figure read on more than one side lives there too, and only there, so the API and the web app can
+never state it differently: `assumptions.ts` holds the ones the product chose (the projection's
+growth rate, the equity real return, inflation, the withdrawal rate), each saying where it comes
+from — the course passage anchoring it, or that no source is claimed — and `external-rules.ts`
+holds the ones somebody else sets — the HCSF debt-service ceiling — with the text that set them
+and the day it took effect. Those two files carry the rule for which of them a new figure belongs
+in; a figure with a single reader stays beside that reader instead, with the same source and date.
 
 ## Request and authentication flow
 

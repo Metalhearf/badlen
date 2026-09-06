@@ -63,7 +63,7 @@
     "finalCapital": "Capital final",
     "afterYears": "après {{years}} ans",
     "summary": "Avec un capital initial de <b>{{initial}}</b> et en investissant mensuellement <b>{{monthly}}</b> pendant <b>{{years}} ans</b> à <b>{{rate}} %</b>, vous obtenez un capital de <b>{{final}}</b>.",
-    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent."
+    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent. Ce taux est nominal, donc le capital final est exprimé en euros de l'année d'arrivée et non en euros d'aujourd'hui."
   },
   "sim": {
     "field": {
@@ -155,6 +155,7 @@
     "resultTitle": "Trajectoire vers l'objectif",
     "resultReachable": "Pour atteindre {{target}} en {{years}} ans, épargnez {{monthly}} par mois.",
     "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
+    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent. Ce taux est nominal, donc les montants sont exprimés en euros de l'année d'arrivée et non en euros d'aujourd'hui.",
     "pill": {
       "start": "Capital de départ",
       "target": "Objectif"
@@ -223,7 +224,7 @@
       "income": "Revenu total",
       "ratio": "Endettement"
     },
-    "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser 35 % de vos revenus nets. Estimation, hors reste à vivre et apport."
+    "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser {{ratio}} % de vos revenus nets. Estimation, hors reste à vivre et apport."
   },
   "property": {
     "modePayment": "Mensualités",
@@ -233,7 +234,7 @@
     "title": "Simulateurs"
   },
   "monteCarlo": {
-    "intro": "La règle des 4 % repose sur un rendement moyen. Or la moyenne n'arrive presque jamais, et l'ordre des bonnes et des mauvaises années compte autant que leur moyenne: deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin. Cette page rejoue votre patrimoine sur {{scenarios}} marchés tirés au sort et montre où ils atterrissent.",
+    "intro": "La règle des {{rate}} % repose sur un rendement moyen. Or la moyenne n'arrive presque jamais, et l'ordre des bonnes et des mauvaises années compte autant que leur moyenne: deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin. Cette page rejoue votre patrimoine sur {{scenarios}} marchés tirés au sort et montre où ils atterrissent.",
     "loading": "Lecture de votre patrimoine…",
     "yearLabel": "Année {{years}}",
     "range": "{{low}} à {{high}}",
@@ -282,7 +283,7 @@
     },
     "ordering": {
       "title": "Le même marché, dans deux ordres",
-      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les 5 % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
+      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les {{rate}} % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
       "worstFirst": "Les mauvaises années d'abord",
       "bestFirst": "Les bonnes années d'abord",
       "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",
@@ -301,7 +302,7 @@
     "assumptions": {
       "title": "Ce que ce calcul suppose",
       "returnTerm": "Rendement réel",
-      "returnDef": "5 % par an, au sens de la médiane composée. C'est le chiffre que le cours retient pour les actions des pays développés sur plus d'un siècle.",
+      "returnDef": "{{rate}} % par an, au sens de la médiane composée. C'est le chiffre que le cours retient pour les actions des pays développés sur plus d'un siècle.",
       "volatilityTerm": "Volatilité",
       "volatilityDef": "{{value}} par an. Le cours situe un portefeuille d'actions mondiales entre 15 et 20 %.",
       "inflationTerm": "Inflation",

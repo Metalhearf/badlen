@@ -44,7 +44,10 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     tools: ['erosion-monetaire'],
     anchor: ["Nominal, réel, pouvoir d'achat", 'Nominal, real, purchasing power'],
   },
-  // The 4 % rule: target capital of 25 times annual expenses, then living off it.
+  // The withdrawal rule of `SAFE_WITHDRAWAL_RATE_PCT`: a target capital of annual
+  // expenses divided by that rate, then living off it. The figure is not spelled
+  // out here, and neither is the multiple it inverts to: writing "25 times" made
+  // this comment a second copy of the rule with the division already done by hand.
   // The patrimony simulator carries the withdrawal rate and turns a projected
   // capital into a monthly income; the savings goal answers the effort to reach
   // that target.
@@ -52,8 +55,9 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
     anchor: ['Consommer le capital', 'Spending the capital'],
   },
-  // Borrowing capacity from a 35 % debt-service ratio, and the full cost of the
-  // loan: the two modes of the mortgage simulator.
+  // Borrowing capacity from the HCSF debt-service ceiling, and the full cost of
+  // the loan: the two modes of the mortgage simulator. The figure is not written
+  // here; `HCSF_MAX_DEBT_RATIO_PCT` holds it, with the decision that set it.
   'immobilier-et-credit#1': {
     tools: ['pret-immobilier'],
     anchor: ['Le levier et le coût complet de la dette', 'Leverage and the full cost of debt'],

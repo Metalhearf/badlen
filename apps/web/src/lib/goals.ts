@@ -1,4 +1,4 @@
-import type { ContributionFrequency } from '@badlen/shared';
+import type { ContributionFrequency, CushionBand } from '@badlen/shared';
 import {
   amountRatio,
   compareAmounts,
@@ -145,27 +145,9 @@ export function cushionCoverage(cushion: Goal, accounts: AccountRow[]): CushionC
   };
 }
 
-export type CushionBand = 'exposed' | 'serene' | 'ample';
-
 /** The slider's range, which is the owner's: nothing, up to a year of expenses. */
 export const CUSHION_MIN_MONTHS = 0;
 export const CUSHION_MAX_MONTHS = 12;
-
-/**
- * Which band a number of months falls in.
- *
- * The two boundaries were stated as overlapping ranges (0 to 3, 3 to 9, 9 to 12), so
- * both had to be settled. Three months is reassuring and not alarming: the course's own
- * section on the reserve puts the intermediate situation at "3 to 9 months", so three is
- * the floor of being covered rather than the ceiling of being exposed. Nine is the top
- * of that same range, so it is still fine, and the "that is a lot" band starts above it.
- * Written as `< 3` and `> 9` for that reason, and asserted at 3 and at 9 in the tests.
- */
-export function cushionBand(months: number): CushionBand {
-  if (months < 3) return 'exposed';
-  if (months > 9) return 'ample';
-  return 'serene';
-}
 
 export const BAND_COLOR: Record<CushionBand, string> = {
   exposed: 'var(--negative)',

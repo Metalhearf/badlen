@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { loanInstalment } from '@badlen/shared';
 import { RealEstateService } from './real-estate.service';
 
 function makeService(accounts: unknown[]) {
@@ -46,6 +47,47 @@ describe('RealEstateService.computeForUser', () => {
     expect(l.progressPct).toBeLessThan(100);
     // The current payment splits into principal and interest summing to the payment.
     expect(l.currentPrincipal + l.currentInterest).toBeCloseTo(l.monthlyPayment, 1);
+  });
+
+  /**
+   * The schedule and the mortgage simulator quote one loan, and used to quote it twice.
+   * The formula was written here and again in the tool, character for character, and the
+   * tool had since gained a term this copy never did: the borrower's insurance. So the
+   * fiche and the simulator answered a reader with two monthly payments for one loan, and
+   * this side's answer is the one that feeds `loanMonthly`, the debt ratio and the "below
+   * / above the HCSF ceiling" verdict.
+   *
+   * Both sides call `loanInstalment` now. This side passes no `insurancePct` because no
+   * column carries one -- the omission is a named missing input rather than a missing
+   * branch in a second copy of the formula, and it is what the assertion below states.
+   */
+  it('quotes the instalment the simulators quote, insurance excepted', async () => {
+    const svc = makeService([
+      {
+        id: 'loan1',
+        type: 'loan',
+        name: 'Prêt immobilier',
+        institution: null,
+        openedAt: new Date('2015-01-15'),
+        loanOriginalPrincipal: dec('200000'),
+        loanRatePct: dec('2.4'),
+        loanTermMonths: 240,
+        linkedAccountId: null,
+        manualBalances: [stated('120000')],
+      },
+    ]);
+    const terms = { principal: 200_000, ratePct: 2.4, termMonths: 240 };
+    const monthly = (await svc.computeForUser('u1')).loans[0]!.monthlyPayment;
+
+    // To the cent, which is what the response carries: the service rounds its figures
+    // before returning them.
+    expect(monthly).toBeCloseTo(loanInstalment(terms).payment, 2);
+
+    // And the whole of the difference with what a reader is quoted in the simulator is
+    // the premium this side has nowhere to read: 25 EUR a month at 0.15 % a year.
+    const insured = loanInstalment({ ...terms, insurancePct: 0.15 });
+    expect(insured.monthly - monthly).toBeCloseTo(insured.insurance, 2);
+    expect(insured.insurance).toBeCloseTo(25, 6);
   });
 
   it('pairs a property with its financing loan and computes equity + LTV', async () => {

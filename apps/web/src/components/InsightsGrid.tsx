@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import type { AssetClass } from '@badlen/shared';
+import { HCSF_MAX_DEBT_RATIO_PCT, type AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { LoadError } from './LoadError';
 import { useUiLocale } from '../lib/useUiLocale';
@@ -276,7 +276,10 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
       ),
   });
 
-  // Debt ratio (only when a loan payment exists)
+  // Debt ratio (only when a loan payment exists). The ceiling is the HCSF's, read once:
+  // the bar's length, the two colours and the verdict are four readings of one figure and
+  // were four literals.
+  const underCeiling = d.debtRatio !== null && d.debtRatio <= HCSF_MAX_DEBT_RATIO_PCT;
   if (data.loanMonthly > 0) {
     items.push({
       id: 'profile:debt',
@@ -295,18 +298,18 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
               {t('debt.ratio', { ratio: formatNumber(d.debtRatio, { decimals: 1 }) })}
             </p>
             <Bar
-              pct={(d.debtRatio / 35) * 100}
-              color={d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)'}
+              pct={(d.debtRatio / HCSF_MAX_DEBT_RATIO_PCT) * 100}
+              color={underCeiling ? 'var(--positive)' : 'var(--negative)'}
             />
             <p className="text-xs text-ink-faint">
               <span
                 className="font-medium"
-                style={{ color: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}
+                style={{ color: underCeiling ? 'var(--positive)' : 'var(--negative)' }}
               >
-                {d.debtRatio <= 35 ? t('debt.ok') : t('debt.high')}
+                {underCeiling ? t('debt.ok') : t('debt.high')}
               </span>
               {' · '}
-              {t('debt.ref')}
+              {t('debt.ref', { ratio: HCSF_MAX_DEBT_RATIO_PCT })}
             </p>
           </>
         ),

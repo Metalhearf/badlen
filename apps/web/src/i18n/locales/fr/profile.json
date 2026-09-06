@@ -62,12 +62,12 @@
     "whyCustom": "Cible que vous avez fixée, modifiable dans votre matelas de sécurité.",
     "whyOwner": "propriétaire",
     "whyDependents": "{{count}} à charge",
-    "whyAge": "55 ans et plus"
+    "whyAge": "{{age}} ans et plus"
   },
   "debt": {
     "title": "Ratio d'endettement",
     "ratio": "{{ratio}} % de vos revenus",
-    "ref": "Seuil indicatif des prêteurs (HCSF) : 35 %.",
+    "ref": "Seuil indicatif des prêteurs (HCSF) : {{ratio}} %.",
     "ok": "Sous le seuil",
     "high": "Au-dessus du seuil",
     "needIncome": "Renseignez votre salaire net mensuel pour calculer ce ratio.",

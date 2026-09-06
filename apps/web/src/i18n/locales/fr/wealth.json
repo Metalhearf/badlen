@@ -52,7 +52,7 @@
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon). Taux sans risque retenu : 2 % par an."
+      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon). Taux sans risque retenu : {{rate}} % par an."
     }
   },
   "accounts": {

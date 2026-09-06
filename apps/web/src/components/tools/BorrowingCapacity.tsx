@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { HCSF_MAX_DEBT_RATIO_PCT, loanFromInstalment } from '@badlen/shared';
 import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
@@ -10,12 +11,11 @@ import { ChartFrame } from '../ChartFrame';
 const DURATIONS = [10, 15, 20, 25, 30];
 
 // Present value of a fixed monthly payment: how much you can borrow for a given
-// monthly capacity, annual rate and number of years.
+// monthly capacity, annual rate and number of years. The inverse of the instalment the
+// mortgage simulator and the API both compute, and asserted to be its inverse in
+// `loan.test.ts` -- a formula written the other way round is still a second copy.
 function maxLoan(monthly: number, years: number, ratePct: number): number {
-  const n = years * 12;
-  const rm = ratePct / 100 / 12;
-  if (monthly <= 0) return 0;
-  return rm === 0 ? monthly * n : (monthly * (1 - Math.pow(1 + rm, -n))) / rm;
+  return loanFromInstalment(monthly, ratePct, years * 12);
 }
 
 export function BorrowingCapacity() {
@@ -23,7 +23,7 @@ export function BorrowingCapacity() {
   const [income1, setIncome1] = usePersistentState('badlen:outils:cap:income1', 2500);
   const [income2, setIncome2] = usePersistentState('badlen:outils:cap:income2', 0);
   const [debt, setDebt] = usePersistentState('badlen:outils:cap:debt', 0);
-  const [ratio, setRatio] = usePersistentState('badlen:outils:cap:ratio', 35);
+  const [ratio, setRatio] = usePersistentState('badlen:outils:cap:ratio', HCSF_MAX_DEBT_RATIO_PCT);
   const [rate, setRate] = usePersistentState('badlen:outils:cap:rate', 3.5);
   const [years, setYears] = usePersistentState('badlen:outils:cap:years', 20);
 
@@ -150,7 +150,10 @@ export function BorrowingCapacity() {
               value={`${ratio} %`}
             />
           </div>
-          <p className="mt-4 text-xs text-ink-faint">{t('capacity.note')}</p>
+          {/* The reader's own figure, not the ceiling: the note used to spell 35 while
+              the field above it accepted anything, so typing 33 produced a result
+              computed at 33 under a sentence that said 35. */}
+          <p className="mt-4 text-xs text-ink-faint">{t('capacity.note', { ratio })}</p>
         </>
       }
     />

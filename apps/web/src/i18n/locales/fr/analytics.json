@@ -140,12 +140,12 @@
     "scenarioBand": "Prudent / Optimiste (±2 %)",
     "fire": {
       "title": "Indépendance financière",
-      "subtitle": "Règle des 4 %",
+      "subtitle": "Règle des {{rate}} %",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de 4 %/an). Le retrait est appliqué à votre patrimoine net entier, résidence principale et biens qui ne versent rien compris : la part réellement mobilisable est plus petite.",
+      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Le retrait est appliqué à votre patrimoine net entier, résidence principale et biens qui ne versent rien compris : la part réellement mobilisable est plus petite.",
       "number": "Nombre FIRE",
-      "numberInfo": "Capital cible = 25× vos dépenses annuelles (retrait sûr de 4 %).",
+      "numberInfo": "Capital cible = {{multiple}}× vos dépenses annuelles (retrait sûr de {{rate}} %).",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
@@ -154,7 +154,7 @@
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",
-      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : 4 600 €, le patrimoine médian d'un ménage français, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
+      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : {{first}}, le patrimoine médian d'un ménage français, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
       "cta": "Ajouter un compte",
       "footnote": "Le capital à atteindre et le nombre d'années se calculent en plus à partir de vos dépenses, lues sur les opérations de vos comptes courants."
     }

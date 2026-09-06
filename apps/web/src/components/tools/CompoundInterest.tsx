@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { EQUITY_REAL_RETURN_PCT, realToNominalPct } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
@@ -34,7 +35,14 @@ export function CompoundInterest() {
   const [initial, setInitial] = usePersistentState('badlen:outils:ci:initial', 10000);
   const [monthly, setMonthly] = usePersistentState('badlen:outils:ci:monthly', 100);
   const [years, setYears] = usePersistentState('badlen:outils:ci:years', 20);
-  const [rate, setRate] = usePersistentState('badlen:outils:ci:rate', 5);
+  // This tool compounds the rate as typed and prints a future amount, so the field is a
+  // nominal rate: the equity assumption is real, and the nominal that produces it is
+  // derived rather than typed beside it -- the same call the wealth simulator makes for
+  // its equity column.
+  const [rate, setRate] = usePersistentState(
+    'badlen:outils:ci:rate',
+    realToNominalPct(EQUITY_REAL_RETURN_PCT),
+  );
 
   const data = useMemo(
     () => project(initial, monthly, years, rate),

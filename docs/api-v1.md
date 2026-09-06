@@ -596,6 +596,7 @@ Response:
     ttwr: number | null
     volatility: number | null
     sharpe: number | null
+    riskFreePct: number
     feesTotal: number
   }
   lotCoverage: {

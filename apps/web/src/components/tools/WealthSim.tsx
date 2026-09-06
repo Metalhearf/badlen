@@ -1,4 +1,10 @@
 import { useMemo } from 'react';
+import {
+  EQUITY_REAL_RETURN_PCT,
+  INFLATION_PCT,
+  realToNominalPct,
+  SAFE_WITHDRAWAL_RATE_PCT,
+} from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
@@ -30,12 +36,31 @@ export function WealthSim() {
   const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
   const [investSplit, setInvestSplit] = usePersistentState('badlen:outils:sim:investSplit', 50);
   const [years, setYears] = usePersistentState('badlen:outils:sim:years', 20);
-  const [equityReturn, setEquityReturn] = usePersistentState('badlen:outils:sim:retBourse', 8);
+  // The equity field is nominal -- the tool deflates it below -- so its default is
+  // derived from the real assumption rather than typed beside it: a nominal figure
+  // written by hand is a second opinion on the same question, and three other screens
+  // answer that question too.
+  const [equityReturn, setEquityReturn] = usePersistentState(
+    'badlen:outils:sim:retBourse',
+    realToNominalPct(EQUITY_REAL_RETURN_PCT),
+  );
+  // Everything that is not listed equity -- property, bonds, passbooks -- assumed to
+  // return 5 % a year. Nominal like the field it fills, because the tool deflates it by
+  // its own inflation field a few lines down. It stays a literal here because this line
+  // is the only thing in the application that answers this question: there is no second
+  // screen to agree with, so naming it elsewhere would move a figure away from its only
+  // reader rather than settle a disagreement.
   const [otherReturn, setOtherReturn] = usePersistentState('badlen:outils:sim:retAutre', 5);
   const [equityTax, setEquityTax] = usePersistentState('badlen:outils:sim:taxBourse', 18.6);
   const [otherTax, setOtherTax] = usePersistentState('badlen:outils:sim:taxAutre', 31.4);
-  const [withdrawal, setWithdrawal] = usePersistentState('badlen:outils:sim:withdrawal', 4);
-  const [inflation, setInflation] = usePersistentState('badlen:outils:sim:inflation', 3);
+  const [withdrawal, setWithdrawal] = usePersistentState(
+    'badlen:outils:sim:withdrawal',
+    SAFE_WITHDRAWAL_RATE_PCT,
+  );
+  const [inflation, setInflation] = usePersistentState(
+    'badlen:outils:sim:inflation',
+    INFLATION_PCT,
+  );
 
   const { data, future, gain, netValue, monthly } = useMemo(() => {
     const initEq = (wealth * wealthSplit) / 100;

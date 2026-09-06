@@ -52,7 +52,7 @@
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good). Risk-free rate used: 2 % a year."
+      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good). Risk-free rate used: {{rate}} % a year."
     }
   },
   "accounts": {

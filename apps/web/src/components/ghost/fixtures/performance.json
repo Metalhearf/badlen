@@ -11,6 +11,7 @@
       "ttwr": 4.29,
       "volatility": 10.06,
       "sharpe": 0.23,
+      "riskFreePct": 2,
       "feesTotal": 0
     },
     "lotCoverage": { "investedLines": 3, "linesWithLots": 3, "linesWithoutLots": 0 },

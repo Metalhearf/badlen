@@ -97,8 +97,12 @@ describe('RecommendationsService.build', () => {
     expect(byId['diversification']?.severity).toBe('warning');
     expect(byId['diversification']?.metric).toBe('70,0 %');
 
-    // Liquidity: 30000 cash / 2000 monthly ~= 15 months -> healthy.
-    expect(byId['liquidity']?.severity).toBe('good');
+    // Liquidity: 30000 cash / 2000 monthly ~= 15 months. Above the course's "3 to 9
+    // months" range, so the same band the goals page paints for it: ample, and said as an
+    // observation rather than as a problem. This rule used to call anything under 18
+    // months healthy, a ceiling that came from none of the course's three ranges and
+    // cleared the top of the widest -- so one reserve got two verdicts on two screens.
+    expect(byId['liquidity']?.severity).toBe('info');
 
     // Regularity: 7 of the last 12 months -> good.
     expect(byId['regularity']?.severity).toBe('good');
@@ -119,8 +123,9 @@ describe('RecommendationsService.build', () => {
     // Worst-first ordering: the first card is the warning.
     expect(res.recommendations[0]!.severity).toBe('warning');
 
-    // Score = mean of applied dimension healths (0.35,1,1,0.8,1) * 100 = 83.
-    expect(res.score).toBe(83);
+    // Score = mean of applied dimension healths (0.35,0.7,1,0.8,1) * 100 = 77. The 0.7 is
+    // the liquidity above: an ample reserve is an observation, not a full mark.
+    expect(res.score).toBe(77);
   });
 
   it('writes the same cards in English, with English punctuation', async () => {
@@ -132,9 +137,11 @@ describe('RecommendationsService.build', () => {
     expect(byId['diversification']?.metric).toBe('70.0 %');
     expect(byId['regularity']?.metric).toBe('7/12 months');
     expect(byId['tax-pea-1']?.title).toBe('PEA is tax-mature');
-    // The severities and the score are language-independent.
+    // The severities and the score are language-independent. 77 and not the 83 of before
+    // the bands were shared: fifteen months of reserve is an observation now, which is
+    // worth 0.7 of health rather than a full mark.
     expect(byId['diversification']?.severity).toBe('warning');
-    expect(res.score).toBe(83);
+    expect(res.score).toBe(77);
   });
 
   it('phrases every card it can produce in both languages', async () => {
@@ -368,7 +375,7 @@ describe('RecommendationsController', () => {
  *
  * Deux comptes liquides, un seul lie au matelas : 49 638 € sur 750 € par mois font 66,2
  * mois, la ligne que /objectifs/matelas et la tuile Synthese affichent toutes les deux.
- * Diviser les 74 617 € des deux comptes par ce meme mois donnerait 99, et ce conseil
+ * Diviser les 74 617 € des deux comptes par ce meme mois donnerait 99,5, et ce conseil
  * porte le mot « matelas » : il aurait contredit les deux ecrans avec leurs propres mots.
  */
 describe('RecommendationsService : les mois de reserve', () => {
@@ -420,8 +427,11 @@ describe('RecommendationsService : les mois de reserve', () => {
     const card = await liquidity(
       ownerService({ accountIds: ['courant'], monthlyExpenses: new Decimal('750.00') }),
     );
-    expect(card?.metric).toBe('66 mois');
-    expect(card?.detail).toContain('66 mois');
+    // A la decimale pres, comme toutes les bandes : arrondir au mois entier faisait
+    // porter deux verdicts opposes a un meme chiffre imprime une fois le plafond ramene
+    // a 9 -- 8,6 et 9,4 s affichaient tous deux « 9 mois ».
+    expect(card?.metric).toBe('66,2 mois');
+    expect(card?.detail).toContain('66,2 mois');
     expect(card?.detail).toContain('matelas de sécurité');
     // Le chiffre des deux comptes reunis, celui que ce conseil donnait.
     expect(card?.detail).not.toContain('99');
@@ -431,8 +441,30 @@ describe('RecommendationsService : les mois de reserve', () => {
     const card = await liquidity(ownerService(null));
     // 74 617,22 / 750 : les 99 mois du proprietaire. Aucun autre ecran n avance de
     // chiffre concurrent tant que le lecteur n a designe aucun compte.
-    expect(card?.metric).toBe('99 mois');
+    expect(card?.metric).toBe('99,5 mois');
     expect(card?.detail).toContain('Vos liquidités');
+  });
+
+  /**
+   * Une reserve au-dela de la bande couverte : la carte dit ce fait et s arrete la.
+   *
+   * Elle proposait « Investir l excedent le ferait travailler plutot que de dormir »,
+   * ce qui affirme un excedent. Le service ne sait pas si c en est un : un lecteur qui
+   * s est fixe douze mois et en couvre dix n a rien en trop, et /objectifs lui montre au
+   * meme moment une barre de progression et des euros restant a financer. Ce qu il faut
+   * faire d un argent au-dessus de la bande ne se repond pas sans connaitre la cible,
+   * donc la phrase est partie plutot que d etre devinee.
+   */
+  it('constate la reserve abondante sans proposer d en placer l excedent', async () => {
+    const card = await liquidity(
+      ownerService({ accountIds: ['courant'], monthlyExpenses: new Decimal('4963.80') }),
+    );
+    // 49 638 / 4 963,80 : dix mois pile, au-dela des neuf de la bande couverte.
+    expect(card?.severity).toBe('info');
+    expect(card?.title).toBe('Liquidités abondantes');
+    expect(card?.metric).toBe('10,0 mois');
+    expect(card?.detail).toContain('10,0 mois');
+    expect(card?.detail).not.toContain('excédent');
   });
 
   it('ne retombe pas sur les liquidites quand le compte lie a disparu', async () => {

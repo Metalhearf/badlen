@@ -1,11 +1,9 @@
 // @vitest-environment node
-// Nothing here renders: this is arithmetic and a set of bands.
+// Nothing here renders: this is arithmetic.
 import { describe, expect, it } from 'vitest';
 import type { AccountRow } from './accounts';
 import {
-  CUSHION_MAX_MONTHS,
   HORIZON_STEPS,
-  cushionBand,
   cushionCoverage,
   dueDate,
   fundingOf,
@@ -172,25 +170,6 @@ describe('les mois que le matelas couvre', () => {
   it('compte un compte archivé, qui détient toujours ce qu il détient', () => {
     const archived = [{ ...accounts[0]!, archived: true }, accounts[1]!];
     expect(cushionCoverage(cushion(), archived).covered).toBe(66.2);
-  });
-});
-
-describe('les trois bandes du matelas', () => {
-  it('met en garde sous trois mois', () => {
-    expect(cushionBand(0)).toBe('exposed');
-    expect(cushionBand(2)).toBe('exposed');
-  });
-
-  // The two boundaries the ranges left open, settled and pinned here so a later
-  // reword of the messages cannot move them by accident.
-  it('range trois mois dans la sérénité, pas dans l alerte', () => {
-    expect(cushionBand(3)).toBe('serene');
-  });
-
-  it('range neuf mois dans la sérénité, pas dans l excès', () => {
-    expect(cushionBand(9)).toBe('serene');
-    expect(cushionBand(10)).toBe('ample');
-    expect(cushionBand(CUSHION_MAX_MONTHS)).toBe('ample');
   });
 });
 

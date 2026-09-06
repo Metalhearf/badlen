@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { GHOST_DELAY_MS } from '../components/ghost/GhostPage';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -36,6 +37,7 @@ const COVERED = {
     ttwr: 7.4,
     volatility: 12.2,
     sharpe: 0.5,
+    riskFreePct: 2,
     feesTotal: 120,
   },
   lotCoverage: { investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 },
@@ -66,6 +68,7 @@ const UNCOVERED = {
     ttwr: null,
     volatility: null,
     sharpe: null,
+    riskFreePct: 2,
   },
   lotCoverage: { investedLines: 2, linesWithLots: 0, linesWithoutLots: 2 },
   annual: [{ year: 2026, start: 40000, end: 47000, perfPct: null, gainEur: null, apports: null }],
@@ -166,6 +169,57 @@ describe('Performance', () => {
     expect(tile('Plus-value latente')).toContain('7 000,00 €');
     expect(tile('Volatilité')).toContain('12,2 %');
     expect(screen.queryByText(/lot daté/)).toBeNull();
+  });
+
+  /**
+   * Le squelette est cette page elle-meme, montee une seconde fois contre l echantillon
+   * de `fixtures/performance.json`. Un champ neuf dans la reponse et absent de cet
+   * echantillon n est donc pas un blanc : la tuile qui le formate lit `undefined`, et
+   * `formatNumber` leve. Sur une attente plus longue que les 200 ms du seuil -- 2,4 s en
+   * Slow 3G, ce que cette page mesure -- la page entiere disparaissait, sans error
+   * boundary pour la rattraper.
+   */
+  it('dessine son squelette contre l echantillon quand la reponse tarde', async () => {
+    get.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    // Le seuil, puis la passe que React consacre au sous-arbre monte a sa fermeture.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, GHOST_DELAY_MS + 60));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    const ghost = document.querySelector('.ghost');
+    expect(ghost).toBeTruthy();
+    // L echantillon porte le taux sans risque, donc l infobulle du Sharpe le nomme au
+    // lieu de faire tomber la page.
+    const labels = [...ghost!.querySelectorAll('[aria-label]')].map(
+      (n) => n.getAttribute('aria-label') ?? '',
+    );
+    expect(labels.some((l) => l.includes('Taux sans risque retenu : 2 % par an'))).toBe(true);
+  });
+
+  /**
+   * L infobulle du Sharpe epelait « 2 % » dans les deux fichiers de langue, a cote d un
+   * calcul qui lisait sa propre constante : le jour ou le taux bouge, la tuile continue
+   * de nommer l ancien, sur un chiffre dont tout l interet est de dire contre quoi la
+   * performance est mesuree. La reponse porte desormais le taux vraiment employe.
+   */
+  it('nomme le taux sans risque vraiment employe, pas une copie', async () => {
+    get.mockResolvedValue({
+      ...COVERED,
+      summary: { ...COVERED.summary, riskFreePct: 3.5 },
+    });
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    const info = within(investmentsCard())
+      .getAllByRole('img')
+      .map((n) => n.getAttribute('aria-label') ?? '')
+      .find((label) => label.includes('Taux sans risque retenu'));
+    expect(info).toContain('3,5 % par an');
+    expect(info).not.toContain('2 % par an');
   });
 
   it('laisse les chiffres vides et dit pourquoi quand aucun lot ne couvre les lignes', async () => {

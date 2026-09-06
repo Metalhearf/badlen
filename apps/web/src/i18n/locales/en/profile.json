@@ -62,12 +62,12 @@
     "whyCustom": "Target you set, editable in your safety cushion.",
     "whyOwner": "homeowner",
     "whyDependents": "{{count}} dependents",
-    "whyAge": "55 and over"
+    "whyAge": "{{age}} and over"
   },
   "debt": {
     "title": "Debt-to-income ratio",
     "ratio": "{{ratio}} % of your income",
-    "ref": "Lenders' guideline (HCSF): 35 %.",
+    "ref": "Lenders' guideline (HCSF): {{ratio}} %.",
     "ok": "Below the threshold",
     "high": "Above the threshold",
     "needIncome": "Enter your net monthly salary to compute this ratio.",

@@ -4,6 +4,7 @@ import {
   ACCOUNT_CATEGORY,
   benchmarkOf,
   categoryLabel,
+  DEFAULT_GROWTH_RATE_PCT,
   type BenchmarkIndex,
   type Locale,
 } from '@badlen/shared';
@@ -45,9 +46,6 @@ import {
   type SeriesPoint,
 } from './dto';
 
-const DEFAULT_RATE = 5;
-const DEFAULT_RISK_FREE = 2;
-
 // Contributions and gains are exact for the invested portfolio, which is every
 // account ACCOUNT_CATEGORY files under 'investissement': pea, av and cto alike.
 // A plain securities account is in, and it is in whole: its value is part of
@@ -64,6 +62,28 @@ const PERF_NOTE: Record<Locale, string> = {
   fr: 'Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
   en: 'Performance of the invested portfolio (Stocks & Funds: PEA, life insurance and securities account, real dated lots). Crypto is excluded from this calculation (separate category).',
 };
+
+/**
+ * The annual risk-free rate the Sharpe ratio is measured against, in percent.
+ *
+ * A placeholder, and the honest thing to do is say so rather than dress it up. A real
+ * risk-free rate is read at a maturity -- the course spends three paragraphs on that in
+ * `interets-obligations-et-taux` -- and it moves: the euro area's went from negative to
+ * above 3 % in three years. This figure names no maturity and carries no date, so it is
+ * a plausible middle rather than a measurement, and `GET /analytics/performance` takes
+ * `?rate=` from any caller with a better one.
+ *
+ * Beside the one calculation that reads it, rather than in `@badlen/shared`: what puts a
+ * figure in that package is more than one reader, which is the rule `external-rules.ts`
+ * states and the reason `SMIC_NET_MONTHLY` sits beside its own single reader too.
+ *
+ * What it must not be is written twice. The Sharpe tile's tooltip used to spell "2 %" in
+ * both locale files, so the day the constant moved the tile would have gone on naming the
+ * old rate -- on a figure whose entire purpose is to say what the performance was measured
+ * against. The response carries the rate it actually used and the sentence interpolates
+ * it, the way the fees page already returns its own `projected.years`.
+ */
+const DEFAULT_RISK_FREE_PCT = 2;
 
 // Minimal shape we read from a NetWorthSnapshot row.
 interface SnapshotRow {
@@ -89,7 +109,7 @@ export class AnalyticsService {
   ) {}
 
   async build(userId: string, rate?: number, locale: Locale = 'fr'): Promise<AnalyticsResponse> {
-    const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_RATE : rate;
+    const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_GROWTH_RATE_PCT : rate;
 
     const snapshots = (await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
@@ -212,7 +232,7 @@ export class AnalyticsService {
     benchmarkKey?: string,
   ): Promise<PerformanceResponse> {
     const rf =
-      riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE : riskFreePct;
+      riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE_PCT : riskFreePct;
 
     const snapshots = (await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
@@ -642,6 +662,9 @@ export class AnalyticsService {
         ttwr: ttwrPct,
         volatility: volatility === null ? null : round2(volatility),
         sharpe,
+        // The rate the Sharpe above was measured against, so the tile that explains it
+        // names the figure really used rather than a second copy in a locale file.
+        riskFreePct: rf,
         feesTotal: round2(feesTotal),
       },
       lotCoverage,

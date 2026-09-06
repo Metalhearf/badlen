@@ -12,8 +12,81 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService, EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
 
-// Approximate French net monthly SMIC (2026), used only as a relatable reference.
-const SMIC_NET_MONTHLY = 1426;
+/**
+ * The French net monthly SMIC, and the day it took effect.
+ *
+ * Somebody else revises this figure, at least once a year and sometimes twice: the SMIC
+ * is raised every 1 January and again, automatically, whenever the consumer price index
+ * of the lowest-income fifth of households gains 2 % since the last raise. So the value
+ * is not the interesting part of this declaration -- the date is. `since` is what says
+ * whether the card below is dividing by this year's figure or by one three raises old,
+ * and `smic-freshness.test.ts` turns red once that date is far enough behind to be a
+ * problem.
+ *
+ * The figure that was here before carried a comment reading "(2026)" and was in fact the
+ * one that took effect on 1 November 2024: 1 426 euros. Nothing in the repository could
+ * say so, which is the whole of this finding. A comment naming a year is not a date.
+ *
+ * ## What is fixed by law here, and what is not
+ *
+ * Worth stating, because the two are not the same kind of number and this one goes into
+ * a product that talks to people about their money.
+ *
+ * The **gross** is fixed by a text. The arrete of 22 May 2026, published in JORF n°0121
+ * of 24 May 2026 (Legifrance JORFTEXT000054126589), sets the hourly SMIC at 12.31 euros
+ * from 1 June 2026, "soit 1 867,02 EUR mensuels sur la base de la duree legale du travail
+ * de 35 heures hebdomadaires". That is the authority for the date and for the raise. The
+ * government's own announcement says the same thing in plain words and is the easier of
+ * the two to open -- "Le SMIC revalorise le 1er juin 2026", +2,41 %,
+ * https://www.info.gouv.fr/actualite/le-smic-revalorise-le-1er-juin-2026 -- so both are
+ * named below: whoever next wonders whether this figure has aged should be able to check
+ * it without redoing the search.
+ *
+ * The **net** is not fixed anywhere. It is the gross less the employee's social
+ * contributions, which depend on the contract, so every net SMIC in circulation is an
+ * estimate for a standard case. `amount` is the one the French public-service portal
+ * publishes for that case -- service-public.gouv.fr F2300, 1 477.93 EUR a month, "apres
+ * deduction des cotisations sociales salariales", given there "a titre indicatif" -- and
+ * it checks out against the arrete's gross at the usual rate for a non-cadre (1 867.02
+ * less about 20.8 % is 1 478). Two independent sources, the legal one for the gross and
+ * the state's own portal for the net, and they agree.
+ *
+ * The net is what the card wants: "the equivalent of N months of net SMIC" only means
+ * something against the figure a reader recognises from the bottom of a payslip.
+ *
+ * ## Controlled by hand, on a date
+ *
+ * No compiler and no test can say whether the texts above exist or whether the net below
+ * matches them; the only possible check is somebody opening them. That check happened: on
+ * 6 September 2026 the amount was verified against sources independent of the one it first
+ * came from, among them info.gouv.fr, an official government source, which confirms 12.31
+ * EUR gross an hour, 1 867.02 EUR gross a month and 1 477.93 EUR net from 1 June 2026
+ * after a 2.41 % rise -- alongside the arrete and the service-public entry cited above.
+ * What that check covered, precisely: the Legifrance identifier itself, JORFTEXT000054126589,
+ * which is indeed the arrete of 22 May 2026 published in the Journal officiel of 24 May
+ * 2026, and the amount/date pair below. Written here so the next reader knows the figure
+ * was controlled rather than copied across, knows when, and knows what was controlled.
+ *
+ * `amount` is euros a month for the legal 35-hour week (151.67 hours), net of social
+ * contributions and before withholding tax.
+ */
+export const SMIC_NET_MONTHLY = {
+  amount: 1477.93,
+  /** The day this amount took effect, ISO. Read by the freshness test beside it. */
+  since: '2026-06-01',
+  /**
+   * All three references, because only the first of them fixes anything: the arrete sets
+   * the gross and the date, the government announcement restates that same raise in plain
+   * words, and the portal publishes the net for a standard contract. See above.
+   */
+  source:
+    'Arrete du 22 mai 2026 (JORF n°0121 du 24 mai 2026, JORFTEXT000054126589): ' +
+    '12,31 EUR/h, 1 867,02 EUR brut/mois, en vigueur au 1er juin 2026. Annonce ' +
+    'gouvernementale du meme relevement (+2,41 %): info.gouv.fr, ' +
+    '"Le SMIC revalorise le 1er juin 2026", ' +
+    'https://www.info.gouv.fr/actualite/le-smic-revalorise-le-1er-juin-2026. ' +
+    'Net indicatif 1 477,93 EUR: service-public.gouv.fr F2300.',
+} as const;
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
@@ -160,7 +233,7 @@ export class InsightsService {
     }
     if (cost.gt(0)) {
       const pct = gain.div(cost).mul(100).toNumber();
-      const months = gain.div(SMIC_NET_MONTHLY);
+      const months = gain.div(SMIC_NET_MONTHLY.amount);
       cards.push({
         id: 'investment-gain',
         title: m.investTitle,
@@ -268,7 +341,7 @@ export class InsightsService {
       });
     }
 
-    return { smicNetMonthly: SMIC_NET_MONTHLY, cards };
+    return { smicNetMonthly: SMIC_NET_MONTHLY.amount, cards };
   }
 
   private eur(v: Decimal.Value, locale: Locale = 'fr'): string {

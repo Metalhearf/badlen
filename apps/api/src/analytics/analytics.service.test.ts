@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_CATEGORY, ACCOUNT_TYPES, LOCALES, accountTypeLabel } from '@badlen/shared';
+import {
+  ACCOUNT_CATEGORY,
+  ACCOUNT_TYPES,
+  DEFAULT_GROWTH_RATE_PCT,
+  LOCALES,
+  accountTypeLabel,
+} from '@badlen/shared';
 import { AnalyticsService } from './analytics.service';
 
 /**
@@ -71,7 +77,10 @@ describe('AnalyticsService.build', () => {
     const svc = makeService(fixtures());
     const res = await svc.build('user-1');
 
-    expect(res.rate).toBe(5);
+    // The rate a caller gets when it names none, and the rate the projections page opens
+    // on, are one constant: a `5` written on both sides would let the page draw its curve
+    // at one rhythm while the server dated the rungs printed under it at another.
+    expect(res.rate).toBe(DEFAULT_GROWTH_RATE_PCT);
     expect(res.series).toHaveLength(7);
 
     const first = res.series[0]!;

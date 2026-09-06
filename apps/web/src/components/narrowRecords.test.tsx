@@ -418,6 +418,7 @@ const PERFORMANCE = {
     ttwr: 7.4,
     volatility: 12.2,
     sharpe: 0.5,
+    riskFreePct: 2,
     feesTotal: 120,
   },
   lotCoverage: { investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 },

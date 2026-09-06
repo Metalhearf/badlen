@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Area, AreaChart, ComposedChart, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
+import { EQUITY_REAL_RETURN_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { LoadError } from '../LoadError';
 import { AXIS, eurAxis, TOOLTIP_STYLE } from '../../lib/chart';
@@ -124,7 +125,7 @@ export function MonteCarlo() {
     queryFn: () => api.get<Wealth>('/dashboard?window=7d&category=all'),
   });
 
-  const [ratePct, setRatePct] = useState(4);
+  const [ratePct, setRatePct] = useState(SAFE_WITHDRAWAL_RATE_PCT);
   const [years, setYears] = useState(30);
   const [volatilityPct, setVolatilityPct] = useState(DEFAULT_VOLATILITY_PCT);
   const [capital, setCapital] = useState<number | null>(null);
@@ -176,7 +177,9 @@ export function MonteCarlo() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-[80ch] text-sm text-ink-soft">{t('monteCarlo.intro', { scenarios })}</p>
+      <p className="max-w-[80ch] text-sm text-ink-soft">
+        {t('monteCarlo.intro', { scenarios, rate: SAFE_WITHDRAWAL_RATE_PCT })}
+      </p>
 
       <Card className="animate-rise flex flex-col gap-5">
         {/* The two charts share a row and the same year axis. */}
@@ -299,6 +302,7 @@ export function MonteCarlo() {
             hint={t('monteCarlo.ordering.hint', {
               years: slowYears,
               mean: formatPercent(pair.compoundReturn * 100, 1),
+              rate: EQUITY_REAL_RETURN_PCT,
             })}
           />
           <OrderingChart points={pair.points} />
@@ -336,7 +340,7 @@ export function MonteCarlo() {
           </h3>
           <dl className="mt-3 flex flex-col gap-2 text-sm">
             <Assumption term={t('monteCarlo.assumptions.returnTerm')}>
-              {t('monteCarlo.assumptions.returnDef')}
+              {t('monteCarlo.assumptions.returnDef', { rate: EQUITY_REAL_RETURN_PCT })}
             </Assumption>
             <Assumption term={t('monteCarlo.assumptions.volatilityTerm')}>
               {t('monteCarlo.assumptions.volatilityDef', {

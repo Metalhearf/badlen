@@ -66,7 +66,8 @@ export const MILESTONE_STEPS: readonly MilestoneStep[] = [
 
 /** Query params for GET /analytics. rate is the annual growth rate in %. */
 export class AnalyticsQueryDto {
-  // Only used for milestone projection. Defaults to 5 in the service.
+  // Only used for milestone projection. The service falls back to
+  // DEFAULT_GROWTH_RATE_PCT, which the projections page opens on too.
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, says('analytics.rateNotNumber'))
@@ -145,7 +146,8 @@ export interface AnalyticsResponse {
 
 /** Query params for GET /analytics/performance. rate is the risk-free rate in %. */
 export class PerformanceQueryDto {
-  // Annual risk-free rate used by the Sharpe ratio. Defaults to 2 in the service.
+  // Annual risk-free rate used by the Sharpe ratio. The service falls back to
+  // DEFAULT_RISK_FREE_PCT and returns whichever rate it used in the summary.
   @IsOptional()
   @Type(() => Number)
   @IsNumber({}, says('analytics.rateNotNumber'))
@@ -196,6 +198,10 @@ interface PerformanceSummary {
   ttwr: number | null; // time-weighted return, annualized %, dated lots only
   volatility: number | null; // stdev of monthly TWR * sqrt(12), %, dated lots only
   sharpe: number | null; // (annualized TWR - riskFree) / volatility, dated lots only
+  // The annual risk-free rate the Sharpe above was measured against, in %: either the
+  // caller's `?rate=` or DEFAULT_RISK_FREE_PCT. Returned rather than assumed, because the
+  // tile's tooltip has to name the rate that was actually used.
+  riskFreePct: number;
   // Sum of the hand-entered Holding.feesTotal of the invested lines: brokerage fees the
   // reader typed, in euros. The ongoing charges of a fund are NOT in here (they live as a
   // percentage on the Asset and only ever become euros in the forward projection of the

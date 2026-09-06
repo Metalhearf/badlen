@@ -3,9 +3,11 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect } from 'vitest';
 import {
+  AGE_BUMP_FROM,
   deriveProfile,
   emergencyFundStatus,
   riskBand,
+  targetWhy,
   type ProfileData,
   type Situation,
 } from './profile';
@@ -47,6 +49,46 @@ describe('deriveProfile : la cible derivee', () => {
     // Les personnes a charge sont plafonnees a 3, donc +1,5 au plus : 4,5 arrondi a 5.
     expect(deriveProfile(data(), sit({ dependents: 10 })).targetMonths).toBe(5);
     expect(deriveProfile(data(), sit({ birthDate: '1960-01-01' })).targetMonths).toBe(4);
+  });
+
+  /**
+   * Le seuil d age etait ecrit deux fois : une fois dans la formule qui ajoute le mois,
+   * une fois dans la phrase qui l explique. Le test lit les deux a l age exact de la
+   * constante et un an avant, donc un seuil deplace dans un seul des deux endroits
+   * rougit ici au lieu de laisser la tuile crediter un age qui n ajoute plus rien.
+   */
+  it('produit et explique le mois de l age au meme seuil', () => {
+    const annee = new Date().getUTCFullYear();
+    const nee = (age: number) => `${annee - age}-01-01`;
+    const dit = (key: string, params?: Record<string, unknown>) =>
+      params ? `${key}:${JSON.stringify(params)}` : key;
+
+    const pile = sit({ birthDate: nee(AGE_BUMP_FROM) });
+    const avant = sit({ birthDate: nee(AGE_BUMP_FROM - 1) });
+
+    expect(deriveProfile(data(), pile).derivedMonths).toBe(4);
+    expect(deriveProfile(data(), avant).derivedMonths).toBe(3);
+
+    const derivee = { age: AGE_BUMP_FROM, targetIsCustom: false };
+    expect(targetWhy(dit, pile, derivee)).toContain('emergencyFund.whyAge');
+    expect(targetWhy(dit, avant, { ...derivee, age: AGE_BUMP_FROM - 1 })).not.toContain(
+      'emergencyFund.whyAge',
+    );
+  });
+
+  /** La phrase nomme l age, donc elle le recoit : aucune locale ne le recopie. */
+  it('donne son age a la phrase plutot que de le laisser l ecrire', () => {
+    const recu: Array<Record<string, unknown> | undefined> = [];
+    const dit = (key: string, params?: Record<string, unknown>) => {
+      if (key === 'emergencyFund.whyAge') recu.push(params);
+      return key;
+    };
+    const annee = new Date().getUTCFullYear();
+    targetWhy(dit, sit({ birthDate: `${annee - AGE_BUMP_FROM}-01-01` }), {
+      age: AGE_BUMP_FROM,
+      targetIsCustom: false,
+    });
+    expect(recu).toEqual([{ age: AGE_BUMP_FROM }]);
   });
 
   it('n annonce pas une cible personnalisee quand elle est derivee', () => {

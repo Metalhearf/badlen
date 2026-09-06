@@ -31,7 +31,7 @@ import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/performance.json';
 import { InfoDot } from '../components/HoverCard';
-import { formatEur, formatPct, signClass } from '../lib/format';
+import { formatEur, formatNumber, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, formatDate, readDateFormat } from '../lib/prefs';
 import { usePreference } from '../lib/preferences';
@@ -337,7 +337,9 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
             <StatTile
               label={t('perf.sharpe.label')}
               value={perfNum2(s!.sharpe)}
-              info={t('perf.sharpe.info')}
+              info={t('perf.sharpe.info', {
+                rate: formatNumber(s!.riskFreePct, { maxDecimals: 2 }),
+              })}
             />
           </div>
           {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}

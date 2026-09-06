@@ -63,7 +63,7 @@
     "finalCapital": "Final capital",
     "afterYears": "after {{years}} years",
     "summary": "With an initial capital of <b>{{initial}}</b> and investing <b>{{monthly}}</b> every month for <b>{{years}} years</b> at <b>{{rate}} %</b>, you end up with a capital of <b>{{final}}</b>.",
-    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate."
+    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate. That rate is nominal, so the final capital is shown in the euros of the final year rather than today's euros."
   },
   "sim": {
     "field": {
@@ -155,6 +155,7 @@
     "resultTitle": "Trajectory toward the goal",
     "resultReachable": "To reach {{target}} in {{years}} years, save {{monthly}} per month.",
     "resultUnreachable": "Your starting capital already exceeds the goal: no monthly savings needed.",
+    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate. That rate is nominal, so amounts are shown in the euros of the final year rather than today's euros.",
     "pill": {
       "start": "Starting capital",
       "target": "Goal"
@@ -223,7 +224,7 @@
       "income": "Total income",
       "ratio": "Debt ratio"
     },
-    "note": "HCSF rule: your total loan payments should not exceed 35 % of your net income. Estimate, excluding living expenses and down payment."
+    "note": "HCSF rule: your total loan payments should not exceed {{ratio}} % of your net income. Estimate, excluding living expenses and down payment."
   },
   "property": {
     "modePayment": "Monthly payment",
@@ -233,7 +234,7 @@
     "title": "Simulators"
   },
   "monteCarlo": {
-    "intro": "The 4 % rule rests on an average return. The average almost never happens, and the order in which the good and the bad years arrive matters as much as their mean: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late. This page replays your wealth across {{scenarios}} randomly drawn markets and shows where they land.",
+    "intro": "The {{rate}} % rule rests on an average return. The average almost never happens, and the order in which the good and the bad years arrive matters as much as their mean: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late. This page replays your wealth across {{scenarios}} randomly drawn markets and shows where they land.",
     "loading": "Reading your wealth…",
     "yearLabel": "Year {{years}}",
     "range": "{{low}} to {{high}}",
@@ -282,7 +283,7 @@
     },
     "ordering": {
       "title": "The same market, in two orders",
-      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the 5 % assumed because a drawn market almost never lands on the average.",
+      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the {{rate}} % assumed because a drawn market almost never lands on the average.",
       "worstFirst": "Bad years first",
       "bestFirst": "Good years first",
       "result": "After {{years}} years, the first ends at {{worst}} and the second at {{best}}.",
@@ -301,7 +302,7 @@
     "assumptions": {
       "title": "What this calculation assumes",
       "returnTerm": "Real return",
-      "returnDef": "5 % a year, as a compounded median. That is the figure the course keeps for developed-market equities over more than a century.",
+      "returnDef": "{{rate}} % a year, as a compounded median. That is the figure the course keeps for developed-market equities over more than a century.",
       "volatilityTerm": "Volatility",
       "volatilityDef": "{{value}} a year. The course places a world equity portfolio between 15 and 20 %.",
       "inflationTerm": "Inflation",

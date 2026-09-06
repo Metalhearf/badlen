@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { INFLATION_PCT } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
@@ -10,7 +11,7 @@ import { ChartFrame } from '../ChartFrame';
 export function Inflation() {
   const { t } = useTranslation('tools');
   const [capital, setCapital] = usePersistentState('badlen:outils:inflation:capital', 10000);
-  const [rate, setRate] = usePersistentState('badlen:outils:inflation:rate', 2.5);
+  const [rate, setRate] = usePersistentState('badlen:outils:inflation:rate', INFLATION_PCT);
   const [years, setYears] = usePersistentState('badlen:outils:inflation:years', 20);
 
   const { data, residual, lost } = useMemo(() => {

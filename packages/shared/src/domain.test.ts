@@ -11,6 +11,7 @@ import {
   categoryLabel,
   contributionCapEur,
   CONTRIBUTION_CAP_EUR,
+  cushionBand,
   foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
@@ -289,5 +290,42 @@ describe('the scopes whose money in and out is dated', () => {
     for (const key of ['courant', 'livret', 'crowdlending', 'immobilier', 'passif', 'objets']) {
       expect(categoryRecordsDatedFlows(key), key).toBe(false);
     }
+  });
+});
+
+/**
+ * The bands of a safety reserve, which two screens used to draw differently.
+ *
+ * The goals page read `< 3` exposed and `> 9` ample; the advice service read `< 3` a
+ * warning and `> 18` an observation. The floor matched by coincidence, and the reader
+ * saw both verdicts. The bounds kept are the sourced ones: the course puts the
+ * intermediate reserve at "3 to 9 months", and the 18 came from none of its three
+ * ranges.
+ */
+describe('cushionBand', () => {
+  it('warns under three months', () => {
+    expect(cushionBand(0)).toBe('exposed');
+    expect(cushionBand(2.9)).toBe('exposed');
+  });
+
+  // Both boundaries fall inside the covered band rather than outside it, which is what
+  // "3 to 9 months" says. The numbers the course names, written out: read back off the
+  // constants these two lines would restate whatever the constants happened to say and
+  // could never redden, which is the opposite of pinning them so a reworded message
+  // cannot move them by accident.
+  it('puts a whole three and a whole nine in the covered band', () => {
+    expect(cushionBand(3)).toBe('serene');
+    expect(cushionBand(9)).toBe('serene');
+  });
+
+  it('calls a reserve past nine months ample rather than a problem', () => {
+    expect(cushionBand(9.1)).toBe('ample');
+    // Twelve is where the goals page's own slider stops, so it is the last figure that
+    // side can ever ask about; fifteen and beyond only the advice service reaches.
+    expect(cushionBand(12)).toBe('ample');
+    expect(cushionBand(15)).toBe('ample');
+    // The ceiling that had no source: eighteen months is not a fourth band.
+    expect(cushionBand(18)).toBe('ample');
+    expect(cushionBand(99)).toBe('ample');
   });
 });

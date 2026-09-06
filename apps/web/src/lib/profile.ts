@@ -69,6 +69,22 @@ const TARGET_BASE: Record<string, number> = {
 };
 
 /**
+ * The age from which the target gains a month, and the age `targetWhy` names for it.
+ *
+ * A chosen figure, not an external rule: it stands for the point where finding
+ * comparable work again takes visibly longer, so a reserve has to last longer too. What
+ * makes it a constant rather than a literal is that two places read it, and they read it
+ * for opposite purposes -- `deriveProfile` produces the month, `targetWhy` explains it --
+ * so a threshold moved in one and not the other leaves the tile crediting an age that no
+ * longer adds anything. That is the exact failure `targetWhy`'s own docblock says the
+ * list of reasons was moved here to avoid; the threshold had stayed behind in two copies.
+ *
+ * `emergencyFund.whyAge` names the same figure to the reader and is interpolated from
+ * here, so the sentence cannot be left behind either.
+ */
+export const AGE_BUMP_FROM = 55;
+
+/**
  * Which band a score falls in, and the colour that says so.
  *
  * The four colours are the asset-class ramp, in the order `RISK_WEIGHT` on the API side
@@ -188,7 +204,8 @@ export function targetWhy(
   if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
   if ((sit.dependents ?? 0) > 0)
     reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
-  if (d.age !== null && d.age >= 55) reasons.push(t('emergencyFund.whyAge'));
+  if (d.age !== null && d.age >= AGE_BUMP_FROM)
+    reasons.push(t('emergencyFund.whyAge', { age: AGE_BUMP_FROM }));
   return t('emergencyFund.whyIntro') + reasons.join(', ');
 }
 
@@ -201,7 +218,7 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   let target = TARGET_BASE[sit.pro ?? 'autre'] ?? TARGET_BASE.autre!;
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
-  if (age !== null && age >= 55) target += 1;
+  if (age !== null && age >= AGE_BUMP_FROM) target += 1;
   // A stated figure replaces the derived one outright rather than nudging it: the
   // point of saying "six months" is to get six months. Everything downstream — the
   // status bands, the covered ratio, the advice — reads `targetMonths` and so follows

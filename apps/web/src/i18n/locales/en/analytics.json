@@ -140,12 +140,12 @@
     "scenarioBand": "Conservative / Optimistic (±2 %)",
     "fire": {
       "title": "Financial independence",
-      "subtitle": "The 4 % rule",
+      "subtitle": "The {{rate}} % rule",
       "passive": "Passive income",
       "perMonth": "mo",
-      "passiveInfo": "What your wealth can pay per year without shrinking (4 %/yr withdrawal). The withdrawal is applied to your whole net worth, main home and anything else that pays nothing included: the part you could actually draw on is smaller.",
+      "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}} %/yr withdrawal). The withdrawal is applied to your whole net worth, main home and anything else that pays nothing included: the part you could actually draw on is smaller.",
       "number": "FIRE number",
-      "numberInfo": "Target capital = 25x your annual expenses (4 % safe withdrawal).",
+      "numberInfo": "Target capital = {{multiple}}x your annual expenses ({{rate}} % safe withdrawal).",
       "progress": "Progress",
       "years": "Independence in",
       "yearsUnit": "yrs",
@@ -154,7 +154,7 @@
     },
     "nothing": {
       "title": "Nothing to project yet",
-      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: 4,600 EUR, the median French household's net wealth, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
+      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: {{first}}, the median French household's net wealth, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
       "cta": "Add an account",
       "footnote": "The capital to reach and the number of years additionally come from your expenses, read off the transactions on your current accounts."
     }

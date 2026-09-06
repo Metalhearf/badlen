@@ -32,13 +32,18 @@
  * a band says "nine cases in ten land in here", which is the actual claim.
  */
 
+import { EQUITY_REAL_RETURN_PCT } from '@badlen/shared';
+
 /**
- * The real return the course already names, in `arithmetique-du-long-terme#3` ("of the
- * order of 5 % a year" for developed-market equities over more than a century) and again
- * in `flux-reserve-et-discipline#0`, which pairs it with the 4 % withdrawal. Real, so
- * inflation is already out and every amount on the page is in today's euros.
+ * The real return the course already names, as a fraction rather than a percent because
+ * everything below compounds with it.
+ *
+ * The figure and its course anchors are `EQUITY_REAL_RETURN_PCT`, which every simulator
+ * now opens on: this file stated it first and correctly, and what it lacked was anywhere
+ * for the other four screens to read it from. Real, so inflation is already out and every
+ * amount on the page is in today's euros.
  */
-export const REAL_RETURN = 0.05;
+export const REAL_RETURN = EQUITY_REAL_RETURN_PCT / 100;
 
 /**
  * The low end of the range the course gives for a world equity portfolio in

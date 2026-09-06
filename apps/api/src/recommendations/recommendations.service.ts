@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { amountRatio, type Locale } from '@badlen/shared';
+import { amountRatio, cushionBand, type Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService, type UserValuation } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
@@ -145,31 +145,60 @@ export class RecommendationsService {
 
     if (reserve !== null) {
       const { months, fromCushion } = reserve;
-      if (months < 3) {
+      // The same three bands the goals page draws, from the same function: this rule and
+      // that card are two readings of one reserve and the reader sees them side by side,
+      // so what they must not do is disagree about where the bands are. This side used to
+      // hold its own `< 3` and a ceiling of 18 that came from none of the course's three
+      // ranges and cleared the top of the widest.
+      //
+      // Every branch below prints the months to one decimal, through the same formatter,
+      // and the band is read off that same rounded figure. Rounding to the whole month put
+      // two opposite verdicts on one printed figure once the ceiling came down to 9: 8,6
+      // months read "9 mois, matelas sain" and 9,4 read "9 mois, liquidités abondantes".
+      // Banding the raw figure leaves the tail of that: a reserve of 9,04 months prints
+      // "9,0 mois" and would be told it is well beyond nine. What a card says and what it
+      // shows have to be the same number, so both come from `shown`.
+      const shown = Math.round(months * 10) / 10;
+      const band = cushionBand(shown);
+      if (band === 'exposed') {
         add(
           {
             id: 'liquidity',
             category: 'liquidity',
             severity: 'warning',
             title: c.liquidity.lowTitle,
-            metric: c.liquidity.months(f.num1(months)),
+            metric: c.liquidity.months(f.num1(shown)),
             detail: fromCushion
-              ? c.liquidity.cushionLow(f.num1(months))
-              : c.liquidity.low(f.num1(months)),
+              ? c.liquidity.cushionLow(f.num1(shown))
+              : c.liquidity.low(f.num1(shown)),
           },
           0.4,
         );
-      } else if (months > 18) {
+      } else if (band === 'ample') {
+        // Past the covered band, and that is the whole of what this card says. It used to
+        // add "invest the excess", which asserts a surplus: a reader who set themselves a
+        // twelve-month cushion and covers ten has none, and /objectifs is showing them a
+        // progress bar and euros left to fund at that same moment. What to do with money
+        // above the band cannot be answered without knowing the target, so the card stops
+        // at the fact and does not assert what it cannot know.
+        //
+        // Left open on purpose: whether these bands should be read against that declared
+        // target rather than against the course's fixed 3 to 9 is a real question, raised
+        // with the maintainer and deliberately not settled here. Doing it would make the
+        // verdict itself personal, which is a product decision this change was not asked
+        // to take -- and answering it for this band alone, leaving a reader at five months
+        // against a twelve-month target reading "a sound buffer with nothing idle", would
+        // be half an answer and worse than the open question.
         add(
           {
             id: 'liquidity',
             category: 'liquidity',
             severity: 'info',
             title: c.liquidity.highTitle,
-            metric: c.liquidity.months(String(Math.round(months))),
+            metric: c.liquidity.months(f.num1(shown)),
             detail: fromCushion
-              ? c.liquidity.cushionHigh(Math.round(months), f.pct0(cashShare))
-              : c.liquidity.high(Math.round(months), f.pct0(cashShare)),
+              ? c.liquidity.cushionHigh(f.num1(shown), f.pct0(cashShare))
+              : c.liquidity.high(f.num1(shown), f.pct0(cashShare)),
           },
           0.7,
         );
@@ -195,10 +224,10 @@ export class RecommendationsService {
             category: 'liquidity',
             severity: 'good',
             title: c.liquidity.goodTitle,
-            metric: c.liquidity.months(String(Math.round(months))),
+            metric: c.liquidity.months(f.num1(shown)),
             detail: fromCushion
-              ? c.liquidity.cushionGood(Math.round(months))
-              : c.liquidity.good(Math.round(months)),
+              ? c.liquidity.cushionGood(f.num1(shown))
+              : c.liquidity.good(f.num1(shown)),
           },
           1,
         );

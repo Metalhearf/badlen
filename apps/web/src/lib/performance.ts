@@ -26,6 +26,8 @@ interface PerformanceSummary {
   ttwr: number | null;
   volatility: number | null;
   sharpe: number | null;
+  /** The annual risk-free rate, in %, the `sharpe` above was measured against. */
+  riskFreePct: number;
   feesTotal: number | null;
 }
 

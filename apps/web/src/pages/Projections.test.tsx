@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -71,10 +72,14 @@ function answer(body: unknown) {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // The empty state offers a way out, so the page has a link in it on a book with
+  // nothing to project: without a router that branch cannot render at all.
   return render(
-    <QueryClientProvider client={client}>
-      <Projections />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <Projections />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -102,6 +107,28 @@ afterEach(() => {
   cleanup();
   clearPreferences();
   vi.clearAllMocks();
+});
+
+/**
+ * Le premier decile Insee etait recopie a la main dans les deux fichiers de langue, a
+ * cote d une echelle qui le porte deja. La prochaine vague de l enquete deplacera les dix
+ * seuils ; la phrase, elle, serait restee sur l ancien.
+ */
+describe('Projections : la page vide nomme le premier barreau de son echelle', () => {
+  it('lit le decile dans la reponse au lieu de le repeter', async () => {
+    answer(payload([decile(5100, 10, null), decile(14000, 20, null)], 0));
+    renderPage();
+    await settle();
+
+    // Intl separates the thousands with a narrow no-break space, so the sentence is
+    // compared with its spaces flattened rather than with a hand-typed one.
+    const help = (screen.getByText(/date au passage les jalons/).textContent ?? '').replace(
+      /\s/g,
+      ' ',
+    );
+    expect(help).toContain('5 100 €');
+    expect(help).not.toContain('4 600 €');
+  });
 });
 
 describe('Projections : les jalons disent ce qu ils valent', () => {

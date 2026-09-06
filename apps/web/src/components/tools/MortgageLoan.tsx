@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { loanInstalment } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
@@ -17,8 +18,18 @@ interface YearBar {
 function amortize(amount: number, years: number, ratePct: number, insPct: number) {
   const n = years * 12;
   const rm = ratePct / 100 / 12;
-  const payment = rm === 0 ? amount / n : (amount * rm) / (1 - Math.pow(1 + rm, -n));
-  const insuranceMonthly = (amount * (insPct / 100)) / 12;
+  // The same instalment the API amortizes a real loan with, insurance included here
+  // because this tool has the field for it and no loan account has the column.
+  const {
+    payment,
+    insurance: insuranceMonthly,
+    monthly,
+  } = loanInstalment({
+    principal: amount,
+    ratePct,
+    termMonths: n,
+    insurancePct: insPct,
+  });
   const bars: YearBar[] = [];
   let balance = amount;
   let totalInterest = 0;
@@ -39,7 +50,7 @@ function amortize(amount: number, years: number, ratePct: number, insPct: number
   return {
     payment,
     insuranceMonthly,
-    monthly: payment + insuranceMonthly,
+    monthly,
     totalInterest,
     totalInsurance,
     totalCost: totalInterest + totalInsurance,

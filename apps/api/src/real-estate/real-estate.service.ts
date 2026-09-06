@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { loanInstalment } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ymd } from '../common/date-utc';
 import { round2 } from '../common/num';
@@ -109,7 +110,11 @@ export class RealEstateService {
     if (principal <= 0 || term <= 0 || !start) return null;
 
     const r = ratePct / 100 / 12;
-    const payment = r > 0 ? (principal * r) / (1 - Math.pow(1 + r, -term)) : principal / term;
+    // Capital and interest only: no column on a loan account carries the borrower's
+    // insurance, so the figure this schedule hands to `loanMonthly` is the annuity alone
+    // while the mortgage simulator quotes the annuity plus the premium. The shared
+    // function has the argument; nothing here has the value. See `loan.ts`.
+    const { payment } = loanInstalment({ principal, ratePct, termMonths: term });
 
     // Walk the schedule month by month.
     let balance = principal;

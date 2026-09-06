@@ -1,4 +1,4 @@
-import type { BalanceChangeKind } from '@badlen/shared';
+import { loanInstalment, type BalanceChangeKind } from '@badlen/shared';
 
 /**
  * The numbers behind the demonstration account.
@@ -50,7 +50,9 @@ export const LOAN_TERM = 300; // 25 years, so the instalment stays affordable
 export const HOUSE_DOWN_PAYMENT = HOUSE_PURCHASE - LOAN_PRINCIPAL;
 
 // A small rental studio, financed by its own loan. Sized, with the mortgage, so
-// the two monthly payments stay under the 35 % HCSF debt-ratio ceiling.
+// the two monthly payments stay under HCSF_MAX_DEBT_RATIO_PCT of net income --
+// the ceiling itself is in `packages/shared/src/external-rules.ts`, with the
+// decision that set it.
 export const STUDIO_PURCHASE = 42_000;
 export const STUDIO_VALUE_NOW = 44_000;
 export const STUDIO_PRINCIPAL = 40_000;
@@ -391,10 +393,12 @@ export function peaOrderAt(age: number): number {
   return amount;
 }
 
-/** Monthly payment of a fixed-rate amortizing loan. */
+/**
+ * Monthly payment of a fixed-rate amortizing loan, from the same function the real
+ * schedule uses, so the demonstration cannot quote a figure the product would not.
+ */
 export function monthlyPayment(principal: number, ratePct: number, term: number): number {
-  const r = ratePct / 100 / 12;
-  return r > 0 ? (principal * r) / (1 - Math.pow(1 + r, -term)) : principal / term;
+  return loanInstalment({ principal, ratePct, termMonths: term }).payment;
 }
 
 /** Outstanding balance after `paid` monthly instalments (fractional months floor). */

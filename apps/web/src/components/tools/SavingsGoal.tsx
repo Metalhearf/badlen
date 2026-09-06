@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { EQUITY_REAL_RETURN_PCT, realToNominalPct } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
@@ -11,11 +12,25 @@ export function SavingsGoal() {
   const { t } = useTranslation('tools');
   const [target, setTarget] = usePersistentState('badlen:outils:goal:target', 100000);
   const [start, setStart] = usePersistentState('badlen:outils:goal:start', 5000);
-  const [rate, setRate] = usePersistentState('badlen:outils:goal:rate', 6);
+  // Nominal, like the amounts it produces: this tool deflates nothing, so the real equity
+  // assumption is converted rather than shown as if it were a nominal rate. Read as an
+  // effective annual rate, the way the compound-interest tool beside it reads the same
+  // figure -- one number, one meaning, or the two screens answer differently again.
+  const [rate, setRate] = usePersistentState(
+    'badlen:outils:goal:rate',
+    realToNominalPct(EQUITY_REAL_RETURN_PCT),
+  );
   const [years, setYears] = usePersistentState('badlen:outils:goal:years', 10);
 
   const { data, monthly, totalContrib, reachable } = useMemo(() => {
-    const rm = rate / 100 / 12;
+    // The entered rate is read as an effective annual rate, and that is a deliberate
+    // choice rather than a detail of the arithmetic. Dividing it by twelve instead --
+    // the other legitimate convention -- compounds a typed 7.1 into 7.336 % effective,
+    // more than the reader asked for, and a return that is too high makes the required
+    // monthly saving come out too low. On a tool whose single output is how much to put
+    // aside, erring low is the wrong direction: the shortfall only shows up at the end.
+    // Reading the figure as typed honours the number the reader gave.
+    const rm = Math.pow(1 + rate / 100, 1 / 12) - 1;
     const n = Math.max(1, Math.round(years * 12));
     const growth = Math.pow(1 + rm, n);
     const startFv = start * growth;
@@ -150,6 +165,7 @@ export function SavingsGoal() {
               />
             </AreaChart>
           </ChartFrame>
+          <p className="mt-3 text-center text-xs text-ink-faint">{t('savings.convention')}</p>
         </>
       }
     />

@@ -12,6 +12,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
+import { DEFAULT_GROWTH_RATE_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../lib/api';
 import { AXIS, eurAxis, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
@@ -193,10 +194,13 @@ function formatMonth(ym: string): string {
   );
 }
 
+/** The longest horizon the independence card will date. See the loop that reads it. */
+const FIRE_SEARCH_YEARS = 60;
+
 export function Projections() {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
-  const [rate, setRate] = useState(5);
+  const [rate, setRate] = useState(DEFAULT_GROWTH_RATE_PCT);
   const [seeded, setSeeded] = useState(false);
 
   // The reader's own rung, as it is stored: a decimal string, empty when they have none.
@@ -310,6 +314,14 @@ export function Projections() {
   const standing = [...milestones]
     .reverse()
     .flatMap((m) => (m.threshold <= latestNet && m.share !== null ? [m.share] : []))[0];
+
+  // The empty-state sentence names the bottom rung of the ladder, which is Insee's first
+  // decile of household net wealth: a survey figure, revised with every wave, and it was
+  // typed out as "4 600 EUR" in both locale files beside a table that already carries it.
+  // The first rung with a share is that decile -- the million and the reader's own rung
+  // carry none -- so the sentence reads the ladder it is describing. The server always
+  // sends the ten steps of that ladder, nine of them with a share.
+  const firstRung = milestones.find((m) => m.share !== null)!;
   const own = milestones.find((m) => m.custom);
   // Progress towards their own rung, capped: a rung already behind them is said in words
   // below rather than drawn as a bar past its own end.
@@ -317,9 +329,16 @@ export function Projections() {
   const ownProgress =
     own !== undefined && own.threshold > 0 ? Math.min(latestNet / own.threshold, 1) : 0;
 
-  // Financial independence (4% safe withdrawal rule). Years to FI compound the
-  // net worth at the chosen rate plus the last 12 months of savings.
-  const SWR = 0.04;
+  // Financial independence, on the withdrawal rule the Learn area teaches and qualifies:
+  // the rate is `SAFE_WITHDRAWAL_RATE_PCT`, held once for every screen that applies it.
+  // Years to FI compound the net worth at the chosen rate plus the last 12 months of
+  // savings.
+  const SWR = SAFE_WITHDRAWAL_RATE_PCT / 100;
+  // The card names the rate and the multiple it inverts to; both are read off the one
+  // constant rather than spelled in the locale files, where "4 %" and "25x" sat as two
+  // more copies of the rule -- the second with the division already done by hand.
+  const swrRate = formatNumber(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 2 });
+  const swrMultiple = formatNumber(1 / SWR, { maxDecimals: 1 });
   const annualExpenses = budget ? Number(budget.expenses) : 0;
   const annualSavings = budget ? Number(budget.available) : 0;
   const passiveIncome = latestNet * SWR;
@@ -329,7 +348,10 @@ export function Projections() {
   if (fireNumber > 0 && latestNet < fireNumber) {
     let nw = latestNet;
     const g = 1 + rate / 100;
-    for (let y = 1; y <= 60; y++) {
+    // Sixty years and then the answer is "not from here": a horizon longer than a
+    // working life dates nothing a reader can act on, and the search has to stop
+    // somewhere or a zero rate with no savings never ends.
+    for (let y = 1; y <= FIRE_SEARCH_YEARS; y++) {
       nw = nw * g + annualSavings;
       if (nw >= fireNumber) {
         yearsToFire = y;
@@ -366,7 +388,7 @@ export function Projections() {
       {!isLoading && data && latestNet <= 0 && (
         <EmptyState
           title={t('projections.nothing.title')}
-          help={t('projections.nothing.help')}
+          help={t('projections.nothing.help', { first: formatThreshold(firstRung.threshold) })}
           action={
             <Link to="/ajouter">
               <Button>{t('projections.nothing.cta')}</Button>
@@ -381,7 +403,7 @@ export function Projections() {
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="font-display text-lg tracking-tight">{t('projections.fire.title')}</h2>
             <span className="text-xs uppercase tracking-wider text-ink-faint">
-              {t('projections.fire.subtitle')}
+              {t('projections.fire.subtitle', { rate: swrRate })}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
@@ -389,13 +411,13 @@ export function Projections() {
               label={t('projections.fire.passive')}
               value={`${formatEur(passiveIncome)}`}
               sub={`${pf.amount(formatEur(passiveIncome / 12))}/${t('projections.fire.perMonth')}`}
-              info={t('projections.fire.passiveInfo')}
+              info={t('projections.fire.passiveInfo', { rate: swrRate })}
               money
             />
             <StatTile
               label={t('projections.fire.number')}
               value={formatEur(fireNumber)}
-              info={t('projections.fire.numberInfo')}
+              info={t('projections.fire.numberInfo', { rate: swrRate, multiple: swrMultiple })}
               money
             />
             <StatTile

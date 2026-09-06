@@ -1,4 +1,11 @@
-import { formatEur, formatNumber, formatPct, type Locale } from '@badlen/shared';
+import {
+  CUSHION_SERENE_FROM,
+  CUSHION_SERENE_TO,
+  formatEur,
+  formatNumber,
+  formatPct,
+  type Locale,
+} from '@badlen/shared';
 
 /**
  * Every sentence the advice engine can produce, in both languages.
@@ -40,15 +47,15 @@ interface Copy {
     lowTitle: string;
     low: (months: string) => string;
     highTitle: string;
-    high: (months: number, share: string) => string;
+    high: (months: string, share: string) => string;
     goodTitle: string;
-    good: (months: number) => string;
+    good: (months: string) => string;
     // The same three verdicts once the reader has stated a cushion: the figure is then
     // the one their own accounts cover, so the sentence names the cushion rather than
     // their liquidities at large. Two subjects, and never two figures for one subject.
     cushionLow: (months: string) => string;
-    cushionHigh: (months: number, share: string) => string;
-    cushionGood: (months: number) => string;
+    cushionHigh: (months: string, share: string) => string;
+    cushionGood: (months: string) => string;
     shareTitle: string;
     share: (share: string) => string;
     months: (months: string) => string;
@@ -98,17 +105,17 @@ const FR: Copy = {
   liquidity: {
     lowTitle: 'Matelas de sécurité limité',
     low: (months) =>
-      `Vos liquidités couvrent environ ${months} mois de dépenses. Viser 3 à 6 mois offre une réserve confortable avant d'investir davantage.`,
+      `Vos liquidités couvrent environ ${months} mois de dépenses. Viser au moins ${CUSHION_SERENE_FROM} mois offre une réserve confortable avant d'investir davantage.`,
     highTitle: 'Liquidités abondantes',
     high: (months, share) =>
-      `Vos liquidités couvrent environ ${months} mois de dépenses (${share} du patrimoine), bien au-delà d'un matelas de 3 à 6 mois. Investir l'excédent le ferait travailler plutôt que de dormir.`,
+      `Vos liquidités couvrent environ ${months} mois de dépenses (${share} du patrimoine), au-delà d'un matelas de ${CUSHION_SERENE_FROM} à ${CUSHION_SERENE_TO} mois.`,
     goodTitle: 'Matelas de sécurité sain',
     good: (months) =>
       `Vos liquidités couvrent environ ${months} mois de dépenses: une réserve saine sans excès dormant.`,
     cushionLow: (months) =>
-      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses. Viser 3 à 6 mois offre une réserve confortable avant d'investir davantage.`,
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses. Viser au moins ${CUSHION_SERENE_FROM} mois offre une réserve confortable avant d'investir davantage.`,
     cushionHigh: (months, share) =>
-      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, bien au-delà d'un matelas de 3 à 6 mois, et vos liquidités représentent ${share} du patrimoine. Investir l'excédent le ferait travailler plutôt que de dormir.`,
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, au-delà d'un matelas de ${CUSHION_SERENE_FROM} à ${CUSHION_SERENE_TO} mois, et vos liquidités représentent ${share} du patrimoine.`,
     cushionGood: (months) =>
       `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses: une réserve saine sans excès dormant.`,
     shareTitle: 'Part de liquidités élevée',
@@ -168,17 +175,17 @@ const EN: Copy = {
   liquidity: {
     lowTitle: 'Thin emergency fund',
     low: (months) =>
-      `Your cash covers about ${months} months of expenses. Aiming for 3 to 6 months gives you a comfortable buffer before investing more.`,
+      `Your cash covers about ${months} months of expenses. Aiming for at least ${CUSHION_SERENE_FROM} months gives you a comfortable buffer before investing more.`,
     highTitle: 'Plenty of cash',
     high: (months, share) =>
-      `Your cash covers about ${months} months of expenses (${share} of your wealth), well beyond a 3 to 6 month buffer. Investing the excess would put it to work instead of leaving it idle.`,
+      `Your cash covers about ${months} months of expenses (${share} of your wealth), beyond a ${CUSHION_SERENE_FROM} to ${CUSHION_SERENE_TO} month buffer.`,
     goodTitle: 'Healthy emergency fund',
     good: (months) =>
       `Your cash covers about ${months} months of expenses: a sound buffer with nothing idle.`,
     cushionLow: (months) =>
-      `The account funding your emergency fund covers about ${months} months of expenses. Aiming for 3 to 6 months gives you a comfortable buffer before investing more.`,
+      `The account funding your emergency fund covers about ${months} months of expenses. Aiming for at least ${CUSHION_SERENE_FROM} months gives you a comfortable buffer before investing more.`,
     cushionHigh: (months, share) =>
-      `The account funding your emergency fund covers about ${months} months of expenses, well beyond a 3 to 6 month buffer, and cash is ${share} of your wealth. Investing the excess would put it to work instead of leaving it idle.`,
+      `The account funding your emergency fund covers about ${months} months of expenses, beyond a ${CUSHION_SERENE_FROM} to ${CUSHION_SERENE_TO} month buffer, and cash is ${share} of your wealth.`,
     cushionGood: (months) =>
       `The account funding your emergency fund covers about ${months} months of expenses: a sound buffer with nothing idle.`,
     shareTitle: 'High share of cash',

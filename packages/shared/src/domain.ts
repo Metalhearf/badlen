@@ -500,6 +500,92 @@ export function contributionsPerMonth(frequency: ContributionFrequency): number 
 }
 
 /**
+ * How a reserve of `months` of expenses reads: exposed, serene, or more than it needs.
+ *
+ * One question -- "is this reserve too small, right, or too big" -- was answered in two
+ * places with two different sets of bounds. The goals page read `< 3` exposed and `> 9`
+ * ample; the advice page read `< 3` a warning and `> 18` an observation. The floor
+ * matched by coincidence and nothing held it there, and the two verdicts sit in front of
+ * the same reader: red on /objectifs and a warning on /conseils, each with its own copy
+ * of the three.
+ *
+ * The bounds that survived are the sourced ones. The course's own section on the reserve
+ * gives three overlapping ranges -- "about 1 to 6 months in a very stable situation, 3 to
+ * 9 in an intermediate one, 6 to 12 when income is irregular" -- so three is the floor of
+ * being covered rather than the ceiling of being exposed, and nine is the top of that
+ * middle range, which is why the "that is a lot" band starts above it. The 18 came from
+ * none of the three and cleared the top of the widest.
+ *
+ * Two callers, and they hand this two different measurements on purpose: the goals page
+ * passes the number of months the reader is *aiming* at, the advice service the number
+ * they actually *cover*. Those are two readings of one reserve, and the reader compares
+ * them; what they must not do is disagree about where the bands are.
+ *
+ * Written as `< 3` and `> 9` rather than as ranges, so a whole 3 and a whole 9 each fall
+ * in the band the course puts them in.
+ *
+ * ## Before moving either bound
+ *
+ * The rule, learned the expensive way: moving a threshold invalidates every sentence
+ * written around the old one. Bringing the ceiling down from 18 to 9 cost several rounds
+ * of sweeping up prose that had quietly become false -- a "well beyond" that was beyond by
+ * nothing, and an offer to "invest the excess" made to a reader whose surplus was a tenth
+ * of a month, or who had none at all against the cushion they had set themselves. Neither
+ * was a calculation; both were words that had been true at 18. The offer was in the end
+ * deleted rather than qualified: what to do with money above the band cannot be said
+ * without knowing the reader's target, and the advice service does not read it.
+ *
+ * So here is where these bounds are read, verified against the tree, in the order a
+ * change has to walk it:
+ *
+ *  - Code calling `cushionBand`: `CushionCard` (the target the reader set), `CushionDialog`
+ *    (the slider preview) and the advice service's liquidity rule (the months actually
+ *    covered). Those follow by themselves.
+ *  - Sentences interpolating these constants in the advice service's `messages.ts`, four
+ *    per locale -- the two "aim for at least X", which name the floor alone and are the
+ *    subject of the next section, and the two "beyond an X to Y month buffer". They follow
+ *    the numbers, but not the words *around* the numbers, which is exactly what those
+ *    rounds were about.
+ *  - Prose stating a range in words, which does NOT follow and has to be read by a human:
+ *    `learn.json` says "keep 3 to 6 months of expenses" in both locales -- a range that
+ *    already does not match these bounds.
+ *  - And the one that must NOT be kept in step: the reserve section of `course.json`,
+ *    "about 1 to 6 months in a very stable situation, 3 to 9 in an intermediate one, 6 to
+ *    12 when income is irregular". That paragraph is the source these bounds are taken
+ *    from. If it changes, the constants follow it; never the reverse.
+ *
+ * ## A diagnostic, not a target
+ *
+ * These two bounds answer "how does this reserve read", never "what should I aim for".
+ * They looked interchangeable and are not: the advice sentences once told a reader with a
+ * thin reserve to aim for three to nine months, and a reader who took that literally and
+ * reached nine and a half was met by the band above, calling the same money an idle
+ * surplus to invest. One number cannot be both the goal and the line past which the goal
+ * is overshot -- which is also why the band above now reports the fact and proposes
+ * nothing.
+ *
+ * So the two sentences that recommend -- `low` and `cushionLow` in the advice service --
+ * name `CUSHION_SERENE_FROM` alone, as a floor. What to aim for above that floor is a
+ * personal question the product answers elsewhere and better: the course teaches the
+ * range in prose, and the goals page derives a target from the reader's own contract,
+ * dependants and age. Do not give the recommendation a bound of its own here.
+ */
+export type CushionBand = 'exposed' | 'serene' | 'ample';
+
+/** The floor of being covered, in months of expenses. See the ranges above. */
+export const CUSHION_SERENE_FROM = 3;
+
+/** The top of the course's middle range, in months. Above it the reserve is ample. */
+export const CUSHION_SERENE_TO = 9;
+
+/** Which band a number of months of expenses falls in. See the ranges above. */
+export function cushionBand(months: number): CushionBand {
+  if (months < CUSHION_SERENE_FROM) return 'exposed';
+  if (months > CUSHION_SERENE_TO) return 'ample';
+  return 'serene';
+}
+
+/**
  * The two requirements a safety cushion account has to meet: no risk to the capital and
  * money available immediately.
  *
