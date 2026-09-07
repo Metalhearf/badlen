@@ -202,6 +202,9 @@ export class AccountsService {
       contributions,
       platformFeeAnnual,
       platformFeePerOperation,
+      taxSocialPct,
+      taxIncomePct,
+      taxMaturedIncomePct,
       ...rest
     } = dto;
     // The second identifier this route accepts, in the body rather than the path: the
@@ -251,6 +254,21 @@ export class AccountsService {
           : {}),
         ...(platformFeePerOperation !== undefined
           ? { platformFeePerOperation: platformFeePerOperation || null }
+          : {}),
+        // The rates this account's gains are estimated at. Cleared to null by an empty
+        // string, exactly like the two above, and null here is load-bearing in the same
+        // way: it means "the ordinary case", so the screens fall back on the shipped
+        // defaults (packages/shared/src/tax.ts). A zero would be a rate of nothing, which
+        // is a real answer for a reader under the annual allowance and must stay theirs to
+        // give rather than something a cleared field says for them.
+        //
+        // Three independent columns and no date beside them, unlike the stated
+        // contributions: a rate is what is owed until the law changes, not a total
+        // arrested at a day, and stamping it would put an age on the wrong thing.
+        ...(taxSocialPct !== undefined ? { taxSocialPct: taxSocialPct || null } : {}),
+        ...(taxIncomePct !== undefined ? { taxIncomePct: taxIncomePct || null } : {}),
+        ...(taxMaturedIncomePct !== undefined
+          ? { taxMaturedIncomePct: taxMaturedIncomePct || null }
           : {}),
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },

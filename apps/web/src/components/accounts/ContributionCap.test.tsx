@@ -2,6 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { PEA_PME_CONTRIBUTION_CAP_EUR } from '@badlen/shared';
+import { formatEur } from '../../lib/format';
 
 const get = vi.fn();
 const patch = vi.fn();
@@ -191,8 +193,14 @@ describe('le plafond de versements du PEA', () => {
     expect(said).toContain('porte sur vos versements, pas sur la valeur');
     expect(said).toContain('celui que vous déclarez');
     // Et le plafond que Badlen n'applique pas est nommé, puisqu'un PEA-PME est rangé
-    // ici sous le même type et lirait 150 000 sans cette phrase.
+    // ici sous le même type et lirait 150 000 sans cette phrase. Le chiffre est dérivé
+    // de la constante partagée et non recopié : la phrase l'interpole désormais, et une
+    // variable mal nommée laisserait « {{peaPme}} » à l'écran sans qu'un test qui ne
+    // cherche que « PEA-PME » s'en aperçoive.
     expect(said).toContain('PEA-PME');
+    expect(said).toContain(
+      formatEur(PEA_PME_CONTRIBUTION_CAP_EUR, { decimals: 0 }).replace(/\s+/g, ' '),
+    );
   });
 
   it("propose la somme des achats en disant que c'est une estimation", async () => {

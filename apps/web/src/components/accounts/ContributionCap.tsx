@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { compareAmounts, contributionCapEur, progressRatio, subtractAmounts } from '@badlen/shared';
+import {
+  compareAmounts,
+  contributionCapEur,
+  progressRatio,
+  subtractAmounts,
+  PEA_PME_CONTRIBUTION_CAP_EUR,
+} from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
@@ -90,7 +96,13 @@ export function ContributionCap({
       {paid !== null && <CapMeter paid={paid} cap={cap} capLabel={capLabel} over={over} />}
 
       <p className="mt-3 measure text-xs text-ink-faint">
-        {t('accounts.cap.why', { cap: capLabel })} {t('accounts.cap.peaPme')}
+        {t('accounts.cap.why', { cap: capLabel })}{' '}
+        {/* The neighbouring ceiling the sentence names, read from the shared table rather
+            than spelled in both locale files: the two used to be two literals, and the day
+            the PEA-PME becomes a type of its own they would have moved apart. */}
+        {t('accounts.cap.peaPme', {
+          peaPme: formatEur(PEA_PME_CONTRIBUTION_CAP_EUR, { decimals: 0 }),
+        })}
       </p>
 
       {open && (

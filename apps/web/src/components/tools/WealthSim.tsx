@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import {
+  defaultTaxRates,
+  DEFAULT_TAX_RATES,
   EQUITY_REAL_RETURN_PCT,
   INFLATION_PCT,
   realToNominalPct,
   SAFE_WITHDRAWAL_RATE_PCT,
+  taxRateOnGains,
 } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
@@ -51,8 +54,19 @@ export function WealthSim() {
   // screen to agree with, so naming it elsewhere would move a figure away from its only
   // reader rather than settle a disagreement.
   const [otherReturn, setOtherReturn] = usePersistentState('badlen:outils:sim:retAutre', 5);
-  const [equityTax, setEquityTax] = usePersistentState('badlen:outils:sim:taxBourse', 18.6);
-  const [otherTax, setOtherTax] = usePersistentState('badlen:outils:sim:taxAutre', 31.4);
+  // The two rates this simulator starts from, read from the shared table rather than
+  // typed here: the equity side is a PEA past its threshold, which keeps the social levies
+  // alone, and the other side is the flat rate on everything with no threshold at all.
+  // `31.4` sat here as a sum somebody had already done -- 12.8 + 18.6 -- so a finance law
+  // that moved either term left this field quoting a total of the two old ones.
+  const [equityTax, setEquityTax] = usePersistentState(
+    'badlen:outils:sim:taxBourse',
+    taxRateOnGains(defaultTaxRates('pea'), true),
+  );
+  const [otherTax, setOtherTax] = usePersistentState(
+    'badlen:outils:sim:taxAutre',
+    taxRateOnGains(DEFAULT_TAX_RATES, false),
+  );
   const [withdrawal, setWithdrawal] = usePersistentState(
     'badlen:outils:sim:withdrawal',
     SAFE_WITHDRAWAL_RATE_PCT,

@@ -58,6 +58,20 @@ export interface AccountRow {
    */
   contributionsEur?: string | null;
   contributionsStatedAt?: string | null;
+  /**
+   * What the reader says this account's gains are taxed at, when the ordinary case is not
+   * theirs: the social levies, the income tax owed before this envelope's threshold, and
+   * the income tax left once it is behind. Percentages, and null on each one they have
+   * left alone.
+   *
+   * Null is "the ordinary case" and never a rate of zero. What applies is `taxRatesFor` in
+   * `@badlen/shared`, which lays these three over the defaults of the type -- one table,
+   * read by the estimate on this screen and by the sentence the advice engine composes, so
+   * the two can never quote different figures.
+   */
+  taxSocialPct?: string | null;
+  taxIncomePct?: string | null;
+  taxMaturedIncomePct?: string | null;
   /** Lines with no known price: they weigh zero in `valueEur`, which therefore
    * understates the account by an unknown amount. */
   unpricedHoldings: number;

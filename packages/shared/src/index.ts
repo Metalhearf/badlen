@@ -2,6 +2,7 @@ export * from './locale.js';
 export * from './domain.js';
 export * from './assumptions.js';
 export * from './external-rules.js';
+export * from './tax.js';
 export * from './money.js';
 export * from './loan.js';
 export * from './canonical.js';

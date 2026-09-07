@@ -133,6 +133,19 @@ export interface DataExport {
      */
     platformFeeAnnual: string | null;
     platformFeePerOperation: string | null;
+    /**
+     * What the reader said this account's gains are taxed at, when the ordinary case is
+     * not theirs: the social levies, the income tax before this envelope's threshold, and
+     * the income tax left once it is behind. Percentages.
+     *
+     * Stated by a person and derivable from nothing in this file. A restore that dropped
+     * them would put the account back estimated at the shipped defaults, which is exactly
+     * the case the reader corrected. Absent from a file written before the keys existed,
+     * and absent means "leave the column alone", never "the ordinary case applies".
+     */
+    taxSocialPct: string | null;
+    taxIncomePct: string | null;
+    taxMaturedIncomePct: string | null;
     loanOriginalPrincipal: string | null;
     loanRatePct: string | null;
     loanTermMonths: number | null;
@@ -491,6 +504,9 @@ const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[
       'contributionsEur',
       'platformFeeAnnual',
       'platformFeePerOperation',
+      'taxSocialPct',
+      'taxIncomePct',
+      'taxMaturedIncomePct',
       'loanOriginalPrincipal',
       'loanRatePct',
     ],
@@ -754,6 +770,12 @@ export class DataIoService {
         platformFeePerOperation: a.platformFeePerOperation
           ? a.platformFeePerOperation.toString()
           : null,
+        // Null and not zero when the reader corrected nothing: the columns are nullable
+        // precisely so that "the ordinary case" and "a rate of zero" stay two answers, and
+        // a reader whose allowance covers their gains may well have stated the second.
+        taxSocialPct: a.taxSocialPct ? a.taxSocialPct.toString() : null,
+        taxIncomePct: a.taxIncomePct ? a.taxIncomePct.toString() : null,
+        taxMaturedIncomePct: a.taxMaturedIncomePct ? a.taxMaturedIncomePct.toString() : null,
         loanOriginalPrincipal: a.loanOriginalPrincipal ? a.loanOriginalPrincipal.toString() : null,
         loanRatePct: a.loanRatePct ? a.loanRatePct.toString() : null,
         loanTermMonths: a.loanTermMonths,
@@ -1373,6 +1395,9 @@ export class DataIoService {
         contributionsStatedAt: dateColumn(acc.contributionsStatedAt),
         platformFeeAnnual: acc.platformFeeAnnual,
         platformFeePerOperation: acc.platformFeePerOperation,
+        taxSocialPct: acc.taxSocialPct,
+        taxIncomePct: acc.taxIncomePct,
+        taxMaturedIncomePct: acc.taxMaturedIncomePct,
         loanOriginalPrincipal: acc.loanOriginalPrincipal,
         loanRatePct: acc.loanRatePct,
         loanTermMonths: acc.loanTermMonths,

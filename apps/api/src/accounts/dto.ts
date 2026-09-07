@@ -136,6 +136,38 @@ export class PatchAccountDto {
   @ClearableDecimalString(POSITIVE_AMOUNT)
   platformFeePerOperation?: string;
 
+  /**
+   * What the reader says this account's gains are taxed at, when the ordinary case is not
+   * theirs: the social levies, the income tax owed before the envelope's threshold, and
+   * the income tax left once it is behind. Percentages, and an empty string clears any one
+   * of them back to the default.
+   *
+   * The defaults are in packages/shared (`tax.ts`), they are the rates in force for the
+   * year that file names, and an account that states none is estimated with them -- which
+   * is why a cleared field goes back to null and never to zero. The three are independent:
+   * a household whose gains stay under the annual allowance of a mature assurance-vie
+   * states the matured rate alone and leaves the other two where they are.
+   *
+   * Accepted on any account rather than on the four that hold lines, on the same argument
+   * `contributions` above makes: the column is a fact the reader stated, and making it
+   * depend on the type at write time would lose the figure of a reader who mistyped the
+   * type of their envelope. Which accounts read it is decided where it is drawn.
+   *
+   * `PERCENT` and not `POSITIVE_AMOUNT`: a rate above 100 % is not a rate, and the column
+   * is a Decimal(9,4) rather than the Decimal(38,2) an amount travels in.
+   */
+  @IsOptional()
+  @ClearableDecimalString(PERCENT)
+  taxSocialPct?: string;
+
+  @IsOptional()
+  @ClearableDecimalString(PERCENT)
+  taxIncomePct?: string;
+
+  @IsOptional()
+  @ClearableDecimalString(PERCENT)
+  taxMaturedIncomePct?: string;
+
   // Opening / first-payment date (empty string clears it). Drives tax maturity.
   @IsOptional()
   @IsString(says('account.openedAtNotText'))

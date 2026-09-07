@@ -24,6 +24,7 @@ import { AssetsTable } from './AssetsTable';
 import { LISTS_LINES } from './categories';
 import { ContributionCap } from './ContributionCap';
 import { FiscalEstimate } from './FiscalEstimate';
+import { FiscalRates } from './FiscalRates';
 import { LinePanel } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
@@ -93,6 +94,14 @@ export function AccountContents({ account }: { account: AccountRow }) {
           holds today, and this one answers a question about its whole life that only the
           reader can. It draws nothing at all on an account with no ceiling. */}
       <ContributionCap account={account} onChanged={invalidate} />
+
+      {/* What the estimate above the lines assumes about this envelope's taxation, and the
+          way to say the ordinary case is not this reader's. Beside the ceiling rather than
+          in a settings screen of its own: both are facts about the account that only its
+          owner can state, and this is where the account's facts already live. It draws
+          nothing on an account whose value is a stated balance, which has no latent gain
+          for a rate to apply to. */}
+      <FiscalRates account={account} onChanged={invalidate} />
 
       {/* Last of all, and deliberately: everything above acts on what the account holds,
           this one acts on the account. A reader who came here to type a balance passes
@@ -213,7 +222,15 @@ function HeldLines({ account }: { account: AccountRow }) {
           and on this screen rather than on a list of every line the reader holds: the
           rate is decided entirely by the envelope, so the account is the one place that
           can state it without averaging four tax regimes into one wrong figure. */}
-      <FiscalEstimate lines={lines} type={account.type} openedAt={account.openedAt} />
+      {/* The rates it applies are the account's own: the shipped defaults, with whatever
+          the reader corrected on the card at the foot of this tab laid over them. */}
+      <FiscalEstimate
+        lines={lines}
+        type={account.type}
+        openedAt={account.openedAt}
+        rates={account}
+        archived={account.archived}
+      />
 
       {onSheet && (
         <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />

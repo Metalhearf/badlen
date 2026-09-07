@@ -264,6 +264,23 @@ model Account {
   // count, so a total it cannot complete never reads as a total.
   platformFeeAnnual       Decimal? @db.Decimal(38, 2)
   platformFeePerOperation Decimal? @db.Decimal(38, 2)
+  // What this account's gains are taxed at, when the reader says the ordinary case is not
+  // theirs. Three percentages: the social levies, the income tax owed before the
+  // envelope's threshold, and the income tax left once it is behind.
+  //
+  // Null means "the ordinary case", never "nothing owed": the defaults live in
+  // packages/shared/src/tax.ts, they are the rates in force for the year that file names,
+  // and an account nobody has touched is estimated with them. The columns exist because
+  // the ordinary case is not everybody's -- an assurance-vie whose premiums predate the
+  // 2017 reform, a household whose gains stay under the annual allowance, total premiums
+  // past 150 000 EUR -- and none of those facts is one this database holds or could.
+  //
+  // Percentages and not fractions, in the punctuation of the field the reader types into:
+  // 17.2 is 17.2 %. Decimal(9,4) like loanRatePct, and PERCENT in common/decimal-input.ts
+  // is what holds the route to that shape.
+  taxSocialPct        Decimal? @db.Decimal(9, 4)
+  taxIncomePct        Decimal? @db.Decimal(9, 4)
+  taxMaturedIncomePct Decimal? @db.Decimal(9, 4)
   // Loan terms (type 'loan'): drive the amortization schedule (principal vs interest, payoff date).
   loanOriginalPrincipal Decimal? @db.Decimal(38, 2)
   loanRatePct           Decimal? @db.Decimal(9, 4) // annual nominal rate, percent

@@ -678,12 +678,12 @@ export function hasCashPocket(type: string): boolean {
  *
  * Only `pea` is in the table, and the two ceilings that are not:
  *
- * - the **PEA-PME** is capped at 225 000 EUR, shared with the PEA of the same holder.
- *   ACCOUNT_TYPES has no value for it: a reader who holds one files it under `pea`, and
- *   this table would then apply the wrong ceiling to it. The screen that draws the
- *   ceiling names the one it is applying and says the PEA-PME's own is different, so the
- *   reader can see that Badlen is not telling their two plans apart. Adding the type is
- *   what fixes it, and this table is where its 225 000 goes;
+ * - the **PEA-PME** is capped at `PEA_PME_CONTRIBUTION_CAP_EUR` below, shared with the
+ *   PEA of the same holder. ACCOUNT_TYPES has no value for it: a reader who holds one
+ *   files it under `pea`, and this table would then apply the wrong ceiling to it. The
+ *   screen that draws the ceiling names the one it is applying and says the PEA-PME's own
+ *   is different, so the reader can see that Badlen is not telling their two plans apart.
+ *   Adding the type is what fixes it, and this table is where that ceiling then goes;
  * - the **PEA jeunes** is capped at 20 000 EUR while the holder is attached to their
  *   parents' tax household, which is a fact about a person and a year rather than about
  *   an account, and nothing in this build carries it.
@@ -693,8 +693,23 @@ export function hasCashPocket(type: string): boolean {
  * A `savings` livret does have one, per product rather than per type -- 22 950 EUR on a
  * livret A, 12 000 on an LDDS -- and one `savings` row cannot say which product it is,
  * so the type answers nothing and stays out.
+ *
+ * What a gain is taxed at, which is the other half of the French treatment of an
+ * envelope, is `tax.ts`. Nothing about a rate belongs here.
  */
 export const CONTRIBUTION_CAP_EUR: Partial<Record<AccountType, number>> = { pea: 150_000 };
+
+/**
+ * The ceiling of a PEA-PME, which no account in this build is filed under.
+ *
+ * Out of the table above on purpose -- a reader who holds one files it as a `pea`, and a
+ * table entry would apply this ceiling to their ordinary PEA -- and exported all the same,
+ * because the screen that draws the PEA's ceiling says in one sentence that the PEA-PME's
+ * is different and Badlen does not tell the two apart. That sentence used to spell the
+ * figure out in both locale files; it reads it from here now, so the day the type is added
+ * the sentence and the table cannot end up quoting two different numbers.
+ */
+export const PEA_PME_CONTRIBUTION_CAP_EUR = 225_000;
 
 /**
  * The ceiling on payments into this type of account, or null where there is none. See
@@ -711,9 +726,12 @@ export function contributionCapEur(type: string): number | null {
  * fill it names three of the eleven types: the ones where the answer changes something
  * computed.
  *
- * - `pea`: five years from the opening is when a withdrawal stops costing income tax,
- *   read by `RecommendationsService.tax` and by the positions page's fiscal estimate.
- * - `av`: the same switch at eight years, with its own rate of social levies.
+ * - `pea`: the day the count to its tax threshold starts, after which a withdrawal stops
+ *   costing income tax. How long that count is, and what is owed on either side of it,
+ *   is `taxMaturityYears` and `defaultTaxRates` in `tax.ts` -- the one place the figures
+ *   are written -- read by `RecommendationsService.tax` and by the account screen's
+ *   fiscal estimate.
+ * - `av`: the same switch at its own threshold, with its own rates, from the same table.
  * - `loan`: the first instalment, from which the amortization schedule is walked
  *   (`RealEstateService.amortize`). Without it there is no schedule at all: no payoff
  *   date, no principal/interest split, and the equity on the property it funds is

@@ -93,10 +93,10 @@ entity through cascading relations.
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
 - **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
   crowdlending, real_estate, loan, object, other), a `syncMode` (manual or connector), a
-  `connectorMeta` carrying the chain and address of a wallet in the clear, `openedAt`
-  (drives PEA 5-year
-  and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional
-  account-level `costBasis`.
+  `connectorMeta` carrying the chain and address of a wallet in the clear, `openedAt` (the date the
+  count to a PEA's or an assurance-vie's tax maturity runs from, the thresholds themselves being
+  `tax.ts`'s, below), `archivedAt` (closed accounts stay in history) and an optional account-level
+  `costBasis`.
 - **Asset**: a security or coin (`kind` of etf, fund, stock or crypto) with optional `isin`,
   `ticker` and `coingeckoId`, the fund ongoing charge (`ter`) and a lazily cached `composition`
   (sector weightings and top holdings) with its fetch timestamp.
@@ -228,6 +228,27 @@ operations on file and enters no forward figure, since nothing here knows a futu
 enters what has been paid: a declared tariff is not a euro on file. An account nothing is declared
 for is counted as unanswered and said to be, so a total the module cannot complete never reads as
 complete.
+
+The French tax treatment of a gain is declared once, in `packages/shared/src/tax.ts`: the social
+levies, the income tax owed before an envelope's threshold, the income tax left once it is behind,
+and the two thresholds themselves. It was written in thirteen places until 6 September 2026, eight of
+them executable, and two of them already disagreed about a mature assurance-vie. Every reader of the
+figures now goes through that table: the estimate on an account's own tab, the advice engine's
+maturity card, and the wealth simulator's starting rates. One place is deliberately left literal: the
+teaching material, `course.json` and `learn.json` in both locales, whose chapters explain what a rate
+is and how it came to be what it is rather than computing anything. The line runs inside those files
+rather than around them — the two glossary entries that recite the figures with no history around
+them are pinned against the table by `apps/web/src/i18n/taxRates.test.ts`, so moving a rate without
+moving them reddens a test, while the chapter bodies stay a residue edited by hand. The docblock at
+the head of `tax.ts` argues that exception and is the note to read before moving a figure.
+
+Those rates are a default and not a rule. Three nullable columns on the account — `taxSocialPct`,
+`taxIncomePct`, `taxMaturedIncomePct` — override them one at a time, null meaning "the ordinary case"
+and never "nothing owed", and the card that draws the estimate says which rates it applied. What is
+deliberately not modelled is the rest of the regime: the date of each premium (the 2017 reform turns
+on 27 September 2017 and on the payment, not on the contract), the household the annual allowance
+depends on, and the total paid across every contract the reader holds anywhere. None of the three is
+a fact this database holds, and guessing one would be a more elaborate way of being wrong.
 
 ## Recommendations and learning content
 

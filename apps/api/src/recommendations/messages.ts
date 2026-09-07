@@ -80,7 +80,41 @@ interface Copy {
   tax: {
     wrapper: (type: 'pea' | 'av') => string;
     matureTitle: (type: 'pea' | 'av') => string;
-    mature: (wrapper: string, opened: string, years: number, at: string, social: string) => string;
+    /**
+     * The milestone reached, in the two shapes it comes in: the wrapper whose gains owe no
+     * income tax at all past the threshold, and the one whose income tax merely falls to a
+     * reduced rate above an annual allowance nothing here models.
+     *
+     * Two functions and not one with a rate of zero in it, because they are two different
+     * pieces of news and only one of them contains the word "exonérés". One sentence
+     * covered both until September 2026 and told the holder of a mature assurance-vie
+     * their gains were exempt from income tax, which they are not.
+     *
+     * Which of the two is served follows the rate, since a reader whose own allowance
+     * covers their gains states zero and is then exempt in fact. What the reduced sentence
+     * says the rate applies *above* follows the wrapper instead, and cannot follow the
+     * rate: the annual allowance is the assurance-vie's, a PEA has none, and a reader who
+     * states a rate on a mature plan would otherwise be told about an allowance that does
+     * not exist for it. Hence the two arguments the reduced sentence takes and its sister
+     * does not: `wrapper` is the envelope's name, composed once by `wrapper()` as for
+     * every other sentence here, and `type` decides the allowance clause alone.
+     */
+    matureExempt: (
+      wrapper: string,
+      opened: string,
+      years: number,
+      at: string,
+      social: string,
+    ) => string;
+    matureReduced: (
+      wrapper: string,
+      type: 'pea' | 'av',
+      opened: string,
+      years: number,
+      at: string,
+      social: string,
+      income: string,
+    ) => string;
     comingTitle: (type: 'pea' | 'av') => string;
     coming: (wrapper: string, opened: string, years: number, at: string) => string;
   };
@@ -148,8 +182,14 @@ const FR: Copy = {
   tax: {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} fiscalement mature`,
-    mature: (wrapper, opened, years, at, social) =>
+    matureExempt: (wrapper, opened, years, at, social) =>
       `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de ${social} % toujours dus).`,
+    matureReduced: (wrapper, type, opened, years, at, social, income) => {
+      const head = `Ouvert le ${opened}, votre ${wrapper} a passé le cap des ${years} ans le ${at}: au retrait, les gains supportent ${social} % de prélèvements sociaux, plus `;
+      return type === 'av'
+        ? `${head}${income} % d'impôt sur le revenu au-delà de l'abattement annuel. Badlen ne connaît pas votre abattement et ne le déduit pas.`
+        : `${head}les ${income} % d'impôt sur le revenu que vous avez saisis pour ce compte.`;
+    },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} : maturité fiscale à venir`,
     coming: (wrapper, opened, years, at) =>
       `Ouvert le ${opened}, votre ${wrapper} atteint le cap fiscal des ${years} ans le ${at}. Éviter tout retrait avant cette date préserve l'antériorité fiscale du plan.`,
@@ -219,8 +259,14 @@ const EN: Copy = {
     // only the sentence around them.
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'} is tax-mature`,
-    mature: (wrapper, opened, years, at, social) =>
+    matureExempt: (wrapper, opened, years, at, social) =>
       `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: gains are exempt from income tax on withdrawal (social levies of ${social} % still apply).`,
+    matureReduced: (wrapper, type, opened, years, at, social, income) => {
+      const head = `Opened on ${opened}, your ${wrapper} passed the ${years} year mark on ${at}: on withdrawal, gains bear ${social} % of social levies plus `;
+      return type === 'av'
+        ? `${head}${income} % of income tax above the annual allowance. Badlen does not know your allowance and does not deduct it.`
+        : `${head}the ${income} % of income tax you entered for this account.`;
+    },
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'}: tax maturity ahead`,
     coming: (wrapper, opened, years, at) =>
       `Opened on ${opened}, your ${wrapper} reaches the ${years} year tax mark on ${at}. Avoiding any withdrawal before then preserves the wrapper's tax seniority.`,

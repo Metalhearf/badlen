@@ -100,6 +100,21 @@ interface AccountValuation {
    */
   contributionsEur: string | null;
   contributionsStatedAt: string | null;
+  /**
+   * What the reader says this account's gains are taxed at, when the ordinary case is not
+   * theirs: the social levies, the income tax owed before this envelope's threshold, and
+   * the income tax left once it is behind. Percentages as decimal strings, and null on
+   * each one they have not corrected.
+   *
+   * Null is the ordinary case and never a rate of zero. The defaults live in
+   * packages/shared (`taxRatesFor`), both ends read them from there, and what travels here
+   * is the reader's correction alone: sending the resolved rate instead would put a copy
+   * of the table on the wire, and the day the table moved, a cached payload would go on
+   * quoting the old one under the name of the reader's own choice.
+   */
+  taxSocialPct: string | null;
+  taxIncomePct: string | null;
+  taxMaturedIncomePct: string | null;
   /** Lines with no known price at all: they weigh zero in `valueEur`, which
    * therefore understates the account by an unknown amount. */
   unpricedHoldings: number;
@@ -190,6 +205,30 @@ function contributionsOf(account: {
   return {
     contributionsEur: stated === null ? null : new Decimal(stated.toString()).toFixed(2),
     contributionsStatedAt: stated === null ? null : isoDay(account.contributionsStatedAt ?? null),
+  };
+}
+
+/**
+ * The three rates a reader corrected on one account, as decimal strings, and null on each
+ * one they left alone.
+ *
+ * No fallback applied here on purpose. `taxRatesFor` in packages/shared is the one place
+ * a default is chosen, both ends call it, and this payload carries only what makes the
+ * reader's account different from the ordinary case -- so a screen showing "18,6 %" and a
+ * sentence quoting it are reading the same table rather than two copies of a rate that was
+ * resolved on the server at some earlier moment.
+ */
+function taxRatesOf(account: {
+  taxSocialPct?: { toString(): string } | null;
+  taxIncomePct?: { toString(): string } | null;
+  taxMaturedIncomePct?: { toString(): string } | null;
+}): Pick<AccountValuation, 'taxSocialPct' | 'taxIncomePct' | 'taxMaturedIncomePct'> {
+  const pct = (v: { toString(): string } | null | undefined) =>
+    v === null || v === undefined ? null : new Decimal(v.toString()).toString();
+  return {
+    taxSocialPct: pct(account.taxSocialPct),
+    taxIncomePct: pct(account.taxIncomePct),
+    taxMaturedIncomePct: pct(account.taxMaturedIncomePct),
   };
 }
 
@@ -415,6 +454,9 @@ export class ValuationService {
         // when nothing was stated, because "nothing paid in" and "not told" are the two
         // answers this whole card exists to keep apart.
         ...contributionsOf(account),
+        // What the reader corrected about this account's taxation, and nothing else: the
+        // defaults are read from the shared table at the point of use, on both ends.
+        ...taxRatesOf(account),
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings - worthlessHoldings,
         worthlessHoldings,

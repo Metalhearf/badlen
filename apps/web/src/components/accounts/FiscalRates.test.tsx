@@ -1,0 +1,589 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+const get = vi.fn();
+const patch = vi.fn();
+
+vi.mock('../../lib/api', () => ({
+  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
+  ApiError: class ApiError extends Error {},
+}));
+
+const { AccountContents } = await import('./AccountContents');
+const i18n = (await import('../../i18n')).default;
+
+/**
+ * Les taux que l'estimation d'impôt applique, et la façon de dire qu'ils ne sont pas les
+ * vôtres.
+ *
+ * Ce que la carte doit tenir, dans l'ordre : elle montre les taux en vigueur tant que
+ * personne n'a rien saisi, elle dit qu'ils sont les taux en vigueur et de quelle année,
+ * elle n'écrit rien sur un compte dont la valeur est un solde saisi, une correction part
+ * en pourcentage sur les trois colonnes du compte, et le retour aux taux en vigueur les
+ * vide au lieu de les mettre à zéro — zéro étant une vraie réponse, celle d'un foyer dont
+ * l'abattement couvre toute la plus-value.
+ *
+ * Le compte de ces cas porte une ligne en plus-value, donc une estimation réellement
+ * dessinée : c'est l'état ordinaire de l'onglet, et une carte de réglage vérifiée sans
+ * rien à régler ne prouverait pas grand-chose. L'état sans plus-value a son propre cas,
+ * plus bas, parce que la carte doit y rester atteignable sans annoncer une estimation qui
+ * n'existe pas.
+ *
+ * RÈGLE DE CE FICHIER, ET DE CELUI DE LA CARTE D'ESTIMATION À CÔTÉ :
+ *
+ * Quand un test couvre une phrase affichée conditionnellement, il doit rendre l'état où
+ * cette phrase serait FAUSSE si elle était servie. Vérifier qu'elle apparaît là où elle est
+ * vraie ne prouve rien : c'est la condition qu'on teste, pas la phrase.
+ */
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+/** Une ligne du compte, telle que GET /positions la rend, et en plus-value. */
+const LINE = {
+  id: 'h1',
+  name: 'Amundi MSCI World',
+  ticker: 'CW8',
+  isin: 'LU1681043599',
+  kind: 'etf',
+  accountId: 'acc-1',
+  accountName: 'Assurance-vie Linxea',
+  accountType: 'av',
+  accountOpenedAt: '2015-01-01',
+  quantity: 100,
+  quantityFromLots: false,
+  costBasis: 15000,
+  costBasisUnit: 150,
+  price: 200,
+  value: 20000,
+  priceDate: '2026-08-14',
+  worthlessAt: null,
+  quoteCurrency: null,
+  weight: 100,
+  gainAbs: 5000,
+  gainPct: 33.33,
+  feesTotal: null,
+  feesFromLots: false,
+  spark: [19000, 20000],
+  editable: {
+    quantity: '100',
+    costBasis: '15000.00',
+    feesTotal: null,
+    ter: null,
+    worthlessAt: null,
+  },
+};
+
+/** Les lignes que la route rend pour ce compte, en plus-value sauf mention contraire. */
+function positions(lines: unknown[] = [LINE]) {
+  get.mockImplementation((path: string) => {
+    if (path === '/positions') {
+      return Promise.resolve({
+        summary: { unrealized: 5000, realized: null, total: null },
+        positions: lines,
+        pricing: { pricedHoldings: lines.length, unpricedHoldings: 0, asOf: null },
+      });
+    }
+    return Promise.resolve([]);
+  });
+}
+
+beforeEach(() => {
+  get.mockReset();
+  patch.mockReset();
+  patch.mockResolvedValue({});
+  positions();
+});
+
+function account(over: Record<string, unknown>) {
+  return {
+    id: 'acc-1',
+    name: 'Assurance-vie Linxea',
+    type: 'av',
+    institution: 'Linxea',
+    currency: 'EUR',
+    iban: null,
+    bic: null,
+    assetClass: 'equities' as const,
+    valueEur: '48000.00',
+    gainAbs: null,
+    gainPct: null,
+    costBasis: null,
+    archived: false,
+    openedAt: '2015-01-01',
+    realEstateKind: null,
+    areaSqm: null,
+    address: null,
+    builtYear: null,
+    priceAsOf: null,
+    priceAsOfByKind: {},
+    balanceAsOf: null,
+    cashEur: null,
+    contributionsEur: null,
+    contributionsStatedAt: null,
+    taxSocialPct: null,
+    taxIncomePct: null,
+    taxMaturedIncomePct: null,
+    unpricedHoldings: 0,
+    pricedHoldings: 1,
+    foreignCurrency: [],
+    ...over,
+  };
+}
+
+function renderTab(over: Record<string, unknown>) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <AccountContents account={account(over) as never} />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+/** react-query settles on a macrotask, which `act` alone never lets through. */
+async function settle() {
+  for (let i = 0; i < 3; i++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  }
+}
+
+function text(container: HTMLElement) {
+  return container.textContent?.replace(/\s+/g, ' ') ?? '';
+}
+
+/** Les champs par leur id, comme les autres cartes de cet onglet les cherchent. */
+function field(id: string) {
+  return document.querySelector(`#${id}`) as HTMLInputElement;
+}
+
+describe("les taux d'imposition d'un compte", () => {
+  it('montre les taux en vigueur tant que le lecteur ne corrige rien', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    const said = text(container);
+    expect(said).toContain("Taux d'imposition");
+    expect(said).toContain(
+      "Badlen estime l'impôt latent de ce compte avec les taux en vigueur en 2026",
+    );
+    // Les trois taux d'une assurance-vie, dont celui d'après le cap des huit ans : 7,5 %
+    // et non zéro, ce que la carte affirmait jusqu'au 6 septembre 2026. Le terme et sa
+    // valeur sont deux éléments voisins d'une liste de définitions, donc `textContent` les
+    // colle : c'est ce qui prouve que la valeur lue est bien celle de ce terme-là.
+    expect(said).toContain('Prélèvements sociaux17,2 %');
+    expect(said).toContain('Impôt sur le revenu avant 8 ans12,8 %');
+    expect(said).toContain('Impôt sur le revenu après 8 ans7,5 %');
+    // L'autre moitié de la règle : tant que rien n'est saisi, le paragraphe du bas a le
+    // droit de nommer le cas courant, et il le nomme. Le cas d'à côté prouve qu'il se tait
+    // dès que ce n'est plus vrai ; les deux ensemble prouvent la condition, là où l'un des
+    // deux seul ne prouverait qu'une phrase.
+    expect(said).toContain('Les taux ci-dessus sont donc ceux du cas courant');
+  });
+
+  /**
+   * Sur une enveloppe qui a passé son seuil, le libellé nu serait faux : la carte énoncerait
+   * deux taux d'impôt sur le revenu pour le même compte sans dire lequel s'applique.
+   *
+   * Le cas rendu est le plus net des deux, le PEA mûr — 12,8 % listés contre 0 % appliqués
+   * à quelques centimètres au-dessus. Sur l'assurance-vie mûre du compte de référence,
+   * c'est 12,8 % contre 7,5 %.
+   */
+  it('date le taux davant le seuil sur une enveloppe qui la deja passe', async () => {
+    const { container } = renderTab({
+      type: 'pea',
+      name: 'PEA Bourse Direct',
+      openedAt: '2015-01-01',
+    });
+    await settle();
+
+    const said = text(container);
+    expect(said).toContain('Impôt sur le revenu avant 5 ans12,8 %');
+    expect(said).toContain('Impôt sur le revenu après 5 ans0,0 %');
+    // Le libellé nu, celui qui laissait le lecteur choisir entre les deux.
+    expect(said).not.toContain('Impôt sur le revenu12,8 %');
+
+    // Et le champ qui corrige ce taux porte le nom de la ligne qui l'annonce : deux noms
+    // pour un taux seraient la même ambiguïté, un écran plus loin.
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    expect(document.querySelector('label[for="account-tax-income"]')?.textContent).toBe(
+      'Impôt sur le revenu avant 5 ans',
+    );
+  });
+
+  it('dit que les taux affichés sont ceux du lecteur des qu il en a saisi un', async () => {
+    const { container } = renderTab({ taxMaturedIncomePct: '0' });
+    await settle();
+
+    const said = text(container);
+    expect(said).toContain(
+      "Badlen estime l'impôt latent de ce compte avec les taux que vous avez saisis",
+    );
+    expect(said).toContain('Impôt sur le revenu après 8 ans0,0 %');
+    // Les deux qu'il n'a pas touchés restent ceux de la table.
+    expect(said).toContain('Prélèvements sociaux17,2 %');
+    // Et la carte cesse d'appeler « cas courant » des taux qu'elle vient d'attribuer au
+    // lecteur : le paragraphe du bas affirmait le contraire de l'en-tête, deux lignes plus
+    // bas, sur le chemin même que ce chantier ouvre. Ce qui reste de ce paragraphe est ce
+    // qui est vrai dans les deux états.
+    expect(said).not.toContain('cas courant');
+    expect(said).toContain('Badlen ne connaît pas votre foyer fiscal');
+  });
+
+  /**
+   * Ce que la phrase de la carte promet est dessiné au-dessus d'elle : sans ce cas, les
+   * autres passeraient aussi bien sur un compte vide, et la promesse ne serait vérifiée
+   * nulle part.
+   */
+  it("se lit sous l'estimation qu'elle regle", async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    const said = text(container);
+    expect(said).toContain('Fiscalité (estimation)');
+    // 5 000 EUR de plus-value, une assurance-vie mûre : 17,2 % + 7,5 % = 24,7 %.
+    expect(said).toContain('1 235,00');
+  });
+
+  /**
+   * Un PEA fraîchement ouvert, ou un compte dont toutes les lignes sont en moins-value :
+   * `FiscalEstimate` ne dessine rien, et la carte ne doit pas renvoyer à une estimation
+   * absente. Elle reste en place — un taux qu'on ne pourrait régler qu'une fois en
+   * plus-value serait un taux qu'on ne peut pas régler avant d'acheter.
+   */
+  it("n'annonce aucune estimation quand il n'y en a pas, et se regle quand meme", async () => {
+    positions([{ ...LINE, costBasis: 30000, costBasisUnit: 300, gainAbs: -10000, gainPct: -33.3 }]);
+    const { container } = renderTab({});
+    await settle();
+
+    const said = text(container);
+    expect(said).not.toContain('Fiscalité (estimation)');
+    expect(said).toContain("Taux d'imposition");
+    expect(said).not.toContain('estimation ci-dessus');
+    expect(said).toContain("Badlen estime l'impôt latent de ce compte avec les taux en vigueur");
+    // Et le réglage reste atteignable : le bouton est là, et le champ s'ouvre.
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    expect(field('account-tax-social').value).toBe('17.2');
+  });
+
+  /**
+   * Ce que Badlen ne sait pas n'est pas le même d'une enveloppe à l'autre, et la carte se
+   * dessine sur quatre.
+   *
+   * La date de chacun des versements — la réforme se joue au 27 septembre 2017 et sur le
+   * jour de chaque prime, pas sur celui du contrat — le total versé sur tous les contrats
+   * et l'abattement annuel sont des faits d'assurance-vie. Un compte-titres est au taux
+   * forfaitaire, plat : lui annoncer que ces faits décident de son taux réel serait lui
+   * opposer le barème d'une autre enveloppe. Ce qui reste vrai partout est le foyer fiscal,
+   * qui décide bien entre forfait et barème progressif.
+   */
+  it('ne cite les inconnues d une assurance-vie que sur une assurance-vie', async () => {
+    const life = renderTab({});
+    await settle();
+
+    const onAv = text(life.container);
+    expect(onAv).toContain('Badlen ne connaît pas votre foyer fiscal');
+    expect(onAv).toContain('Sur une assurance-vie');
+    expect(onAv).toContain('la date de chacun de vos versements');
+    expect(onAv).toContain('le total versé sur vos autres contrats');
+    cleanup();
+
+    const flat = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });
+    await settle();
+
+    const onCto = text(flat.container);
+    expect(onCto).toContain("Taux d'imposition");
+    expect(onCto).toContain('Badlen ne connaît pas votre foyer fiscal');
+    expect(onCto).not.toContain('vos versements');
+    expect(onCto).not.toContain('vos autres contrats');
+    expect(onCto).not.toContain('abattement');
+  });
+
+  /**
+   * L'abattement est un fait, et l'onglet ne doit le dire qu'une fois.
+   *
+   * Les deux cartes se dessinent dans la même colonne, et la réserve a vécu un temps sur
+   * les deux à la fois, dans deux formulations déjà divergentes — quatre chaînes pour une
+   * affirmation, dont la moitié aurait fini par qualifier l'estimation autrement que
+   * l'autre. Elle reste sur la carte qui montre le montant qu'elle rend trop haut ; la
+   * carte des taux, qui ne montre aucun montant, ne la reprend pas.
+   *
+   * Le compte de ce cas est une assurance-vie de 2015 aux taux du cas courant, donc l'état
+   * où la réserve EST servie : c'est le seul où un retour de la phrase sur la seconde carte
+   * ferait deux occurrences plutôt qu'une, et donc le seul où ce test peut échouer.
+   */
+  it('ne dit labattement quune fois sur tout longlet', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    const said = text(container);
+    expect(said.match(/abattement/g)?.length).toBe(1);
+    // Et c'est bien la carte du montant qui la porte, pas celle des taux.
+    expect(said).toContain("Aucun abattement n'en est déduit");
+    expect(said).not.toContain("Aucun abattement n'est déduit de l'estimation");
+  });
+
+  it('ne dessine rien sur un compte dont la valeur est un solde saisi', async () => {
+    const { container } = renderTab({ type: 'savings', name: 'Livret A', cashEur: null });
+    await settle();
+
+    expect(text(container)).not.toContain("Taux d'imposition");
+  });
+
+  /**
+   * Corriger un taux ne doit pas en figer trois.
+   *
+   * C'est tout l'intérêt de trois colonnes plutôt qu'une : un lecteur qui corrige ses
+   * prélèvements sociaux n'a rien dit de son impôt sur le revenu, et écrire dans sa ligne
+   * le chiffre du jour sortirait ce compte de la table pour de bon — la loi de finances
+   * suivante déplacerait `tax.ts` pendant que cette ligne continuerait de citer l'ancien
+   * taux sous la phrase « les taux que vous avez saisis ».
+   */
+  it('nenvoie que le taux que le lecteur a bouge', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    // Le champ s'ouvre sur ce qui s'applique, pas vide : le lecteur corrige un terme sur
+    // trois et n'a pas à retrouver les deux autres.
+    expect(field('account-tax-social').value).toBe('17.2');
+    fireEvent.change(field('account-tax-social'), { target: { value: '15,5' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    // La virgule d'un clavier français devient le point que la route accepte, et les deux
+    // taux laissés tels quels restent absents, donc leurs colonnes restent nulles et
+    // suivront la table le jour où elle bougera.
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { taxSocialPct: '15.5' });
+  });
+
+  /**
+   * Et ouvrir le formulaire pour le refermer par Enregistrer ne fait rien, ni dans la base
+   * ni dans ce que la carte annonce.
+   *
+   * Aucune requête : un PATCH vide toucherait `updatedAt` sans qu'une colonne change. Et
+   * surtout, pas « Taux enregistrés. » — la carte annoncerait un enregistrement deux
+   * centimètres au-dessus d'un paragraphe qui continue de dire « les taux en vigueur en
+   * 2026 ». Le formulaire reste ouvert avec sa réponse dedans : un lecteur à qui on ne dit
+   * rien se demande si c'est passé.
+   */
+  it('nenregistre rien et ne lannonce pas quand le lecteur na rien bouge', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    expect(patch).not.toHaveBeenCalled();
+    const said = text(container);
+    expect(said).toContain("Aucun taux n'a changé");
+    expect(said).not.toContain('Taux enregistrés');
+    // Et la carte dit toujours ce qu'elle disait : le compte n'a pas basculé.
+    expect(said).toContain('avec les taux en vigueur en 2026');
+    expect(document.querySelector('#account-tax-social')).not.toBeNull();
+  });
+
+  /**
+   * Retaper la valeur déjà appliquée est le même non-événement, et doit donner la même
+   * réponse : c'est la comparaison qui décide, pas le fait d'avoir touché au clavier.
+   */
+  it('nenregistre rien quand le lecteur retape la valeur appliquee', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.change(field('account-tax-social'), { target: { value: '17,2' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(text(container)).toContain("Aucun taux n'a changé");
+  });
+
+  /**
+   * Un compte archivé se lit et ne s'écrit plus : le bouton n'y est pas, donc aucune phrase
+   * de cette carte ne doit y proposer une correction. Ce qui reste — le taux appliqué et ce
+   * que Badlen ne sait pas — est vrai d'un compte clos.
+   */
+  it('ninvite pas a corriger sur un compte archive', async () => {
+    const { container } = renderTab({ archived: true });
+    await settle();
+
+    const said = text(container);
+    expect(said).toContain("Badlen estime l'impôt latent de ce compte avec les taux en vigueur");
+    expect(said).toContain('Badlen ne connaît pas votre foyer fiscal');
+    expect(said).not.toContain('corrigez-les ici');
+    expect(said).not.toContain('vous laisse le corriger');
+    expect(
+      [...container.querySelectorAll('button')].find((b) => b.textContent === 'Régler les taux'),
+    ).toBeUndefined();
+  });
+
+  it('refuse un taux qui n en est pas un, sans rien envoyer', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.change(field('account-tax-social'), { target: { value: '120' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(text(container)).toContain('entre 0 et 100, avec au plus une décimale');
+  });
+
+  /**
+   * La carte promet de dire quels taux elle a appliqués. Un taux à deux décimales tiendrait
+   * dans la colonne mais dans aucune des surfaces qui le citent : 17,25 s'afficherait
+   * « 17,3 % » sous une estimation calculée à 30,05 %, et le chiffre montré cesserait
+   * d'être le chiffre appliqué.
+   */
+  it("refuse une decimale que l'affichage ne saurait pas rendre", async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.change(field('account-tax-social'), { target: { value: '17,25' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    expect(patch).not.toHaveBeenCalled();
+    expect(text(container)).toContain('au plus une décimale');
+    // Et une seule décimale passe, sinon la borne aurait mangé le cas ordinaire.
+    fireEvent.change(field('account-tax-social'), { target: { value: '17,2' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    // 17,2 est ce qui s'applique déjà, donc rien ne part : la saisie est acceptée, et
+    // aucune colonne ne quitte la table pour un chiffre qui ne la contredit pas.
+    expect(patch).not.toHaveBeenCalled();
+    expect(text(container)).toContain("Aucun taux n'a changé");
+  });
+
+  /**
+   * Le formulaire ne doit pas s'ouvrir sur une valeur que son propre contrôle refuse.
+   *
+   * La borne à une décimale ne vit que dans cette carte : la route et la colonne en
+   * acceptent quatre, et un export retouché à la main ou un appel direct peut donc y
+   * déposer 17,25. Prérempli tel quel, le lecteur s'entendrait reprocher une décimale de
+   * trop sur un chiffre que l'application a tapé pour lui, et ne pourrait plus rien
+   * enregistrer sans le retaper.
+   */
+  it('ouvre le champ sur une valeur que son propre controle accepte', async () => {
+    const { container } = renderTab({ taxSocialPct: '17.25' });
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    expect(field('account-tax-social').value).toBe('17.3');
+
+    // Et l'enregistrement passe sans que le lecteur ait rien retapé.
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    expect(text(container)).not.toContain('au plus une décimale');
+    // 17,3 n'est pas 17,25 : c'est bien une correction, et elle part seule.
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { taxSocialPct: '17.3' });
+  });
+
+  /**
+   * Une enveloppe sans seuil n'a pas d'« après », donc pas de champ pour un second taux
+   * d'impôt : `tax.ts` pose que les deux figures y sont le même nombre. Un champ non
+   * dessiné ne doit pas envoyer une valeur que le lecteur n'a ni vue ni choisie.
+   */
+  it('ne laisse pas un champ non dessine envoyer un taux divergent', async () => {
+    const { container } = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });
+    await settle();
+
+    // Ni la ligne du taux mûr dans la liste, ni son champ dans le formulaire. Et le taux
+    // d'impôt garde son libellé nu : sans « après », il n'y a pas d'« avant » à dater.
+    expect(text(container)).not.toContain('Impôt sur le revenu après');
+    expect(text(container)).not.toContain('Impôt sur le revenu avant');
+    expect(text(container)).toContain('Impôt sur le revenu12,8 %');
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    expect(document.querySelector('#account-tax-matured-income')).toBeNull();
+
+    fireEvent.change(field('account-tax-income'), { target: { value: '30' } });
+    fireEvent.submit(field('account-tax-income').closest('form') as HTMLFormElement);
+    await settle();
+
+    // Le taux d'après le seuil suit celui d'aujourd'hui plutôt que de rester aux 12,8 %
+    // sur lesquels le champ absent s'était ouvert. Les prélèvements sociaux, eux, n'ont pas
+    // bougé, donc leur colonne reste nulle.
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
+      taxIncomePct: '30',
+      taxMaturedIncomePct: '30',
+    });
+  });
+
+  it('vide les colonnes plutot que de les mettre a zero quand on revient aux taux en vigueur', async () => {
+    const { container } = renderTab({ taxSocialPct: '15.5' });
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Revenir aux taux en vigueur',
+      ) as HTMLButtonElement,
+    );
+    await settle();
+
+    // Trois chaînes vides : la route lit chacune comme un retour à null, donc le compte
+    // suivra de nouveau la table le jour où une loi de finances la déplace. Trois zéros
+    // auraient dit « rien n'est dû », ce qui est une autre réponse.
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
+      taxSocialPct: '',
+      taxIncomePct: '',
+      taxMaturedIncomePct: '',
+    });
+  });
+});

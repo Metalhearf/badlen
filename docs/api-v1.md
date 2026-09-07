@@ -117,6 +117,9 @@ Response:
   contributionsStatedAt: string (ISO 8601) | null
   platformFeeAnnual: string (decimal) | null
   platformFeePerOperation: string (decimal) | null
+  taxSocialPct: string (decimal) | null
+  taxIncomePct: string (decimal) | null
+  taxMaturedIncomePct: string (decimal) | null
   loanOriginalPrincipal: string (decimal) | null
   loanRatePct: string (decimal) | null
   loanTermMonths: number | null
@@ -417,6 +420,9 @@ Response:
     cashEur: string | null
     contributionsEur: string | null
     contributionsStatedAt: string | null
+    taxSocialPct: string | null
+    taxIncomePct: string | null
+    taxMaturedIncomePct: string | null
     unpricedHoldings: number
     pricedHoldings: number
     worthlessHoldings: number

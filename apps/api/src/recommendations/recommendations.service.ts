@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { amountRatio, cushionBand, type Locale } from '@badlen/shared';
+import {
+  amountRatio,
+  cushionBand,
+  taxMaturityYears,
+  taxRatesFor,
+  type Locale,
+} from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService, type UserValuation } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
@@ -359,7 +365,16 @@ export class RecommendationsService {
     }
   }
 
-  /** PEA (5 years) and life-insurance (8 years) tax-maturity milestones. */
+  /**
+   * The tax-maturity milestone of a PEA or of an assurance-vie: the day it is reached, and
+   * what is owed on the far side of it.
+   *
+   * Both the threshold and the rates come from the shared table (`tax.ts`) with whatever
+   * the reader corrected on that account laid over them, so this sentence and the estimate
+   * on the account screen quote one set of figures. They were written here as `5` and
+   * `18.6` until September 2026, and written again in the card, which is how the two came
+   * to disagree about a mature assurance-vie.
+   */
   private tax(
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
     add: (r: Advice, health?: number) => void,
@@ -369,7 +384,9 @@ export class RecommendationsService {
     for (const a of accounts) {
       if (a.archived) continue;
       if ((a.type !== 'pea' && a.type !== 'av') || !a.openedAt) continue;
-      const years = a.type === 'pea' ? 5 : 8;
+      const years = taxMaturityYears(a.type);
+      if (years === null) continue;
+      const rates = taxRatesFor(a.type, a);
       const wrapper = c.tax.wrapper(a.type);
       const opened = new Date(a.openedAt);
       const mature = new Date(opened);
@@ -383,14 +400,34 @@ export class RecommendationsService {
             severity: 'good',
             title: c.tax.matureTitle(a.type),
             metric: null,
-            detail: c.tax.mature(
-              wrapper,
-              f.date(opened),
-              years,
-              f.date(mature),
-              // Social levies rose to 18.6 % on PEA gains; life insurance stays at 17.2 %.
-              f.num1(a.type === 'pea' ? 18.6 : 17.2),
-            ),
+            // Two sentences and not one, because a mature PEA and a mature assurance-vie
+            // do not owe the same thing. The plan's gains leave income tax behind
+            // altogether; the contract's keep a reduced share of it above an annual
+            // allowance this application does not know and does not model. One sentence
+            // said "exonérés d'impôt sur le revenu" for both, which was false for half of
+            // the accounts it was shown on. The branch is on the rate rather than on the
+            // type, so a reader whose own allowance covers their gains sets the matured
+            // rate to zero and gets the sentence that is then true for them. The reduced
+            // sentence is handed the type all the same, because what the rate applies
+            // above is the wrapper's business and not the rate's.
+            detail:
+              rates.maturedIncomePct === 0
+                ? c.tax.matureExempt(
+                    wrapper,
+                    f.date(opened),
+                    years,
+                    f.date(mature),
+                    f.num1(rates.socialPct),
+                  )
+                : c.tax.matureReduced(
+                    wrapper,
+                    a.type,
+                    f.date(opened),
+                    years,
+                    f.date(mature),
+                    f.num1(rates.socialPct),
+                    f.num1(rates.maturedIncomePct),
+                  ),
           },
           1,
         );
@@ -405,6 +442,10 @@ export class RecommendationsService {
             // The same day the metric and the sentence show, as the day itself: the
             // reader's browser turns it into the delay that stands beside it.
             deadline: mature.toISOString().slice(0, 10),
+            // The date stands whatever the reader stated their matured rate to be, and the
+            // sentence quotes no rate for that reason: the threshold is what opens the
+            // annual allowance on an assurance-vie, so it is worth reaching even where the
+            // income-tax rate on the far side of it is the same figure as today's.
             detail: c.tax.coming(wrapper, f.date(opened), years, f.date(mature)),
           },
           0.9,

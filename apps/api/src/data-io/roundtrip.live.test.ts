@@ -157,6 +157,9 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         costBasis: str(a.costBasis),
         platformFeeAnnual: str(a.platformFeeAnnual),
         platformFeePerOperation: str(a.platformFeePerOperation),
+        taxSocialPct: str(a.taxSocialPct),
+        taxIncomePct: str(a.taxIncomePct),
+        taxMaturedIncomePct: str(a.taxMaturedIncomePct),
         loanOriginalPrincipal: str(a.loanOriginalPrincipal),
         loanRatePct: str(a.loanRatePct),
         loanTermMonths: a.loanTermMonths,
@@ -357,6 +360,14 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       // broker -- two amounts picked to be told apart in the comparison.
       platformFeeAnnual: '31.40',
       platformFeePerOperation: '2.75',
+      // And the rates this reader says their own gains bear, all three corrected away from
+      // the shipped defaults so the comparison can tell a carried column from a column the
+      // restore filled in from the table. A zero among them on purpose: it is a real answer
+      // -- a reader whose allowance covers their gains -- and a restore that read it as
+      // "not stated" would put the default back in its place.
+      taxSocialPct: '15.5',
+      taxIncomePct: '30',
+      taxMaturedIncomePct: '0',
       openedAt: new Date('2019-03-15'),
     },
   });

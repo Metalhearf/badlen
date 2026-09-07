@@ -111,8 +111,12 @@ describe('RecommendationsService.build', () => {
     // Crypto at exactly 5% of assets -> notable (info).
     expect(byId['crypto']?.severity).toBe('info');
 
-    // Matured PEA -> good tax card keyed by account id.
+    // Matured PEA -> good tax card keyed by account id. Its gains really do leave income
+    // tax behind, so this is the wrapper that keeps the word "exonérés"; the assurance-vie
+    // gets the other sentence, further down this file.
     expect(byId['tax-pea-1']?.severity).toBe('good');
+    expect(byId['tax-pea-1']?.detail).toContain("exonérés d'impôt sur le revenu");
+    expect(byId['tax-pea-1']?.detail).toContain('prélèvements sociaux de 18,6 %');
 
     // Fees card present (informational, no severity gate), and made of the invested lines
     // alone: the 500 of the PEA line, not the 80 the coin carries. A card that summed both
@@ -489,17 +493,22 @@ describe('RecommendationsService : les mois de reserve', () => {
  */
 describe("RecommendationsService : l'échéance d'un conseil daté", () => {
   /**
-   * An assurance-vie whose eight-year tax mark lands `days` calendar days from today,
-   * and a portfolio with nothing else in it. The opening date is derived from that
-   * distance rather than typed, so the expected day is never a literal that expires.
+   * An envelope whose tax mark lands `days` calendar days from today, and a portfolio with
+   * nothing else in it. The opening date is derived from that distance rather than typed,
+   * so the expected day is never a literal that expires.
+   *
+   * An assurance-vie and its eight years unless `over` names another type; `over` is also
+   * where a stated rate goes, which is the one way a PEA reaches the reduced sentence.
    */
-  function makeAv(days: number) {
+  function makeWrapper(days: number, over: Record<string, unknown> = {}) {
+    const type = (over.type as string) ?? 'av';
+    const years = type === 'pea' ? 5 : 8;
     const now = new Date();
     const mark = new Date(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days),
     );
     const openedAt = new Date(
-      Date.UTC(mark.getUTCFullYear() - 8, mark.getUTCMonth(), mark.getUTCDate()),
+      Date.UTC(mark.getUTCFullYear() - years, mark.getUTCMonth(), mark.getUTCDate()),
     );
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
@@ -512,7 +521,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
         allocation: [],
         accounts: [
           {
-            id: 'av-1',
+            id: `${type}-1`,
             name: 'Assurance-vie',
             type: 'av',
             institution: null,
@@ -523,6 +532,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
             costBasis: null,
             archived: false,
             openedAt: openedAt.toISOString().slice(0, 10),
+            ...over,
           },
         ],
       }),
@@ -538,7 +548,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
   }
 
   it('porte le jour du cap fiscal, le même dans les deux langues', async () => {
-    const { svc, day } = makeAv(487);
+    const { svc, day } = makeWrapper(487);
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
 
@@ -550,10 +560,92 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);
   });
 
+  /**
+   * Ce que dit la carte d'une enveloppe mûre, et c'est deux phrases et non une.
+   *
+   * Une seule les couvrait toutes les deux jusqu'au 6 septembre 2026 : « les gains sont
+   * exonérés d'impôt sur le revenu au retrait ». Vrai d'un PEA de plus de cinq ans, faux
+   * d'une assurance-vie de plus de huit ans, dont l'impôt tombe à 7,5 % au-delà de
+   * l'abattement — ce que le cours embarqué dans le même produit enseignait déjà.
+   */
+  it("ne dit plus une assurance-vie mure exoneree d'impot", async () => {
+    const { svc } = makeWrapper(-40);
+    const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
+    const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
+
+    expect(card?.detail).not.toContain('exonérés');
+    // Les deux taux nommés, et ils viennent de la table partagée : 17,2 % de prélèvements
+    // sociaux, plus 7,5 % d'impôt au-delà d'un abattement que Badlen ne connaît pas.
+    expect(card?.detail).toContain('17,2 % de prélèvements sociaux');
+    expect(card?.detail).toContain("7,5 % d'impôt sur le revenu au-delà de l'abattement annuel");
+    expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.detail).toContain(
+      '17.2 % of social levies plus 7.5 % of income tax above the annual allowance',
+    );
+  });
+
+  /**
+   * L'abattement annuel est celui de l'assurance-vie, et d'elle seule.
+   *
+   * Un PEA mûr est exonéré par défaut, donc il reçoit l'autre phrase — sauf si le lecteur
+   * saisit un impôt sur le revenu après cinq ans, ce que la carte de réglage lui permet
+   * depuis ce chantier. La phrase servie alors ne doit pas lui parler d'un abattement
+   * annuel qu'un plan n'a pas : le taux décide de laquelle des deux nouvelles est vraie,
+   * l'enveloppe décide de ce que ce taux frappe.
+   */
+  it("ne parle d'abattement annuel que la ou il en existe un", async () => {
+    const { svc } = makeWrapper(-40, { type: 'pea', taxMaturedIncomePct: '12.8' });
+    const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
+    const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
+
+    expect(card?.severity).toBe('good');
+    // Le taux saisi est nommé, et il n'est pas nul : la phrase de l'exonération serait
+    // fausse ici, celle de l'abattement le serait autant.
+    expect(card?.detail).toContain("12,8 % d'impôt sur le revenu");
+    expect(card?.detail).not.toContain('abattement');
+    expect(card?.detail).not.toContain('exonérés');
+    expect(en.recommendations.find((r) => r.id === 'tax-pea-1')?.detail).not.toContain('allowance');
+  });
+
+  /**
+   * Et un PEA que personne n'a corrigé garde la sienne : ses gains quittent vraiment
+   * l'impôt sur le revenu à cinq ans, donc c'est là que le mot « exonérés » est juste.
+   */
+  it("garde l'exoneration au PEA que personne n'a corrige", async () => {
+    const { svc } = makeWrapper(-40, { type: 'pea' });
+    const fr = await svc.build('user-1', 'fr');
+    const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
+
+    expect(card?.detail).toContain("exonérés d'impôt sur le revenu");
+    expect(card?.detail).toContain('18,6 %');
+  });
+
+  /**
+   * Le cap des huit ans reste une échéance même quand le taux d'après ne baisse pas.
+   *
+   * Le cas nommé par la loi : au-delà de 150 000 EUR de versements, l'impôt d'une
+   * assurance-vie mûre reste à 12,8 %. Le taux ne bouge donc pas, mais le cap est ce qui
+   * ouvre l'abattement annuel, et c'est lui que la carte date. Elle ne promet aucune
+   * baisse de taux et n'en cite aucun : elle dit qu'un retrait avant cette date coûterait
+   * l'antériorité du contrat, ce qui reste vrai.
+   */
+  it("date le cap meme quand le taux d'apres ne baisse pas", async () => {
+    const { svc, day } = makeWrapper(487, { taxMaturedIncomePct: '12.8' });
+    const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
+    const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
+
+    expect(card?.deadline).toBe(day);
+    expect(card?.severity).toBe('info');
+    // Aucun taux dans la phrase, donc rien qui promette une baisse : c'est ce qui la rend
+    // servable sur un contrat dont le taux d'après le cap est celui d'aujourd'hui.
+    expect(card?.detail).not.toMatch(/\d+,\d+ %/);
+    expect(card?.detail).toContain('antériorité fiscale');
+    expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);
+  });
+
   it('ne date pas un conseil qui ne compte les jours vers rien', async () => {
     // The matured card names a day the reader has already passed, which is a fact and
     // not a deadline, so it counts down to nothing. Neither do the fifteen others.
-    const { svc } = makeAv(-40);
+    const { svc } = makeWrapper(-40);
     const matured = await svc.build('user-1');
     expect(matured.recommendations.find((r) => r.id === 'tax-av-1')?.severity).toBe('good');
     expect(matured.recommendations.map((r) => r.deadline)).toEqual([null]);
