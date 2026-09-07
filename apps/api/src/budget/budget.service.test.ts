@@ -334,3 +334,148 @@ describe('the per-month reading of a long period', () => {
     expect(r.averaging?.expenses?.delta).toBe('-504.26');
   });
 });
+
+/**
+ * The cards and the trend chart sit one under the other on `/budget`, and they are two
+ * readings of one question: what did this reader earn and spend in this month, on these
+ * accounts. They used to answer it differently.
+ *
+ * The chart applied one of the two exclusions and ignored the account selector, so a
+ * transfer between the reader's own two current accounts counted twice — once as income
+ * on the receiving side, once as spending on the sending side. On the sequence below,
+ * two current accounts and one €500 transfer the reader's bank labelled "Virement",
+ * that read 2 600 / 1 320 / 49 % on the cards and 3 100 / 1 820 / 41 % on the chart:
+ * eight points apart on the one figure a reader looks at to judge themselves.
+ *
+ * So what is pinned here is not that an exclusion function gets called — that says
+ * nothing about what is on screen — but that the two blocks announce the same three
+ * numbers, on the same month, with and without an account selected.
+ */
+describe('the cards and the trend chart, on one month', () => {
+  const JUNE = '2026-06';
+
+  /** Two current accounts, a salary, two charges, and one transfer between them. */
+  const reader = () => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1' }]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant A', institution: null },
+      { id: 'a2', userId: 'u1', type: 'checking', name: 'Courant B', institution: null },
+    ]);
+    db.seed('transaction', [
+      {
+        id: 't1',
+        accountId: 'a1',
+        date: new Date('2026-06-02'),
+        amount: '2600',
+        label: 'Salaire',
+        categoryId: null,
+      },
+      {
+        id: 't2',
+        accountId: 'a1',
+        date: new Date('2026-06-12'),
+        amount: '-420',
+        label: 'Courses',
+        categoryId: null,
+      },
+      {
+        id: 't3',
+        accountId: 'a2',
+        date: new Date('2026-06-05'),
+        amount: '-900',
+        label: 'Loyer',
+        categoryId: null,
+      },
+      // The two legs of one transfer, filed under no category, labelled the way a
+      // French bank labels one.
+      {
+        id: 't4',
+        accountId: 'a1',
+        date: new Date('2026-06-10'),
+        amount: '-500',
+        label: 'Virement vers Courant B',
+        categoryId: null,
+      },
+      {
+        id: 't5',
+        accountId: 'a2',
+        date: new Date('2026-06-10'),
+        amount: '500',
+        label: 'Virement depuis Courant A',
+        categoryId: null,
+      },
+    ]);
+    return new BudgetService(db.client() as never);
+  };
+
+  /** The cards over exactly one calendar month, which is the shape the page offers. */
+  const cards = (service: BudgetService, accountId?: string) =>
+    service.build(
+      'u1',
+      {
+        window: 'custom',
+        start: `${JUNE}-01`,
+        end: `${JUNE}-28`,
+        monthAligned: 'true',
+        accountId,
+      } as never,
+      NOW,
+      'fr',
+    );
+
+  const chart = async (service: BudgetService, accountId?: string) => {
+    const points = await service.series('u1', 6, NOW, accountId);
+    const point = points.find((p) => p.month === JUNE);
+    expect(point).toBeDefined();
+    return point!;
+  };
+
+  it('counts the transfer between the reader’s own accounts once on neither side', async () => {
+    const service = reader();
+    const [built, point] = await Promise.all([cards(service), chart(service)]);
+
+    // The salary and the two charges, and nothing of the €500 that only moved.
+    expect(built.income).toBe('2600.00');
+    expect(built.expenses).toBe('1320.00');
+    expect(built.savingsRate).toBe(49);
+
+    expect(point.income).toBe(2600);
+    expect(point.expenses).toBe(1320);
+    expect(point.savingsRate).toBe(49);
+
+    expect(point.income).toBe(Number(built.income));
+    expect(point.expenses).toBe(Number(built.expenses));
+    expect(point.savingsRate).toBe(built.savingsRate);
+  });
+
+  it('narrows to the selected account on both sides of the screen', async () => {
+    const service = reader();
+    const [built, point] = await Promise.all([cards(service, 'a2'), chart(service, 'a2')]);
+
+    // Courant B holds the rent and the receiving leg of the transfer. The leg is not
+    // income, so this account earned nothing at all in June.
+    expect(built.income).toBe('0.00');
+    expect(built.expenses).toBe('900.00');
+    expect(built.savingsRate).toBe(0);
+
+    expect(point.income).toBe(0);
+    expect(point.expenses).toBe(900);
+    expect(point.savingsRate).toBe(0);
+
+    expect(point.income).toBe(Number(built.income));
+    expect(point.expenses).toBe(Number(built.expenses));
+    expect(point.savingsRate).toBe(built.savingsRate);
+  });
+
+  it('falls back to every account when the selection names one that is not the reader’s', async () => {
+    const service = reader();
+    const [built, point] = await Promise.all([
+      cards(service, 'somebody-elses-account'),
+      chart(service, 'somebody-elses-account'),
+    ]);
+    expect(built.accountId).toBeNull();
+    expect(point.income).toBe(2600);
+    expect(point.expenses).toBe(1320);
+  });
+});

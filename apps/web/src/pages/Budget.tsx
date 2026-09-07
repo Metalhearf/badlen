@@ -175,11 +175,17 @@ export function Budget() {
   const { data: series } = useQuery({
     // The span is in the key: without it the cached two-year answer was reused for
     // every chip, which is how the block came to be unable to follow the selector.
-    queryKey: ['budget', 'series', span.months],
-    queryFn: () =>
-      api.get<{ month: string; income: number; expenses: number; savingsRate: number }[]>(
-        `/budget/series?months=${span.months}`,
-      ),
+    // The account is in it for the same reason, and because the block draws the same
+    // months the cards above it total: both narrow to the selected account or neither
+    // does, or the two blocks contradict each other on one screen.
+    queryKey: ['budget', 'series', span.months, accountId],
+    queryFn: () => {
+      const params = new URLSearchParams({ months: String(span.months) });
+      if (accountId !== 'all') params.set('accountId', accountId);
+      return api.get<{ month: string; income: number; expenses: number; savingsRate: number }[]>(
+        `/budget/series?${params.toString()}`,
+      );
+    },
     placeholderData: keepPreviousData,
   });
 

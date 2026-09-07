@@ -49,6 +49,29 @@ type CategoryById = Map<
 >;
 
 /**
+ * One operation that counts, as `countedTransactions` hands it over: the row, with the
+ * amount already a Decimal and the top-level category already resolved.
+ *
+ * `top` is the row the exclusion was asked about, not just its name, because the two
+ * questions asked of it want different halves — see `topLevelCategory`. It is `null`
+ * when the reader filed the operation nowhere.
+ */
+interface CountedTransaction {
+  id: string;
+  date: Date;
+  amount: Decimal;
+  label: string;
+  top: { name: string; seedKey: string | null } | null;
+}
+
+/** The checking accounts of a reader, and the scope one selection resolves to. */
+interface CheckingScope {
+  accounts: { id: string; name: string; institution: string | null }[];
+  selected: string | null;
+  scopedIds: string[];
+}
+
+/**
  * The five labels the budget invents instead of reading them from the reader's
  * data: the catch-all for uncategorised spending, the tail of the income sources,
  * the salary bucket, and the two nodes of the cash-flow diagram. Everything else
@@ -231,40 +254,13 @@ export class BudgetService {
       monthAligned: query.monthAligned === 'true',
     });
 
-    // All checking accounts of the user (for the UI selector).
-    const checking = await this.prisma.account.findMany({
-      where: { userId, type: 'checking' },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, institution: true },
-    });
-    const checkingIds = new Set(checking.map((a) => a.id));
-
-    // Resolve the selected scope. A specific accountId only counts if it is one
-    // of the user's checking accounts; otherwise fall back to all.
-    const selected = query.accountId && checkingIds.has(query.accountId) ? query.accountId : null;
-    const scopedIds = selected ? [selected] : checking.map((a) => a.id);
-
-    // Category tree (id -> name/parentId) so we can group at the top level.
-    const cats = await this.prisma.category.findMany({
-      where: { userId },
-      select: { id: true, name: true, parentId: true, seedKey: true },
-    });
-    const catById = new Map(cats.map((c) => [c.id, c]));
-
-    // Internal transfers between the user's own accounts are not real cashflow.
-    // Detect them by pairing offsetting amounts across accounts, then exclude.
-    const internalIds = await this.findInternalTransferIds(userId, period);
-
-    const txs =
-      scopedIds.length === 0
-        ? []
-        : await this.prisma.transaction.findMany({
-            where: {
-              accountId: { in: scopedIds },
-              date: { gte: period.start, lte: period.end },
-            },
-            select: { id: true, date: true, amount: true, label: true, categoryId: true },
-          });
+    const {
+      accounts: checking,
+      selected,
+      scopedIds,
+    } = await this.checkingScope(userId, query.accountId);
+    const catById = await this.categoryTree(userId);
+    const txs = await this.countedTransactions(userId, scopedIds, catById, period);
 
     // The last month of the period, kept alongside the totals so the page can say
     // whether the smoothed rate sits above or below it. It is a slice of the same
@@ -283,14 +279,8 @@ export class BudgetService {
     const bySource = new Map<string, Decimal>();
 
     for (const tx of txs) {
-      if (internalIds.has(tx.id)) continue; // netted internal transfer
-      // Category-tagged transfers and savings/investment moves are not spending
-      // and not income: net them out (catches the ones the pairing heuristic
-      // misses, e.g. a transfer whose counterpart account is not imported).
-      const top = this.topLevelCategory(tx.categoryId, catById);
-      if (isNonExpense(top)) continue;
-      const name = top?.name ?? UNCATEGORIZED;
-      const amount = new Decimal(tx.amount.toString());
+      const name = tx.top?.name ?? UNCATEGORIZED;
+      const amount = tx.amount;
 
       if (amount.gt(0)) {
         income = income.plus(amount);
@@ -384,27 +374,102 @@ export class BudgetService {
     const end = period.end.getTime() < today.getTime() ? period.end : today;
     const lookback: BudgetPeriod = { start: startOfUtcDay(subMonths(end, LOOKBACK_MONTHS)), end };
 
-    const internalIds = await this.findInternalTransferIds(userId, lookback);
+    const rows = await this.countedTransactions(userId, scopedIds, catById, lookback, {
+      outflowsOnly: true,
+    });
+    const charges: RecurringCharge[] = rows.map((tx) => ({
+      date: tx.date,
+      amount: tx.amount.abs(),
+      label: tx.label,
+    }));
+    return detectRecurring(charges, end);
+  }
+
+  /**
+   * The checking accounts of a reader, and what one selection on the page resolves to.
+   *
+   * A specific `accountId` only counts if it is one of those accounts; anything else —
+   * absent, because the page is showing every account, or an id that is stale or another
+   * reader's — falls back to all of them rather than to none, so a parameter nobody can
+   * make sense of never empties the page.
+   */
+  private async checkingScope(userId: string, accountId?: string): Promise<CheckingScope> {
+    const accounts = await this.prisma.account.findMany({
+      where: { userId, type: 'checking' },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, institution: true },
+    });
+    const selected = accountId && accounts.some((a) => a.id === accountId) ? accountId : null;
+    return { accounts, selected, scopedIds: selected ? [selected] : accounts.map((a) => a.id) };
+  }
+
+  /** The reader's category tree by id, which the grouping and the exclusion both read. */
+  private async categoryTree(userId: string): Promise<CategoryById> {
+    const cats = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true, parentId: true, seedKey: true },
+    });
+    return new Map(cats.map((c) => [c.id, c]));
+  }
+
+  /**
+   * The one answer to "which operations count for this reader, on this scope, over this
+   * period" — and the only place on this page that is allowed to answer it.
+   *
+   * Three readings sit on that one set: `build` (the cards, the two breakdowns and the
+   * cash-flow diagram), `findRecurring` (the monthly commitments) and `series` (the trend
+   * chart). They used to ask the question separately, and the chart answered it
+   * differently: it applied one of the two exclusions and ignored the account selector,
+   * so a €500 transfer between the reader's own two current accounts counted twice — once
+   * as income on the receiving side, once as spending on the sending side. One and the
+   * same month then read 2 600 / 1 320 on the cards and 3 100 / 1 820 on the chart, two
+   * blocks one under the other and eight points apart on the savings rate. Both rules
+   * live here now, so a fourth reading added tomorrow inherits them without anyone
+   * remembering to copy them:
+   *
+   * A transfer between two of the reader's own accounts is not cashflow. `build` and the
+   * chart both net the pair out, which is what the pairing heuristic below finds.
+   *
+   * A category-tagged transfer or savings move is not spending and not income either.
+   * That catches the ones the pairing misses — a transfer whose counterpart account was
+   * never imported has only one leg, so there is nothing to pair it with.
+   *
+   * `outflowsOnly` is a narrowing of the query, not a sixth rule: the recurring-charge
+   * detector reads spending only, and asking the database for it is cheaper than reading
+   * every inflow to drop it here.
+   */
+  private async countedTransactions(
+    userId: string,
+    scopedIds: string[],
+    catById: CategoryById,
+    period: BudgetPeriod,
+    opts: { outflowsOnly?: boolean } = {},
+  ): Promise<CountedTransaction[]> {
+    if (scopedIds.length === 0) return [];
+    const internalIds = await this.findInternalTransferIds(userId, period);
     const rows = await this.prisma.transaction.findMany({
       where: {
         accountId: { in: scopedIds },
-        date: { gte: lookback.start, lte: lookback.end },
-        amount: { lt: 0 },
+        date: { gte: period.start, lte: period.end },
+        ...(opts.outflowsOnly ? { amount: { lt: 0 } } : {}),
       },
       select: { id: true, date: true, amount: true, label: true, categoryId: true },
     });
 
-    const charges: RecurringCharge[] = [];
+    const counted: CountedTransaction[] = [];
     for (const tx of rows) {
       if (internalIds.has(tx.id)) continue;
-      if (isNonExpense(this.topLevelCategory(tx.categoryId, catById))) continue;
-      charges.push({
+      const top = this.topLevelCategory(tx.categoryId, catById);
+      if (isNonExpense(top)) continue;
+      counted.push({
+        id: tx.id,
         date: tx.date,
-        amount: new Decimal(tx.amount.toString()).abs(),
+        amount: new Decimal(tx.amount.toString()),
         label: tx.label,
+        top,
       });
     }
-    return detectRecurring(charges, end);
+    return counted;
   }
 
   /**
@@ -461,31 +526,33 @@ export class BudgetService {
   }
 
   /**
-   * Monthly cashflow trend over the last `months` months: income, expenses and
-   * savings rate per month. Non-expense categories (internal transfers, savings
-   * moves) are excluded, consistent with the main budget view.
+   * Monthly cashflow trend over the last `months` months: income, expenses and savings
+   * rate per month, on the same accounts and under the same exclusions as the cards
+   * above it — both read `countedTransactions`, which is where that is decided.
+   *
+   * `accountId` is the page's account selector, and it is passed through for the reason
+   * the exclusions are shared: the cards and the chart sit one under the other on the
+   * same screen, so a chart that kept answering for every account while the cards
+   * narrowed to one was contradicting them in the reader's field of view.
+   *
+   * The period runs to the end of the current month rather than being left open. Nothing
+   * is dropped by that — a point beyond the current month has no bucket to land in — and
+   * a bounded period is what the transfer pairing needs to be asked over.
    */
   async series(
     userId: string,
     months = 24,
     now: Date = new Date(),
+    accountId?: string,
   ): Promise<{ month: string; income: number; expenses: number; savingsRate: number }[]> {
-    const checking = await this.prisma.account.findMany({
-      where: { userId, type: 'checking' },
-      select: { id: true },
-    });
-    const ids = checking.map((a) => a.id);
-    if (ids.length === 0) return [];
-    const start = firstOfMonthUtc(subMonths(now, months - 1));
-    const cats = await this.prisma.category.findMany({
-      where: { userId },
-      select: { id: true, name: true, parentId: true, seedKey: true },
-    });
-    const catById = new Map(cats.map((c) => [c.id, c]));
-    const txs = await this.prisma.transaction.findMany({
-      where: { accountId: { in: ids }, date: { gte: start } },
-      select: { date: true, amount: true, categoryId: true },
-    });
+    const { scopedIds } = await this.checkingScope(userId, accountId);
+    if (scopedIds.length === 0) return [];
+    const period: BudgetPeriod = {
+      start: firstOfMonthUtc(subMonths(now, months - 1)),
+      end: lastOfMonthUtc(now),
+    };
+    const catById = await this.categoryTree(userId);
+    const txs = await this.countedTransactions(userId, scopedIds, catById, period);
     const agg = new Map<string, { income: Decimal; expenses: Decimal }>();
     for (let i = 0; i < months; i++) {
       agg.set(monthKey(firstOfMonthUtc(subMonths(now, months - 1 - i))), {
@@ -494,12 +561,10 @@ export class BudgetService {
       });
     }
     for (const tx of txs) {
-      if (isNonExpense(this.topLevelCategory(tx.categoryId, catById))) continue;
       const bucket = agg.get(monthKey(tx.date));
       if (!bucket) continue;
-      const amount = new Decimal(tx.amount.toString());
-      if (amount.gt(0)) bucket.income = bucket.income.plus(amount);
-      else bucket.expenses = bucket.expenses.plus(amount.abs());
+      if (tx.amount.gt(0)) bucket.income = bucket.income.plus(tx.amount);
+      else bucket.expenses = bucket.expenses.plus(tx.amount.abs());
     }
     return [...agg.entries()].map(([month, v]) => {
       const income = Number(v.income.toFixed(2));

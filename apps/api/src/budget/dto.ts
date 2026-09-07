@@ -41,7 +41,15 @@ export class BudgetQueryDto {
   monthAligned?: string;
 }
 
-/** Query params for GET /budget/series. `months` is how many monthly points to return. */
+/**
+ * Query params for GET /budget/series. `months` is how many monthly points to return,
+ * and `accountId` narrows them to one current account.
+ *
+ * That second one is the page's account selector, spelled exactly as GET /budget spells
+ * it: the trend block sits under the cards on the same screen, and a chart that answered
+ * for every account while the cards narrowed to one was contradicting them in the
+ * reader's field of view.
+ */
 export class BudgetSeriesQueryDto {
   // Arrives as a string on the URL, so the conversion is declared rather than left to
   // implicit coercion, which the global pipe does not enable.
@@ -51,6 +59,10 @@ export class BudgetSeriesQueryDto {
   @Min(1, saysLimit('budget.monthsTooSmall'))
   @Max(BUDGET_SERIES_MAX_MONTHS, saysLimit('budget.monthsTooMany'))
   months?: number;
+
+  @IsOptional()
+  @IsString(says('budget.accountIdNotText'))
+  accountId?: string;
 }
 
 export interface BudgetPeriod {
