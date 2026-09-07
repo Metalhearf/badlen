@@ -34,22 +34,27 @@ describe('RealEstateService.computeForUser', () => {
     const res = await svc.computeForUser('u1');
     expect(res.loans).toHaveLength(1);
     const l = res.loans[0]!;
+    const sch = l.schedule!;
     // Annuity payment for 200000 at 2.4% over 240 months.
-    expect(l.monthlyPayment).toBeCloseTo(1050.09, 1);
-    expect(l.totalInterest).toBeCloseTo(1050.09 * 240 - 200000, 0);
+    expect(sch.monthlyPayment).toBeCloseTo(1050.09, 1);
+    expect(sch.totalInterest).toBeCloseTo(1050.09 * 240 - 200000, 0);
     // Le jour tel qu'il a ete saisi: l'amortissement se cale sur le premier du mois pour
     // marcher son echeancier, mais ce que la charge utile rend est la donnee du lecteur.
     expect(l.startDate).toBe('2015-01-15');
-    expect(l.schedule[0]!.date).toBe('2015-01-01');
-    expect(l.payoffDate).toBe('2035-01-01');
+    expect(sch.points[0]!.date).toBe('2015-01-01');
+    expect(sch.payoffDate).toBe('2035-01-01');
     // Fully amortized: the last schedule point is a zero balance.
-    expect(l.schedule.at(-1)!.balance).toBeCloseTo(0, 1);
-    // Principal repaid plus outstanding equals the original principal.
-    expect(l.paidPrincipal + l.remainingBalance).toBeCloseTo(200000, 0);
-    expect(l.progressPct).toBeGreaterThan(0);
-    expect(l.progressPct).toBeLessThan(100);
+    expect(sch.points.at(-1)!.balance).toBeCloseTo(0, 1);
+    /* The identity holds INSIDE the model, between `paidPrincipal` and the model's own
+       balance -- never against `remainingBalance`, which is the reader's 120 000 and is
+       under no obligation to fit the schedule's arithmetic. Written the other way round,
+       this assertion was the very confusion the two names now keep apart. */
+    expect(sch.paidPrincipal + sch.modelledBalance).toBeCloseTo(200000, 0);
+    expect(l.remainingBalance).toBe(120000);
+    expect(sch.progressPct).toBeGreaterThan(0);
+    expect(sch.progressPct).toBeLessThan(100);
     // The current payment splits into principal and interest summing to the payment.
-    expect(l.currentPrincipal + l.currentInterest).toBeCloseTo(l.monthlyPayment, 1);
+    expect(sch.currentPrincipal + sch.currentInterest).toBeCloseTo(sch.monthlyPayment, 1);
   });
 
   /**
@@ -80,7 +85,7 @@ describe('RealEstateService.computeForUser', () => {
       },
     ]);
     const terms = { principal: 200_000, ratePct: 2.4, termMonths: 240 };
-    const monthly = (await svc.computeForUser('u1')).loans[0]!.monthlyPayment;
+    const monthly = (await svc.computeForUser('u1')).loans[0]!.schedule!.monthlyPayment;
 
     // To the cent, which is what the response carries: the service rounds its figures
     // before returning them.
@@ -125,13 +130,24 @@ describe('RealEstateService.computeForUser', () => {
     const p = res.properties[0]!;
     expect(p.value).toBe(300000);
     expect(p.loan?.accountId).toBe('loan1');
-    // Equity = value - outstanding; LTV = outstanding / value.
-    expect(p.equity).toBeCloseTo(300000 - p.loan!.remainingBalance, 1);
-    expect(p.ltv).toBeCloseTo((p.loan!.remainingBalance / 300000) * 100, 1);
+    // Equity = value - what the loan OWES, which is the 120 000 the reader stated and not
+    // the 140 000-odd its schedule would imply five years short of the end.
+    expect(p.loan!.remainingBalance).toBe(120000);
+    expect(p.loan!.schedule!.modelledBalance).not.toBeCloseTo(120000, 0);
+    expect(p.equity).toBe(300000 - 120000);
+    expect(p.ltv).toBeCloseTo(40, 6);
     expect(res.totals.equity).toBeCloseTo(res.totals.propertyValue - res.totals.debt, 1);
   });
 
-  it('skips a loan without terms', async () => {
+  /**
+   * A loan without terms has no schedule and still owes what its reader stated.
+   *
+   * It used to be dropped from the response entirely, which is how 18 000 EUR of one
+   * reader's borrowings appeared on no screen at all while net worth went on subtracting
+   * them. `schedule: null` is the whole of what missing terms mean: no split, no payoff
+   * day, no progress -- and a capital restant du like any other loan's.
+   */
+  it('rend un pret sans conditions, avec son solde et sans echeancier', async () => {
     const svc = makeService([
       {
         id: 'loanx',
@@ -147,6 +163,12 @@ describe('RealEstateService.computeForUser', () => {
       },
     ]);
     const res = await svc.computeForUser('u1');
-    expect(res.loans).toHaveLength(0);
+    expect(res.loans).toHaveLength(1);
+    const l = res.loans[0]!;
+    expect(l.schedule).toBeNull();
+    expect(l.startDate).toBeNull();
+    expect(l.termMonths).toBeNull();
+    expect(l.remainingBalance).toBe(5000);
+    expect(res.totals.debt).toBe(5000);
   });
 });

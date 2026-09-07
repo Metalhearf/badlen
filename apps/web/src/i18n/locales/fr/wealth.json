@@ -428,7 +428,6 @@
       "openedAtEmptyRemoval": "Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
       "openedAtEmptyField": "{{date}} : saisissez une date complète, au format 12/07/2026.",
       "openedAtNotADay": "{{date}} : ce jour n'existe pas au calendrier.",
-      "openedAtKeptForSchedule": "Cette date porte l'échéancier de ce prêt : elle se corrige, elle ne se retire pas — sans elle, le bien qu'il finance serait compté comme si sa dette était remboursée.",
       "openedAtClearedTax": "Le seuil de durée de ce compte n'est plus daté.",
       "openedAtClear": "Retirer la date",
       "save": "Enregistrer",

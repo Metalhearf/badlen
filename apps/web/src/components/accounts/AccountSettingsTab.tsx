@@ -237,7 +237,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
   // drawn.
   if (!offersOpeningDate(account)) return null;
 
-  const removalOffered = Boolean(account.openedAt) && !account.openedAtRemovalStrandsProperty;
+  const removalOffered = Boolean(account.openedAt);
 
   const submit = () => {
     setError(null);
@@ -294,16 +294,14 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
             <Button type="submit" variant="outline" disabled={mut.isPending}>
               {t('accounts.settings.save')}
             </Button>
-            {/* Taking the date back, drawn only when there is one to take back AND when
-                taking it back can succeed. Reaching the empty state by accident is
-                refused above; reaching it on purpose is offered here, except where the
-                removal would leave a financed property valued as if its debt were repaid
-                -- there the route refuses every click, and a button that always fails
-                reads to the reader as something they did wrong. Whether it would is the
-                API's answer, from the same function the route refuses with, and not a
-                guess from the type: neither the loan's terms nor the property it funds is
-                on this row. The absence is explained just below rather than left
-                unexplained. */}
+            {/* Taking the date back, drawn whenever there is one to take back. Reaching
+                the empty state by accident is refused above; reaching it on purpose is
+                offered here, on every account this card is drawn for -- a mortgage
+                included. It was withheld on a loan funding a property until 2026-09-08,
+                because emptying the day left that property valued as if its debt were
+                repaid; what a loan owes is the balance its reader stated now
+                (`RealEstateService`), so there is no figure left for this button to
+                spoil and no reason to withhold it. */}
             {removalOffered && (
               <Button
                 type="button"
@@ -319,11 +317,6 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
               </Button>
             )}
           </div>
-          {account.openedAt && account.openedAtRemovalStrandsProperty && (
-            <p className="measure-line text-xs text-ink-faint">
-              {t('accounts.settings.openedAtKeptForSchedule')}
-            </p>
-          )}
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

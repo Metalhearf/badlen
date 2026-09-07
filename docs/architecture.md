@@ -221,6 +221,13 @@ details and the loan terms, computes the amortization schedule (principal versus
 date, equity built) and feeds valuation. Loans are liabilities, so net worth is gross minus their
 balance.
 
+What a loan OWES is the balance its reader stated, and never the balance the schedule implies: the
+stated figure is a datum, the schedule is a model, and `real-estate` publishes the two under names
+that cannot be mistaken for one another (`LoanRow.remainingBalance` against
+`LoanSchedule.modelledBalance`). Both services read the same perimeter, archived accounts included,
+because archiving is a shelf and not a settlement. The rule, the reason and the six reader gestures
+that used to break it are in `real-estate.service.ts` and `who-answers-the-debt.test.ts`.
+
 The fees module aggregates what has actually been paid (per-line `feesTotal`, plus `fee` and `tax` on
 transactions) and combines it with each fund's ongoing charge to project the drag forward. Ongoing
 charges are fetched from the price source when it publishes one, and are otherwise entered by hand;

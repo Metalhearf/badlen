@@ -12,8 +12,9 @@
     "noLoan": "No linked loan"
   },
   "loan": {
-    "monthly": "Monthly payment",
-    "splitNote": "Of which {{capital}} principal and {{interest}} interest on the next instalment.",
+    "monthlyNote": "{{monthly}} a month, of which {{capital}} principal and {{interest}} interest on the next instalment.",
+    "scheduleWouldSay": "The schedule, for its part, projected {{amount}} by today.",
+    "noSchedule": "No schedule: the principal, the term or the start day is missing. This loan still owes the amount above.",
     "capital": "Principal",
     "interest": "Interest",
     "progress": "{{pct}} % of principal repaid",
@@ -23,7 +24,8 @@
     "payoff": "Loan end",
     "remaining": "{{months}} months left",
     "rate": "Rate {{rate}} %",
-    "balanceChart": "Balance owed over time",
+    "balanceChart": "Balance the schedule projects over time",
+    "modelled": "Projected by the schedule",
     "splitChart": "What you repay each year",
     "today": "Today"
   },

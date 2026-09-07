@@ -92,11 +92,6 @@ const FR = {
   // Accounts, holdings and positions
   'account.notFound': 'Compte introuvable',
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
-  // Vider l'un des éléments de l'échéancier ne vide pas qu'une colonne : le bien financé se
-  // calcule alors comme si sa dette était remboursée. Une seule reprise nommée, et c'est
-  // la seule qui soit vraie ici — corriger la valeur au lieu de l'effacer.
-  'account.wouldStrandFinancedProperty':
-    "Ce prêt finance un bien et n'est pas encore remboursé : sans son échéancier, ce bien serait compté comme si sa dette était remboursée. Corrigez cette valeur plutôt que de la vider.",
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
@@ -455,8 +450,6 @@ const EN: Record<keyof typeof FR, string> = {
 
   'account.notFound': 'Account not found',
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
-  'account.wouldStrandFinancedProperty':
-    'This loan funds a property and is not repaid yet: without its schedule, that property would be counted as if its debt were repaid. Correct that value rather than emptying it.',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',

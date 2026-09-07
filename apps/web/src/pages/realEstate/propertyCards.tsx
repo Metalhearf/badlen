@@ -10,6 +10,16 @@ import { RowIconButton } from '../../components/rowActions';
 import { LoanBlock } from './LoanBlock';
 import { ValueAgeMark } from '../../components/ValueAge';
 
+/** The mark an archived row carries, in the words the account table already uses. */
+export function ArchivedMark() {
+  const { t } = useTranslation('wealth');
+  return (
+    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-faint">
+      {t('accounts.archivedBadge')}
+    </span>
+  );
+}
+
 // Collapsible property: the header (name, value, equity, financing bar) stays
 // visible so every property is seen at a glance; the long amortization detail opens
 // on click. The first property is expanded by default.
@@ -50,6 +60,10 @@ export function PropertyCard({
                   {t(`kind.${p.kind}`)}
                 </span>
               )}
+              {/* A closed property is listed and counted like any other -- archiving is a
+                  shelf, not a sale, and net worth goes on carrying it. It says so here,
+                  the way the account table has always marked one. */}
+              {p.archived && <ArchivedMark />}
             </div>
             <p className="mt-0.5 text-xs text-ink-faint">
               {[

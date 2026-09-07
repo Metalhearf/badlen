@@ -428,7 +428,6 @@
       "openedAtEmptyRemoval": "To take away the one on record, use Remove the date.",
       "openedAtEmptyField": "{{date}}: enter a whole date, like 12/07/2026.",
       "openedAtNotADay": "{{date}}: there is no such day in the calendar.",
-      "openedAtKeptForSchedule": "This date carries this loan’s schedule: it can be corrected but not removed — without it, the property it funds would be counted as if its debt were repaid.",
       "openedAtClearedTax": "This account's duration threshold is no longer dated.",
       "openedAtClear": "Remove the date",
       "save": "Save",

@@ -42,8 +42,10 @@ export function PropertyEditDialog({
   const [address, setAddress] = useState(p?.address ?? '');
   const [principal, setPrincipal] = useState(p?.loan ? String(p.loan.originalPrincipal) : '');
   const [rate, setRate] = useState(p?.loan ? String(p.loan.ratePct) : '');
-  const [term, setTerm] = useState(p?.loan ? String(p.loan.termMonths) : '');
-  const loanStart = useTypedDate(p?.loan ? p.loan.startDate : '');
+  // `?? ''` on both, because a loan the reader left incomplete is a loan this dialog
+  // still opens: `String(null)` put the word "null" in the term field.
+  const [term, setTerm] = useState(p?.loan?.termMonths != null ? String(p.loan.termMonths) : '');
+  const loanStart = useTypedDate(p?.loan?.startDate ?? '');
   const [error, setError] = useState<string | null>(null);
   const dateLabel = (type: string) =>
     tWealth(`accounts.settings.dates.${openingDateWord(type)}.label`);

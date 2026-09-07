@@ -25,7 +25,6 @@ export interface AccountRow {
   costBasis: string | null;
   archived: boolean;
   openedAt: string | null;
-  openedAtRemovalStrandsProperty: boolean;
   realEstateKind: string | null;
   areaSqm: number | null;
   address: string | null;

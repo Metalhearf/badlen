@@ -40,7 +40,6 @@ function account(over: Record<string, unknown>) {
     costBasis: null,
     archived: false,
     openedAt: null,
-    openedAtRemovalStrandsProperty: false,
     realEstateKind: null,
     areaSqm: null,
     address: null,

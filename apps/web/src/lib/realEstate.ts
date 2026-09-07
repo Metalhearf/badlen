@@ -61,7 +61,7 @@ export function parseDecimal(s: string): number | undefined {
 }
 
 // GET /real-estate, as the page, its cards and the edit dialog read it. The API
-// computes the amortization; nothing here recomputes a schedule.
+// computes the amortization and the three totals; nothing here recomputes either.
 interface AmortizationPoint {
   date: string;
   balance: number;
@@ -69,30 +69,48 @@ interface AmortizationPoint {
   interestCum: number;
 }
 
-export interface LoanAmortization {
-  accountId: string;
-  name: string;
-  originalPrincipal: number;
-  ratePct: number;
-  termMonths: number;
-  startDate: string;
+/** The MODEL a loan's terms imply, null when they cannot build one. See `LoanRow`. */
+interface LoanSchedule {
   payoffDate: string;
   monthlyPayment: number;
   monthsElapsed: number;
   monthsRemaining: number;
-  remainingBalance: number;
+  /** Where the schedule says the balance stands today, which is not what is owed. */
+  modelledBalance: number;
   paidPrincipal: number;
   paidInterest: number;
   totalInterest: number;
   progressPct: number;
   currentPrincipal: number;
   currentInterest: number;
-  schedule: AmortizationPoint[];
+  points: AmortizationPoint[];
+}
+
+/**
+ * A loan: what it owes, the terms it was typed with, and the model they imply.
+ *
+ * `remainingBalance` is the balance the READER stated -- the same figure net worth
+ * subtracts -- and the schedule beside it is a model that answers the split, the payoff
+ * day and the charts, and no total. A loan with no schedule still owes what it owes: it
+ * has no repartition, which is all `schedule: null` means.
+ */
+export interface LoanRow {
+  accountId: string;
+  name: string;
+  archived: boolean;
+  remainingBalance: number;
+  balanceAsOf: string | null;
+  originalPrincipal: number;
+  ratePct: number;
+  termMonths: number | null;
+  startDate: string | null;
+  schedule: LoanSchedule | null;
 }
 
 export interface PropertyRow {
   accountId: string;
   name: string;
+  archived: boolean;
   institution: string | null;
   openedAt: string | null;
   kind: string | null;
@@ -104,7 +122,7 @@ export interface PropertyRow {
    * balance at all. Nothing refreshes an estimate, so the figure is exactly as
    * old as this. */
   balanceAsOf: string | null;
-  loan: LoanAmortization | null;
+  loan: LoanRow | null;
   equity: number;
   ltv: number | null;
   details: Record<string, unknown> | null;
@@ -112,7 +130,7 @@ export interface PropertyRow {
 
 export interface RealEstateResponse {
   properties: PropertyRow[];
-  loans: LoanAmortization[];
+  loans: LoanRow[];
   totals: { propertyValue: number; debt: number; equity: number };
 }
 

@@ -12,8 +12,9 @@
     "noLoan": "Aucun crédit lié"
   },
   "loan": {
-    "monthly": "Mensualité",
-    "splitNote": "Dont {{capital}} de capital et {{interest}} d'intérêts sur la prochaine échéance.",
+    "monthlyNote": "Mensualité de {{monthly}}, dont {{capital}} de capital et {{interest}} d'intérêts sur la prochaine échéance.",
+    "scheduleWouldSay": "L'échéancier, lui, en prévoyait {{amount}} à ce jour.",
+    "noSchedule": "Aucun échéancier : il manque le capital emprunté, la durée ou le jour de départ. Ce prêt doit toujours la somme ci-dessus.",
     "capital": "Capital",
     "interest": "Intérêts",
     "progress": "{{pct}} % du capital remboursé",
@@ -23,7 +24,8 @@
     "payoff": "Fin du prêt",
     "remaining": "encore {{months}} mois",
     "rate": "Taux {{rate}} %",
-    "balanceChart": "Capital restant dû dans le temps",
+    "balanceChart": "Capital restant dû prévu par l'échéancier",
+    "modelled": "Prévu par l'échéancier",
     "splitChart": "Ce que vous remboursez chaque année",
     "today": "Aujourd'hui"
   },

@@ -6,28 +6,23 @@ import { AccountsController } from './accounts.controller';
 import { AccountsService } from './accounts.service';
 import { CreateAccountDto, PatchAccountDto } from './dto';
 import { RealEstateService } from '../real-estate/real-estate.service';
-import { ValuationService } from './valuation.service';
 import { utcToday, ymd } from '../common/date-utc';
-import { fakePriceHistory } from '../common/fake-prices';
 
 /**
- * THE RULE: a financed property must never compute its net worth as if its debt were
- * repaid.
+ * What this column can hold, and what a change to it costs -- nothing about a loan's debt.
  *
- * `RealEstateService.amortize` builds a schedule from a principal, a term AND a start
- * day. Take any one of the three away and there is no schedule: the loan leaves `loans`,
- * the property it funds loses its `loan`, and its equity is computed as if the debt were
- * repaid -- while net worth goes on subtracting the manual balance. Two screens, two
- * debts, no error between them to say which is right.
+ * This file spent thirteen rounds trying to hold one invariant from the WRITING side: a
+ * financed property must never be valued as if its debt were repaid. Every door closed
+ * revealed another -- the day, the principal, the term, archiving the loan, archiving the
+ * property and reactivating it, stating a balance -- because the invariant belongs to the
+ * RELATION between two accounts and no check on a single row's mutation can hold it. It
+ * is held on the READING side now, and the proof lives beside the rule:
+ * `real-estate/who-answers-the-debt.test.ts`.
  *
- * Archiving the loan reaches the same figure by a fourth door: `computeForUser` drops an
- * archived account, so the property loses its loan whatever its terms say, while net
- * worth goes on subtracting the balance. So what is held here is the whole STATE and not
- * a list of fields, and the figures are what is asserted, not the absence of a write: a
- * test that only checked no balance was posted said nothing about what the property page
- * shows next. What is refused is the RESULT, never the field touched -- a loan with no
- * schedule to lose is free of all of it, and so is one that leaves the property in the
- * same request.
+ * So nothing here refuses a change for the sake of a figure any more. What is left is what
+ * belongs to this column and only to it: a day that exists, a day that is not ahead of the
+ * reader's own calendar where this kind of date has no tomorrow, and the day travelling
+ * with the creation rather than in a PATCH behind it.
  */
 
 const USER = 'user-1';
@@ -137,8 +132,19 @@ async function through(payload: object, metatype: object = PatchAccountDto) {
   return { refused, body };
 }
 
-describe("le jour d'ouverture qui porte un echeancier", () => {
-  it('refuse d etre retire, et le bien finance garde ses chiffres', async () => {
+describe("le jour d'ouverture d'un pret", () => {
+  /**
+   * Il se retire, sur un pret immobilier comme sur tout le reste, et le bien garde ses
+   * chiffres.
+   *
+   * Ce geste etait refuse: sans jour de depart il n'y a pas d'echeancier, et le bien
+   * finance s'affichait alors comme si sa dette etait remboursee. La lecture etait
+   * fautive, pas l'ecriture -- ce qu'un pret doit est le solde que son lecteur a enonce,
+   * echeancier ou pas -- donc le refus n'a plus d'objet et il est parti avec sa phrase.
+   * Ce qui est verifie ici est ce qui compte: le retrait passe, ET les chiffres du bien
+   * ne bougent pas d'un centime.
+   */
+  it('se retire sans rien fausser sur le bien qu il finance', async () => {
     const db = world();
     const before = await property(db);
     // Le point de depart: la dette est bien comptee dans ce que la page affiche.
@@ -146,36 +152,34 @@ describe("le jour d'ouverture qui porte un echeancier", () => {
     expect(before.flat.equity).toBeLessThan(before.flat.value);
     expect(before.totals.debt).toBeGreaterThan(0);
 
-    await expect(controller(db).patch(me, 'acc-loan', { openedAt: '' })).rejects.toThrow();
+    await controller(db).patch(me, 'acc-loan', { openedAt: '' });
+    expect(openedAt(db, 'acc-loan')).toBeNull();
 
-    // Ni la colonne ni aucun des chiffres qu'elle porte n'ont bouge.
-    expect(openedAt(db, 'acc-loan')).toEqual(new Date('2015-01-15T00:00:00.000Z'));
     const after = await property(db);
+    // L'echeancier a disparu, la dette non: c'est toute la difference.
+    expect(after.flat.loan!.schedule).toBeNull();
+    expect(after.flat.loan!.remainingBalance).toBe(142350.5);
     expect(after.flat.equity).toBe(before.flat.equity);
     expect(after.flat.ltv).toBe(before.flat.ltv);
     expect(after.totals.debt).toBe(before.totals.debt);
   });
 
-  /* Un pret sans capital ni duree n'a pas d'echeancier a perdre: `amortize` lui repond
-     deja null, il ne figure pas sur la page, et sa dette reste comptee dans la valeur
-     nette par le solde manuel. Lui refuser le retrait serait interdire pour rien. */
-  it('reste retirable sur un pret qui ne porte aucun echeancier', async () => {
+  it('se retire aussi sur un pret qui ne porte aucun echeancier', async () => {
     const db = world();
     await controller(db).patch(me, 'acc-bare', { openedAt: '' });
     expect(openedAt(db, 'acc-bare')).toBeNull();
   });
 
-  /* Le capital est la porte voisine, et elle menait exactement au meme etat: la garde
-     portait sur un champ, donc vider le capital depuis le dialogue immobilier passait et
-     le bien s'affichait sans dette. C'est l'invariant qui est tenu maintenant, pas la
-     date, donc les trois dimensions repondent pareil. */
-  it('refuse aussi par le capital, et le bien garde ses chiffres', async () => {
+  /* Le capital est la porte voisine, et elle menait au meme etat. Elle passe aussi, et
+     pour la meme raison. Les trois dimensions de l'echeancier repondent pareil, et
+     `who-answers-the-debt.test.ts` les tient une par une sur la figure de l'ecran. */
+  it('laisse aussi vider le capital emprunte, sans deplacer la dette', async () => {
     const db = world();
     const before = await property(db);
     const { refused, body } = await through({ loanOriginalPrincipal: '0' });
     expect(refused).toEqual([]);
 
-    await expect(controller(db).patch(me, 'acc-loan', body)).rejects.toThrow();
+    await controller(db).patch(me, 'acc-loan', body);
 
     const after = await property(db);
     expect(after.flat.equity).toBe(before.flat.equity);
@@ -183,15 +187,13 @@ describe("le jour d'ouverture qui porte un echeancier", () => {
     expect(after.totals.debt).toBe(before.totals.debt);
   });
 
-  /* Et la duree n'a pas de porte de sortie du tout: la route refuse zero avant le service. */
-  it('ne laisse pas la duree repartir a zero pour contourner le refus', async () => {
+  /* La duree, elle, garde une borne qui lui est propre et qui n'a rien a voir avec la
+     dette: un pret de zero mois n'existe pas, et la route le refuse avant le service. */
+  it('refuse une duree de zero mois, qui n est pas une duree', async () => {
     const { refused } = await through({ loanTermMonths: 0 });
     expect(refused).toEqual(['loanTermMonths']);
   });
 
-  /* La sortie vraie, et elle tombe de la regle sans avoir ete ecrite pour elle-meme:
-     detacher le pret du bien dans le meme enregistrement ne laisse aucun bien en plan,
-     donc l'etat d'arrivee est sain et rien n'est refuse. */
   it('laisse vider un pret qui quitte le bien dans le meme enregistrement', async () => {
     const db = world();
     const { refused, body } = await through({ openedAt: '', linkedAccountId: '' });
@@ -240,174 +242,13 @@ describe("le jour d'ouverture qui porte un echeancier", () => {
     const { loan } = (await property(world())).flat;
     expect(loan!.startDate).toBe('2015-01-15');
     // L'echeancier, lui, part bien du premier du mois.
-    expect(loan!.schedule[0]!.date).toBe('2015-01-01');
-    expect(loan!.payoffDate).toBe('2035-01-01');
+    expect(loan!.schedule!.points[0]!.date).toBe('2015-01-01');
+    expect(loan!.schedule!.payoffDate).toBe('2035-01-01');
   });
 });
 
 /** A day the reader's own calendar is on, or past, whatever their offset from Greenwich. */
 const utcDayPlus = (days: number) => ymd(new Date(utcToday().getTime() + days * 86_400_000));
-
-/**
- * The rows `ValuationService` reads, from the world above: no line held, no price, and
- * each account's newest stated balance, which is the figure both sides of the rule weigh.
- */
-function valuationRows(db: FakePrisma) {
-  const balances = db.rows('manualBalance');
-  return db.rows('account').map((a) => ({
-    ...a,
-    holdings: [],
-    manualBalances: balances
-      .filter((b) => b.accountId === a.id)
-      .sort((x, y) => (y.date as Date).getTime() - (x.date as Date).getTime())
-      .slice(0, 1),
-    costBasis: null,
-    contributionsEur: null,
-    contributionsStatedAt: null,
-  }));
-}
-
-/**
- * The flag `GET /accounts` publishes for one account, computed by the service that
- * publishes it.
- *
- * The point of asking the real service rather than the predicate: what the card draws is
- * this field of this payload, and the card is only right if the field and the route's
- * refusal answer the same question.
- */
-async function publishedFlag(db: FakePrisma, id: string): Promise<boolean> {
-  const prisma = {
-    account: { findMany: vi.fn().mockResolvedValue(valuationRows(db)) },
-    priceHistory: fakePriceHistory([]),
-    trade: { findMany: vi.fn().mockResolvedValue([]) },
-  };
-  const valued = await new ValuationService(prisma as never).computeForUser(USER);
-  return valued.accounts.find((a) => a.id === id)!.openedAtRemovalStrandsProperty;
-}
-
-/** Whether the route lets this account's date be taken back. */
-async function removalAccepted(db: FakePrisma, id: string): Promise<boolean> {
-  try {
-    await controller(db).patch(me, id, { openedAt: '' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Ce que la garde refuse, et ce qu'elle a cesse de refuser.
- *
- * Elle refuse de VIDER l'echeancier d'un pret sur lequel il reste quelque chose a
- * rembourser: sans jour de depart, `amortize` repond null, le pret quitte `loans`, et
- * /immobilier affiche 300 000 d'equity et 0 % de LTV sur un appartement qui doit encore
- * 142 350,50 pendant que /patrimoine soustrait toujours ces 142 350,50. Une date de depart
- * se corrige, elle ne se vide pas: le refus ne coute donc aucun geste au lecteur.
- *
- * Elle ne refuse plus l'ARCHIVAGE, et c'est un retrait delibere. L'invariant appartient a
- * la RELATION entre deux comptes -- on l'atteint aussi par le bien, en l'archivant puis en
- * le reactivant -- donc aucune verification posee sur la mutation d'une ligne ne peut le
- * tenir; celle qui a essaye interdisait de clore un pret rembourse tout en nommant comme
- * reprise « archivez le bien », c'est-a-dire un pas vers le defaut. La vraie correction est
- * du cote de la lecture et fait l'objet d'un autre chantier.
- *
- * Et elle ne refuse que ce qui fausse un chiffre: la question n'est pas « ce pret porte-t-il
- * un echeancier » mais « reste-t-il quelque chose a rembourser ». Un pret solde ne fausse
- * rien -- la valeur nette lui soustrait zero de toute façon -- donc le lecteur retrouve son
- * bouton sans qu'on ait eu a le lui dire.
- */
-describe("vider l'echeancier d'un pret qui finance un bien", () => {
-  it('est refuse, et le bien garde ses chiffres', async () => {
-    const db = world();
-    const before = await property(db);
-
-    await expect(controller(db).patch(me, 'acc-loan', { openedAt: '' })).rejects.toThrow(
-      /Corrigez cette valeur/,
-    );
-
-    expect(openedAt(db, 'acc-loan')).toEqual(new Date('2015-01-15T00:00:00.000Z'));
-    const after = await property(db);
-    expect(after.flat.loan).not.toBeNull();
-    expect(after.flat.equity).toBe(before.flat.equity);
-    expect(after.flat.ltv).toBe(before.flat.ltv);
-    expect(after.totals.debt).toBe(before.totals.debt);
-  });
-
-  /* La phrase ne nomme qu'une reprise, et c'est la seule qui soit vraie ici. Elle a nomme
-     « archivez le bien qu'il finance »: suivie, cette instruction menait au defaut. */
-  it('ne nomme aucune reprise que l application n offre pas', async () => {
-    const db = world();
-    const refusal = await controller(db)
-      .patch(me, 'acc-loan', { openedAt: '' })
-      .then(() => '')
-      .catch((e: Error) => e.message);
-
-    expect(refusal).toMatch(/Corrigez cette valeur/);
-    expect(refusal).not.toMatch(/archiv/i);
-    expect(refusal).not.toMatch(/détach/i);
-  });
-
-  /* L'archivage a quitte la garde: clore un pret est un geste legitime, meme sur un pret
-     qui finance un bien et qui doit encore. Le refus de vider la date, lui, tient toujours
-     sur le meme pret -- les deux dimensions sont bien separees. */
-  it('laisse archiver le pret, sans rien dire, et tient toujours sur la date', async () => {
-    const db = world();
-
-    await controller(db).patch(me, 'acc-loan', { archived: true });
-    expect(db.rows('account').find((a) => a.id === 'acc-loan')!.archivedAt).not.toBeNull();
-
-    await controller(db).patch(me, 'acc-loan', { archived: false });
-    await expect(controller(db).patch(me, 'acc-loan', { openedAt: '' })).rejects.toThrow();
-  });
-
-  /* Un pret deja archive a deja quitte /immobilier: le bien qu'il finance y est deja
-     compte comme si sa dette etait remboursee. Il n'y a donc plus de chiffre vrai a
-     proteger, et refuser la` ne ferait qu'enfermer le lecteur dans l'etat meme que la
-     regle existe pour quitter. Rien ici ne regarde `dto.archived` pour autant: c'est
-     l'etat archive du pret qui est lu, jamais le changement de cet etat. */
-  it('laisse vider la date d un pret deja archive, dont le chiffre est deja faux', async () => {
-    const db = world();
-    await controller(db).patch(me, 'acc-loan', { archived: true });
-
-    expect(await publishedFlag(db, 'acc-loan')).toBe(false);
-    await controller(db).patch(me, 'acc-loan', { openedAt: '' });
-    expect(openedAt(db, 'acc-loan')).toBeNull();
-  });
-
-  /* Le signe n'allege aucune dette. La valeur nette soustrait la valeur ABSOLUE du solde
-     (`bal.abs()`, ValuationService), et le formulaire de solde accepte le signe expres --
-     `AddBalanceDto.balance` est signe pour cela. Lu comme « rien a rembourser », un prêt
-     enonce a -142 350,50 rouvrait exactement le desaccord que la garde ferme: la carte
-     dessinait le retrait, la route l'acceptait, et le bien s'affichait sans dette pendant
-     que /patrimoine la soustrayait toujours. */
-  it('refuse encore quand le lecteur enonce sa dette au signe negatif', async () => {
-    const db = world();
-    await controller(db).addBalance(me, 'acc-loan', { balance: '-142350.50' });
-    const before = await property(db);
-    expect(before.flat.loan).not.toBeNull();
-
-    // La carte ne dessine pas le retrait, et la route ne l'accepterait pas non plus.
-    expect(await publishedFlag(db, 'acc-loan')).toBe(true);
-    await expect(controller(db).patch(me, 'acc-loan', { openedAt: '' })).rejects.toThrow();
-
-    expect(openedAt(db, 'acc-loan')).toEqual(new Date('2015-01-15T00:00:00.000Z'));
-    const after = await property(db);
-    expect(after.flat.equity).toBe(before.flat.equity);
-    expect(after.flat.ltv).toBe(before.flat.ltv);
-    expect(after.totals.debt).toBe(before.totals.debt);
-  });
-
-  /* Le meme resserrement sur les autres dimensions: un pret solde n'a plus d'echeancier a
-     proteger, donc son jour de depart se retire comme celui de n'importe quel autre. */
-  it('laisse retirer le jour d un pret solde, et le dit avant le clic', async () => {
-    const db = world();
-    await controller(db).addBalance(me, 'acc-loan', { balance: '0' });
-
-    expect(await publishedFlag(db, 'acc-loan')).toBe(false);
-    await controller(db).patch(me, 'acc-loan', { openedAt: '' });
-    expect(openedAt(db, 'acc-loan')).toBeNull();
-  });
-});
 
 /**
  * Le futur est une affirmation sur le calendrier DU LECTEUR, pas sur celui du serveur.
@@ -486,77 +327,6 @@ describe('la date qui voyage avec la creation', () => {
     const created = (await controller(db).create(me, body)) as { id: string };
     expect(openedAt(db, created.id)).toEqual(new Date('2021-04-12T00:00:00.000Z'));
   });
-});
-
-/**
- * Le drapeau publie et le refus de la route repondent a la meme question.
- *
- * La carte cache « Retirer la date » sur ce drapeau. S'il repond autre chose que ce que la
- * route tranche, elle se trompe dans un sens ou dans l'autre: un bouton qui echoue a
- * chaque clic, ou une date irretirable pour proteger un bien qui n'existe plus -- et une
- * phrase qui nomme ce bien disparu. Une seule fonction repond aux deux, et ce test le
- * verifie sur les quatre etats ou les deux reponses divergeaient.
- */
-describe('ce que l API dit du retrait et ce qu elle en fait', () => {
-  const cases: {
-    name: string;
-    setup: (db: FakePrisma) => Promise<unknown>;
-    id: string;
-    refused: boolean;
-  }[] = [
-    {
-      name: 'un pret qui finance un bien vivant',
-      setup: () => Promise.resolve(),
-      id: 'acc-loan',
-      refused: true,
-    },
-    {
-      name: 'un pret autonome a echeancier',
-      setup: () => Promise.resolve(),
-      id: 'acc-solo',
-      refused: false,
-    },
-    {
-      // Le lien reste, il ne mene plus a rien: `linkedAccountId` est une colonne simple,
-      // et supprimer le compte du bien ne la vide pas.
-      name: 'un pret dont le bien a ete supprime',
-      setup: (db) => controller(db).remove(me, 'acc-flat'),
-      id: 'acc-loan',
-      refused: false,
-    },
-    {
-      name: 'un pret dont le bien est archive',
-      setup: (db) => controller(db).patch(me, 'acc-flat', { archived: true }),
-      id: 'acc-loan',
-      refused: false,
-    },
-  ];
-
-  for (const c of cases) {
-    it(`dit et fait la meme chose sur ${c.name}`, async () => {
-      const db = world();
-      // Le meme echeancier que acc-loan, mais sans bien derriere: rien a fausser.
-      db.seed('account', [
-        {
-          id: 'acc-solo',
-          userId: USER,
-          name: 'Prêt travaux',
-          type: 'loan',
-          currency: 'EUR',
-          openedAt: new Date('2019-03-01T00:00:00.000Z'),
-          loanOriginalPrincipal: dec('30000'),
-          loanRatePct: dec('1.9'),
-          loanTermMonths: 120,
-          linkedAccountId: null,
-          archivedAt: null,
-        },
-      ]);
-      await c.setup(db);
-
-      expect(await publishedFlag(db, c.id)).toBe(c.refused);
-      expect(await removalAccepted(db, c.id)).toBe(!c.refused);
-    });
-  }
 });
 
 /**

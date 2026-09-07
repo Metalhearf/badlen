@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
 import { LoadError } from '../components/LoadError';
@@ -9,7 +10,7 @@ import { Button, Card, StatTile, Skeleton, CardSkeleton } from '../components/ui
 import { formatEur } from '../lib/format';
 import type { PropertyRow, RealEstateResponse } from '../lib/realEstate';
 import { LoanBlock } from './realEstate/LoanBlock';
-import { PropertyCard } from './realEstate/propertyCards';
+import { ArchivedMark, PropertyCard } from './realEstate/propertyCards';
 import { PropertyEditDialog } from './realEstate/PropertyEditDialog';
 import type { AccountRow } from '../lib/accounts';
 import { DetailRows } from '../components/accounts/DetailRows';
@@ -82,24 +83,24 @@ export function RealEstate() {
   };
 
   const hasContent = data && (data.properties.length > 0 || data.loans.length > 0);
-  /* Paper real estate is a category of its own, so this page's totals count the walls it
-     lists and nothing else. Without this the heading said one figure and the tile under
-     it another, a thousand euros apart on one screen: the SCPI, counted once on each side
-     of the split. */
-  const totals = useMemo(() => {
-    if (!data) return null;
-    const walls = data.properties.filter((p) => p.kind !== 'scpi');
-    const propertyValue = walls.reduce((sum, p) => sum + p.value, 0);
-    const debt = walls.reduce((sum, p) => sum + (p.loan?.remainingBalance ?? 0), 0);
-    return { propertyValue, debt, equity: propertyValue - debt };
-  }, [data]);
   /* The walls, which is what this page can treat: the surface, the address, the loan and
      its schedule. Paper real estate is a category of /patrimoine now -- it was listed here
-     under a heading of its own, in a card carrying none of the columns above. */
-  const physical = data?.properties.filter((p) => p.kind !== 'scpi') ?? [];
+     under a heading of its own, in a card carrying none of the columns above.
+
+     Asked of `accountCategoryOf`, the same owner the API's `totals.propertyValue` narrows
+     itself with, and not of `kind !== 'scpi'` written again here: a paper kind added to
+     that table would otherwise get a card on this page and stay out of the tile above it. */
+  const physical =
+    data?.properties.filter(
+      (p) => accountCategoryOf({ type: 'real_estate', realEstateKind: p.kind }) !== 'papier',
+    ) ?? [];
+  /* Every loan whose card no property card above is drawing -- against `physical` and not
+     against `data.properties`, which is the whole difference. A SCPI bought on credit is
+     in `properties` and carries its loan, so asking the wider list answered "this loan has
+     a card" about a card this page does not draw: 36 000 of a reader's debt appeared on no
+     screen of the application. */
   const unlinkedLoans =
-    data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ??
-    [];
+    data?.loans.filter((l) => !physical.some((p) => p.loan?.accountId === l.accountId)) ?? [];
 
   /* Everything this page is about, minus the heading: the retained form puts a
      category's own header over it instead of this page's own, and the two shapes share
@@ -167,20 +168,20 @@ export function RealEstate() {
               card
               label={t('totals.value')}
               money
-              value={formatEur(totals!.propertyValue)}
+              value={formatEur(data!.totals.propertyValue)}
             />
             <StatTile
               card
               label={t('totals.debt')}
               money
-              value={formatEur(totals!.debt)}
+              value={formatEur(data!.totals.debt)}
               valueClass="text-negative"
             />
             <StatTile
               card
               label={t('totals.equity')}
               money
-              value={formatEur(totals!.equity)}
+              value={formatEur(data!.totals.equity)}
               valueClass="text-positive"
             />
           </div>
@@ -196,9 +197,14 @@ export function RealEstate() {
               onEdit={() => setEditing(p)}
             />
           ))}
-          {/* Loans not attached to a property (rare) still get a card. */}
+          {/* Every loan no property card above is drawing: a consumer loan, a loan on
+              paper real estate, one whose property has been deleted. */}
           {unlinkedLoans.map((l) => (
             <Card key={l.accountId}>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-xl tracking-tight">{l.name}</h2>
+                {l.archived && <ArchivedMark />}
+              </div>
               <LoanBlock loan={l} />
             </Card>
           ))}

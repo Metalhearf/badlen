@@ -91,7 +91,6 @@ function account(over: Record<string, unknown>) {
     costBasis: null,
     archived: false,
     openedAt: null,
-    openedAtRemovalStrandsProperty: false,
     realEstateKind: null,
     areaSqm: null,
     address: null,
@@ -255,9 +254,10 @@ describe("la date d'ouverture d'une enveloppe", () => {
 
   /* Et la meme phrase sans sa clause de reprise la ou le bouton n'est pas dessine: deux
      phrases visibles en meme temps dans la meme carte, l'une envoyant vers un bouton que
-     l'autre declare impossible, est ce qui fait douter le lecteur de tout l'ecran. */
+     l'autre declare impossible, est ce qui fait douter le lecteur de tout l'ecran. Ici
+     c'est un compte qui ne porte aucune date: il n'y a rien a retirer. */
   it('ne renvoie pas vers un bouton que la carte ne dessine pas', async () => {
-    renderTab({ type: 'loan', openedAt: '2015-01-15', openedAtRemovalStrandsProperty: true });
+    renderTab({ type: 'loan', openedAt: null });
     await settle();
 
     await type('01/03');
@@ -305,17 +305,20 @@ describe("la date d'ouverture d'une enveloppe", () => {
    */
   it('accepte une premiere echeance a venir et refuse ailleurs un jour a venir', async () => {
     const ahead = new Date(Date.now() + 30 * 86_400_000);
-    const typed = `${String(ahead.getDate()).padStart(2, '0')}/${String(
-      ahead.getMonth() + 1,
-    ).padStart(2, '0')}/${ahead.getFullYear()}`;
+    const dd = String(ahead.getDate()).padStart(2, '0');
+    const mm = String(ahead.getMonth() + 1).padStart(2, '0');
+    const typed = `${dd}/${mm}/${ahead.getFullYear()}`;
+    /* Le jour attendu se lit sur les memes composantes locales que celles tapees, et non
+       par `toISOString`, qui rend le jour UTC: a Paris entre minuit et deux heures les
+       deux ne sont pas le meme jour, et ce test echouait pendant ces deux heures-la sur
+       un composant qui n'avait rien fait de mal. */
+    const expected = `${ahead.getFullYear()}-${mm}-${dd}`;
 
     renderTab({ type: 'loan' });
     await settle();
     await type(typed);
     await save('loan');
-    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
-      openedAt: ahead.toISOString().slice(0, 10),
-    });
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { openedAt: expected });
     cleanup();
 
     for (const over of [
@@ -484,32 +487,24 @@ describe("la date d'ouverture d'une enveloppe", () => {
   });
 
   /**
-   * Un bouton qui echoue a chaque clic est pire qu'un bouton absent.
+   * Le retrait est offert sur tout compte qui porte une date, pret immobilier compris.
    *
-   * Sur un pret dont le retrait laisserait un bien finance en plan, la route refuse a tous
-   * les coups: le lecteur cliquait et lisait une erreur, ce qui se lit comme une faute de
-   * sa part. La carte ne le dessine donc plus la -- et elle dit pourquoi, plutot que de
-   * laisser une absence inexpliquee. C'est l'API qui repond a la question
-   * (`openedAtRemovalStrandsProperty`), et par la fonction meme dont la route se sert,
-   * pas le type: ni les conditions du pret ni le bien qu'il finance ne sont sur cette
-   * ligne. Un pret autonome, lui, garde son bouton: son echeancier ne fausse rien.
+   * Il etait retire sur un pret qui finance un bien et doit encore, parce que la route le
+   * refusait a tous les coups: vider le jour vidait l'echeancier, et le bien s'affichait
+   * alors comme si sa dette etait remboursee. Ce n'etait pas l'ecriture qui etait fautive,
+   * c'etait la lecture -- ce qu'un pret doit est desormais le solde que son lecteur a
+   * enonce (`RealEstateService`), quel que soit son echeancier. Il ne reste donc aucun
+   * chiffre a proteger, et ni le refus ni la phrase qui expliquait l'absence du bouton
+   * n'ont plus de raison d'etre.
    */
-  it('n offre pas le retrait la ou la route le refuserait, et dit pourquoi', async () => {
-    renderTab({ type: 'loan', openedAt: '2015-01-15', openedAtRemovalStrandsProperty: true });
-    await settle();
-    const shown = card('loan') as HTMLElement;
-    expect(within(shown).queryByRole('button', { name: 'Retirer la date' })).toBeNull();
-    expect(shown.textContent).toContain('échéancier');
-    // La saisie, elle, reste ouverte: la date se corrige, c'est le retrait qui ne peut pas.
-    expect(within(shown).getByRole('button', { name: 'Enregistrer' })).toBeTruthy();
-    cleanup();
-
-    // Le meme pret sans echeancier garde son bouton.
+  it('offre le retrait sur un pret immobilier comme sur tout le reste', async () => {
     renderTab({ type: 'loan', openedAt: '2015-01-15' });
     await settle();
-    expect(
-      within(card('loan') as HTMLElement).getByRole('button', { name: 'Retirer la date' }),
-    ).toBeTruthy();
+    const shown = card('loan') as HTMLElement;
+    expect(within(shown).getByRole('button', { name: 'Retirer la date' })).toBeTruthy();
+    expect(within(shown).getByRole('button', { name: 'Enregistrer' })).toBeTruthy();
+    // Et plus aucune phrase n'explique une absence qui n'existe plus.
+    expect(shown.textContent).not.toContain('échéancier');
   });
 
   /**

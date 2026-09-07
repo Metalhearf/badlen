@@ -28,10 +28,18 @@ export interface PropertyDraft {
 }
 
 /**
- * Store a property, creating it first when there is none yet, and keep its loan in
- * step: after writing the loan's terms, the outstanding balance is re-read from the
- * recomputed amortization and written back, so net worth (which reads the manual
- * balance) matches the figure the page displays.
+ * Store a property, creating it first when there is none yet.
+ *
+ * WHAT THIS NO LONGER DOES is write an outstanding balance over the one on record.
+ * Saving an existing property used to re-read the recomputed amortization and post it
+ * onto the loan account, to keep net worth (which reads the stated balance) in step with
+ * what /immobilier displayed. That was the disagreement solved from the wrong side: the
+ * balance is the reader's DATUM and the schedule a MODEL, and a reader who had repaid
+ * 30 000 ahead of time found their 180 000 replaced by the model's 200 168,57 the next
+ * time they corrected an address. /immobilier reads the stated balance now
+ * (`RealEstateService`), so there is nothing left to keep in step and nothing here may
+ * state a balance on the reader's behalf -- except once, on a loan that has none at all;
+ * see `stateOpeningBalance`.
  */
 export async function saveProperty(existing: PropertyRow | null, d: PropertyDraft): Promise<void> {
   // A property is the largest amount this application ever stores, and the loan
@@ -72,8 +80,8 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
     if (value !== undefined) {
       await api.post(`/accounts/${created.id}/balance`, { balance: value });
     }
-    // Optional mortgage: create a loan account linked to the new property, then
-    // anchor its outstanding balance to the computed amortization schedule.
+    // Optional mortgage: create a loan account linked to the new property, then state
+    // its first outstanding balance from the schedule those terms imply.
     if (principal !== undefined) {
       const loanAcc = await api.post<{ id: string }>('/accounts', {
         name: d.loanName,
@@ -85,29 +93,27 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
         ...terms,
         linkedAccountId: created.id,
       });
-      await syncLoanBalance(loanAcc.id, created.id);
+      await stateOpeningBalance(loanAcc.id, created.id);
     }
     return;
   }
 
-  // The loan first, because it is the refusal this form actually meets: emptying one of
-  // the three parts of its schedule while a debt is still owed on the property it funds
-  // comes back a 400, and that is a gesture the dialog offers. Sent last, the refusal
-  // reached the reader over a renamed property and a new value already written -- an error
-  // above two changes that did land. Sent first, nothing is written when it falls. It does
-  // not make the rest unrefusable -- the property PATCH carries a bounded address, and the
+  // The loan first, and the reason is what this form can still be refused for: the loan's
+  // start day is a date this route bounds, and sent last a refusal reached the reader over
+  // a renamed property and a new value already written -- an error above two changes that
+  // did land. Sent first, nothing is written when it falls. It does not make the rest
+  // unrefusable -- the property PATCH carries a bounded address and its own date, and the
   // balance POST a bounded amount -- only the common case ordered so the reader is not
-  // left half saved. The dates are the refusal this order could not have fixed, since the
-  // property PATCH carries one of them: the dialog checks both before calling in here, so
-  // neither can answer a write that already landed.
-  // The nominal path is unchanged: `syncLoanBalance` reads only the outstanding balance,
-  // which does not depend on the property's own value.
+  // left half saved. The dialog checks both dates before calling in here, so neither can
+  // answer a write that already landed.
+  //
+  // The terms, and NOT the balance: what this loan owes is what its reader stated, and
+  // this form has no field for it. See the docblock above.
   if (existing.loan) {
     await api.patch(`/accounts/${existing.loan.accountId}`, {
       openedAt: d.loan.start,
       ...terms,
     });
-    await syncLoanBalance(existing.loan.accountId, existing.accountId);
   }
 
   await api.patch(`/accounts/${existing.accountId}`, {
@@ -129,15 +135,33 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
   }
 }
 
-/** Write the amortization's outstanding balance onto the loan account. */
-async function syncLoanBalance(loanAccountId: string, propertyAccountId: string): Promise<void> {
+/**
+ * The first outstanding balance of a loan this dialog has just created, from the schedule.
+ *
+ * ON CREATION ONLY, and that is the whole of the difference with the write that was
+ * removed. A loan created here has no stated balance at all, so it owes zero on every
+ * screen: a reader who has just typed 240 000 over 300 months starting five years ago
+ * would read a debt of nothing. There is no datum to overwrite, so stating one is a
+ * courtesy and not a substitution -- and the reader corrects it like any other balance,
+ * after which nothing in this file ever touches it again.
+ *
+ * Nothing is stated when the terms build no schedule: the reader gave a principal but no
+ * start day, so the model has nothing to say, and inventing a figure is exactly what this
+ * whole change exists to stop. The loan then owes zero here AND in net worth -- the two
+ * agree -- until the reader states what it owes.
+ */
+async function stateOpeningBalance(
+  loanAccountId: string,
+  propertyAccountId: string,
+): Promise<void> {
   const fresh = await api.get<RealEstateResponse>('/real-estate');
   const freshLoan =
     fresh.properties.find((x) => x.accountId === propertyAccountId)?.loan ??
     fresh.loans.find((l) => l.accountId === loanAccountId);
-  if (freshLoan) {
+  const modelled = freshLoan?.schedule?.modelledBalance;
+  if (modelled !== undefined) {
     await api.post(`/accounts/${loanAccountId}/balance`, {
-      balance: toDecimalString(freshLoan.remainingBalance, 2),
+      balance: toDecimalString(modelled, 2),
     });
   }
 }

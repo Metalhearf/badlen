@@ -96,7 +96,19 @@ export class ProfileService {
     const monthly = await averageMonthlyExpenses(this.prisma, userId);
 
     const re = await this.realEstate.computeForUser(userId);
-    const loanMonthly = re.loans.reduce((s, l) => s + l.monthlyPayment, 0);
+    /* What the reader pays every month on their borrowings, which is a FLOW and not the
+       debt: the two perimeters differ, deliberately, and both are named here.
+
+       A loan on the shelf is left out -- `re.loans` carries archived accounts because an
+       archived loan still OWES what it owes, and the debt ratio asks a different question:
+       what is going out of the reader's account this month. A loan with no schedule is left
+       out too, and that one is a hole rather than a decision: nothing in this application
+       knows what a loan whose reader never filled in a term costs a month, so the ratio it
+       feeds is understated by exactly that loan's instalment. Naming a figure would be
+       inventing one. */
+    const loanMonthly = re.loans
+      .filter((l) => !l.archived)
+      .reduce((s, l) => s + (l.schedule?.monthlyPayment ?? 0), 0);
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -118,8 +130,11 @@ export class ProfileService {
         : undefined;
 
     // Home ownership is not asked in the questionnaire anymore: it is derived from
-    // owning a "residence principale" in the real-estate section.
-    const ownsHome = re.properties.some((p) => p.kind === 'residence_principale');
+    // owning a "residence principale" in the real-estate section. An archived one does not
+    // count: `re.properties` carries them now, because what a property is WORTH does not
+    // depend on a shelf, but this is a question about the reader's situation today and a
+    // closed property account is how they say that chapter is over.
+    const ownsHome = re.properties.some((p) => !p.archived && p.kind === 'residence_principale');
     const stored = (user?.investorProfile as Situation | null) ?? null;
     const situation: Situation | null =
       stored || ownsHome || statedMonths !== undefined
