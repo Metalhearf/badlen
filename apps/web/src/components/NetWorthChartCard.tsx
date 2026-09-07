@@ -22,6 +22,23 @@ import { ChartFrame } from './ChartFrame';
  */
 export const PREF_NW_VIEW_KEY = 'badlen:pref:netWorthView';
 
+/**
+ * The reading the reader asked for *against* an imposition, and the selection it was
+ * asked against, as `{ selection, view }`.
+ *
+ * Kept apart from the key above and never folded into it, because the two are not the
+ * same statement. `PREF_NW_VIEW_KEY` is how this reader likes to read a curve; this is
+ * how they want to read *this* selection, answered while the selection was already
+ * deciding for them. Folding the second into the first would let one filter rewrite a
+ * standing preference the reader made elsewhere, which is the silent overwrite the
+ * imposition exists to avoid.
+ *
+ * It needs no cleaning up: it names the selection it belongs to, so it stops applying
+ * the moment the reader ticks another set, and applies again if that same set comes
+ * back.
+ */
+export const PREF_NW_VIEW_OVERRIDE_KEY = 'badlen:pref:netWorthViewFor';
+
 // Shared net-worth card: net/gross Select + variation pill + area chart.
 // The right-side header controls (category filter, window chips, ...) differ
 // per page and are passed in via `controls`; `note` is an optional message
@@ -36,6 +53,7 @@ export function NetWorthChartCard({
   window,
   chartData,
   stackCategories,
+  selectedCategories = null,
   gradientId,
   chartHeightClass,
   showDots = false,
@@ -70,6 +88,17 @@ export function NetWorthChartCard({
    * and the second reading is not offered rather than offered and empty.
    */
   stackCategories?: string[] | null;
+  /**
+   * The categories the drawn curve is filtered to, as the answer reports them, and null
+   * for the whole wealth. Ticking a second one is a request to see the two apart, which
+   * is what `imposedBy` below reads it for.
+   *
+   * The set and not a boolean, and not a key either: "more than one is a request" is a
+   * rule about the reader's gesture, so it is decided here, once, rather than by each
+   * page that draws this card -- a caller handing down a key it had computed itself could
+   * state a single category as a selection, and nothing here could tell.
+   */
+  selectedCategories?: string[] | null;
   gradientId: string;
   chartHeightClass: string;
   showDots?: boolean;
@@ -80,11 +109,51 @@ export function NetWorthChartCard({
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
-  const [view, setView] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'line');
+  /* Three states, and keeping them apart is the whole of this block. It is the sidebar's
+     wealth fold done once more (`AppLayout.tsx`, `WEALTH_FOLD`): a choice that persists,
+     and an imposition drawn on top of it while a condition holds.
+
+     `chosen` is what the reader decided freely and what survives a reload. `imposedBy`
+     is the selection that decides for them: ticking a second category is asking to see
+     the categories apart, and a single added-up curve does not answer that. `overridden`
+     is the reader's hand *during* that imposition.
+
+     The imposition must not become the choice: a reader who prefers the total's curve
+     and filters to two categories for a minute would otherwise find that preference
+     rewritten, and get bands for ever after on the whole wealth without ever having
+     asked for them. So `setChosen` is only reached when nothing is imposing.
+
+     Where this parts company with the sidebar's fold, and deliberately: there the handle
+     is hidden while the override holds, because pressing it moved nothing on screen. Here
+     it moves everything -- pressing it lifts the imposition -- so the control stays drawn
+     and the reader's hand wins. It wins for as long as that selection lasts, reload
+     included, because the selection itself is a stored preference on the dashboard: an
+     override that expired on reload would put the bands back under a selection the reader
+     had already answered about. Changing the selection is a new question, so the answer
+     to the old one stops applying rather than following it -- which is why the override
+     is filed under the selection it answers, sorted so that the same two boxes ticked in
+     either order are the same question. */
+  const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'line');
+  const [override, setOverride] = usePersistentState<{
+    selection: string;
+    view: 'line' | 'stack';
+  } | null>(PREF_NW_VIEW_OVERRIDE_KEY, null);
   // Two conditions, not one: the reader has asked for the composition, and the answer
   // on screen has one to give. A stored preference outlives the data it was set on, so
   // it is read as a wish rather than as a fact about the current curve.
   const decomposable = !!stackCategories && stackCategories.length > 1;
+  // Nothing is imposed on a curve that decomposes into fewer than two bands, whatever
+  // the reader ticked: two categories of which one holds nothing is one band.
+  const imposedBy =
+    decomposable && selectedCategories && selectedCategories.length > 1
+      ? [...selectedCategories].sort().join(',')
+      : null;
+  const overridden = imposedBy !== null && override?.selection === imposedBy ? override.view : null;
+  const view = overridden ?? (imposedBy !== null ? 'stack' : chosen);
+  const setView = (next: 'line' | 'stack') => {
+    if (imposedBy !== null) setOverride({ selection: imposedBy, view: next });
+    else setChosen(next);
+  };
   const stacked = view === 'stack' && decomposable;
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.

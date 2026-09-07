@@ -4,7 +4,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const { NetWorthChartCard, PREF_NW_VIEW_KEY } = await import('./NetWorthChartCard');
+const { NetWorthChartCard, PREF_NW_VIEW_KEY, PREF_NW_VIEW_OVERRIDE_KEY } =
+  await import('./NetWorthChartCard');
 const { PREF_LANG_KEY } = await import('../lib/prefs');
 const i18n = (await import('../i18n')).default;
 
@@ -37,7 +38,12 @@ const POINTS = [
   },
 ];
 
-function card(stackCategories: string[] | null) {
+/**
+ * `selectedCategories` is the filter as the answer reports it: what the reader ticked,
+ * or null for the whole wealth. Null is the default here, so every test written before
+ * the selection had a say still describes a curve nothing is deciding for.
+ */
+function card(stackCategories: string[] | null, selectedCategories: string[] | null = null) {
   return (
     <NetWorthChartCard
       mode="net"
@@ -48,6 +54,7 @@ function card(stackCategories: string[] | null) {
       window="1y"
       chartData={POINTS}
       stackCategories={stackCategories}
+      selectedCategories={selectedCategories}
       gradientId="t"
       chartHeightClass="h-72"
     />
@@ -56,6 +63,10 @@ function card(stackCategories: string[] | null) {
 
 const toggle = () => screen.queryByRole('group', { name: 'Lecture du graphique' });
 const stackButton = () => screen.getByRole('button', { name: 'Composition par catégorie' });
+const lineButton = () => screen.getByRole('button', { name: 'Courbe du total' });
+const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true';
+/** The three categories of `POINTS`, as the dashboard filter would ask for them. */
+const THREE = ['courant', 'investissement', 'immobilier'];
 
 describe('NetWorthChartCard: la bascule courbe / composition', () => {
   beforeAll(async () => {
@@ -65,6 +76,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
   afterEach(() => {
     cleanup();
     localStorage.removeItem(PREF_NW_VIEW_KEY);
+    localStorage.removeItem(PREF_NW_VIEW_OVERRIDE_KEY);
   });
 
   // A control that would do nothing is worse than no control: the two cases where the
@@ -124,6 +136,124 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
   it('retombe sur la courbe quand la reponse n a plus rien a decomposer', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     render(card(null));
+
+    expect(toggle()).toBeNull();
+    expect(screen.queryByText('Immobilier')).toBeNull();
+  });
+
+  /**
+   * Ticking a second category is asking to see the two apart, and one added-up curve
+   * does not answer that. So the selection brings the composition, whatever reading the
+   * reader had stored beside it.
+   */
+  it('amene la composition des que la selection porte deux categories', () => {
+    render(card(THREE, ['courant', 'livret']));
+
+    expect(pressed(stackButton())).toBe(true);
+    expect(screen.getByText('Immobilier')).toBeTruthy();
+  });
+
+  /**
+   * And brings it without taking anything: the reader never asked for the bands, so
+   * nothing about the bands may be written down as their preference. This is the whole
+   * point of the two keys, and the assertion is the stored value rather than the screen.
+   */
+  it('ne recrit pas le choix du lecteur en l amenant', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
+    render(card(THREE, ['courant', 'livret']));
+
+    expect(pressed(stackButton())).toBe(true);
+    expect(localStorage.getItem(PREF_NW_VIEW_KEY)).toBe('"line"');
+  });
+
+  /**
+   * The imposition is an overlay and not a change, so lifting it gives the reader back
+   * what they had chosen -- one category and every category alike, since neither is a
+   * request to see anything apart.
+   */
+  it('rend la vue choisie des que la selection retombe a une seule categorie', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
+    const { unmount } = render(card(THREE, ['courant', 'livret']));
+    expect(pressed(stackButton())).toBe(true);
+    unmount();
+
+    render(card(THREE, ['livret']));
+    expect(pressed(lineButton())).toBe(true);
+    expect(screen.queryByText('Immobilier')).toBeNull();
+  });
+
+  it('rend la vue choisie aussi bien quand le lecteur revient a toutes les categories', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
+    render(card(THREE, null));
+
+    expect(pressed(lineButton())).toBe(true);
+  });
+
+  /**
+   * The hand wins. The control is drawn while the imposition holds precisely so that it
+   * can be answered, and a reader who says "no, the total's curve" about a selection is
+   * not asked again on their next keystroke on that same selection.
+   */
+  it('laisse le geste du lecteur gagner pendant que la selection multiple dure', () => {
+    const { unmount } = render(card(THREE, ['courant', 'livret']));
+    fireEvent.click(lineButton());
+    expect(pressed(lineButton())).toBe(true);
+    expect(screen.queryByText('Immobilier')).toBeNull();
+    unmount();
+
+    // Same selection, drawn again: the answer holds rather than being re-imposed.
+    render(card(THREE, ['courant', 'livret']));
+    expect(pressed(lineButton())).toBe(true);
+  });
+
+  /**
+   * And that answer is about the selection, not about the reader: it stays out of the
+   * standing choice, which is handed back untouched the moment the selection lets go.
+   */
+  it('garde ce geste hors du choix persistant', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
+    const { unmount } = render(card(THREE, ['courant', 'livret']));
+    fireEvent.click(lineButton());
+    expect(pressed(lineButton())).toBe(true);
+    expect(localStorage.getItem(PREF_NW_VIEW_KEY)).toBe('"stack"');
+    unmount();
+
+    render(card(THREE, null));
+    expect(pressed(stackButton())).toBe(true);
+  });
+
+  // The same two boxes in the other order are the same question, and the answer to it
+  // holds: the selection is filed sorted, the way the route is asked for it.
+  it('reconnait la meme selection quel que soit l ordre des clics', () => {
+    const { unmount } = render(card(THREE, ['courant', 'livret']));
+    fireEvent.click(lineButton());
+    unmount();
+
+    render(card(THREE, ['livret', 'courant']));
+    expect(pressed(lineButton())).toBe(true);
+  });
+
+  /**
+   * A different set of boxes is a different question, so the answer to the previous one
+   * stops applying instead of following the reader around: they get the composition the
+   * new selection asks for, and would have to say so again if they still disagree.
+   */
+  it('reimpose la composition quand la selection change', () => {
+    const { unmount } = render(card(THREE, ['courant', 'livret']));
+    fireEvent.click(lineButton());
+    unmount();
+
+    render(card(THREE, ['crypto', 'livret']));
+    expect(pressed(stackButton())).toBe(true);
+  });
+
+  /**
+   * Two ticked categories of which only one holds anything decomposes into a single
+   * band, and the answer says so by sending fewer than two stack categories. Nothing is
+   * imposed there, because there is nothing to impose and no control to answer with.
+   */
+  it('n impose rien quand la reponse ne porte qu une seule bande', () => {
+    render(card(['courant'], ['courant', 'livret']));
 
     expect(toggle()).toBeNull();
     expect(screen.queryByText('Immobilier')).toBeNull();
