@@ -25,12 +25,13 @@ import { NetWorthStack, type StackBand, type StackPoint } from '../NetWorthStack
 import type { StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
 import { formatEur, formatPercent, signClass } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
 import { useScopePerformance, type PerformanceScope } from './performance';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 /**
  * Which of the two readings of a *category's* curve the reader last chose.
@@ -407,7 +408,7 @@ function PerformanceBody({
               />
               <Tooltip
                 cursor={LINE_CURSOR}
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
                 formatter={eurTooltip(pf, t('accounts.perf.tooltipLabel'))}
               />

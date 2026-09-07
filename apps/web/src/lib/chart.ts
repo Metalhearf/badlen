@@ -1,22 +1,17 @@
-import type { CSSProperties } from 'react';
 import { chartNumber, formatEur } from './format';
 
-/** Shared Recharts <Tooltip> contentStyle: themed surface, subtle border, mono-friendly size. */
-export const TOOLTIP_STYLE: CSSProperties = {
-  background: 'var(--surface)',
-  border: '1px solid var(--line-strong)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 12,
-  color: 'var(--ink)',
-};
-
 /**
- * The same card as TOOLTIP_STYLE, spelled for a tooltip we draw ourselves.
+ * The one card every hover bubble in this app is drawn in.
  *
- * A `<Tooltip>` left to recharts is styled through `contentStyle`, an object; a
- * `<Tooltip content={<Own />}>` is styled through a class, and both must show the
- * same card or the app has two tooltips. `text-xs` is the 12 px above, and the
- * shadow is the only thing the recharts side cannot carry.
+ * There is no second spelling of it any more. `TOOLTIP_STYLE` used to be this same
+ * card as a `contentStyle` object, for the charts that let recharts render the bubble
+ * itself -- and that renderer is exactly what made an amount unreadable: it writes
+ * each item with the colour of its own series, or a literal `#000` when the series
+ * declares none, and an inline colour on the item is past the reach of any wrapper
+ * style. So the object is gone and every chart draws its bubble through
+ * `components/ChartTooltip.tsx`, which is where that reasoning is written out.
+ *
+ * `text-xs` is the 12 px the object carried.
  */
 export const TOOLTIP_CARD =
   'rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]';

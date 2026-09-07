@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { AXIS, eurAxis, GRID, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
@@ -25,6 +25,7 @@ import { PALETTE } from '../lib/assetClasses';
 import { dateLocale } from '../lib/prefs';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
+import { ChartTooltip } from '../components/ChartTooltip';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
 // '6m' is budget-only, so it is not in the shared TimeWindow label map.
@@ -381,7 +382,7 @@ function TrendsCard({
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
               <YAxis {...eurAxis(pf, 44)} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
                 formatter={(v, n) => [
                   pf.amount(formatEur(chartNumber(v))),
@@ -439,7 +440,7 @@ function TrendsCard({
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
               <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
                 formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
               />

@@ -13,11 +13,12 @@ import {
   YAxis,
 } from 'recharts';
 import { StatTile } from '../../components/ui';
-import { AXIS_TICK, GRID, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS_TICK, GRID } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { formatDate } from '../../lib/prefs';
 import type { LoanAmortization } from '../../lib/realEstate';
+import { ChartTooltip } from '../../components/ChartTooltip';
 
 /** A mortgage read from its amortization: what it costs a month, how far it has
  * been paid down, and the two charts that show where the money goes. */
@@ -124,7 +125,7 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
               <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={1} />
               <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={AXIS_TICK} width={48} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => year(String(l))}
                 formatter={(v, n) => [
                   pf.amount(formatEur(chartNumber(v))),
@@ -174,7 +175,7 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
               <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={2} />
               <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={AXIS_TICK} width={48} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => formatDate(String(l))}
                 formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('totals.debt')]}
               />

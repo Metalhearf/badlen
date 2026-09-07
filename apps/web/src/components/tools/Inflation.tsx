@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { INFLATION_PCT } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 export function Inflation() {
   const { t } = useTranslation('tools');
@@ -115,7 +116,7 @@ export function Inflation() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });

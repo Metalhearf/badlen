@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR } from '../../lib/chart';
 import { dateLocale, formatDate, readDateFormat } from '../../lib/prefs';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { PositionDetail } from '../../lib/positions';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 /**
  * What one line has been worth, with its buys and its sells marked on the curve.
@@ -63,7 +64,7 @@ export function LineValueOverTime({
             <YAxis {...eurAxis(pf)} />
             <Tooltip
               cursor={LINE_CURSOR}
-              contentStyle={TOOLTIP_STYLE}
+              content={<ChartTooltip />}
               labelFormatter={(label) => formatDate(String(label))}
               formatter={eurTooltip(pf, t('positions.tooltipValue'))}
             />

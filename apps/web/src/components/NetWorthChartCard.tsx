@@ -8,12 +8,13 @@ import { IconCaretUp, IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
 import { formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
 import { ChartFrame } from './ChartFrame';
+import { ChartTooltip } from './ChartTooltip';
 
 /**
  * Which of the two readings of the curve the reader last chose, kept where the
@@ -321,7 +322,7 @@ export function NetWorthChartCard({
               />
               <Tooltip
                 cursor={LINE_CURSOR}
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
                 formatter={eurTooltip(pf, t('netWorth.tooltipLabel'))}
               />

@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, BAR_CURSOR } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
 import { chartNumber, formatNumber } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
@@ -78,7 +79,7 @@ export function RuleOf72() {
               />
               <Tooltip
                 cursor={BAR_CURSOR}
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 formatter={(v) => [
                   t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),
                   t('rule72.tooltipLabel'),

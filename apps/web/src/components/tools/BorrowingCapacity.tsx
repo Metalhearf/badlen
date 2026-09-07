@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { HCSF_MAX_DEBT_RATIO_PCT, loanFromInstalment } from '@badlen/shared';
 import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 // Durations offered on the chart (years). The selected one drives the headline.
 const DURATIONS = [10, 15, 20, 25, 30];
@@ -127,7 +128,7 @@ export function BorrowingCapacity() {
               <YAxis width={52} {...AXIS} tickFormatter={EUR_TICK} />
               <Tooltip
                 cursor={BAR_CURSOR}
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
                 labelFormatter={(v) => t('common.yearsLabel', { years: chartNumber(v) })}
               />

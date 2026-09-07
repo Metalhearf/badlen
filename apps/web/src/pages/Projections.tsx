@@ -14,7 +14,7 @@ import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 
 import { Link } from 'react-router';
 import { DEFAULT_GROWTH_RATE_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../lib/api';
-import { AXIS, eurAxis, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis } from '../lib/chart';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
@@ -24,6 +24,7 @@ import { dateLocale } from '../lib/prefs';
 import { usePreference } from '../lib/preferences';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
+import { ChartTooltip } from '../components/ChartTooltip';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -462,7 +463,7 @@ export function Projections() {
               <XAxis dataKey="year" {...AXIS} minTickGap={32} />
               <YAxis {...eurAxis(pf, 52)} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}
                 labelFormatter={(l) => String(chartNumber(l))}
               />

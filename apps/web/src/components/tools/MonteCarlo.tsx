@@ -7,7 +7,7 @@ import { Area, AreaChart, ComposedChart, Line, LineChart, Tooltip, XAxis, YAxis 
 import { EQUITY_REAL_RETURN_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { LoadError } from '../LoadError';
-import { AXIS, eurAxis, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import {
@@ -33,6 +33,7 @@ import {
   type CrossRef,
 } from '../learn/crossRefs';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 /**
  * "And what if the markets do not average out?"
@@ -443,7 +444,7 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
         <Tooltip
-          contentStyle={TOOLTIP_STYLE}
+          content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [
             Array.isArray(value)
@@ -501,7 +502,7 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => formatPercent(v * 100, 0)} />
         <Tooltip
-          contentStyle={TOOLTIP_STYLE}
+          content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [formatPercent(chartNumber(value) * 100, 1), name]}
         />
@@ -530,7 +531,7 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis {...eurAxis(pf, 52)} />
         <Tooltip
-          contentStyle={TOOLTIP_STYLE}
+          content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [pf.amount(formatEur(chartNumber(value), EURO)), name]}
         />

@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { api } from '../../lib/api';
 import { PALETTE } from '../../lib/assetClasses';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+
 import { chartNumber, formatNumber } from '../../lib/format';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 /** What GET /positions/:id/composition answers with, when a source has a breakdown. */
 interface Composition {
@@ -88,7 +89,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
                 ))}
               </Pie>
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
               />
             </PieChart>

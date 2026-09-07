@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, BAR_CURSOR } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -14,6 +14,7 @@ import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
+import { ChartTooltip } from '../components/ChartTooltip';
 
 interface FeesData {
   totalPaid: number;
@@ -255,16 +256,21 @@ export function Fees() {
                   <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                     <XAxis dataKey="year" {...AXIS} />
                     <YAxis {...AXIS} width={44} />
+                    {/* The series is named, and not left to be the column it is read
+                        from: a formatter answering the amount alone leaves recharts to
+                        label the row with the `dataKey`, and the hovered bar said
+                        « fees : 28,00 € » to a French reader. It is the same word as
+                        the table beside it puts over its own column. */}
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(v) => formatEur(chartNumber(v))}
+                      content={<ChartTooltip />}
+                      formatter={(v) => [formatEur(chartNumber(v)), t('byAccount.fees')]}
                       cursor={BAR_CURSOR}
                     />
-                    <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
-                      {data.byYear.map((d) => (
-                        <Cell key={d.year} fill="var(--negative)" />
-                      ))}
-                    </Bar>
+                    {/* The colour on the series and not on a `<Cell>` per year: every
+                        year was already the same terracotta, so the loop said nothing,
+                        and a series that declares no colour of its own leaves the hover
+                        bubble with no swatch to draw. */}
+                    <Bar dataKey="fees" fill="var(--negative)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ChartFrame>
               )}

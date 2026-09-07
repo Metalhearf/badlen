@@ -3,11 +3,12 @@ import { clsx } from 'clsx';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
 import { formatEur, formatPercent } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 /**
  * The ongoing charge at or below which this row calls a scope optimised, as a
@@ -245,7 +246,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             <YAxis {...eurAxis(pf)} />
             <Tooltip
               cursor={LINE_CURSOR}
-              contentStyle={TOOLTIP_STYLE}
+              content={<ChartTooltip />}
               labelFormatter={(label) =>
                 t('accounts.analysis.fees.yearLabel', { count: Number(label) })
               }

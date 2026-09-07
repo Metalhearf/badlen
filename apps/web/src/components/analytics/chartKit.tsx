@@ -56,15 +56,40 @@ export function LegendItem({ color, label }: { color: string; label: string }) {
   );
 }
 
-export function TooltipShell({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * The card every hover bubble in this app is drawn in, and the line naming what is
+ * hovered.
+ *
+ * `title` is optional because a chart hovered slice by slice has no shared label to
+ * show -- a pie hands `content` no `label` at all -- and an always-drawn heading
+ * would put an empty line above the rows there. Absent, the rows stand alone.
+ */
+export function TooltipShell({
+  title,
+  children,
+}: {
+  title?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className={TOOLTIP_CARD}>
-      <p className="mb-1 font-medium text-ink">{title}</p>
+      {title != null && title !== '' && <p className="mb-1 font-medium text-ink">{title}</p>}
       <div className="space-y-0.5">{children}</div>
     </div>
   );
 }
 
+/**
+ * One series inside a hover bubble: its colour as a dot, its name, its figure.
+ *
+ * The dot is the only thing the series colour paints. It is a shape rather than a
+ * word, so it owes 3:1 and not 4.5:1, and the two texts take theme ink instead --
+ * which is the whole reason `ChartTooltip` exists (the reasoning is written there).
+ *
+ * `value` is a node and not a string because a formatted amount can arrive with a
+ * unit beside it; `money` masks it under the privacy switch, for the readings that
+ * are the holder's own money rather than a simulated future.
+ */
 export function Row({
   color,
   label,
@@ -73,7 +98,7 @@ export function Row({
 }: {
   color: string;
   label: string;
-  value: string;
+  value: React.ReactNode;
   money?: boolean;
 }) {
   return (

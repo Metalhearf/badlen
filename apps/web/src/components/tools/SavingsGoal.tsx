@@ -2,11 +2,12 @@ import { useMemo } from 'react';
 import { EQUITY_REAL_RETURN_PCT, realToNominalPct } from '@badlen/shared';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
-import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, EUR_TICK } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
+import { ChartTooltip } from '../ChartTooltip';
 
 export function SavingsGoal() {
   const { t } = useTranslation('tools');
@@ -146,7 +147,7 @@ export function SavingsGoal() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
               <Tooltip
-                contentStyle={TOOLTIP_STYLE}
+                content={<ChartTooltip />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });
