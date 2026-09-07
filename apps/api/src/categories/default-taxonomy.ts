@@ -19,18 +19,42 @@
  * they are means of payment, not natures of spending: a cheque pays a plumber as
  * readily as a gift. Putting money on a savings book is a move, not a purchase, so
  * `Épargne et placements` is not an expense either; both parents are named in
- * NON_EXPENSE_CATEGORIES.
+ * NON_EXPENSE_KEYS.
  *
  * The names are French literals, like the ten flat ones they replace: a category is
  * the reader's data, not the product's wording, and it is displayed in whatever
  * language it was created in (see the SYNTHETIC_LABELS note in budget.service.ts).
+ *
+ * Which is exactly why every node also carries a `key`, written into `Category.seedKey`
+ * when the tree is seeded. The name is the reader's; the key is the product's, and it
+ * is what the keyword ruleset, the income guard and the non-expense exclusion name. A
+ * rule that named `'Logement'` broke the day the reader renamed that category, and the
+ * catch-up then made a second `Logement` beside the renamed one, filled, in silence.
+ *
+ * A key is the slug of the name it was born with, and that is a fact about the day it
+ * was written, not a rule anything holds afterwards: nothing here checks a key against
+ * its name, because that check *is* the link this column exists to cut. Renaming a
+ * default name below is free; changing a key below is a data migration.
  *
  * The order below is the one the taxonomy was agreed in, and it is deliberate:
  * spending first, then income, then the moves that are neither. `list()` sorts by
  * name, so the screen does not show it; the seeding still writes it, so a display
  * that wants it later has it.
  */
-interface TaxonomyNode {
+/** A second-level category: the stable key it is seeded with, and the name it is shown under. */
+interface TaxonomyChild {
+  key: string;
+  name: string;
+}
+
+export interface TaxonomyNode {
+  /**
+   * The stable identity of this category, written to `seedKey` on the row and never
+   * read off the name again. Unique across the whole tree, children included, which is
+   * what lets `@@unique([userId, seedKey])` hold in one index; a child's stored key is
+   * `parent/child`, composed by `seedKeyOf` and never spelled out below.
+   */
+  key: string;
   name: string;
   /**
    * Set on the parents of the "Recettes" section below, so the section survives as data
@@ -42,171 +66,255 @@ interface TaxonomyNode {
    * second list of the same fact.
    */
   income?: true;
-  children?: string[];
+  children?: TaxonomyChild[];
 }
 
 export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   // --- Dépenses ---
   {
+    key: 'abonnements-et-telephonie',
     name: 'Abonnements et téléphonie',
-    children: ['Journaux et magazines', 'Internet et télévision', 'Téléphonie'],
+    children: [
+      { key: 'journaux-et-magazines', name: 'Journaux et magazines' },
+      { key: 'internet-et-television', name: 'Internet et télévision' },
+      { key: 'telephonie', name: 'Téléphonie' },
+    ],
   },
   {
+    key: 'auto-et-moto',
     name: 'Auto et moto',
     children: [
-      'Assurance',
-      'Carburant',
-      'Contraventions',
-      'Entretien et réparation',
-      'Financement',
-      'Parking',
-      'Péages',
+      { key: 'assurance', name: 'Assurance' },
+      { key: 'carburant', name: 'Carburant' },
+      { key: 'contraventions', name: 'Contraventions' },
+      { key: 'entretien-et-reparation', name: 'Entretien et réparation' },
+      { key: 'financement', name: 'Financement' },
+      { key: 'parking', name: 'Parking' },
+      { key: 'peages', name: 'Péages' },
     ],
   },
-  { name: 'Cadeaux et solidarité', children: ['Dons', 'Cadeaux', 'Aide à un proche'] },
   {
-    name: 'Éducation et famille',
-    children: ['Argent de poche', "Garde d'enfants", 'Études et fournitures', 'Pensions versées'],
+    key: 'cadeaux-et-solidarite',
+    name: 'Cadeaux et solidarité',
+    children: [
+      { key: 'dons', name: 'Dons' },
+      { key: 'cadeaux', name: 'Cadeaux' },
+      { key: 'aide-a-un-proche', name: 'Aide à un proche' },
+    ],
   },
-  { name: 'Emprunts hors immobilier', children: ['Crédit à la consommation', 'Prêt étudiant'] },
-  { name: 'Frais professionnels' },
   {
+    key: 'education-et-famille',
+    name: 'Éducation et famille',
+    children: [
+      { key: 'argent-de-poche', name: 'Argent de poche' },
+      { key: 'garde-d-enfants', name: "Garde d'enfants" },
+      { key: 'etudes-et-fournitures', name: 'Études et fournitures' },
+      { key: 'pensions-versees', name: 'Pensions versées' },
+    ],
+  },
+  {
+    key: 'emprunts-hors-immobilier',
+    name: 'Emprunts hors immobilier',
+    children: [
+      { key: 'credit-a-la-consommation', name: 'Crédit à la consommation' },
+      { key: 'pret-etudiant', name: 'Prêt étudiant' },
+    ],
+  },
+  {
+    key: 'frais-professionnels',
+    name: 'Frais professionnels',
+  },
+  {
+    key: 'impots-et-taxes',
     name: 'Impôts et taxes',
     children: [
-      'CSG et CRDS',
-      'Impôt sur le revenu',
-      'Impôt sur la fortune immobilière',
-      "Taxe d'habitation",
-      'Taxe foncière',
-      'Cotisations sociales',
+      { key: 'csg-et-crds', name: 'CSG et CRDS' },
+      { key: 'impot-sur-le-revenu', name: 'Impôt sur le revenu' },
+      { key: 'impot-sur-la-fortune-immobiliere', name: 'Impôt sur la fortune immobilière' },
+      { key: 'taxe-d-habitation', name: "Taxe d'habitation" },
+      { key: 'taxe-fonciere', name: 'Taxe foncière' },
+      { key: 'cotisations-sociales', name: 'Cotisations sociales' },
     ],
   },
   {
+    key: 'logement',
     name: 'Logement',
     children: [
-      'Loyer et charges',
-      'Emprunt immobilier',
-      'Assurance habitation',
-      'Eau',
-      'Énergie',
-      'Travaux et entretien',
-      'Services à domicile',
-      'Frais exceptionnels',
+      { key: 'loyer-et-charges', name: 'Loyer et charges' },
+      { key: 'emprunt-immobilier', name: 'Emprunt immobilier' },
+      { key: 'assurance-habitation', name: 'Assurance habitation' },
+      { key: 'eau', name: 'Eau' },
+      { key: 'energie', name: 'Énergie' },
+      { key: 'travaux-et-entretien', name: 'Travaux et entretien' },
+      { key: 'services-a-domicile', name: 'Services à domicile' },
+      { key: 'frais-exceptionnels', name: 'Frais exceptionnels' },
     ],
   },
   {
+    key: 'loisirs-et-sorties',
     name: 'Loisirs et sorties',
     children: [
-      'Restaurants et bars',
-      'Sorties culturelles',
-      'Club et association',
-      'Jeux et paris',
+      { key: 'restaurants-et-bars', name: 'Restaurants et bars' },
+      { key: 'sorties-culturelles', name: 'Sorties culturelles' },
+      { key: 'club-et-association', name: 'Club et association' },
+      { key: 'jeux-et-paris', name: 'Jeux et paris' },
     ],
   },
   {
+    key: 'numerique',
     name: 'Numérique',
     children: [
-      'Jeux vidéo',
-      'Logiciels et applications',
-      'Hébergement et services en ligne',
-      'Contenus en ligne',
+      { key: 'jeux-video', name: 'Jeux vidéo' },
+      { key: 'logiciels-et-applications', name: 'Logiciels et applications' },
+      { key: 'hebergement-et-services-en-ligne', name: 'Hébergement et services en ligne' },
+      { key: 'contenus-en-ligne', name: 'Contenus en ligne' },
     ],
   },
   {
+    key: 'sante',
     name: 'Santé',
     children: [
-      'Médecin et frais médicaux',
-      'Pharmacie et laboratoire',
-      'Complémentaire santé',
-      'Optique et audition',
+      { key: 'medecin-et-frais-medicaux', name: 'Médecin et frais médicaux' },
+      { key: 'pharmacie-et-laboratoire', name: 'Pharmacie et laboratoire' },
+      { key: 'complementaire-sante', name: 'Complémentaire santé' },
+      { key: 'optique-et-audition', name: 'Optique et audition' },
     ],
   },
   {
+    key: 'services-financiers-et-professionnels',
     name: 'Services financiers et professionnels',
-    children: ['Frais bancaires', 'Services professionnels', "Transfert d'argent à l'étranger"],
+    children: [
+      { key: 'frais-bancaires', name: 'Frais bancaires' },
+      { key: 'services-professionnels', name: 'Services professionnels' },
+      { key: 'transfert-d-argent-a-l-etranger', name: "Transfert d'argent à l'étranger" },
+    ],
   },
   {
+    key: 'vie-quotidienne',
     name: 'Vie quotidienne',
     children: [
-      'Alimentation',
-      'Vêtements et accessoires',
-      'Bien-être et soins',
-      'Mobilier et électroménager',
-      'Électronique et informatique',
-      'Bricolage et jardinage',
-      'Animaux',
-      'Livres, disques et jouets',
-      'Équipement sportif',
-      'Pressing et laverie',
-      'Tabac',
+      { key: 'alimentation', name: 'Alimentation' },
+      { key: 'vetements-et-accessoires', name: 'Vêtements et accessoires' },
+      { key: 'bien-etre-et-soins', name: 'Bien-être et soins' },
+      { key: 'mobilier-et-electromenager', name: 'Mobilier et électroménager' },
+      { key: 'electronique-et-informatique', name: 'Électronique et informatique' },
+      { key: 'bricolage-et-jardinage', name: 'Bricolage et jardinage' },
+      { key: 'animaux', name: 'Animaux' },
+      { key: 'livres-disques-et-jouets', name: 'Livres, disques et jouets' },
+      { key: 'equipement-sportif', name: 'Équipement sportif' },
+      { key: 'pressing-et-laverie', name: 'Pressing et laverie' },
+      { key: 'tabac', name: 'Tabac' },
     ],
   },
   {
+    key: 'voyages-et-transports',
     name: 'Voyages et transports',
     children: [
-      'Transports quotidiens',
-      'Transports longue distance',
-      'Taxis',
-      'Hébergement',
-      'Location de véhicule',
-      'Agence de voyages',
+      { key: 'transports-quotidiens', name: 'Transports quotidiens' },
+      { key: 'transports-longue-distance', name: 'Transports longue distance' },
+      { key: 'taxis', name: 'Taxis' },
+      { key: 'hebergement', name: 'Hébergement' },
+      { key: 'location-de-vehicule', name: 'Location de véhicule' },
+      { key: 'agence-de-voyages', name: 'Agence de voyages' },
     ],
   },
-
   // --- Recettes ---
   {
+    key: 'revenus',
     name: 'Revenus',
     income: true,
     children: [
-      'Salaire',
-      'Revenus indépendants',
-      'Primes et bonus',
-      'Allocations et aides',
-      'Pensions reçues',
+      { key: 'salaire', name: 'Salaire' },
+      { key: 'revenus-independants', name: 'Revenus indépendants' },
+      { key: 'primes-et-bonus', name: 'Primes et bonus' },
+      { key: 'allocations-et-aides', name: 'Allocations et aides' },
+      { key: 'pensions-recues', name: 'Pensions reçues' },
     ],
   },
   {
+    key: 'revenus-du-patrimoine',
     name: 'Revenus du patrimoine',
     income: true,
-    children: ['Loyers perçus', 'Dividendes et coupons', 'Intérêts', 'Plus-values réalisées'],
+    children: [
+      { key: 'loyers-percus', name: 'Loyers perçus' },
+      { key: 'dividendes-et-coupons', name: 'Dividendes et coupons' },
+      { key: 'interets', name: 'Intérêts' },
+      { key: 'plus-values-realisees', name: 'Plus-values réalisées' },
+    ],
   },
   {
+    key: 'remboursements',
     name: 'Remboursements',
     income: true,
     children: [
-      'Remboursement de santé',
-      'Remboursement de frais',
-      'Remboursement entre particuliers',
+      { key: 'remboursement-de-sante', name: 'Remboursement de santé' },
+      { key: 'remboursement-de-frais', name: 'Remboursement de frais' },
+      { key: 'remboursement-entre-particuliers', name: 'Remboursement entre particuliers' },
     ],
   },
-
   // --- Ni dépense ni recette ---
   {
+    key: 'epargne-et-placements',
     name: 'Épargne et placements',
     children: [
-      'Épargne bancaire',
-      'Épargne financière',
-      'Placements boursiers',
-      'Placements immobiliers',
+      { key: 'epargne-bancaire', name: 'Épargne bancaire' },
+      { key: 'epargne-financiere', name: 'Épargne financière' },
+      { key: 'placements-boursiers', name: 'Placements boursiers' },
+      { key: 'placements-immobiliers', name: 'Placements immobiliers' },
       // Buying a coin is buying an asset, so it belongs here and not under
       // `Numérique`, which covers games and hosting, not the purchase of a holding.
-      'Cryptoactifs',
+      { key: 'cryptoactifs', name: 'Cryptoactifs' },
     ],
   },
   {
+    key: 'mouvements-internes',
     name: 'Mouvements internes',
     children: [
-      'Virement entre mes comptes',
-      "Retrait d'espèces",
-      'Chèque',
-      'Carte à débit différé',
-      'Solde initial',
+      { key: 'virement-entre-mes-comptes', name: 'Virement entre mes comptes' },
+      { key: 'retrait-d-especes', name: "Retrait d'espèces" },
+      { key: 'cheque', name: 'Chèque' },
+      { key: 'carte-a-debit-differe', name: 'Carte à débit différé' },
+      { key: 'solde-initial', name: 'Solde initial' },
     ],
   },
 ];
 
 /**
- * The tree's income families, by the name of the parent.
+ * The tree's two families that are movement rather than consumption, by seed key.
+ *
+ * Written out rather than derived, unlike INCOME_CATEGORIES below: "does this come in?"
+ * is a property of a family, and the `income` marker states it on the node; "is this
+ * consumption?" is a judgement about two particular families, and there is nothing on a
+ * node for it to be read off.
+ *
+ * By key and not by name, which is what the whole column is for: everything downstream
+ * of `isNonExpense` — the donut, the budget, the recurring charges, the insights, the
+ * recommendations, the profile — drops what carries one of these, and a reader who calls
+ * `Mouvements internes` something of their own has not turned their transfers into
+ * spending. Naming them by label is exactly what used to make that happen.
+ */
+export const NON_EXPENSE_KEYS = new Set(['epargne-et-placements', 'mouvements-internes']);
+
+/**
+ * Every key those two families hand out: the family keys themselves, and the composed
+ * key of each of their children.
+ *
+ * A child's key already names its family in its first segment, which is what lets the
+ * exclusion read the answer off the row itself. Asking only the two family keys made it
+ * depend on the child still having a parent to ask, and `onDelete: SetNull` on the tree
+ * means it may not: deleting `Mouvements internes` leaves its five children at the root
+ * with their keys intact, and every cash withdrawal and every transfer filed under one of
+ * them then read as spending.
+ */
+export const NON_EXPENSE_SEED_KEYS = new Set(
+  DEFAULT_TAXONOMY.filter((n) => NON_EXPENSE_KEYS.has(n.key)).flatMap((n) => [
+    n.key,
+    ...(n.children ?? []).map((c) => seedKeyOf(n.key, c.key)),
+  ]),
+);
+
+/**
+ * The tree's income families, by the seed key of the parent.
  *
  * Money coming in, and only that: a salary, a benefit, a pension, a bonus, a dividend,
  * a rent received, a refund. None of them ever leaves the account, which is what makes
@@ -216,7 +324,7 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
  * added to the "Recettes" section is protected the day it is added and cannot be
  * protected by half.
  *
- * NOT the same set as NON_EXPENSE_CATEGORIES, and the two must not be merged: that one
+ * NOT the same set as NON_EXPENSE_KEYS, and the two must not be merged: that one
  * holds `Épargne et placements` and `Mouvements internes`, the third section, whose
  * whole nature is to run in both directions. Putting money on a savings book is
  * negative, taking it back off is positive, and a transfer between the reader's own
@@ -225,16 +333,78 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
  * and answer different questions: "is this consumption?" and "does this come in?".
  */
 export const INCOME_CATEGORIES = new Set(
-  DEFAULT_TAXONOMY.filter((n) => n.income).map((n) => n.name),
+  DEFAULT_TAXONOMY.filter((n) => n.income).map((n) => n.key),
 );
 
 /**
  * Every name the tree hands out on the second level, in one flat list.
  *
  * Read by the `sub_category` achievement, which rewards making one and can only
- * tell a made one from a given one by its name.
+ * tell a made one from a given one by its name. By its name and not by its key on
+ * purpose, and the badge says why: "a name the seeding never wrote is one the reader
+ * typed, including a default one they renamed". A renamed sub-category counts as a made
+ * one there, which is a decision about the badge and not the accident this key is
+ * closing everywhere else.
  */
-export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []);
+export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) =>
+  (n.children ?? []).map((c) => c.name),
+);
+
+/**
+ * The key a child is stored under: its parent's, then its own.
+ *
+ * Qualified rather than bare, for the reason the resolver looks a child up under its
+ * parent and never by name alone: the tree has an `Assurance` under the car and an
+ * `Hébergement` under travel, and two of those bare keys would be one row of
+ * `@@unique([userId, seedKey])`. Composed here and never spelled out in the tree, so
+ * the two halves cannot drift.
+ */
+export function seedKeyOf(parentKey: string, childKey?: string): string {
+  return childKey ? `${parentKey}/${childKey}` : parentKey;
+}
+
+/**
+ * Every key the tree hands out, parents and children alike, children under the composed
+ * form `parent/child` that `Category.seedKey` actually stores.
+ *
+ * Derived here rather than written out, for the reason everything else in this file is:
+ * a second list would be a second thing to keep in step. Read where a key arrives from
+ * outside the build — a backup file — and the question is whether it came from this tree
+ * at all.
+ */
+export const SEED_KEYS = new Set(
+  DEFAULT_TAXONOMY.flatMap((n) => [
+    n.key,
+    ...(n.children ?? []).map((c) => seedKeyOf(n.key, c.key)),
+  ]),
+);
+
+/** The tree's node for a top-level key, or undefined when nothing in the tree carries it. */
+function taxonomyNode(parentKey: string): TaxonomyNode | undefined {
+  return DEFAULT_TAXONOMY.find((n) => n.key === parentKey);
+}
+
+/**
+ * The name the tree gives a key, for the one thing a key cannot do: be shown.
+ *
+ * Read where a category has to be *created* from a rule that names a key, and by the
+ * tests that state a path in the words the screen uses. Everywhere a category already
+ * exists, its own name is the one to show, whatever it was seeded as: the reader
+ * renamed it because they wanted to read their own word.
+ *
+ * Total, and it throws rather than answering nothing: every caller comes here holding a
+ * key the tree gave it, so a key with no name is a tree and a ruleset that have fallen
+ * out of step, not an input to accept. Answering a fallback name there would file the
+ * reader's operations under a category nobody wrote, in silence.
+ */
+export function defaultName(parentKey: string, childKey?: string): string {
+  const node = taxonomyNode(parentKey);
+  const name = childKey ? node?.children?.find((c) => c.key === childKey)?.name : node?.name;
+  if (name === undefined) {
+    throw new Error(`No default category carries the seed key ${seedKeyOf(parentKey, childKey)}`);
+  }
+  return name;
+}
 
 /**
  * Enough of Prisma to write the tree, so the two callers that seed it, a fresh
@@ -243,13 +413,13 @@ export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) => n.chil
  */
 interface CategoryWriter {
   createMany(args: {
-    data: { userId: string; name: string; parentId?: string | null }[];
+    data: { userId: string; name: string; parentId?: string | null; seedKey?: string | null }[];
     skipDuplicates?: boolean;
   }): Promise<unknown>;
   findMany(args: {
     where: { userId: string; parentId: null };
-    select: { id: true; name: true };
-  }): Promise<{ id: string; name: string }[]>;
+    select: { id: true; name: true; seedKey: true };
+  }): Promise<{ id: string; name: string; seedKey: string | null }[]>;
 }
 
 /**
@@ -267,16 +437,31 @@ export async function seedDefaultCategories(
   userId: string,
 ): Promise<void> {
   await category.createMany({
-    data: DEFAULT_TAXONOMY.map((node) => ({ userId, name: node.name, parentId: null })),
+    data: DEFAULT_TAXONOMY.map((node) => ({
+      userId,
+      name: node.name,
+      parentId: null,
+      seedKey: node.key,
+    })),
     skipDuplicates: true,
   });
   const parents = await category.findMany({
     where: { userId, parentId: null },
-    select: { id: true, name: true },
+    select: { id: true, name: true, seedKey: true },
   });
-  const idByName = new Map(parents.map((p) => [p.name, p.id]));
+  // Read back by key and not by name, which is the whole point of the key: this same
+  // function runs against an account that already carries part of the tree, and one of
+  // those parents may have been renamed since it was written.
+  const idByKey = new Map(parents.filter((p) => p.seedKey).map((p) => [p.seedKey!, p.id]));
   const children = DEFAULT_TAXONOMY.flatMap((node) =>
-    (node.children ?? []).map((name) => ({ userId, name, parentId: idByName.get(node.name) })),
-  ).filter((c): c is { userId: string; name: string; parentId: string } => Boolean(c.parentId));
+    (node.children ?? []).map((child) => ({
+      userId,
+      name: child.name,
+      parentId: idByKey.get(node.key),
+      seedKey: seedKeyOf(node.key, child.key),
+    })),
+  ).filter((c): c is { userId: string; name: string; parentId: string; seedKey: string } =>
+    Boolean(c.parentId),
+  );
   if (children.length > 0) await category.createMany({ data: children, skipDuplicates: true });
 }

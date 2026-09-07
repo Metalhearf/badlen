@@ -10,6 +10,8 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
+import { defaultName, seedKeyOf } from '../categories/default-taxonomy';
+import { adoptSeedKeys, foldName } from '../categories/seed-keys';
 import { suggestMerchantPattern } from './merchant-pattern';
 import { msg } from '../common/errors';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
@@ -720,10 +722,10 @@ export class TransactionsService {
       .map((r) => ({ categoryId: r.categoryId, needle: normalizeLabel(r.pattern) }))
       .filter((r) => r.needle.length > 0);
 
-    // Personal-rule matches carry a categoryId directly; generic matches carry a
-    // category name resolved (and created if needed) afterwards.
+    // Personal-rule matches carry a categoryId directly; generic matches carry the seed
+    // key of a category, resolved (and created if needed) afterwards.
     const idsByCategoryId = new Map<string, string[]>();
-    const idsByCategoryName = new Map<string, string[]>();
+    const idsByCategoryKey = new Map<string, string[]>();
     const targetByKey = new Map<string, CategoryTarget>();
     for (const tx of txs) {
       const normalized = normalizeLabel(tx.label);
@@ -739,28 +741,34 @@ export class TransactionsService {
       // matchCategory). `toNumber` is safe here because only the sign is read.
       const target = matchCategory(tx.label, tx.amount.toNumber());
       if (!target) continue;
-      // Keyed by the path, since two parents can carry a child of the same name.
-      const key = target.child ? `${target.parent} > ${target.child}` : target.parent;
+      // Keyed by the seed key of the path, since two parents can carry a child of the
+      // same name. A key and not a label: what the reader reads is settled once the
+      // categories are resolved, off the categories themselves.
+      const key = seedKeyOf(target.parent, target.child);
       targetByKey.set(key, target);
-      const list = idsByCategoryName.get(key);
+      const list = idsByCategoryKey.get(key);
       if (list) list.push(tx.id);
-      else idsByCategoryName.set(key, [tx.id]);
+      else idsByCategoryKey.set(key, [tx.id]);
     }
 
     const byCategory: Record<string, number> = {};
     let categorized = 0;
 
-    // Generic ruleset: resolve paths to (existing or created) ids.
-    if (idsByCategoryName.size > 0) {
-      const categoryIdByName = await this.resolveCategoryIds(userId, [...targetByKey.entries()]);
-      for (const [name, ids] of idsByCategoryName) {
-        const categoryId = categoryIdByName.get(name);
-        if (!categoryId) continue;
+    // Generic ruleset: resolve keys to (existing or created) ids.
+    if (idsByCategoryKey.size > 0) {
+      const resolved = await this.resolveCategoryIds(userId, [...targetByKey.entries()]);
+      for (const [key, ids] of idsByCategoryKey) {
+        const category = resolved.get(key);
+        if (!category) continue;
         const res = await this.prisma.transaction.updateMany({
           where: { id: { in: ids } },
-          data: { categoryId },
+          data: { categoryId: category.id },
         });
-        byCategory[name] = (byCategory[name] ?? 0) + res.count;
+        // Counted under the name the categories actually carry, which is what the reader
+        // is about to look at: a run that filed under a category they renamed says the
+        // name they gave it. Two keys can land on one category, which is why this adds
+        // up rather than assigns.
+        byCategory[category.label] = (byCategory[category.label] ?? 0) + res.count;
         categorized += res.count;
       }
     }
@@ -791,63 +799,171 @@ export class TransactionsService {
   }
 
   /**
-   * Resolves (or creates) the categories a rule names, scoped to the user, and
-   * answers the id of each by the path it was asked for.
+   * Resolves the categories a rule names, scoped to the user, and answers each one by
+   * the seed key it was asked for: the id to file under, and the name to report it as.
    *
-   * A parent is looked up among the top-level categories and a child among that
-   * parent's own children, never by name alone: the default tree has `Assurance`
-   * under the car and `Alimentation` under everyday life, and a lookup that ignored
-   * the parent would file a fuel bill under whichever `Assurance` came back first.
+   * A rule names a key, never a label, and every recognition of an existing category
+   * happens in `adoptSeedKeys` just above: by the time the lookups below run, every
+   * category of this account that the tree can account for carries its key, including
+   * the ones the reader renamed. The key is asked first and it is what decides.
    *
-   * It creates what is missing, which is how a reader who deleted a category still
-   * gets their operations filed, and it changes nothing about the ones already
-   * there: an account that carries the older flat names keeps every one of them,
-   * with everything filed under them still filed under them.
+   * A name is asked afterwards, and only of a row that answers for no other family: at
+   * the top a root nothing has identified, under it a child that is either unidentified
+   * or already part of this same branch. That second question exists to stop this from
+   * writing a name a sibling already holds, not to identify anything: a row that already
+   * carries another family's key is not a candidate, whatever it is called. When the name
+   * is held by such a row the target is simply not resolved, and the price is said rather
+   * than hidden: while that row holds the name, the operations stay uncategorized on every
+   * import. What the reader gets is an incompleteness they see on their screen and repair
+   * in one gesture, instead of money filed where they would never look for it.
+   *
+   * What the refusal buys is not the same thing at the two storeys, and the difference is
+   * written down here because it is not readable off the test:
+   *
+   * - At the root, the row's own key answers for it — `NON_EXPENSE_MATCH` reads a key off
+   *   a row that hangs from nothing. Filing there takes those operations out of the donut,
+   *   the budget and everything built on `isNonExpense` immediately, and hangs this
+   *   branch's child off another family's parent for good.
+   * - Under a parent, none of that happens today: the row answers through its parent,
+   *   which is this family, so the euro stays a spend on every screen. The refusal is
+   *   against the day the reader lifts that row back to the top level, which `patch`
+   *   offers at any time — from then on its own key answers, and everything filed there
+   *   leaves the spending figures with nothing on screen to say why.
+   *
+   * What that closes: renaming `Logement` to `Habitation` used to cut the link, and the
+   * next run made a second `Logement` beside it and filled it. It also closes the other
+   * half of the same defect, the one the create route already refused: the resolver used
+   * to write `Logement` next to an existing `logement`, because it looked up by exact
+   * name while `assertNameFree` compares folded. Nothing written here carries a name a
+   * sibling already holds, and the comparison is `foldName`, the same one the create
+   * route makes: `nameHeldBy` below is that route's rule, read rather than restated.
+   *
+   * A child the key does not find is created under its parent, on every run and under
+   * every parent, which is what this did before the key existed and what it does again.
+   * Nothing here asks whether the branch "already reached" this account: once a parent
+   * carries part of the tree, that question can no longer tell a child the reader
+   * deleted from a child that never existed here, so an account seeded from the ten
+   * original flat names would file `Logement > Énergie` on the run that created it and
+   * plain `Logement` on every run after. Two levels, always, is the only answer that
+   * does not depend on when the reader imported what.
+   *
+   * The consequence is stated rather than hidden: a child the reader deleted comes back
+   * on the next import. That is what the product did for months, it is not what this
+   * change is about, and it is being answered separately.
+   *
+   * Two levels, never three. The lookup by key finds the category wherever it now sits,
+   * and `patch` lets a top-level one move under another as long as it carries nothing,
+   * so the row a key answers with can itself be a child. Hanging the rule's child off it
+   * would write a third level, which `create` and `patch` both refuse and which nothing
+   * downstream reads: the donut, the budget and the non-expense exclusion all look one
+   * parent up and no further, so a third level is money that quietly stops being
+   * counted. The operation is filed on that category itself instead.
    */
   private async resolveCategoryIds(
     userId: string,
     targets: [string, CategoryTarget][],
-  ): Promise<Map<string, string>> {
-    const byPath = new Map<string, string>();
-    const parentIds = new Map<string, string>();
+  ): Promise<Map<string, { id: string; label: string }>> {
+    const rows = await adoptSeedKeys(this.prisma.category, userId);
+    const byKey = new Map(rows.filter((r) => r.seedKey).map((r) => [r.seedKey!, r]));
 
-    const parentId = async (name: string): Promise<string> => {
-      const known = parentIds.get(name);
-      if (known) return known;
-      const existing = await this.prisma.category.findFirst({
-        where: { userId, name, parentId: null },
-        select: { id: true },
-      });
-      const id =
-        existing?.id ??
-        (
-          await this.prisma.category.create({
-            data: { userId, name, parentId: null },
-            select: { id: true },
-          })
-        ).id;
-      parentIds.set(name, id);
-      return id;
+    const resolved = new Map<string, { id: string; label: string }>();
+    /**
+     * The parents already answered in this run, found or created — and the ones that
+     * came back with no answer at all, which is why `undefined` is a value here and not
+     * a miss: a branch whose default name is held by another family's row is refused
+     * once and stays refused for the rest of the run.
+     */
+    const parents = new Map<string, { id: string; label: string; root: boolean } | undefined>();
+
+    /**
+     * The row that already carries a name in that place, or nothing. The create route's
+     * question, asked of the tree read above: a name it would refuse is one this must
+     * not write either, and where it is taken the answer is the row that has it.
+     */
+    const nameHeldBy = (parentId: string | null, name: string) => {
+      const wanted = foldName(name);
+      return rows.find((r) => r.parentId === parentId && foldName(r.name) === wanted);
+    };
+    const nameById = new Map(rows.map((r) => [r.id, r.name]));
+    const labelOf = (row: { name: string; parentId: string | null }) => {
+      const parentName = row.parentId ? nameById.get(row.parentId) : undefined;
+      return parentName ? `${parentName} > ${row.name}` : row.name;
     };
 
-    for (const [path, target] of targets) {
-      const top = await parentId(target.parent);
-      if (!target.child) {
-        byPath.set(path, top);
+    const parentOf = async (key: string) => {
+      if (parents.has(key)) return parents.get(key);
+      const keyed = byKey.get(key);
+      // The name is only ever asked of a root nothing has identified. A root already
+      // carrying another family's key answers for that family, and this branch has no
+      // claim on it: `undefined` here leaves the operations uncategorized.
+      const named = keyed ? undefined : nameHeldBy(null, defaultName(key));
+      const row = keyed ?? named;
+      const answer =
+        named && named.seedKey !== null
+          ? undefined
+          : row
+            ? { id: row.id, label: labelOf(row), root: row.parentId === null }
+            : await this.prisma.category
+                .create({
+                  // A key with no row and a free name is a branch this account does not
+                  // have. It is created under the tree's own name, since there is no name
+                  // of the reader's to keep, and with the key, so this happens once and no
+                  // rename undoes it.
+                  data: { userId, name: defaultName(key), parentId: null, seedKey: key },
+                  select: { id: true, name: true },
+                })
+                .then((c) => ({ id: c.id, label: c.name, root: true }));
+      parents.set(key, answer);
+      return answer;
+    };
+
+    for (const [pathKey, target] of targets) {
+      // The child first, and by its key wherever it now sits: a reader who moved
+      // `Énergie` under a parent of their own moved it on purpose, and the electricity
+      // bill belongs in the category they moved, not in a new one under the old parent.
+      const childKey = target.child ? seedKeyOf(target.parent, target.child) : undefined;
+      const child = childKey ? byKey.get(childKey) : undefined;
+      if (child) {
+        resolved.set(pathKey, { id: child.id, label: labelOf(child) });
         continue;
       }
-      const existing = await this.prisma.category.findFirst({
-        where: { userId, name: target.child, parentId: top },
-        select: { id: true },
+      const top = await parentOf(target.parent);
+      if (!top) continue;
+      if (!childKey || !top.root) {
+        resolved.set(pathKey, { id: top.id, label: top.label });
+        continue;
+      }
+      const name = defaultName(target.parent, target.child);
+      const held = nameHeldBy(top.id, name);
+      // Only a key of ANOTHER family disqualifies the row, and the difference with the
+      // storey above is the whole point. Up there a name can only ever turn up another
+      // family's key, since a root carrying this one would already have been found by
+      // the key itself, so "any key at all" and "another family's key" are the same test.
+      // Down here they are not: a child of this same family is the ordinary case — the
+      // row the reader renamed, which is the gesture this whole change exists to respect
+      // — and refusing it would leave the operations uncategorized on every import while
+      // protecting nothing, since the row hangs under this parent and both halves of the
+      // non-expense rule already answer for it through that parent. Lifting it back to
+      // the root later changes nothing either: its key is this family's, so it goes on
+      // answering the same. That is exactly what is not true of another family's key, and
+      // it is the whole of what the refusal buys here — see the docblock above.
+      //
+      // The lesson, for the next rule that travels: a rule carried down one storey has to
+      // be re-derived from its reason, not translated from its wording. What is
+      // impossible above can be the ordinary case below.
+      if (held?.seedKey && held.seedKey.split('/')[0] !== target.parent) continue;
+      if (held) {
+        resolved.set(pathKey, { id: held.id, label: `${top.label} > ${held.name}` });
+        continue;
+      }
+      const created = await this.prisma.category.create({
+        data: { userId, name, parentId: top.id, seedKey: childKey },
+        select: { id: true, name: true, parentId: true, seedKey: true },
       });
-      const child =
-        existing ??
-        (await this.prisma.category.create({
-          data: { userId, name: target.child, parentId: top },
-          select: { id: true },
-        }));
-      byPath.set(path, child.id);
+      byKey.set(childKey, created);
+      nameById.set(created.id, created.name);
+      resolved.set(pathKey, { id: created.id, label: `${top.label} > ${created.name}` });
     }
-    return byPath;
+    return resolved;
   }
 }

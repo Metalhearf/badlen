@@ -17,6 +17,13 @@ interface CatRow {
   id: string;
   name: string;
   parentId?: string | null;
+  /**
+   * Left unset by nearly every case below, on purpose: an account seeded before the
+   * column existed carries none, and `adoptSeedKeys` is what gives them one. The cases
+   * that state a key are the ones about a category the reader has renamed, where the
+   * name no longer says anything.
+   */
+  seedKey?: string | null;
 }
 interface RuleRow {
   pattern: string;
@@ -27,13 +34,16 @@ interface RuleRow {
 /**
  * Fake PrismaService: transaction.findMany applies the categoryId filter (like
  * the database would) to stay faithful to the behavior, updateMany returns the
- * number of targeted ids, and category.findFirst/findMany/create simulate resolving
- * the categories. `findFirst` answers the two lookups the resolver makes, a parent
- * by name among the top-level rows and a child by name under a given parent, both of
- * which read `parentId`: a fake that ignored it would let a child match a parent's
- * name and hide the very confusion the resolver exists to prevent.
- * categoryRule.findMany returns the user's rules, and matchCategory is the real
- * ruleset (integration of both).
+ * number of targeted ids, and category.findMany/create/update simulate resolving the
+ * categories. categoryRule.findMany returns the user's rules, and matchCategory is
+ * the real ruleset (integration of both).
+ *
+ * `category.findMany` answers two different reads and tells them apart the way the
+ * database would, by the `where` it is given: the whole tree of the user, which is what
+ * `adoptSeedKeys` and the resolver walk, and the rows of a list of ids, which is how the
+ * personal-rule branch looks names up. `parentId` is normalized to null on the way in,
+ * because a top-level category is `parentId: null` in the database and `undefined` in
+ * half the cases below, and the passes that separate parents from children read it.
  */
 function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = []) {
   const existing: CatRow[] = [...seedCats];
@@ -66,25 +76,39 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
       })),
     },
     category: {
-      findFirst: vi.fn(
-        async ({ where }: { where: { name: string; parentId: string | null } }) =>
-          existing.find((c) => c.name === where.name && (c.parentId ?? null) === where.parentId) ??
-          null,
-      ),
-      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
-        existing
-          .filter((c) => where.id.in.includes(c.id))
-          .map((c) => ({
-            ...c,
-            parent: c.parentId ? { name: existing.find((p) => p.id === c.parentId)!.name } : null,
-          })),
-      ),
-      create: vi.fn(async ({ data }: { data: { name: string; parentId: string | null } }) => {
-        const row = { id: `new-${++seq}`, name: data.name, parentId: data.parentId };
-        created.push(row);
-        existing.push(row);
-        return row;
+      findMany: vi.fn(async ({ where }: { where: { id?: { in: string[] }; userId?: string } }) => {
+        const rows = where.id ? existing.filter((c) => where.id!.in.includes(c.id)) : existing;
+        return rows.map((c) => ({
+          ...c,
+          parentId: c.parentId ?? null,
+          seedKey: c.seedKey ?? null,
+          parent: c.parentId ? { name: existing.find((p) => p.id === c.parentId)!.name } : null,
+        }));
       }),
+      create: vi.fn(
+        async ({
+          data,
+        }: {
+          data: { name: string; parentId: string | null; seedKey: string | null };
+        }) => {
+          const row = {
+            id: `new-${++seq}`,
+            name: data.name,
+            parentId: data.parentId,
+            seedKey: data.seedKey,
+          };
+          created.push(row);
+          existing.push(row);
+          return row;
+        },
+      ),
+      update: vi.fn(
+        async ({ where, data }: { where: { id: string }; data: { seedKey: string } }) => {
+          const row = existing.find((c) => c.id === where.id)!;
+          row.seedKey = data.seedKey;
+          return row;
+        },
+      ),
     },
     categoryRule: {
       // Enriched the way `ruleSuggestion` asks for it (an id and the category the rule
@@ -307,6 +331,440 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.byCategory).toEqual({});
     expect(prisma.category.findMany).not.toHaveBeenCalled();
     expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The reader renames a category, and the catch-up leaves it alone.
+ *
+ * This is the defect the seed key exists for, reproduced here in the shape it was
+ * proven in against PostgreSQL: `Logement` renamed to `Habitation`, then a run. Before
+ * the key, `resolveCategoryIds` looked the category up by the French label the rule
+ * carried, found nothing, made a second `Logement` beside the renamed one and filed the
+ * operations into it. The reader asked for a rename and got a duplicate.
+ *
+ * The live half is in `seed-keys.live.test.ts`, against a real database with the real
+ * unique index. What is proven here is the decision, on each shape an account can be in
+ * when the run happens.
+ */
+describe('the category the reader renamed', () => {
+  const EDF: TxRow = { id: 't1', label: 'PRLV EDF FACTURE', categoryId: null, amount: -95 };
+
+  it('is filed into, and no second one appears', async () => {
+    // The account as it is after the seeding: every category carries its key.
+    const { svc, prisma, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Habitation', parentId: null, seedKey: 'logement' },
+        { id: 'c-nrj', name: 'Énergie', parentId: 'c-home', seedKey: 'logement/energie' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(prisma.category.create).not.toHaveBeenCalled();
+    expect(created).toEqual([]);
+    // Counted under the name the reader gave it, not under the one the rule names.
+    expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
+    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+  });
+
+  it('is recognized by its children when the rename predates the column', async () => {
+    // The same account, before `seedKey` existed: nothing carries a key, and the name of
+    // the parent no longer matches anything. What is left is the shape underneath.
+    const { svc, prisma, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Habitation', parentId: null },
+        { id: 'c-nrj', name: 'Énergie', parentId: 'c-home' },
+        { id: 'c-rent', name: 'Loyer et charges', parentId: 'c-home' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
+    // And the keys are now on the rows, so this costs nothing the next time.
+    const written = prisma.category.update.mock.calls.map((c) => [
+      c[0].where.id,
+      c[0].data.seedKey,
+    ]);
+    expect(written).toEqual([
+      ['c-home', 'logement'],
+      ['c-nrj', 'logement/energie'],
+      ['c-rent', 'logement/loyer-et-charges'],
+    ]);
+  });
+
+  it('never gets a second spelling of its own name', async () => {
+    // The other half of the same defect: the create route refuses `Logement` when
+    // `logement` exists, and the catch-up used to write it anyway, because it looked up
+    // by exact name where the route compares folded. Both now go through the key.
+    const { svc, created } = makeService(
+      [EDF],
+      [{ id: 'c-home', name: 'logement', parentId: null }],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    // Nothing at the top level: the row that carries the name is the one filed into.
+    expect(created.filter((c) => c.parentId === null)).toEqual([]);
+    expect(res.byCategory).toEqual({ 'logement > Énergie': 1 });
+  });
+
+  it('does not reach a child that was renamed, and says so by writing the tree one', async () => {
+    // A child has nothing under it, so nothing can recognize a renamed one without
+    // guessing, and `adoptSeedKeys` refuses to guess. What that costs is here rather
+    // than hidden: `Électricité et gaz` keeps its name and everything filed under it,
+    // and the tree's `Énergie` is written beside it. The parent is where the key does
+    // reach, which is why no second `Logement` appears.
+    const { svc, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Logement', parentId: null },
+        { id: 'c-nrj', name: 'Électricité et gaz', parentId: 'c-home' },
+        { id: 'c-water', name: 'Eau', parentId: 'c-home' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created.map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
+    expect(res.byCategory).toEqual({ 'Logement > Énergie': 1 });
+  });
+
+  it('files two levels deep on every run, not only the one that opened the branch', async () => {
+    // The flat account again, one import later. The first run gives `Logement` its key
+    // and puts `Énergie` under it; the second must put `Eau` under it too. Deciding
+    // that per parent — "does it already carry a keyed child?" — reads the branch this
+    // run just opened as a branch the reader has been pruning, and drops February's
+    // water bill onto `Logement` while January's electricity went to `Logement >
+    // Énergie`. The same import, twice, must file the same way.
+    const txs: TxRow[] = [{ ...EDF }];
+    const { svc, created } = makeService(txs, [{ id: 'c-home', name: 'Logement', parentId: null }]);
+
+    const january = await svc.autoCategorize('u1');
+    expect(january.byCategory).toEqual({ 'Logement > Énergie': 1 });
+
+    // February: the electricity bill is filed now, and the water bill arrives.
+    txs[0]!.categoryId = 'new-1';
+    txs.push({ id: 't2', label: 'PRLV VEOLIA EAU', categoryId: null, amount: -40 });
+    const february = await svc.autoCategorize('u1');
+
+    expect(february.byCategory).toEqual({ 'Logement > Eau': 1 });
+    expect(created.map((c) => [c.name, c.parentId])).toEqual([
+      ['Énergie', 'c-home'],
+      ['Eau', 'c-home'],
+    ]);
+  });
+
+  it("gives the key to the reader's category and not to the duplicate beside it", async () => {
+    // The account the defect was proven on, in the state `migrate deploy` finds it in:
+    // the reader renamed `Logement` to `Habitation`, and the old catch-up already put a
+    // second `Logement` beside it and filled it. Nothing carries a key yet.
+    //
+    // The name points at the duplicate and the shape points at the reader's. Shape
+    // wins, or the migration would freeze the mistake it exists to repair: the reader's
+    // category would stay keyless and empty for ever while the bills kept arriving in
+    // the one they thought they had made disappear.
+    const { svc, prisma, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Habitation', parentId: null },
+        { id: 'c-nrj', name: 'Énergie', parentId: 'c-home' },
+        { id: 'c-rent', name: 'Loyer et charges', parentId: 'c-home' },
+        { id: 'c-water', name: 'Eau', parentId: 'c-home' },
+        { id: 'c-dup', name: 'Logement', parentId: null },
+        { id: 'c-dup-nrj', name: 'Énergie', parentId: 'c-dup' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
+    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+    // The reader's branch is the one that got the keys, top and children.
+    const written = prisma.category.update.mock.calls.map((c) => [
+      c[0].where.id,
+      c[0].data.seedKey,
+    ]);
+    expect(written).toEqual([
+      ['c-home', 'logement'],
+      ['c-nrj', 'logement/energie'],
+      ['c-rent', 'logement/loyer-et-charges'],
+      ['c-water', 'logement/eau'],
+    ]);
+    // And the duplicate is left exactly as it stands: no key, nothing merged into it,
+    // nothing taken out of it. Removing it is the reader's to do, not this function's.
+    expect(created).toEqual([]);
+  });
+
+  it('files two levels deep on an account seeded with the ten flat names', async () => {
+    // The population the migration lands on hardest: ten top-level categories, no
+    // children, three of whose names — `Logement`, `Santé`, `Revenus` — are also names
+    // in the tree, so `adoptSeedKeys` gives them a key. Carrying a key must change
+    // nothing about how deep the operation is filed: the electricity bill belongs under
+    // `Logement > Énergie` as it did before the column existed.
+    //
+    // `Impôts & taxes` is the check that this is one behaviour and not two: its
+    // spelling keeps it from being adopted, so it goes down as a fresh parent, and it
+    // must file exactly as deep as the branches that were adopted.
+    const { svc, created } = makeService(
+      [EDF, { id: 't2', label: 'PRLV URSSAF', categoryId: null, amount: -300 }],
+      [
+        { id: 'c-food', name: 'Alimentation', parentId: null },
+        { id: 'c-home', name: 'Logement', parentId: null },
+        { id: 'c-tax', name: 'Impôts & taxes', parentId: null },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.byCategory).toEqual({
+      'Logement > Énergie': 1,
+      'Impôts et taxes > Cotisations sociales': 1,
+    });
+    // The reader's flat `Logement` is the one filed under, not a second one beside it.
+    expect(created.map((c) => [c.name, c.parentId])).toEqual([
+      ['Énergie', 'c-home'],
+      ['Impôts et taxes', null],
+      ['Cotisations sociales', 'new-2'],
+    ]);
+  });
+
+  it('writes no second root under a name a sibling holds, and files nowhere instead', async () => {
+    // Rare, and judged on what it costs rather than on how often it happens: the reader
+    // deleted the `Vie quotidienne` branch, then renamed `Mouvements internes` into the
+    // name it freed. Both gestures are offered, and the create route allows the second
+    // since no root carries that name any more.
+    //
+    // Two things must not happen here. A second `Vie quotidienne` must not be written
+    // beside the first — that is what the create route refuses and what the index cannot
+    // refuse at the top level, since PostgreSQL never compares two NULL parents equal.
+    // And the groceries must not be filed into the row that holds the name, because it
+    // answers for another family: `isNonExpense` calls that family a move, so they would
+    // leave the donut, the budget, the recurring charges, the insights, the
+    // recommendations and the profile with nothing on screen to say why, and
+    // `Alimentation` would end up under it carrying a third family's key for good.
+    //
+    // So nothing is written and the target is not resolved. The operation stays
+    // uncategorized, which the reader sees and repairs in one gesture: visible
+    // incompleteness over apparent correctness.
+    const { svc, created } = makeService(
+      [{ id: 't1', label: 'CARREFOUR MARKET', categoryId: null, amount: -54 }],
+      [{ id: 'c-moves', name: 'Vie quotidienne', parentId: null, seedKey: 'mouvements-internes' }],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res).toMatchObject({ scanned: 1, categorized: 0, byCategory: {} });
+  });
+
+  it('writes nothing into a child that holds the name but answers for another family', async () => {
+    // The same rule, one storey down. The reader deleted `Logement > Eau`, moved
+    // `Mouvements internes > Chèque` under `Logement` — `patch` allows it, the child
+    // carries nothing — and renamed it `Eau`, which no sibling holds any more.
+    //
+    // The water bills must not land there. That row answers for a non-expense family,
+    // so they would leave the insights, the recommendations and the profile while still
+    // counting in the donut and the budget, which read the parent: the same euro spent
+    // on one screen and moved on the other. Nothing is resolved, the bills stay
+    // uncategorized, and the reader sees them.
+    const { svc, created } = makeService(
+      [{ id: 't1', label: 'VEOLIA EAU', categoryId: null, amount: -38 }],
+      [
+        { id: 'c-home', name: 'Logement', parentId: null, seedKey: 'logement' },
+        {
+          id: 'c-cheque',
+          name: 'Eau',
+          parentId: 'c-home',
+          seedKey: 'mouvements-internes/cheque',
+        },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res).toMatchObject({ scanned: 1, categorized: 0, byCategory: {} });
+  });
+
+  it('files into a sibling of the same branch that took the name of a deleted child', async () => {
+    // The other side of the guard above, and the case it must not catch. The reader
+    // deleted `Logement > Énergie`, then renamed `Logement > Eau` to `Énergie` — both
+    // gestures the product offers, and the second one is exactly the rename this whole
+    // change exists to respect. The row keeps `logement/eau`.
+    //
+    // Nothing here is at risk: the row hangs under `Logement`, so the donut, the budget
+    // and the database filter all answer `logement` for it, and no family's key ends up
+    // under another family's parent. Refusing it would only leave the EDF bills
+    // uncategorized on every import, for ever.
+    const { svc, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Logement', parentId: null, seedKey: 'logement' },
+        { id: 'c-eau', name: 'Énergie', parentId: 'c-home', seedKey: 'logement/eau' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res).toMatchObject({
+      scanned: 1,
+      categorized: 1,
+      byCategory: { 'Logement > Énergie': 1 },
+    });
+  });
+
+  it('does not hand a branch over for one child that happens to share a name', async () => {
+    // The reader made a `Banque` of their own and a `Chèque` under it. The tree hands
+    // out a `Chèque` too, under `Mouvements internes`. One name in common is a
+    // coincidence and not evidence: adopting on it would put every euro the reader filed
+    // there under the ruleset's claim, on the strength of a single word — and under this
+    // branch it would take them out of the spending figures on top, since a non-expense
+    // family is money moved and not money spent. That floor is the whole guard, and it
+    // is the same one for all twenty-two families.
+    const { svc, prisma } = makeService(
+      [EDF],
+      [
+        { id: 'c-bank', name: 'Banque', parentId: null },
+        { id: 'c-cheque', name: 'Chèque', parentId: 'c-bank' },
+      ],
+    );
+    await svc.autoCategorize('u1');
+
+    expect(prisma.category.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps an exact name against a single child of the same branch', async () => {
+    // The flat account: the reader's `Logement` carries years of operations and, by
+    // construction, no child at all, and beside it they made a `Maison` holding one
+    // `Eau`. Zero against one is not shape beating a name — it is one incidental child
+    // taking a whole branch and every bill after it, since the resolver looks the key up
+    // and would find `Maison` for ever.
+    const { svc, prisma, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Logement', parentId: null },
+        { id: 'c-house', name: 'Maison', parentId: null },
+        { id: 'c-water', name: 'Eau', parentId: 'c-house' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    const written = prisma.category.update.mock.calls.map((c) => [
+      c[0].where.id,
+      c[0].data.seedKey,
+    ]);
+    expect(written).toEqual([['c-home', 'logement']]);
+    expect(res.byCategory).toEqual({ 'Logement > Énergie': 1 });
+    expect(created.map((c) => [c.name, c.parentId])).toEqual([['Énergie', 'c-home']]);
+  });
+
+  it('is not outweighed by one branch name a rival holds twice', async () => {
+    // Both spellings of one name can sit under one parent: the create route folds case,
+    // but the old catch-up wrote straight to the database and
+    // `@@unique([userId, name, parentId])` reads `Eau` and `eau` as two different names.
+    // That is the residue this whole change is about, one level down.
+    //
+    // So `Maison` holds three rows but only two of the branch's names, exactly as much
+    // as the `Habitation` the reader actually renamed. Counting rows instead of names
+    // would make the coincidence outweigh the real thing, and every housing bill after
+    // it would land in `Maison` while the reader's own branch stayed keyless for ever.
+    const { svc, prisma } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Habitation', parentId: null },
+        { id: 'c-rent', name: 'Loyer et charges', parentId: 'c-home' },
+        { id: 'c-nrj', name: 'Énergie', parentId: 'c-home' },
+        { id: 'c-mine', name: 'Maison', parentId: null },
+        { id: 'c-water', name: 'Eau', parentId: 'c-mine' },
+        { id: 'c-water2', name: 'eau', parentId: 'c-mine' },
+        { id: 'c-mine-nrj', name: 'Énergie', parentId: 'c-mine' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.byCategory).toEqual({ 'Habitation > Énergie': 1 });
+    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-nrj');
+    // The key went to the reader's branch, and nothing of theirs under `Maison` was
+    // claimed by the tree.
+    const written = prisma.category.update.mock.calls.map((c) => [
+      c[0].where.id,
+      c[0].data.seedKey,
+    ]);
+    expect(written).toEqual([
+      ['c-home', 'logement'],
+      ['c-rent', 'logement/loyer-et-charges'],
+      ['c-nrj', 'logement/energie'],
+    ]);
+  });
+
+  it('recognizes a renamed non-expense family instead of building a second one', async () => {
+    // `Mouvements internes` is one of the two families the whole product treats as money
+    // moved and not money spent, and this pass once refused to recognize either of them
+    // from a shape. What that produced is here: the reader who had renamed it kept a
+    // filled `Transferts` with no key, the resolver found no row for the key and made a
+    // fresh `Mouvements internes` beside it — the duplicate this change exists to
+    // prevent — and from then on the new one was outside the spending figures while
+    // everything they had actually filed counted as spending again.
+    const { svc, prisma, created } = makeService(
+      [{ id: 't1', label: 'RETRAIT DAB CARREFOUR', categoryId: null, amount: -60 }],
+      [
+        { id: 'c-tr', name: 'Transferts', parentId: null },
+        { id: 'c-vir', name: 'Virement entre mes comptes', parentId: 'c-tr' },
+        { id: 'c-cash', name: "Retrait d'espèces", parentId: 'c-tr' },
+        { id: 'c-cheque', name: 'Chèque', parentId: 'c-tr' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res.byCategory).toEqual({ "Transferts > Retrait d'espèces": 1 });
+    expect(prisma.transaction.updateMany.mock.calls[0]![0].data.categoryId).toBe('c-cash');
+    // The key is on the reader's row, which is what keeps `isNonExpense` answering true
+    // for it and for everything under it.
+    const written = prisma.category.update.mock.calls.map((c) => [
+      c[0].where.id,
+      c[0].data.seedKey,
+    ]);
+    expect(written).toEqual([
+      ['c-tr', 'mouvements-internes'],
+      ['c-vir', 'mouvements-internes/virement-entre-mes-comptes'],
+      ['c-cash', 'mouvements-internes/retrait-d-especes'],
+      ['c-cheque', 'mouvements-internes/cheque'],
+    ]);
+  });
+
+  it('files on the category itself when the reader moved it under another one', async () => {
+    // `patch` lets a top-level category move under another as long as it carries no
+    // children, so a keyed `Logement` can end up on the second level. Writing `Énergie`
+    // under it there would make a third, a depth `create` and `patch` both refuse and
+    // that nothing downstream reads: the donut, the budget and the non-expense exclusion
+    // all look one parent up and no further, so those euros would quietly stop being
+    // counted. Two levels, never three.
+    const { svc, created } = makeService(
+      [EDF],
+      [
+        { id: 'c-other', name: 'Autre', parentId: null },
+        { id: 'c-home', name: 'Logement', parentId: 'c-other', seedKey: 'logement' },
+      ],
+    );
+    const res = await svc.autoCategorize('u1');
+
+    expect(created).toEqual([]);
+    expect(res.byCategory).toEqual({ 'Autre > Logement': 1 });
+  });
+
+  it('leaves a category the reader made themselves without a key', async () => {
+    // It has no origin in the tree, and handing it one would put it under the ruleset's
+    // claim: the next run would file somebody else's electricity into it.
+    const { svc, prisma } = makeService(
+      [EDF],
+      [
+        { id: 'c-home', name: 'Logement', parentId: null },
+        { id: 'c-mine', name: 'Piscine', parentId: 'c-home' },
+        { id: 'c-own', name: 'Courses de proximité', parentId: null },
+      ],
+    );
+    await svc.autoCategorize('u1');
+
+    const keyed = prisma.category.update.mock.calls.map((c) => c[0].where.id);
+    expect(keyed).toEqual(['c-home']);
   });
 });
 

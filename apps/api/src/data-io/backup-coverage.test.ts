@@ -253,7 +253,11 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     },
   },
   Category: {
-    carried: { name: 'categories[].name', parentId: 'categories[].parentName' },
+    carried: {
+      name: 'categories[].name',
+      parentId: 'categories[].parentName',
+      seedKey: 'categories[].seedKey',
+    },
     leftOut: { id: SURROGATE, userId: IDENTITY },
   },
   CategoryRule: {

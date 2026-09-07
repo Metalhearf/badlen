@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { isNonExpense } from '../categories/categories.service';
 import {
   addMonths,
   endOfUtcDay,
@@ -42,6 +42,12 @@ const SALARY_SOURCE = 'Salaire';
 const BUDGET_NODE = 'Budget';
 const AVAILABLE_NODE = 'Disponible';
 
+/** The category tree of one account, by id: what the grouping and the exclusion read. */
+type CategoryById = Map<
+  string,
+  { id: string; name: string; parentId: string | null; seedKey: string | null }
+>;
+
 /**
  * The five labels the budget invents instead of reading them from the reader's
  * data: the catch-all for uncategorised spending, the tail of the income sources,
@@ -49,10 +55,11 @@ const AVAILABLE_NODE = 'Disponible';
  * on this page is a category or a counterparty the reader named, so it stays in
  * whatever language they wrote it in.
  *
- * The French wording doubles as the internal grouping key, because
- * NON_EXPENSE_CATEGORIES is spelled in French and a map keyed by the reader's
- * language would group differently from one request to the next. Translation
- * happens on the way out, never on the key.
+ * The French wording doubles as the internal grouping key, because a map keyed by the
+ * reader's language would group differently from one request to the next. Translation
+ * happens on the way out, never on the key. These five are the product's own words; a
+ * category is the reader's, and `isNonExpense` is what tells one of *those* apart, by
+ * the seed key that no rename touches.
  */
 const SYNTHETIC_LABELS: Record<Locale, Record<string, string>> = {
   fr: {
@@ -240,7 +247,7 @@ export class BudgetService {
     // Category tree (id -> name/parentId) so we can group at the top level.
     const cats = await this.prisma.category.findMany({
       where: { userId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, seedKey: true },
     });
     const catById = new Map(cats.map((c) => [c.id, c]));
 
@@ -280,8 +287,9 @@ export class BudgetService {
       // Category-tagged transfers and savings/investment moves are not spending
       // and not income: net them out (catches the ones the pairing heuristic
       // misses, e.g. a transfer whose counterpart account is not imported).
-      const name = this.topLevelCategoryName(tx.categoryId, catById);
-      if (NON_EXPENSE_CATEGORIES.has(name)) continue;
+      const top = this.topLevelCategory(tx.categoryId, catById);
+      if (isNonExpense(top)) continue;
+      const name = top?.name ?? UNCATEGORIZED;
       const amount = new Decimal(tx.amount.toString());
 
       if (amount.gt(0)) {
@@ -367,7 +375,7 @@ export class BudgetService {
   private async findRecurring(
     userId: string,
     scopedIds: string[],
-    catById: Map<string, { id: string; name: string; parentId: string | null }>,
+    catById: CategoryById,
     period: BudgetPeriod,
     now: Date,
   ): Promise<RecurringRow[]> {
@@ -389,7 +397,7 @@ export class BudgetService {
     const charges: RecurringCharge[] = [];
     for (const tx of rows) {
       if (internalIds.has(tx.id)) continue;
-      if (NON_EXPENSE_CATEGORIES.has(this.topLevelCategoryName(tx.categoryId, catById))) continue;
+      if (isNonExpense(this.topLevelCategory(tx.categoryId, catById))) continue;
       charges.push({
         date: tx.date,
         amount: new Decimal(tx.amount.toString()).abs(),
@@ -471,7 +479,7 @@ export class BudgetService {
     const start = firstOfMonthUtc(subMonths(now, months - 1));
     const cats = await this.prisma.category.findMany({
       where: { userId },
-      select: { id: true, name: true, parentId: true },
+      select: { id: true, name: true, parentId: true, seedKey: true },
     });
     const catById = new Map(cats.map((c) => [c.id, c]));
     const txs = await this.prisma.transaction.findMany({
@@ -486,8 +494,7 @@ export class BudgetService {
       });
     }
     for (const tx of txs) {
-      const name = this.topLevelCategoryName(tx.categoryId, catById);
-      if (NON_EXPENSE_CATEGORIES.has(name)) continue;
+      if (isNonExpense(this.topLevelCategory(tx.categoryId, catById))) continue;
       const bucket = agg.get(monthKey(tx.date));
       if (!bucket) continue;
       const amount = new Decimal(tx.amount.toString());
@@ -506,18 +513,24 @@ export class BudgetService {
     });
   }
 
-  private topLevelCategoryName(
+  /**
+   * The category an operation is grouped under: itself when it is top-level, its parent
+   * when it is not. Answers the row and not just its name, because the two questions
+   * asked of it want different halves — the display wants the name the reader gave it,
+   * the non-expense exclusion wants the seed key no rename touches.
+   */
+  private topLevelCategory(
     categoryId: string | null,
-    catById: Map<string, { id: string; name: string; parentId: string | null }>,
-  ): string {
-    if (!categoryId) return UNCATEGORIZED;
+    catById: CategoryById,
+  ): { name: string; seedKey: string | null } | null {
+    if (!categoryId) return null;
     const cat = catById.get(categoryId);
-    if (!cat) return UNCATEGORIZED;
+    if (!cat) return null;
     if (cat.parentId) {
       const parent = catById.get(cat.parentId);
-      if (parent) return parent.name;
+      if (parent) return parent;
     }
-    return cat.name;
+    return cat;
   }
 
   private buildIncomeBySource(bySource: Map<string, Decimal>, locale: Locale): IncomeSourceRow[] {

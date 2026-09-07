@@ -359,6 +359,25 @@ describe('the brokerage of the demonstration portfolio', () => {
   });
 });
 
+/**
+ * Every operation of the demonstration is filed, and the seeding names the categories the
+ * way the ruleset does: by their seed key.
+ *
+ * The demonstration used to name them by their French label, three lines under the call
+ * that seeds those labels. It worked, and it would have gone on working right up until a
+ * default name was reworded — at which point `catId` would have answered null and the
+ * operations would have arrived uncategorized, filling the donut, the budget and the
+ * breakdown of the showcase with nothing at all, in silence. The lookup now throws on a
+ * key the tree does not carry, and this is the assertion that the result is filed.
+ */
+describe('the categories of the demonstration portfolio', () => {
+  it('files every operation it writes', async () => {
+    const rows = await seed();
+    expect(rows.transaction!.length).toBeGreaterThan(150);
+    expect(rows.transaction!.filter((t) => !t.categoryId)).toEqual([]);
+  });
+});
+
 describe('Transaction.source, what the application writes into it', () => {
   it('leaves every operation of the demonstration portfolio without a provenance', async () => {
     const rows = await seed();

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CATEGORY_RULES, matchCategory, matchCategoryIn, normalizeLabel } from './auto-categorize';
-import { DEFAULT_TAXONOMY, INCOME_CATEGORIES } from '../categories/default-taxonomy';
+import { DEFAULT_TAXONOMY, INCOME_CATEGORIES, defaultName } from '../categories/default-taxonomy';
 
 /** The sign an operation of this category really has, for the cases below. */
 const OUT = -42;
@@ -22,14 +22,16 @@ describe('normalizeLabel', () => {
  * taxonomy.
  */
 describe('the rule table against the default tree', () => {
-  const childrenOf = new Map(DEFAULT_TAXONOMY.map((n) => [n.name, n.children ?? []]));
+  const childrenOf = new Map(
+    DEFAULT_TAXONOMY.map((n) => [n.key, (n.children ?? []).map((c) => c.key)]),
+  );
 
   it('names an existing parent, and an existing child of that parent', () => {
     const unknown = CATEGORY_RULES.filter((r) => {
       const children = childrenOf.get(r.parent);
       if (!children) return true;
       return r.child !== undefined && !children.includes(r.child);
-    }).map((r) => (r.child ? `${r.parent} > ${r.child}` : r.parent));
+    }).map((r) => (r.child ? `${r.parent}/${r.child}` : r.parent));
     expect(unknown).toEqual([]);
   });
 
@@ -100,8 +102,23 @@ function labelsOf(source: string): string[] {
   return [...new Set(out)];
 }
 
+/**
+ * A target read back in the words the screen uses.
+ *
+ * A rule names seed keys, and the cases below are stated in the names the reader sees,
+ * on purpose: `Logement > Énergie` is what the table is about and `logement/energie` is
+ * not, and going through `defaultName` makes every case check the key against the tree
+ * as a side effect. A key the tree lost raises there and fails its case.
+ */
 const path = (t: { parent: string; child?: string } | null) =>
-  t ? (t.child ? `${t.parent} > ${t.child}` : t.parent) : null;
+  t
+    ? t.child
+      ? `${defaultName(t.parent)} > ${defaultName(t.parent, t.child)}`
+      : defaultName(t.parent)
+    : null;
+
+/** The names of the income families, for the cases below, which are stated in names. */
+const INCOME_FAMILY_NAMES = new Set([...INCOME_CATEGORIES].map((k) => defaultName(k)));
 
 /**
  * Every label a pattern was written for reaches the rule that carries it.
@@ -230,17 +247,11 @@ describe('matchCategory', () => {
    * the one thing it is about, which label reaches which category.
    */
   const amountOf = (expected: string | null) =>
-    expected && INCOME_CATEGORIES.has(expected.split(' > ')[0]!) ? IN : OUT;
+    expected && INCOME_FAMILY_NAMES.has(expected.split(' > ')[0]!) ? IN : OUT;
 
   for (const [label, expected] of cases) {
     it(`${label} -> ${expected ?? 'null'}`, () => {
-      const target = matchCategory(label, amountOf(expected));
-      const path = target
-        ? target.child
-          ? `${target.parent} > ${target.child}`
-          : target.parent
-        : null;
-      expect(path).toBe(expected);
+      expect(path(matchCategory(label, amountOf(expected)))).toBe(expected);
     });
   }
 
@@ -285,7 +296,7 @@ describe('the sign invariant', () => {
     // excludes `src/**/*.test.ts`, so that refusal never reaches a test file. This is the
     // other half: the guard reads `!(amount > 0)`, so an absent or unreadable amount is
     // refused like a negative one and the protection cannot be lost by forgetting it.
-    const rules = [{ parent: 'Revenus', child: 'Salaire', patterns: [/SALAIRE/] }];
+    const rules = [{ parent: 'revenus', child: 'salaire', patterns: [/SALAIRE/] }];
     expect(matchCategoryIn(rules, 'VIR SEPA SALAIRE', undefined as unknown as number)).toBeNull();
     expect(matchCategoryIn(rules, 'VIR SEPA SALAIRE', Number.NaN)).toBeNull();
     expect(matchCategoryIn(rules, 'VIR SEPA SALAIRE', 0)).toBeNull();
@@ -333,9 +344,9 @@ describe('the sign invariant', () => {
    * until it has a case, which is what keeps the two from drifting apart.
    */
   const labelByFamily: Record<string, string> = {
-    Revenus: 'VIR SEPA CAF DE PARIS',
-    'Revenus du patrimoine': 'VIR SEPA DIVIDENDES ACTIONS 2024',
-    Remboursements: 'VIR SEPA CPAM REMBOURSEMENT SOINS',
+    revenus: 'VIR SEPA CAF DE PARIS',
+    'revenus-du-patrimoine': 'VIR SEPA DIVIDENDES ACTIONS 2024',
+    remboursements: 'VIR SEPA CPAM REMBOURSEMENT SOINS',
   };
 
   it('names every income family of the tree', () => {
@@ -343,7 +354,7 @@ describe('the sign invariant', () => {
   });
 
   for (const family of INCOME_CATEGORIES) {
-    it(`${family}: refused at -100, filed at +100`, () => {
+    it(`${defaultName(family)}: refused at -100, filed at +100`, () => {
       const label = labelByFamily[family]!;
       const rules = [{ parent: family, patterns: [new RegExp(normalizeLabel(label))] }];
       expect(matchCategoryIn(rules, label, -100)).toBeNull();
@@ -376,8 +387,8 @@ describe('the sign invariant', () => {
       path(
         matchCategoryIn(
           [
-            { parent: 'Revenus', child: 'Allocations et aides', patterns: [/\bCAF\b/] },
-            { parent: 'Vie quotidienne', child: 'Alimentation', patterns: [/FRANPRIX/] },
+            { parent: 'revenus', child: 'allocations-et-aides', patterns: [/\bCAF\b/] },
+            { parent: 'vie-quotidienne', child: 'alimentation', patterns: [/FRANPRIX/] },
           ],
           'CB CAF DE PARIS FRANPRIX',
           -20,

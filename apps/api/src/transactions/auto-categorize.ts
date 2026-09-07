@@ -12,10 +12,17 @@
  * parent alone is exactly the "other" case, which is why the tree carries no
  * "Autres" child.
  *
- * Every name here has to exist in the tree, at the level the rule names it. A pattern
- * pointing at a category a new account does not carry gets one created off-tree on first
- * use, silently, and a name that is a child in the tree ("Alimentation") is not a
- * top-level name the resolver finds.
+ * It names them by their **seed key**, never by the French label the reader sees. A
+ * rule saying `parent: 'Logement'` was a rule that broke the day the reader renamed
+ * that category: the lookup found nothing under the old name, the catch-up made a
+ * second `Logement` beside the renamed one and filled it, and the reader got a
+ * duplicate out of asking for a rename. The key is written once, when the tree is
+ * seeded, and no rename touches it.
+ *
+ * Every key here has to exist in the tree, at the level the rule names it, and
+ * `auto-categorize.test.ts` holds that. A pattern pointing at a key the tree does not
+ * carry gets a category created off-tree on first use, silently, and a key that belongs
+ * to a child ("vie-quotidienne/alimentation") is not a top-level key the resolver finds.
  *
  * Ruleset intentionally exported and readable: adding a merchant = adding a
  * pattern in the right group.
@@ -27,7 +34,13 @@
 
 import { INCOME_CATEGORIES } from '../categories/default-taxonomy';
 
-/** The category a rule files an operation under: a parent, and a child when known. */
+/**
+ * The category a rule files an operation under: a parent, and a child when known.
+ *
+ * Both are seed keys of the default tree (`key` in default-taxonomy.ts), and a child is
+ * its own bare key, not the `parent/child` the column stores: the pair below already
+ * says which parent it is under, and composing the two is `seedKeyOf`'s job.
+ */
 export interface CategoryTarget {
   parent: string;
   child?: string;
@@ -46,24 +59,24 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // Cash withdrawals (first of all: a "RETRAIT DAB ... CARREFOUR" is still a
   // withdrawal). A means of payment, not a nature of spending, hence the parent.
   {
-    parent: 'Mouvements internes',
-    child: "Retrait d'espèces",
+    parent: 'mouvements-internes',
+    child: 'retrait-d-especes',
     patterns: [/\bRETRAIT\b/, /\bDAB\b/],
   },
 
   // Taxes, duties, mandatory contributions.
   {
-    parent: 'Auto et moto',
-    child: 'Contraventions',
+    parent: 'auto-et-moto',
+    child: 'contraventions',
     patterns: [/\bAMENDE/, /\bANTAI\b/],
   },
   {
-    parent: 'Impôts et taxes',
-    child: 'Cotisations sociales',
+    parent: 'impots-et-taxes',
+    child: 'cotisations-sociales',
     patterns: [/\bURSSAF\b/],
   },
   {
-    parent: 'Impôts et taxes',
+    parent: 'impots-et-taxes',
     patterns: [
       /\bIMPOT/,
       /\bDGFIP\b/,
@@ -76,25 +89,25 @@ export const CATEGORY_RULES: CategoryRule[] = [
 
   // Housing: rent, energy, water, building management.
   {
-    parent: 'Logement',
-    child: 'Loyer et charges',
+    parent: 'logement',
+    child: 'loyer-et-charges',
     patterns: [/\bLOYER/, /\bSYNDIC/, /FONCIA/],
   },
   {
-    parent: 'Logement',
-    child: 'Énergie',
+    parent: 'logement',
+    child: 'energie',
     patterns: [/\bEDF\b/, /ELECTRICITE DE FRANCE/, /\bENGIE\b/, /\bENEDIS\b/],
   },
   {
-    parent: 'Logement',
-    child: 'Eau',
+    parent: 'logement',
+    child: 'eau',
     patterns: [/\bVEOLIA\b/, /\bSUEZ\b/, /EAU DE PARIS/],
   },
 
   // Eating out (before Transport to catch "UBER EATS", before groceries).
   {
-    parent: 'Loisirs et sorties',
-    child: 'Restaurants et bars',
+    parent: 'loisirs-et-sorties',
+    child: 'restaurants-et-bars',
     patterns: [
       /UBER[ *_A-Z]*EATS/,
       /DELIVEROO/,
@@ -125,40 +138,40 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // Getting about: public transport, long distance, ride-hailing, then the car
   // itself (fuel, tolls, parking), which the tree keeps apart from the journey.
   {
-    parent: 'Voyages et transports',
-    child: 'Transports quotidiens',
+    parent: 'voyages-et-transports',
+    child: 'transports-quotidiens',
     patterns: [/\bNAVIGO\b/, /COMUTITRES/, /\bRATP\b/, /\bKEOLIS\b/, /\bVELIB\b/, /\bLIME\b/],
   },
   {
-    parent: 'Voyages et transports',
-    child: 'Transports longue distance',
+    parent: 'voyages-et-transports',
+    child: 'transports-longue-distance',
     patterns: [/\bSNCF/, /BLABLACAR/, /\bVUELING\b/, /TRANSAVIA/, /AIR FRANCE/],
   },
   {
-    parent: 'Voyages et transports',
-    child: 'Taxis',
+    parent: 'voyages-et-transports',
+    child: 'taxis',
     patterns: [/\bUBER\b/, /\bKAPTEN\b/, /HEETCH/, /TAXIFY/, /\bBOLT\b/],
   },
   {
-    parent: 'Auto et moto',
-    child: 'Carburant',
+    parent: 'auto-et-moto',
+    child: 'carburant',
     patterns: [/\bTOTAL\b/, /TOTALENERGIES/, /\bESSO\b/, /\bSHELL\b/, /\bESSENCE\b/, /\bBP\b/],
   },
   {
-    parent: 'Auto et moto',
-    child: 'Péages',
+    parent: 'auto-et-moto',
+    child: 'peages',
     patterns: [/\bSANEF\b/, /AUTOROUTE/],
   },
   {
-    parent: 'Auto et moto',
-    child: 'Parking',
+    parent: 'auto-et-moto',
+    child: 'parking',
     patterns: [/\bINDIGO\b/, /HORODAT/, /STATIOMT/],
   },
 
   // Groceries / food (supermarkets, grocery stores).
   {
-    parent: 'Vie quotidienne',
-    child: 'Alimentation',
+    parent: 'vie-quotidienne',
+    child: 'alimentation',
     patterns: [
       /CARREFOUR/,
       /CARREFCITY/,
@@ -184,23 +197,23 @@ export const CATEGORY_RULES: CategoryRule[] = [
 
   // Health.
   {
-    parent: 'Santé',
-    child: 'Pharmacie et laboratoire',
+    parent: 'sante',
+    child: 'pharmacie-et-laboratoire',
     patterns: [/PHARMACIE/, /LABORATOIRE/, /\bLABO\b/],
   },
   {
-    parent: 'Santé',
-    child: 'Complémentaire santé',
+    parent: 'sante',
+    child: 'complementaire-sante',
     patterns: [/MUTUELLE/],
   },
   {
-    parent: 'Santé',
-    child: 'Optique et audition',
+    parent: 'sante',
+    child: 'optique-et-audition',
     patterns: [/OPTICIEN/],
   },
   {
-    parent: 'Santé',
-    child: 'Médecin et frais médicaux',
+    parent: 'sante',
+    child: 'medecin-et-frais-medicaux',
     patterns: [
       /DOCTOLIB/,
       /DENTAIRE/,
@@ -218,8 +231,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // the fact of subscribing. Before "purchases" to catch "AMAZON PRIME" before the
   // generic "AMAZON".
   {
-    parent: 'Numérique',
-    child: 'Contenus en ligne',
+    parent: 'numerique',
+    child: 'contenus-en-ligne',
     // `DISNEY` without the exclusion caught "DISNEYLAND PARIS" here, three groups above
     // the amusement-park rule that was written for it: a day at the park was filed as a
     // streaming subscription. Made precise rather than reordered, so the park keeps its
@@ -227,18 +240,18 @@ export const CATEGORY_RULES: CategoryRule[] = [
     patterns: [/NETFLIX/, /SPOTIFY/, /\bDISNEY(?!LAND)/, /AMAZON PRIME/, /PRIME VIDEO/, /YOUTUBE/],
   },
   {
-    parent: 'Abonnements et téléphonie',
-    child: 'Téléphonie',
+    parent: 'abonnements-et-telephonie',
+    child: 'telephonie',
     patterns: [/FREE MOBILE/, /FREE TELECOM/, /\bSFR\b/, /\bORANGE\b/, /BOUYGUES/],
   },
   {
-    parent: 'Numérique',
-    child: 'Logiciels et applications',
+    parent: 'numerique',
+    child: 'logiciels-et-applications',
     patterns: [/\bADOBE\b/, /MICROSOFT/, /\bICLOUD\b/, /APPLE\.COM/],
   },
   {
-    parent: 'Numérique',
-    child: 'Jeux vidéo',
+    parent: 'numerique',
+    child: 'jeux-video',
     patterns: [
       /BLIZZARD/,
       /ACTIVISION/,
@@ -251,21 +264,21 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
   {
-    parent: 'Numérique',
-    child: 'Hébergement et services en ligne',
+    parent: 'numerique',
+    child: 'hebergement-et-services-en-ligne',
     patterns: [/GITHUB/, /SHOPIFY/],
   },
   {
-    parent: 'Loisirs et sorties',
-    child: 'Club et association',
+    parent: 'loisirs-et-sorties',
+    child: 'club-et-association',
     patterns: [/\bFITNESS\b/, /GRAND CERF/, /BASIC ?FIT/, /SPORTS? CLUB/, /CMG SPORTS/, /\bGYM\b/],
   },
 
   // Hosting, servers, seedbox, dev subscriptions. Before "purchases" to catch
   // "AMAZON WEB SERVICES" before the generic "AMAZON".
   {
-    parent: 'Numérique',
-    child: 'Hébergement et services en ligne',
+    parent: 'numerique',
+    child: 'hebergement-et-services-en-ligne',
     patterns: [
       /NUAGE\.?BOX/,
       /SCALEWAY/,
@@ -290,42 +303,42 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // one kind of thing name a child and the marketplaces that sell everything stop
   // at the parent.
   {
-    parent: 'Vie quotidienne',
-    child: 'Électronique et informatique',
+    parent: 'vie-quotidienne',
+    child: 'electronique-et-informatique',
     patterns: [/\bFNAC/, /\bDARTY/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Bricolage et jardinage',
+    parent: 'vie-quotidienne',
+    child: 'bricolage-et-jardinage',
     patterns: [/LEROY MERLIN/, /\bADEO/, /BRICORAMA/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Équipement sportif',
+    parent: 'vie-quotidienne',
+    child: 'equipement-sportif',
     patterns: [/DECATHLON/, /\bPUMA\b/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Vêtements et accessoires',
+    parent: 'vie-quotidienne',
+    child: 'vetements-et-accessoires',
     patterns: [/\bZARA\b/, /UNIQLO/, /ZALANDO/, /\bKIABI/, /PRIMARK/, /SHEIN/, /VINTED/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Mobilier et électroménager',
+    parent: 'vie-quotidienne',
+    child: 'mobilier-et-electromenager',
     patterns: [/\bIKEA\b/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Livres, disques et jouets',
+    parent: 'vie-quotidienne',
+    child: 'livres-disques-et-jouets',
     patterns: [/CULTURA/, /MICROMANIA/, /\bLEGO\b/],
   },
   {
-    parent: 'Vie quotidienne',
-    child: 'Bien-être et soins',
+    parent: 'vie-quotidienne',
+    child: 'bien-etre-et-soins',
     patterns: [/SEPHORA/],
   },
   {
-    parent: 'Vie quotidienne',
+    parent: 'vie-quotidienne',
     patterns: [
       /AMAZON/,
       /\bAMZN\b/,
@@ -340,8 +353,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
 
   // Leisure (cinema, ticketing, parks, culture, outings).
   {
-    parent: 'Loisirs et sorties',
-    child: 'Sorties culturelles',
+    parent: 'loisirs-et-sorties',
+    child: 'sorties-culturelles',
     patterns: [
       /\bPATHE\b/,
       /GAUMONT/,
@@ -359,7 +372,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
   {
-    parent: 'Loisirs et sorties',
+    parent: 'loisirs-et-sorties',
     patterns: [/EUROPA[ -]?PARK/, /DISNEYLAND/],
   },
 
@@ -373,37 +386,37 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // separate the two, and three card payments sat in the owner's income until the
   // matcher started reading the sign as well (see `matchCategory`).
   {
-    parent: 'Revenus',
-    child: 'Salaire',
+    parent: 'revenus',
+    child: 'salaire',
     patterns: [/SALAIRE/, /\bPAIE\b/],
   },
   {
-    parent: 'Revenus',
-    child: 'Allocations et aides',
+    parent: 'revenus',
+    child: 'allocations-et-aides',
     patterns: [/POLE EMPLOI/, /\bCAF\b/],
   },
 
   // Savings & investment: a move, not spending, which is why the parent is one of
-  // NON_EXPENSE_CATEGORIES. An exchange buys a holding, so it belongs here rather
+  // NON_EXPENSE_KEYS. An exchange buys a holding, so it belongs here rather
   // than under `Numérique`, which covers games and hosting.
   {
-    parent: 'Épargne et placements',
-    child: 'Placements boursiers',
+    parent: 'epargne-et-placements',
+    child: 'placements-boursiers',
     patterns: [/PARQUET DIRECT/],
   },
   {
-    parent: 'Épargne et placements',
-    child: 'Épargne financière',
+    parent: 'epargne-et-placements',
+    child: 'epargne-financiere',
     patterns: [/SPIRICA/, /GENERALI VIE/, /LINXEA/, /\bCNP EV\b/],
   },
   {
-    parent: 'Épargne et placements',
-    child: 'Placements immobiliers',
+    parent: 'epargne-et-placements',
+    child: 'placements-immobiliers',
     patterns: [/PREMIERE BRIQUE/],
   },
   {
-    parent: 'Épargne et placements',
-    child: 'Cryptoactifs',
+    parent: 'epargne-et-placements',
+    child: 'cryptoactifs',
     patterns: [/KRAKEN/, /COINBASE/, /BINANCE/],
   },
 ];

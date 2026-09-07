@@ -114,6 +114,13 @@ entity through cascading relations.
   it is a copy of the fingerprint rather than a foreign key.
 - **Category** and **CategoryRule**: a per-user category tree, plus user-defined substring rules
   (matched accent-insensitive and case-insensitive) that run before the generic keyword ruleset.
+  A category seeded from the default tree carries a `seedKey`, unique per reader, which is what
+  the keyword ruleset and the non-expense exclusion name: the name is the reader's and they may
+  rename it, so naming a category by its label made a rename produce a duplicate. The key is
+  derived rather than declared — `adoptSeedKeys` works it out from a row's own name and from the
+  shape of what hangs under it — so a category the reader built themselves is given one when what
+  it carries says which branch of the tree it is, and a null key means nothing could identify the
+  row rather than that the reader created it.
 - **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
 - **NetWorthSnapshot**: a daily point of gross, liabilities and net worth with a JSON `breakdown`,
   unique per user and date; it powers the evolution charts.

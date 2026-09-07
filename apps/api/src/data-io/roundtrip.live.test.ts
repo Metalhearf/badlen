@@ -121,7 +121,14 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
     },
     courseProgress: course ? { read: course.read, quiz: course.quiz } : null,
     categories: by(
-      cats.map((c) => ({ name: c.name, parent: c.parentId ? catName.get(c.parentId) : null })),
+      // The seed key is compared like any other column now that it travels in the file:
+      // a category the reader renamed comes back knowing which one of the tree it is, and
+      // that is what keeps the non-expense exclusion answering after a restore.
+      cats.map((c) => ({
+        name: c.name,
+        parent: c.parentId ? catName.get(c.parentId) : null,
+        seedKey: c.seedKey,
+      })),
       (c) => `${c.parent}/${c.name}`,
     ),
     categoryRules: by(
@@ -297,11 +304,25 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
     },
   });
 
-  const logement = await prisma.category.create({ data: { userId, name: 'Logement' } });
+  // Two categories of the tree the reader has renamed, each still holding the key that
+  // says which one it is, and one child of their own that is not in the tree at all.
+  // Renamed on purpose: a name is what a backup used to carry alone, so a category whose
+  // name no longer matches the tree is the one whose identity the file has to carry.
+  // Neither leaves the catch-up a shape to read on arrival — `Habitation` holds one child
+  // the tree never named and `Transferts` holds none — so without the key in the file
+  // both come back as ordinary categories. `Transferts` is the sharper half: it is a
+  // family the whole product treats as movement and not as spending, so losing its key
+  // makes every euro the reader moved between their own accounts count as spending.
+  const logement = await prisma.category.create({
+    data: { userId, name: 'Habitation', seedKey: 'logement' },
+  });
   const elec = await prisma.category.create({
     data: { userId, name: 'Electricite', parentId: logement.id },
   });
   const alim = await prisma.category.create({ data: { userId, name: 'Alimentation' } });
+  await prisma.category.create({
+    data: { userId, name: 'Transferts', seedKey: 'mouvements-internes' },
+  });
   await prisma.categoryRule.createMany({
     data: [
       { userId, pattern: 'edf', categoryId: elec.id, priority: 7 },

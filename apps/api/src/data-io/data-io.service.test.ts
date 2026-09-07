@@ -15,6 +15,7 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
+import { isNonExpense } from '../categories/categories.service';
 
 /** Stands for a Prisma Decimal column: the export must read it through toString(), never Number(). */
 class Dec {
@@ -443,9 +444,26 @@ function makeService() {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(
           [
-            { id: 'cat-epargne', userId: MINE, name: 'Epargne', parentId: null },
-            { id: 'cat-livret', userId: MINE, name: 'Livret A', parentId: 'cat-epargne' },
-            { id: 'cat-theirs', userId: THEIRS, name: 'Courses', parentId: null },
+            // Renamed by the reader from `Épargne et placements` and `Épargne bancaire`,
+            // which is why they still carry those keys: the name is theirs, the key says
+            // which category of the shipped tree it is. `Épargne et placements` is one of
+            // the two families the whole product treats as movement and not as spending,
+            // so this pair is exactly what a backup must not lose.
+            {
+              id: 'cat-epargne',
+              userId: MINE,
+              name: 'Epargne',
+              parentId: null,
+              seedKey: 'epargne-et-placements',
+            },
+            {
+              id: 'cat-livret',
+              userId: MINE,
+              name: 'Livret A',
+              parentId: 'cat-epargne',
+              seedKey: 'epargne-et-placements/epargne-bancaire',
+            },
+            { id: 'cat-theirs', userId: THEIRS, name: 'Courses', parentId: null, seedKey: null },
           ].filter((c) => c.userId === where.userId),
         ),
       ),
@@ -578,8 +596,12 @@ describe('DataIoService.export', () => {
         privacyMode: false,
       });
       expect(out.categories).toEqual([
-        { name: 'Epargne', parentName: null },
-        { name: 'Livret A', parentName: 'Epargne' },
+        { name: 'Epargne', parentName: null, seedKey: 'epargne-et-placements' },
+        {
+          name: 'Livret A',
+          parentName: 'Epargne',
+          seedKey: 'epargne-et-placements/epargne-bancaire',
+        },
       ]);
       expect(out.accounts.map((a) => a.name)).toEqual(['PEA', 'Maison', 'Pret immobilier']);
     }
@@ -1035,6 +1057,171 @@ async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
   const { service } = makeService();
   return service.export(MINE, scope);
 }
+
+/**
+ * The seed key across a backup, which is the one place a rename could still cost the
+ * reader something after this change.
+ *
+ * A key survives a rename in the database — that is the whole point of the column — but a
+ * backup is a fresh start: the wipe takes every category away and the restore writes them
+ * again from the file. If the file does not carry the key, all the catch-up has on
+ * arrival is the shape under each parent, and it needs two of the branch's children to
+ * call that proof. A family the reader renamed and whose children they renamed too leaves
+ * nothing to read, so it came back as an ordinary category — and for one of the two
+ * families that are moves rather than spending, that means their own transfers started
+ * counting as spending, with nothing on screen to say so.
+ *
+ * The key travels in the file now. These pin the round trip end to end: a real export of
+ * a renamed non-expense family, restored into an empty database, and the exclusion still
+ * answering on the other side.
+ */
+describe('the seed key across a backup', () => {
+  it('travels in the file and comes back after a wipe', async () => {
+    const file = await exportedFile('personal');
+    // `Frais professionnels` is the hard case and it is added to the file by hand
+    // because the fixture has no room for it: it is the one parent the tree gives no
+    // children, so no shape under it can ever say what it was. Renamed, the file is its
+    // only chance of coming back as itself instead of as a stranger the catch-up then
+    // duplicates.
+    file.categories = [
+      ...file.categories,
+      { name: 'Notes de frais', parentName: null, seedKey: 'frais-professionnels' },
+    ];
+
+    const { service, rows } = fakeDb();
+    await restore(service, file);
+
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    expect([...byName.keys()].sort()).toEqual(['Epargne', 'Livret A', 'Notes de frais']);
+    expect(byName.get('Epargne')!.seedKey).toBe('epargne-et-placements');
+    expect(byName.get('Livret A')!.seedKey).toBe('epargne-et-placements/epargne-bancaire');
+    expect(byName.get('Notes de frais')!.seedKey).toBe('frais-professionnels');
+
+    // And the answer that matters: the renamed family is still money moved and not spent,
+    // which is what every screen reading `isNonExpense` decides on.
+    expect(isNonExpense(byName.get('Epargne') as never)).toBe(true);
+    expect(isNonExpense(byName.get('Notes de frais') as never)).toBe(false);
+  });
+
+  it('restores an older file exactly as before, by name and the catch-up alone', async () => {
+    // A backup taken before the key travelled. It has to keep working untouched, which
+    // is the condition this addition was accepted on: the format's version does not move.
+    const older = await exportedFile('personal');
+    const file = {
+      ...older,
+      categories: older.categories.map((c) => ({ name: c.name, parentName: c.parentName })),
+    };
+
+    const { service, rows } = fakeDb();
+    const report = await restore(service, file);
+
+    expect(report.schemaVersion).toBe(4);
+    // The names came back, and no key with them: `Epargne` is not what the tree calls
+    // that family, and the one child under it, `Livret A`, is not a name of the tree
+    // either, so there is no shape for the catch-up to read and it assigns nothing. This
+    // is the loss the file now carries the key to avoid, kept here as what an old backup
+    // still does — restore it, do not refuse it.
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    expect([...byName.keys()].sort()).toEqual(['Epargne', 'Livret A']);
+    expect(byName.get('Epargne')!.seedKey ?? null).toBeNull();
+    expect(isNonExpense(byName.get('Epargne') as never)).toBe(false);
+  });
+
+  it('drops a key the tree does not carry and lets the catch-up name the row', async () => {
+    // A backup older than a taxonomy migration, or one edited by hand — the file is
+    // readable and the product says so. Writing such a key would be permanent: no screen
+    // shows one, and nothing re-judges a row that has one, so `logement` would stay
+    // unclaimed for ever and the next catch-up would build a second `Logement` beside
+    // the reader's.
+    const { service, rows } = fakeDb();
+    await restore(service, {
+      schemaVersion: 4,
+      exportedAt: new Date().toISOString(),
+      scope: 'personal',
+      categories: [
+        { name: 'Logement', parentName: null, seedKey: 'logement-ancien' },
+        { name: 'Cave à vin', parentName: null, seedKey: 'pas-dans-l-arbre' },
+      ],
+    });
+
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    // Restored, not refused, and the catch-up gave the row the key the tree really has.
+    expect(byName.get('Logement')!.seedKey).toBe('logement');
+    // And a category of the reader's own stays theirs: nothing in the tree answers for it.
+    expect(byName.get('Cave à vin')!.seedKey).toBeNull();
+  });
+
+  it('drops a key that names a place the row is not in', async () => {
+    // A key names a place in the tree, not just a row, and the same reasoning that
+    // refuses a key the tree never handed out refuses one at the wrong storey. A root
+    // carrying a child's key would answer for itself everywhere, since nothing hangs
+    // above it to be asked — `Mes retraits` would leave the reader's spending for good
+    // and nothing would have decided that. And a child under a parent of another family
+    // is reachable without editing a file: merging two backups leaves `Ma maison`
+    // keyless because the key is taken, while its child still asks for `logement/energie`.
+    const { service, rows } = fakeDb();
+    await restore(service, {
+      schemaVersion: 4,
+      exportedAt: new Date().toISOString(),
+      scope: 'personal',
+      categories: [
+        {
+          name: 'Mes retraits',
+          parentName: null,
+          seedKey: 'mouvements-internes/retrait-d-especes',
+        },
+        { name: 'Ma maison', parentName: null },
+        { name: 'Énergie', parentName: 'Ma maison', seedKey: 'logement/energie' },
+      ],
+    });
+
+    // Restored, not refused: the rows arrive without a key, exactly as one from a backup
+    // older than the column does, and the catch-up is free to judge them by name or shape.
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    expect([...byName.keys()].sort()).toEqual(['Ma maison', 'Mes retraits', 'Énergie']);
+    expect(byName.get('Mes retraits')!.seedKey).toBeNull();
+    expect(isNonExpense(byName.get('Mes retraits') as never)).toBe(false);
+    expect(byName.get('Énergie')!.seedKey).toBeNull();
+  });
+
+  it('keeps a key whose parent carries its family', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, {
+      schemaVersion: 4,
+      exportedAt: new Date().toISOString(),
+      scope: 'personal',
+      categories: [
+        { name: 'Habitation', parentName: null, seedKey: 'logement' },
+        { name: 'Chauffage', parentName: 'Habitation', seedKey: 'logement/energie' },
+      ],
+    });
+
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    expect(byName.get('Habitation')!.seedKey).toBe('logement');
+    expect(byName.get('Chauffage')!.seedKey).toBe('logement/energie');
+  });
+
+  it('leaves a restored row keyless when the account already holds that key', async () => {
+    // Two backups merged into one account. `@@unique([userId, seedKey])` binds one key to
+    // one row, so the second file cannot have it: the row still arrives, under its own
+    // name and without a key, and the restore does not answer a 500 over a column the
+    // reader never typed.
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    const second = {
+      schemaVersion: 4,
+      exportedAt: new Date().toISOString(),
+      scope: 'personal',
+      categories: [{ name: 'Mes placements', parentName: null, seedKey: 'epargne-et-placements' }],
+    };
+    const report = await restore(service, second);
+
+    expect(report.restored.categories).toBe(1);
+    expect(rows.category.find((c) => c.name === 'Mes placements')!.seedKey).toBeNull();
+    expect(rows.category.find((c) => c.name === 'Epargne')!.seedKey).toBe('epargne-et-placements');
+  });
+});
 
 describe('DataIoService.import, the version', () => {
   it.each([5, 0, -1, 2.5, '2', null, {}])('refuses a file at version %p', async (version) => {

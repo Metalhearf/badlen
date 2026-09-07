@@ -8,15 +8,23 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg, msgWith } from '../common/errors';
 import { normalizeLabel } from '../transactions/auto-categorize';
-import { seedDefaultCategories } from './default-taxonomy';
+import { NON_EXPENSE_SEED_KEYS, seedDefaultCategories } from './default-taxonomy';
+import { adoptSeedKeys, foldName } from './seed-keys';
 
 // Money-movement categories that are not consumption: excluded from the Dépenses
 // view so it reflects actual spending, not transfers between your own accounts.
 //
-// The two names on the second line are the ones the flat ten used, and they stay:
-// an account created before the taxonomy below has thousands of operations filed
-// under them, and dropping the names from this set would move every one of those
-// into its owner's spending overnight.
+// The two families of the tree are named by their seed key in NON_EXPENSE_SEED_KEYS, so
+// the exclusion survives a rename: a reader who calls `Mouvements internes` something
+// else has not turned their transfers into spending, and naming them by label here made
+// that exactly what happened. Every key of those families is in that set, a child's
+// included, so a child left at the root by the deletion of its parent still answers.
+//
+// Below is the same pair by name, for the accounts no key has reached: the ten flat
+// categories, whose two names are on the second line, and any account whose categories
+// `adoptSeedKeys` has not run over yet. An account created before the taxonomy has
+// thousands of operations filed under these names, and dropping them from this set would
+// move every one of those into its owner's spending overnight.
 export const NON_EXPENSE_CATEGORIES = new Set([
   'Épargne et placements',
   'Mouvements internes',
@@ -24,30 +32,62 @@ export const NON_EXPENSE_CATEGORIES = new Set([
   'Épargne & investissement',
 ]);
 
+/** Is this the category of a move rather than of spending? Key first, then name. */
+export function isNonExpense(
+  category: { name: string; seedKey?: string | null } | null | undefined,
+): boolean {
+  if (!category) return false;
+  if (category.seedKey && NON_EXPENSE_SEED_KEYS.has(category.seedKey)) return true;
+  return NON_EXPENSE_CATEGORIES.has(category.name);
+}
+
+/**
+ * `isNonExpense` said to Prisma: both its halves, asked of a top-level row.
+ *
+ * Renaming is cosmetic, moving is semantic: what a row answers survives the first and
+ * yields to the second. This whole column exists so that a change of word changes
+ * nothing about how an operation is filed. Moving a category under another one is not a
+ * change of word: it is the reader saying again where the thing belongs, and letting the
+ * old answer win over that gesture would make their move silently ineffective.
+ *
+ * So `parentId: null` sits above both halves rather than inside one of them. A row the
+ * reader has moved answers through whoever it now hangs from, like any other child, and
+ * it does so whether it was recognized by its key or by its name — the flat accounts,
+ * whose four legacy names are roots by construction, lose nothing to it. That is what
+ * keeps this in step with `isNonExpense`, which its callers only ever hand the result of
+ * `topLevelCategory`: both sides ask the same question of the same row. Let either half
+ * reach past the root and the same euro is spending on one screen and not on the other.
+ */
+const NON_EXPENSE_MATCH = {
+  parentId: null,
+  OR: [
+    { seedKey: { in: [...NON_EXPENSE_SEED_KEYS] } },
+    { name: { in: [...NON_EXPENSE_CATEGORIES] } },
+  ],
+};
+
 /**
  * The same exclusion said to Prisma, for the queries that filter in the database
  * instead of reading the tree into memory.
  *
- * The parent is asked about as well as the category itself, and that second half is
- * the whole point: the two names above are parents now, so the operation that has
- * to be dropped is filed under `Mouvements internes > Retrait d'espèces`, never
- * under `Mouvements internes`. Matching the leaf name alone let every one of them
- * through, and a euro moved from one of the reader's own accounts to another read
- * as spending.
+ * The parent is asked about as well as the category itself, and both halves earn their
+ * place. The two families are parents now, so the operation that has to be dropped is
+ * filed under `Mouvements internes > Retrait d'espèces`, never under the parent alone:
+ * without the second half a euro moved from one of the reader's own accounts to another
+ * read as spending. And without the first, a child that has lost its parent — deleting
+ * one leaves its children at the root, keys intact — had nothing left to be asked
+ * through, so the same euro read as spending again from the other side.
+ *
+ * That orphan is a root, so the root-only form of NON_EXPENSE_MATCH covers it whole:
+ * nothing was given up in narrowing it, and nothing is to be won back by widening it
+ * again.
  *
  * Meant to be spread into a `where`, and it keeps uncategorized rows: a null
  * category satisfies neither branch.
  */
 export const EXCLUDE_NON_EXPENSE = {
   NOT: {
-    category: {
-      is: {
-        OR: [
-          { name: { in: [...NON_EXPENSE_CATEGORIES] } },
-          { parent: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
-        ],
-      },
-    },
+    category: { is: { OR: [NON_EXPENSE_MATCH, { parent: { is: NON_EXPENSE_MATCH } }] } },
   },
 };
 
@@ -111,9 +151,9 @@ export class CategoriesService {
    * back as a `P2002` nobody caught, so a name already taken answered a 500.
    *
    * Both halves are read here, before the write, and both answer 409 the way a balance
-   * moved onto an occupied day already does. The comparison ignores case and surrounding
-   * spaces, since `Courses` next to `courses ` is the same defect wearing a hat, and it
-   * keeps accents, since `Sante` and `Santé` are two different words.
+   * moved onto an occupied day already does. The comparison is `foldName`, the one
+   * definition of it, which the catch-up resolver reads too: a name this route refuses
+   * is a name nothing else may write either.
    */
   private async assertNameFree(
     userId: string,
@@ -125,10 +165,8 @@ export class CategoriesService {
       where: { userId, parentId },
       select: { id: true, name: true },
     });
-    const wanted = name.trim().toLocaleLowerCase();
-    const taken = siblings.some(
-      (s) => s.id !== exceptId && s.name.trim().toLocaleLowerCase() === wanted,
-    );
+    const wanted = foldName(name);
+    const taken = siblings.some((s) => s.id !== exceptId && foldName(s.name) === wanted);
     if (taken) throw new ConflictException(msg('category.duplicate'));
   }
 
@@ -310,7 +348,13 @@ export class CategoriesService {
     // same row rather than on two rows the reader has to add up.
     const totals = new Map<
       string,
-      { categoryId: string | null; name: string; total: Decimal; count: number }
+      {
+        categoryId: string | null;
+        name: string;
+        seedKey: string | null;
+        total: Decimal;
+        count: number;
+      }
     >();
     for (const g of grouped) {
       const top = g.categoryId ? topLevel(g.categoryId) : null;
@@ -322,11 +366,18 @@ export class CategoriesService {
       if (row) {
         row.total = row.total.plus(amount);
         row.count += seen;
-      } else totals.set(key, { categoryId: top?.id ?? null, name, total: amount, count: seen });
+      } else
+        totals.set(key, {
+          categoryId: top?.id ?? null,
+          name,
+          seedKey: top?.seedKey ?? null,
+          total: amount,
+          count: seen,
+        });
     }
 
     return [...totals.values()]
-      .filter((r) => r.total.gt(0) && !NON_EXPENSE_CATEGORIES.has(r.name))
+      .filter((r) => r.total.gt(0) && !isNonExpense(r))
       .map((r) => ({
         categoryId: r.categoryId,
         name: r.name,
@@ -340,12 +391,19 @@ export class CategoriesService {
    * The default tree, given once to an account that has no category at all.
    *
    * The count is the whole guard on purpose: an account that already carries
-   * categories is left exactly as it is, whichever list it was seeded from, so the
+   * categories keeps every name it has, whichever list it was seeded from, so the
    * older flat names survive this one arriving.
    */
   private async ensureDefaults(userId: string): Promise<void> {
     const count = await this.prisma.category.count({ where: { userId } });
-    if (count > 0) return;
+    if (count > 0) {
+      // An account that has categories keeps every one of them, and gets the one thing
+      // it may be missing: the seed key on the ones the tree can account for. This is
+      // where an account that predates the column establishes it, at no cost to an
+      // account that already has it (see `adoptSeedKeys`).
+      await adoptSeedKeys(this.prisma.category, userId);
+      return;
+    }
     await seedDefaultCategories(this.prisma.category, userId);
   }
 }

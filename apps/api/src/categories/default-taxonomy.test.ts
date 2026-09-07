@@ -3,7 +3,10 @@ import {
   DEFAULT_SUB_CATEGORY_NAMES,
   DEFAULT_TAXONOMY,
   INCOME_CATEGORIES,
+  NON_EXPENSE_KEYS,
+  defaultName,
   seedDefaultCategories,
+  seedKeyOf,
 } from './default-taxonomy';
 import { NON_EXPENSE_CATEGORIES } from './categories.service';
 
@@ -25,7 +28,7 @@ describe('the default category tree', () => {
 
   it('carries no duplicate name among the children of one parent', () => {
     for (const node of DEFAULT_TAXONOMY) {
-      const children = node.children ?? [];
+      const children = (node.children ?? []).map((c) => c.name);
       expect([node.name, children]).toEqual([node.name, [...new Set(children)]]);
     }
   });
@@ -35,7 +38,9 @@ describe('the default category tree', () => {
     // place that shows the leaf name alone, so the two would be told apart by
     // nothing the reader can see.
     const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.name));
-    const clashes = DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []).filter((c) => parents.has(c));
+    const clashes = DEFAULT_TAXONOMY.flatMap((n) => n.children ?? [])
+      .map((c) => c.name)
+      .filter((name) => parents.has(name));
     expect(clashes).toEqual([]);
   });
 
@@ -52,6 +57,60 @@ describe('the default category tree', () => {
 });
 
 /**
+ * The seed keys, which are the identity every rule and every exclusion names.
+ *
+ * Two of the three things below would corrupt data rather than fail: a key written twice
+ * means two categories claiming one row of `@@unique([userId, seedKey])`, so the second
+ * one is simply not seeded, and an empty key means a category the ruleset can find only
+ * by its label again. The third is the one worth reading twice: a key is derived from
+ * the name it was born with, once, on the day it is written, and nothing checks it
+ * against that name afterwards — that check is exactly the link this column cuts.
+ * Renaming a default name is free. Changing a key below is a data migration.
+ */
+describe('the seed keys of the tree', () => {
+  const keys = DEFAULT_TAXONOMY.flatMap((n) => [
+    n.key,
+    ...(n.children ?? []).map((c) => seedKeyOf(n.key, c.key)),
+  ]);
+
+  it('gives every category of the tree one, and none of them twice', () => {
+    expect(keys.length).toBe(
+      DEFAULT_TAXONOMY.length + DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []).length,
+    );
+    expect(keys).toEqual([...new Set(keys)]);
+  });
+
+  it('holds nothing a URL, a query or a reader would have to escape', () => {
+    // Slugs, so a key can be read in a rule table, in a log line and in a database row
+    // without quoting. The slash is the one separator, and it separates the two levels.
+    expect(
+      keys.filter((k) => !/^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/.test(k)),
+    ).toEqual([]);
+  });
+
+  it('answers a name for every one of them, and refuses a key the tree lost', () => {
+    for (const node of DEFAULT_TAXONOMY) {
+      expect([node.key, defaultName(node.key)]).toEqual([node.key, node.name]);
+      for (const child of node.children ?? []) {
+        expect([child.key, defaultName(node.key, child.key)]).toEqual([child.key, child.name]);
+      }
+    }
+    // A key the tree no longer carries is a ruleset and a tree out of step, and the only
+    // callers are holding a key the tree gave them. Answering a made-up name there would
+    // file operations under a category nobody wrote, so it raises instead.
+    expect(() => defaultName('logement-ancien-nom')).toThrow(/logement-ancien-nom/);
+    expect(() => defaultName('logement', 'energie-ancienne')).toThrow(/logement\/energie-ancienne/);
+  });
+
+  it('is what the non-expense exclusion names', () => {
+    // The two families that are moves and not spending are excluded by key, so a reader
+    // renaming `Mouvements internes` does not turn their own transfers into spending.
+    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.key));
+    expect([...NON_EXPENSE_KEYS].filter((k) => !parents.has(k))).toEqual([]);
+  });
+});
+
+/**
  * The income families, which the keyword ruleset holds to the sign of the amount.
  *
  * The set is derived from the `income` markers on the tree, so the two cannot fall out
@@ -61,43 +120,50 @@ describe('the default category tree', () => {
  */
 describe('the income families of the tree', () => {
   it('holds the parents of the Recettes section, and only those', () => {
-    expect([...INCOME_CATEGORIES]).toEqual(['Revenus', 'Revenus du patrimoine', 'Remboursements']);
+    expect([...INCOME_CATEGORIES]).toEqual(['revenus', 'revenus-du-patrimoine', 'remboursements']);
   });
 
   it('names parents of the tree, never children', () => {
-    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.name));
-    expect([...INCOME_CATEGORIES].filter((n) => !parents.has(n))).toEqual([]);
+    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.key));
+    expect([...INCOME_CATEGORIES].filter((k) => !parents.has(k))).toEqual([]);
   });
 
   it('is disjoint from the categories that are neither income nor expense', () => {
     // A savings deposit is negative and taking the money back off is positive, so a sign
-    // guard built on NON_EXPENSE_CATEGORIES would refuse half of what it files. The two
+    // guard built on the non-expense families would refuse half of what it files. The two
     // sets answer different questions and must not be merged.
-    const both = [...INCOME_CATEGORIES].filter((n) => NON_EXPENSE_CATEGORIES.has(n));
-    expect(both).toEqual([]);
+    expect([...INCOME_CATEGORIES].filter((k) => NON_EXPENSE_KEYS.has(k))).toEqual([]);
+    const names = [...INCOME_CATEGORIES].map((k) => defaultName(k));
+    expect(names.filter((n) => NON_EXPENSE_CATEGORIES.has(n))).toEqual([]);
   });
 });
 
 describe('seeding the default tree', () => {
   /** Records what is written, and answers the one read with the parents written so far. */
   function recordingCategory() {
-    const rows: { id: string; userId: string; name: string; parentId: string | null }[] = [];
+    const rows: {
+      id: string;
+      userId: string;
+      name: string;
+      parentId: string | null;
+      seedKey: string | null;
+    }[] = [];
     let n = 0;
     return {
       rows,
       createMany: ({
         data,
       }: {
-        data: { userId: string; name: string; parentId?: string | null }[];
+        data: { userId: string; name: string; parentId?: string | null; seedKey?: string | null }[];
       }) => {
-        for (const d of data) rows.push({ id: `cat-${n++}`, parentId: null, ...d });
+        for (const d of data) rows.push({ id: `cat-${n++}`, parentId: null, seedKey: null, ...d });
         return Promise.resolve({ count: data.length });
       },
       findMany: ({ where }: { where: { userId: string; parentId: null } }) =>
         Promise.resolve(
           rows
             .filter((r) => r.userId === where.userId && r.parentId === null)
-            .map((r) => ({ id: r.id, name: r.name })),
+            .map((r) => ({ id: r.id, name: r.name, seedKey: r.seedKey })),
         ),
     };
   }
@@ -106,11 +172,15 @@ describe('seeding the default tree', () => {
     const cat = recordingCategory();
     await seedDefaultCategories(cat, 'u1');
 
-    const idByName = new Map(cat.rows.filter((r) => !r.parentId).map((r) => [r.name, r.id]));
+    const idByKey = new Map(cat.rows.filter((r) => !r.parentId).map((r) => [r.seedKey, r.id]));
     for (const node of DEFAULT_TAXONOMY) {
       for (const child of node.children ?? []) {
-        const written = cat.rows.filter((r) => r.name === child && r.parentId);
-        expect([child, written.map((r) => r.parentId)]).toEqual([child, [idByName.get(node.name)]]);
+        const key = seedKeyOf(node.key, child.key);
+        const written = cat.rows.filter((r) => r.seedKey === key);
+        expect([key, written.map((r) => [r.name, r.parentId])]).toEqual([
+          key,
+          [[child.name, idByKey.get(node.key)]],
+        ]);
       }
     }
   });
@@ -133,5 +203,14 @@ describe('seeding the default tree', () => {
       DEFAULT_TAXONOMY.length + DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []).length;
     expect(cat.rows.length).toBe(expected);
     expect(cat.rows.every((r) => r.userId === 'u1')).toBe(true);
+  });
+
+  it('writes a seed key on every row it lays down', async () => {
+    // The whole point of the column: a category that comes out of the seeding without
+    // one is a category the ruleset can only find again by its French label, which is
+    // the link a rename breaks.
+    const cat = recordingCategory();
+    await seedDefaultCategories(cat, 'u1');
+    expect(cat.rows.filter((r) => !r.seedKey).map((r) => r.name)).toEqual([]);
   });
 });

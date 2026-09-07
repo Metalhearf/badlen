@@ -5,7 +5,7 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
-import { seedDefaultCategories } from '../categories/default-taxonomy';
+import { seedDefaultCategories, seedKeyOf } from '../categories/default-taxonomy';
 import { transactionSearchText } from '@badlen/shared';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import {
@@ -235,17 +235,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await seedDefaultCategories(this.prisma.category, userId);
     const cats = await this.prisma.category.findMany({ where: { userId } });
     /**
-     * A category by its path. A sub-category is looked up under its parent rather
-     * than by name alone, since the tree has several children carrying a name a
-     * sibling elsewhere also carries: `Assurance` sits under `Auto et moto` and
-     * `Hébergement` under `Voyages et transports`, and a lookup by name only would
-     * pick whichever came back first.
+     * A category by its seed key, which is a whole key and never a name: the tree has an
+     * `Assurance` under the car and an `Hébergement` under travel, so a lookup by name
+     * would pick whichever came back first, and it would answer nothing at all the day a
+     * default label is reworded. `seedKeyOf` composes the two levels the same way the
+     * seeding wrote them.
+     *
+     * Throws rather than answering null, because null here is an operation of the
+     * demonstration filed nowhere: the screens it exists to fill would come up short and
+     * nothing would say why.
      */
     const catId = (parent: string, child?: string) => {
-      const top = cats.find((c) => c.name === parent && !c.parentId);
-      if (!top) return null;
-      if (!child) return top.id;
-      return cats.find((c) => c.name === child && c.parentId === top.id)?.id ?? null;
+      const key = seedKeyOf(parent, child);
+      const row = cats.find((c) => c.seedKey === key);
+      if (!row) throw new Error(`demo seed: no category for ${key}`);
+      return row.id;
     };
 
     // --- assets ---
@@ -569,23 +573,23 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // demonstration exercises the two levels rather than describing them: the
     // breakdown, the budget and the donut all have to fold these back up.
     for (let age = 0; age < TX_MONTHS; age++) {
-      line(age, 2, 2600, 'Virement salaire', 'Revenus', 'Salaire');
-      line(age, 3, 480, 'Loyer studio', 'Revenus du patrimoine', 'Loyers perçus');
+      line(age, 2, 2600, 'Virement salaire', 'revenus', 'salaire');
+      line(age, 3, 480, 'Loyer studio', 'revenus-du-patrimoine', 'loyers-percus');
       // The instalments are the ones the amortization schedules actually charge.
       line(
         age,
         4,
         -Math.round(m.house.payment),
         'Prêt immobilier',
-        'Logement',
-        'Emprunt immobilier',
+        'logement',
+        'emprunt-immobilier',
       );
-      line(age, 5, -Math.round(m.studio.payment), 'Prêt studio', 'Logement', 'Emprunt immobilier');
-      line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'Épargne et placements', 'Placements boursiers');
-      line(age, 12, -420, 'Courses Carrefour', 'Vie quotidienne', 'Alimentation');
-      line(age, 18, -95, 'Restaurant', 'Loisirs et sorties', 'Restaurants et bars');
-      line(age, 20, -35, 'Abonnement streaming', 'Numérique', 'Contenus en ligne');
-      line(age, 22, -75, 'Carburant', 'Auto et moto', 'Carburant');
+      line(age, 5, -Math.round(m.studio.payment), 'Prêt studio', 'logement', 'emprunt-immobilier');
+      line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'epargne-et-placements', 'placements-boursiers');
+      line(age, 12, -420, 'Courses Carrefour', 'vie-quotidienne', 'alimentation');
+      line(age, 18, -95, 'Restaurant', 'loisirs-et-sorties', 'restaurants-et-bars');
+      line(age, 20, -35, 'Abonnement streaming', 'numerique', 'contenus-en-ligne');
+      line(age, 22, -75, 'Carburant', 'auto-et-moto', 'carburant');
       // The same day and the same amounts the two livrets' own balances step up by, because
       // they are the two transfers: read on the checking account it is money leaving, read
       // on the livret it is the step its balance took, and the two must not disagree. The
@@ -596,73 +600,73 @@ export class DemoSeedService implements OnApplicationBootstrap {
         BALANCE_DAY,
         -LIVRET_A_DEPOSIT,
         'Virement Livret A',
-        'Épargne et placements',
-        'Épargne bancaire',
+        'epargne-et-placements',
+        'epargne-bancaire',
       );
       line(
         age,
         BALANCE_DAY,
         -LDDS_DEPOSIT,
         'Virement LDDS',
-        'Épargne et placements',
-        'Épargne bancaire',
+        'epargne-et-placements',
+        'epargne-bancaire',
       );
-      if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé', 'Pharmacie et laboratoire');
+      if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'sante', 'pharmacie-et-laboratoire');
       // The bills a household with a home, a car and two children really pays every
       // month. They are here for the reader rather than for the totals: without them
       // the donut is four slices wide and a visitor learns nothing from it.
-      line(age, 7, -95, 'Facture EDF', 'Logement', 'Énergie');
-      line(age, 8, -32, 'Forfait mobile', 'Abonnements et téléphonie', 'Téléphonie');
-      line(age, 9, -40, 'Box internet', 'Abonnements et téléphonie', 'Internet et télévision');
-      line(age, 10, -26, 'Assurance habitation', 'Logement', 'Assurance habitation');
-      line(age, 11, -68, 'Mutuelle santé', 'Santé', 'Complémentaire santé');
-      line(age, 13, -62, 'Abonnement transports', 'Voyages et transports', 'Transports quotidiens');
-      line(age, 16, -120, 'Cantine et périscolaire', 'Éducation et famille', "Garde d'enfants");
-      line(age, 19, -32, 'Salle de sport', 'Loisirs et sorties', 'Club et association');
+      line(age, 7, -95, 'Facture EDF', 'logement', 'energie');
+      line(age, 8, -32, 'Forfait mobile', 'abonnements-et-telephonie', 'telephonie');
+      line(age, 9, -40, 'Box internet', 'abonnements-et-telephonie', 'internet-et-television');
+      line(age, 10, -26, 'Assurance habitation', 'logement', 'assurance-habitation');
+      line(age, 11, -68, 'Mutuelle santé', 'sante', 'complementaire-sante');
+      line(age, 13, -62, 'Abonnement transports', 'voyages-et-transports', 'transports-quotidiens');
+      line(age, 16, -120, 'Cantine et périscolaire', 'education-et-famille', 'garde-d-enfants');
+      line(age, 19, -32, 'Salle de sport', 'loisirs-et-sorties', 'club-et-association');
       // A withdrawal is a means of payment, not a nature of spending, so it lands
       // under `Mouvements internes` and the donut has to leave it out.
-      line(age, 14, -60, 'Retrait espèces', 'Mouvements internes', "Retrait d'espèces");
+      line(age, 14, -60, 'Retrait espèces', 'mouvements-internes', 'retrait-d-especes');
       // What comes round on its own cycle rather than every month.
-      if (age % 3 === 1) line(age, 21, -58, "Facture d'eau", 'Logement', 'Eau');
+      if (age % 3 === 1) line(age, 21, -58, "Facture d'eau", 'logement', 'eau');
       if (age % 3 === 2)
-        line(age, 23, 42, 'Remboursement mutuelle', 'Remboursements', 'Remboursement de santé');
+        line(age, 23, 42, 'Remboursement mutuelle', 'remboursements', 'remboursement-de-sante');
       if (age % 3 === 0)
-        line(age, 25, 38, 'Intérêts crowdlending', 'Revenus du patrimoine', 'Intérêts');
-      if (age % 2 === 0) line(age, 26, -28, 'Cinéma', 'Loisirs et sorties', 'Sorties culturelles');
-      if (age % 2 === 1) line(age, 27, -34, 'Coiffeur', 'Vie quotidienne', 'Bien-être et soins');
-      if (age % 6 === 2) line(age, 28, -45, 'Jeu vidéo', 'Numérique', 'Jeux vidéo');
+        line(age, 25, 38, 'Intérêts crowdlending', 'revenus-du-patrimoine', 'interets');
+      if (age % 2 === 0) line(age, 26, -28, 'Cinéma', 'loisirs-et-sorties', 'sorties-culturelles');
+      if (age % 2 === 1) line(age, 27, -34, 'Coiffeur', 'vie-quotidienne', 'bien-etre-et-soins');
+      if (age % 6 === 2) line(age, 28, -45, 'Jeu vidéo', 'numerique', 'jeux-video');
       if (age % 6 === 5)
-        line(age, 28, -95, 'Vêtements', 'Vie quotidienne', 'Vêtements et accessoires');
+        line(age, 28, -95, 'Vêtements', 'vie-quotidienne', 'vetements-et-accessoires');
       if (age % 4 === 1)
-        line(age, 17, -32, 'Librairie', 'Vie quotidienne', 'Livres, disques et jouets');
+        line(age, 17, -32, 'Librairie', 'vie-quotidienne', 'livres-disques-et-jouets');
       if (age % 4 === 3)
-        line(age, 17, -55, 'Jardinerie', 'Vie quotidienne', 'Bricolage et jardinage');
+        line(age, 17, -55, 'Jardinerie', 'vie-quotidienne', 'bricolage-et-jardinage');
     }
-    line(6, 8, -900, 'Voyage', 'Voyages et transports', 'Agence de voyages');
-    line(3, 14, -640, 'Assurance auto', 'Auto et moto', 'Assurance');
-    line(10, 9, -520, 'Électroménager', 'Vie quotidienne', 'Mobilier et électroménager');
+    line(6, 8, -900, 'Voyage', 'voyages-et-transports', 'agence-de-voyages');
+    line(3, 14, -640, 'Assurance auto', 'auto-et-moto', 'assurance');
+    line(10, 9, -520, 'Électroménager', 'vie-quotidienne', 'mobilier-et-electromenager');
     // The once-a-year and once-in-a-while operations, the ones that give the
     // breakdown a shape a flat monthly average never shows.
-    line(4, 15, -1180, 'Taxe foncière', 'Impôts et taxes', 'Taxe foncière');
-    line(16, 15, -1150, 'Taxe foncière', 'Impôts et taxes', 'Taxe foncière');
-    line(8, 11, -850, 'Travaux salle de bain', 'Logement', 'Travaux et entretien');
-    line(13, 29, -290, 'Révision voiture', 'Auto et moto', 'Entretien et réparation');
-    line(14, 29, -90, 'Amende stationnement', 'Auto et moto', 'Contraventions');
-    line(15, 29, -520, 'Ordinateur portable', 'Vie quotidienne', 'Électronique et informatique');
-    line(7, 29, -180, 'Cadeaux famille', 'Cadeaux et solidarité', 'Cadeaux');
-    line(2, 29, -60, 'Don association', 'Cadeaux et solidarité', 'Dons');
+    line(4, 15, -1180, 'Taxe foncière', 'impots-et-taxes', 'taxe-fonciere');
+    line(16, 15, -1150, 'Taxe foncière', 'impots-et-taxes', 'taxe-fonciere');
+    line(8, 11, -850, 'Travaux salle de bain', 'logement', 'travaux-et-entretien');
+    line(13, 29, -290, 'Révision voiture', 'auto-et-moto', 'entretien-et-reparation');
+    line(14, 29, -90, 'Amende stationnement', 'auto-et-moto', 'contraventions');
+    line(15, 29, -520, 'Ordinateur portable', 'vie-quotidienne', 'electronique-et-informatique');
+    line(7, 29, -180, 'Cadeaux famille', 'cadeaux-et-solidarite', 'cadeaux');
+    line(2, 29, -60, 'Don association', 'cadeaux-et-solidarite', 'dons');
     line(
       11,
       29,
       -18,
       'Frais de tenue de compte',
-      'Services financiers et professionnels',
-      'Frais bancaires',
+      'services-financiers-et-professionnels',
+      'frais-bancaires',
     );
     // The one parent the tree gives no children, so it is filed on the parent itself.
-    line(9, 29, -120, 'Déplacement professionnel', 'Frais professionnels');
-    line(1, 28, 900, 'Prime annuelle', 'Revenus', 'Primes et bonus');
-    line(5, 29, 180, 'Note de frais', 'Remboursements', 'Remboursement de frais');
+    line(9, 29, -120, 'Déplacement professionnel', 'frais-professionnels');
+    line(1, 28, 900, 'Prime annuelle', 'revenus', 'primes-et-bonus');
+    line(5, 29, 180, 'Note de frais', 'remboursements', 'remboursement-de-frais');
     await this.prisma.transaction.createMany({ data: tx });
 
     // --- goals: a funded cushion and two projects, one of each state ---

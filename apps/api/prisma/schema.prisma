@@ -544,10 +544,21 @@ model Category {
   parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children Category[] @relation("CategoryTree")
 
+  /// Which category of the default tree this is, whatever the reader has since renamed
+  /// it to, and null for a row nothing has been able to identify as one of them.
+  /// Derived and never entered: written by the seeding, carried in a backup file, and
+  /// worked out on older accounts by `adoptSeedKeys`, which reads a row's own name and
+  /// the shape of what hangs under it. So the key follows the evidence rather than who
+  /// created the row: a category the reader built themselves is handed one when what it
+  /// carries says which branch of the tree it is, and null means "nothing identified
+  /// this", never "the reader made it".
+  seedKey  String?
+
   transactions Transaction[]
   rules        CategoryRule[]
 
   @@unique([userId, name, parentId])
+  @@unique([userId, seedKey])
   @@index([userId])
 }
 

@@ -5,6 +5,8 @@ import { dedupKey, transactionSearchText } from '@badlen/shared';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SEED_KEYS } from '../categories/default-taxonomy';
+import { adoptSeedKeys } from '../categories/seed-keys';
 import {
   BackupCryptoService,
   isEncryptedBackup,
@@ -45,7 +47,32 @@ export interface DataExport {
   investorProfile: unknown;
   /** Palette, theme, language, default window, hidden tiles... Unrecoverable. */
   preferences: unknown;
-  categories: Array<{ name: string; parentName: string | null }>;
+  categories: Array<{
+    name: string;
+    parentName: string | null;
+    /**
+     * Which category of the shipped tree this is, when it is one of them, so the
+     * identity travels with the backup instead of being guessed again on arrival.
+     *
+     * The reader's name is the only other thing in this list, and a name is exactly what
+     * a rename takes away: a `Mouvements internes` they called `Transferts` is still the
+     * family whose euros are moves and not spending, and everything reading
+     * `isNonExpense` — the donut, the budget, the recurring charges, the insights, the
+     * recommendations, the profile — answers off this column and not off the name.
+     *
+     * The catch-up on the way in re-derives a key from the shape under a parent, so a
+     * renamed family that still carries its own children needs no help. Where there is no
+     * shape left to read it has nothing to work from, and that is what this field is for:
+     * a parent whose children were renamed too, and `Frais professionnels`, which the tree
+     * gives no children at all. Without it a restore turned the reader's own transfers
+     * back into spending, in silence.
+     *
+     * Optional, and absent is not a value: a file written before this key existed
+     * restores exactly as it did, through that same catch-up. The format's version does
+     * not move, because nothing that reads an older file has to know about this.
+     */
+    seedKey?: string | null;
+  }>;
   /**
    * The reader's own categorization rules, which name their own merchants and their own
    * neighbours. Deliberately never shipped in the repo, so nothing but this file has
@@ -727,6 +754,7 @@ export class DataIoService {
       categories: categories.map((c) => ({
         name: c.name,
         parentName: c.parentId ? (catName.get(c.parentId) ?? null) : null,
+        seedKey: c.seedKey,
       })),
       // A rule names its category the way a transaction does, by name alone, which is
       // the export's shape rather than a shortcut taken here.
@@ -1301,6 +1329,8 @@ export class DataIoService {
     const idByKey = new Map<string, string>();
     const idByName = new Map<string, string>();
     const rootIdByName = new Map<string, string>();
+    const keysTaken = new Set(rows.map((c) => c.seedKey).filter((k): k is string => k !== null));
+    const seedKeyById = new Map(rows.map((c) => [c.id, c.seedKey]));
     for (const c of rows) {
       const parentName = c.parentId ? (nameById.get(c.parentId) ?? null) : null;
       idByKey.set(key(parentName, c.name), c.id);
@@ -1316,15 +1346,57 @@ export class DataIoService {
       if (c.parentName && !parentId) orphans++;
       const k = key(parentId ? c.parentName : null, c.name);
       if (idByKey.has(k)) continue;
+      // The key the file carries, when the tree carries it too.
+      //
+      // Checked, where the rest of this file is taken as it comes, because a key is not
+      // like the rest of it: a wrong name or a wrong amount is on screen and the reader
+      // can repair it, while a key is the product's own identity for a row, no screen
+      // shows one, and nothing ever re-judges a row that has one — `adoptSeedKeys` only
+      // writes onto a row whose key is null. A key this build never handed out, from a
+      // file edited by hand or from a backup older than a taxonomy migration, would sit
+      // there for good and hold the row out of every lookup, while the real key stayed
+      // unclaimed and the catch-up built a second `Logement` beside the reader's: the
+      // duplicate this column exists to remove, reintroduced by a restore.
+      //
+      // Nothing is refused. An unknown key falls back to null, which is exactly how a
+      // backup taken before the key travelled is restored, and `adoptSeedKeys` below
+      // gives the row the right key back off its name or its shape.
+      //
+      // Same fallback where the account already holds a row with that key:
+      // `@@unique([userId, seedKey])` binds one key to one row, and two backups merged
+      // into one account will name the same one. There the row arrives without a key
+      // rather than the restore answering a 500 over it.
+      //
+      // And the same question again about the level, because a key names a place in the
+      // tree and not just a row: `mouvements-internes/cheque` on a root, or under a
+      // parent that is not `Mouvements internes`, is a key nothing downstream can read
+      // the way it reads every other one. The second is reachable without editing a file
+      // by hand — merging two backups leaves `Logement` keyless because the key is taken
+      // while its `Énergie` still asks for `logement/energie`. So a composed key is only
+      // taken when the parent this row resolved to carries its first segment, and a
+      // family key only on a root.
+      const fromFile = typeof c.seedKey === 'string' && SEED_KEYS.has(c.seedKey) ? c.seedKey : null;
+      const family = fromFile?.split('/')[0];
+      const levelFits =
+        fromFile === family
+          ? parentId === null
+          : parentId !== null && seedKeyById.get(parentId) === family;
+      const seedKey = fromFile && levelFits && !keysTaken.has(fromFile) ? fromFile : null;
+      if (seedKey) keysTaken.add(seedKey);
       const created = await this.prisma.category.create({
-        data: { userId, name: c.name, parentId },
+        data: { userId, name: c.name, parentId, seedKey },
       });
+      seedKeyById.set(created.id, created.seedKey);
       idByKey.set(k, created.id);
       if (!idByName.has(c.name)) idByName.set(c.name, created.id);
       if (!parentId && !rootIdByName.has(c.name)) rootIdByName.set(c.name, created.id);
       report.restored.categories++;
     }
     if (orphans) note('categories', orphans, msg('restore.orphanParent'));
+    // A file written before the key travelled names categories and nothing else, so what
+    // this restore wrote from one is a tree of names. This is where those get their keys,
+    // by the one rule that establishes a key anywhere.
+    await adoptSeedKeys(this.prisma.category, userId);
     return idByName;
   }
 
