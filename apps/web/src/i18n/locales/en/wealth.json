@@ -109,6 +109,10 @@
       "tooShortStated": {
         "category": "No history over this period: the accounts in this category are worth the balance you typed, on the day you typed it. Their curve builds up as you record new ones.",
         "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
+      },
+      "view": {
+        "line": "Category as a curve",
+        "stack": "Composition by account"
       }
     },
     "analysis": {
@@ -587,7 +591,11 @@
     },
     "stack": {
       "debts": "Of which debts",
-      "outageOnTotal": "The total is dashed around the points taken during a price outage: the composition of those days is understated."
+      "outageOnTotal": "The total is dashed around the points taken during a price outage: the composition of those days is understated.",
+      "archived": "closed",
+      "folded": "Others ({{count}} accounts)",
+      "staleBand": "“{{band}}”: closed account. From {{date}} the band repeats its last stated figure as it stands — drawn dashed, it is no longer a measurement.",
+      "mismatch": "The bands do not add up to the curve: up to {{amount}} apart, on {{points}} of the {{of}} drawn points. The stored history does not go down to the account, so the bands are recomputed from the balances and the prices; where those do not reach as far back as the curve, the decomposition is incomplete."
     },
     "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation above is the move of the value, your own deposits included."
   },

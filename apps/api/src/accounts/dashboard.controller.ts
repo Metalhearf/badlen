@@ -15,6 +15,7 @@ export class DashboardController {
     @CurrentUser() user: AuthUser,
     @Query('window') windowParam?: string,
     @Query('category') categoryParam?: string,
+    @Query('composition') compositionParam?: string,
   ) {
     const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
       ? (windowParam as TimeWindow)
@@ -39,6 +40,10 @@ export class DashboardController {
       .sort();
     const categories = named.length > 0 ? [...new Set(named)] : null;
 
-    return this.dashboard.build(user.id, window, categories);
+    // One spelling and one meaning, `accounts`, rather than a boolean: the drawn points
+    // can already be taken apart by asset category without asking, and the day a third
+    // decomposition exists this parameter names which one is wanted instead of being
+    // read as "the other one". Anything else, the parameter absent included, is no.
+    return this.dashboard.build(user.id, window, categories, compositionParam === 'accounts');
   }
 }

@@ -63,15 +63,32 @@ export interface DashboardData {
   // same reading of the same stored point the allocation drift divides into shares.
   // Absent when the curve is already filtered to one category, since a stack of one
   // band decomposes nothing.
+  // `byAccount` is the other decomposition of the same point, one level finer: what each
+  // account of the filtered categories was worth that day. Present only where a screen
+  // asked for it (`composition=accounts`), because the whole wealth taken apart into
+  // fourteen accounts is a chart nobody asked for and four table reads nobody needs.
   series: {
     date: string;
     net: string;
     gross: string;
     incomplete: boolean;
     byCat?: Record<string, string>;
+    byAccount?: Record<string, string>;
   }[];
   /** Asset categories the drawn points hold something under, in stacking order. */
   stackCategories: string[] | null;
+  /**
+   * The accounts the drawn points come apart into, when `composition=accounts` was asked
+   * for and there are at least two carrying something. Already folded to
+   * `MAX_STACK_BANDS` by the API, the last band standing for the rest when it had to.
+   */
+  stackAccounts: StackAccount[] | null;
+  /**
+   * How far those bands fail to add up to the curve they decompose, when that is worth
+   * saying, and null when they add up. See `mismatchOf` in the API's dashboard service for
+   * the two thresholds and what they were measured against.
+   */
+  stackMismatch: { points: number; of: number; worstEur: string } | null;
   // What the drawn curve rests on: points taken while a source was down are
   // understated for good. Null when every drawn point was complete.
   seriesGap: SeriesGap | null;
@@ -89,6 +106,30 @@ export interface DashboardData {
    * rather than a gain. See `contributions` in the API's dashboard service.
    */
   flowsKnown: boolean;
+}
+
+/**
+ * One band of a category's composition, as the API names it.
+ *
+ * `name` is null on the one band that stands for several accounts, and the institution
+ * travels apart from the name on purpose: two accounts of one category carrying the same
+ * name is ordinary -- two Livret A, two PEL -- so a legend that printed the name alone
+ * would draw the same row twice.
+ */
+export interface StackAccount {
+  /** The account's id, or `autres` for the band standing for the folded rest. */
+  key: string;
+  name: string | null;
+  institution: string | null;
+  /** How many accounts the band stands for: one, except on the fold. */
+  accounts: number;
+  archived: boolean;
+  /**
+   * The first drawn day from which the band rests on a figure nothing will ever update
+   * again -- a closed account whose whole value was a typed balance that was not zero.
+   * The drawing marks that stretch rather than leaving it as solid as a measurement.
+   */
+  staleFrom: string | null;
 }
 
 /** A value's move over a window, net of the flows the reader themselves made. */
@@ -116,10 +157,22 @@ export interface WindowChange {
  * wants: a hook cannot be called conditionally, so the one that is not wanted is
  * declared and left idle rather than moved behind an `if`.
  */
-export function useDashboardData(window: TimeWindow, category = 'all', enabled = true) {
+export function useDashboardData(
+  window: TimeWindow,
+  category = 'all',
+  enabled = true,
+  /** Ask for the per-account decomposition of the drawn points as well. See `stackAccounts`. */
+  composition = false,
+) {
   return useQuery({
-    queryKey: ['dashboard', window, category],
-    queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=${category}`),
+    // The flag is part of the key: two callers asking the same window and category for
+    // two different answers must not share one cache entry, or whichever asked first
+    // decides whether the other gets its bands.
+    queryKey: ['dashboard', window, category, composition],
+    queryFn: () =>
+      api.get<DashboardData>(
+        `/dashboard?window=${window}&category=${category}${composition ? '&composition=accounts' : ''}`,
+      ),
     placeholderData: keepPreviousData,
     enabled,
   });

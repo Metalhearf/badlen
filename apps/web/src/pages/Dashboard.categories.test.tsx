@@ -151,6 +151,10 @@ function subset(overrides: Partial<DashboardData> = {}): DashboardData {
       },
     ],
     stackCategories: ['livret', 'crypto'],
+    // The dashboard never asks for the per-account decomposition: it decomposes a whole
+    // wealth, and the route answers null unless a screen asks (`composition=accounts`).
+    stackAccounts: null,
+    stackMismatch: null,
     seriesGap: null,
     seriesAssumption: null,
     change: {

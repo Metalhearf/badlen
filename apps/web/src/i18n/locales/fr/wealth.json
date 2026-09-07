@@ -109,6 +109,10 @@
       "tooShortStated": {
         "category": "Aucun historique sur cette période : les comptes de cette catégorie valent le solde que vous avez saisi, à la date où vous l'avez saisi. Leur courbe se construit à mesure que vous en saisissez de nouveaux.",
         "account": "Aucun historique sur cette période : ce compte vaut le solde que vous avez saisi, à la date où vous l'avez saisi. Sa courbe se construit à mesure que vous en saisissez de nouveaux."
+      },
+      "view": {
+        "line": "Courbe de la catégorie",
+        "stack": "Composition par compte"
       }
     },
     "analysis": {
@@ -587,7 +591,11 @@
     },
     "stack": {
       "debts": "Dont dettes",
-      "outageOnTotal": "Le total est tracé en pointillé autour des points relevés pendant une panne de cours : la composition de ces jours-là est sous-estimée."
+      "outageOnTotal": "Le total est tracé en pointillé autour des points relevés pendant une panne de cours : la composition de ces jours-là est sous-estimée.",
+      "archived": "clos",
+      "folded": "Autres ({{count}} comptes)",
+      "staleBand": "« {{band}} » : compte clos. À partir du {{date}}, la bande reprend telle quelle sa dernière figure saisie — tracée en pointillé, ce n’est plus une mesure.",
+      "mismatch": "La somme des bandes ne retombe pas sur la courbe : jusqu'à {{amount}} d'écart, sur {{points}} des {{of}} points dessinés. L'historique enregistré ne descend pas au compte, donc les bandes sont recalculées depuis les soldes et les cours ; là où ceux-ci ne remontent pas aussi loin que la courbe, la décomposition est incomplète."
     },
     "flowsUnknown": "Les versements sur ces comptes ne sont datés nulle part : la variation ci-dessus est le mouvement de la valeur, vos versements compris."
   },

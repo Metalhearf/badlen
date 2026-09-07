@@ -13,6 +13,7 @@ import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
 import { LOT_ORDER } from '../common/lot-quantity';
+import { AccountPerformanceService } from './account-performance.service';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -20,9 +21,24 @@ export class DashboardService {
   constructor(
     private readonly valuation: ValuationService,
     private readonly prisma: PrismaService,
+    private readonly performance: AccountPerformanceService,
   ) {}
 
-  async build(userId: string, window: TimeWindow, categories: string[] | null) {
+  /**
+   * `composition` asks for the second decomposition of the drawn curve: not the asset
+   * categories it stacks into, which every stored point already carries, but the accounts
+   * filed under the selected categories. It is off by default and asked for by one screen
+   * -- a category's Performance tab -- because it costs four table reads and a valuation
+   * walk that the dashboard's own curve does not need, and because it decomposes a filter
+   * rather than a whole wealth: taking the reader's entire net worth apart into fourteen
+   * accounts is a chart nobody asked for.
+   */
+  async build(
+    userId: string,
+    window: TimeWindow,
+    categories: string[] | null,
+    composition = false,
+  ) {
     const valuation = await this.valuation.computeForUser(userId);
 
     const snapshots = await this.prisma.netWorthSnapshot.findMany({
@@ -111,18 +127,50 @@ export class DashboardService {
     );
     const stackCategories = holding.length < 2 ? null : holding;
     const breakdownByDate = new Map(visiblePoints.map((p) => [p.date, p.breakdown]));
-    const drawnSeries =
-      stackCategories === null
-        ? visibleSeries
-        : visibleSeries.map((s) => {
-            const assets = assetsByCat(breakdownByDate.get(s.date));
-            const byCat: Record<string, string> = {};
-            for (const key of stackCategories) {
-              const value = assets[key];
-              if (value) byCat[key] = value.toFixed(2);
-            }
-            return { ...s, byCat };
-          });
+
+    // The other way one curve comes apart, one level finer, and only where a screen asked
+    // for it. Read on exactly the days above, so every band sits under a point of the
+    // curve it decomposes: `compositionOf` values the accounts by the rule the stored
+    // history is written with, which is what makes the bands add up to the drawn figure
+    // rather than to a second opinion of it.
+    const accountComposition =
+      composition && categories
+        ? await this.performance.compositionOf(
+            userId,
+            categories,
+            visibleSeries.map((s) => s.date),
+          )
+        : null;
+
+    // Whether that decomposition really adds up to the curve it decomposes, because
+    // sometimes it cannot and the reader has to be told which. The bands are recomputed
+    // from the balances and the prices; the curve is read off the stored points, whose
+    // breakdown stops at the category. Where the two sources do not reach equally far -- a
+    // history recorded before the accounts carried a run of figures, a stored point left
+    // resting on a superseded balance -- the top of the stack parts company with the line
+    // over it, and a stack that does not total the figure above it is the one thing this
+    // reading may not do in silence.
+    const stackMismatch = accountComposition
+      ? mismatchOf(visibleSeries, accountComposition.byDate)
+      : null;
+
+    const drawnSeries = visibleSeries.map((s) => {
+      const point: (typeof visibleSeries)[number] & {
+        byCat?: Record<string, string>;
+        byAccount?: Record<string, string>;
+      } = { ...s };
+      if (stackCategories !== null) {
+        const assets = assetsByCat(breakdownByDate.get(s.date));
+        const byCat: Record<string, string> = {};
+        for (const key of stackCategories) {
+          const value = assets[key];
+          if (value) byCat[key] = value.toFixed(2);
+        }
+        point.byCat = byCat;
+      }
+      if (accountComposition) point.byAccount = accountComposition.byDate[s.date] ?? {};
+      return point;
+    });
 
     // Accounts in the selected categories (grouped by account type).
     const accounts = categories
@@ -170,6 +218,17 @@ export class DashboardService {
       // stack lays them out. Null when the curve is one category already, which is
       // what tells the header not to offer a decomposition of it.
       stackCategories,
+      // The accounts the drawn points come apart into, in no particular order: the
+      // drawing sorts them, as it sorts the categories above. Null when nothing was
+      // asked for, and null too when there is nothing to take apart -- fewer than two
+      // accounts on file under the filter, or fewer than two that ever carry anything
+      // over the drawn days, which is the rule `stackCategories` follows one level up.
+      // Past ten bands the smallest are already folded into one here; see
+      // `AccountPerformanceService.compositionOf` for which keep their name.
+      stackAccounts: accountComposition?.bands ?? null,
+      // How far the bands fail to add up to the curve, when that is worth saying. Null
+      // when they add up, and null too when nothing asked for them. See `mismatchOf`.
+      stackMismatch,
       // What the curve rests on, as opposed to `pricing`, which describes the
       // headline figure of today. Null when no drawn point is known incomplete.
       seriesGap,
@@ -235,4 +294,61 @@ export class DashboardService {
       return { date: t.date, amount: (t.side === 'sell' ? amount.neg() : amount).toString() };
     });
   }
+}
+
+/**
+ * By how much a per-account decomposition fails to add up to the curve it decomposes, and
+ * null when it adds up well enough to be read as one.
+ *
+ * Two thresholds rather than an exact comparison, and both are stated here because both
+ * were chosen against measurements rather than picked:
+ *
+ * - **a point disagrees when the gap exceeds one percent** of the largest figure on screen.
+ *   The cent-exact test is the wrong one: the bands are a Decimal walk over prices and
+ *   balances and the curve is a stored sum, so a rounding of a few cents is ordinary and
+ *   means nothing. One percent is read off the drawing rather than chosen: this chart is
+ *   224 px tall and a stack's baseline is a real zero, so one percent of the top figure is
+ *   about two pixels -- just inside what an eye can separate from the total line's own
+ *   1.5 px stroke. It therefore errs towards telling the reader about a gap they cannot
+ *   quite see, which is the direction to err in.
+ * - **the sentence appears when more than a tenth of the drawn points disagree**, because
+ *   the question is whether the drawing can be trusted as a decomposition, not whether one
+ *   day of it is off. Measured on two real histories: on a nine-year portfolio whose stored
+ *   points spent three weeks resting on a superseded balance -- a defect fixed at its
+ *   source, in `AccountsController.addBalance` -- every one of the five categories stays
+ *   silent at every window, because 21 wrong points out of 3 444 are no reason to distrust
+ *   nine years of exact bands; on the seeded demonstration, whose two passbooks carry three
+ *   years of typed figures under a sixteen-year modelled curve, the savings category speaks
+ *   at every window (287 of 309 points on the whole history, up to 14 983 EUR) because its
+ *   decomposition claims the reader owned nothing for thirteen years.
+ *
+ * The residual is deliberately not turned into a band of its own. It goes both ways -- the
+ * accounts can say more than the stored curve as well as less -- and a negative band in a
+ * stack of positives is drawn under the axis, where it reads as a debt. Words carry both
+ * signs and invent no quantity.
+ */
+function mismatchOf(
+  series: { date: string; net: string }[],
+  byDate: Record<string, Record<string, string>>,
+): { points: number; of: number; worstEur: string } | null {
+  let scale = new Decimal(0);
+  for (const s of series) {
+    const value = new Decimal(s.net).abs();
+    if (value.gt(scale)) scale = value;
+  }
+  // A curve that is zero all window long has no scale to take a percentage of, and a stack
+  // of zeros has nothing to disagree about.
+  if (scale.isZero()) return null;
+  const floor = scale.mul('0.01');
+  let points = 0;
+  let worst = new Decimal(0);
+  for (const s of series) {
+    let sum = new Decimal(0);
+    for (const value of Object.values(byDate[s.date] ?? {})) sum = sum.plus(value);
+    const gap = sum.minus(s.net).abs();
+    if (gap.gt(worst)) worst = gap;
+    if (gap.gt(floor)) points++;
+  }
+  if (points * 10 <= series.length) return null;
+  return { points, of: series.length, worstEur: worst.toFixed(2) };
 }

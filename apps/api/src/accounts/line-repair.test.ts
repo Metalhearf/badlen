@@ -526,6 +526,39 @@ describe('Reparer un solde manuel', () => {
     await api.removeBalance(me, 'acc-livret', 'bal-jan');
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
   });
+
+  /**
+   * The same rule on the route that *states* a balance, which had it neither.
+   *
+   * A balance stated for a past day is a step that lasts until the next one, so it is
+   * owed by every point taken since -- and the walk that rebuilds the history never
+   * overwrites a point that was taken live ("Don't overwrite real snapshots"). So
+   * `runForUser` alone took today's point and left every stored day between the stated
+   * one and today resting on the figure that came before it, for ever. Measured on a real
+   * history: a current account fell 2 473,83 EUR on a day nobody moved money, and stayed
+   * there for twenty-one stored points, while the reader's own figure said otherwise.
+   *
+   * It is the same defect the two routes above were given `rewriteFrom` for, and the
+   * per-account bands of a category are what made it visible: they are valued from the
+   * balances, so they contradicted the total drawn over them.
+   */
+  it('reecrit l histoire depuis le jour du solde qu on vient de saisir', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.addBalance(me, 'acc-livret', { balance: '13000.00', date: '2026-01-31' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('reecrit depuis aujourd hui quand le solde ne nomme pas de jour', async () => {
+    // No date is "as of now", and rewriting from today costs the one point today: the
+    // route stays as cheap as it was for the gesture it is mostly used for.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.addBalance(me, 'acc-livret', { balance: '13000.00' });
+    const from = snapshots.rewriteFrom.mock.calls[0]![1] as Date;
+    expect(from.toISOString().slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
+  });
 });
 
 /**

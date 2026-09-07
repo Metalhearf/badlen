@@ -93,6 +93,16 @@ export class AccountsController {
     @Body() dto: AddBalanceDto,
   ) {
     const res = await this.accounts.addBalance(user.id, id, dto);
+    // From the day the figure is stated for, exactly as the two routes below do when a
+    // figure moves. `runForUser` alone only takes today's point, and the walk that
+    // rebuilds the history never overwrites a point that was taken live ("Don't overwrite
+    // real snapshots" in `SnapshotsService.reconstruct`): a balance stated for the 31st of
+    // last month therefore reached today's point and left every live point in between
+    // resting on the figure that came before it, for ever. Measured on a real history: a
+    // current account fell 2 473,83 EUR on a day nobody moved money, and stayed there for
+    // twenty-one stored points. `rewriteFrom` throws those away and recomputes them, which
+    // is the whole of the difference.
+    await this.snapshots.rewriteFrom(user.id, res.date);
     await this.snapshots.runForUser(user.id);
     return res;
   }

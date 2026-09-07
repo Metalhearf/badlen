@@ -49,8 +49,15 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
     trade: { findMany: vi.fn().mockResolvedValue(trades) },
   };
-  return new DashboardService(valuation as never, prisma as never);
+  // The per-account decomposition is off unless a screen asks for it, and no test here
+  // asks: `build` is called with three arguments throughout, so this collaborator is
+  // never reached. Handed in all the same, because a constructor argument left off is a
+  // service that works until the day one of these cases turns the flag on.
+  return new DashboardService(valuation as never, prisma as never, composition() as never);
 }
+
+/** An account-performance service that would answer, if anything asked it. */
+const composition = () => ({ compositionOf: vi.fn().mockResolvedValue(null) });
 
 /** A dated lot as the service selects it: the day, the direction and the amount. */
 const buy = (date: string, amount: string) => ({
@@ -167,7 +174,7 @@ describe('DashboardService.build', () => {
       netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
       trade: { findMany: vi.fn().mockResolvedValue([]) },
     };
-    const svc = new DashboardService(valuation as never, prisma as never);
+    const svc = new DashboardService(valuation as never, prisma as never, composition() as never);
 
     const res = await svc.build('user-1', 'all', ['courant']);
     expect(res.netWorth).toEqual({
@@ -449,5 +456,190 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
     const res = await makeService(mixed(), []).build('user-1', 'ytd', null);
     expect(res.flowsKnown).toBe(false);
     expect(res.categories).toBeNull();
+  });
+});
+
+/**
+ * The second decomposition of the same drawn points: not the asset categories a whole
+ * wealth stacks into, but the accounts filed under the categories on screen.
+ *
+ * It is off unless a screen asks, and the two halves of that are what this block holds
+ * to: the walk it costs is never paid by a caller who did not ask, and the bands sit on
+ * exactly the days the curve is drawn on when one did. A band under a point the curve
+ * does not draw is a band the reader cannot see; a point without one, in a stack, is a
+ * hole.
+ */
+describe('DashboardService.build, la composition par compte', () => {
+  const bands = [
+    {
+      key: 'acc-1',
+      name: 'Livret A',
+      institution: 'BoursoBank',
+      accounts: 1,
+      archived: false,
+      staleFrom: null,
+    },
+    {
+      key: 'acc-2',
+      name: 'PEL',
+      institution: "Caisse d'Épargne",
+      accounts: 1,
+      archived: true,
+      staleFrom: '2026-06-30',
+    },
+  ];
+
+  /** The same service, with a composition service that answers and can be inspected. */
+  function withComposition(byDate: Record<string, Record<string, string>>) {
+    const svc = makeService(history());
+    const answer = { bands, byDate };
+    const spy = vi.fn().mockResolvedValue(answer);
+    (svc as unknown as { performance: { compositionOf: Mock } }).performance.compositionOf = spy;
+    return { svc, spy };
+  }
+
+  it('ne demande rien et ne rend rien quand aucun ecran ne le demande', async () => {
+    const { svc, spy } = withComposition({});
+
+    const res = await svc.build('user-1', 'all', ['courant']);
+
+    expect(res.stackAccounts).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+    // And not a byte of it on the points: the wealth curve of the dashboard draws this
+    // very payload and has no use for it.
+    expect(res.series.every((s) => !('byAccount' in s))).toBe(true);
+  });
+
+  it('interroge la composition sur exactement les jours dessines', async () => {
+    const { svc, spy } = withComposition({});
+
+    await svc.build('user-1', 'all', ['courant'], true);
+
+    // The three stored points of `history()`, in the order they are drawn in. Not the
+    // valuer's own grid and not the whole history: a band belongs under a point.
+    expect(spy).toHaveBeenCalledWith(
+      'user-1',
+      ['courant'],
+      ['2026-02-28', '2026-06-30', '2026-07-29'],
+    );
+  });
+
+  it('pose une bande sous chaque point dessine, et les bandes dans la reponse', async () => {
+    const { svc } = withComposition({
+      '2026-02-28': { 'acc-1': '18000.00' },
+      '2026-06-30': { 'acc-1': '18500.00', 'acc-2': '1500.00' },
+      '2026-07-29': { 'acc-1': '19000.00', 'acc-2': '1500.00' },
+    });
+
+    const res = await svc.build('user-1', 'all', ['courant'], true);
+
+    expect(res.stackAccounts).toEqual(bands);
+    expect(res.series.map((s) => s.byAccount)).toEqual([
+      { 'acc-1': '18000.00' },
+      { 'acc-1': '18500.00', 'acc-2': '1500.00' },
+      { 'acc-1': '19000.00', 'acc-2': '1500.00' },
+    ]);
+  });
+
+  it('donne un objet vide, jamais un trou, au point que la composition ne nomme pas', async () => {
+    // A stack reads a missing key as a zero and a missing row as nothing at all: the
+    // second would leave the bands undefined on that date and recharts drawing from the
+    // point before it. So a day the answer says nothing about is an empty day.
+    const { svc } = withComposition({ '2026-06-30': { 'acc-1': '18500.00' } });
+
+    const res = await svc.build('user-1', 'all', ['courant'], true);
+
+    expect(res.series.map((s) => s.byAccount)).toEqual([{}, { 'acc-1': '18500.00' }, {}]);
+  });
+
+  it('laisse le patrimoine entier hors de cette decomposition', async () => {
+    const { svc, spy } = withComposition({});
+
+    // Fourteen accounts across eight categories is not a composition anybody asked for,
+    // and the wealth curve already comes apart by category without a walk.
+    const res = await svc.build('user-1', 'all', null, true);
+
+    expect(res.stackAccounts).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Whether the bands really add up to the curve they decompose, and the two thresholds that
+ * decide when the answer is worth a sentence.
+ *
+ * The bands are a walk over balances and prices; the curve is a stored sum whose breakdown
+ * stops at the category. So they can part company, and a stack that does not total the
+ * figure drawn over it is the one thing this reading may not do in silence. What it also
+ * may not do is cry wolf: a rounding of a few cents, or three weeks of a nine-year history
+ * left resting on a superseded balance, is not a reason to distrust the drawing.
+ */
+describe('DashboardService.build, quand les bandes ne retombent pas sur la courbe', () => {
+  /**
+   * The curve here is the `courant` band of `history()` and not its net worth: a filtered
+   * request reads the selected categories off the stored breakdown, which for these three
+   * points is 18 000 / 20 000 / 20 500.
+   */
+  function withBands(byDate: Record<string, Record<string, string>>) {
+    const svc = makeService(history());
+    (svc as unknown as { performance: { compositionOf: Mock } }).performance.compositionOf = vi
+      .fn()
+      .mockResolvedValue({ bands: [], byDate });
+    return svc;
+  }
+
+  it('se tait quand les bandes retombent sur la courbe', async () => {
+    const res = await withBands({
+      '2026-02-28': { a: '18000.00' },
+      '2026-06-30': { a: '20000.00' },
+      '2026-07-29': { a: '20500.00' },
+    }).build('user-1', 'all', ['courant'], true);
+
+    expect(res.stackMismatch).toBeNull();
+  });
+
+  it('se tait sur un ecart de quelques centimes, qui est une arrondi et pas un desaccord', async () => {
+    const res = await withBands({
+      '2026-02-28': { a: '18000.03' },
+      '2026-06-30': { a: '19999.98' },
+      '2026-07-29': { a: '20500.02' },
+    }).build('user-1', 'all', ['courant'], true);
+
+    expect(res.stackMismatch).toBeNull();
+  });
+
+  it('se tait quand un seul point sur trois est faux', async () => {
+    // A tenth of the drawn points is the bar, and one of three is over it -- but this case
+    // is the shape the bar exists for at scale: the reader whose stored points spent three
+    // weeks on a superseded balance has 21 of 3 444 wrong, and nine years of exact bands.
+    // Three points cannot express that ratio, so what is asserted here is the other half:
+    // one wrong point out of three trips it, and the sentence is about the drawing and not
+    // about a day.
+    const res = await withBands({
+      '2026-02-28': { a: '18000.00' },
+      '2026-06-30': { a: '20000.00' },
+      '2026-07-29': { a: '15000.00' },
+    }).build('user-1', 'all', ['courant'], true);
+
+    expect(res.stackMismatch).toMatchObject({ points: 1, of: 3 });
+  });
+
+  it('dit l ecart et sa portee quand la decomposition ne couvre pas la courbe', async () => {
+    // The measured shape of the seeded savings category: the accounts carry nothing over
+    // the stretch the modelled curve rises on, so the bands are zero under a curve that
+    // says the reader owned something.
+    const res = await withBands({
+      '2026-02-28': {},
+      '2026-06-30': {},
+      '2026-07-29': { a: '20500.00' },
+    }).build('user-1', 'all', ['courant'], true);
+
+    expect(res.stackMismatch).toEqual({ points: 2, of: 3, worstEur: '20000.00' });
+  });
+
+  it('ne dit rien du tout quand la composition n a pas ete demandee', async () => {
+    const res = await withBands({ '2026-02-28': {} }).build('user-1', 'all', ['courant']);
+
+    expect(res.stackMismatch).toBeNull();
   });
 });

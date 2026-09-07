@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
 import { api } from '../../lib/api';
-import { useDashboardData, type WindowChange } from '../NetWorthOverviewCard';
+import { useDashboardData, type StackAccount, type WindowChange } from '../NetWorthOverviewCard';
 import type { SeriesGap } from '../PriceFreshness';
 import type { SeriesAssumption } from '../SeriesAssumptionNote';
 
@@ -52,8 +52,19 @@ interface AccountPerformanceData {
  * the difference between them has to end here rather than in the drawing.
  */
 export interface ScopePerformance {
-  /** The value curve over the window, oldest first. */
-  series: { date: string; value: number; incomplete: boolean }[];
+  /**
+   * The value curve over the window, oldest first.
+   *
+   * `byAccount` is that day taken apart into the accounts the perimeter holds, and only a
+   * category has one: an account divides into the lines it holds, which is a finer grain
+   * and another question. Absent when there is nothing to take apart.
+   */
+  series: {
+    date: string;
+    value: number;
+    incomplete: boolean;
+    byAccount?: Record<string, number>;
+  }[];
   /** Modified Dietz over the window. Null when the scope has no history to measure. */
   change: WindowChange | null;
   /**
@@ -65,6 +76,15 @@ export interface ScopePerformance {
   flowsKnown: boolean;
   seriesGap: SeriesGap | null;
   seriesAssumption: SeriesAssumption | null;
+  /**
+   * The bands the curve can be read as, or null when it cannot be read that way: fewer
+   * than two accounts under the category, or fewer than two that ever carry anything over
+   * the drawn days. Null is what tells the tab not to offer a decomposition that
+   * decomposes nothing -- the same rule the wealth card applies to its categories.
+   */
+  stackAccounts: StackAccount[] | null;
+  /** By how much those bands fail to add up to this curve, when they do. */
+  stackMismatch: { points: number; of: number; worstEur: string } | null;
 }
 
 /**
@@ -85,7 +105,15 @@ export function useScopePerformance(
   window: TimeWindow,
 ): { data: ScopePerformance | undefined; isLoading: boolean } {
   const isCategory = scope.kind === 'category';
-  const category = useDashboardData(window, isCategory ? scope.categoryKey : 'all', isCategory);
+  // The per-account decomposition is asked for with the curve, in the one request, and
+  // only by this level: it costs four table reads and a valuation walk the curve itself
+  // does not need, and an account has no accounts to divide into.
+  const category = useDashboardData(
+    window,
+    isCategory ? scope.categoryKey : 'all',
+    isCategory,
+    isCategory,
+  );
   const account = useQuery({
     queryKey: ['accountPerformance', scope.kind === 'account' ? scope.accountId : '', window],
     queryFn: () =>
@@ -110,11 +138,14 @@ export function useScopePerformance(
           date: s.date,
           value: Number(s.net),
           incomplete: s.incomplete,
+          byAccount: s.byAccount && numbersOf(s.byAccount),
         })),
         change: d.change,
         flowsKnown: categoryRecordsDatedFlows(scope.categoryKey),
         seriesGap: d.seriesGap,
         seriesAssumption: d.seriesAssumption,
+        stackAccounts: d.stackAccounts,
+        stackMismatch: d.stackMismatch,
       },
     };
   }
@@ -134,6 +165,17 @@ export function useScopePerformance(
       flowsKnown: d.flowsKnown,
       seriesGap: d.seriesGap,
       seriesAssumption: d.seriesAssumption,
+      // An account divides into the lines it holds, and that is a finer grain than this
+      // screen offers at either level: the tab draws its curve as a curve.
+      stackAccounts: null,
+      stackMismatch: null,
     },
   };
+}
+
+/** The API's decimal strings as the numbers a chart plots. */
+function numbersOf(row: Record<string, string>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(row)) out[key] = Number(value);
+  return out;
 }

@@ -6,7 +6,8 @@ import { Card, Chip, Select } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconCaretUp, IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
-import { NetWorthStack, type StackPoint } from './NetWorthStack';
+import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
+import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
@@ -167,8 +168,22 @@ export function NetWorthChartCard({
   }, [chartData]);
   const marked = hasOutagePoint(chartData);
   const stackPoints = useMemo<StackPoint[]>(
-    () => chartData.map((p) => ({ ...p, byCat: p.byCat ?? {} })),
+    () => chartData.map((p) => ({ ...p, parts: p.byCat ?? {} })),
     [chartData],
+  );
+  /* What a band is, at this level: one asset category, in the product's own hue for it
+     and under the name the domain gives it. Built here rather than inside the drawing
+     because the drawing answers at two levels now -- a category's own curve divides into
+     accounts -- and a component that knew a category from an account would be two
+     drawings sharing a file. */
+  const stackBands = useMemo<StackBand[]>(
+    () =>
+      (stackCategories ?? []).map((key) => ({
+        key,
+        label: categoryLabel(key),
+        color: CATEGORY_COLOR[key] ?? 'var(--c-other)',
+      })),
+    [stackCategories],
   );
   const latestGross = useMemo(() => {
     const last = chartData[chartData.length - 1]?.byCat ?? {};
@@ -267,10 +282,12 @@ export function NetWorthChartCard({
         <div className="mt-4">
           <NetWorthStack
             points={stackPoints}
-            categories={stackCategories!}
+            bands={stackBands}
             gradientId={`${gradientId}-stack`}
             chartHeightClass={chartHeightClass}
             formatTick={formatTick}
+            name={t('netWorth.view.stack')}
+            totalLabel={mode === 'net' ? t('netWorth.net') : t('netWorth.gross')}
             net={mode === 'net'}
             latestGross={latestGross}
           />
@@ -366,17 +383,26 @@ export function NetWorthChartCard({
  * the tallest thing in the header by 20px and set the height of the whole row: the
  * one control in it drawn for a thumb, on a row a mouse was reading.
  */
-function ViewToggle({
+export function ViewToggle({
   view,
   onChange,
+  lineLabel,
+  stackLabel,
 }: {
   view: 'line' | 'stack';
   onChange: (v: 'line' | 'stack') => void;
+  /* The words are the caller's, because the same pair of buttons offers two different
+     decompositions: the wealth divides into categories and a category into its accounts,
+     and a control labelled "composition par catégorie" on a category page would name the
+     level the reader has already left. The drawing, the accessible name and this label
+     therefore all come from one call site rather than from three. */
+  lineLabel?: string;
+  stackLabel?: string;
 }) {
   const { t } = useTranslation('wealth');
   const options = [
-    { value: 'line' as const, label: t('netWorth.view.line'), Icon: IconLineChart },
-    { value: 'stack' as const, label: t('netWorth.view.stack'), Icon: IconChartArea },
+    { value: 'line' as const, label: lineLabel ?? t('netWorth.view.line'), Icon: IconLineChart },
+    { value: 'stack' as const, label: stackLabel ?? t('netWorth.view.stack'), Icon: IconChartArea },
   ];
   return (
     <div

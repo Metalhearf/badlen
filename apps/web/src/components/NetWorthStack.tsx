@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
-import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { OutageDot, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
@@ -11,20 +10,27 @@ import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
 import { ChartFrame } from './ChartFrame';
 
 /**
- * The wealth curve taken apart: one band per asset category, stacked to the gross
- * wealth, in euros.
+ * One curve taken apart: one band per part, stacked to the whole, in euros.
  *
- * The same decomposition the allocation drift of /evolution draws in percentages,
- * from the same reading of the same stored points (`assetsByCat` in the API). Kept in
- * euros because this chart sits under the wealth figure and has to keep answering
- * "how much": a share tells the reader that property is three quarters of what they
- * own, and only an amount tells them whether that quarter grew because the rest fell.
+ * Two callers ask it two questions of two different grains. The wealth curve of the
+ * dashboard divides into asset categories -- the same decomposition the allocation drift
+ * of /evolution draws in percentages, from the same reading of the same stored points.
+ * A category's own curve divides into the accounts filed under it, which is the question
+ * a reader asks of Livrets ("which of these is the LDDS and which the LEP") and cannot
+ * ask of a total. Both are the figure above them taken apart, so both are kept in euros:
+ * a share tells the reader that property is three quarters of what they own, and only an
+ * amount tells them whether that quarter grew because the rest fell.
  *
- * A debt is not a band. The bands are what is owned, so their top is the gross
- * wealth; the total line drawn over them is the curve the header is set to, and on
- * the net side it runs below the stack by exactly the outstanding debts. That gap is
- * the one honest place a liability can be read on a chart of assets, and the tooltip
- * names it in words rather than leaving it to be measured by eye.
+ * What a band *is* therefore belongs to the caller, and is handed in as `bands`: its key,
+ * the words that name it, its colour, and what has to be said about the figure behind it.
+ * Nothing here knows a category from an account, which is what lets one drawing answer at
+ * both levels rather than two drawings drifting apart.
+ *
+ * A debt is not a band. The bands are what is owned, so their top is the gross total; the
+ * total line drawn over them is the curve the header is set to, and on the net side it
+ * runs below the stack by exactly the outstanding debts. That gap is the one honest place
+ * a liability can be read on a chart of assets, and the tooltip names it in words rather
+ * than leaving it to be measured by eye.
  */
 
 /** A drawn point, with what it was made of when the API could say. */
@@ -32,53 +38,83 @@ export interface StackPoint {
   date: string;
   value: number;
   incomplete: boolean;
-  /** Gross assets per category, in euros. Absent categories held nothing that day. */
-  byCat: Record<string, number>;
+  /** What each band was worth that day, in euros. A key absent held nothing. */
+  parts: Record<string, number>;
 }
 
-/** Colour of a band, from the product's palette. Never a hue written here. */
-function colorOf(key: string): string {
-  return CATEGORY_COLOR[key] ?? 'var(--c-other)';
+/**
+ * One band, as the caller declares it.
+ *
+ * `staleFrom` is the one thing a band may have to confess about itself, and it exists
+ * because a stacked band is read far more literally than a total is. A stretch drawn flat
+ * on a total is a stretch the eye cannot impute to anything; the same stretch inside a
+ * band called "Livret A · Caisse d'Épargne" is a claim about that account. So a band whose
+ * figure can no longer be updated -- a closed account whose whole value was a balance
+ * somebody typed -- says from which day, and the drawing marks that stretch instead of
+ * drawing it as solid as a measured one.
+ */
+export interface StackBand {
+  key: string;
+  /** The words the legend and the tooltip print. Already in the reader's language. */
+  label: string;
+  /** A hue from the product's palette. Never one written at a call site. */
+  color: string;
+  /** True for a closed account, badged in the legend: its band is still drawn. */
+  archived?: boolean;
+  /**
+   * The first drawn day from which this band rests on a figure nothing will ever update
+   * again, or null/absent when it rests on a measurement throughout.
+   */
+  staleFrom?: string | null;
 }
 
 /**
  * The order the bands are laid out in, heaviest at the bottom.
  *
- * Not the domain's display order, which would put the two cash categories under the
- * property that is three quarters of the drawing: the thin bands would then be
- * squeezed between two masses, where a band worth one percent is a line nobody can
- * follow. Sorted by what each category is worth at the last drawn point, so the base
- * is the steadiest part of the stack and the fine bands surface where there is room
- * to see them. Ties keep the domain order, so two equal categories never swap places
+ * Not the order they were handed in, which for the wealth would put the two cash
+ * categories under the property that is three quarters of the drawing: the thin bands
+ * would then be squeezed between two masses, where a band worth one percent is a line
+ * nobody can follow. Sorted by what each band is worth at the last drawn point, so the
+ * base is the steadiest part of the stack and the fine bands surface where there is room
+ * to see them. Ties keep the order they arrived in, so two equal bands never swap places
  * between two renders.
+ *
+ * Which bands there *are* is not decided here and deliberately: at the account level the
+ * caller has already folded whatever did not fit (see `MAX_STACK_BANDS`), because that
+ * choice needs the figures of every day and not only of the last one.
  */
-function stackOrder(categories: string[], points: StackPoint[]): string[] {
-  const last = points[points.length - 1]?.byCat ?? {};
-  return [...categories].sort((a, b) => (last[b] ?? 0) - (last[a] ?? 0));
+function stackOrder(bands: StackBand[], points: StackPoint[]): StackBand[] {
+  const last = points[points.length - 1]?.parts ?? {};
+  return [...bands].sort((a, b) => (last[b.key] ?? 0) - (last[a.key] ?? 0));
 }
 
 export function NetWorthStack({
   points,
-  categories,
+  bands,
   gradientId,
   chartHeightClass,
   formatTick,
+  /** What this stack is, in words: the accessible name of the drawing. */
+  name,
+  /** What the total line is, in words, for the head of the tooltip. */
+  totalLabel,
   /** True when the curve above is the net worth, so the gap to the stack is the debts. */
   net,
-  /** Gross wealth at the last drawn point: what the legend takes its shares of. */
+  /** Gross total at the last drawn point: what the legend takes its shares of. */
   latestGross,
 }: {
   points: StackPoint[];
-  categories: string[];
+  bands: StackBand[];
   gradientId: string;
   chartHeightClass: string;
   formatTick: (v: string) => string;
+  name: string;
+  totalLabel: string;
   net: boolean;
   latestGross: number;
 }) {
-  const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
-  const order = useMemo(() => stackOrder(categories, points), [categories, points]);
+  const order = useMemo(() => stackOrder(bands, points), [bands, points]);
   /**
    * The band the pointer is resting on in the legend, dimmed away from everywhere
    * else. Four of six bands can be a couple of pixels thick on a real portfolio, and
@@ -93,12 +129,32 @@ export function NetWorthStack({
   // The total line is split the same way the plain curve is: the stretches between
   // two complete points, and the stretches that touch a point taken while a source
   // was down. Same mark, same meaning, on both views of one curve.
-  const rows = useMemo(() => outageSplit(points, (p) => p.value), [points]);
+  //
+  // The same rows carry one more key per band that has something to confess: the height
+  // of that band's own top edge, on the days its figure is a memory rather than a
+  // measurement. A stacked `Area` cannot be dashed over part of itself, so the marked
+  // stretch is redrawn as a line on top of it -- which is exactly how the outage mark
+  // rides the filled curve of the plain reading (`OutageMark`).
+  const rows = useMemo(() => {
+    const stale = order.filter((b) => b.staleFrom);
+    return outageSplit(points, (p) => p.value).map((row) => {
+      if (stale.length === 0) return row;
+      const tops: Record<string, number | null> = {};
+      let cumulative = 0;
+      for (const band of order) {
+        cumulative += row.parts[band.key] ?? 0;
+        if (band.staleFrom) {
+          tops[staleKey(band.key)] = row.date >= band.staleFrom ? cumulative : null;
+        }
+      }
+      return { ...row, ...tops };
+    });
+  }, [points, order]);
   const marked = hasOutagePoint(points);
 
   return (
     <>
-      <ChartFrame className={chartHeightClass} name={t('netWorth.view.stack')}>
+      <ChartFrame className={chartHeightClass} name={name}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             {/* One gradient per band rather than one flat fill: the fill runs from
@@ -127,33 +183,66 @@ export function NetWorthStack({
                 that first third is measured on the band: a sliver a few pixels thick
                 is lit over the whole of itself and keeps the share of hue a mass gets
                 only just beneath its line. */}
-            {order.map((key) => (
-              <linearGradient key={key} id={`${gradientId}-${key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={colorOf(key)} stopOpacity={0.32} />
-                <stop offset="30%" stopColor={colorOf(key)} stopOpacity={0.1} />
-                <stop offset="100%" stopColor={colorOf(key)} stopOpacity={0.015} />
+            {order.map((band) => (
+              <linearGradient
+                key={band.key}
+                id={`${gradientId}-${band.key}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor={band.color} stopOpacity={0.32} />
+                <stop offset="30%" stopColor={band.color} stopOpacity={0.1} />
+                <stop offset="100%" stopColor={band.color} stopOpacity={0.015} />
               </linearGradient>
             ))}
           </defs>
           <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis {...eurAxis(pf)} />
-          <Tooltip cursor={LINE_CURSOR} content={<StackTooltip order={order} net={net} />} />
-          {order.map((key) => (
+          <Tooltip
+            cursor={LINE_CURSOR}
+            content={<StackTooltip order={order} net={net} totalLabel={totalLabel} />}
+          />
+          {order.map((band) => (
             <Area
-              key={key}
+              key={band.key}
               type="monotone"
-              dataKey={(row: StackPoint) => row.byCat[key] ?? 0}
-              name={key}
+              dataKey={(row: StackPoint) => row.parts[band.key] ?? 0}
+              name={band.key}
               stackId="nw"
-              stroke={colorOf(key)}
+              stroke={band.color}
               strokeWidth={1.5}
-              fill={`url(#${gradientId}-${key})`}
-              fillOpacity={focus && focus !== key ? 0.18 : 1}
-              strokeOpacity={focus && focus !== key ? 0.3 : 1}
+              fill={`url(#${gradientId}-${band.key})`}
+              fillOpacity={focus && focus !== band.key ? 0.18 : 1}
+              strokeOpacity={focus && focus !== band.key ? 0.3 : 1}
               className="[transition:fill-opacity_180ms,stroke-opacity_180ms] motion-reduce:transition-none"
               isAnimationActive={false}
             />
           ))}
+          {/* The stretch of a band that rests on a figure nothing will update again,
+              redrawn dashed along that band's own top edge and in that band's own hue.
+              The dash is the cue and the colour only says which band it belongs to, which
+              is the rule the outage mark is built on: a cue carried by colour alone is no
+              cue for a reader who cannot separate two colours, and here there would be no
+              second colour to separate anyway. The sentence under the legend names the
+              band in words, for the reader who cannot see the drawing at all. */}
+          {order
+            .filter((band) => band.staleFrom)
+            .map((band) => (
+              <Line
+                key={`stale-${band.key}`}
+                type="monotone"
+                dataKey={staleKey(band.key)}
+                stroke={band.color}
+                strokeWidth={2}
+                strokeDasharray={outageDash}
+                dot={false}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            ))}
           {/* The curve the header is set to, over the bands it is made of. On the
               gross side it rides the top of the stack and says so; on the net side
               it runs below it, and the distance between the two is the debts. */}
@@ -191,16 +280,34 @@ export function NetWorthStack({
 }
 
 /**
+ * The row key carrying one band's own top edge on the days its figure is a memory.
+ *
+ * Prefixed, so it can never collide with a band key: an account id is a cuid and a
+ * category is one word, and neither starts with this.
+ */
+function staleKey(key: string): string {
+  return `stale:${key}`;
+}
+
+/**
  * What each band is worth, and what share of the whole it is, at the latest drawn
  * point.
  *
  * This is the legend and it is also the phone's tooltip. A thumb has no hover, and a
  * stack whose bands can only be read by pointing at them is a picture on a phone; so
  * the figures the pointer would reveal at any date are printed here for the one date
- * that needs no choosing, the most recent. Nothing is folded away and no band is
- * merged into an "others" that the tooltip would then contradict: the same categories
- * are drawn, listed and named at every width, and what changes is only how many of
- * them fit on a line.
+ * that needs no choosing, the most recent.
+ *
+ * Every band handed in is listed, named and drawn, at every width: what changes with the
+ * width is only how many of them fit on a line. That is not the same promise as "nothing
+ * is ever folded", which this component made until the accounts of one category became
+ * bands too -- eight categories is all the wealth can ever have, and a reader can hold
+ * thirty accounts in one of them, past the ten hues the palette holds. Folding is
+ * therefore a real thing that happens, and it happens *before* this drawing, where the
+ * figures of every day are known: the caller hands in one band standing for the rest,
+ * already named and already summed (`AccountPerformanceService.compositionOf`). Which is
+ * what keeps the old promise's substance -- the legend, the chart and the tooltip draw one
+ * and the same list, so no one of them can contradict another.
  */
 function StackLegend({
   order,
@@ -209,14 +316,15 @@ function StackLegend({
   marked,
   onFocus,
 }: {
-  order: string[];
+  order: StackBand[];
   points: StackPoint[];
   latestGross: number;
   marked: boolean;
   onFocus: (key: string | null) => void;
 }) {
   const { t } = useTranslation('wealth');
-  const last = points[points.length - 1]?.byCat ?? {};
+  const last = points[points.length - 1]?.parts ?? {};
+  const stale = order.filter((band) => band.staleFrom);
   return (
     <>
       {/* auto-fit over the card's own width, not a viewport breakpoint: this card is
@@ -227,20 +335,28 @@ function StackLegend({
           narrow enough to cut a category name down to "Comptes c...". A card 990px
           wide fits three of them, a phone one. */}
       <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-5 gap-y-1.5 text-sm">
-        {order.map((key) => {
-          const value = last[key] ?? 0;
+        {order.map((band) => {
+          const value = last[band.key] ?? 0;
           return (
             <li
-              key={key}
+              key={band.key}
               className="flex items-center gap-2"
-              onMouseEnter={() => onFocus(key)}
+              onMouseEnter={() => onFocus(band.key)}
               onMouseLeave={() => onFocus(null)}
             >
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ background: colorOf(key) }}
+                style={{ background: band.color }}
               />
-              <span className="min-w-0 flex-1 truncate text-ink-soft">{categoryLabel(key)}</span>
+              <span className="min-w-0 flex-1 truncate text-ink-soft">{band.label}</span>
+              {/* A closed account still has a band, because the total above still counts
+                  it. Saying so here is what stops the reader wondering why an account
+                  they shut is in their composition. */}
+              {band.archived && (
+                <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[0.65rem] text-ink-faint">
+                  {t('netWorth.stack.archived')}
+                </span>
+              )}
               <span className="tnum shrink-0 text-xs text-ink-faint">
                 {latestGross > 0 ? formatPercent((value / latestGross) * 100, 1) : '—'}
               </span>
@@ -251,6 +367,17 @@ function StackLegend({
           );
         })}
       </ul>
+      {/* One sentence per band that has something to confess, naming it. The dashed
+          stretch on the chart says where; only words can say why, and a reader who
+          cannot see the chart has nothing else. */}
+      {stale.map((band) => (
+        <p key={band.key} className="mt-2 measure text-xs text-ink-faint">
+          {t('netWorth.stack.staleBand', {
+            band: band.label,
+            date: formatDate(String(band.staleFrom)),
+          })}
+        </p>
+      ))}
       {marked && <p className="mt-2 text-xs text-ink-faint">{t('netWorth.stack.outageOnTotal')}</p>}
     </>
   );
@@ -262,8 +389,8 @@ function StackLegend({
  *
  * Ordered by that day's own figures rather than by the stack's order: the question a
  * reader asks of a date is what the wealth was mostly made of then, and a list frozen
- * in today's order answers it for today. Categories worth nothing that day are left
- * out, because a row of zeros is a row that has to be read before it can be skipped.
+ * in today's order answers it for today. Bands worth nothing that day are left out,
+ * because a row of zeros is a row that has to be read before it can be skipped.
  */
 function StackTooltip({
   active,
@@ -271,47 +398,55 @@ function StackTooltip({
   label,
   order,
   net,
+  totalLabel,
 }: {
   active?: boolean;
   payload?: Array<{ payload: StackPoint }>;
   label?: string;
-  order: string[];
+  order: StackBand[];
   net: boolean;
+  totalLabel: string;
 }) {
   const { t } = useTranslation('wealth');
   if (!active || !payload?.length) return null;
   const row = payload[0]!.payload;
-  const gross = order.reduce((acc, key) => acc + (row.byCat[key] ?? 0), 0);
+  const gross = order.reduce((acc, band) => acc + (row.parts[band.key] ?? 0), 0);
   const debts = gross - row.value;
   const shown = order
-    .filter((key) => (row.byCat[key] ?? 0) > 0)
-    .sort((a, b) => (row.byCat[b] ?? 0) - (row.byCat[a] ?? 0));
+    .filter((band) => (row.parts[band.key] ?? 0) > 0)
+    .sort((a, b) => (row.parts[b.key] ?? 0) - (row.parts[a.key] ?? 0));
   return (
     <TooltipShell title={formatDate(String(label))}>
       <div className="mb-1 flex items-center gap-3 border-b border-line pb-1">
-        <span className="flex-1 font-medium text-ink">
-          {net ? t('netWorth.net') : t('netWorth.gross')}
-        </span>
+        <span className="flex-1 font-medium text-ink">{totalLabel}</span>
         <span className="tnum font-medium text-ink">
           <Money>{formatEur(row.value)}</Money>
         </span>
       </div>
-      {shown.map((key) => (
-        <div key={key} className="flex items-center gap-2">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorOf(key) }} />
-          <span className="flex-1 text-ink-soft">{categoryLabel(key)}</span>
+      {shown.map((band) => (
+        <div key={band.key} className="flex items-center gap-2">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: band.color }} />
+          <span className="flex-1 text-ink-soft">{band.label}</span>
           <span className="tnum text-ink-faint">
-            {gross > 0 ? formatPercent(((row.byCat[key] ?? 0) / gross) * 100, 1) : '—'}
+            {gross > 0 ? formatPercent(((row.parts[band.key] ?? 0) / gross) * 100, 1) : '—'}
           </span>
           <span className="tnum text-ink">
-            <Money>{formatEur(row.byCat[key] ?? 0, { decimals: 0 })}</Money>
+            <Money>{formatEur(row.parts[band.key] ?? 0, { decimals: 0 })}</Money>
           </span>
         </div>
       ))}
-      {/* Only when the two curves part company, which is only on the net side and
-          only where there is a debt: a permanent row reading "0" would teach the
-          reader to stop looking at the one place a liability shows up here. */}
-      {debts > 0.5 && (
+      {/* Only on the net side, and there only where the two curves part company: a
+          permanent row reading "0" would teach the reader to stop looking at the one place
+          a liability shows up here.
+
+          `net` and not the gap alone, and that half is not decoration. The gap is a debt
+          only where the total line *is* a net worth and the bands are the gross assets
+          under it. Where the two are the same quantity read two ways -- a category's own
+          curve against the accounts filed in it -- any difference between them is the two
+          disagreeing, and calling it a debt names the wrong thing: measured on the seeded
+          savings category, 428 EUR of disagreement between a modelled history and the
+          accounts' typed balances printed "Dont dettes -428 EUR" on a passbook. */}
+      {net && debts > 0.5 && (
         <div className="mt-1 flex items-center gap-2 border-t border-line pt-1">
           <span className="flex-1 text-ink-soft">{t('netWorth.stack.debts')}</span>
           <span className="tnum text-ink">

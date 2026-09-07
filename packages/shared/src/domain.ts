@@ -814,3 +814,37 @@ export const REAL_ESTATE_KINDS = [
 
 /** What a property is filed under. See the list above. */
 export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];
+
+/**
+ * How many bands one stacked chart may draw, whatever it is a stack of.
+ *
+ * Ten, and the number comes from the drawing rather than from taste: the rotating
+ * palette a per-item stack takes its hues from (`PALETTE` in `apps/web/src/lib/
+ * assetClasses.ts`) holds ten, then wraps. An eleventh band therefore shares a hue with
+ * the first, and two bands in one colour cannot be told apart in a legend of amounts --
+ * which is the very thing `CATEGORY_COLOR` beside it refuses for a ring.
+ *
+ * The wealth stack never reaches it: `WEALTH_CATEGORIES` has eight members and that is
+ * the whole of what it can draw. A stack of the accounts filed in one category can reach
+ * it easily, so past ten bands the smallest are folded into one that stands for them; the
+ * criterion for which keep a band of their own belongs to whoever folds, and is written
+ * there (`AccountPerformanceService.compositionOf`).
+ *
+ * Here rather than in either app because both halves of that bargain need it: the API
+ * folds to this number, and the web draws what it was handed knowing no two bands can
+ * share a hue. Two copies of it would be one copy too many the day the palette grows.
+ */
+export const MAX_STACK_BANDS = 10;
+
+/**
+ * The key of the one band that stands for the parts a stack had no room to name.
+ *
+ * A literal, and one that cannot collide with what it sits beside: the keys of a stack of
+ * accounts are cuids, and those of a stack of categories are the values of
+ * `ACCOUNT_CATEGORY`, none of which is this.
+ *
+ * Here because both halves need the same word: the API folds under this key and the web
+ * recognises it to name the band and to give it the palette's neutral hue rather than a
+ * rank's. Two literals would agree until one of them was renamed.
+ */
+export const STACK_FOLD_KEY = 'autres';
