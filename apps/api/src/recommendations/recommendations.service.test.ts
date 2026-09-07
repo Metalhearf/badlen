@@ -72,9 +72,26 @@ function makeService(cushion: Cushion = null) {
   const prisma = {
     trade: { findMany: vi.fn().mockResolvedValue(buys) },
     // 24000 total over the window -> 2000/month. Cash 30000 covers ~15 months.
+    //
+    // A whole row rather than an amount on its own: what a month costs is read through
+    // `countedTransactions`, which pairs the legs of a transfer between the reader's own
+    // accounts before counting anything, so it reads the label, the date and the account
+    // as well. A single non-transfer outflow is what this fixture means, and it has to
+    // look like one. The category tree comes back empty for the same reason: that reader
+    // has filed nothing, and the exclusion asks for the tree whether or not they have.
     transaction: {
-      findMany: vi.fn().mockResolvedValue([{ amount: new Decimal('-24000') }]),
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: 'tx-1',
+          accountId: 'courant-1',
+          date: new Date(),
+          amount: new Decimal('-24000'),
+          label: 'Dépenses de l’année',
+          categoryId: null,
+        },
+      ]),
     },
+    category: { findMany: vi.fn().mockResolvedValue([]) },
     goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
   };
   const valuation = { computeForUser: vi.fn().mockResolvedValue(userVal) };
@@ -180,6 +197,7 @@ describe('RecommendationsService.build', () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue(buys) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       goal: { findFirst: vi.fn().mockResolvedValue(null) },
     };
@@ -308,6 +326,7 @@ describe('RecommendationsService.build', () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       goal: { findFirst: vi.fn().mockResolvedValue(null) },
     };
@@ -400,8 +419,23 @@ describe('RecommendationsService : les mois de reserve', () => {
   function ownerService(cushion: { accountIds: string[]; monthlyExpenses: Decimal } | null) {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
-      // 9 000 € sur douze mois : 750 € par mois, le meme mois que le matelas.
-      transaction: { findMany: vi.fn().mockResolvedValue([{ amount: new Decimal('-9000') }]) },
+      // 9 000 € sur douze mois : 750 € par mois, le meme mois que le matelas. Une ligne
+      // entiere, parce que la depense se lit desormais par `countedTransactions`, qui
+      // apparie les virements entre comptes du lecteur avant de compter quoi que ce soit
+      // et regarde donc aussi le libelle, la date et le compte.
+      transaction: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'tx-1',
+            accountId: 'courant',
+            date: new Date(),
+            amount: new Decimal('-9000'),
+            label: 'Dépenses de l’année',
+            categoryId: null,
+          },
+        ]),
+      },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
     };
@@ -513,6 +547,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
       goal: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const valuation = {

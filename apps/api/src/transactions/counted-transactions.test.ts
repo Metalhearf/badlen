@@ -1,0 +1,215 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { ValuationService } from '../accounts/valuation.service';
+import type { RealEstateService } from '../real-estate/real-estate.service';
+import type { PositionsService } from '../positions/positions.service';
+import { FakePrisma } from '../common/fake-prisma';
+import { firstOfMonthUtc, lastOfMonthUtc, subMonths, ymd } from '../common/date-utc';
+import { BudgetService } from '../budget/budget.service';
+import { CategoriesService } from '../categories/categories.service';
+import { InsightsService } from '../insights/insights.service';
+import { ProfileService } from '../profile/profile.service';
+import { RecommendationsService } from '../recommendations/recommendations.service';
+
+/**
+ * One reader, one month, five operations, and the five screens that read them.
+ *
+ * The sequence is the audit's: two current accounts, a salary of 2 600 €, 420 € of
+ * groceries, 900 € of rent, and 500 € the reader moved from one of their own accounts to
+ * the other, filed under no category and labelled the way a French bank labels it. The
+ * money that left the reader's hands that month is 1 320 €. The 500 € left one pocket
+ * for the other and is nobody's expense.
+ *
+ * `/budget` says 1 320 since the trend chart and the cards were made to ask one question
+ * once. What is pinned here is that the four readings outside that module say the same
+ * thing about the same month, because they ask that same question rather than each
+ * holding half of its answer:
+ *
+ * - the average monthly spend of `/profile` announced 151,67 € a month against the
+ *   budget's 110,00, a third too high;
+ * - `/recommendations` divided the reader's cash by that inflated figure, so the months
+ *   of emergency fund it announced were short — on the one number a reader reads to
+ *   decide whether they can afford to invest;
+ * - the biggest-expenses card of `/insights` put the transfer second of three, above the
+ *   groceries;
+ * - `/categories/summary`, which draws the ring beside it, counted the same 500 € as
+ *   uncategorised spending.
+ *
+ * Every expectation below is written against what `/budget` answers rather than against
+ * a number typed twice: a figure that agrees with a literal proves nothing about the two
+ * screens agreeing with each other.
+ */
+
+const USER = 'u1';
+
+/**
+ * The month before this one, whole. Two things need it to be a real recent month rather
+ * than a fixed date: the twelve-month window the average reads is measured from the
+ * clock, and so is the window `/recommendations` reads.
+ */
+const NOW = new Date();
+const MONTH = firstOfMonthUtc(subMonths(NOW, 1));
+const on = (day: number) => new Date(Date.UTC(MONTH.getUTCFullYear(), MONTH.getUTCMonth(), day));
+
+const TRANSACTIONS = [
+  {
+    id: 't1',
+    accountId: 'a1',
+    date: on(2),
+    amount: '2600',
+    label: 'Salaire',
+    categoryId: null,
+  },
+  { id: 't2', accountId: 'a1', date: on(12), amount: '-420', label: 'Courses', categoryId: null },
+  { id: 't3', accountId: 'a2', date: on(5), amount: '-900', label: 'Loyer', categoryId: null },
+  // The two legs of one move between the reader's own accounts.
+  {
+    id: 't4',
+    accountId: 'a1',
+    date: on(10),
+    amount: '-500',
+    label: 'Virement vers Courant B',
+    categoryId: null,
+  },
+  {
+    id: 't5',
+    accountId: 'a2',
+    date: on(10),
+    amount: '500',
+    label: 'Virement depuis Courant A',
+    categoryId: null,
+  },
+];
+
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [
+    { id: USER, email: 'a@example.test', username: 'a', passwordHash: 'x', investorProfile: null },
+  ]);
+  db.seed('account', [
+    { id: 'a1', userId: USER, type: 'checking', name: 'Courant A', institution: null },
+    { id: 'a2', userId: USER, type: 'checking', name: 'Courant B', institution: null },
+  ]);
+  db.seed('transaction', TRANSACTIONS);
+  return db;
+}
+
+/** What `/budget` answers for that whole month: the figure everything else must match. */
+async function budgetExpenses(db: FakePrisma): Promise<number> {
+  const built = await new BudgetService(db.client() as PrismaService).build(
+    USER,
+    {
+      window: 'custom',
+      start: ymd(MONTH),
+      end: ymd(lastOfMonthUtc(MONTH)),
+      monthAligned: 'true',
+    } as never,
+    NOW,
+    'fr',
+  );
+  return Number(built.expenses);
+}
+
+/** Twenty thousand euros, all of it cash: enough for a profile and for a reserve. */
+const CASH = 20_000;
+
+const valuation = {
+  computeForUser: async () => ({
+    netWorth: { gross: String(CASH), liabilities: '0', net: String(CASH) },
+    allocation: [{ assetClass: 'cash', valueEur: String(CASH), pct: 100 }],
+    accounts: [
+      {
+        id: 'a1',
+        name: 'Courant A',
+        type: 'checking',
+        institution: null,
+        assetClass: 'cash',
+        valueEur: `${CASH}.00`,
+        gainAbs: null,
+        gainPct: null,
+        costBasis: null,
+        archived: false,
+        openedAt: null,
+      },
+    ],
+    pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
+  }),
+} as unknown as ValuationService;
+
+const realEstate = {
+  computeForUser: async () => ({ loans: [], properties: [] }),
+} as unknown as RealEstateService;
+
+const positions = {
+  computeForUser: async () => ({
+    summary: { unrealized: 0, realized: 0, total: 0 },
+    positions: [],
+  }),
+} as unknown as PositionsService;
+
+describe('what this reader spends, asked of every screen that answers it', () => {
+  it('gives /profile the month the budget gives, not a third more', async () => {
+    const db = world();
+    const expenses = await budgetExpenses(db);
+    const built = await new ProfileService(
+      db.client() as PrismaService,
+      valuation,
+      realEstate,
+    ).build(USER);
+
+    // Twelve months holding one month of spending: the budget's own month, divided by
+    // the twelve the average is taken over. Counting the transfer made it 151,67.
+    expect(expenses).toBe(1320);
+    expect(built.monthlyExpenses).toBe(Math.round((expenses / 12) * 100) / 100);
+    expect(built.monthlyExpenses).toBe(110);
+  });
+
+  it('makes the months of emergency fund follow that figure', async () => {
+    const db = world();
+    const expenses = await budgetExpenses(db);
+    const { recommendations } = await new RecommendationsService(
+      db.client() as PrismaService,
+      valuation,
+      positions,
+    ).build(USER, 'fr');
+
+    const liquidity = recommendations.find((r) => r.id === 'liquidity');
+    expect(liquidity).toBeDefined();
+
+    // 20 000 € of cash against a month that costs 110 € is 181,8 months. Against the
+    // 151,67 € the inflated average announced it was 131,9: the app told this reader
+    // their reserve runs out fifty months before it does.
+    const months = Math.round((CASH / (expenses / 12)) * 10) / 10;
+    expect(months).toBe(181.8);
+    expect(liquidity!.metric).toBe(`${months.toFixed(1).replace('.', ',')} mois`);
+  });
+
+  it('keeps the transfer out of the biggest expenses of /insights', async () => {
+    const db = world();
+    const { cards } = await new InsightsService(db.client() as PrismaService, valuation).build(
+      USER,
+      'fr',
+    );
+
+    const items = cards.find((c) => c.id === 'top-expense')?.items ?? [];
+    // The rent, then the groceries, and no third line: the transfer used to sit between
+    // them. Spaces normalised because a French amount carries a narrow no-break one.
+    const spaces = (s: string) => s.replace(/[\u202f\u00a0]/g, ' ');
+    expect(items.map((i) => i.label)).toEqual(['Loyer', 'Courses']);
+    expect(items.map((i) => spaces(i.value))).toEqual(['900,00 €', '420,00 €']);
+  });
+
+  it('keeps it out of the spending ring as well', async () => {
+    const db = world();
+    const expenses = await budgetExpenses(db);
+    const rows = await new CategoriesService(db.client() as PrismaService).summary(USER);
+
+    // Everything this reader spent is filed nowhere, so the ring is one slice — and it
+    // has to weigh what the budget says the month weighed. It weighed 1 820 before.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.name).toBe('Non catégorisé');
+    expect(rows[0]!.total).toBe(expenses.toFixed(2));
+    expect(rows[0]!.count).toBe(2);
+  });
+});

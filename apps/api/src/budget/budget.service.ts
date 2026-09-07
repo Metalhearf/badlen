@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { isNonExpense } from '../categories/categories.service';
+import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
 import {
   addMonths,
   endOfUtcDay,
@@ -41,28 +41,6 @@ const OTHER_SOURCE = 'Autres';
 const SALARY_SOURCE = 'Salaire';
 const BUDGET_NODE = 'Budget';
 const AVAILABLE_NODE = 'Disponible';
-
-/** The category tree of one account, by id: what the grouping and the exclusion read. */
-type CategoryById = Map<
-  string,
-  { id: string; name: string; parentId: string | null; seedKey: string | null }
->;
-
-/**
- * One operation that counts, as `countedTransactions` hands it over: the row, with the
- * amount already a Decimal and the top-level category already resolved.
- *
- * `top` is the row the exclusion was asked about, not just its name, because the two
- * questions asked of it want different halves — see `topLevelCategory`. It is `null`
- * when the reader filed the operation nowhere.
- */
-interface CountedTransaction {
-  id: string;
-  date: Date;
-  amount: Decimal;
-  label: string;
-  top: { name: string; seedKey: string | null } | null;
-}
 
 /** The checking accounts of a reader, and the scope one selection resolves to. */
 interface CheckingScope {
@@ -259,8 +237,7 @@ export class BudgetService {
       selected,
       scopedIds,
     } = await this.checkingScope(userId, query.accountId);
-    const catById = await this.categoryTree(userId);
-    const txs = await this.countedTransactions(userId, scopedIds, catById, period);
+    const txs = await this.counted(userId, scopedIds, period);
 
     // The last month of the period, kept alongside the totals so the page can say
     // whether the smoothed rate sits above or below it. It is a slice of the same
@@ -323,7 +300,7 @@ export class BudgetService {
 
     const incomeBySource = this.buildIncomeBySource(bySource, locale);
 
-    const recurring = await this.findRecurring(userId, scopedIds, catById, period, now);
+    const recurring = await this.findRecurring(userId, scopedIds, period, now);
 
     const sankey = this.buildSankey(incomeBySource, expensesByCategory, available, locale);
 
@@ -365,7 +342,6 @@ export class BudgetService {
   private async findRecurring(
     userId: string,
     scopedIds: string[],
-    catById: CategoryById,
     period: BudgetPeriod,
     now: Date,
   ): Promise<RecurringRow[]> {
@@ -374,9 +350,7 @@ export class BudgetService {
     const end = period.end.getTime() < today.getTime() ? period.end : today;
     const lookback: BudgetPeriod = { start: startOfUtcDay(subMonths(end, LOOKBACK_MONTHS)), end };
 
-    const rows = await this.countedTransactions(userId, scopedIds, catById, lookback, {
-      outflowsOnly: true,
-    });
+    const rows = await this.counted(userId, scopedIds, lookback, { outflowsOnly: true });
     const charges: RecurringCharge[] = rows.map((tx) => ({
       date: tx.date,
       amount: tx.amount.abs(),
@@ -403,126 +377,28 @@ export class BudgetService {
     return { accounts, selected, scopedIds: selected ? [selected] : accounts.map((a) => a.id) };
   }
 
-  /** The reader's category tree by id, which the grouping and the exclusion both read. */
-  private async categoryTree(userId: string): Promise<CategoryById> {
-    const cats = await this.prisma.category.findMany({
-      where: { userId },
-      select: { id: true, name: true, parentId: true, seedKey: true },
-    });
-    return new Map(cats.map((c) => [c.id, c]));
-  }
-
   /**
-   * The one answer to "which operations count for this reader, on this scope, over this
-   * period" — and the only place on this page that is allowed to answer it.
-   *
-   * Three readings sit on that one set: `build` (the cards, the two breakdowns and the
-   * cash-flow diagram), `findRecurring` (the monthly commitments) and `series` (the trend
-   * chart). They used to ask the question separately, and the chart answered it
-   * differently: it applied one of the two exclusions and ignored the account selector,
-   * so a €500 transfer between the reader's own two current accounts counted twice — once
-   * as income on the receiving side, once as spending on the sending side. One and the
-   * same month then read 2 600 / 1 320 on the cards and 3 100 / 1 820 on the chart, two
-   * blocks one under the other and eight points apart on the savings rate. Both rules
-   * live here now, so a fourth reading added tomorrow inherits them without anyone
-   * remembering to copy them:
-   *
-   * A transfer between two of the reader's own accounts is not cashflow. `build` and the
-   * chart both net the pair out, which is what the pairing heuristic below finds.
-   *
-   * A category-tagged transfer or savings move is not spending and not income either.
-   * That catches the ones the pairing misses — a transfer whose counterpart account was
-   * never imported has only one leg, so there is nothing to pair it with.
-   *
-   * `outflowsOnly` is a narrowing of the query, not a sixth rule: the recurring-charge
-   * detector reads spending only, and asking the database for it is cheaper than reading
-   * every inflow to drop it here.
+   * Which of this reader's operations count, on the scope the page has resolved and over
+   * this period. One line, and deliberately so: the rule itself, both halves of it, lives
+   * in `countedTransactions` and is shared with the four readings outside this module
+   * that answer "what does this reader spend". Three readings sit on it here — `build`
+   * (the cards, the two breakdowns and the cash-flow diagram), `findRecurring` (the
+   * monthly commitments) and `series` (the trend chart) — and the chart answering it its
+   * own way is what made one month read 2 600 / 1 320 on the cards and 3 100 / 1 820 on
+   * the chart.
    */
-  private async countedTransactions(
+  private counted(
     userId: string,
     scopedIds: string[],
-    catById: CategoryById,
     period: BudgetPeriod,
     opts: { outflowsOnly?: boolean } = {},
   ): Promise<CountedTransaction[]> {
-    if (scopedIds.length === 0) return [];
-    const internalIds = await this.findInternalTransferIds(userId, period);
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        accountId: { in: scopedIds },
-        date: { gte: period.start, lte: period.end },
-        ...(opts.outflowsOnly ? { amount: { lt: 0 } } : {}),
-      },
-      select: { id: true, date: true, amount: true, label: true, categoryId: true },
+    return countedTransactions(this.prisma, userId, {
+      accountIds: scopedIds,
+      from: period.start,
+      to: period.end,
+      ...opts,
     });
-
-    const counted: CountedTransaction[] = [];
-    for (const tx of rows) {
-      if (internalIds.has(tx.id)) continue;
-      const top = this.topLevelCategory(tx.categoryId, catById);
-      if (isNonExpense(top)) continue;
-      counted.push({
-        id: tx.id,
-        date: tx.date,
-        amount: new Decimal(tx.amount.toString()),
-        label: tx.label,
-        top,
-      });
-    }
-    return counted;
-  }
-
-  /**
-   * Identify transactions that are internal transfers between the user's own accounts:
-   * a transfer-like outflow on one account paired with an equal inflow on another
-   * account within a few days. Both legs are returned so the caller can exclude them.
-   */
-  private async findInternalTransferIds(
-    userId: string,
-    period: BudgetPeriod,
-  ): Promise<Set<string>> {
-    const rows = await this.prisma.transaction.findMany({
-      where: { account: { userId }, date: { gte: period.start, lte: period.end } },
-      select: { id: true, accountId: true, date: true, amount: true, label: true },
-    });
-    const isTransfer = (label: string) => /\bvir(ement)?\b/i.test(label);
-    const DAY = 86_400_000;
-    const WINDOW = 4 * DAY;
-
-    const credits = rows
-      .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).gt(0))
-      .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).toFixed(2) }));
-    const debits = rows
-      .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).lt(0))
-      .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).abs().toFixed(2) }));
-
-    // Group debits by absolute amount for quick pairing.
-    const debitsByAmount = new Map<string, typeof debits>();
-    for (const d of debits) {
-      const list = debitsByAmount.get(d.abs);
-      if (list) list.push(d);
-      else debitsByAmount.set(d.abs, [d]);
-    }
-
-    const internal = new Set<string>();
-    const usedDebit = new Set<string>();
-    for (const c of credits) {
-      const candidates = (debitsByAmount.get(c.abs) ?? [])
-        .filter((d) => !usedDebit.has(d.id) && d.accountId !== c.accountId)
-        .filter((d) => Math.abs(d.date.getTime() - c.date.getTime()) <= WINDOW)
-        .sort(
-          (a, b) =>
-            Math.abs(a.date.getTime() - c.date.getTime()) -
-            Math.abs(b.date.getTime() - c.date.getTime()),
-        );
-      const match = candidates[0];
-      if (match) {
-        usedDebit.add(match.id);
-        internal.add(c.id);
-        internal.add(match.id);
-      }
-    }
-    return internal;
   }
 
   /**
@@ -551,8 +427,7 @@ export class BudgetService {
       start: firstOfMonthUtc(subMonths(now, months - 1)),
       end: lastOfMonthUtc(now),
     };
-    const catById = await this.categoryTree(userId);
-    const txs = await this.countedTransactions(userId, scopedIds, catById, period);
+    const txs = await this.counted(userId, scopedIds, period);
     const agg = new Map<string, { income: Decimal; expenses: Decimal }>();
     for (let i = 0; i < months; i++) {
       agg.set(monthKey(firstOfMonthUtc(subMonths(now, months - 1 - i))), {
@@ -576,26 +451,6 @@ export class BudgetService {
         savingsRate: income > 0 ? Math.round(((income - expenses) / income) * 100) : 0,
       };
     });
-  }
-
-  /**
-   * The category an operation is grouped under: itself when it is top-level, its parent
-   * when it is not. Answers the row and not just its name, because the two questions
-   * asked of it want different halves — the display wants the name the reader gave it,
-   * the non-expense exclusion wants the seed key no rename touches.
-   */
-  private topLevelCategory(
-    categoryId: string | null,
-    catById: CategoryById,
-  ): { name: string; seedKey: string | null } | null {
-    if (!categoryId) return null;
-    const cat = catById.get(categoryId);
-    if (!cat) return null;
-    if (cat.parentId) {
-      const parent = catById.get(cat.parentId);
-      if (parent) return parent;
-    }
-    return cat;
   }
 
   private buildIncomeBySource(bySource: Map<string, Decimal>, locale: Locale): IncomeSourceRow[] {

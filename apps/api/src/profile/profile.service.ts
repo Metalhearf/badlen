@@ -4,7 +4,7 @@ import type { AssetClass } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
-import { EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
+import { averageMonthlyExpenses } from '../transactions/counted-transactions';
 import { round2 } from '../common/num';
 
 // Risk weight per asset class (0 = defensive, 1 = most volatile).
@@ -57,6 +57,16 @@ export interface Situation {
  */
 export interface ProfileResponse {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
+  /**
+   * What a month costs this reader, over the twelve behind today. It is what the web app
+   * sizes an emergency fund on when the reader has stated no fixed expenses, so it is
+   * advice and not just a figure.
+   *
+   * Read through `averageMonthlyExpenses`, which is where the rule lives. This response
+   * used to apply half of it — the non-expense categories, never the pairing of a
+   * transfer between the reader's own accounts — and announced 151,67 € a month where
+   * /budget said 110,00 for the same reader and the same month.
+   */
   monthlyExpenses: number;
   loanMonthly: number;
   situation: Situation | null;
@@ -83,7 +93,7 @@ export class ProfileService {
       return { assetClass: a.assetClass, pct: round2(pct) };
     });
 
-    const monthly = await this.avgMonthlyExpenses(userId);
+    const monthly = await averageMonthlyExpenses(this.prisma, userId);
 
     const re = await this.realEstate.computeForUser(userId);
     const loanMonthly = re.loans.reduce((s, l) => s + l.monthlyPayment, 0);
@@ -131,28 +141,5 @@ export class ProfileService {
       data: { investorProfile: situation as object },
     });
     return this.build(userId);
-  }
-
-  /** Average monthly real spend over the last 12 months (internal transfers excluded). */
-  private async avgMonthlyExpenses(userId: string): Promise<Decimal> {
-    const now = new Date();
-    const cutoff = new Date(
-      Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()),
-    );
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        account: { userId },
-        amount: { lt: 0 },
-        date: { gte: cutoff },
-        ...EXCLUDE_NON_EXPENSE,
-      },
-      select: { amount: true },
-    });
-    if (rows.length === 0) return new Decimal(0);
-    const total = rows.reduce(
-      (s, r) => s.plus(new Decimal(r.amount.toString()).abs()),
-      new Decimal(0),
-    );
-    return total.div(12);
   }
 }

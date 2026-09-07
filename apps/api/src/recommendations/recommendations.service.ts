@@ -10,7 +10,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService, type UserValuation } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
-import { EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
+import { averageMonthlyExpenses } from '../transactions/counted-transactions';
 import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dto';
 
@@ -501,7 +501,13 @@ export class RecommendationsService {
    * counts no months and so cannot disagree with any.
    *
    * With no cushion, no screen states a rival figure, and the reader still gets the
-   * reserve advice they always had: everything liquid over what a month really costs.
+   * reserve advice they always had: everything liquid divided by what a month costs
+   * them, which `averageMonthlyExpenses` answers and this file no longer works out for
+   * itself. Its own copy applied half the rule — the non-expense categories, never the
+   * pairing of a transfer between the reader's own accounts — so the divisor came out a
+   * third too high and this card announced a reserve that runs out well before it does.
+   * On the audit's month, 20 000 € of cash read 131,9 months instead of 181,8, on the
+   * one figure a reader looks at to decide whether they can afford to invest.
    */
   private async reserveMonths(
     userId: string,
@@ -522,31 +528,8 @@ export class RecommendationsService {
       return months === null ? null : { months, fromCushion: true };
     }
 
-    const monthly = await this.avgMonthlyExpenses(userId);
+    const monthly = await averageMonthlyExpenses(this.prisma, userId);
     if (monthly.lte(0)) return null;
     return { months: cash.div(monthly).toNumber(), fromCushion: false };
-  }
-
-  /** Average monthly expense over the last 12 months (real spend, internal transfers excluded). */
-  private async avgMonthlyExpenses(userId: string): Promise<Decimal> {
-    const now = new Date();
-    const cutoff = new Date(
-      Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()),
-    );
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        account: { userId },
-        amount: { lt: 0 },
-        date: { gte: cutoff },
-        ...EXCLUDE_NON_EXPENSE,
-      },
-      select: { amount: true },
-    });
-    if (rows.length === 0) return new Decimal(0);
-    const total = rows.reduce(
-      (s, r) => s.plus(new Decimal(r.amount.toString()).abs()),
-      new Decimal(0),
-    );
-    return total.div(12);
   }
 }

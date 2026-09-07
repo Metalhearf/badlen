@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakePrisma } from '../common/fake-prisma';
-import { CategoriesService, EXCLUDE_NON_EXPENSE } from './categories.service';
+import { CategoriesService } from './categories.service';
 
 /**
  * What the two levels do to the reading of a person's spending.
@@ -134,22 +134,6 @@ describe('a non-expense child whose parent the reader deleted', () => {
       { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
     ]);
   });
-
-  it('is dropped by the filter the database runs too', async () => {
-    const prisma = world(
-      [
-        { amount: -80, categoryId: 'cash', label: 'RETRAIT DAB' },
-        { amount: -50, categoryId: 'food', label: 'Courses' },
-      ],
-      ORPHANED,
-    );
-
-    const rows: { label: string }[] = await prisma.transaction.findMany({
-      where: { account: { userId: 'u1' }, amount: { lt: 0 }, ...EXCLUDE_NON_EXPENSE },
-    });
-
-    expect(rows.map((r) => r.label)).toEqual(['Courses']);
-  });
 });
 
 describe('a non-expense child the reader moved under a spending parent', () => {
@@ -164,16 +148,6 @@ describe('a non-expense child the reader moved under a spending parent', () => {
     expect(rows).toEqual([
       { categoryId: 'daily', name: 'Vie quotidienne', total: '80.00', count: 2 },
     ]);
-  });
-
-  it('counts for the database filter too, which is the whole point', async () => {
-    const rows: { label: string }[] = await world(TXS, MOVED).transaction.findMany({
-      where: { account: { userId: 'u1' }, amount: { lt: 0 }, ...EXCLUDE_NON_EXPENSE },
-    });
-
-    // The two halves of one rule ask the same question of the same row. Read the key off
-    // a moved child and the 50 would vanish here while still filling the donut above.
-    expect(rows.map((r) => r.label).sort()).toEqual(['Chèque 42', 'Courses']);
   });
 });
 
@@ -192,33 +166,30 @@ describe('a legacy non-expense name the reader moved under a spending parent', (
 
     expect(rows).toEqual([{ categoryId: 'other', name: 'Autre', total: '200.00', count: 1 }]);
   });
-
-  it('counts for the database filter too, name half included', async () => {
-    const rows: { label: string }[] = await world(TXS, LEGACY_MOVED).transaction.findMany({
-      where: { account: { userId: 'u1' }, amount: { lt: 0 }, ...EXCLUDE_NON_EXPENSE },
-    });
-
-    // Both halves of the rule are asked of a top-level row, the name one no differently
-    // from the key one. Read the name off a moved child and the 200 would vanish here
-    // while still filling the donut above.
-    expect(rows.map((r) => r.label)).toEqual(['Virement Livret']);
-  });
 });
 
-describe('the non-expense filter written for the database', () => {
+/**
+ * The exclusion has one form now, `isNonExpense`, asked of a top-level row by the one
+ * reading of "which operations count". It had a second, the same rule written as a Prisma
+ * `where`, and the three tests that stood here pinned the two against each other on a
+ * moved child, an orphaned child and a legacy name. That form is gone with the last query
+ * that used it, and every case they covered is above, read through `summary`.
+ */
+describe('what the exclusion keeps', () => {
   it('excludes a child of a non-expense parent and keeps the uncategorized', async () => {
-    const prisma = world([
-      { amount: -300, categoryId: 'stocks', label: 'PEA' },
-      { amount: -300, categoryId: 'savings', label: 'Livret' },
-      { amount: -50, categoryId: 'food', label: 'Courses' },
-      { amount: -20, categoryId: null, label: 'Inconnu' },
-    ]);
-
-    const rows: { label: string }[] = await prisma.transaction.findMany({
-      where: { account: { userId: 'u1' }, amount: { lt: 0 }, ...EXCLUDE_NON_EXPENSE },
-    });
+    const rows = await new CategoriesService(
+      world([
+        { amount: -300, categoryId: 'stocks', label: 'PEA' },
+        { amount: -300, categoryId: 'savings', label: 'Livret' },
+        { amount: -50, categoryId: 'food', label: 'Courses' },
+        { amount: -20, categoryId: null, label: 'Inconnu' },
+      ]),
+    ).summary('u1');
 
     // The uncategorized outflow stays: it is spending until the reader says otherwise.
-    expect(rows.map((r) => r.label).sort()).toEqual(['Courses', 'Inconnu']);
+    expect(rows).toEqual([
+      { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
+      { categoryId: null, name: 'Non catégorisé', total: '20.00', count: 1 },
+    ]);
   });
 });

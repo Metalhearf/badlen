@@ -8,6 +8,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg, msgWith } from '../common/errors';
 import { normalizeLabel } from '../transactions/auto-categorize';
+import { countedTransactions, type CountedTransaction } from '../transactions/counted-transactions';
 import { NON_EXPENSE_SEED_KEYS, seedDefaultCategories } from './default-taxonomy';
 import { adoptSeedKeys, foldName } from './seed-keys';
 
@@ -32,7 +33,20 @@ export const NON_EXPENSE_CATEGORIES = new Set([
   'Épargne & investissement',
 ]);
 
-/** Is this the category of a move rather than of spending? Key first, then name. */
+/**
+ * Is this the category of a move rather than of spending? Key first, then name.
+ *
+ * The one form of the question, and always asked of a top-level row — every caller
+ * hands it the answer of `topLevelCategory`. There used to be a second form, the same
+ * rule written as a Prisma `where` for the queries that filtered in the database, and
+ * keeping the two in step was a standing cost: renaming is cosmetic and moving is
+ * semantic, so a child the reader moved has to answer through whoever it now hangs from
+ * on both sides, or the same euro is spending on one screen and a move on the other.
+ * That form is gone with the last query that used it. It was also half of a rule that
+ * looked complete — spreading it into a `where` excluded the categories and said nothing
+ * about a transfer between the reader's own accounts, which is the other half — and four
+ * screens reached for it and announced figures a third too high for it.
+ */
 export function isNonExpense(
   category: { name: string; seedKey?: string | null } | null | undefined,
 ): boolean {
@@ -42,54 +56,45 @@ export function isNonExpense(
 }
 
 /**
- * `isNonExpense` said to Prisma: both its halves, asked of a top-level row.
+ * Counted outflows summed into their top-level category, heaviest first.
  *
- * Renaming is cosmetic, moving is semantic: what a row answers survives the first and
- * yields to the second. This whole column exists so that a change of word changes
- * nothing about how an operation is filed. Moving a category under another one is not a
- * change of word: it is the reader saying again where the thing belongs, and letting the
- * old answer win over that gesture would make their move silently ineffective.
- *
- * So `parentId: null` sits above both halves rather than inside one of them. A row the
- * reader has moved answers through whoever it now hangs from, like any other child, and
- * it does so whether it was recognized by its key or by its name — the flat accounts,
- * whose four legacy names are roots by construction, lose nothing to it. That is what
- * keeps this in step with `isNonExpense`, which its callers only ever hand the result of
- * `topLevelCategory`: both sides ask the same question of the same row. Let either half
- * reach past the root and the same euro is spending on one screen and not on the other.
+ * Apart from the reading that fetches them so that /insights can group one set of rows
+ * two ways — by label for the biggest-expenses podium, by category for the one beside it
+ * — without reading the reader's operations twice for one page.
  */
-const NON_EXPENSE_MATCH = {
-  parentId: null,
-  OR: [
-    { seedKey: { in: [...NON_EXPENSE_SEED_KEYS] } },
-    { name: { in: [...NON_EXPENSE_CATEGORIES] } },
-  ],
-};
+export function summarizeSpending(rows: CountedTransaction[]): CategorySummaryRow[] {
+  // Sum into the top-level bucket, so two sub-categories of one parent land on the same
+  // row rather than on two rows the reader has to add up. A row filed under a category
+  // that no longer exists keeps a bucket of its own, keyed on the id it still carries:
+  // it is not uncategorised, and merging the two would hide it.
+  const totals = new Map<
+    string,
+    { categoryId: string | null; name: string; total: Decimal; count: number }
+  >();
+  for (const tx of rows) {
+    const top = tx.top;
+    const key = top?.id ?? (tx.categoryId ? `?${tx.categoryId}` : 'none');
+    const name = top ? top.name : tx.categoryId ? 'Inconnue' : 'Non catégorisé';
+    const amount = tx.amount.abs();
+    const row = totals.get(key);
+    if (row) {
+      row.total = row.total.plus(amount);
+      row.count += 1;
+    } else {
+      totals.set(key, { categoryId: top?.id ?? null, name, total: amount, count: 1 });
+    }
+  }
 
-/**
- * The same exclusion said to Prisma, for the queries that filter in the database
- * instead of reading the tree into memory.
- *
- * The parent is asked about as well as the category itself, and both halves earn their
- * place. The two families are parents now, so the operation that has to be dropped is
- * filed under `Mouvements internes > Retrait d'espèces`, never under the parent alone:
- * without the second half a euro moved from one of the reader's own accounts to another
- * read as spending. And without the first, a child that has lost its parent — deleting
- * one leaves its children at the root, keys intact — had nothing left to be asked
- * through, so the same euro read as spending again from the other side.
- *
- * That orphan is a root, so the root-only form of NON_EXPENSE_MATCH covers it whole:
- * nothing was given up in narrowing it, and nothing is to be won back by widening it
- * again.
- *
- * Meant to be spread into a `where`, and it keeps uncategorized rows: a null
- * category satisfies neither branch.
- */
-export const EXCLUDE_NON_EXPENSE = {
-  NOT: {
-    category: { is: { OR: [NON_EXPENSE_MATCH, { parent: { is: NON_EXPENSE_MATCH } }] } },
-  },
-};
+  return [...totals.values()]
+    .filter((r) => r.total.gt(0))
+    .map((r) => ({
+      categoryId: r.categoryId,
+      name: r.name,
+      total: r.total.toFixed(2),
+      count: r.count,
+    }))
+    .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
+}
 
 export interface CategorySummaryRow {
   categoryId: string | null;
@@ -308,7 +313,7 @@ export class CategoriesService {
 
   /**
    * Expenses (negative amounts) grouped by top-level category over an optional date
-   * range.
+   * range: the spending ring, and the podium of main categories on /insights beside it.
    *
    * The grouping folds a sub-category into its parent, which is what the budget has
    * always done and what this had never done. Left as it was, the tree turned the
@@ -317,74 +322,22 @@ export class CategoriesService {
    * instead of as the car they both are, and, worse than untidy, `Placements
    * boursiers` counted as an expense because the name the exclusion set knows sits
    * one level above it.
+   *
+   * What counts as spending at all is not decided here: `countedTransactions` answers
+   * it, and this reading is one of five that ask it. Deciding it here meant deciding
+   * half of it — `isNonExpense`, never the pairing of a transfer between the reader's
+   * own accounts — and the 500 € the audit's reader moved from one of their current
+   * accounts to the other made this ring read 1 820 € of spending for a month /budget
+   * reads 1 320 € for, as an uncategorised slice larger than their groceries.
    */
   async summary(userId: string, from?: string, to?: string): Promise<CategorySummaryRow[]> {
-    const dateFilter =
-      from || to
-        ? {
-            date: {
-              ...(from ? { gte: new Date(from) } : {}),
-              ...(to ? { lte: new Date(to) } : {}),
-            },
-          }
-        : {};
-    const grouped = await this.prisma.transaction.groupBy({
-      by: ['categoryId'],
-      where: { account: { userId }, amount: { lt: 0 }, ...dateFilter },
-      _sum: { amount: true },
-      _count: { _all: true },
-    });
-
-    const cats = await this.prisma.category.findMany({ where: { userId } });
-    const byId = new Map(cats.map((c) => [c.id, c]));
-    /** The category itself when it is top-level, its parent when it is not. */
-    const topLevel = (id: string) => {
-      const cat = byId.get(id);
-      if (!cat) return null;
-      return (cat.parentId ? byId.get(cat.parentId) : cat) ?? cat;
-    };
-
-    // Sum into the top-level bucket, so two sub-categories of one parent land on the
-    // same row rather than on two rows the reader has to add up.
-    const totals = new Map<
-      string,
-      {
-        categoryId: string | null;
-        name: string;
-        seedKey: string | null;
-        total: Decimal;
-        count: number;
-      }
-    >();
-    for (const g of grouped) {
-      const top = g.categoryId ? topLevel(g.categoryId) : null;
-      const key = top?.id ?? (g.categoryId ? `?${g.categoryId}` : 'none');
-      const name = top ? top.name : g.categoryId ? 'Inconnue' : 'Non catégorisé';
-      const amount = new Decimal(g._sum.amount?.toString() ?? '0').abs();
-      const seen = g._count._all;
-      const row = totals.get(key);
-      if (row) {
-        row.total = row.total.plus(amount);
-        row.count += seen;
-      } else
-        totals.set(key, {
-          categoryId: top?.id ?? null,
-          name,
-          seedKey: top?.seedKey ?? null,
-          total: amount,
-          count: seen,
-        });
-    }
-
-    return [...totals.values()]
-      .filter((r) => r.total.gt(0) && !isNonExpense(r))
-      .map((r) => ({
-        categoryId: r.categoryId,
-        name: r.name,
-        total: r.total.toFixed(2),
-        count: r.count,
-      }))
-      .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
+    return summarizeSpending(
+      await countedTransactions(this.prisma, userId, {
+        ...(from ? { from: new Date(from) } : {}),
+        ...(to ? { to: new Date(to) } : {}),
+        outflowsOnly: true,
+      }),
+    );
   }
 
   /**

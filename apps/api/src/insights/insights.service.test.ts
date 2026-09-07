@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { Decimal } from 'decimal.js';
 import { InsightsService } from './insights.service';
 
 /**
@@ -10,24 +11,50 @@ import { InsightsService } from './insights.service';
 
 const PRICED = { pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02' };
 
-/** One row as `transaction.groupBy` answers it for the biggest-expenses card. */
-interface ExpenseGroup {
+/**
+ * One outflow of the reader, as the biggest-expenses card now reads them.
+ *
+ * Whole rows and no longer groups the database had already summed: what counts as
+ * spending is `countedTransactions`, which pairs the two legs of a transfer between the
+ * reader's own accounts before counting anything, so it reads the label, the date and the
+ * account as well as the amount. `n` is how many payments the fixture means by one line,
+ * and `expand` writes that many rows out.
+ */
+interface Expense {
   label: string;
-  _sum: { amount: string };
-  _count: { _all: number };
+  amount: string;
+  n?: number;
+}
+
+/** The fixture's lines as rows: one per payment, all on one account and one day. */
+function expand(expenses: Expense[]) {
+  return expenses.flatMap((e, i) =>
+    Array.from({ length: e.n ?? 1 }, (_, k) => ({
+      id: `tx-${i}-${k}`,
+      accountId: 'courant-1',
+      date: new Date('2026-03-02T00:00:00.000Z'),
+      amount: new Decimal(e.amount).div(e.n ?? 1),
+      label: e.label,
+      categoryId: null,
+    })),
+  );
 }
 
 function makeService(
   pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
-  expenses: ExpenseGroup[] = [],
+  expenses: Expense[] = [],
 ) {
+  const rows = expand(expenses);
   const prisma = {
     netWorthSnapshot: { findMany: () => Promise.resolve([]) },
     transaction: {
-      findMany: () => Promise.resolve([]),
+      // Asked twice — once for the pairing, over every row, once for the card, over the
+      // outflows — and every row of this fixture is an outflow, so one answer serves both.
+      findMany: () => Promise.resolve(rows),
       count: () => Promise.resolve(0),
-      groupBy: () => Promise.resolve(expenses),
     },
+    // That reader has filed nothing; the exclusion asks for the tree all the same.
+    category: { findMany: () => Promise.resolve([]) },
   };
   const valuation = {
     computeForUser: () =>
@@ -41,8 +68,7 @@ function makeService(
         pricing,
       }),
   };
-  const categories = { summary: () => Promise.resolve([]) };
-  return new InsightsService(prisma as never, valuation as never, categories as never);
+  return new InsightsService(prisma as never, valuation as never);
 }
 
 async function detailsOf(
@@ -95,20 +121,22 @@ describe('insight cards resting on an understated total', () => {
 
 /**
  * Three largest single transactions rather than three largest groups, and a property tax
- * paid in two instalments spends two of the card's three lines on the same word.
- * Grouping is done in the database; what is checked here is what the card then says
- * about a line that stands for several payments rather than one.
+ * paid in two instalments spends two of the card's three lines on the same word. What is
+ * checked here is what the card says about a line standing for several payments rather
+ * than one; that the transfer between the reader's own accounts is not on the card at all
+ * is pinned in transactions/counted-transactions.test.ts, beside the four other screens
+ * that read the same rule.
  */
 describe('the biggest expenses, grouped on the label', () => {
-  const itemsOf = async (expenses: ExpenseGroup[], locale: 'fr' | 'en' = 'fr') => {
+  const itemsOf = async (expenses: Expense[], locale: 'fr' | 'en' = 'fr') => {
     const { cards } = await makeService(PRICED, expenses).build('u1', locale);
     return cards.find((c) => c.id === 'top-expense')?.items;
   };
 
   it('names how many payments a summed line stands for', async () => {
     const items = await itemsOf([
-      { label: 'Taxe foncière', _sum: { amount: '-2330.00' }, _count: { _all: 2 } },
-      { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
+      { label: 'Taxe foncière', amount: '-2330.00', n: 2 },
+      { label: 'Voyage', amount: '-900.00' },
     ]);
     expect(items?.[0]?.label).toBe('Taxe foncière');
     expect(items?.[0]?.note).toBe('\u00d72');
@@ -120,19 +148,16 @@ describe('the biggest expenses, grouped on the label', () => {
   });
 
   it('says the same in English', async () => {
-    const items = await itemsOf(
-      [{ label: 'Property tax', _sum: { amount: '-2330.00' }, _count: { _all: 2 } }],
-      'en',
-    );
+    const items = await itemsOf([{ label: 'Property tax', amount: '-2330.00', n: 2 }], 'en');
     expect(items?.[0]?.note).toBe('\u00d72');
     expect(items?.[0]?.noteHint).toBe('2 transactions');
   });
 
   it('never repeats a label', async () => {
     const items = await itemsOf([
-      { label: 'Taxe foncière', _sum: { amount: '-2330.00' }, _count: { _all: 2 } },
-      { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
-      { label: 'Assurance', _sum: { amount: '-620.00' }, _count: { _all: 4 } },
+      { label: 'Taxe foncière', amount: '-2330.00', n: 2 },
+      { label: 'Voyage', amount: '-900.00' },
+      { label: 'Assurance', amount: '-620.00', n: 4 },
     ]);
     const labels = (items ?? []).map((i) => i.label);
     expect(new Set(labels).size).toBe(labels.length);

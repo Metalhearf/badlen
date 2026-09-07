@@ -10,7 +10,8 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
-import { CategoriesService, EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
+import { summarizeSpending } from '../categories/categories.service';
+import { countedTransactions } from '../transactions/counted-transactions';
 
 /**
  * The French net monthly SMIC, and the day it took effect.
@@ -164,7 +165,6 @@ export class InsightsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly valuation: ValuationService,
-    private readonly categories: CategoriesService,
   ) {}
 
   async build(
@@ -268,22 +268,18 @@ export class InsightsService {
     // The question a top-three answers is "what costs me the most", not "which single
     // payment was largest", and paid one way the two instalments of the property tax
     // took two of the three slots to say the same word twice. Summed per label, the
-    // slots hold three different things. Exclude non-expense categories (internal
-    // transfers, savings/investment moves) so a euro shuffled between your own
-    // accounts does not read as your biggest spend.
-    const expenses = await this.prisma.transaction.groupBy({
-      by: ['label'],
-      where: {
-        account: { userId },
-        amount: { lt: 0 },
-        // Keep uncategorized outflows, drop only the non-expense categories.
-        ...EXCLUDE_NON_EXPENSE,
-      },
-      _sum: { amount: true },
-      _count: { _all: true },
-      orderBy: { _sum: { amount: 'asc' } }, // most negative total first
-      take: 3,
-    });
+    // slots hold three different things.
+    //
+    // What counts as spending at all is `countedTransactions`, and it is asked here
+    // rather than restated: the database did the grouping before, under a `where` that
+    // dropped the non-expense categories and nothing else, so a €500 transfer between
+    // the reader's own two accounts sat second of the three, above their groceries —
+    // under this very comment, which already said a euro shuffled between your own
+    // accounts must not read as your biggest spend. The pairing that recognises such a
+    // transfer is a comparison between two rows and cannot be said in SQL, so the
+    // grouping comes back here with it.
+    const spending = await countedTransactions(this.prisma, userId, { outflowsOnly: true });
+    const expenses = this.biggestExpenses(spending);
     if (expenses.length > 0) {
       const abs = (v: Decimal.Value) =>
         this.eur(new Decimal(v.toString()).abs().toFixed(2), locale);
@@ -293,24 +289,26 @@ export class InsightsService {
       // part that gets truncated when it is long, and a count is what would be lost.
       // A line standing for a single transaction says nothing extra.
       const items = expenses.map((e) => ({
-        value: abs(e._sum.amount ?? 0),
+        value: abs(e.total),
         label: short(e.label),
-        ...(e._count._all > 1
-          ? { note: m.expenseCount(e._count._all), noteHint: m.expenseCountHint(e._count._all) }
+        ...(e.count > 1
+          ? { note: m.expenseCount(e.count), noteHint: m.expenseCountHint(e.count) }
           : {}),
       }));
       cards.push({
         id: 'top-expense',
         title: m.topExpenseTitle,
-        value: abs(expenses[0]!._sum.amount ?? 0),
+        value: abs(expenses[0]!.total),
         detail: '',
         tone: 'neutral',
         items,
       });
     }
 
-    // 6. Main spending categories, the top 3, shown as a small podium.
-    const catSummary = await this.categories.summary(userId);
+    // 6. Main spending categories, the top 3, shown as a small podium. The same rows the
+    // card above groups by label, grouped by category instead: two questions of one set,
+    // read once, and they cannot disagree about what the reader spent.
+    const catSummary = summarizeSpending(spending);
     if (catSummary.length > 0) {
       const items = catSummary
         .slice(0, 3)
@@ -342,6 +340,33 @@ export class InsightsService {
     }
 
     return { smicNetMonthly: SMIC_NET_MONTHLY.amount, cards };
+  }
+
+  /**
+   * The three labels this reader spends the most on, heaviest first, with how many
+   * payments each total sums.
+   *
+   * A label is compared on the total it carries and not on the largest single payment
+   * under it, which is what makes the podium answer "what costs me the most". Ties are
+   * broken on the label so two equal totals never swap places between two loads of the
+   * same page.
+   */
+  private biggestExpenses(
+    rows: { label: string; amount: Decimal }[],
+  ): { label: string; total: Decimal; count: number }[] {
+    const byLabel = new Map<string, { label: string; total: Decimal; count: number }>();
+    for (const row of rows) {
+      const seen = byLabel.get(row.label);
+      if (seen) {
+        seen.total = seen.total.plus(row.amount.abs());
+        seen.count += 1;
+      } else {
+        byLabel.set(row.label, { label: row.label, total: row.amount.abs(), count: 1 });
+      }
+    }
+    return [...byLabel.values()]
+      .sort((a, b) => b.total.comparedTo(a.total) || a.label.localeCompare(b.label))
+      .slice(0, 3);
   }
 
   private eur(v: Decimal.Value, locale: Locale = 'fr'): string {
