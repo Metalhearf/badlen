@@ -440,7 +440,7 @@ function TwoFactorCard() {
               authenticator has been refused at every sign-in since the restore, and
               nothing on this screen told them why. */}
           {secretLost && (
-            <p role="status" className="mt-1 max-w-prose text-sm text-negative">
+            <p role="status" className="measure mt-1 text-sm text-negative">
               {t('twoFactor.secretLost')}
             </p>
           )}
@@ -509,7 +509,7 @@ function TwoFactorCard() {
           {secretLost && (
             <p
               role="status"
-              className="mb-4 max-w-prose rounded-[var(--radius-sm)] border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative"
+              className="measure mb-4 rounded-[var(--radius-sm)] border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative"
             >
               {t('twoFactor.secretLostDisable')}
             </p>

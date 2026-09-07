@@ -371,7 +371,7 @@ function StackLegend({
           stretch on the chart says where; only words can say why, and a reader who
           cannot see the chart has nothing else. */}
       {stale.map((band) => (
-        <p key={band.key} className="mt-2 measure text-xs text-ink-faint">
+        <p key={band.key} className="mt-2 measure-note text-xs text-ink-faint">
           {t('netWorth.stack.staleBand', {
             band: band.label,
             date: formatDate(String(band.staleFrom)),

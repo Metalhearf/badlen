@@ -1031,7 +1031,9 @@ body {
  *
  * What it does NOT fix is a paragraph alone in a card four times its width.
  * That is the card being too wide, not the text being too narrow, and it is
- * answered where the card is laid out, never by widening this.
+ * answered where the card is laid out, never by widening this. Or the block
+ * was never a paragraph: see `.measure-note` two blocks below, which is what
+ * a text alone under a chart or a table turned out to be.
  * ------------------------------------------------------------------ */
 .measure {
   max-width: 68ch;
@@ -1071,6 +1073,73 @@ body {
  * ------------------------------------------------------------------ */
 .measure-line {
   max-width: 135ch;
+}
+
+/* ------------------------------------------------------------------ *
+ * The measure of a note, which is neither of the two above.
+ *
+ * ## The three, and how a block is sorted between them
+ *
+ * The width a block of text gets is decided by what the block IS, once,
+ * here — never by the page it happens to be on:
+ *
+ *   .measure       68ch   running prose, read line to line: an explanation
+ *                         somebody reads through, where the return sweep is
+ *                         the thing that goes wrong on a long line.
+ *   .measure-line  135ch  one sentence, under a heading. No sweep to
+ *                         protect, so the ceiling only has to let it land
+ *                         on one line.
+ *   .measure-note  108rem the annotation of a figure: the sentence or two
+ *                         under a chart, a table or an amount, saying what
+ *                         the figure does and does not mean. It stands
+ *                         alone across the whole width of the thing it
+ *                         annotates, and it takes that width.
+ *
+ * ## Why a note is not prose, even at 400 characters
+ *
+ * The two classes above sort by length, and on length a note reads as
+ * prose: the "no percentage is shown here" note under a category's curve
+ * is 345 characters, the platform hint is 437, and both were `.measure`
+ * for it. Length is the wrong question. A note is not read through, it is
+ * consulted — the reader has just met a figure that surprised them and
+ * comes here for the reason. It is also, unlike every paragraph the
+ * measure was written for, alone: nothing stands beside it, and the box it
+ * is in is as wide as the chart or the table over it.
+ *
+ * Held to 68ch under a 1150px chart, that note was 490px of text with
+ * 660px of blank paper beside it, four lines where the room allowed two.
+ * Counted on the running instance at 1912px, before and after:
+ *
+ *   the category "no percentage" note, 345 chars .... 4 lines -> 2
+ *   the same note on an account, 317 chars .......... 4 lines -> 2
+ *   /frais, the platform hint, 437 chars ............ 5 lines -> 2
+ *   /frais, what the per-operation total is, 579 chars  7 lines -> 2
+ *   /outils/monte-carlo, the 4 % note, 403 chars .... 4 lines -> 2
+ *
+ * The maintainer reported this five times in one day, on five screens, and
+ * once before that: "le texte ne prend pas toute la largeur disponible".
+ * Two long lines under a wide chart is the answer he asked for, and the
+ * one the paragraph above refused — rightly, for a paragraph.
+ *
+ * ## Why 108rem, and why not in `ch`
+ *
+ * The two ceilings above are character counts because they are about the
+ * eye: `ch` tracks the font size, so the same class reads the same on a
+ * 12px note and a 14px explanation. This one is not about the eye. It is
+ * the one thing a note may not do, which is run to the width of a screen
+ * nobody laid it out for: at 2560px this card offers 2224px, and a single
+ * line of 400 characters is not a note any more, it is a ribbon. So the
+ * number is a length: 1728px.
+ *
+ * 1728px and not less, because the widest card the app draws offers
+ * 1616px at 1920px of window (sidebar 248, page padding 48, card padding
+ * 40), and a ceiling under that would leave the gap on the right that
+ * this class exists to close. It is a stop, not a measure: between 1920px
+ * and 2560px the note is at its ceiling and its line is long, and that is
+ * the deliberate half of the trade.
+ * ------------------------------------------------------------------ */
+.measure-note {
+  max-width: 108rem;
 }
 
 /* Fully hide the scrollbar where it would crowd a narrow rail (sidebar nav),

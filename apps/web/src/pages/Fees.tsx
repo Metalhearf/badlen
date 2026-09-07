@@ -91,6 +91,31 @@ const FUNDS_MIN_WIDTH = 26 * 16;
  * measured against the same card edges, so the rows turn on their side sooner.
  */
 const PLATFORM_MIN_WIDTH = 34 * 16;
+/**
+ * The share of the table one column of figures claims, once the card is wide enough to
+ * give it away.
+ *
+ * A `w-full` table with one column of words and four of figures hands every pixel of
+ * slack to the words: at 1912px the account column came out 757px wide around 134px of
+ * name, so the reader met a name, then 460px of nothing, then "PAR AN". That is the void
+ * the maintainer reported ("deux blocs qui utilisent pas toute la largeur"), and it is the
+ * same defect as a paragraph held to a third of its card -- content laid out for a width
+ * it was never asked to use.
+ *
+ * So the figure columns claim their share instead, and the slack is spread over the four
+ * gaps rather than piled into one. Measured at 1912px: the account column falls to 452px
+ * and each figure column takes 291px, with the widest name still on one line.
+ *
+ * Only above 66rem OF CARD, and that threshold is the whole subtlety. A percentage in an
+ * auto table layout is not a hint the browser can overrule -- the column takes its share
+ * and the content wraps inside it. At a 982px card (a 1280px window) the same
+ * percentages pushed the tallest row from 51px to 61px, and at 778px to 81px. 66rem is
+ * above both, and a container query and not a breakpoint because the sidebar takes 72px
+ * or 248px of the window: what this card has is not what the window has.
+ */
+const FIGURE_COL = '@[66rem]:w-[18%]';
+/** Four figures beside a name, so a fifth of the table each, less what the name keeps. */
+const FUNDS_FIGURE_COL = '@[66rem]:w-[22%]';
 
 /**
  * The shape a declared platform fee is accepted in, and the whole of it: a positive
@@ -324,7 +349,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
   const anyArchived = platform.accounts.some((a) => a.archived);
 
   return (
-    <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
+    <Card className="@container animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="px-5 pt-5">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-display text-lg tracking-tight">{t('platform.title')}</h2>
@@ -332,7 +357,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             {t('platform.subtitle')}
           </span>
         </div>
-        <p className="mb-4 measure text-xs text-ink-faint">{t('platform.hint')}</p>
+        <p className="mb-4 measure-note text-xs text-ink-faint">{t('platform.hint')}</p>
       </div>
 
       {narrow ? (
@@ -350,13 +375,13 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                 <th className="py-2 pl-5 text-left font-medium">{t('platform.account')}</th>
-                <th className="py-2 text-right font-medium">
+                <th className={`py-2 text-right font-medium ${FIGURE_COL}`}>
                   <span className="inline-flex items-center gap-1">
                     {t('platform.annual')}
                     <InfoDot text={t('platform.annualInfo')} title={t('platform.annual')} />
                   </span>
                 </th>
-                <th className="py-2 text-right font-medium">
+                <th className={`py-2 text-right font-medium ${FIGURE_COL}`}>
                   <span className="inline-flex items-center gap-1">
                     {t('platform.perOperation')}
                     <InfoDot
@@ -365,8 +390,12 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
                     />
                   </span>
                 </th>
-                <th className="py-2 text-right font-medium">{t('platform.operations')}</th>
-                <th className="py-2 pr-5 text-right font-medium">{t('platform.toDate')}</th>
+                <th className={`py-2 text-right font-medium ${FIGURE_COL}`}>
+                  {t('platform.operations')}
+                </th>
+                <th className={`py-2 pr-5 text-right font-medium ${FIGURE_COL}`}>
+                  {t('platform.toDate')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -384,12 +413,12 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             this card from a projection, and the first thing they need is whether the
             figure above them was complete. */}
         {platform.annual !== null && (
-          <p className="measure-line">
+          <p className="measure-note">
             <Money>{t('platform.totalAnnual', { amount: formatEur(platform.annual) })}</Money>
           </p>
         )}
         {platform.perOperationToDate !== null && (
-          <p className="measure">
+          <p className="measure-note">
             <Money>
               {t('platform.totalToDate', {
                 count: platform.operations,
@@ -402,7 +431,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             because it is the state of the reading and not a fact about the portfolio: a
             reader who has just typed the last of their accounts should hear it go away. */}
         {platform.undeclared > 0 && (
-          <p role="status" className="measure-line">
+          <p role="status" className="measure-note">
             {t(
               platform.annual === null && platform.perOperationToDate === null
                 ? 'platform.noneDeclared'
@@ -411,7 +440,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             )}
           </p>
         )}
-        {anyArchived && <p className="measure-line">{t('platform.archivedNote')}</p>}
+        {anyArchived && <p className="measure-note">{t('platform.archivedNote')}</p>}
       </div>
     </Card>
   );
@@ -581,7 +610,7 @@ function FundsCard({ funds }: { funds: FeesData['funds'] }) {
   // the box the table really gets, and the rows put back the 20px edges themselves.
   const { ref: cardRef, narrow } = useNarrowerThan(FUNDS_MIN_WIDTH);
   return (
-    <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
+    <Card className="@container animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="px-5 pt-5">
         {/* The card's name and what it holds sit on one line only while there is a line
             for both. Without the wrap they each shrank into a column of their own at a
@@ -626,14 +655,18 @@ function FundsCard({ funds }: { funds: FeesData['funds'] }) {
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                 <th className="py-2 pl-5 text-left font-medium">{t('funds.name')}</th>
-                <th className="py-2 text-right font-medium">{t('funds.value')}</th>
-                <th className="py-2 text-right font-medium">
+                <th className={`py-2 text-right font-medium ${FUNDS_FIGURE_COL}`}>
+                  {t('funds.value')}
+                </th>
+                <th className={`py-2 text-right font-medium ${FUNDS_FIGURE_COL}`}>
                   <span className="inline-flex items-center gap-1">
                     {t('funds.terCol')}
                     <InfoDot text={t('funds.terInfo')} title={t('funds.terCol')} align="right" />
                   </span>
                 </th>
-                <th className="py-2 pr-5 text-right font-medium">{t('funds.annualCost')}</th>
+                <th className={`py-2 pr-5 text-right font-medium ${FUNDS_FIGURE_COL}`}>
+                  {t('funds.annualCost')}
+                </th>
               </tr>
             </thead>
             <tbody>

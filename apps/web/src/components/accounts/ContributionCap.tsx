@@ -95,7 +95,7 @@ export function ContributionCap({
 
       {paid !== null && <CapMeter paid={paid} cap={cap} capLabel={capLabel} over={over} />}
 
-      <p className="mt-3 measure text-xs text-ink-faint">
+      <p className="mt-3 measure-note text-xs text-ink-faint">
         {t('accounts.cap.why', { cap: capLabel })}{' '}
         {/* The neighbouring ceiling the sentence names, read from the shared table rather
             than spelled in both locale files: the two used to be two literals, and the day
@@ -324,7 +324,7 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
           })}
         </MoneyText>
       </p>
-      <p className="measure text-xs text-ink-faint">
+      <p className="measure-note text-xs text-ink-faint">
         {t('accounts.cap.estimateWhy')}
         {data.otherCurrencyOrders > 0 && (
           <> {t('accounts.cap.estimateOtherCurrency', { count: data.otherCurrencyOrders })}</>

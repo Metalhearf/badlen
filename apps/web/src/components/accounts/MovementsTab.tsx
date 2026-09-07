@@ -408,14 +408,16 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
       {columns.lot && (
-        <p className="measure-line text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
+        <p className="measure-note text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
       )}
 
       {/* What a step is, and why it is not called anything yet. Drawn only where there is
           a step to explain, like the note above it: this is the one row on the page whose
           name is a question put to the reader rather than a fact read from the data. */}
       {columns.balance && (
-        <p className="measure text-xs text-ink-faint">{t('accounts.movements.balance.note')}</p>
+        <p className="measure-note text-xs text-ink-faint">
+          {t('accounts.movements.balance.note')}
+        </p>
       )}
 
       {qualifyError && (

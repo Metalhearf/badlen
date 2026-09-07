@@ -148,7 +148,7 @@ export function RealEstate() {
                 immobilier ni crédit enregistré", which names what is absent and
                 nothing of what this page does with a property once there is one. */}
             <h2 className="font-display text-lg tracking-tight">{t('empty')}</h2>
-            <p className="max-w-prose text-sm text-ink-soft">{t('emptyHelp')}</p>
+            <p className="measure-line text-sm text-ink-soft">{t('emptyHelp')}</p>
             {canEdit ? (
               <Button onClick={() => setEditing('new')}>{t('emptyCta')}</Button>
             ) : (

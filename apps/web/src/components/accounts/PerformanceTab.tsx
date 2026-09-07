@@ -351,7 +351,7 @@ function PerformanceBody({
               ways and a negative band in a stack of positives is drawn under the axis,
               where it reads as a debt. */}
           {data.stackMismatch && (
-            <p className="mt-2 measure text-xs text-ink-faint">
+            <p className="mt-2 measure-note text-xs text-ink-faint">
               <MoneyText>
                 {t('netWorth.stack.mismatch', {
                   amount: formatEur(Number(data.stackMismatch.worstEur), { decimals: 0 }),
@@ -451,7 +451,7 @@ function PerformanceBody({
       {/* Under the chart and not in a tooltip: a reader who cannot be shown a return has
           to be told so where the missing figure would have been, and told once. */}
       {!flowsKnown && (
-        <p className="mt-3 measure text-xs text-ink-faint">
+        <p className="mt-3 measure-note text-xs text-ink-faint">
           {t(`accounts.perf.noReturn.${nature}.${level}`)}
         </p>
       )}

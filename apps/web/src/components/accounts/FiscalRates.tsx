@@ -89,7 +89,7 @@ export function FiscalRates({
               account is read and never written -- the rule the whole tab keeps -- and a
               sentence that went on inviting a correction would be pointing at a door that
               is not there. */}
-          <p className="mt-1 measure text-sm text-ink-soft">
+          <p className="mt-1 measure-line text-sm text-ink-soft">
             {stated
               ? t('accounts.taxRates.stated')
               : t('accounts.taxRates.default', { year: TAX_RATES_YEAR })}

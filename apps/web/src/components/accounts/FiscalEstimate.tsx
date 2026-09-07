@@ -323,7 +323,7 @@ export function FiscalEstimate({
           that did not exist. The door was built with the account's own settings, beside
           the ceiling on its payments and the platform fees, exactly where this comment
           said it belonged, so the clause points there now. */}
-      <p className="measure mt-3 text-xs text-ink-soft">
+      <p className="measure-note mt-3 text-xs text-ink-soft">
         {[status, noSaving].filter(Boolean).join(' ')}
       </p>
       {/* The hypothesis, in one line and in the open: the rates and the base they are
@@ -348,7 +348,7 @@ export function FiscalEstimate({
           The offer to correct the rates is a clause of its own for the same reason: the
           rate and the base it is applied to are as true of a closed account as of an open
           one, and only the offer is not. */}
-      <p className="measure mt-1 text-xs text-ink-faint">
+      <p className="measure-note mt-1 text-xs text-ink-faint">
         {t('accounts.fiscal.assumption', shares)}
         {allowance ? ` ${allowance}` : ''}
         {archived ? '' : ` ${t('accounts.fiscal.assumptionSet')}`}

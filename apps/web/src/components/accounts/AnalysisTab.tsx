@@ -201,7 +201,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             {t('accounts.analysis.fees.projected', { years: data.projected.years })}
           </span>
         </div>
-        <p className="mt-1 measure-line text-xs text-ink-faint">
+        <p className="mt-1 measure-note text-xs text-ink-faint">
           {t(
             stated
               ? 'accounts.analysis.fees.projectedNote'

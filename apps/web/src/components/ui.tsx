@@ -1380,7 +1380,12 @@ export function EmptyState({
 }) {
   return (
     <Card className={clsx('animate-rise', className)}>
-      <div className="flex max-w-prose flex-col items-start gap-1">
+      {/* One sentence under a heading, so the sentence measure. What was here was
+          Tailwind's own prose ceiling, 65ch: a number this block never chose and could
+          not be argued with from here. `index.css` is where the three measures are set
+          out and where this one is argued. The old class is named in words rather than
+          spelled, for the reason `test/measure.test.ts` gives. */}
+      <div className="measure-line flex flex-col items-start gap-1">
         <h2 className="font-display text-lg tracking-tight">{title}</h2>
         <p className="text-sm text-ink-soft">{help}</p>
         {action && <div className="mt-3">{action}</div>}
