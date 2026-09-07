@@ -45,10 +45,17 @@ function headline(page: Page, mode: 'net' | 'gross'): Locator {
     .locator('xpath=../../following-sibling::p[1]');
 }
 
-/** Switch the headline between net worth and gross wealth. */
+/**
+ * Switch the headline between net worth and gross wealth.
+ *
+ * The entries of the list are asked for by the role they carry and not by the tag they
+ * are made of. They are `<button>` elements, and `role="option"` overrides that: a
+ * listbox owns options, so a query for a button inside it matches nothing at all. See
+ * the `Select` docblock in `components/ui.tsx` for why the role is there.
+ */
 async function switchMode(page: Page, from: 'net' | 'gross', to: 'net' | 'gross'): Promise<void> {
   await page.getByRole('button', { name: wealthFr.netWorth[from], exact: true }).click();
-  await page.getByRole('listbox').getByRole('button', { name: wealthFr.netWorth[to] }).click();
+  await page.getByRole('listbox').getByRole('option', { name: wealthFr.netWorth[to] }).click();
   await expect(headline(page, to)).toBeVisible();
 }
 
@@ -107,6 +114,15 @@ async function readHeadlines(page: Page): Promise<{ net: number; gross: number }
  * database already holds: the header action on an account that owns something, the
  * empty state's own button on one that owns nothing. Both open the same hub, and a
  * spec that must run on either has to accept either.
+ *
+ * The hub is waited for by its own heading before its tiles are asked for, and that
+ * wait is the whole of what makes this walk true. A category card on the accounts
+ * screen is a link whose name opens with the category's own name, so during the step
+ * of the transition where the address has changed and the screen has not, a tile
+ * asked for by name matches the card of the category the reader is leaving, and the
+ * walk lands on the account list instead of on the form. It happens on exactly the
+ * categories the account already holds something under, which is why one of these two
+ * journeys met it and the other never did.
  */
 async function addManualAccount(
   page: Page,
@@ -119,6 +135,7 @@ async function addManualAccount(
     .getByRole('link', { name: wealthFr.accounts.complete, exact: true })
     .or(page.getByRole('link', { name: wealthFr.accounts.blank.action, exact: true }))
     .click();
+  await expect(page.getByRole('heading', { name: wealthFr.add.title })).toBeVisible();
   await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill(balance);

@@ -14,9 +14,24 @@ on:
     types: [opened, synchronize, reopened, labeled]
   # Run the heavy jobs on demand, from the Actions tab, against any branch.
   workflow_dispatch:
+  # And once a night, on `main`, whatever happened during the day. This is the only
+  # door the two heavy jobs have that nobody has to remember to open, and it exists
+  # because they rotted for three weeks behind the other three: a suite that runs on
+  # a label runs on the branches somebody labelled, and never on the branch everything
+  # lands on. A scheduled run always uses the default branch, which is the point.
+  #
+  # Not on the hour: GitHub queues every cron in the fleet at :00, and a run queued
+  # there starts late or not at all.
+  schedule:
+    - cron: '17 3 * * *'
 
 jobs:
+  # Not at night. The schedule above was cut for the two heavy jobs at the bottom of
+  # this file, which had no door of their own onto `main`; this job already runs on
+  # every push and every pull request, so a nightly copy of it would only add a second
+  # way for a night to go red for a reason the end-to-end suite never had.
   check:
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -95,11 +110,15 @@ jobs:
   #     unchanged: this job finishes well inside the time `check` spends on lint,
   #     typecheck, the unit suites and the build.
   #
-  # No `if:` and no label: the point of the exercise is that they run on every commit,
-  # since drift is only ever caught by the run that happens to be the first one after
-  # it.
+  # No label and nothing to remember: the point of the exercise is that they run on
+  # every commit, since drift is only ever caught by the run that happens to be the
+  # first one after it. The one `if:` below takes nothing away from that -- it excludes
+  # the nightly schedule, and a night is not a commit. That door was cut for the two
+  # heavy jobs at the bottom of this file, and it only pays for itself if a red night
+  # means the end-to-end suite went red.
   live:
     name: Against a real database
+    if: ${{ github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     services:
       # The same major the self-hosted stack ships, as in the two jobs below.
@@ -370,15 +389,59 @@ jobs:
   # run by hand. They are separate jobs on purpose, so a lint error still fails in a
   # couple of minutes instead of waiting behind an image build.
   #
-  # They no longer run on every push. Together they were 11 of the 13 runner minutes
-  # a single push cost on a private repository, for an answer that rarely changes
-  # between two commits of the same afternoon. `check` stays the gate; these three
-  # doors open them:
+  # They no longer run on every push. Together they were the bulk of the runner minutes
+  # a single push cost on a private repository -- what each of them takes is measured
+  # further down -- for an answer that rarely changes between two commits of the same
+  # afternoon. `check` stays the gate; these four doors open them:
   #
   #   - a `v*` tag, so cutting a release exercises the whole thing;
   #   - the Actions tab, on any branch, when you want them;
   #   - an `e2e` label on a pull request, for a change that touches the interface
-  #     and deserves the proof before it lands.
+  #     and deserves the proof before it lands;
+  #   - the nightly schedule, which is the one nobody has to remember.
+  #
+  # The fourth door was added on 2026-09-06 and paid for itself the same day. The
+  # first three all need somebody to act: tag, click, or label. `main` needs none of
+  # them, so nothing ever ran this suite on `main`. What one full run measured that
+  # day, with the three repairs that came with this change already applied: 12 failed,
+  # 33 passed and 3 skipped, of 48 tests. What the suite scored before those three
+  # repairs was never measured, so no figure is given for it. Every one of the twelve
+  # landed through a green pull request, because the job that would have caught them
+  # was *skipped*.
+  #
+  # Eleven of those twelve are marked `test.fixme`. The twelfth is not, because it
+  # walks a live route, so a night can still go red on it until it is repaired -- which
+  # is the honest state of the suite rather than a green one bought by switching a good
+  # test off. The inventory, what each quarantined entry costs, what may join it and how
+  # to lift one all live in `QUARANTINE` in apps/web/e2e/helpers.ts, and are not copied
+  # here.
+  #
+  # What the fourth door costs. Every figure below was measured; where it came from is
+  # written beside it.
+  #
+  #   - the suite itself, green, run end to end four consecutive times in the pinned
+  #     Playwright image, locally: 6m50, 7m00, 7m12, 7m30.
+  #   - the End-to-end job on GitHub, on runs 34008590381 and 34006846774: 10m05 and
+  #     12m26, of which 8m42 was the suite. Both had red tests in them, and a red test
+  #     costs its 30s timeout.
+  #   - the Production image job, on those same two runs: 3m14 and 3m51.
+  #   - one night is those two jobs and nothing else: `check` and `live` sit the
+  #     schedule out. For an order of magnitude, add an End-to-end figure to a
+  #     Production image figure -- but that sum adds a job measured red to a suite
+  #     whose only green measurement was taken locally rather than on a runner, so no
+  #     single total is claimed here.
+  #   - on every push to `main` instead, those same two jobs would be paid 6.7 times a
+  #     day. Read on 2026-09-06 from the Actions run history rather than from the commit
+  #     log: 100 CI runs triggered by a push to `main`, spread over 15 active calendar
+  #     days. Those are pushes and not commits, which is why `git log` answers something
+  #     else. Rebuild it with `gh api
+  #     'repos/Metalhearf/badlen/actions/runs?per_page=100&branch=main&event=push'`.
+  #   - keeping it on the label alone costs nothing and answers nothing: it is what was
+  #     in place while the suite rotted.
+  #
+  # A nightly failure names a night rather than a commit. At this cadence that is a
+  # handful of commits to look through, and re-running the job from the Actions tab on
+  # any of them settles it.
   #
   # Locally they are `pnpm --filter @badlen/web test:e2e` against a running dev
   # stack; CONTRIBUTING.md has the details.
@@ -390,6 +453,7 @@ jobs:
     name: End-to-end
     if: >-
       ${{ github.event_name == 'workflow_dispatch'
+        || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
         || contains(github.event.pull_request.labels.*.name, 'e2e') }}
     runs-on: ubuntu-latest
@@ -424,9 +488,11 @@ jobs:
       # Every read-only test signs into the seeded demo account, so the dataset is
       # the same here as on any machine.
       DEMO_SEED_ENABLED: 'true'
-      # Two tests skip unless these name an account that can write: the account
-      # create/delete path, and password sign-in itself. The seed step below signs
-      # that account up and funds it, so both of them really run.
+      # Two things skip unless these name an account that can write: the write paths
+      # of the totals suite, and password sign-in itself. The seed step below signs
+      # that account up and funds it, so both of them really run. The account and the
+      # ledger write paths carry the same skip and never reach it, being quarantined
+      # -- see `QUARANTINE` in apps/web/e2e/helpers.ts.
       E2E_USER: e2e
       E2E_PASSWORD: e2e-password-not-a-secret
     steps:
@@ -534,13 +600,18 @@ jobs:
         # the first tests, on a sign-in page that never finished rendering: exactly
         # the login timeout that reads like a regression and is not one. One worker
         # passed four runs out of four, cold cache included, with the slowest test at
-        # 8s against a 30s budget, and cost nothing: the suite is 2 minutes either
-        # way, since fullyParallel is off and there are only five files to spread.
+        # 8s against a 30s budget. What one worker takes is the suite figure in the cost
+        # block above; four workers were never timed, so nothing is claimed for them.
         #
-        # Three tests still skip here, and are not being counted as passing: the
-        # content-security-policy ones need the app served with the policy, which the
-        # dev server does not send. The image job below runs them against the
-        # container that does.
+        # Fourteen tests report as skipped here, and not one of them is counted as
+        # passing. Three are the content-security-policy ones: they need the app served
+        # with the policy, which the dev server does not send, so the image job below
+        # runs them against the container that does. The other eleven are quarantined
+        # with `test.fixme` -- four in navigation.spec.ts, three in routing.spec.ts, one
+        # in accounts.spec.ts and three through `test.describe.fixme` in
+        # transactions.spec.ts -- and unlike the first three they run nowhere at all,
+        # until they are rewritten. `QUARANTINE` in apps/web/e2e/helpers.ts holds that
+        # inventory; it is not copied here.
         run: pnpm --filter @badlen/web test:e2e --workers=1
 
       - name: The API's log, when something failed
@@ -549,9 +620,13 @@ jobs:
 
   image:
     name: Production image
-    # Same three doors as the end-to-end job above, for the same reason.
+    # Same four doors as the end-to-end job above, for the same reason. The nightly one
+    # matters here too: the three content-security-policy tests run in this job and
+    # nowhere else, so they are the part of the suite the dev server can never answer
+    # for, and until tonight nothing on `main` ever asked them.
     if: >-
       ${{ github.event_name == 'workflow_dispatch'
+        || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
         || contains(github.event.pull_request.labels.*.name, 'e2e') }}
     runs-on: ubuntu-latest

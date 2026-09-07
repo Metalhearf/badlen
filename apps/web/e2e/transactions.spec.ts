@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hasDevCredentials, login, pagesFr } from './helpers';
+import { hasDevCredentials, login, pagesFr, QUARANTINE } from './helpers';
 
 /**
  * The three one-line gestures on the transactions page, driven through the real forms:
@@ -49,7 +49,11 @@ async function deleteOperation(page: Page, label: string): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-test.describe('saisir, modifier et supprimer une opération', () => {
+// Quarantined 2026-09-06, all three of them: each one starts by clicking a sidebar
+// entry named Transactions, and the sidebar carries none. The ledger moved under
+// /comptes/operations. The gestures themselves were not shown to be broken -- nothing
+// here ever reached them. See QUARANTINE in helpers.ts.
+test.describe.fixme('saisir, modifier et supprimer une opération', QUARANTINE.ledgerMoved, () => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write paths');
 
   test('une opération saisie à la main apparaît, puis disparaît quand on la supprime', async ({

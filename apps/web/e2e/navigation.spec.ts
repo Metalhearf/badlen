@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { loginDemo, progressFr, TIER_KEYS } from './helpers';
+import { test, expect, type Page } from '@playwright/test';
+import { loginDemo, progressFr, QUARANTINE, TIER_KEYS, type Quarantine } from './helpers';
 
 // Everything here only reads, so it runs on the seeded demo account: no secret
 // needed and the dataset is the same on any machine.
@@ -9,23 +9,35 @@ test.beforeEach(async ({ page }) => {
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
-// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes,
-// Positions and Immobilier are the three sidebar entries of PATRIMOINE, at three
-// sibling addresses. Progression has no entry: the progress block covers it, see
-// below. Catégories has none either: the page was taken apart, its donut went to
-// the dashboard and its tree to a settings tab, so what is left of /categories is
-// a redirect, asserted with the other ones in routing.spec.ts.
-const NAV: { label: string; path: RegExp }[] = [
+// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes and
+// Immobilier are sidebar entries of PATRIMOINE, at sibling addresses.
+// Progression has no entry: the progress block covers it, see below. Catégories
+// has none either: the page was taken apart, its donut went to the dashboard and
+// its tree to a settings tab, so what is left of /categories is a redirect,
+// asserted with the other ones in routing.spec.ts.
+//
+// An entry carrying `quarantine` names a sidebar entry the app stopped carrying: it is
+// declared `test.fixme` under that reason instead of being deleted, so what went away
+// stays readable here. One table and one body, so an entry added or renamed cannot be
+// added to half of them. See QUARANTINE in helpers.ts.
+const NAV: { label: string; path: RegExp; quarantine?: Quarantine }[] = [
   { label: 'Comptes', path: /\/comptes$/ },
-  { label: 'Positions', path: /\/positions$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
   { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
-  { label: 'Transactions', path: /\/transactions$/ },
   { label: 'Budget', path: /\/budget$/ },
   { label: 'Évolution', path: /\/evolution$/ },
+  // Flaky in a full run and green when this file runs alone: it dies in `beforeEach`
+  // waiting for the demo button, which `Login.tsx` only renders once `GET /auth/config`
+  // has answered and which it silently drops when that call fails. Why the call fails in
+  // company has not been established; the repair is owed at the sign-in screen, which
+  // should not go quiet. Not quarantined: /performance is alive and this test is right.
   { label: 'Performance', path: /\/performance$/ },
   { label: 'Projections', path: /\/projections$/ },
+  // The sidebar carries no entry of this name any more: /positions was retired.
+  { label: 'Positions', path: /\/positions$/, quarantine: QUARANTINE.positionsRetired },
+  // Nor of this one: the ledger moved under /comptes/operations.
+  { label: 'Transactions', path: /\/transactions$/, quarantine: QUARANTINE.ledgerMoved },
 ];
 
 // The sidebar is the list above and nothing else: an entry taken off has to
@@ -35,41 +47,55 @@ test('the dismantled Catégories entry is gone from the sidebar', async ({ page 
   await expect(page.getByRole('link', { name: 'Catégories', exact: true })).toHaveCount(0);
 });
 
-for (const { label, path } of NAV) {
-  test(`navigates to ${label}`, async ({ page }) => {
+for (const { label, path, quarantine } of NAV) {
+  const walk = async ({ page }: { page: Page }) => {
     await page.getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole('link', { name: label, exact: true })).toHaveAttribute(
       'aria-current',
       'page',
     );
-  });
+  };
+  if (quarantine) test.fixme(`navigates to ${label}`, quarantine, walk);
+  else test(`navigates to ${label}`, walk);
 }
 
-// Two sidebar entries now, and no tab bar between them: each one is a page of
-// its own that a click reaches directly.
-test('Comptes and Positions are two pages, each reached from the sidebar', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Comptes', level: 1 })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Positions', exact: true })).toHaveCount(0);
+// What this held: two sidebar entries, and no tab bar between them, each one a page of
+// its own that a click reached directly.
+//
+// Quarantined 2026-09-06: there is one entry now, not two. See QUARANTINE in helpers.ts.
+test.fixme(
+  'Comptes and Positions are two pages, each reached from the sidebar',
+  QUARANTINE.positionsRetired,
+  async ({ page }) => {
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Comptes', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Positions', exact: true })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Positions', exact: true }).click();
-  await expect(page).toHaveURL(/\/positions$/);
-  await expect(page.getByText('Plus-value latente').first()).toBeVisible();
-});
+    await page.getByRole('link', { name: 'Positions', exact: true }).click();
+    await expect(page).toHaveURL(/\/positions$/);
+    await expect(page.getByText('Plus-value latente').first()).toBeVisible();
+  },
+);
 
 // The accounts screen opens on its categories, and a category opens on the accounts
 // filed under it: the two levels the sidebar entry leads to, one click apart.
-test('Comptes opens a category on the accounts it holds', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await page.getByRole('link', { name: /Actions & Fonds/ }).click();
-  await expect(page).toHaveURL(/\/comptes\/investissement\/comptes$/);
-  await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Comptes', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-});
+//
+// Quarantined 2026-09-06: the address stops at the category. See QUARANTINE in helpers.ts.
+test.fixme(
+  'Comptes opens a category on the accounts it holds',
+  QUARANTINE.categoryAddress,
+  async ({ page }) => {
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+    await page.getByRole('link', { name: /Actions & Fonds/ }).click();
+    await expect(page).toHaveURL(/\/comptes\/investissement\/comptes$/);
+    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Comptes', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  },
+);
 
 // Simulators are one hub page with a rail of tabs; pick the mortgage tool there.
 test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {

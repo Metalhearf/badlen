@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { DEV_USER, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
+import { commonFr, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
 
 test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
@@ -38,18 +38,42 @@ test.describe('authentication', () => {
    * sessions, its second factor. Any of them locks the demonstration for every visitor
    * after you, so the server refuses all of it.
    *
-   * What is walked here is the half no unit test can see: that the refusal reaches
-   * the screen as a sentence a visitor can read, and that signing out, the one thing
-   * the demonstration may still do, still works right after it.
+   * The screen says so before the server has to. `DemoLock` veils the controls and marks
+   * them locked, so the name is no longer typed and refused: it cannot be typed at all.
+   * What is walked here is the half no unit test can see, and there are two of them now.
+   * That the refusal reaches the screen as a sentence a visitor can read, beside the
+   * control it refuses rather than in a banner four screens above it. And that the veil
+   * is true rather than drawn: `inert` is what takes the field out of reach, and jsdom
+   * implements the attribute as a no-op, so only a real browser can tell a veiled form
+   * from a blurred picture of one.
+   *
+   * Every locator is scoped to the card. `/reglages` carries two "Enregistrer" buttons,
+   * one per card of the tab, and asking the page for a button by that name is asking for
+   * both.
    */
   test('refuses to rename the shared demonstration account, and says why', async ({ page }) => {
     await loginDemo(page);
     await page.goto('/reglages');
-    await page.locator('#p-username').fill('pirate');
-    await page.getByRole('button', { name: settingsFr['profile.save'] }).click();
+    // The card that holds the account's name, taken by its own heading: `Card` is a
+    // plain box with no role of its own, so the heading is what names it on screen.
+    const profile = page
+      .getByRole('heading', { name: settingsFr['profile.title'] })
+      .locator('xpath=..');
 
-    await expect(page.getByRole('alert').filter({ hasText: 'lecture seule' })).toBeVisible();
-    // And the name really is untouched: the footer still names the account it seeded.
+    // The refusal, in words, on the card whose controls it refuses.
+    await expect(profile.getByText(commonFr['demoLock.note'])).toBeVisible();
+    // The control is still drawn rather than taken away -- a settings screen with its
+    // controls removed is an argument against installing the thing -- and it still
+    // carries the name the demonstration was seeded with. Nothing is asserted about the
+    // save button: it is disabled on a pristine form for any account, demonstration or
+    // not, so it would pass with the veil taken away and prove nothing.
+    await expect(profile.locator('#p-username')).toHaveValue('demo');
+    // And the field refuses the focus even when it is handed to it outright, which is
+    // what an `inert` subtree does and a `pointer-events-none` class does not.
+    await profile.locator('#p-username').focus();
+    await expect(profile.locator('#p-username')).not.toBeFocused();
+
+    // The name really is untouched: the footer still names the account it seeded.
     await expect(page.getByRole('button', { name: 'demo' }).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'demo' }).click();

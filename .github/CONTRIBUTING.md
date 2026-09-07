@@ -169,7 +169,19 @@ it matters instead:
 - on a `v*` tag, so cutting a release exercises the whole thing;
 - from the Actions tab (`workflow_dispatch`), against any branch;
 - on a pull request labelled `e2e`, which is the one to reach for when a change touches the
-  interface and you want the proof before it lands.
+  interface and you want the proof before it lands;
+- every night at 03:17 UTC on `main`, which is the only one of the four nobody has to remember —
+  the other three each need somebody to act, and `main` needs none of them, which is how this suite
+  came to rot unseen on the branch every change lands on.
+
+What a night costs, and why `check` and the live-database job sit the schedule out, is written
+beside those jobs in `.github/workflows/ci.yml`, where you would go to change either. The figures
+are not repeated here.
+
+Some tests are quarantined with `test.fixme` rather than repaired. `QUARANTINE` in
+`apps/web/e2e/helpers.ts` is the single place that holds the inventory, says entry by entry what
+each one costs, sets the bar for what may join it, and says how to lift one. Read it when you meet a
+`test.fixme`; never lift one by rewriting the assertion until it passes.
 
 Run them locally for anything in between — that is what the command above is for.
 

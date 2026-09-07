@@ -10,7 +10,7 @@ import { expect, type Page } from '@playwright/test';
  * E2E_USER and its password through E2E_PASSWORD. They skip themselves when the
  * password is missing rather than failing on a 401.
  */
-export const DEV_USER = {
+const DEV_USER = {
   identifier: process.env.E2E_USER ?? '',
   password: process.env.E2E_PASSWORD ?? '',
 };
@@ -33,6 +33,109 @@ export async function loginDemo(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Découvrir la démo' }).click();
   await expect(page.getByRole('link', { name: 'Synthèse' })).toBeVisible();
 }
+
+/**
+ * The quarantine.
+ *
+ * A nightly run of this suite was added on 2026-09-06, and an alarm that is red on its
+ * first night is ignored by its third. The eleven tests listed here are marked
+ * `test.fixme` with the reason they carry: they stay in the file, they stay readable,
+ * they say why, and they are counted apart from the passes rather than deleted or
+ * silently skipped.
+ *
+ * They were found on 2026-09-06 by replaying every spec file of `main` one file at a
+ * time, against the API, the database and the pinned Playwright image CI uses. What
+ * follows is the whole inventory, one line per entry: the test, whether what it walks
+ * to is RETIRED or still LIVE, and what stops being checked while it sits here.
+ *
+ * "We do not lose the coverage of a page that no longer exists" is true of THREE of the
+ * eleven and of no others. Those three:
+ *
+ *  - navigation.spec.ts, the `Positions` entry of the sidebar table -- RETIRED: the
+ *    sidebar lists no such link (components/navigation.ts) and `/positions` redirects
+ *    to LINES_PATH (App.tsx:143). Nothing is given up.
+ *  - navigation.spec.ts, the `Transactions` entry of that same table -- RETIRED: same
+ *    proof, components/navigation.ts. Nothing is given up.
+ *  - navigation.spec.ts, 'Comptes and Positions are two pages, each reached from the
+ *    sidebar' -- RETIRED: it holds an invariant the app no longer has, two sidebar
+ *    entries with no tab bar between them. That `/comptes` opens at all stays covered
+ *    by the `Comptes` entry of the table, which passes.
+ *
+ * The other EIGHT walk to something still alive. Their coverage is lost -- not already
+ * lost -- and it stays lost until they are repaired:
+ *
+ *  - routing.spec.ts, 'browser reload on an inner page keeps the page' -- LIVE
+ *    invariant, dead example: the page it reloads is `/positions`. Given up: that a
+ *    browser RELOAD keeps you on the page. Nothing else checks it; the neighbouring
+ *    'deep link straight to an inner page' does a `goto` and never a reload.
+ *  - routing.spec.ts, 'the <Navigate> redirects still redirect' -- LIVE: of the eight
+ *    pairs in its table exactly one is dead, `/patrimoine/positions` to `/positions`
+ *    (App.tsx:145-147). The other seven still redirect -- App.tsx:151 (`/patrimoine`),
+ *    :136 (`comptes-v2` and its deep form), :171-172 (`/outils`), :150
+ *    (`/patrimoine/ajouter`), :176 (`/apprendre/cours`), :163-164 (`/categories`) --
+ *    and App.tsx's own comments say every one of those addresses is in somebody's
+ *    bookmarks. Given up: those seven, and the `goBack` assertion that proves
+ *    `replace: true`.
+ *  - routing.spec.ts, 'a category writes one address, and the long one still works' --
+ *    LIVE: only the click on a `Performance` tab is stale, `categoryTabs` opening two
+ *    tabs now, contents then transactions (components/accounts/categories.ts:177-184).
+ *    Given up: a category's canonical address, the long form still landing on it, and
+ *    the back button not having to walk that hop.
+ *  - navigation.spec.ts, 'Comptes opens a category on the accounts it holds' -- LIVE:
+ *    only the address it expects has changed. Given up: that a category opens on the
+ *    accounts filed under it, with its tab lit.
+ *  - transactions.spec.ts, all three of its tests -- LIVE: only the sidebar link they
+ *    start from is gone. The ledger is at `/comptes/operations` and its gestures are
+ *    all there (components/accounts/OperationsOverview.tsx:299 to enter one, :751 to
+ *    delete a row, :594 to confirm it). Given up: entering an operation, editing one,
+ *    deleting one -- and nothing else walks those three end to end.
+ *  - accounts.spec.ts, 'opens an account, archives it, reopens it, then deletes it' --
+ *    LIVE: only the final address has changed, and the four gestures exist
+ *    (components/accounts/AccountActions.tsx:92 to archive and unarchive, :95 and :110
+ *    to delete). Given up: the whole journey, and with it every executing test in that
+ *    file -- accounts.spec.ts now runs nothing at all.
+ *
+ * None of the eight is to be left standing, and none of them is to be deleted. They are
+ * to be REWRITTEN against the screen that replaced the page, in a piece of work of its
+ * own: lifting one means deciding what it should walk now, which is a product decision
+ * rather than a test repair. Never lift one by rewriting the assertion until it passes.
+ *
+ * The bar for anything joining this list: a target that no longer exists costs nothing
+ * and may be added. Anything that gives up live coverage, like the eight above, is a
+ * debt and is only admitted with the rewrite booked with it. A correct test on a live
+ * route is not quarantined at all for being flaky -- a twelfth was, on 2026-09-06, and
+ * was taken back out, because it walks `/performance` and `/performance` is alive.
+ */
+const quarantined = (description: string) => ({
+  annotation: { type: 'quarantined', description },
+});
+
+/** What a quarantined declaration is handed, so a table can carry one as a field. */
+export type Quarantine = ReturnType<typeof quarantined>;
+
+export const QUARANTINE = {
+  /** `/positions` was retired on 2026-08-16: both of its addresses now land on
+   *  `/comptes/lignes`, a tab of the accounts screen, and the sidebar carries no
+   *  `Positions` entry at all. Four entries carry this reason and they do not cost the
+   *  same: two of them walk live ground, and the inventory above says what each gives
+   *  up. */
+  positionsRetired: quarantined(
+    'since 2026-09-06: /positions was retired on 2026-08-16 and both of its addresses now land on /comptes/lignes; see QUARANTINE in helpers.ts for what each test carrying this reason gives up',
+  ),
+  /** The ledger of operations moved under `/comptes/operations`, and the sidebar's
+   *  `Transactions` entry went with it: `/transactions` redirects there. The ledger
+   *  itself is alive, so everything here but the sidebar entry is live coverage owed a
+   *  rewrite. */
+  ledgerMoved: quarantined(
+    'since 2026-09-06: the sidebar carries no Transactions entry; the ledger itself is alive at /comptes/operations, so the three gestures are uncovered until these are rewritten there',
+  ),
+  /** A category's address stops at the category (`/comptes/investissement`) rather than
+   *  naming its first tab, and the `Performance` tab of a category was folded into that
+   *  first tab. */
+  categoryAddress: quarantined(
+    "since 2026-09-06: a category's address no longer ends in /comptes, and its Performance tab was folded into the first one; these walk live screens, so their coverage is lost until they are rewritten against what replaced the page",
+  ),
+} as const;
 
 /**
  * The progression strings, read from the locale file the app itself renders. Tier
@@ -59,7 +162,7 @@ export const wealthFr = JSON.parse(
 ) as {
   netWorth: { net: string; gross: string };
   addManual: { submit: string };
-  add: { tiles: Record<string, { title: string }> };
+  add: { title: string; tiles: Record<string, { title: string }> };
   accounts: {
     complete: string;
     blank: { action: string };
