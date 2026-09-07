@@ -52,6 +52,14 @@ export class AccountsController {
   // It is what a table of accounts needs to fill a "Var. YTD" column, and it exists as a
   // route of its own because the alternative is that table asking the one below it once
   // per row. Same rule, same function, same window fallback as the one below.
+  //
+  // That fallback is the shape `GET /dashboard` no longer has: an unknown window there is
+  // a 400 naming the value and the windows, because a caller asking for a period and
+  // handed another one has no way to tell. These two still fall back, and the reason is
+  // scope and not a decision -- they were left out of the change that refused it on the
+  // dashboard (7 September 2026, whose subject was the category parameter and its silent
+  // fallback to the whole wealth). Nothing sends them a bad window: `readDefaultWindow`
+  // in the web filters what it reads from storage against the same list.
   @Get('variations')
   variations(@CurrentUser() user: AuthUser, @Query('window') windowParam?: string) {
     const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
@@ -64,8 +72,8 @@ export class AccountsController {
   // Performance tab of the accounts screen. A category answers the same question from
   // the dashboard route, which already reads the stored per-category history; an account
   // has no stored history of its own and is valued instead, by the rule that history is
-  // written with. An unknown window falls back to a year, exactly as the dashboard's
-  // does: a typo means the default rather than an error on a screen of figures.
+  // written with. An unknown window falls back to a year, which the dashboard's no longer
+  // does; see the note on the route above.
   @Get(':id/performance')
   accountPerformance(
     @CurrentUser() user: AuthUser,

@@ -9,6 +9,11 @@ import {
   assetClassLabel,
   assetClassPhrase,
   accountCategoryOf,
+  ACCOUNT_CATEGORIES,
+  isAccountCategory,
+  storedCategoryOf,
+  storedHistoryFits,
+  REAL_ESTATE_KINDS,
   categoryLabel,
   contributionCapEur,
   CONTRIBUTION_CAP_EUR,
@@ -258,6 +263,88 @@ describe('labels', () => {
       );
     }
     expect(accountCategoryOf({ type: 'nonsense' })).toBe('autre');
+  });
+
+  /**
+   * The categories a route may be asked for, and the one thing that list must not be: a
+   * second list, written by hand.
+   *
+   * `GET /dashboard` validated a requested category against the values of
+   * `ACCOUNT_CATEGORY`, which is the answer from the type alone and therefore does not
+   * carry `papier`. The word was unknown, the route fell back to "everything", and the
+   * Pierre-papier screen drew the reader's entire net worth -- 242 150 EUR on the seeded
+   * demonstration, for one SCPI worth 1 000 -- under the heading of that one category. So
+   * the accepted set is the range of the finer answer, derived from it here rather than
+   * enumerated anywhere.
+   */
+  it('accepts every category the application can file an account under', () => {
+    const reachable = new Set<string>();
+    for (const type of [...ACCOUNT_TYPES, 'nonsense']) {
+      for (const realEstateKind of [null, ...REAL_ESTATE_KINDS]) {
+        reachable.add(accountCategoryOf({ type, realEstateKind }));
+      }
+    }
+    expect([...ACCOUNT_CATEGORIES].sort()).toEqual([...reachable].sort());
+    // Which is the coarse table's own values and one more. Named because that one is the
+    // whole defect: it is a category the application displays and that list does not hold.
+    expect(ACCOUNT_CATEGORIES).toContain('papier');
+    for (const value of Object.values(ACCOUNT_CATEGORY)) {
+      expect(ACCOUNT_CATEGORIES, value).toContain(value);
+    }
+  });
+
+  it('refuses a category no account can be filed under', () => {
+    expect(isAccountCategory('papier')).toBe(true);
+    expect(isAccountCategory('immobilier')).toBe(true);
+    expect(isAccountCategory('nimportequoi')).toBe(false);
+    // The case matters: these are keys, not words, and `Investissement` is not one.
+    expect(isAccountCategory('Investissement')).toBe(false);
+    expect(isAccountCategory('')).toBe(false);
+    // `all` is the absence of a filter and deliberately not a category. Whoever accepts
+    // it accepts it as that, beside this answer and not through it.
+    expect(isAccountCategory('all')).toBe(false);
+  });
+
+  /* The coarse of the two answers, named once: it is what every stored point's `byCat` is
+     written with, and it is deliberately blind to the kind. */
+  it('file un compte par son type seul pour l historique stocke', () => {
+    for (const type of Object.keys(ACCOUNT_CATEGORY)) {
+      expect(storedCategoryOf({ type }), type).toBe(ACCOUNT_CATEGORY[type]);
+    }
+    expect(storedCategoryOf({ type: 'real_estate' })).toBe('immobilier');
+    expect(storedCategoryOf({ type: 'nonsense' })).toBe('autre');
+  });
+
+  /**
+   * Whether a figure may be read off the stored net-worth points for a filter.
+   *
+   * Asked of the reader's own accounts and not of the category names, because that is the
+   * question: the two groupings differ on one shape, so a stored point answers for
+   * `papier` and for `immobilier` exactly while the reader holds no share of paper real
+   * estate. Hold one and neither word means what the breakdown means by it -- `papier` is
+   * a key those points have never carried, `immobilier` is the walls plus that share.
+   */
+  it('dit quand les points stockes ne peuvent pas repondre pour un filtre', () => {
+    const walls = { type: 'real_estate', realEstateKind: 'locatif' };
+    const paper = { type: 'real_estate', realEstateKind: 'scpi' };
+    const livret = { type: 'savings', realEstateKind: null };
+
+    // A reader who holds no share: the stored `immobilier` band is exactly their walls,
+    // and asking for it again would be a second opinion of a figure the history holds.
+    expect(storedHistoryFits([walls, livret], ['immobilier'])).toBe(true);
+    expect(storedHistoryFits([walls, livret], ['papier'])).toBe(true);
+    expect(storedHistoryFits([walls, livret], ['livret'])).toBe(true);
+
+    // A reader who holds one: neither of the two words can be read off those points.
+    expect(storedHistoryFits([walls, paper, livret], ['papier'])).toBe(false);
+    expect(storedHistoryFits([walls, paper, livret], ['immobilier'])).toBe(false);
+    expect(storedHistoryFits([walls, paper, livret], ['immobilier', 'livret'])).toBe(false);
+    // And every filter that names neither is untouched by their share.
+    expect(storedHistoryFits([walls, paper, livret], ['livret'])).toBe(true);
+    for (const key of ACCOUNT_CATEGORIES) {
+      if (key === 'papier' || key === 'immobilier') continue;
+      expect(storedHistoryFits([walls, paper, livret], [key]), key).toBe(true);
+    }
   });
 
   it('covers every asset class, category and account type in every locale', () => {

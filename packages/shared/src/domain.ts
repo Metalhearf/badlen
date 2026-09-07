@@ -320,6 +320,11 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
  * deployment rather than on the day of a purchase, which is a worse claim than a grouping
  * that is merely broad. `WEALTH_CATEGORIES` in the API therefore stays as it is, and the
  * net-worth stack keeps counting these shares with the walls.
+ *
+ * Which categories this can answer is `ACCOUNT_CATEGORIES` below, derived from it rather
+ * than listed again: it is what a route validating a requested category has to validate
+ * against, and validating against the coarse table instead is what served a reader their
+ * whole wealth under the heading of their SCPI.
  */
 export function accountCategoryOf(account: {
   type: string;
@@ -895,6 +900,91 @@ export const REAL_ESTATE_KINDS = [
 
 /** What a property is filed under. See the list above. */
 export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];
+
+/**
+ * Every category this application files an account under, and therefore every category a
+ * request may name.
+ *
+ * Derived by asking `accountCategoryOf` -- the finer of the two answers -- of every
+ * account shape the domain allows, and that derivation is the whole of the point. The
+ * coarse table answers from the type alone, so `papier` is not among its values: a route
+ * that validated a requested category against it and fell back to "everything" served the
+ * reader their entire net worth under the heading of their SCPI, on the one screen whose
+ * job is to say what that one category is worth. Refining `accountCategoryOf` tomorrow --
+ * another `realEstateKind` told apart, another account type -- adds the category here on
+ * the same edit, so there is no second list to remember and no category that can be both
+ * displayed and unknown.
+ *
+ * It is not the grouping the stored net-worth history is written under, and it must not be
+ * used as one: see `accountCategoryOf` for why those points cannot be re-split.
+ *
+ * Here rather than beside that function because the derivation needs `REAL_ESTATE_KINDS`,
+ * which is declared above it.
+ */
+export const ACCOUNT_CATEGORIES: readonly string[] = (() => {
+  const kinds: (string | null)[] = [null, ...REAL_ESTATE_KINDS];
+  const seen = new Set<string>();
+  for (const type of ACCOUNT_TYPES) {
+    for (const realEstateKind of kinds) seen.add(accountCategoryOf({ type, realEstateKind }));
+  }
+  return [...seen];
+})();
+
+/** Whether a string names one of the categories above. See the list for why it is derived. */
+export function isAccountCategory(key: string): boolean {
+  return ACCOUNT_CATEGORIES.includes(key);
+}
+
+/**
+ * The category the stored net-worth history files an account under: its type alone.
+ *
+ * The coarse of the two answers, and the one `SnapshotsService` writes every point's
+ * `byCat` with. It is here, named, beside the finer answer rather than spelled as a table
+ * lookup at each of its readers, because the whole family of defect this pair produces is
+ * a reader consulting one of them while meaning the other -- which is what served a whole
+ * net worth under the heading of one SCPI.
+ *
+ * Nothing may switch a reader from `accountCategoryOf` to this one to make a figure about
+ * today easier: this answers what a stored point already says, and nothing else.
+ */
+export function storedCategoryOf(account: { type: string }): string {
+  return ACCOUNT_CATEGORY[account.type] ?? 'autre';
+}
+
+/**
+ * Whether the stored net-worth points can be read as a figure for this filter, on this
+ * reader's own accounts.
+ *
+ * The two groupings differ on one shape -- a share of paper real estate, filed with the
+ * walls by the type alone and apart from them by `accountCategoryOf` -- so a stored point
+ * answers for a filter naming `papier` or `immobilier` only while the reader holds no such
+ * share. Hold one and neither word means what the stored breakdown means by it: `papier`
+ * is a key those points have never carried, so summing it draws a flat zero under a real
+ * holding, and `immobilier` is the walls plus the very share the reader clicked away from
+ * the walls to look at.
+ *
+ * Asked of the accounts and not of the category names, because that is the question. A
+ * reader who owns no SCPI has a stored `immobilier` band that is exactly their walls, and
+ * valuing it again would be a second opinion of a figure the history already holds -- two
+ * arithmetics for one curve, which this application refuses everywhere else for the same
+ * reason. Only where the two really disagree about a row is the stored reading wrong, and
+ * there it is wrong by the whole value of that row.
+ *
+ * False is an instruction to value the days from the dated facts instead -- by
+ * `historyValuer`, the rule the stored history is itself written with -- and never an
+ * instruction to draw the zero. It is not an instruction to re-split the stored points:
+ * see `accountCategoryOf` for why those cannot be rewritten.
+ */
+export function storedHistoryFits(
+  accounts: readonly { type: string; realEstateKind?: string | null }[],
+  categories: readonly string[],
+): boolean {
+  return !accounts.some((account) => {
+    const shown = accountCategoryOf(account);
+    const stored = storedCategoryOf(account);
+    return shown !== stored && (categories.includes(shown) || categories.includes(stored));
+  });
+}
 
 /**
  * How many bands one stacked chart may draw, whatever it is a stack of.

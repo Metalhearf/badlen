@@ -41,6 +41,21 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
           pricedHoldings: 0,
           unpricedHoldings: 0,
         },
+        // The securities account the `investissement` band of the `ytd()` history below
+        // is made of. The variation cases need it because the lots that may be
+        // subtracted from a pot are now read off the very accounts the headline beside
+        // the pill was summed from, rather than off a list of types built from the
+        // category names: the two answer alike on a real reader and only a fixture can
+        // carry a band with no account under it.
+        {
+          id: 'a4',
+          type: 'cto',
+          assetClass: 'equities',
+          valueEur: '105168.85',
+          priceAsOf: null,
+          pricedHoldings: 0,
+          unpricedHoldings: 0,
+        },
       ],
       pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
     }),
@@ -56,8 +71,19 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
   return new DashboardService(valuation as never, prisma as never, composition() as never);
 }
 
-/** An account-performance service that would answer, if anything asked it. */
-const composition = () => ({ compositionOf: vi.fn().mockResolvedValue(null) });
+/**
+ * An account-performance service that would answer, if anything asked it.
+ *
+ * Two questions reach it. `compositionOf` is the per-account decomposition, off unless a
+ * screen asks for it. `curveOfCategories` is the days of a filter the stored points cannot
+ * be read as a figure for, and no fixture above reaches it: `storedHistoryFits` is asked
+ * of the reader's own accounts, and none of these is a share of paper real estate. The
+ * last describe of this file is the one that holds such a reader.
+ */
+const composition = () => ({
+  compositionOf: vi.fn().mockResolvedValue(null),
+  curveOfCategories: vi.fn().mockResolvedValue([]),
+});
 
 /** A dated lot as the service selects it: the day, the direction and the amount. */
 const buy = (date: string, amount: string) => ({
@@ -239,7 +265,11 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
       .findMany.mock.calls[0]![0].where;
     expect(where.userId).toBe('user-1');
-    expect(where.account.type.in.sort()).toEqual(['av', 'cto', 'pea']);
+    // The accounts themselves, which are the ones the headline was summed from, and not
+    // a list of types derived a second time from the category names. A type list answers
+    // "which category" through `ACCOUNT_CATEGORY`, the coarse of the two groupings, and a
+    // second derivation of a membership rule is a second place for it to be wrong.
+    expect(where.accountId.in).toEqual(['a4']);
   });
 
   // A whole net worth is not asked for its lots at all: the cash a buy takes out of a
@@ -446,7 +476,12 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
     expect(res.change!.contributions).toBe('4000');
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
       .findMany.mock.calls[0]![0].where;
-    expect(where.account.type.in.sort()).toEqual(['av', 'crypto_wallet', 'cto', 'pea']);
+    // Scoped to the accounts of the pot, which on this fixture is the one securities
+    // account: the reader holds no wallet, so the crypto half of the pot contributes no
+    // account and therefore no lot. That is the whole change of shape here -- the query
+    // names the accounts the headline was summed from instead of every type the two
+    // category names cover, so a category the reader has nothing under adds nothing.
+    expect(where.accountId.in).toEqual(['a4']);
   });
 
   // The whole wealth is not a pot with an edge: its transfers are internal and already
@@ -641,5 +676,161 @@ describe('DashboardService.build, quand les bandes ne retombent pas sur la courb
     const res = await withBands({ '2026-02-28': {} }).build('user-1', 'all', ['courant']);
 
     expect(res.stackMismatch).toBeNull();
+  });
+});
+
+/**
+ * The reader who holds a share of paper real estate, and the two figures that share is in
+ * the wrong one of.
+ *
+ * `ACCOUNT_CATEGORY` answers "which category" from the type alone, so it files such a
+ * share with the walls; `accountCategoryOf` tells them apart, and that is what the wealth
+ * screen's own list already uses. `GET /dashboard` consulted the first, `papier` is not
+ * among its values, and the unknown category fell back to the whole wealth: on 7 September
+ * 2026 the Pierre-papier screen drew a Performance card reading 234 000 to 247 000 EUR and
+ * "+20 995,17 EUR de variation" for one SCPI worth a fiftieth of that.
+ *
+ * Two answers have to change together, and this is where they are told apart from each
+ * other. Which accounts the category holds today is `accountCategoryOf`, here. What it was
+ * worth on a past day cannot be read off the stored points at all -- their `byCat` has no
+ * `papier` key and their `immobilier` key is the walls plus that very share -- so those
+ * days are valued by the collaborator, whose own answer is what the curve serves.
+ * `category-regrouping.live.test.ts` is the same pair against a real database, with real
+ * balances behind the valued curve.
+ */
+describe('DashboardService.build: une part de pierre-papier n est pas un mur', () => {
+  const accounts = [
+    {
+      id: 'walls',
+      type: 'real_estate',
+      realEstateKind: 'locatif',
+      assetClass: 'real_estate',
+      valueEur: '220000.00',
+      priceAsOf: null,
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+    },
+    {
+      id: 'paper',
+      type: 'real_estate',
+      realEstateKind: 'scpi',
+      assetClass: 'real_estate',
+      valueEur: '7000.00',
+      priceAsOf: null,
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+    },
+    {
+      id: 'livret',
+      type: 'savings',
+      realEstateKind: null,
+      assetClass: 'cash',
+      valueEur: '12000.00',
+      priceAsOf: null,
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+    },
+  ];
+
+  /* Written the way this product writes a point: the shares are inside `immobilier`,
+     because that is the grouping the history was recorded under and it is not rewritten. */
+  const stored = () => [
+    snap('2026-01-01', 239000, 0, { immobilier: '227000.00', livret: '12000.00' }),
+  ];
+
+  /** What the valuer answers for the days a regrouped filter is drawn on. */
+  const valuedCurve = [{ date: '2026-01-01', gross: '7000.00', net: '7000.00', incomplete: false }];
+
+  function makeMixed(curve = valuedCurve) {
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '239000.00', liabilities: '0.00', net: '239000.00' },
+        allocation: [],
+        accounts,
+        pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
+      }),
+    };
+    const prisma = {
+      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(stored()) },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+    };
+    const performance = {
+      compositionOf: vi.fn().mockResolvedValue(null),
+      curveOfCategories: vi.fn().mockResolvedValue(curve),
+    };
+    const service = new DashboardService(valuation as never, prisma as never, performance as never);
+    return { service, performance };
+  }
+
+  it('rend la categorie du lecteur et non tout son patrimoine', async () => {
+    const { service } = makeMixed();
+    const papier = await service.build('user-1', 'all', ['papier']);
+    const everything = await service.build('user-1', 'all', null);
+
+    // The condition: the two answered the same thing, to the cent.
+    expect(papier.netWorth.net).not.toBe(everything.netWorth.net);
+    expect(papier.series.map((s) => s.net)).not.toEqual(everything.series.map((s) => s.net));
+
+    expect(papier.accounts.map((a) => a.id)).toEqual(['paper']);
+    expect(papier.netWorth).toEqual({ gross: '7000.00', liabilities: '0.00', net: '7000.00' });
+  });
+
+  it('value les jours au lieu de les lire, la ou les points stockes disent autre chose', async () => {
+    const { service, performance } = makeMixed();
+    const papier = await service.build('user-1', 'all', ['papier']);
+
+    // Read off the stored breakdown this would be a flat zero: `byCat` has never carried
+    // the key. The days are asked of the valuer, on exactly the days of the history, and
+    // its answer is what the curve is.
+    expect(performance.curveOfCategories).toHaveBeenCalledWith(
+      'user-1',
+      ['papier'],
+      ['2026-01-01'],
+    );
+    expect(papier.series).toEqual(valuedCurve);
+    // And no category decomposition is offered over it: the stored bands are not the
+    // parts of this curve, so a stack of them would not add up to the figure above it.
+    expect(papier.stackCategories).toBeNull();
+  });
+
+  it('sort la part des murs, dont la courbe est valuee elle aussi', async () => {
+    const walls = [{ date: '2026-01-01', gross: '220000.00', net: '220000.00', incomplete: false }];
+    const { service, performance } = makeMixed(walls);
+    const res = await service.build('user-1', 'all', ['immobilier']);
+
+    expect(res.accounts.map((a) => a.id)).toEqual(['walls']);
+    expect(res.netWorth.net).toBe('220000.00');
+    // The stored point says 227 000 for this word, which is the walls plus the share the
+    // reader clicked away from the walls to look at. Carving the share out changes what
+    // both words denote, so both are valued.
+    expect(performance.curveOfCategories).toHaveBeenCalled();
+    expect(res.series).toEqual(walls);
+  });
+
+  it('laisse toute autre categorie sur les points stockes, sans rien valuer', async () => {
+    const { service, performance } = makeMixed();
+    const livret = await service.build('user-1', 'all', ['livret']);
+
+    // The share is in neither of the words asked for, so the stored breakdown answers
+    // exactly as it always has. Valuing it again would be a second arithmetic for one
+    // curve, which is what this application refuses everywhere else.
+    expect(performance.curveOfCategories).not.toHaveBeenCalled();
+    expect(livret.series.map((s) => s.net)).toEqual(['12000.00']);
+    expect(livret.netWorth.net).toBe('12000.00');
+  });
+
+  it('laisse le patrimoine entier lu sur ses points, parts comptees avec les murs', async () => {
+    const { service, performance } = makeMixed();
+    const everything = await service.build('user-1', 'all', null);
+
+    expect(performance.curveOfCategories).not.toHaveBeenCalled();
+    expect(everything.series[0]!.net).toBe('239000');
+    // The net-worth stack keeps counting the shares with the walls, which is what
+    // `accountCategoryOf` asks for: a band re-split inside the history would appear on
+    // the day of a deployment rather than on the day of a purchase.
+    expect(everything.series[0]!.byCat).toEqual({
+      immobilier: '227000.00',
+      livret: '12000.00',
+    });
   });
 });

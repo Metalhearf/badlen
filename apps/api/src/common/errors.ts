@@ -808,6 +808,39 @@ const PARAMETERIZED = {
     fr: (detail: string) => `Erreur API Claude: ${detail}`,
     en: (detail: string) => `Claude API error: ${detail}`,
   },
+  /**
+   * The three parameters of `GET /dashboard`, refused rather than replaced.
+   *
+   * One shape for the three because the failure is one failure: a value this route does
+   * not understand. Each names what was sent and enumerates what is accepted, and the
+   * enumeration is handed in by the caller from a derived list rather than typed here --
+   * the categories the application really files an account under, the windows the shared
+   * package defines -- so a refusal cannot come to advertise a value the route no longer
+   * serves, or omit one it gained.
+   *
+   * They exist because all three used to fall back in silence. An unknown category became
+   * the whole net worth, which is how the Pierre-papier screen showed a reader 234 000 EUR
+   * and a variation of 20 995,17 EUR for one SCPI: `papier` is a category the application
+   * displays and the route did not know the word.
+   */
+  'dashboard.unknownWindow': {
+    fr: (sent: string, accepted: string) =>
+      `Fenêtre inconnue: ${sent}. Les fenêtres de ce tableau de bord sont ${accepted}.`,
+    en: (sent: string, accepted: string) =>
+      `Unknown window: ${sent}. This dashboard's windows are ${accepted}.`,
+  },
+  'dashboard.unknownCategory': {
+    fr: (sent: string, accepted: string) =>
+      `Catégorie de comptes inconnue: ${sent}. Les catégories sont ${accepted}.`,
+    en: (sent: string, accepted: string) =>
+      `Unknown account category: ${sent}. The categories are ${accepted}.`,
+  },
+  'dashboard.unknownComposition': {
+    fr: (sent: string, accepted: string) =>
+      `Décomposition inconnue: ${sent}. Ce tableau de bord décompose ${accepted}.`,
+    en: (sent: string, accepted: string) =>
+      `Unknown decomposition: ${sent}. This dashboard decomposes ${accepted}.`,
+  },
   // A signal the registry does not declare. Named, because the caller is a line of
   // web code that spelled a key: the value is the whole diagnosis.
   'achievement.unknownSignal': {

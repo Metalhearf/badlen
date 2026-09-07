@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
-  ACCOUNT_CATEGORY,
+  accountCategoryOf,
   computeWindowChange,
   MAX_STACK_BANDS,
   STACK_FOLD_KEY,
@@ -135,6 +135,8 @@ interface BandCurve {
 interface CompositionAccount {
   id: string;
   type: string;
+  /** Read because a category is `accountCategoryOf`, which asks the kind as well as the type. */
+  realEstateKind: string | null;
   name: string;
   institution: string | null;
   archivedAt: Date | null;
@@ -270,15 +272,7 @@ export class AccountPerformanceService {
   ): Promise<AccountComposition | null> {
     // One point is a value, not a history, and the caller draws no curve for it either.
     if (dates.length < 2) return null;
-    const types = Object.keys(ACCOUNT_CATEGORY).filter((t) =>
-      categories.includes(ACCOUNT_CATEGORY[t]),
-    );
-    if (types.length === 0) return null;
-    const accounts = await this.prisma.account.findMany({
-      where: { userId, type: { in: types } },
-      orderBy: { name: 'asc' },
-      select: { id: true, type: true, name: true, institution: true, archivedAt: true },
-    });
+    const accounts = await this.accountsIn(userId, categories);
     if (accounts.length < 2) return null;
 
     const facts = await this.factsOf(accounts);
@@ -349,6 +343,115 @@ export class AccountPerformanceService {
     });
 
     return { bands, byDate };
+  }
+
+  /**
+   * What a set of categories was worth day by day, valued rather than read off the stored
+   * points -- for the categories those points cannot be read for.
+   *
+   * A snapshot files an account under `ACCOUNT_CATEGORY`, by its type alone, and the
+   * application files it under `accountCategoryOf`, by its type and its kind. The two
+   * disagree about exactly the pair `storedHistoryKnowsCategory` names, and summing the
+   * stored breakdown for either of them does not round, it answers a different question:
+   * `papier` is a key no stored point has ever carried, so it sums to a flat zero under a
+   * heading that names a real holding, and `immobilier` sums to the walls plus the shares
+   * the reader clicked away from the walls to look at. That flat zero is what this method
+   * exists to not draw.
+   *
+   * It rewrites nothing. The stored points stay as they were written, `WEALTH_CATEGORIES`
+   * keeps its eight members and the net-worth stack keeps counting the shares with the
+   * walls -- which is what `accountCategoryOf` asks for, and for the reason it gives: a
+   * band re-split inside the history would appear on the day of a deployment instead of
+   * the day of a purchase. A curve valued here has no such seam. It is built from the
+   * dated facts themselves -- the stated balances, the lots, the price rows -- so the
+   * shares appear on the day the reader bought them, over the whole history, on every
+   * render, with nothing stored and nothing to migrate.
+   *
+   * `historyValuer` and not a valuation of its own, for the reason the whole file exists:
+   * it is the rule the stored history is itself written with, so this curve and the stored
+   * one answer the same way about everything they agree about, and a reader stepping from
+   * their wealth down to Pierre-papier does not meet two arithmetics.
+   *
+   * `dates` are the days the caller draws, ascending -- the same grid as the stored points,
+   * so every figure on the screen still lines up day for day.
+   *
+   * Gross and net are split by the same rule the stored reading uses (`sumOfCategories`):
+   * per category, with the negative ones left out of the gross. Both figures are the same
+   * number for the two categories this serves today, and the rule is followed anyway so
+   * that the day it serves a category holding a debt it does not have to be decided again.
+   */
+  async curveOfCategories(
+    userId: string,
+    categories: string[],
+    dates: string[],
+  ): Promise<{ date: string; gross: string; net: string; incomplete: boolean }[]> {
+    const accounts = await this.accountsIn(userId, categories);
+    const facts = await this.factsOf(accounts);
+    const valuers = facts.map((it, i) => ({
+      category: accountCategoryOf(accounts[i]!),
+      valueDay: historyValuer({
+        holdings: it.holdings,
+        balances: it.balances.map((b) => ({ ...b, accountType: it.type })),
+        prices: it.prices,
+        lots: it.lots,
+      }),
+    }));
+
+    // Day by day on the outside and account by account on the inside, so each valuer sees
+    // the days in the order it requires (it walks forwards only; see its own docblock).
+    return dates.map((date) => {
+      const time = Date.parse(`${date}T00:00:00.000Z`);
+      const byCategory = new Map<string, Decimal>();
+      let unpriced = 0;
+      for (const { category, valueDay } of valuers) {
+        const day = valueDay(time);
+        unpriced += day.unpricedHoldings;
+        let own = byCategory.get(category) ?? new Decimal(0);
+        for (const part of day.parts) own = own.plus(part.value);
+        byCategory.set(category, own);
+      }
+      let gross = new Decimal(0);
+      let net = new Decimal(0);
+      for (const value of byCategory.values()) {
+        net = net.plus(value);
+        if (value.isPositive()) gross = gross.plus(value);
+      }
+      // The same claim a stored point makes about itself, made about this day instead: a
+      // line no price row reaches weighs zero in the figure, and a curve that does not say
+      // so draws the hole exactly as it draws a fall.
+      return { date, gross: gross.toFixed(2), net: net.toFixed(2), incomplete: unpriced > 0 };
+    });
+  }
+
+  /**
+   * One reader's accounts, filed the way that reader sees them filed.
+   *
+   * `accountCategoryOf` and not `ACCOUNT_CATEGORY[type]`, which is the correction the
+   * wealth screen's own list and its allocation ring already carry: the coarse table
+   * answers from the type alone, so it filed a share of paper real estate with a set of
+   * walls. Asked by type, `compositionOf` decomposed Immobilier into the walls *and* the
+   * share the reader had just seen listed under Pierre-papier, and decomposed Pierre-papier
+   * into nothing at all.
+   *
+   * Every account read and then filtered here rather than a `where` on the type: the
+   * membership rule is a function of the row and belongs in the one place that holds it,
+   * and turning it into a query would be a second spelling of it that agrees until the
+   * next refinement. The table is one row per envelope the reader owns.
+   */
+  private async accountsIn(userId: string, categories: string[]): Promise<CompositionAccount[]> {
+    const accounts = await this.prisma.account.findMany({
+      where: { userId },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        type: true,
+        realEstateKind: true,
+        name: true,
+        institution: true,
+        archivedAt: true,
+      },
+    });
+    return accounts.filter((a) => categories.includes(accountCategoryOf(a)));
   }
 
   /**

@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService } from '../integrations/etf-price.service';
-import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { storedCategoryOf } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { historyValuer } from '../common/history-valuation';
@@ -52,7 +52,7 @@ export class SnapshotsService {
     const date = utcToday();
     const byCat: Record<string, Decimal> = {};
     for (const a of v.accounts) {
-      const cat = ACCOUNT_CATEGORY[a.type] ?? 'autre';
+      const cat = storedCategoryOf(a);
       byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
     }
     const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
@@ -310,10 +310,10 @@ export class SnapshotsService {
     });
     const accountCat = new Map<string, string>();
     for (const h of holdings) {
-      accountCat.set(h.accountId, ACCOUNT_CATEGORY[h.account.type] ?? 'autre');
+      accountCat.set(h.accountId, storedCategoryOf(h.account));
     }
     for (const b of balances) {
-      accountCat.set(b.accountId, ACCOUNT_CATEGORY[b.account.type] ?? 'autre');
+      accountCat.set(b.accountId, storedCategoryOf(b.account));
     }
 
     // The days a correction made stale, read before they are dropped: they have to

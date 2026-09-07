@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
+  accountCategoryOf,
   computeWindowChange,
+  storedHistoryFits,
   windowStart,
-  ACCOUNT_CATEGORY,
   categoryRecordsDatedFlows,
   type PeriodFlow,
   type TimeWindow,
@@ -41,23 +42,55 @@ export class DashboardService {
   ) {
     const valuation = await this.valuation.computeForUser(userId);
 
+    // Accounts in the selected categories, filed the way the reader sees them filed.
+    //
+    // `accountCategoryOf` and not `ACCOUNT_CATEGORY[a.type]`, which is the same correction
+    // the wealth screen's own list and its allocation ring already carry: the coarse table
+    // answers from the type alone, so it filed a share of paper real estate with a set of
+    // walls. Under it a request for `papier` matched no account at all and a request for
+    // `immobilier` matched the SCPI too, which made the figure on this route disagree with
+    // the list of accounts the reader had just clicked through to get here.
+    //
+    // Resolved here, before anything is read off the history, because three of the answers
+    // below are answers about these accounts and not about a category's name: the headline,
+    // the freshness of it, and which lots the variation may subtract.
+    const accounts = categories
+      ? valuation.accounts.filter((a) => categories.includes(accountCategoryOf(a)))
+      : valuation.accounts;
+
     const snapshots = await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
       select: { date: true, net: true, gross: true, breakdown: true },
     });
+    const dates = snapshots.map((s) => s.date.toISOString().slice(0, 10));
+
+    // A filter the stored points cannot be read as a figure for is valued instead of read.
+    // `storedHistoryFits` is that question asked of this reader's own accounts: the two
+    // groupings differ on one shape, a share of paper real estate, so the stored breakdown
+    // answers for `papier` and for `immobilier` exactly while the reader holds none. Every
+    // other filter, and every reader who holds no such share, reads the stored points as
+    // this route always has -- one curve, one arithmetic. See `curveOfCategories` for what
+    // the valued days are built from and for why re-splitting the stored points is not the
+    // answer.
+    const valued =
+      categories && !storedHistoryFits(valuation.accounts, categories)
+        ? await this.performance.curveOfCategories(userId, categories, dates)
+        : null;
+
     // Series value = the whole net worth and the whole gross (two distinct stored
     // columns: the header's net/gross toggle switches between these two curves), or
     // what the selected categories were worth together, read off the same stored
     // breakdown the decomposition below is drawn from. One category is that sum over a
     // set of one, which is what keeps the reader who ticks a single box on exactly the
     // curve the old single-choice filter drew.
-    const series = snapshots.map((s) => {
-      const date = s.date.toISOString().slice(0, 10);
+    const series = snapshots.map((s, i) => {
+      const date = dates[i]!;
       // Whether the sources answered for every line the day this point was taken.
       // The curve draws such a point differently, because a figure understated by a
       // source that was down is otherwise indistinguishable from a real fall.
       const incomplete = isIncomplete(s.breakdown);
+      if (valued) return valued[i]!;
       if (categories) {
         // Gross and net part company on a set holding a debt -- `passif`, or an
         // overdrawn current account -- and that is the one place this pair says
@@ -72,7 +105,7 @@ export class DashboardService {
 
     // What the reader themselves paid into the accounts on screen, dated, so the
     // variation below can be what the market did and nothing else.
-    const flows = await this.contributions(userId, categories);
+    const flows = await this.contributions(userId, categories, accounts);
 
     // One change per curve, so the pill matches the curve the header is showing.
     const now = new Date();
@@ -122,9 +155,16 @@ export class DashboardService {
     // category the series already is that category, so its stack would be a single band
     // the width of the curve: fewer than two bands is returned as null, which is what
     // tells the header not to offer a decomposition that decomposes nothing.
-    const holding = categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown)).filter(
-      (key) => !categories || categories.includes(key),
-    );
+    //
+    // And nothing at all when the curve was valued rather than read: the stored breakdown
+    // does not carry the categories such a filter names, so its bands would not be the
+    // parts of the curve above them. A stack that does not add up to its own total is the
+    // one thing this reading may not do in silence, and here it can simply not be offered.
+    const holding = valued
+      ? []
+      : categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown)).filter(
+          (key) => !categories || categories.includes(key),
+        );
     const stackCategories = holding.length < 2 ? null : holding;
     const breakdownByDate = new Map(visiblePoints.map((p) => [p.date, p.breakdown]));
 
@@ -171,11 +211,6 @@ export class DashboardService {
       if (accountComposition) point.byAccount = accountComposition.byDate[s.date] ?? {};
       return point;
     });
-
-    // Accounts in the selected categories (grouped by account type).
-    const accounts = categories
-      ? valuation.accounts.filter((a) => categories.includes(ACCOUNT_CATEGORY[a.type]))
-      : valuation.accounts;
 
     // Current headline value: total, or the category's accounts split by sign into
     // the same three honest columns a whole-portfolio valuation carries. This used
@@ -277,14 +312,24 @@ export class DashboardService {
    * the value, which is something the product can honestly say about that pot, and
    * `flowsKnown` in the payload is how the card says so on screen.
    */
-  private async contributions(userId: string, categories: string[] | null): Promise<PeriodFlow[]> {
+  private async contributions(
+    userId: string,
+    categories: string[] | null,
+    /** Exactly the accounts the figures beside the pill are about; resolved by `build`. */
+    accounts: { id: string }[],
+  ): Promise<PeriodFlow[]> {
     if (!categories || !categories.every(categoryRecordsDatedFlows)) return [];
-    const types = Object.keys(ACCOUNT_CATEGORY).filter((t) =>
-      categories.includes(ACCOUNT_CATEGORY[t]),
-    );
-    if (types.length === 0) return [];
+    // The accounts themselves, and not a list of types built from the category names. The
+    // type alone answered this correctly for as long as no category refined a type whose
+    // flows are dated -- true today, and a coincidence rather than a rule: the day a
+    // `crypto_wallet` is told apart the way a property already is, a type list hands this
+    // pot the flows of both halves and subtracts a purchase the reader can see nowhere on
+    // screen. Taking the very rows the headline was summed from costs no query and cannot
+    // answer the membership question differently from the figure it corrects.
+    const ids = accounts.map((a) => a.id);
+    if (ids.length === 0) return [];
     const trades = await this.prisma.trade.findMany({
-      where: { userId, account: { type: { in: types } } },
+      where: { userId, accountId: { in: ids } },
       orderBy: LOT_ORDER,
       select: { date: true, side: true, amount: true },
     });
