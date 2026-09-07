@@ -768,10 +768,13 @@ export function contributionCapEur(type: string): number | null {
  *   computed as if the debt were already repaid.
  *
  * The other eight are deliberately out, including the two where the column does carry a
- * real-world meaning: a property's purchase date and an object's. Both are stored and
- * handed back to their own form, and nothing computes with either. Asking a reader for
- * the day a crypto wallet or a passbook was opened is asking a question this
- * application has no use for, and one they may have no way to answer.
+ * real-world meaning and nothing computes with it. Walls are dated in the property
+ * dialog, beside the fields their date is read with. Paper real estate and an object are
+ * dated at creation and corrected afterwards on the account's Réglages tab, through the
+ * opening-date card that also serves the three above -- the property dialog is never
+ * reopened for a SCPI, which has left that page. Asking a reader for the day a crypto
+ * wallet or a passbook was opened is asking a question this application has no use for,
+ * and one they may have no way to answer.
  *
  * Derived from ACCOUNT_TYPES by naming the three that are in, so a type added to the
  * list is left out until somebody points at the code that reads its date.
@@ -781,6 +784,84 @@ export const OPENING_DATE_ACCOUNT_TYPES = ['pea', 'av', 'loan'] as const;
 /** Whether this account's opening date drives anything. See the list above. */
 export function isOpeningDateMeaningful(type: string): boolean {
   return (OPENING_DATE_ACCOUNT_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * The word this account's `openedAt` goes by, wherever it is asked for.
+ *
+ * One column, more than one name in the product: an envelope is opened, an object is
+ * bought, a property is acquired. The reader who typed a purchase date when creating a
+ * gold coin has to meet that same word when they come to correct it -- a date offered
+ * back under a name they do not recognise is a date they cannot be sure they are
+ * correcting, and correcting it is the whole reason that screen exists.
+ *
+ * Here rather than in any of the screens, because a list of words copied into one of
+ * them is a list that disagrees with the others at the next rename. Every screen that
+ * asks for this date reads its word from this one answer -- the form that first asks
+ * for it, and the card that corrects it -- so renaming it is one edit in one place.
+ *
+ * A type absent from the table has no word of its own and is opened, which is what most
+ * accounts are and what a type added tomorrow gets until somebody names it otherwise.
+ */
+export type OpeningDateWord = 'opening' | 'purchase' | 'acquisition' | 'start';
+
+/**
+ * What this date means for a type: its word, and whether a day ahead is one of its days.
+ *
+ * Two questions in one table on purpose. They have the same answer shape -- a property of
+ * what the date IS for this kind of account -- and splitting them into two tables is how
+ * a type ends up named in one and forgotten in the other. A type added tomorrow inherits
+ * both answers at once, or neither.
+ *
+ * `futureIsReal` is false almost everywhere and right there: nothing is opened tomorrow,
+ * nothing is bought tomorrow, nothing is acquired tomorrow, so a day ahead is a typo and
+ * the maturity computed from it recedes instead of arriving. A loan is the exception and
+ * not an edge case: a mortgage signed today whose first instalment falls next month is
+ * the ordinary way one starts, and the amortization already computes it correctly --
+ * `monthsElapsed` clamps to zero and the outstanding balance is the whole principal.
+ */
+interface OpeningDateMeaning {
+  word: OpeningDateWord;
+  futureIsReal: boolean;
+}
+
+const OPENING_DATE_MEANING_BY_TYPE: Partial<Record<AccountType, OpeningDateMeaning>> = {
+  object: { word: 'purchase', futureIsReal: false },
+  real_estate: { word: 'acquisition', futureIsReal: false },
+  loan: { word: 'start', futureIsReal: true },
+};
+
+const OPENED_BY_DEFAULT: OpeningDateMeaning = { word: 'opening', futureIsReal: false };
+
+function openingDateMeaning(type: string): OpeningDateMeaning {
+  return OPENING_DATE_MEANING_BY_TYPE[type as AccountType] ?? OPENED_BY_DEFAULT;
+}
+
+/** The word this account's opening date goes by. See the table above. */
+export function openingDateWord(type: string): OpeningDateWord {
+  return openingDateMeaning(type).word;
+}
+
+/** Whether a day ahead is a real answer for this account's date. See the table above. */
+export function openingDateAllowsFuture(type: string): boolean {
+  return openingDateMeaning(type).futureIsReal;
+}
+
+/**
+ * Whether `YYYY-MM-DD` names a day of the calendar, and not merely a string shaped
+ * like one.
+ *
+ * Beside the rule above, because the two travel together: every door that writes this
+ * column asks both questions, and a shape check is not one of them. `new Date('2026-02-29')`
+ * is not an invalid date -- 2026 is not a leap year, so it rolls forward to the first of
+ * March -- which is how a reader's 29/02 became a schedule starting a month later than
+ * they typed, with no error. `@Matches` on the shape cannot tell the two apart either;
+ * only the round trip through `Date` can, so that is the check, in the one place both the
+ * route and the screens read it from.
+ */
+export function isRealDay(iso: string): boolean {
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso;
 }
 
 /**

@@ -59,6 +59,22 @@ export class CreateAccountDto {
   @IsString(says('account.addressNotText'))
   @MaxLength(120, saysLimit('account.addressTooLong'))
   address?: string;
+
+  /**
+   * The day this account began, accepted at the door it is asked at.
+   *
+   * On the creation route and not on the patch alone, because the screens that ask for
+   * this date ask for it while creating the account: an object's purchase date, a
+   * property's acquisition, a mortgage's first instalment. Sent afterwards, a date the
+   * route refuses -- a day absent from the calendar, or a mistyped year where this kind of
+   * date has no tomorrow, both by `AccountsService.refuseADayThisDateCannotHave` --
+   * answered an account that already existed, and the reader was left with a bare row they
+   * had not finished and a form to fill in again. One request, checked once, nothing
+   * written when it falls.
+   */
+  @IsOptional()
+  @IsString(says('account.openedAtNotText'))
+  openedAt?: string;
 }
 
 export class PatchAccountDto {

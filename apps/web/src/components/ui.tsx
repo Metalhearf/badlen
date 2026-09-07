@@ -618,7 +618,23 @@ export function CodeField({
 
 /**
  * Date input shown in EU/FR order (DD/MM/YYYY) regardless of browser locale.
- * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when incomplete).
+ * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when the text is not a whole
+ * day) and, second, the text as typed.
+ *
+ * The second argument is what tells an empty field from an incomplete one, and they are
+ * not the same gesture: a field left blank asks for the day on record to be taken away,
+ * a field holding "15/01" is a day still being typed. Both reach ISO `''`, so a caller
+ * reading only the first argument erases the column when the reader merely stopped
+ * halfway -- which is what the property dialog did. Callers that have one answer for
+ * both, this file's other date fields included, take the first argument and ignore this.
+ *
+ * The field follows `value` when it changes from elsewhere -- a form loaded, a period
+ * picked, a row reset -- but it does not fight the reader mid-entry, which is the same
+ * rule the search box beside it already applies to what is being typed. Backspacing once
+ * in "15/01/2015" makes the parent's ISO fall to `''`, and resynchronising on that alone
+ * wiped the four characters still under the cursor: the reader saw an empty field, read
+ * it as the erasure they had started, and met a refusal over a box that showed nothing.
+ * So the text is replaced only when `value` is no longer the day that text spells.
  *
  * The order is fixed, the way it is named is not: the placeholder spells the pattern
  * out with the letters of the reader's language, `JJ/MM/AAAA` or `DD/MM/YYYY`. It was
@@ -636,14 +652,14 @@ export function DateField({
   id?: string;
   label: string;
   value: string;
-  onChange: (iso: string) => void;
+  onChange: (iso: string, typed: string) => void;
   onBlur?: () => void;
   placeholder?: string;
 }) {
   const { t } = useTranslation('common');
   const [text, setText] = useState(isoToFr(value));
   useEffect(() => {
-    setText(isoToFr(value));
+    setText((shown) => (value === (frToIso(shown) ?? '') ? shown : isoToFr(value)));
   }, [value]);
   return (
     <TextField
@@ -654,7 +670,7 @@ export function DateField({
       value={text}
       onChange={(e) => {
         setText(e.target.value);
-        onChange(frToIso(e.target.value) ?? '');
+        onChange(frToIso(e.target.value) ?? '', e.target.value);
       }}
       onBlur={onBlur}
     />

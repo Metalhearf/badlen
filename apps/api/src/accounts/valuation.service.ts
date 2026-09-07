@@ -14,6 +14,10 @@ import {
   type ValuedPosition,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  removingOpenedAtStrandsProperty,
+  type FundedProperty,
+} from '../real-estate/real-estate.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 import { heldPosition, lotBooks, LOT_ORDER, type LotBook } from '../common/lot-quantity';
 
@@ -44,6 +48,27 @@ interface AccountValuation {
   costBasis: string | null;
   archived: boolean;
   openedAt: string | null;
+  /**
+   * Whether taking `openedAt` away would leave a financed property valued as if its debt
+   * were repaid -- which is to say, whether the route would refuse the removal.
+   *
+   * A computed answer and not a column: `removingOpenedAtStrandsProperty` decides, the one
+   * owner `AccountsService.patch` refuses with, so the button offered here and the request
+   * accepted there cannot come apart. It travels on the payload because the browser cannot
+   * ask the question itself -- the terms and the link are not on this row -- and a removal
+   * offered that always comes back a 400 reads to the reader as something they did wrong.
+   *
+   * False on a standalone loan, however complete its schedule: there is no property whose
+   * figures could be falsified, and its debt goes on being counted from the manual
+   * balance. False too when the linked property has been deleted or archived, for the same
+   * reason -- no property, nothing to strand, and a card that invoked a vanished one would
+   * be naming something the reader no longer has. And false on a loan whose latest stated
+   * balance is zero or absent: nothing is counted for it, so nothing can be falsified, and
+   * the reader gets their button back the moment they say the loan is repaid. False on an
+   * archived loan for the same reason -- it has already left the real-estate page, so there
+   * is no true figure left for a removal to spoil.
+   */
+  openedAtRemovalStrandsProperty: boolean;
   realEstateKind: string | null;
   areaSqm: number | null;
   address: string | null;
@@ -301,6 +326,18 @@ export class ValuationService {
     // put two different net worths, and two different gains, on two screens of one app.
     const books = await this.lotBooks(userId);
 
+    /**
+     * The property a loan funds, read from the reader's own accounts.
+     *
+     * `linkedAccountId` is a plain column with no foreign key, so a link may outlive the
+     * property account it names; a link found nowhere in this list is therefore no link,
+     * which is exactly how the rule reads it on the route. The list is every account of
+     * this reader, archived ones included, so an archived property is found and answers
+     * for itself.
+     */
+    const fundedProperty = (linkedAccountId: string | null): FundedProperty =>
+      linkedAccountId === null ? null : (accounts.find((a) => a.id === linkedAccountId) ?? null);
+
     const positions: ValuedPosition[] = [];
     const accountValuations: AccountValuation[] = [];
 
@@ -429,6 +466,10 @@ export class ValuationService {
           account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
         openedAt: account.openedAt ? account.openedAt.toISOString().slice(0, 10) : null,
+        openedAtRemovalStrandsProperty: removingOpenedAtStrandsProperty(
+          { ...account, latestBalanceEur: Number(balance?.balance.toString() ?? 0) },
+          fundedProperty(account.linkedAccountId),
+        ),
         realEstateKind: account.realEstateKind,
         areaSqm: account.areaSqm,
         address: account.address,

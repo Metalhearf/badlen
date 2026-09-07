@@ -390,17 +390,49 @@
       "deleteBody": "and all its data (its lines, its balances, its operations) will be permanently deleted. This action cannot be undone."
     },
     "settings": {
-      "openedAt": "Opening date",
-      "openedAtHint": "The day this envelope was opened. It is what decides its tax maturity: without it, the tax card cannot say when this envelope's threshold is reached.",
-      "openedAtEmpty": "Enter a whole date, like 12/07/2026. To take away the one on record, use Remove the date.",
-      "openedAtNotADay": "There is no such day in the calendar.",
-      "openedAtFuture": "This envelope was not opened in the future.",
-      "openedAtSaved": "Opening date saved.",
-      "openedAtCleared": "Opening date removed: the tax card can no longer date the threshold.",
+      "dates": {
+        "opening": {
+          "label": "Opening date",
+          "hint": "The day this account began, not the day you recorded it here.",
+          "saved": "Opening date saved.",
+          "cleared": "Opening date removed.",
+          "unknown": "No opening date on record.",
+          "future": "An opening date cannot be in the future."
+        },
+        "purchase": {
+          "label": "Purchase date",
+          "hint": "The day this account was bought, not the day you recorded it here.",
+          "saved": "Purchase date saved.",
+          "cleared": "Purchase date removed.",
+          "unknown": "No purchase date on record.",
+          "future": "A purchase date cannot be in the future."
+        },
+        "acquisition": {
+          "label": "Acquisition date",
+          "hint": "The day this account was acquired, not the day you recorded it here.",
+          "saved": "Acquisition date saved.",
+          "cleared": "Acquisition date removed.",
+          "unknown": "No acquisition date on record.",
+          "future": "An acquisition date cannot be in the future."
+        },
+        "start": {
+          "label": "Loan start",
+          "hint": "The day of the first instalment, not the day you recorded it here.",
+          "saved": "Loan start saved.",
+          "cleared": "Loan start removed.",
+          "unknown": "No loan start on record."
+        }
+      },
+      "openedAtHintTax": "It is what decides this account's tax maturity: without it, its duration threshold cannot be dated.",
+      "openedAtEmpty": "Enter a whole date, like 12/07/2026.",
+      "openedAtEmptyRemoval": "To take away the one on record, use Remove the date.",
+      "openedAtEmptyField": "{{date}}: enter a whole date, like 12/07/2026.",
+      "openedAtNotADay": "{{date}}: there is no such day in the calendar.",
+      "openedAtKeptForSchedule": "This date carries this loan’s schedule: it can be corrected but not removed — without it, the property it funds would be counted as if its debt were repaid.",
+      "openedAtClearedTax": "This account's duration threshold is no longer dated.",
       "openedAtClear": "Remove the date",
-      "openedAtUnknown": "No opening date on record.",
       "save": "Save",
-      "note": "Everything that can be set on this account is here: what its type accepts, and nothing else. A passbook has neither a payment ceiling nor tax rates, so it carries neither card."
+      "note": "Everything that can be set on this account is here: what its type accepts, and nothing else. A setting that does not apply to this account has no card here."
     },
     "views": {
       "title": "Split",
@@ -701,7 +733,7 @@
       "unitValue": "Estimated unit value (€)",
       "unitValuePlaceholder": "Value of one unit today",
       "purchasePrice": "Purchase price (€, optional)",
-      "purchaseDate": "Purchase date (optional)",
+      "purchaseDate": "{{date}} (optional)",
       "note": "Note (optional)",
       "notePlaceholder": "Condition, reference, year",
       "submit": "Add",

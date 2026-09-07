@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { REAL_ESTATE_KINDS } from '@badlen/shared';
+import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
 import { ApiError } from '../../lib/api';
+import { decimalInput } from '../../lib/decimal';
+import { openingDateProblem } from '../../lib/openingDate';
 import { Button, DateField, Select, TextField } from '../../components/ui';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { buildPropertyDetails, PropertySheet, readPropertySheet } from './propertySheet';
@@ -27,21 +29,24 @@ export function PropertyEditDialog({
   presetKind?: string;
 }) {
   const { t } = useTranslation('realEstate');
+  const { t: tWealth } = useTranslation('wealth');
   const isCreate = p === null;
   const isScpi = (p?.kind ?? presetKind) === 'scpi';
   const [name, setName] = useState(p?.name ?? '');
   const [institution, setInstitution] = useState(p?.institution ?? '');
   const [kind, setKind] = useState(p?.kind ?? presetKind ?? '');
   const [value, setValue] = useState(p ? String(p.value) : '');
-  const [openedAt, setOpenedAt] = useState(p?.openedAt ?? '');
+  const opened = useTypedDate(p?.openedAt ?? '');
   const [area, setArea] = useState(p?.areaSqm != null ? String(p.areaSqm) : '');
   const [builtYear, setBuiltYear] = useState(p?.builtYear != null ? String(p.builtYear) : '');
   const [address, setAddress] = useState(p?.address ?? '');
   const [principal, setPrincipal] = useState(p?.loan ? String(p.loan.originalPrincipal) : '');
   const [rate, setRate] = useState(p?.loan ? String(p.loan.ratePct) : '');
   const [term, setTerm] = useState(p?.loan ? String(p.loan.termMonths) : '');
-  const [loanStart, setLoanStart] = useState(p?.loan ? p.loan.startDate : '');
+  const loanStart = useTypedDate(p?.loan ? p.loan.startDate : '');
   const [error, setError] = useState<string | null>(null);
+  const dateLabel = (type: string) =>
+    tWealth(`accounts.settings.dates.${openingDateWord(type)}.label`);
 
   // Extended real-estate sheet, stored in Account.details (JSON).
   const [sheet, setSheet] = useState(() =>
@@ -56,13 +61,13 @@ export function PropertyEditDialog({
         institution,
         kind,
         value,
-        openedAt,
+        openedAt: opened.day,
         area,
         builtYear,
         address,
         details: buildPropertyDetails(sheet),
         isScpi,
-        loan: { principal, rate, term, start: loanStart },
+        loan: { principal, rate, term, start: loanStart.day },
         loanName: t('create.loanName', { name }),
       }),
     onSuccess: () => {
@@ -71,6 +76,55 @@ export function PropertyEditDialog({
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : String(e)),
   });
+
+  /**
+   * The two dates this form writes, checked before the first request goes out.
+   *
+   * Not left to the route, although the route refuses them too: this form writes the loan
+   * and then the property, so a mistyped year on the acquisition date answered a 400 over
+   * a loan already saved and its balance already recomputed -- an error above two writes
+   * that did land. Asked here, nothing is written at all. The rules are the card's, from
+   * the same function, so no reader meets two different answers depending on the screen
+   * they came in by: the day has to exist, and the walls have no tomorrow while a first
+   * instalment does.
+   *
+   * The half-typed day is asked first, and it is the one this form used to get wrong: a
+   * date it cannot read is empty to the field, and an empty date is sent as an erasure of
+   * the column. A reader stepping into "Début du prêt" to check their day, leaving
+   * "15/01" behind and pressing Enregistrer therefore wiped the loan's start -- the whole
+   * schedule of /immobilier with it -- and read a successful save. So an unreadable entry
+   * is refused, while a field left blank goes on being what it has always been here: the
+   * way to take a date back.
+   *
+   * The refusal names the field, because this form has two of them and the reader cannot
+   * be left to guess which one is being talked about -- and it names it with the word
+   * that field's own label is drawn from, so the sentence cannot come to disagree with
+   * the heading above the box it points at.
+   *
+   * The loan's start is only asked when a loan will actually be written, which is the
+   * condition `saveProperty` itself reads: no principal and the whole loan block is
+   * skipped, so that date was never going to be sent. Asked unconditionally, a reader who
+   * opened "Début du prêt" out of curiosity on the creation form and then gave the loan up
+   * could no longer save a property at all. Both refusals are asked of the same list, so
+   * neither can come to hold a date the other lets through.
+   */
+  const submit = () => {
+    setError(null);
+    const writesALoan = Boolean(p?.loan) || decimalInput(principal) !== undefined;
+    const asked: [string, { day: string; unreadable: boolean }][] = [['real_estate', opened]];
+    if (writesALoan) asked.push(['loan', loanStart]);
+
+    for (const [type, entry] of asked) {
+      if (entry.unreadable) {
+        return setError(tWealth('accounts.settings.openedAtEmptyField', { date: dateLabel(type) }));
+      }
+    }
+    for (const [type, entry] of asked) {
+      const problem = entry.day ? openingDateProblem(type, entry.day) : null;
+      if (problem) return setError(tWealth(problem, { date: dateLabel(type) }));
+    }
+    mut.mutate();
+  };
 
   const body = (
     <>
@@ -112,9 +166,9 @@ export function PropertyEditDialog({
         />
         <DateField
           id="pe-opened"
-          label={t('edit.openedAt')}
-          value={openedAt}
-          onChange={setOpenedAt}
+          label={dateLabel('real_estate')}
+          value={opened.day}
+          onChange={opened.onChange}
         />
         {!isScpi && (
           <PropertySheet
@@ -164,9 +218,9 @@ export function PropertyEditDialog({
               />
               <DateField
                 id="pe-start"
-                label={t('edit.start')}
-                value={loanStart}
-                onChange={setLoanStart}
+                label={dateLabel('loan')}
+                value={loanStart.day}
+                onChange={loanStart.onChange}
               />
             </div>
           </div>
@@ -181,7 +235,7 @@ export function PropertyEditDialog({
         <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
           {t('edit.cancel')}
         </Button>
-        <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+        <Button onClick={submit} disabled={mut.isPending}>
           {mut.isPending ? t('edit.saving') : t('edit.save')}
         </Button>
       </div>
@@ -210,4 +264,25 @@ export function PropertyEditDialog({
       </div>
     </div>
   );
+}
+
+/**
+ * One date of this dialog: the day it reads, and whether what is in the field is text it
+ * could not read.
+ *
+ * The distinction is the whole point, because this form sends an empty date as an order
+ * to erase the column. `DateField` answers `''` both for a field left blank and for one
+ * still being typed, so the two gestures arrived here as one and the second erased.
+ */
+function useTypedDate(initial: string) {
+  const [day, setDay] = useState(initial);
+  const [unreadable, setUnreadable] = useState(false);
+  return {
+    day,
+    unreadable,
+    onChange: (iso: string, typed: string) => {
+      setDay(iso);
+      setUnreadable(iso === '' && typed.trim() !== '');
+    },
+  };
 }

@@ -7,9 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { normalizeBic, normalizeIban } from '@badlen/shared';
+import { isRealDay, normalizeBic, normalizeIban, openingDateAllowsFuture } from '@badlen/shared';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { wouldStrandAFinancedProperty } from '../real-estate/real-estate.service';
 import { LOT_ORDER } from '../common/lot-quantity';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
@@ -151,6 +152,11 @@ export class AccountsService {
       throw new BadRequestException(msgWith('account.currencyNotConverted', currency));
     }
 
+    // The date the reader typed is checked here, before anything is written, because the
+    // screens that ask for it send it WITH the creation: refused after the row existed, a
+    // mistyped year left a nameless half-account behind and a second attempt left another.
+    if (dto.openedAt) this.refuseADayThisDateCannotHave(dto.type, dto.openedAt);
+
     let connectorMeta: CryptoMeta | undefined;
     // A crypto wallet may be on-chain (chain + address, auto-synced) or manual (a
     // ticker holding priced via Yahoo). Only require both when either is provided.
@@ -168,6 +174,7 @@ export class AccountsService {
         type: dto.type,
         institution: dto.institution,
         currency,
+        ...(dto.openedAt ? { openedAt: new Date(dto.openedAt) } : {}),
         syncMode: connectorMeta ? 'connector' : 'manual',
         connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
       },
@@ -188,8 +195,153 @@ export class AccountsService {
     return account;
   }
 
+  /**
+   * The property a loan funds, or null when there is none left to strand.
+   *
+   * Scoped to the reader like every other read of a second identifier on this route:
+   * `linkedAccountId` is a plain column with no foreign key, so a link may point at an
+   * account that has been deleted or at somebody else's. Either way there is no property
+   * whose net worth this reader could be shown wrong, and the rule reads that as no link.
+   */
+  private async fundedProperty(userId: string, linkedAccountId: string | null) {
+    if (!linkedAccountId) return null;
+    return this.prisma.account.findFirst({
+      where: { id: linkedAccountId, userId },
+      select: { archivedAt: true },
+    });
+  }
+
+  /**
+   * What this account's latest stated balance says it is worth, or owes.
+   *
+   * The newest row and no older one, which is the same row `ValuationService` values the
+   * account from: the rule below has to weigh the figure the totals are actually made of,
+   * or it would protect a debt nothing counts. No row at all is zero, for the same reason
+   * -- an account whose reader has stated nothing contributes nothing.
+   */
+  private async latestBalanceEur(accountId: string): Promise<number> {
+    const latest = await this.prisma.manualBalance.findFirst({
+      where: { accountId },
+      orderBy: { date: 'desc' },
+      select: { balance: true },
+    });
+    return latest ? Number(latest.balance.toString()) : 0;
+  }
+
+  /**
+   * Refuses a change that would EMPTY the schedule of a loan still owing on a property it
+   * funds -- the start day above all, which is the column this screen exists to write.
+   * The rule itself is `wouldStrandAFinancedProperty`, one owner shared with the flag the
+   * browser reads; what this does is build the state the change leads to.
+   *
+   * The state the change LEAVES, and not the field it touched: the schedule needs a
+   * principal, a term and a start day, so guarding the day alone left the two beside it
+   * open onto the same wrong figure. Assembled here and asked once.
+   *
+   * What this does NOT do is refuse an archiving, and that boundary is the lesson of the
+   * attempt that did. The invariant belongs to the RELATION between two accounts, not to
+   * either row: it is reachable from the property's side too, and reactivating a property
+   * reopens it -- so a guard on one row's mutation cannot hold it, and the archiving
+   * refusal only blocked a legitimate gesture (closing a loan) while naming a retry that
+   * made things worse. What stays is narrow and honest: emptying a start date is not a
+   * gesture anyone needs, it is corrected instead, and that is the door the defect was
+   * first found through.
+   *
+   * Here rather than on either screen: the terms and the link are known here and nowhere
+   * else -- the browser's account row carries neither -- and this is the one column write
+   * every door goes through, the Réglages card and the property dialog alike.
+   */
+  private async refuseIfItStrandsAFinancedProperty(
+    userId: string,
+    existing: {
+      id: string;
+      loanOriginalPrincipal: Prisma.Decimal | null;
+      loanTermMonths: number | null;
+      openedAt: Date | null;
+      archivedAt: Date | null;
+      linkedAccountId: string | null;
+    },
+    dto: PatchAccountDto,
+  ): Promise<void> {
+    // A loan that funds no property today cannot strand one, whatever this request does
+    // -- the rule reads the state it leaves against the figure that is right now -- and
+    // that is every account but a mortgage: read no balance and no property for it.
+    if (!existing.linkedAccountId) return;
+    // The same figure before and after, because no field of this route moves it: a
+    // balance is stated by `POST /accounts/:id/balance` and nowhere else.
+    const latestBalanceEur = await this.latestBalanceEur(existing.id);
+    const before = { ...existing, latestBalanceEur };
+    // The terms this request leaves behind, and nothing else -- `dto.archived` is read
+    // nowhere here, so no archiving can ever be refused by this rule.
+    const after = {
+      // Present or absent, never truthy or falsy, on every term the state is made of:
+      // `@IsOptional()` skips its validators on `null` as well as on `undefined`, so a
+      // body naming a term as null reaches here, and `??` read that as "unchanged" while
+      // the write below emptied the column -- past a guard that believed the schedule
+      // intact. The day beside them has always been read this way.
+      loanOriginalPrincipal:
+        dto.loanOriginalPrincipal !== undefined
+          ? dto.loanOriginalPrincipal
+          : existing.loanOriginalPrincipal,
+      loanTermMonths:
+        dto.loanTermMonths !== undefined ? dto.loanTermMonths : existing.loanTermMonths,
+      openedAt:
+        dto.openedAt !== undefined
+          ? dto.openedAt
+            ? new Date(dto.openedAt)
+            : null
+          : existing.openedAt,
+      linkedAccountId:
+        dto.linkedAccountId !== undefined ? dto.linkedAccountId || null : existing.linkedAccountId,
+    };
+    const broken = wouldStrandAFinancedProperty(
+      { loan: before, funds: await this.fundedProperty(userId, existing.linkedAccountId) },
+      { loan: after, funds: await this.fundedProperty(userId, after.linkedAccountId) },
+    );
+    if (!broken) return;
+    // One rule, one refusal, and the one retry it is true of: correct the value instead of
+    // emptying it. Nothing here asks the reader to archive or detach anything.
+    throw new BadRequestException(msg('account.wouldStrandFinancedProperty'));
+  }
+
+  /**
+   * The two things this column cannot hold: a day that is not one, and -- where this kind
+   * of date has no tomorrow -- a day ahead.
+   *
+   * TOGETHER, and at this one level. Which kinds have a tomorrow is
+   * `openingDateAllowsFuture`, the same table that names the word this date goes by, so a
+   * type added later inherits both answers at once; whether the day exists at all is
+   * `isRealDay` beside it. Both are here as well as on the screens because every door
+   * writes the same column: the future rule lived on the route while the day-exists rule
+   * lived on one card, so `29/02/2026` came in through the property dialog, rolled to the
+   * first of March and started the schedule a month after the day the reader typed. Two
+   * rules on one column at two different levels is the fault this whole area keeps
+   * closing.
+   *
+   * ONE DAY OF TOLERANCE, and it is the whole point of this line. "The future" is a
+   * statement about the READER's calendar and not the server's: local offsets run from
+   * UTC-12 to UTC+14, so a reader's own day is at most one day ahead of the UTC day --
+   * Paris at 00h30 is already the 7th where Greenwich is still the 6th. Accepting up to
+   * `utcToday + 1` therefore cannot refuse a day the reader calls today or past, and it
+   * needs no offset in the body, no client clock to trust and no second definition of
+   * today. The cost is deliberate and the smaller one: a reader far west of Greenwich can
+   * date up to two of their own days ahead, where the tight comparison refused a day they
+   * were living in. The cards keep their stricter local-calendar refusal, so the two
+   * doors can only disagree in the direction that costs nothing.
+   */
+  private refuseADayThisDateCannotHave(type: string, openedAt: string): void {
+    if (!isRealDay(openedAt)) throw new BadRequestException(msg('account.openedAtNotADay'));
+    if (openingDateAllowsFuture(type)) return;
+    const furthestDayStillTheirs = new Date(utcToday().getTime() + 86_400_000);
+    if (startOfUtcDay(new Date(`${openedAt}T00:00:00.000Z`)) > furthestDayStillTheirs) {
+      throw new BadRequestException(msg('account.openedAtInTheFuture'));
+    }
+  }
+
   async patch(userId: string, id: string, dto: PatchAccountDto) {
-    await this.ownedAccount(userId, id);
+    const existing = await this.ownedAccount(userId, id);
+    await this.refuseIfItStrandsAFinancedProperty(userId, existing, dto);
+    if (dto.openedAt) this.refuseADayThisDateCannotHave(existing.type, dto.openedAt);
     const {
       archived,
       openedAt,

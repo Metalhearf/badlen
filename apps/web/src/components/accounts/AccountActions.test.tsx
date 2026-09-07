@@ -55,6 +55,7 @@ function account(over: Partial<AccountRow> = {}): AccountRow {
     costBasis: null,
     archived: false,
     openedAt: null,
+    openedAtRemovalStrandsProperty: false,
     realEstateKind: null,
     areaSqm: null,
     address: null,

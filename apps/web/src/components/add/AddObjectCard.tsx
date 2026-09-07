@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { multiplyToCents } from '@badlen/shared';
+import { multiplyToCents, openingDateWord } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import { Button, Card, DateField, Select, TextField } from '../ui';
@@ -20,6 +20,7 @@ export function AddObjectCard({
   presetCategory?: string;
 }) {
   const { t } = useTranslation('wealth');
+  const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState(presetCategory ?? 'metaux');
   const [purchaseDate, setPurchaseDate] = useState('');
@@ -33,9 +34,15 @@ export function AddObjectCard({
       purchasePrice?: string;
       note?: string;
     }) => {
+      // The purchase date travels WITH the creation, in the same request as the name and
+      // the type. Sent in the PATCH that follows, a mistyped year -- 2027 for 2026 -- was
+      // refused by the route over an account that already existed: a nameless coin with
+      // no value, no details and no date, and a second attempt left a second one. Nothing
+      // exists now when the date is refused.
       const account = await api.post<{ id: string }>('/accounts', {
         name: body.name,
         type: 'object',
+        ...(purchaseDate ? { openedAt: purchaseDate } : {}),
       });
       await api.patch(`/accounts/${account.id}`, {
         details: {
@@ -45,7 +52,6 @@ export function AddObjectCard({
           ...(body.note ? { note: body.note } : {}),
         },
         ...(body.purchasePrice !== undefined ? { costBasis: body.purchasePrice } : {}),
-        ...(purchaseDate ? { openedAt: purchaseDate } : {}),
       });
       // The one multiplication the browser does on money: a count of objects times
       // what one is worth. Through floats, 3 x 0,10 is 0,30000000000000004.
@@ -55,6 +61,10 @@ export function AddObjectCard({
     },
     onSuccess: (_res, body) => {
       setError(null);
+      // Emptied here and not on submit: a refusal -- a date the route will not take, a
+      // name too long -- is met with everything still typed, so the reader corrects the
+      // one field instead of filling the form in again.
+      form.current?.reset();
       setPurchaseDate('');
       setAdded(body.name);
       onDone();
@@ -73,7 +83,6 @@ export function AddObjectCard({
       purchasePrice: optionalDecimalInput(String(f.get('purchasePrice') ?? '')),
       note: String(f.get('note') ?? '') || undefined,
     });
-    e.currentTarget.reset();
   }
 
   return (
@@ -81,7 +90,7 @@ export function AddObjectCard({
       <h2 className="mb-4 font-display text-lg tracking-tight">
         {t(`add.tiles.${presetCategory === 'metaux' ? 'metals' : 'exotic'}.title`)}
       </h2>
-      <form onSubmit={submit} className="flex flex-col gap-3">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <TextField
             id="o-name"
@@ -136,7 +145,9 @@ export function AddObjectCard({
           />
           <DateField
             id="o-date"
-            label={t('add.addObject.purchaseDate')}
+            label={t('add.addObject.purchaseDate', {
+              date: t(`accounts.settings.dates.${openingDateWord('object')}.label`),
+            })}
             value={purchaseDate}
             onChange={setPurchaseDate}
           />

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { openingDateWord, taxMaturityYears } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
-import { daysUntil } from '../../lib/date';
+import { openingDateProblem } from '../../lib/openingDate';
 import { formatDate } from '../../lib/prefs';
 import { Button, Card, DateField, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
@@ -26,7 +27,9 @@ import { FiscalRates } from './FiscalRates';
  *  - the two platform fees are two fields that live on `/frais` today, one screen away
  *    from the account they are a fact about (`Fees.tsx`, `PlatformField`);
  *  - the opening date drives the tax maturity `FiscalEstimate` prints on this very
- *    account, and today it is editable through the real-estate dialog and nowhere else;
+ *    account, and today it is editable through the real-estate dialog and nowhere else --
+ *    so it is offered here wherever it is useful and unwritten elsewhere (see
+ *    `offersOpeningDate`), the walls keeping the one door that dialog already gives them;
  *  - archive / delete / sync is `AccountActions`, drawn today at mid-page with 800px of
  *    analysis under it.
  */
@@ -36,7 +39,7 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
   const qc = useQueryClient();
 
   const invalidate = () => {
-    for (const key of [['accounts'], ['positions'], ['dashboard'], ['fees']]) {
+    for (const key of [['accounts'], ['positions'], ['dashboard'], ['fees'], ['real-estate']]) {
       void qc.invalidateQueries({ queryKey: key });
     }
   };
@@ -95,20 +98,59 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
 }
 
 /**
- * A day that exists, and not merely a string shaped like one.
+ * Whether this account's `openedAt` is written by no screen but this card.
  *
- * `frToIso` builds `2026-02-31` from what the reader typed and hands it back, because
- * `new Date('2026-02-31')` is not an invalid date: it rolls forward to the third of
- * March. Round-tripping through `Date` is what tells the two apart, which is the same
- * check `transactionFilters.isDay` makes on a date arriving by address.
+ * The general lesson, and the reason this reads the account rather than its type alone:
+ * when a rule says "unless another screen writes it", what settles it is what that
+ * screen ACTUALLY does for THIS account, never what its type suggests. A list of types
+ * is a guess about the other screen; reading the condition that screen itself reads is
+ * not a guess. The `real_estate` line below is exactly where the guess was wrong.
+ *
+ *  - `loan`: its first instalment, and the one line here that settles by type rather than
+ *    by what the other screen does. The property dialog DOES reach the loan of a property
+ *    it is editing, so the exact question is whether this loan funds one -- and the
+ *    browser's account row cannot answer it: `AccountRow` carries no `linkedAccountId`.
+ *    The approximation costs nothing either way. A loan added from Ajouter › Emprunt
+ *    funds no property, so the dialog never reaches it and the Immobilier page draws it
+ *    read-only; a loan funding paper real estate has no door either, since that dialog is
+ *    never reopened for a SCPI. What the two extra offers risk is a second door on the
+ *    same day, not a lost one -- and losing it would leave that date with no screen at
+ *    all, and the achievement counting accounts with an opening date at n-1 of n forever.
+ *  - `object`: its purchase date, written once by `AddObjectCard` at creation and by
+ *    nothing afterwards -- there is no object edit dialog anywhere in `apps/web/src`.
+ *  - `real_estate`, but only of kind `scpi`. The walls keep `PropertyEditDialog` as
+ *    their one door and are not offered this card. Paper real estate has no door at all:
+ *    /immobilier builds the list carrying the edit button from `p.kind !== 'scpi'`
+ *    (`pages/RealEstate.tsx`), a SCPI is filed under the `papier` category and has left
+ *    that page, so the dialog that created it is never reopened for it. A kind of `null`
+ *    counts as walls, which is how that page reads it too.
  */
-function isDay(iso: string): boolean {
-  const parsed = new Date(`${iso}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso;
+function hasNoOtherOpeningDateDoor(account: AccountRow): boolean {
+  if (account.type === 'real_estate') return account.realEstateKind === 'scpi';
+  return account.type === 'loan' || account.type === 'object';
 }
 
 /**
- * The day this envelope was opened, which is what decides its tax maturity.
+ * Whether this account is offered the opening-date card.
+ *
+ * The rule: the card is offered where this date is useful AND where no other screen
+ * writes it. Two reasons and not one -- the date may decide a tax threshold, or it may be
+ * the only thing on record of an acquisition -- and in both cases it must stay
+ * correctable, because a date typed wrong at creation is otherwise permanent.
+ *
+ * Composed of those two halves rather than of one flat list of accounts. The tax half is
+ * `taxMaturityYears`, the same shared table the Fiscalité tab counts with, so the two
+ * screens cannot come to disagree about which envelopes have a threshold to date. The
+ * other half is `hasNoOtherOpeningDateDoor` above. Everything in neither is out because
+ * nothing reads its date and no screen writes it: asking for the day a passbook was
+ * opened unlocks nothing.
+ */
+function offersOpeningDate(account: AccountRow): boolean {
+  return taxMaturityYears(account.type) !== null || hasNoOtherOpeningDateDoor(account);
+}
+
+/**
+ * The day this account starts from, which is what decides an envelope's tax maturity.
  *
  * Three things are refused here rather than sent, and each for a reason the reader is
  * told:
@@ -120,32 +162,70 @@ function isDay(iso: string): boolean {
  *    from. Clearing is still possible, and has to be -- a date typed onto the wrong
  *    account would otherwise be permanent -- but it is its own button now, drawn only
  *    when there is something to take back, exactly as the payment ceiling beside this
- *    card does it;
- *  - **a day that does not exist**, for the reason on `isDay` above;
- *  - **a day in the future.** Nothing was opened tomorrow, and the maturity computed
- *    from such a date recedes as time passes instead of arriving.
+ *    card does it. An accepted removal redraws the field, because the field holds what
+ *    the reader is typing and will not overwrite it: half-erased text left in the box
+ *    under a message announcing the date was taken away is a card saying one thing and
+ *    showing another;
+ *  - **a day that does not exist**, and **a day in the future** where this kind of date
+ *    has no tomorrow. Neither is decided here: `openingDateProblem` answers both, from the
+ *    two rules the route itself refuses with, and the property dialog asks the same
+ *    function. Nothing was opened tomorrow, and the maturity computed from such a date
+ *    recedes as time passes instead of arriving.
  *
  * What is deliberately NOT refused is a date older than the account's own record. That
  * is the ordinary case and not an error: somebody entering a PEA opened in 2009 creates
  * the record today, and the whole point of the field is to state the day the envelope
  * was opened rather than the day this app heard about it. A floor there would refuse the
  * very reader the eight-year threshold exists for.
+ *
+ * Which accounts are offered the card at all is `offersOpeningDate` above. What follows
+ * from that gate is the wording: the tax sentences are true of a PEA and an
+ * assurance-vie and false of a loan, an object or a SCPI, so they are served only where
+ * `taxMaturityYears` answers, and what stays on every card is the sentence true of them
+ * all. A card that promised a debt a fiscal maturity it does not have would be lying to
+ * the reader it just let in.
+ *
+ * This card writes the date and reports that write, and nothing else. On a loan the same
+ * column also moves the amortization the API walks, while net worth reads the balance
+ * somebody stated -- but the stated balance is a datum and the schedule is a model, and a
+ * model does not silently replace a datum: a reader who repaid early, stated a balance of
+ * zero and then corrects the day by one month must not see that debt come back. What the
+ * two figures disagree about is read, not written -- it is `outstanding` in the API's
+ * real-estate service, still falling to zero rather than to the stated balance when the
+ * amortization cannot be built -- and that is where it will be settled, for every path
+ * at once, as its own piece of work rather than after a date edit.
+ *
+ * What this card CALLS the date is not its own decision: `openingDateWord` answers, and
+ * the form that first asked for it reads the same answer. Every sentence here follows
+ * from that one word rather than from a test repeated per sentence -- a heading reading
+ * "Date d'achat" over a confirmation reading "Date d'ouverture enregistrée" would be the
+ * same defect one line lower. Whole sentences per word and not a noun interpolated into
+ * one sentence: "Aucune Date d'achat saisie" is not French.
  */
 function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
   const [day, setDay] = useState(account.openedAt ? account.openedAt.slice(0, 10) : '');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [removals, setRemovals] = useState(0);
+  const datesAThreshold = taxMaturityYears(account.type) !== null;
+  const word = openingDateWord(account.type);
+  const dated = (key: string) => t(`accounts.settings.dates.${word}.${key}`);
 
   const mut = useMutation({
     mutationFn: (openedAt: string) => api.patch(`/accounts/${account.id}`, { openedAt }),
     onSuccess: (_data, openedAt) => {
       setSaved(
-        t(
-          openedAt === '' ? 'accounts.settings.openedAtCleared' : 'accounts.settings.openedAtSaved',
-        ),
+        openedAt === ''
+          ? [dated('cleared'), datesAThreshold ? t('accounts.settings.openedAtClearedTax') : '']
+              .filter(Boolean)
+              .join(' ')
+          : dated('saved'),
       );
-      if (openedAt === '') setDay('');
+      if (openedAt === '') {
+        setDay('');
+        setRemovals((n) => n + 1);
+      }
       onChanged();
     },
     // A write that failed and says nothing reads as a write that worked: the field keeps
@@ -153,20 +233,39 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
+  // After the hooks, which run on every account whatever its type, and before anything is
+  // drawn.
+  if (!offersOpeningDate(account)) return null;
+
+  const removalOffered = Boolean(account.openedAt) && !account.openedAtRemovalStrandsProperty;
+
   const submit = () => {
     setError(null);
     setSaved(null);
-    if (!day) return setError(t('accounts.settings.openedAtEmpty'));
-    if (!isDay(day)) return setError(t('accounts.settings.openedAtNotADay'));
-    if ((daysUntil(day) ?? 0) > 0) return setError(t('accounts.settings.openedAtFuture'));
+    // The retry clause travels with the button it names: where the removal is not drawn,
+    // sending the reader to it would be one sentence naming what another declares
+    // impossible, in the same card and at the same moment.
+    if (!day) {
+      return setError(
+        [
+          t('accounts.settings.openedAtEmpty'),
+          removalOffered ? t('accounts.settings.openedAtEmptyRemoval') : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
+    }
+    const problem = openingDateProblem(account.type, day);
+    if (problem) return setError(t(problem, { date: dated('label') }));
     mut.mutate(day);
   };
 
   return (
     <Card>
-      <h2 className="text-sm font-medium">{t('accounts.settings.openedAt')}</h2>
+      <h2 className="text-sm font-medium">{dated('label')}</h2>
       <p className="measure-line mt-1 text-xs text-ink-faint">
-        {t('accounts.settings.openedAtHint')}
+        {dated('hint')}
+        {datesAThreshold ? ` ${t('accounts.settings.openedAtHintTax')}` : ''}
       </p>
 
       {/* A closed account is read and not written, which is the rule the payment ceiling
@@ -174,7 +273,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
           fact about the envelope and reading it is not writing to it. */}
       {account.archived ? (
         <p className="mt-4 text-sm">
-          {account.openedAt ? formatDate(account.openedAt) : t('accounts.settings.openedAtUnknown')}
+          {account.openedAt ? formatDate(account.openedAt) : dated('unknown')}
         </p>
       ) : (
         <form
@@ -186,18 +285,26 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
         >
           <div className="flex flex-wrap items-end gap-3">
             <DateField
+              key={removals}
               id={`opened-${account.id}`}
-              label={t('accounts.settings.openedAt')}
+              label={dated('label')}
               value={day}
               onChange={setDay}
             />
             <Button type="submit" variant="outline" disabled={mut.isPending}>
               {t('accounts.settings.save')}
             </Button>
-            {/* Taking the date back, drawn only when there is one to take back. It is the
-                one way to reach the empty state on purpose, now that reaching it by
-                accident is refused above. */}
-            {account.openedAt && (
+            {/* Taking the date back, drawn only when there is one to take back AND when
+                taking it back can succeed. Reaching the empty state by accident is
+                refused above; reaching it on purpose is offered here, except where the
+                removal would leave a financed property valued as if its debt were repaid
+                -- there the route refuses every click, and a button that always fails
+                reads to the reader as something they did wrong. Whether it would is the
+                API's answer, from the same function the route refuses with, and not a
+                guess from the type: neither the loan's terms nor the property it funds is
+                on this row. The absence is explained just below rather than left
+                unexplained. */}
+            {removalOffered && (
               <Button
                 type="button"
                 variant="ghost"
@@ -212,6 +319,11 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
               </Button>
             )}
           </div>
+          {account.openedAt && account.openedAtRemovalStrandsProperty && (
+            <p className="measure-line text-xs text-ink-faint">
+              {t('accounts.settings.openedAtKeptForSchedule')}
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

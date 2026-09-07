@@ -11,6 +11,13 @@ export interface LoanAmortization {
   originalPrincipal: number;
   ratePct: number;
   termMonths: number;
+  /**
+   * The day the reader typed, which is the datum and what the forms hand back.
+   *
+   * NOT a bound to count months with: the schedule is walked from the first of that
+   * month, so `schedule[0].date` and `payoffDate` sit on the first while this one may
+   * not. Counting from here to `payoffDate` gives 239.5 months for a 240-month loan.
+   */
   startDate: string;
   payoffDate: string;
   monthlyPayment: number;

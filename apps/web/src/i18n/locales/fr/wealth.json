@@ -390,17 +390,49 @@
       "deleteBody": "et toutes ses données (ses lignes, ses soldes, ses opérations) seront définitivement supprimées. Cette action est irréversible."
     },
     "settings": {
-      "openedAt": "Date d'ouverture",
-      "openedAtHint": "Le jour où cette enveloppe a été ouverte. C'est lui qui décide de sa maturité fiscale : sans lui, la carte Fiscalité ne peut pas dire quand le seuil de cette enveloppe est atteint.",
-      "openedAtEmpty": "Saisissez une date complète, au format 12/07/2026. Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
-      "openedAtNotADay": "Ce jour n'existe pas au calendrier.",
-      "openedAtFuture": "Cette enveloppe n'a pas été ouverte dans le futur.",
-      "openedAtSaved": "Date d'ouverture enregistrée.",
-      "openedAtCleared": "Date d'ouverture retirée : la carte Fiscalité ne pourra plus dater le seuil.",
+      "dates": {
+        "opening": {
+          "label": "Date d'ouverture",
+          "hint": "Le jour où ce compte a commencé, et non celui où vous l'avez saisi ici.",
+          "saved": "Date d'ouverture enregistrée.",
+          "cleared": "Date d'ouverture retirée.",
+          "unknown": "Aucune date d'ouverture saisie.",
+          "future": "Une date d'ouverture ne peut pas être dans le futur."
+        },
+        "purchase": {
+          "label": "Date d'achat",
+          "hint": "Le jour où ce compte a été acheté, et non celui où vous l'avez saisi ici.",
+          "saved": "Date d'achat enregistrée.",
+          "cleared": "Date d'achat retirée.",
+          "unknown": "Aucune date d'achat saisie.",
+          "future": "Une date d'achat ne peut pas être dans le futur."
+        },
+        "acquisition": {
+          "label": "Date d'acquisition",
+          "hint": "Le jour où ce compte a été acquis, et non celui où vous l'avez saisi ici.",
+          "saved": "Date d'acquisition enregistrée.",
+          "cleared": "Date d'acquisition retirée.",
+          "unknown": "Aucune date d'acquisition saisie.",
+          "future": "Une date d'acquisition ne peut pas être dans le futur."
+        },
+        "start": {
+          "label": "Début du prêt",
+          "hint": "Le jour de la première échéance, et non celui où vous l'avez saisi ici.",
+          "saved": "Début du prêt enregistré.",
+          "cleared": "Début du prêt retiré.",
+          "unknown": "Aucun début de prêt saisi."
+        }
+      },
+      "openedAtHintTax": "C'est lui qui décide de la maturité fiscale de ce compte : sans lui, son seuil de durée ne peut pas être daté.",
+      "openedAtEmpty": "Saisissez une date complète, au format 12/07/2026.",
+      "openedAtEmptyRemoval": "Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
+      "openedAtEmptyField": "{{date}} : saisissez une date complète, au format 12/07/2026.",
+      "openedAtNotADay": "{{date}} : ce jour n'existe pas au calendrier.",
+      "openedAtKeptForSchedule": "Cette date porte l'échéancier de ce prêt : elle se corrige, elle ne se retire pas — sans elle, le bien qu'il finance serait compté comme si sa dette était remboursée.",
+      "openedAtClearedTax": "Le seuil de durée de ce compte n'est plus daté.",
       "openedAtClear": "Retirer la date",
-      "openedAtUnknown": "Aucune date d'ouverture saisie.",
       "save": "Enregistrer",
-      "note": "Tout ce qui se règle sur ce compte est ici : ce que son type accepte, et rien d'autre. Un livret n'a ni plafond de versements ni taux d'imposition, donc n'en porte pas la carte."
+      "note": "Tout ce qui se règle sur ce compte est ici : ce que son type accepte, et rien d'autre. Un réglage qui ne s'applique pas à ce compte n'y a pas de carte."
     },
     "views": {
       "title": "Répartition",
@@ -701,7 +733,7 @@
       "unitValue": "Valeur unitaire estimée (€)",
       "unitValuePlaceholder": "Valeur d'une unité aujourd'hui",
       "purchasePrice": "Prix d'achat (€, optionnel)",
-      "purchaseDate": "Date d'achat (optionnel)",
+      "purchaseDate": "{{date}} (optionnel)",
       "note": "Note (optionnel)",
       "notePlaceholder": "État, référence, année",
       "submit": "Ajouter",

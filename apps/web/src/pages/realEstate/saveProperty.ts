@@ -45,17 +45,25 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
     loanTermMonths: parseDecimal(d.loan.term),
   };
 
-  // Create mode: POST a bare real-estate account, then PATCH the rich sheet
-  // (CreateAccountDto only takes name/type/institution/address) and set the value.
+  // Create mode: POST the account with everything the creation route takes -- the date
+  // included -- then PATCH the rich sheet it does not (`CreateAccountDto`) and set the
+  // value.
+  //
+  // The date travels with the creation and not in the PATCH that follows, on both accounts
+  // written here. An acquisition day the route refuses -- a mistyped year, and the walls
+  // have no tomorrow -- answered an account that already existed: an untitled property
+  // with no kind, no surface and no value, the dialog still open, and a second attempt
+  // left a second property. Checked once, before anything is written, nothing is left
+  // behind when it falls.
   if (!existing) {
     const created = await api.post<{ id: string }>('/accounts', {
       name: d.name,
       type: 'real_estate',
       institution: d.institution || undefined,
       address: d.address || undefined,
+      openedAt: d.openedAt || undefined,
     });
     await api.patch(`/accounts/${created.id}`, {
-      openedAt: d.openedAt || undefined,
       realEstateKind: d.kind || undefined,
       areaSqm: parseDecimal(d.area),
       builtYear: parseDecimal(d.builtYear),
@@ -71,15 +79,35 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
         name: d.loanName,
         type: 'loan',
         institution: d.institution || undefined,
+        openedAt: d.loan.start || undefined,
       });
       await api.patch(`/accounts/${loanAcc.id}`, {
-        openedAt: d.loan.start || undefined,
         ...terms,
         linkedAccountId: created.id,
       });
       await syncLoanBalance(loanAcc.id, created.id);
     }
     return;
+  }
+
+  // The loan first, because it is the refusal this form actually meets: emptying one of
+  // the three parts of its schedule while a debt is still owed on the property it funds
+  // comes back a 400, and that is a gesture the dialog offers. Sent last, the refusal
+  // reached the reader over a renamed property and a new value already written -- an error
+  // above two changes that did land. Sent first, nothing is written when it falls. It does
+  // not make the rest unrefusable -- the property PATCH carries a bounded address, and the
+  // balance POST a bounded amount -- only the common case ordered so the reader is not
+  // left half saved. The dates are the refusal this order could not have fixed, since the
+  // property PATCH carries one of them: the dialog checks both before calling in here, so
+  // neither can answer a write that already landed.
+  // The nominal path is unchanged: `syncLoanBalance` reads only the outstanding balance,
+  // which does not depend on the property's own value.
+  if (existing.loan) {
+    await api.patch(`/accounts/${existing.loan.accountId}`, {
+      openedAt: d.loan.start,
+      ...terms,
+    });
+    await syncLoanBalance(existing.loan.accountId, existing.accountId);
   }
 
   await api.patch(`/accounts/${existing.accountId}`, {
@@ -98,13 +126,6 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
   });
   if (value !== undefined) {
     await api.post(`/accounts/${existing.accountId}/balance`, { balance: value });
-  }
-  if (existing.loan) {
-    await api.patch(`/accounts/${existing.loan.accountId}`, {
-      openedAt: d.loan.start,
-      ...terms,
-    });
-    await syncLoanBalance(existing.loan.accountId, existing.accountId);
   }
 }
 

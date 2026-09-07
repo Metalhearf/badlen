@@ -17,6 +17,171 @@ interface LoanAccount {
 }
 
 /**
+ * Whether this loan has an amortization at all: a principal, a term and a day to start.
+ *
+ * The one owner of that question, and it is asked twice from two directions. `amortize`
+ * below skips a loan it says no to, and `wouldStrandAFinancedProperty` further down reads
+ * it to refuse a change that would turn a yes into a no on a loan that funds a property,
+ * since a property whose loan has no schedule is valued as if its debt were repaid. Two
+ * restatements of the same condition would agree today and part company the day one of
+ * them gains a term -- so there is one, read from both, and the refusal follows a
+ * condition added here without anyone having to remember it.
+ */
+function carriesSchedule<
+  T extends {
+    loanOriginalPrincipal: { toString(): string } | null;
+    loanTermMonths: number | null;
+    openedAt: Date | null;
+  },
+>(loan: T): loan is T & { openedAt: Date } {
+  const principal = loan.loanOriginalPrincipal ? Number(loan.loanOriginalPrincipal.toString()) : 0;
+  return principal > 0 && (loan.loanTermMonths ?? 0) > 0 && loan.openedAt !== null;
+}
+
+/** The three columns a schedule is made of, which is all the ARRIVAL state is read for. */
+interface ScheduleTerms {
+  loanOriginalPrincipal: { toString(): string } | null;
+  loanTermMonths: number | null;
+  openedAt: Date | null;
+}
+
+/**
+ * The loan as it stands TODAY: its terms, whether it is still on record, and what it owes.
+ *
+ * Two types and not one, and the asymmetry is the rule. The departure state has to know
+ * whether there is a true figure to protect, and an archived loan has none -- it has
+ * already left `computeForUser` below, so the property it funds is already valued as if
+ * its debt were repaid. The arrival state is read for the schedule and nothing else, which
+ * is what makes it impossible for this rule to refuse an archiving: `archivedAt` is not a
+ * field the arrival state has.
+ */
+interface LoanToday extends ScheduleTerms {
+  archivedAt: Date | null;
+  /**
+   * What net worth actually subtracts for this loan: its latest stated balance.
+   *
+   * The figure and not the schedule, because the figure is what the disagreement is
+   * made of. `ValuationService` counts this balance and `syncLoanBalance` writes it from
+   * the amortization; a loan whose reader has stated zero, or has stated nothing at all,
+   * contributes nothing to any total, so there is no debt for a property to lose and
+   * nothing for the rule below to protect.
+   *
+   * Signed as the reader stated it, and weighed by its distance from zero. Net worth
+   * subtracts `bal.abs()`, so a debt written `-142350.50` -- which the balance form
+   * accepts by design, `AddBalanceDto.balance` being signed for exactly that -- counts
+   * every bit as much as the same figure written positive. Zero is the only balance that
+   * counts for nothing.
+   */
+  latestBalanceEur: number;
+}
+
+/**
+ * The property a loan funds, as far as this rule cares: nothing, or a day it was closed.
+ *
+ * `null` for a loan that funds none, for a link to an account that has been deleted, and
+ * for a link into another reader's data -- three ways of having no property, and the
+ * rule is the same for all three because there is then no net worth to falsify. The
+ * caller resolves the link; only the archiving is read here, since `RealEstateService`
+ * below drops an archived property from the page that would have shown it.
+ */
+export type FundedProperty = { archivedAt: Date | null } | null;
+
+/**
+ * Whether the property this loan funds is valued WITH a debt as things stand: there is a
+ * live property, the loan is still on record, it has a schedule, and something is owed.
+ *
+ * Four conditions and every one of them is about a figure being right TODAY, because that
+ * is the only thing worth protecting. An archived loan has left the real-estate page, so
+ * the property it funds is already computed as if the debt were repaid -- there is nothing
+ * true left to lose, and a refusal there would only trap the reader in the state the rule
+ * exists to leave.
+ *
+ * "Something is still owed" is the narrow half. A settled loan falsifies nothing: net worth
+ * subtracts zero for it either way, so the two screens cannot come to disagree and there is
+ * nothing to refuse. A reader who has stated their loan repaid therefore gets the removal
+ * back, without having been told to.
+ *
+ * Zero, and not "anything not positive": the figure is weighed the way net worth weighs
+ * it, by its distance from zero. Read as `<= 0`, a reader who states their mortgage as
+ * `-142350.50` was taken for a reader who had paid it off, and the removal they were then
+ * offered stranded a property whose debt the totals went on subtracting -- the very
+ * disagreement below.
+ */
+function valuesItsPropertyWithItsDebt(loan: LoanToday, funds: FundedProperty): boolean {
+  if (funds === null || funds.archivedAt !== null) return false;
+  if (loan.archivedAt !== null) return false;
+  if (Math.abs(loan.latestBalanceEur) === 0) return false;
+  return carriesSchedule(loan);
+}
+
+/** Whether the terms a change leaves behind strand a live property. */
+function strandsAFinancedProperty(terms: ScheduleTerms, funds: FundedProperty): boolean {
+  if (funds === null || funds.archivedAt !== null) return false;
+  return !carriesSchedule(terms);
+}
+
+/**
+ * THE RULE, in the one form a guard on a single row can actually hold: emptying a loan's
+ * schedule must not leave a property it still owes on valued as if its debt were repaid.
+ *
+ * Not the wider invariant, and the difference is deliberate. "A financed property must
+ * never be valued as if its debt were repaid" is a property of the RELATION between two
+ * accounts: it is reachable from the property's side as much as from the loan's -- closing
+ * the property and reopening it gets there -- so no check on one row's mutation can hold
+ * it, and the one that tried refused a reader closing a repaid loan while telling them to
+ * archive the property, which is a step towards the defect rather than away from it. What
+ * this holds instead is the emptying of a schedule, which is the door the defect was found
+ * through and which no reader needs: a start day gets corrected, never removed.
+ *
+ * So no archiving is ever refused here, and the types are what guarantee it: the arrival
+ * state is `ScheduleTerms`, which has no `archivedAt` to read. The loan's own archived
+ * state is read on the departure side alone, and only to ask whether there is still a
+ * figure worth protecting.
+ *
+ * Asked of the state the change LEAVES, and not of the field it touched. The schedule needs
+ * a principal, a term and a start day, so guarding the day alone left the other two open
+ * onto the same wrong figure; the state goes in and the question is asked once.
+ *
+ * What it protects is a figure that is RIGHT TODAY, hence the two states and the two
+ * halves. A property already valued as if its debt were repaid goes on being editable --
+ * refusing every change to it would trap the reader in the very state the rule exists to
+ * leave -- a loan that funds nothing yet is free of all of it, which is what lets the
+ * property dialog create a mortgage in two requests, and so is a loan with nothing left
+ * to repay, which has no debt to lose. On the arrival side the question is whether a LIVE
+ * property is left stranded, so detaching the loan and emptying it in the same request is
+ * allowed: nothing is left to strand. All of that falls out of the two questions rather
+ * than being written for.
+ *
+ * The one owner of that decision, read by `AccountsService.patch` to refuse and by
+ * `ValuationService` to tell the browser a removal would be refused before it offers it.
+ * Two restatements would agree today and part company at the next column.
+ */
+export function wouldStrandAFinancedProperty(
+  before: { loan: LoanToday; funds: FundedProperty },
+  after: { loan: ScheduleTerms; funds: FundedProperty },
+): boolean {
+  return (
+    valuesItsPropertyWithItsDebt(before.loan, before.funds) &&
+    strandsAFinancedProperty(after.loan, after.funds)
+  );
+}
+
+/**
+ * Whether taking this loan's start day away would be refused by the rule above.
+ *
+ * The question the opening-date card needs answered before it draws a removal, asked of
+ * the same owner the route refuses with, so the button offered and the request accepted
+ * cannot come apart. Nothing else about the loan changes: one day out, everything else
+ * as it stands.
+ */
+export function removingOpenedAtStrandsProperty(loan: LoanToday, funds: FundedProperty): boolean {
+  return wouldStrandAFinancedProperty(
+    { loan, funds },
+    { loan: { ...loan, openedAt: null }, funds },
+  );
+}
+
+/**
  * Real-estate and mortgage view. Turns a loan account's terms (principal, rate,
  * term, start date) into a full amortization: monthly payment, the principal vs
  * interest split (equity built vs money spent on interest), how much is repaid,
@@ -104,10 +269,10 @@ export class RealEstateService {
       : 0;
     const ratePct = loan.loanRatePct ? Number(loan.loanRatePct.toString()) : 0;
     const term = loan.loanTermMonths ?? 0;
-    const start = loan.openedAt;
     // Without terms we cannot build a schedule; skip (a bare loan still counts as
     // debt in net worth via ValuationService, just not shown here).
-    if (principal <= 0 || term <= 0 || !start) return null;
+    if (!carriesSchedule(loan)) return null;
+    const start = loan.openedAt;
 
     const r = ratePct / 100 / 12;
     // Capital and interest only: no column on a loan account carries the borrower's
@@ -185,7 +350,7 @@ export class RealEstateService {
       originalPrincipal: round2(principal),
       ratePct,
       termMonths: term,
-      startDate: ymd(startDate),
+      startDate: ymd(start),
       payoffDate: ymd(payoff),
       monthlyPayment: round2(payment),
       monthsElapsed,

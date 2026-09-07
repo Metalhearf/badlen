@@ -37,7 +37,10 @@ describe('RealEstateService.computeForUser', () => {
     // Annuity payment for 200000 at 2.4% over 240 months.
     expect(l.monthlyPayment).toBeCloseTo(1050.09, 1);
     expect(l.totalInterest).toBeCloseTo(1050.09 * 240 - 200000, 0);
-    expect(l.startDate).toBe('2015-01-01');
+    // Le jour tel qu'il a ete saisi: l'amortissement se cale sur le premier du mois pour
+    // marcher son echeancier, mais ce que la charge utile rend est la donnee du lecteur.
+    expect(l.startDate).toBe('2015-01-15');
+    expect(l.schedule[0]!.date).toBe('2015-01-01');
     expect(l.payoffDate).toBe('2035-01-01');
     // Fully amortized: the last schedule point is a zero balance.
     expect(l.schedule.at(-1)!.balance).toBeCloseTo(0, 1);

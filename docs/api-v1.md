@@ -85,6 +85,7 @@ Body (`CreateAccountDto`):
   currency?: string
   chain?: "BTC" | "ETH"
   address?: string
+  openedAt?: string
 }
 ```
 
@@ -96,6 +97,7 @@ Body (`CreateAccountDto`):
 | `currency`    | IsOptional, IsString, MaxLength(3)    |
 | `chain`       | IsOptional, IsIn(['BTC', 'ETH'])      |
 | `address`     | IsOptional, IsString, MaxLength(120)  |
+| `openedAt`    | IsOptional, IsString                  |
 
 Response:
 
@@ -410,6 +412,7 @@ Response:
     costBasis: string | null
     archived: boolean
     openedAt: string | null
+    openedAtRemovalStrandsProperty: boolean
     realEstateKind: string | null
     areaSqm: number | null
     address: string | null

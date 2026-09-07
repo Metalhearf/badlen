@@ -135,6 +135,47 @@ describe('Ce qu un formulaire d ajout met sur le fil', () => {
     expect(post.mock.calls.map((c) => c[0])).toEqual(['/accounts']);
   });
 
+  /**
+   * La date d'achat voyage AVEC la creation, et le refus ne vide plus le formulaire.
+   *
+   * Envoyee dans le PATCH qui suivait, une annee mal tapee -- 2027 pour 2026 -- etait
+   * refusee par la route au-dessus d'un compte deja cree: un lingot sans details, sans
+   * solde et sans date restait en base, le formulaire etait vide, et un second essai en
+   * laissait un deuxieme. Une seule requete porte les deux, et le formulaire n'est vide
+   * qu'une fois la creation acceptee.
+   */
+  it('cree l objet et sa date d achat dans la meme requete', async () => {
+    wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
+    fill({ name: "Louis d'or 20F", quantity: '1', unitValue: '450' });
+    await act(async () => {
+      fireEvent.change(document.querySelector('#o-date') as HTMLInputElement, {
+        target: { value: '12/04/2021' },
+      });
+    });
+    await submit();
+
+    expect(bodyOf('/accounts')).toEqual({
+      name: "Louis d'or 20F",
+      type: 'object',
+      openedAt: '2021-04-12',
+    });
+    expect(patch.mock.calls[0]![1]).not.toHaveProperty('openedAt');
+  });
+
+  it('garde ce qui a ete tape quand la creation est refusee', async () => {
+    post.mockRejectedValueOnce(new FakeApiError(400, 'Cette date ne peut pas être dans le futur.'));
+    wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
+    fill({ name: "Louis d'or 20F", quantity: '3', unitValue: '450' });
+    await submit();
+
+    expect(document.body.textContent).toContain('futur');
+    // Rien a retaper: le lecteur corrige le champ fautif et renvoie.
+    expect((document.querySelector('[name="name"]') as HTMLInputElement).value).toBe(
+      "Louis d'or 20F",
+    );
+    expect((document.querySelector('[name="quantity"]') as HTMLInputElement).value).toBe('3');
+  });
+
   it('multiplie la quantite par la valeur unitaire sans passer par un flottant', async () => {
     wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
     // 3 x 0.1 is 0.30000000000000004 through doubles, and that is what a double would
