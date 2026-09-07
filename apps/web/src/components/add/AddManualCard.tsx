@@ -141,7 +141,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
         {added && !error && (
           <p role="status" className="text-sm text-brand">
             {t('addManual.added', { name: added })}{' '}
-            <Link to="/comptes" className="underline">
+            <Link to="/patrimoine" className="underline">
               {t('addManual.addedLink')}
             </Link>
           </p>

@@ -302,6 +302,34 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
 };
 
 /**
+ * The category one account is filed under, when its kind is known as well as its type.
+ *
+ * `ACCOUNT_CATEGORY` answers from the type alone, and one type covers two very different
+ * things: a `real_estate` account is a set of walls or a share of paper real estate, and
+ * `realEstateKind` is what already tells the six sorts of property apart. A thousand euros
+ * of SCPI sat in a category of houses and was counted with them, on a screen whose whole
+ * job is to say what the reader owns.
+ *
+ * So this is the answer for anything grouping the accounts a reader holds **today**: the
+ * wealth screen's own list, and the allocation ring beside it, which are on one screen and
+ * must not answer differently.
+ *
+ * What it is deliberately NOT used for is the stored history. A snapshot's `byCat` was
+ * written under the old grouping and cannot be rewritten -- the points are what they were
+ * on the day -- so filing paper apart there would draw a band appearing on the day of a
+ * deployment rather than on the day of a purchase, which is a worse claim than a grouping
+ * that is merely broad. `WEALTH_CATEGORIES` in the API therefore stays as it is, and the
+ * net-worth stack keeps counting these shares with the walls.
+ */
+export function accountCategoryOf(account: {
+  type: string;
+  realEstateKind?: string | null;
+}): string {
+  if (account.type === 'real_estate' && account.realEstateKind === 'scpi') return 'papier';
+  return ACCOUNT_CATEGORY[account.type] ?? 'autre';
+}
+
+/**
  * Whether a category holds debts rather than things the reader owns.
  *
  * Derived from the mapping above by asking `isLiabilityAccount` of every type filed
@@ -396,6 +424,7 @@ const CATEGORY_LABELS: Localized<Record<string, string>> = {
     crypto: 'Crypto',
     crowdlending: 'Crowdlending',
     immobilier: 'Immobilier',
+    papier: 'Pierre-papier',
     passif: 'Prêts / passifs',
     objets: 'Objets & collections',
     autre: 'Autre',
@@ -407,6 +436,7 @@ const CATEGORY_LABELS: Localized<Record<string, string>> = {
     crypto: 'Crypto',
     crowdlending: 'Crowdlending',
     immobilier: 'Real estate',
+    papier: 'Paper real estate',
     passif: 'Loans / liabilities',
     objets: 'Objects & collections',
     autre: 'Other',

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { AccountRow } from '../../lib/accounts';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
-import { CategoryDistribution } from './DistributionTab';
+import { CategorySplit } from './AccountViews';
 import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
@@ -13,6 +13,7 @@ import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
+  ACCOUNTS_PATH,
   categoryRows,
   categoryTabPath,
   categoryTabs,
@@ -25,11 +26,11 @@ import {
 /**
  * One category, opened: what it is worth, and the tabs it answers on.
  *
- * No link back to the categories above the heading: the rail this panel sits beside
- * leads with the section's home, so the way out is already on screen and one click
- * away, at every width down to 390px where the rail is a row of chips rather than a
- * column. Two controls doing one thing on one screen is one more than the reader has
- * to weigh.
+ * A link back to the section's home above the heading, and it is new: the way out used
+ * to be the rail this panel sat beside, which led with that home and was on screen at
+ * every width. The rail is gone -- its categories are in the sidebar now -- and on a
+ * phone that sidebar is a drawer, so without this link leaving a category meant opening
+ * the drawer first.
  *
  * Two tabs, at every category: what it holds, and what has moved through it. The three
  * that used to sit between them are the rows of the first one now (`DetailRows`), and
@@ -50,10 +51,11 @@ export function CategoryDetail({
 
   return (
     <TabbedDetail
+      back={{ to: ACCOUNTS_PATH, label: t('accounts.backToWealth') }}
       title={group.label}
       subtitle={t('accounts.accountCount', { count: group.accounts.length })}
       amount={group.total}
-      tabs={categoryTabs().map((it) => ({
+      tabs={categoryTabs(group.key).map((it) => ({
         key: it.key,
         slug: it.slug,
         label: t(`accounts.tab.${it.labelKey}`),
@@ -91,7 +93,9 @@ function CategoryPanel({
           // The same component the account one level down draws, on the same rule: what
           // this pot did once what its owner paid into it is taken back out.
           performance={<PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />}
-          distribution={rows.distribution ? <CategoryDistribution group={group} /> : null}
+          /* The same card as one level down, holding the same two readings behind the
+             same selector: a category divides into its accounts, or into their sectors. */
+          distribution={rows.distribution ? <CategorySplit group={group} /> : null}
           contents={<AccountList group={group} />}
           // And the same again for what the pot costs to hold and what it is made of.
           analysis={
@@ -106,6 +110,13 @@ function CategoryPanel({
       // The whole category as one perimeter: the movements of every account it holds,
       // interleaved in one calendar rather than listed account by account. That is the
       // question a reader asks of a category, and the route takes a set for that reason.
+      return <MovementsTab accounts={group.accounts} />;
+    /* A category offers neither of these two: `categoryTabs` never returns them, and
+       `Accounts` sends a slug a perimeter does not answer back to its first tab. Both are
+       here because the switch is exhaustive over the key, which is what refuses this file
+       the day a level is given a tab nobody wired. */
+    case 'fiscal':
+    case 'settings':
       return <MovementsTab accounts={group.accounts} />;
   }
 }

@@ -2,11 +2,9 @@
   "app.tagline": "Your digital nest egg",
   "nav.section.current": "Current",
   "nav.section.wealth": "Wealth",
-  "nav.accounts": "Accounts",
   "nav.dashboard": "Overview",
   "nav.advice": "Advice",
   "nav.goals": "Goals",
-  "nav.realEstate": "Real estate",
   "demo.chip": "Demo",
   "demo.badgeTitle": "Demonstration version",
   "demo.badgeSub": "Read-only · sample data",
@@ -67,5 +65,7 @@
   "update.later": "Later",
   "update.reload": "Reload",
   "password.rule": "{{min}} characters at the shortest, {{max}} at the longest. Every character is accepted.",
-  "password.echo": "\"{{fragment}}\" is what gets tried first. You can keep it."
+  "password.echo": "\"{{fragment}}\" is what gets tried first. You can keep it.",
+  "menu.expandWealth": "Expand the categories",
+  "menu.collapseWealth": "Collapse the categories"
 }

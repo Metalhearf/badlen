@@ -33,7 +33,7 @@ const i18n = (await import('../../i18n')).default;
  * formulaire de plus dans ce panneau fait rougir ce fichier.
  *
  * La deuxième porte du panneau, l'onglet Lignes d'un compte, est celle qui est pilotée ici.
- * L'autre, /comptes/lignes, ouvre le même composant avec les mêmes props.
+ * L'autre, /patrimoine/lignes, ouvre le même composant avec les mêmes props.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');

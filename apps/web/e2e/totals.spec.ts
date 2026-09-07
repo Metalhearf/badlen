@@ -70,8 +70,9 @@ function categoryOf(type: string): string {
 
 /** The row of one account, inside the category the accounts screen files it under. */
 async function openAccountRow(page: Page, type: string, name: string): Promise<Locator> {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await page.getByRole('link', { name: new RegExp(categoryOf(type)) }).click();
+  // One click and not two: the categories hang off the wealth entry in the sidebar, so
+  // the category is reached directly instead of through the screen that used to list it.
+  await page.getByRole('link', { name: categoryOf(type), exact: true }).click();
   return page.getByRole('row').filter({ hasText: name });
 }
 
@@ -130,13 +131,18 @@ async function addManualAccount(
   name: string,
   balance: string,
 ): Promise<void> {
-  await page.getByRole('link', { name: commonFr['nav.accounts'], exact: true }).click();
+  // The wealth entry, which is what the sidebar carries: the three it replaced --
+  // Comptes, Positions, Immobilier -- are a screen, two of its tabs and one of its
+  // categories now.
+  await page.getByRole('link', { name: commonFr['nav.section.wealth'], exact: true }).click();
   await page
     .getByRole('link', { name: wealthFr.accounts.complete, exact: true })
     .or(page.getByRole('link', { name: wealthFr.accounts.blank.action, exact: true }))
     .click();
   await expect(page.getByRole('heading', { name: wealthFr.add.title })).toBeVisible();
-  await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
+  // Scoped to the page: a tile of this hub and a category entry of the sidebar carry the
+  // same name, the categories hanging off the wealth entry since 2026-09-06.
+  await page.getByRole('main').getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill(balance);
   await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
@@ -150,6 +156,9 @@ async function addManualAccount(
 async function deleteAccount(page: Page, type: string, name: string): Promise<void> {
   const row = await openAccountRow(page, type, name);
   await row.getByRole('link').first().click();
+  // The danger zone is at the end of the account's Réglages tab, not at mid-page under
+  // its figures: all three gestures act on the envelope rather than on the money in it.
+  await page.getByRole('tab', { name: wealthFr.accounts.tab.settings, exact: true }).click();
   const manage = wealthFr.accounts.manage;
   await page.getByRole('button', { name: manage.delete, exact: true }).click();
   const dialog = page.getByRole('dialog');

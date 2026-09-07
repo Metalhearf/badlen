@@ -1,14 +1,20 @@
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { compareAmounts, hasCashPocket } from '@badlen/shared';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import type { AccountRow } from '../../lib/accounts';
+import type { PositionRow } from '../../lib/positions';
 import { formatEur } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
-import { AccountDistribution } from './DistributionTab';
+import { AccountSettingsTab } from './AccountSettingsTab';
+import { AccountSplit } from './AccountViews';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../lib/api';
+import type { PositionsData } from '../../lib/positions';
+import { FiscalEstimate, hasFiscalEstimate } from './FiscalEstimate';
 import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
@@ -37,9 +43,10 @@ import {
  * read.
  *
  * The way back names the category rather than the list, and it is the one level that
- * still carries one: the rail beside this frame reaches the section's home and every
- * other category directly, so what it does not name is the step from an account to the
- * category it is filed in. The category itself has no such link any more.
+ * still carries one: the sidebar reaches the section's home and every category directly,
+ * so what it does not name is the step from an account to the category it is filed in.
+ * The category itself carries one all the same, back to the section's home, since the
+ * account it holds is the deeper of the two.
  */
 export function AccountDetail({
   group,
@@ -52,6 +59,18 @@ export function AccountDetail({
 }) {
   const { t } = useTranslation('wealth');
   const details = [accountTypeLabel(account.type), account.institution].filter(Boolean).join(' · ');
+  /* Whether this account gets a Fiscalité tab, decided here because this is where its
+     lines can be read, and answered by the same call the tab's own panel makes. From the
+     cache in the ordinary case: the first tab asks the very same query. */
+  const { data: positions } = useQuery({
+    queryKey: ['positions'],
+    queryFn: () => api.get<PositionsData>('/positions'),
+  });
+  const lines = useMemo(
+    () => (positions?.positions ?? []).filter((p) => p.accountId === account.id),
+    [positions, account.id],
+  );
+  const taxable = hasFiscalEstimate(lines, account.type, account.openedAt);
   // The cash part of the figure, and only when there is one to name: an account with no
   // pocket sends null, and a pocket nobody has put anything in sends a zero that is a
   // fact about the envelope rather than a caveat about the amount.
@@ -63,7 +82,7 @@ export function AccountDetail({
   return (
     <TabbedDetail
       back={{
-        to: categoryTabPath(group.key, categoryTabs()[0]!.slug),
+        to: categoryTabPath(group.key, categoryTabs(group.key)[0]!.slug),
         label: t('accounts.backToCategory', { category: group.label }),
       }}
       title={account.name}
@@ -102,7 +121,7 @@ export function AccountDetail({
           )}
         </>
       }
-      tabs={accountTabs(account).map((it) => ({
+      tabs={accountTabs(account, { taxable }).map((it) => ({
         key: it.key,
         slug: it.slug,
         label: t(`accounts.tab.${it.labelKey}`),
@@ -110,7 +129,7 @@ export function AccountDetail({
       }))}
       tab={tab}
     >
-      <AccountPanel account={account} tab={tab} />
+      <AccountPanel account={account} tab={tab} lines={lines} />
     </TabbedDetail>
   );
 }
@@ -125,9 +144,11 @@ export function AccountDetail({
 function AccountPanel({
   account,
   tab,
+  lines,
 }: {
   account: AccountRow;
   tab: CategoryTabKey;
+  lines: PositionRow[];
 }): ReactElement {
   switch (tab) {
     case 'assets': {
@@ -142,7 +163,9 @@ function AccountPanel({
               scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
             />
           }
-          distribution={rows.distribution ? <AccountDistribution account={account} /> : null}
+          /* Two readings of one question, behind a selector: the ring over the lines, and
+             the sectors those same lines are in. See `AccountViews`. */
+          distribution={rows.distribution ? <AccountSplit account={account} /> : null}
           contents={<AccountContents account={account} />}
           // The category draws this one too, for the same reason: the cost of holding a
           // pot and what it is made of are one question at either scale.
@@ -159,5 +182,21 @@ function AccountPanel({
       // levels ask the same question of the same route, and the only difference is how
       // many accounts the answer is about.
       return <MovementsTab accounts={[account]} />;
+    // The estimate is not a fact about today, so it is not a reading of the curve of what
+    // the account did: it is a question of its own, and it gets a tab.
+    case 'fiscal':
+      return (
+        /* The rates it applies are the account's own: the shipped table, with whatever the
+           reader corrected on the card at the foot of the Réglages tab laid over them. */
+        <FiscalEstimate
+          lines={lines}
+          type={account.type}
+          openedAt={account.openedAt}
+          rates={account}
+          archived={account.archived}
+        />
+      );
+    case 'settings':
+      return <AccountSettingsTab account={account} />;
   }
 }

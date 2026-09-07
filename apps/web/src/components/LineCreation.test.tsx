@@ -50,7 +50,7 @@ const accounts = [
   { id: 'acc-wallet', name: 'Ledger', type: 'crypto_wallet', archived: false },
 ] as never;
 
-/** A router around the cards: two of them answer a save with a link to /comptes. */
+/** A router around the cards: two of them answer a save with a link to /patrimoine. */
 function wrap(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

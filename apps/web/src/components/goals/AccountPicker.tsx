@@ -25,7 +25,7 @@ import { Select } from '../ui';
  * The other half of what this component exists for is the rule: an account funds one
  * goal at a time. An account already claimed elsewhere is shown, named with the goal
  * holding it, and choosing it moves it here. Hiding it would leave a reader hunting for
- * an account they can see on /comptes, and letting it be taken in silence would move
+ * an account they can see on /patrimoine, and letting it be taken in silence would move
  * their cushion's funding without a word.
  */
 export function AccountPicker({

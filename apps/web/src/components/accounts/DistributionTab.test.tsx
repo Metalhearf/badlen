@@ -356,16 +356,37 @@ describe("La distribution d'un compte", () => {
     expect(text(container)).toContain('Cours indisponible');
   });
 
-  it('previent que les especes du PEA n entrent dans aucune part', async () => {
+  // Les especes sont une part comme une autre depuis qu elles sont dans l anneau: la
+  // somme des arcs fait le montant que le titre annonce, ce que la note d omission
+  // disait justement ne pas etre le cas.
+  it('donne aux especes du PEA leur part dans l anneau, et ne previent plus de rien', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
     );
     const { container } = renderCard(
-      <AccountDistribution account={account({ balanceAsOf: '2026-07-31' })} />,
+      <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '1000.00' })} />,
     );
     await settle();
 
-    expect(text(container)).toContain('ses espèces');
+    expect(arcs(container)).toHaveLength(3);
+    const said = text(container);
+    expect(said).toContain('Espèces');
+    expect(said).not.toContain("qui n'entrent dans aucune");
+  });
+
+  // Une poche vide n a pas de part: un arc de zero degre est un arc que personne ne voit
+  // et une entree de legende que personne ne peut lire.
+  it('ne dessine aucune part pour une poche vide', async () => {
+    get.mockResolvedValue(
+      positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
+    );
+    const { container } = renderCard(
+      <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '0.00' })} />,
+    );
+    await settle();
+
+    expect(arcs(container)).toHaveLength(2);
+    expect(text(container)).not.toContain('Espèces');
   });
 
   // La meme phrase sur une enveloppe qui n a pas de poche: le solde d une assurance-vie

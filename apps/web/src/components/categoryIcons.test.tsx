@@ -69,4 +69,26 @@ describe('category icons', () => {
   it('covers exactly the categories the colours cover', () => {
     expect(Object.keys(CATEGORY_ICON).sort()).toEqual(Object.keys(CATEGORY_COLOR).sort());
   });
+
+  /**
+   * Two categories in one hue cannot be told apart where they are drawn side by side, and
+   * they are: the allocation ring grouped by type, and the bands of the net-worth stack,
+   * both paint every category the reader holds at once.
+   *
+   * One pair shares a hue and it is named here rather than exempted by pattern, so a
+   * second pair has to be looked at instead of inheriting the excuse. Paper real estate
+   * and collectibles are that pair. It is the least bad of three: the real-estate hue
+   * would collide with walls, which sit beside paper in every ring this app draws and in
+   * far more portfolios than collectibles do, and a tenth token would have to be minted,
+   * placed and measured for contrast in all 24 palettes -- which is the day this list is
+   * meant to make somebody weigh, rather than a collision landing in silence.
+   */
+  it('gives each category its own hue, but for the one pair named here', () => {
+    const byHue = new Map<string, string[]>();
+    for (const [key, hue] of Object.entries(CATEGORY_COLOR)) {
+      byHue.set(hue, [...(byHue.get(hue) ?? []), key]);
+    }
+    const shared = [...byHue.values()].filter((keys) => keys.length > 1).map((keys) => keys.sort());
+    expect(shared).toEqual([['objets', 'papier']]);
+  });
 });

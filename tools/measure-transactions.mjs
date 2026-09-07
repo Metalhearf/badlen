@@ -238,7 +238,7 @@ function spread(values) {
 }
 
 /**
- * Loads /comptes/operations and waits for the list, stamping two moments in page time: the
+ * Loads /patrimoine/operations and waits for the list, stamping two moments in page time: the
  * first row, and the whole first page of 200.
  *
  * Page time's zero is the navigation, so what comes back is the reader's own wait and not
@@ -251,7 +251,7 @@ function spread(values) {
 async function openList(page) {
   // The ledger's own address, not the redirect that still answers for it: a bench that
   // starts on a `<Navigate>` measures the hop as part of the load.
-  await page.goto(`${BASE}/comptes/operations`, { waitUntil: 'commit', timeout: 60_000 });
+  await page.goto(`${BASE}/patrimoine/operations`, { waitUntil: 'commit', timeout: 60_000 });
   await page.waitForFunction(
     () => {
       const n = document.querySelectorAll('tbody tr, ul[aria-label] > li').length;
@@ -494,7 +494,9 @@ async function ladderPhase(page, cdp) {
  * every pass is printed rather than only the middle one.
  */
 async function loadPhase(page) {
-  console.log(`# load of ${BASE}/comptes/operations, ${PASSES} passes, page time (zero = navigation)`);
+  console.log(
+    `# load of ${BASE}/patrimoine/operations, ${PASSES} passes, page time (zero = navigation)`,
+  );
   console.log('pass\tghostMs\tfirstRowMs\tallRowsMs\tdomMs\tapiMs\tapiStartMs');
   const runs = [];
   for (let i = 0; i < PASSES; i++) {

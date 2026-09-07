@@ -69,7 +69,7 @@ export function AccountActions({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium">{t('accounts.manage.title')}</h2>
-          <p className="mt-1 measure text-xs text-ink-faint">{t('accounts.manage.hint')}</p>
+          <p className="mt-1 measure-line text-xs text-ink-faint">{t('accounts.manage.hint')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {/* Only on a wallet read off a chain: this button asks a blockchain what the

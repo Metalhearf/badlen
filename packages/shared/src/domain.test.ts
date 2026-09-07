@@ -8,6 +8,7 @@ import {
   ASSET_CLASSES,
   assetClassLabel,
   assetClassPhrase,
+  accountCategoryOf,
   categoryLabel,
   contributionCapEur,
   CONTRIBUTION_CAP_EUR,
@@ -228,6 +229,35 @@ describe('labels', () => {
     expect(assetClassLabel('nonsense')).toBe('nonsense');
     expect(categoryLabel('nonsense')).toBe('nonsense');
     expect(accountTypeLabel('nonsense')).toBe('nonsense');
+  });
+
+  /**
+   * One type, two things, and `realEstateKind` is what tells them apart.
+   *
+   * `ACCOUNT_CATEGORY` answers from the type alone, so a share of paper real estate was
+   * filed with the walls and counted with them. This is the refinement, and the label it
+   * needs is asserted with the others below -- a key with no label is a category that
+   * renders as its own slug.
+   */
+  it('files a share of paper real estate apart from the walls', () => {
+    expect(accountCategoryOf({ type: 'real_estate', realEstateKind: 'scpi' })).toBe('papier');
+    expect(accountCategoryOf({ type: 'real_estate', realEstateKind: 'locatif' })).toBe(
+      'immobilier',
+    );
+    expect(accountCategoryOf({ type: 'real_estate', realEstateKind: null })).toBe('immobilier');
+    expect(categoryLabel('papier', 'en')).toBe('Paper real estate');
+  });
+
+  /* The kind travels with a property and with nothing else, so it cannot move an account
+     of any other type out of the category its type files it under. */
+  it('answers the table for every other type, kind or no kind', () => {
+    for (const type of Object.keys(ACCOUNT_CATEGORY)) {
+      if (type === 'real_estate') continue;
+      expect(accountCategoryOf({ type, realEstateKind: 'scpi' }), type).toBe(
+        ACCOUNT_CATEGORY[type],
+      );
+    }
+    expect(accountCategoryOf({ type: 'nonsense' })).toBe('autre');
   });
 
   it('covers every asset class, category and account type in every locale', () => {

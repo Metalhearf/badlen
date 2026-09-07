@@ -465,7 +465,7 @@ describe('the routes an operation arrives by', () => {
     );
     expect(posting).toEqual(['apps/web/src/components/TransactionDialog.tsx']);
     // And it is reachable: the ledger of operations renders the dialog rather than leaving
-    // it orphaned. That ledger left /transactions for a rail entry under /comptes, so it is
+    // it orphaned. That ledger left /transactions for a rail entry under /patrimoine, so it is
     // a component of that section now and no longer a page of its own.
     expect(
       readFileSync(join(REPO, 'apps/web/src/components/accounts/OperationsOverview.tsx'), 'utf8'),

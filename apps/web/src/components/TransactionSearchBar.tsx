@@ -46,11 +46,15 @@ export function TransactionSearchBar({
   onChange,
   accounts,
   categories,
+  withAccount = true,
 }: {
   filters: TransactionFilters;
   onChange: (next: TransactionFilters) => void;
   accounts: AccountChoice[];
   categories: CategoryNode[];
+  /** False inside one account, where the perimeter IS the filter and a dropdown offering
+      the account you are already on is a control that can only do nothing. */
+  withAccount?: boolean;
 }) {
   const { t } = useTranslation('pages');
   const set = (patch: Partial<TransactionFilters>) => onChange({ ...filters, ...patch });
@@ -241,15 +245,17 @@ export function TransactionSearchBar({
         </div>
 
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-          <Field label={t('transactions.filters.account')}>
-            <Select
-              ariaLabel={t('transactions.filters.account')}
-              value={filters.accountId}
-              onChange={(v) => set({ accountId: v })}
-              options={accountOptions}
-              buttonClassName={CONTROL}
-            />
-          </Field>
+          {withAccount && (
+            <Field label={t('transactions.filters.account')}>
+              <Select
+                ariaLabel={t('transactions.filters.account')}
+                value={filters.accountId}
+                onChange={(v) => set({ accountId: v })}
+                options={accountOptions}
+                buttonClassName={CONTROL}
+              />
+            </Field>
+          )}
           <Field label={t('transactions.filters.category')}>
             <Select
               ariaLabel={t('transactions.filters.category')}

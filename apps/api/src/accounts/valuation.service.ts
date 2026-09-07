@@ -471,7 +471,7 @@ export class ValuationService {
     // exactly and rounding the grand total once gave 396 850,34 on the demonstration
     // account, while the six category cards drawn from `accounts[]` -- 285 000,00 +
     // 85 050,35 + 18 000,00 + 5 300,00 + 2 500,00 + 1 000,00 -- add up to 396 850,35. Both
-    // figures are on `/comptes` at once, the second one six times, and a reader who checks
+    // figures are on `/patrimoine` at once, the second one six times, and a reader who checks
     // a header against the cards under it reads a contradiction, not a rounding note.
     //
     // Rounding still happens exactly once per amount, which is the rule: a valuation

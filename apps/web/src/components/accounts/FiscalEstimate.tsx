@@ -40,6 +40,27 @@ interface Estimate {
 }
 
 /**
+ * Whether this card would draw anything at all.
+ *
+ * The caller needs the answer before it offers a tab onto it: a tab that opens on nothing
+ * promises an answer and hands back an apology. Same call, same rule, one place: the card
+ * below returns null on the very condition this reports.
+ *
+ * The reader's own rates are not passed and do not need to be: they change the amounts,
+ * never whether there is one. A gain of zero is untaxed at any rate, and a gain above zero
+ * is an estimate to draw even where every rate has been corrected to nothing -- which is
+ * the reader's answer to give, and a card saying "rien" is how it is given.
+ */
+export function hasFiscalEstimate(
+  lines: PositionRow[],
+  type: string,
+  openedAt: string | null,
+  now = Date.now(),
+): boolean {
+  return estimate(lines, type, openedAt, now, undefined) !== null;
+}
+
+/**
  * Rough tax on the positive unrealized gains of one account.
  *
  * The whole calculation turns on the envelope, which is why it belongs to the account
@@ -142,8 +163,9 @@ export function FiscalEstimate({
   /**
    * Whether this account is closed, which decides one clause of the line at the foot of
    * the card and nothing else. An archived account is read and not written -- that is the
-   * rule the whole tab keeps -- so the card below hides its button, and a sentence that
-   * went on pointing at it would send the reader down to a door that is not there.
+   * rule every tab of an account keeps -- so the rate card hides its button, and a
+   * sentence that went on pointing at it would send the reader to a door that is not
+   * there.
    */
   archived = false,
   /** Fixed by the caller in tests; the day itself everywhere else. */
@@ -294,14 +316,13 @@ export function FiscalEstimate({
           rather than written out state by state: a clause that exists once is a clause that
           cannot be corrected in one place and left stale in another.
 
-          There is no third clause telling the reader to state the opening date, and its
-          absence is deliberate. It used to say "Renseignez-la dans la fiche de ce compte",
-          on the one card that can only ever be drawn inside an envelope holding lines --
-          where `AccountContents` draws no sheet at all, and where no screen in this
-          application writes `openedAt`. The route accepts it; the door does not exist. So
-          the paragraph says what is true, that the threshold cannot be dated, and stops
-          there. Building the door belongs with the account's own settings, beside the
-          ceiling on its payments and the platform fees, and is somebody else's change. */}
+          The clause about a missing opening date names where to state it, and that is new:
+          it used to say only that the threshold could not be dated. It had to, because
+          there was nowhere to go -- the route accepted `openedAt` and no screen in this
+          application wrote it, so telling a reader to fill it in was pointing at a door
+          that did not exist. The door was built with the account's own settings, beside
+          the ceiling on its payments and the platform fees, exactly where this comment
+          said it belonged, so the clause points there now. */}
       <p className="measure mt-3 text-xs text-ink-soft">
         {[status, noSaving].filter(Boolean).join(' ')}
       </p>
@@ -319,9 +340,10 @@ export function FiscalEstimate({
           never opens a tooltip is exactly the reader who would otherwise read one of these
           amounts as a bill.
 
-          It is said here and nowhere else on this tab. The rate card below explains what
-          Badlen cannot know about a contract; the amounts an allowance would lower are on
-          this card, so the reserve belongs beside them and exists once.
+          It is said here and nowhere else. The rate card explains what Badlen cannot know
+          about a contract, and it is on the Réglages tab with the rest of what this
+          account can be set to; the amounts an allowance would lower are on this card, so
+          the reserve belongs beside them and exists once.
 
           The offer to correct the rates is a clause of its own for the same reason: the
           rate and the base it is applied to are as true of a closed account as of an open

@@ -71,28 +71,6 @@ import type { ReactNode } from 'react';
 const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1fr)]';
 
 /**
- * The band the bottom row of three blocks lays itself out on: three equal thirds.
- *
- * `grid-cols-3` and not a proportion of its own, because none of the three asks for more
- * than the others: an ongoing charge, a sector split and a geographic one are three
- * readings of the same securities, and a reader compares them across rather than down.
- * The tracks are `minmax(0, 1fr)` by Tailwind's own definition, so a long sector name
- * cannot push its column past a third and take the width off its neighbours.
- *
- * **The fallback is three to one, at the same width the band above splits on.** Not three
- * to two: two thirds and a lone third on a second line is the shape this row already had
- * (the fee scanner beside the sectors, geography alone underneath), and it is the shape
- * that was being asked to go. Sharing the top row's one threshold is what keeps the two
- * rows changing shape together, so the panel is either three columns of blocks or one
- * column of blocks and never a mix of the two.
- *
- * They share the row's height and finish on the same line, which is the point of a row.
- * The fee scanner is the tallest at every width measured, and its chart is what spends
- * any height the other two hand back.
- */
-export const DETAIL_TRIO = 'grid gap-6 @[45rem]:grid-cols-3';
-
-/**
  * The first tab of a category and of an account: three rows, top to bottom.
  *
  * Performance and the ring on one band, then what the perimeter holds, then what it

@@ -123,7 +123,7 @@ const GESTURES: readonly { key: string; path: string; when: string }[] = [
   {
     key: 'first_account',
     path: '/accounts',
-    when: 'the first account is created, from the header button of /comptes',
+    when: 'the first account is created, from the header button of /patrimoine',
   },
   {
     key: 'three_accounts',
@@ -163,7 +163,7 @@ const GESTURES: readonly { key: string; path: string; when: string }[] = [
   {
     key: 'categorized_10',
     path: '/transactions/t1',
-    when: 'a tenth operation is given a category, from the ledger under /comptes',
+    when: 'a tenth operation is given a category, from the ledger under /patrimoine',
   },
   {
     key: 'categorized_80',

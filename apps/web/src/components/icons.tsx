@@ -8,6 +8,7 @@ import {
   Layers,
   ChevronLeft,
   ChevronUp,
+  EllipsisVertical,
   LayoutGrid,
   Sun,
   Moon,
@@ -63,7 +64,6 @@ import {
   Building2,
   Gem,
   Shapes,
-  ListTree,
   Lock,
   type LucideProps,
 } from 'lucide-react';
@@ -105,6 +105,15 @@ export const IconArrowRight = make(ArrowRight);
 export const IconEdit = make(Pencil);
 export const IconLogout = make(LogOut);
 export const IconBudget = make(PiggyBank);
+/**
+ * "More actions", which is what the account button at the foot of the sidebar opens: the
+ * address, the theme, the settings, the amount masking, the administration, the sign-out.
+ * It carried a caret until 2026-09-05, which
+ * is the drawing of a fold, and the sidebar now has four folds in the same column.
+ * Not the cog: Réglages is one of the five entries, and promising settings while also
+ * handing back a sign-out would be a lie about the gesture.
+ */
+export const IconMore = make(EllipsisVertical);
 export const IconMenu = make(Menu);
 export const IconClose = make(X);
 export const IconTrend = make(TrendingUp);
@@ -190,28 +199,6 @@ export type AppIcon = ComponentType<{
   'aria-hidden'?: boolean;
 }>;
 
-/**
- * The entry of the accounts rail that crosses every envelope: every line held, wherever
- * it is held, and what each has gained.
- *
- * A spine with three staggered dashes hanging off it, which is that table row for row:
- * every line names the account holding it ("IWDA.AS - PEA", "BTC - Portefeuille
- * crypto"), so items under their containers is the picture, not a decoration.
- *
- * Chosen against four others by drawing the whole rail at the 17px it paints and looking
- * at the column, which is the only way this particular mistake shows itself. `Rows3` was
- * the first choice and is the one that fails there: a rounded box with two rules inside
- * it sits three entries above `CreditCard`, a rounded box with one, and in a list the
- * reader is choosing from, the two nearest neighbours are the pair that must not
- * rhyme. `Boxes` is the busiest glyph of the nine at that size and says packages;
- * `GalleryVerticalEnd` is a third rounded box; `SquareStack` is two vague offset squares
- * and repeats the stack of `Layers` one entry above. This is the only drawing in the
- * rail with an open left spine and no closed body, so nothing else in the column reads
- * like it. Against `List`, which is /transactions in the sidebar: that one is a column
- * of round bullets beside three dashes of equal length, and this one has no bullets and
- * no dash the same length as its neighbour.
- */
-export const IconLines = make(ListTree);
 export const IconLock = make(Lock);
 
 /**
@@ -273,6 +260,8 @@ export const CATEGORY_ICON: Record<string, AppIcon> = {
   crypto: IconBitcoin,
   crowdlending: IconHandCoins,
   immobilier: IconBuilding,
+  // The drawing the "Complete my wealth" hub already gives an SCPI tile.
+  papier: IconPie,
   objets: IconGem,
   passif: IconLandmark,
   autre: IconShapes,

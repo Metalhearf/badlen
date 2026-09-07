@@ -165,24 +165,24 @@ async function rest(page) {
 const PAGE_SHOTS = [
   { name: 'dashboard', route: '/' },
   // The shot names are the README's image filenames and stay put; the addresses
-  // under them moved when the wealth hub became three sidebar entries.
-  { name: 'wealth', route: '/comptes' },
+  // under them moved when the three wealth entries became one, at /patrimoine.
+  { name: 'wealth', route: '/patrimoine' },
   {
     name: 'account',
-    // One account inside the rail: its sheet is where the lines, the latent tax and
+    // One account inside a category: its sheet is where the lines, the latent tax and
     // the cash of an envelope live now. The id is minted by the seed and differs
     // between two instances, so the sheet is reached by clicking the first row of a
     // category rather than by an address that would only hold on one database.
-    route: '/comptes/investissement',
+    route: '/patrimoine/investissement',
     prepare: async (page) => {
       await page.locator('a[href*="/compte/"]').first().click();
       await page.waitForURL(/\/compte\//, { timeout: 30_000 });
       await rest(page);
     },
   },
-  // Every line the reader holds, whichever account holds it: the overview that took
-  // over from /positions when that page went.
-  { name: 'positions', route: '/comptes/lignes' },
+  // Every line the reader holds, whichever account holds it: the tab that took over
+  // from /positions when that page went.
+  { name: 'positions', route: '/patrimoine/lignes' },
   { name: 'performance', route: '/performance' },
   { name: 'evolution', route: '/evolution' },
   { name: 'budget', route: '/budget' },
@@ -206,9 +206,9 @@ const PAGE_SHOTS = [
   },
   { name: 'fees', route: '/frais' },
   { name: 'add-hub', route: '/ajouter' },
-  // The ledger of operations, at the rail entry that holds it now. /transactions only
-  // redirects here, and shooting a redirect photographs one frame of the wrong screen.
-  { name: 'transactions', route: '/comptes/operations' },
+  // The ledger of operations, at the tab that holds it now: /transactions was a page
+  // of its own and is not an address any more.
+  { name: 'transactions', route: '/patrimoine/operations' },
   // /categories is a redirect: its donut is on the dashboard, and the tree and the
   // rules that are left of it are a settings tab, which is the address to shoot.
   { name: 'categories', route: '/reglages/categories' },

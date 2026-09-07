@@ -203,9 +203,9 @@ function renderTab(accounts: AccountRow[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/comptes/courant/transactions']}>
+      <MemoryRouter initialEntries={['/patrimoine/courant/mouvements']}>
         <Routes>
-          <Route path="/comptes/:category/:tab" element={<MovementsTab accounts={accounts} />} />
+          <Route path="/patrimoine/:category/:tab" element={<MovementsTab accounts={accounts} />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -233,6 +233,17 @@ function rows(): HTMLTableRowElement[] {
   return [...document.querySelectorAll('tbody tr')].filter(
     (tr) => tr.querySelector('td') !== null,
   ) as HTMLTableRowElement[];
+}
+
+/**
+ * The words offered beside one movement, and not the filters above the table.
+ *
+ * The search bar over the record carries pressable chips of its own -- Entrées, Sorties,
+ * and the rest -- so a sweep of the whole document answers with those first. Scoped to
+ * the rows, which is where the question about a movement is asked.
+ */
+function pressable(): HTMLButtonElement[] {
+  return [...document.querySelectorAll('tbody button[aria-pressed]')] as HTMLButtonElement[];
 }
 
 /** The column headers, in the order the reader reads them. */
@@ -625,7 +636,7 @@ describe('la sortie vers le registre des operations', () => {
     await settle();
 
     const out = screen.getByRole('link', { name: 'Toutes les opérations de ce compte' });
-    expect(out.getAttribute('href')).toBe('/comptes/operations?compte=acc-2');
+    expect(out.getAttribute('href')).toBe('/patrimoine/operations?compte=acc-2');
   });
 
   /* A category is several accounts and that list filters on one, so there is no address to
@@ -775,7 +786,7 @@ describe('une variation entre deux soldes saisis', () => {
     await settle();
 
     // Neither of the two answers is taken, and the row is named after that state.
-    const said = [...document.querySelectorAll('button[aria-pressed]')];
+    const said = pressable();
     expect(said.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
     expect(plain(document.body.textContent)).toContain('Variation du solde');
   });
@@ -859,7 +870,7 @@ describe('une variation entre deux soldes saisis', () => {
     renderTab([account('acc-3')]);
     await settle();
 
-    const words = [...document.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent);
+    const words = pressable().map((b) => b.textContent);
     expect(words).toEqual(['Frais', 'Retrait']);
   });
 
@@ -908,7 +919,10 @@ describe('une variation entre deux soldes saisis', () => {
     await settle();
 
     expect(document.querySelector('table')).toBe(null);
-    const words = [...document.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent);
+    // The two words of the row itself, and not the two of the filter bar above the list
+    // (Entrées / Sorties), which is pressed the same way and is not what this holds.
+    const record = screen.getByText('Intérêts').closest('li, article, div[class*="rounded"]')!;
+    const words = [...record.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent);
     expect(words).toEqual(['Intérêts', 'Versement']);
   });
 

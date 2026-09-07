@@ -90,7 +90,7 @@ export function Button({
  * Under `sm` it is not a folder row at all: it is the two-column grid `TabsRail`
  * becomes at the same width, and for the same reason. The folder row's answer to
  * tabs that do not fit was to scroll, and a scroller with no visible edge hides
- * whatever it holds: measured on a 390 px phone, `/comptes` carried five tabs
+ * whatever it holds: measured on a 390 px phone, `/patrimoine` carried five tabs
  * then and they ran 514 px wide inside 358 px, so "Transactions" was severed
  * mid-word and "Distribution" sat 63 px past the edge, on all 13 pages of that
  * screen, with nothing on screen to say so. So the row wraps instead of

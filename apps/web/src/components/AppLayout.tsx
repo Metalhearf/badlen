@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -17,6 +18,7 @@ import {
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
+  IconMore,
   IconLogout,
   IconSun,
   IconMoon,
@@ -27,6 +29,13 @@ import { HoverCard, RailTip } from './HoverCard';
 import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
+import { api } from '../lib/api';
+import type { AccountRow } from '../lib/accounts';
+import { CATEGORY_ICON } from './icons';
+import { ACCOUNTS_PATH, splitAccountsByCategory } from './accounts/categories';
+
+/** The key the wealth entry's fold is remembered under, beside the section headers'. */
+const WEALTH_FOLD = 'nav.entry.wealth';
 
 /** Demo marker, as a chip right-aligned in the account button, just left of the
  * caret: one word is enough, and it sits on the account it describes, in the
@@ -96,6 +105,9 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
+  /* The fold of the wealth entry's own categories lives in the map the section headers
+     already use: one place remembers what this list is folded to, so a reader who folds
+     it pays once. `true` means folded, like every other entry of that map. */
   // This list scrolls and hides its scrollbar, so nothing said it did. Re-measured at
   // 1280px of window, the list having lost entries since: open it is 576px against the
   // `windowHeight - 261` the shell leaves it, so the last entry goes under the fold at
@@ -103,6 +115,9 @@ function NavList({
   // is 729px. A laptop is routinely shorter than either, and the list ends on a section
   // divider, so it read as finished rather than as cut.
   const { ref: navRef, fade } = useScrollFade();
+  /* The addresses that belong to the wealth section without hanging off /patrimoine: the
+     real-estate category keeps the short address the maintainer prefers. */
+  const underWealth = pathname === '/immobilier' || pathname.startsWith('/immobilier/');
   // Nothing here unlocks: achievements nudge, they never hide an entry.
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
@@ -159,13 +174,16 @@ function NavList({
                 // branch, that took every section header from 19.61px to 17.88px and
                 // walked the whole column up with it. As a variant the desktop
                 // declaration is the one that was already there, untouched.
-                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
+                /* `justify-between` and a full width, so this caret sits in the same
+                   column as the one on the Patrimoine entry below it: one fold gesture,
+                   one drawing, one column. */
+                className="flex w-full items-center justify-between gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
                 <IconCaretUp
                   width={12}
                   height={12}
-                  className={clsx('transition-transform', !isOpen && 'rotate-180')}
+                  className={clsx('mr-2 transition-transform', !isOpen && 'rotate-180')}
                 />
               </button>
             ) : (
@@ -204,7 +222,10 @@ function NavList({
                         // wide as their contents. Without it the target, and the pill
                         // the active entry is painted in, shrink to the 18px icon.
                         collapsed && 'w-full justify-center px-0',
-                        isActive
+                        /* Patrimoine holds the categories, and one of them keeps a short
+                           address of its own (`/immobilier`). Without this the parent goes
+                           dark on the very screen one of its children opens. */
+                        isActive || (to === ACCOUNTS_PATH && underWealth)
                           ? 'bg-brand-soft font-medium text-brand'
                           : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                       )
@@ -216,6 +237,64 @@ function NavList({
                 );
                 // Only folded: open, the entry spells its own name out, and a card
                 // repeating a label the reader is already looking at is noise.
+                /* The one entry of this list that opens a level of its own: the wealth
+                   categories, which used to be a rail beside the content of /patrimoine and
+                   are nested under the entry they belong to now. */
+                if (to === ACCOUNTS_PATH && !collapsed) {
+                  /* The one entry of this list that carries a level of its own, so the
+                     one that gets a handle of its own. The rule is the section headers':
+                     what is named folds, and what holds the current route is drawn open
+                     whatever the stored state says — a reader inside their PEA never has
+                     to unfold the list to see where they are. */
+                  /* Two states, and keeping them apart is the whole of this block.
+
+                     `chosen` is what the reader decided and what persists: absent means
+                     they never touched it, and the group is open. `inside` is an override
+                     drawn on top while the route is in this section, so a reader who
+                     folded the categories still sees where they are when they open one —
+                     and finds them folded again on the way out.
+
+                     The override must not become the choice. With the handle drawn while
+                     the override held, pressing it wrote "folded" and moved nothing on
+                     screen, and the group then shut by itself the moment the reader
+                     navigated away, which reads as a fold nobody asked for. So the handle
+                     is not drawn while the override holds: a control that cannot change
+                     what is on screen is worse than no control, which is the rule this
+                     screen already applies to a block over nothing. */
+                  const chosen = open[WEALTH_FOLD] ?? false;
+                  const inside = itemActive(to) || underWealth;
+                  const shut = chosen && !inside;
+                  return (
+                    <div key={to} className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1">
+                        <div className="min-w-0 flex-1">{link}</div>
+                        {!inside && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpen((p) => ({ ...p, [WEALTH_FOLD]: !p[WEALTH_FOLD] }))
+                            }
+                            aria-expanded={!shut}
+                            aria-label={t(shut ? 'menu.expandWealth' : 'menu.collapseWealth')}
+                            /* Same drawing, same size, same column as the section headers'
+                             caret: one fold gesture, drawn once. What tells the two apart
+                             is what they are attached to — an uppercase label is a
+                             section, a link with its own mark is an entry — and not a
+                             second kind of handle. */
+                            className="shrink-0 rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                          >
+                            <IconCaretUp
+                              width={12}
+                              height={12}
+                              className={clsx('transition-transform', shut && 'rotate-180')}
+                            />
+                          </button>
+                        )}
+                      </div>
+                      {!shut && <NestedCategories onNavigate={onNavigate} />}
+                    </div>
+                  );
+                }
                 return collapsed ? (
                   <RailTip key={to} label={text}>
                     {link}
@@ -228,6 +307,72 @@ function NavList({
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * The categories of the wealth section, nested one level in.
+ *
+ * Read off the reader's own accounts, exactly as `accountsRail` reads them, so a reader
+ * who buys their first bitcoin gains the entry on the same render. Only the categories:
+ * the accounts under them would be thirteen more rows in a column that already scrolls.
+ */
+function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  /* `Array.isArray` and not `?? []`: this list is the skeleton of every screen, and an
+     answer that is not the array expected here must leave the reader their navigation
+     rather than take the whole shell down with it. */
+  const split = useMemo(
+    () => splitAccountsByCategory(Array.isArray(accounts) ? accounts : []),
+    [accounts],
+  );
+  const groups = [...split.assets, ...split.liabilities];
+  if (groups.length === 0) return null;
+
+  return (
+    <div className="ml-3 flex flex-col gap-0.5 border-l border-line pl-2">
+      {groups.map((group) => {
+        const Icon = CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!;
+        /* Always the category, never the one account inside it.
+           This entry led straight to that account while a category held only one -- same
+           name, same figure, same curve, so the category page was a stop with nothing on
+           it. What that cost was measured by walking the sidebar: the link said "Comptes
+           courants" and the screen it opened said "Compte courant", "Pierre-papier"
+           opened "SCPI Corum", and which of the two happened depended on how many
+           accounts the reader had. A destination that changes shape with the data is one
+           the reader cannot learn, so the entry names a category and opens that
+           category. */
+        /* The real-estate category has a screen of its own, at the short address: it is
+           the one category whose body is not a table of accounts (see `RealEstate`). */
+        const href = group.key === 'immobilier' ? '/immobilier' : `${ACCOUNTS_PATH}/${group.key}`;
+        const link = (
+          <NavLink
+            key={group.key}
+            to={href}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              clsx(
+                'flex items-center gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.8rem] transition-colors pointer-coarse:min-h-11',
+                isActive
+                  ? 'bg-brand-soft font-medium text-brand'
+                  : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+              )
+            }
+          >
+            <Icon width={15} height={15} className="shrink-0" />
+            <span className="flex-1 truncate">{group.label}</span>
+          </NavLink>
+        );
+        /* The accounts are NOT nested under their category, and that is measured rather
+           than assumed: with the thirteen of a full demonstration the drawer went from
+           1 089 px to 1 503 px for 583 px of screen, and the sidebar's own list from
+           797 px to 1 136 for 639. The categories alone are what fits. */
+        return link;
+      })}
+    </div>
   );
 }
 
@@ -272,20 +417,24 @@ function UserMenu({
       {!collapsed && (
         <>
           {/* The name gives way (ellipsis) rather than the chip, and the
-                  spacer pushes the chip and the caret to the right whatever the
-                  name's length. The chip sits just left of the caret, so the caret
+                  spacer pushes the chip and the mark to the right whatever the
+                  name's length. The chip sits just left of the mark, so the mark
                   stays the button's outermost affordance; neither of them shrinks,
-                  so a long name ellipsises instead of squashing the caret. */}
+                  so a long name ellipsises instead of squashing it.
+
+                  The mark is three dots and not a caret: a caret is the drawing of a
+                  fold, and this button folds nothing — it opens five actions on the
+                  account. With the folds of this sidebar aligned in one right-hand
+                  column, a caret here read as a fifth fold. Three dots is the convention
+                  for "more actions", and it does not turn: there is no open and closed
+                  state to draw, only a menu that is or is not on screen. */}
           <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
           <span className="flex-1" />
           {user?.isDemo && <DemoBadge />}
-          <IconCaretUp
+          <IconMore
             width={14}
             height={14}
-            className={clsx(
-              'shrink-0 text-ink-faint transition-transform group-hover:text-ink',
-              !menuOpen && 'rotate-180',
-            )}
+            className="shrink-0 text-ink-faint transition-colors group-hover:text-ink"
           />
         </>
       )}

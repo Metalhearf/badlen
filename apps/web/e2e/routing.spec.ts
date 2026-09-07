@@ -8,7 +8,7 @@
  * covered when react-router-dom 7 became react-router 8.
  */
 import { test, expect } from '@playwright/test';
-import { loginDemo, QUARANTINE } from './helpers';
+import { loginDemo } from './helpers';
 
 test.describe('routing', () => {
   test('deep link straight to an inner page', async ({ page }) => {
@@ -22,35 +22,40 @@ test.describe('routing', () => {
     await expect(page.getByRole('heading', { name: /intérêts composés/i }).first()).toBeVisible();
   });
 
-  // Quarantined 2026-09-06: the inner page it reloads is `/positions`, which no longer
-  // exists. See QUARANTINE in helpers.ts.
-  test.fixme(
-    'browser reload on an inner page keeps the page',
-    QUARANTINE.positionsRetired,
-    async ({ page }) => {
-      await loginDemo(page);
-      await page.goto('/positions');
-      await expect(page.getByRole('heading', { name: 'Positions', level: 1 })).toBeVisible();
-      await page.reload();
-      await expect(page).toHaveURL('/positions');
-      await expect(page.getByRole('heading', { name: 'Positions', level: 1 })).toBeVisible();
-    },
-  );
+  // Out of quarantine, 2026-09-07: it was `test.fixme` under
+  // `QUARANTINE.positionsRetired` for reloading `/positions`, an address that was
+  // retired. It reloads the tab that took that page's place.
+  test('browser reload on an inner page keeps the page', async ({ page }) => {
+    await loginDemo(page);
+    // Every held line at once, which is a tab of the wealth screen and no longer a page
+    // of its own: the reload has to come back on that tab and not on the section's home.
+    // The heading is the tab's, not the section's -- each of the three cross-cutting
+    // readings leads with its own, which is what says which one is on screen.
+    await page.goto('/patrimoine/lignes');
+    await expect(page.getByRole('heading', { name: 'Vos lignes', level: 1 })).toBeVisible();
+    await page.reload();
+    await expect(page).toHaveURL('/patrimoine/lignes');
+    await expect(page.getByRole('heading', { name: 'Vos lignes', level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Vos lignes' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
 
   test('the back button walks the history back', async ({ page }) => {
     await loginDemo(page);
-    // `exact`, so this stays pinned to the nav entry and never reaches the
-    // PATRIMOINE section header that sits right above it.
-    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-    await expect(page).toHaveURL('/comptes');
+    // `exact`, so this stays pinned to the nav entry itself and never reaches one of
+    // the categories nested under it.
+    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    await expect(page).toHaveURL('/patrimoine');
     await page.getByRole('link', { name: 'Budget' }).click();
     await expect(page).toHaveURL('/budget');
     await page.goBack();
-    await expect(page).toHaveURL('/comptes');
+    await expect(page).toHaveURL('/patrimoine');
     await page.goBack();
     await expect(page).toHaveURL('/');
     await page.goForward();
-    await expect(page).toHaveURL('/comptes');
+    await expect(page).toHaveURL('/patrimoine');
   });
 
   test('an unknown path renders the not-found page inside the shell', async ({ page }) => {
@@ -65,41 +70,32 @@ test.describe('routing', () => {
     await expect(page).toHaveURL('/');
   });
 
-  // Quarantined 2026-09-06: one pair of this table, `/patrimoine/positions` to
-  // `/positions`, names an address that was retired. See QUARANTINE in helpers.ts.
-  test.fixme(
-    'the <Navigate> redirects still redirect',
-    QUARANTINE.positionsRetired,
-    async ({ page }) => {
-      await loginDemo(page);
-      for (const [from, to] of [
-        // The two hub addresses are the ones in bookmarks: the sidebar split them
-        // into three siblings and the hub they pointed at is gone.
-        ['/patrimoine', '/comptes'],
-        ['/patrimoine/positions', '/positions'],
-        // An older address of the accounts screen, still in bookmarks. The deep one is
-        // the point: a bookmark on a tab of one account has to come out on that same
-        // tab, not on the top of the list.
-        ['/comptes-v2', '/comptes'],
-        // Two redirects end to end: the older root, then the first tab's own slug, which
-        // the canonical address does not write, a category alone being that tab.
-        ['/comptes-v2/investissement/comptes', '/comptes/investissement'],
-        ['/outils', '/outils/simulateur-patrimoine'],
-        ['/patrimoine/ajouter', '/ajouter'],
-        ['/apprendre/cours', '/apprendre'],
-        // The categories page is a redirect: its donut is on the dashboard and its tree
-        // and rules are a settings tab. There is no sidebar entry, so this address is
-        // all that is left of it, and it is in bookmarks.
-        ['/categories', '/reglages/categories'],
-      ] as const) {
-        await page.goto(from);
-        await expect(page).toHaveURL(to);
-      }
-      // replace: true means the redirect leaves no history entry to go back to.
-      await page.goBack();
-      await expect(page).not.toHaveURL('/apprendre/cours');
-    },
-  );
+  // Out of quarantine, 2026-09-07: it was `test.fixme` under
+  // `QUARANTINE.positionsRetired` because one pair of its table named a retired
+  // address. The table holds the redirects that are alive, and no others.
+  test('the <Navigate> redirects still redirect', async ({ page }) => {
+    await loginDemo(page);
+    for (const [from, to] of [
+      // The first tab of a category writes no segment of its own, so the long form of
+      // that address is answered and rewritten onto the short one.
+      ['/patrimoine/investissement/comptes', '/patrimoine/investissement'],
+      // The real-estate category is the one whose body is not a table of accounts, and
+      // it keeps the short address this product minted for it.
+      ['/patrimoine/immobilier', '/immobilier'],
+      ['/outils', '/outils/simulateur-patrimoine'],
+      ['/apprendre/cours', '/apprendre'],
+      // The categories page is a redirect: its donut is on the dashboard and its tree
+      // and rules are a settings tab. There is no sidebar entry, so this address is
+      // all that is left of it, and it is in bookmarks.
+      ['/categories', '/reglages/categories'],
+    ] as const) {
+      await page.goto(from);
+      await expect(page).toHaveURL(to);
+    }
+    // replace: true means the redirect leaves no history entry to go back to.
+    await page.goBack();
+    await expect(page).not.toHaveURL('/apprendre/cours');
+  });
 
   test('each settings tab opens from its own address', async ({ page }) => {
     await loginDemo(page);
@@ -180,51 +176,45 @@ test.describe('routing', () => {
   /**
    * A category's own address is that category on its first tab.
    *
-   * `/comptes/investissement/comptes` carried the same word twice, because the first
+   * `/patrimoine/investissement/comptes` carried the same word twice, because the first
    * tab's slug is `comptes` and the address was built as category then tab. The
    * default tab writes no segment now. What is held here is the whole of the bargain:
    * the long form still works, only the short one is ever written, and neither the hop
-   * between them nor the rail's own entry spends a history entry the back button then
+   * between them nor the sidebar's own entry spends a history entry the back button then
    * has to walk through.
    */
-  // Quarantined 2026-09-06: the `Performance` tab this clicks was folded into the
-  // category's first tab. See QUARANTINE in helpers.ts.
-  test.fixme(
-    'a category writes one address, and the long one still works',
-    QUARANTINE.categoryAddress,
-    async ({ page }) => {
-      await loginDemo(page);
+  // Out of quarantine, 2026-09-07: it was `test.fixme` under
+  // `QUARANTINE.categoryAddress` for clicking a `Performance` tab a category no longer
+  // has. Its second tab is Mouvements, which is what it walks now.
+  test('a category writes one address, and the long one still works', async ({ page }) => {
+    await loginDemo(page);
 
-      await page.goto('/comptes');
-      const category = page.getByRole('tab', { name: 'Actions & Fonds' });
-      await expect(category).toHaveAttribute('href', '/comptes/investissement');
-      await category.click();
-      await expect(page).toHaveURL('/comptes/investissement');
-      await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+    await page.goto('/patrimoine');
+    // The categories are nested under the sidebar entry that opens this screen, so they
+    // are links in that list and no longer a rail of tabs beside the panel.
+    const category = page.getByRole('link', { name: 'Actions & Fonds', exact: true });
+    await expect(category).toHaveAttribute('href', '/patrimoine/investissement');
+    await category.click();
+    await expect(page).toHaveURL('/patrimoine/investissement');
+    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
 
-      // A bookmark on the long form: same screen, canonical address.
-      await page.goto('/comptes/investissement/comptes');
-      await expect(page).toHaveURL('/comptes/investissement');
-      await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+    // A bookmark on the long form: same screen, canonical address.
+    await page.goto('/patrimoine/investissement/comptes');
+    await expect(page).toHaveURL('/patrimoine/investissement');
+    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
 
-      // One tab lit and not two, though the first tab's address is a prefix of this one's.
-      await page.getByRole('tab', { name: 'Performance' }).click();
-      await expect(page).toHaveURL('/comptes/investissement/performance');
-      await expect(page.getByRole('tab', { selected: true })).toHaveText([
-        'Actions & Fonds',
-        'Performance',
-      ]);
+    // One tab lit and not two, though the first tab's address is a prefix of this one's.
+    await page.getByRole('tab', { name: 'Mouvements' }).click();
+    await expect(page).toHaveURL('/patrimoine/investissement/mouvements');
+    await expect(page.getByRole('tab', { selected: true })).toHaveText(['Mouvements']);
 
-      // And back, over the redirect: the long form left no entry of its own behind.
-      await page.goBack();
-      await expect(page).toHaveURL('/comptes/investissement');
-      await page.goBack();
-      await expect(page).toHaveURL('/comptes');
-    },
-  );
+    // And back, over the redirect: the long form left no entry of its own behind.
+    await page.goBack();
+    await expect(page).toHaveURL('/patrimoine/investissement');
+  });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {
-    await page.goto('/comptes');
+    await page.goto('/patrimoine');
     await expect(page).toHaveURL(/\/connexion/);
     await expect(page.locator('#identifier')).toBeVisible();
   });

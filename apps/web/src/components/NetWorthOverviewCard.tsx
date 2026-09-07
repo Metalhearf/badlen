@@ -48,6 +48,12 @@ export interface DashboardData {
     assetClass: AssetClass;
     valueEur: string;
     gainPct: number | null;
+    /* Which of the six sorts of property a `real_estate` account is, when it is one.
+       The ring groups by category, and one category is decided by this rather than by
+       the type: a share of paper real estate is not a set of walls (`accountCategoryOf`
+       in the shared package). The route already answered it; only this contract had not
+       named it. */
+    realEstateKind: string | null;
   }[];
   // `incomplete` is what that point recorded about the day it was taken: false when
   // every line had a price, true when at least one did not and the figure is

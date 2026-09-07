@@ -56,7 +56,7 @@
     }
   },
   "accounts": {
-    "title": "Comptes",
+    "title": "Patrimoine",
     "subtitle": "Votre patrimoine par catégorie : ce que chacune pèse, et les comptes qu'elle contient.",
     "complete": "Compléter votre patrimoine",
     "assetsTitle": "Actifs",
@@ -68,13 +68,17 @@
     "railLabel": "Vos catégories de comptes",
     "railHome": "Vue d'ensemble",
     "backToCategory": "Retour à {{category}}",
+    "backToWealth": "Retour au patrimoine",
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "tab": {
       "accounts": "Comptes",
       "lines": "Lignes",
       "details": "Détails",
-      "movements": "Mouvements"
+      "movements": "Mouvements",
+      "fiscal": "Fiscalité",
+      "settings": "Réglages",
+      "properties": "Biens"
     },
     "perf": {
       "title": "Performance",
@@ -174,8 +178,7 @@
       "asideTitle": "Hors du camembert",
       "inTheRed": "Solde négatif : une part ne peut pas être négative, donc ce montant reste hors du cercle.",
       "worthNothing": "Vaut zéro : il n'y a pas de part à en tirer.",
-      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles.",
-      "linesOnlyCash": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi ses espèces, qui n'entrent dans aucune d'elles."
+      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles."
     },
     "quantityHeld": "{{qty}} détenus",
     "openLineOf": "Ouvrir la ligne {{name}}",
@@ -205,13 +208,13 @@
       "assumption": "Hypothèse : {{rate}} % sur la TOTALITÉ de la plus-value ({{income}} % d'impôt sur le revenu, {{social}} % de prélèvements sociaux).",
       "assumptionAllowance": "Aucun abattement n'en est déduit : le montant réellement dû est plus bas s'il vous en reste un.",
       "assumptionAllowanceAhead": "Aucun abattement n'est déduit du montant à maturité ni de l'économie qui en découle : passé le cap, l'impôt sur le revenu ne frappe que la part de la plus-value au-delà de votre abattement annuel, donc l'impôt peut être plus bas et l'économie plus grande s'il vous en reste un.",
-      "assumptionSet": "Ces taux se règlent sur ce compte, plus bas.",
+      "assumptionSet": "Ces taux se règlent sur l'onglet Réglages de ce compte.",
       "noThreshold": "Cette enveloppe n'a aucun seuil de durée : attendre ne change pas cet impôt, seul le montant de la plus-value le fait.",
       "matured": "Le seuil des {{years}} ans est passé.",
       "maturedDrop": "Le taux réduit s'applique déjà, il n'y a plus rien à attendre de la durée.",
       "noSaving": "Aux taux appliqués ici, le taux d'après le seuil n'est pas plus bas que celui d'aujourd'hui.",
       "reachedOn": "Le seuil des {{years}} ans est atteint le {{date}}.",
-      "openedUnknown": "Badlen ne connaît pas la date d'ouverture de ce compte, donc pas la date du seuil des {{years}} ans."
+      "openedUnknown": "Badlen ne connaît pas la date d'ouverture de ce compte, donc pas la date du seuil des {{years}} ans : elle se saisit sur l'onglet Réglages."
     },
     "balanceTitle": "Solde de ce compte",
     "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, à la date où vous l'avez saisi.",
@@ -224,7 +227,8 @@
       "saved": "Solde espèces enregistré.",
       "share": "dont {{amount}} en espèces",
       "historyTitle": "Historique des espèces",
-      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie."
+      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie.",
+      "close": "Fermer"
     },
     "taxRates": {
       "title": "Taux d'imposition",
@@ -380,6 +384,27 @@
       "deleting": "Suppression…",
       "deleteTitle": "Supprimer ce compte ?",
       "deleteBody": "et toutes ses données (ses lignes, ses soldes, ses opérations) seront définitivement supprimées. Cette action est irréversible."
+    },
+    "settings": {
+      "openedAt": "Date d'ouverture",
+      "openedAtHint": "Le jour où cette enveloppe a été ouverte. C'est lui qui décide de sa maturité fiscale : sans lui, la carte Fiscalité ne peut pas dire quand le seuil de cette enveloppe est atteint.",
+      "openedAtEmpty": "Saisissez une date complète, au format 12/07/2026. Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
+      "openedAtNotADay": "Ce jour n'existe pas au calendrier.",
+      "openedAtFuture": "Cette enveloppe n'a pas été ouverte dans le futur.",
+      "openedAtSaved": "Date d'ouverture enregistrée.",
+      "openedAtCleared": "Date d'ouverture retirée : la carte Fiscalité ne pourra plus dater le seuil.",
+      "openedAtClear": "Retirer la date",
+      "openedAtUnknown": "Aucune date d'ouverture saisie.",
+      "save": "Enregistrer",
+      "note": "Tout ce qui se règle sur ce compte est ici : ce que son type accepte, et rien d'autre. Un livret n'a ni plafond de versements ni taux d'imposition, donc n'en porte pas la carte."
+    },
+    "views": {
+      "title": "Répartition",
+      "byLine": "Par ligne",
+      "bySector": "Par secteur",
+      "perf": "Performance",
+      "tax": "Fiscalité",
+      "viewLabel": "Ce que cette carte montre"
     }
   },
   "addLine": {

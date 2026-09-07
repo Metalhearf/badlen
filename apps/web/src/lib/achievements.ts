@@ -297,12 +297,12 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   theme_picked: '/reglages/apparence',
   profile_filled: '/reglages',
   first_account: '/ajouter',
-  account_valued: '/comptes',
+  account_valued: '/patrimoine',
   course_first_section: '/apprendre',
   pyramid_visited: '/apprendre/pyramide',
   three_accounts: '/ajouter',
   // The three categorisation criteria are met on the ledger of operations, which left
-  // /transactions for a rail entry under /comptes. The old address only redirects there,
+  // /transactions for a rail entry under /patrimoine. The old address only redirects there,
   // and a nudge is a link the reader clicks: pointing it at a redirect would cost them a
   // hop for nothing.
   categorized_10: ACCOUNTS_OPERATIONS_PATH,
@@ -315,7 +315,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   category_rule: '/reglages/categories',
   sub_category: '/reglages/categories',
   categorized_80: ACCOUNTS_OPERATIONS_PATH,
-  accounts_opened_at: '/comptes',
+  accounts_opened_at: '/patrimoine',
   course_chapters_4: '/apprendre',
   course_done: '/apprendre',
   categorized_95: ACCOUNTS_OPERATIONS_PATH,

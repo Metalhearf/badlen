@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const get = vi.fn();
@@ -13,7 +13,9 @@ const { AccountContents } = await import('./AccountContents');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * The cash an envelope holds beside its lines, as the account's first tab draws it.
+ * The cash an envelope holds beside its lines, as the account's first tab draws it: a
+ * row of the same table as the lines, with the same pencil onto the form that states a
+ * new figure for it.
  *
  * The distinction being checked is the one a single `ManualBalance` column would hide:
  * the same row is the whole account on a passbook, the cash beside the securities on a
@@ -95,24 +97,46 @@ function text(container: HTMLElement) {
 }
 
 describe("les especes d'une enveloppe", () => {
-  it('nomme la poche et son montant sur un PEA qui en porte une', async () => {
+  it('nomme la poche et son montant comme une rangee du tableau des lignes', async () => {
     const { container } = renderTab({});
     await settle();
 
     const said = text(container);
     expect(said).toContain('Espèces');
     expect(said).toContain('58,35');
-    expect(said).toContain('Saisir un solde espèces');
     // Et jamais la phrase du livret, qui dit que ce montant est le compte.
     expect(said).not.toContain('Solde de ce compte');
+
+    // La rangée porte le crayon des autres, nommé comme elles: c'est par là qu'un solde
+    // se saisit maintenant, et non par une carte sous le tableau.
+    expect(screen.getByLabelText('Corriger la ligne Espèces')).toBeTruthy();
+    // Le formulaire n'est pas sur la page tant que personne ne l'a demandé.
+    expect(said).not.toContain('Saisir un solde espèces');
+  });
+
+  it('ouvre le formulaire de saisie depuis le crayon de cette rangee', async () => {
+    renderTab({});
+    await settle();
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Corriger la ligne Espèces'));
+    });
+    await settle();
+
+    const dialog = screen.getByRole('dialog');
+    expect(text(dialog)).toContain('Saisir un solde espèces');
   });
 
   it('annonce la poche vide en une phrase, sans montant a lire', async () => {
-    const { container } = renderTab({ balanceAsOf: null, cashEur: '0.00', valueEur: '8000.00' });
+    renderTab({ balanceAsOf: null, cashEur: '0.00', valueEur: '8000.00' });
     await settle();
 
-    const said = text(container);
-    expect(said).toContain('Espèces');
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('Corriger la ligne Espèces'));
+    });
+    await settle();
+
+    const said = text(screen.getByRole('dialog'));
     expect(said).toContain('compte espèces, et il est vide');
     expect(said).toContain('Saisir un solde espèces');
   });

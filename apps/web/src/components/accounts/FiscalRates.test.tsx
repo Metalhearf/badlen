@@ -11,7 +11,8 @@ vi.mock('../../lib/api', () => ({
   ApiError: class ApiError extends Error {},
 }));
 
-const { AccountContents } = await import('./AccountContents');
+const { AccountSettingsTab } = await import('./AccountSettingsTab');
+const { FiscalEstimate } = await import('./FiscalEstimate');
 const i18n = (await import('../../i18n')).default;
 
 /**
@@ -25,11 +26,16 @@ const i18n = (await import('../../i18n')).default;
  * vide au lieu de les mettre à zéro — zéro étant une vraie réponse, celle d'un foyer dont
  * l'abattement couvre toute la plus-value.
  *
+ * Elle se lit sur l'onglet Réglages, avec le plafond de versements et le reste de ce qui
+ * se règle sur ce compte : c'est l'argument qu'elle portait déjà, « à côté du plafond
+ * plutôt que dans un écran de réglages à elle », et le plafond a déménagé là. L'estimation
+ * qu'elle règle est sur l'onglet Fiscalité, donc les deux cas qui vérifiaient leur
+ * voisinage rendent maintenant les deux composants côte à côte, et disent lequel porte
+ * quoi.
+ *
  * Le compte de ces cas porte une ligne en plus-value, donc une estimation réellement
- * dessinée : c'est l'état ordinaire de l'onglet, et une carte de réglage vérifiée sans
- * rien à régler ne prouverait pas grand-chose. L'état sans plus-value a son propre cas,
- * plus bas, parce que la carte doit y rester atteignable sans annoncer une estimation qui
- * n'existe pas.
+ * dessinée : c'est l'état ordinaire, et une carte de réglage vérifiée sans rien à régler
+ * ne prouverait pas grand-chose. L'état sans plus-value a son propre cas, plus bas.
  *
  * RÈGLE DE CE FICHIER, ET DE CELUI DE LA CARTE D'ESTIMATION À CÔTÉ :
  *
@@ -142,7 +148,7 @@ function renderTab(over: Record<string, unknown>) {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <AccountContents account={account(over) as never} />
+        <AccountSettingsTab account={account(over) as never} />
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -244,18 +250,39 @@ describe("les taux d'imposition d'un compte", () => {
   });
 
   /**
-   * Ce que la phrase de la carte promet est dessiné au-dessus d'elle : sans ce cas, les
-   * autres passeraient aussi bien sur un compte vide, et la promesse ne serait vérifiée
-   * nulle part.
+   * Les deux cartes sont sur deux onglets, et chacune renvoie à l'autre par son nom.
+   *
+   * Elles se lisaient l'une sous l'autre, et la phrase de l'estimation disait « plus bas ».
+   * Ce que ce cas tient est ce qui remplace ce voisinage : l'estimation nomme l'onglet où
+   * les taux se règlent, la carte des taux est bien sur cet onglet-là, et les chiffres que
+   * la phrase promet sont dessinés.
    */
-  it("se lit sous l'estimation qu'elle regle", async () => {
+  it('nomme l onglet ou elle se regle, depuis la carte qu elle regle', async () => {
     const { container } = renderTab({});
     await settle();
+    const settings = text(container);
+    expect(settings).toContain("Taux d'imposition");
+    // Et l'onglet des réglages ne dessine pas l'estimation: ce sont deux questions.
+    expect(settings).not.toContain('Fiscalité (estimation)');
 
-    const said = text(container);
-    expect(said).toContain('Fiscalité (estimation)');
+    const estimate = render(
+      <MemoryRouter>
+        <FiscalEstimate
+          lines={[LINE] as never}
+          type="av"
+          openedAt="2015-01-01"
+          rates={account({}) as never}
+        />
+      </MemoryRouter>,
+    );
+    const drawn = text(estimate.container);
+    expect(drawn).toContain('Fiscalité (estimation)');
     // 5 000 EUR de plus-value, une assurance-vie mûre : 17,2 % + 7,5 % = 24,7 %.
-    expect(said).toContain('1 235,00');
+    expect(drawn).toContain('1 235,00');
+    // La phrase envoie sur l'onglet, pas vers le bas de celui-ci. (« plus bas » tout court
+    // ne prouverait rien: la réserve sur l'abattement dit qu'un montant dû est plus bas.)
+    expect(drawn).toContain("Ces taux se règlent sur l'onglet Réglages");
+    expect(drawn).not.toContain('se règlent sur ce compte, plus bas');
   });
 
   /**
@@ -329,15 +356,26 @@ describe("les taux d'imposition d'un compte", () => {
    * où la réserve EST servie : c'est le seul où un retour de la phrase sur la seconde carte
    * ferait deux occurrences plutôt qu'une, et donc le seul où ce test peut échouer.
    */
-  it('ne dit labattement quune fois sur tout longlet', async () => {
+  it('ne dit labattement que sur la carte des montants, et une seule fois', async () => {
     const { container } = renderTab({});
     await settle();
+    // Rien sur l'onglet des réglages: la réserve porte sur un montant, et aucun montant
+    // n'est écrit ici.
+    expect(text(container)).not.toContain('abattement');
 
-    const said = text(container);
-    expect(said.match(/abattement/g)?.length).toBe(1);
-    // Et c'est bien la carte du montant qui la porte, pas celle des taux.
-    expect(said).toContain("Aucun abattement n'en est déduit");
-    expect(said).not.toContain("Aucun abattement n'est déduit de l'estimation");
+    const estimate = render(
+      <MemoryRouter>
+        <FiscalEstimate
+          lines={[LINE] as never}
+          type="av"
+          openedAt="2015-01-01"
+          rates={account({}) as never}
+        />
+      </MemoryRouter>,
+    );
+    const drawn = text(estimate.container);
+    expect(drawn.match(/abattement/g)?.length).toBe(1);
+    expect(drawn).toContain("Aucun abattement n'en est déduit");
   });
 
   it('ne dessine rien sur un compte dont la valeur est un solde saisi', async () => {

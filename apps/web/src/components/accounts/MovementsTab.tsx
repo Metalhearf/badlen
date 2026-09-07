@@ -26,7 +26,8 @@ import {
 import { Button, Card, Loading } from '../ui';
 import { IconEdit, IconList, IconPlus, IconTrash } from '../icons';
 import { ACCOUNTS_OPERATIONS_PATH } from './categories';
-import { filtersToParams, NO_FILTERS } from '../../lib/transactionFilters';
+import { filtersToParams, NO_FILTERS, type TransactionFilters } from '../../lib/transactionFilters';
+import { TransactionSearchBar } from '../TransactionSearchBar';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { RowIconButton } from '../rowActions';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
@@ -74,7 +75,7 @@ interface CategoryChoice {
  * drawn, so a list of four columns keeps its table down to where a list of eight cannot.
  *
  * **What this is not.** It is not the ledger of operations, which is `OperationsOverview`
- * at /comptes/operations: that one reads cash flows only, over every account at once, and
+ * at /patrimoine/operations: that one reads cash flows only, over every account at once, and
  * carries the search, the six filters, the category box on every row, the note written in
  * place and automatic categorisation. This one reads the three natures of one perimeter and
  * carries the two gestures that correct the other two. Measured on the seeded account: a
@@ -157,9 +158,40 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     [lineAccounts],
   );
 
-  const months = useMemo(() => data?.months ?? [], [data]);
+  const allMonths = useMemo(() => data?.months ?? [], [data]);
+
+  /**
+   * What the ledger of operations carries and this tab did not: a search and the filters,
+   * over the perimeter this tab is about.
+   *
+   * Narrowed here, over the months already loaded, rather than sent to the route: this
+   * list is a calendar of three natures and the route answers it as a whole, so filtering
+   * server-side would mean teaching it three filters it has no column for. What a reader
+   * does with it is find a row among the ones on screen, and the count under the list
+   * still says how many of the perimeter's movements are loaded at all.
+   */
+  const [filters, setFilters] = useState<TransactionFilters>(NO_FILTERS);
+  const months = useMemo(() => {
+    const q = filters.q.trim().toLowerCase();
+    const keep = (row: Movement) => {
+      const label = row.kind === 'balance' ? row.accountName : (row.label ?? '');
+      if (q && !label.toLowerCase().includes(q)) return false;
+      if (filters.from && row.date < filters.from) return false;
+      if (filters.to && row.date > filters.to) return false;
+      if (filters.direction) {
+        // A purchase is money leaving the pocket even though the column stores it
+        // unsigned, which is why the side decides rather than the sign.
+        const outgoing = row.kind === 'lot' ? row.side === 'buy' : Number(row.amount) < 0;
+        if (filters.direction === 'in' && outgoing) return false;
+        if (filters.direction === 'out' && !outgoing) return false;
+      }
+      return true;
+    };
+    return allMonths
+      .map((m) => ({ ...m, movements: m.movements.filter(keep) }))
+      .filter((m) => m.movements.length > 0);
+  }, [allMonths, filters]);
   const shown = months.reduce((n, m) => n + m.movements.length, 0);
-  const hasCash = months.some((m) => m.movements.some((it) => it.kind === 'transaction'));
 
   /**
    * The columns this perimeter has anything to put in, and what they ask for in width.
@@ -185,19 +217,21 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { ref: cardRef, narrow } = useNarrowerThan(columns.minWidth);
 
   /**
-   * The two lists the operation form fills its dropdowns from, asked for only once this
-   * tab holds a cash flow: a PEA whose movements are all orders never opens that form, and
-   * fetching the category tree to draw a list of purchases would be a request for nothing.
+   * The two lists the dropdowns are filled from: the operation form's, and the filter
+   * bar's over the table.
+   *
+   * Asked for unconditionally since the bar arrived. It was fetched only once this tab
+   * held a cash flow -- a PEA whose movements are all orders never opens the form -- but
+   * the bar filters by account and by category on every perimeter, and a filter with an
+   * empty list is a control that answers nothing.
    */
   const { data: accountChoices } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountChoice[]>('/accounts'),
-    enabled: hasCash,
   });
   const { data: categories } = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.get<CategoryChoice[]>('/categories'),
-    enabled: hasCash,
   });
 
   /**
@@ -272,6 +306,15 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    */
   const frame = (children: ReactNode) => (
     <div className="flex flex-col gap-4">
+      {/* The ledger's own bar, on this perimeter: same component, same questions, minus
+          the one the perimeter already answers. */}
+      <TransactionSearchBar
+        filters={filters}
+        onChange={setFilters}
+        accounts={accountChoices ?? []}
+        categories={categories ?? []}
+        withAccount={accounts.length > 1}
+      />
       {(onlyAccount !== null || lineAccounts.length > 0) && (
         <div className="flex flex-wrap items-center gap-3">
           {/* The same movements read the other way, for the one perimeter the ledger of
@@ -341,8 +384,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   if (months.length === 0) {
     return frame(
-      <Card className="measure-card">
-        <p className="measure text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
+      <Card>
+        <p className="measure-line text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
       </Card>,
     );
   }
@@ -365,7 +408,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
       {columns.lot && (
-        <p className="measure text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
+        <p className="measure-line text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
       )}
 
       {/* What a step is, and why it is not called anything yet. Drawn only where there is
@@ -376,7 +419,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       )}
 
       {qualifyError && (
-        <p role="alert" className="measure text-sm text-negative">
+        <p role="alert" className="measure-line text-sm text-negative">
           {qualifyError}
         </p>
       )}
@@ -386,7 +429,11 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           bought into once a month is sixty months of one line each, and sixty cards drew
           more frame than history. Inside one card the months are bands, the run reads as
           one continuous past, and a dense month looks the same as it did. */}
-      <Card className="overflow-hidden !p-0" ref={cardRef}>
+      {/* The window the ledger has and this tab did not. The argument for it is written
+          in `OperationsOverview`: 200 records is 30 000px of page on a phone, and it puts
+          "load more" three quarters of an hour of thumb away. This tab was the screen that
+          argument condemned -- 12 721px at 390px on a category of securities. */}
+      <Card className="max-h-[32rem] overflow-y-auto !p-0" ref={cardRef}>
         {narrow ? (
           months.map((month) => (
             <section key={month.month} className="border-t border-line first:border-t-0">

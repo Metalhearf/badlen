@@ -233,7 +233,9 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).toContain(
       "Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value (12,8 % d'impôt sur le revenu, 18,6 % de prélèvements sociaux).",
     );
-    expect(said(container)).toContain('Ces taux se règlent sur ce compte');
+    // La carte des taux est sur l'onglet Réglages du compte, avec le reste de ce qui s'y
+    // règle, donc la phrase nomme cet onglet plutôt que le bas de celui-ci.
+    expect(said(container)).toContain("Ces taux se règlent sur l'onglet Réglages");
     // Et pas un mot d'abattement : un PEA n'en porte aucun, et annoncer une facture plus
     // basse « s'il vous en reste un » inventerait un allègement que ce lecteur n'a pas.
     expect(said(container)).not.toContain('abattement');

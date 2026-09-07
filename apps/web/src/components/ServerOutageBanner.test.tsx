@@ -101,7 +101,7 @@ describe('the outage banner', () => {
   });
 
   it('is not held up by a failure the app has since recovered from', () => {
-    // The reader met a failure on /immobilier, went to /comptes, and the answers came
+    // The reader met a failure on /immobilier, went to /patrimoine, and the answers came
     // back. That query is inactive and still errored: reading "is anything in error"
     // keeps this banner over an app that has been answering for minutes.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

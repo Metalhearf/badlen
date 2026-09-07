@@ -70,16 +70,11 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
         ? 'debt'
         : 'stated';
 
-  // No curve means the card holds a heading, its period chips and one sentence, and
-  // nothing in there wants a metre of width. It then takes the width of the widest of
-  // the three instead of the width of the chart it is not drawing.
-  const nothingToDraw = !isLoading && !!data && data.series.length < 2;
-
   return (
     // A column, so the chart below can be told to spend whatever height the row hands
     // this card: it shares that height with the ring beside it (`DETAIL_BAND`), and which
     // of the two is the taller depends on the category and on the window.
-    <Card className={clsx('animate-rise flex flex-col', nothingToDraw && 'measure-card')}>
+    <Card className="animate-rise flex flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
         <WindowChips window={window} onChange={setWindow} label={t('accounts.perf.windowLabel')} />
@@ -91,7 +86,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
         // One point is a value, not a history: there is nothing to measure between and
         // nothing to draw. Which of the two sentences depends on where the history of
         // this scope would come from, because that is what the reader can act on.
-        <p className="measure text-sm text-ink-soft">
+        <p className="measure-line text-sm text-ink-soft">
           {t(data.flowsKnown ? 'accounts.perf.tooShort' : `accounts.perf.tooShortStated.${level}`)}
         </p>
       ) : (

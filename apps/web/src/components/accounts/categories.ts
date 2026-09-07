@@ -1,11 +1,16 @@
-import { ACCOUNT_CATEGORY, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
+import { accountCategoryOf, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
 import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { categoryLabel } from '../../lib/assetClasses';
-import { CATEGORY_ICON, IconLayers, IconLines, IconList, type AppIcon } from '../icons';
 
-/** Account category key + its label in the reader's language, from the type. */
-function accountCategory(type: string): { key: string; label: string } {
-  const key = ACCOUNT_CATEGORY[type] ?? 'autre';
+/**
+ * Account category key + its label in the reader's language.
+ *
+ * The rule itself is `accountCategoryOf` in the shared package, beside the table it
+ * refines: the allocation ring on the dashboard groups the same accounts and sits on the
+ * same screen as the list this feeds, so the two cannot each keep their own answer.
+ */
+function accountCategory(account: AccountRow): { key: string; label: string } {
+  const key = accountCategoryOf(account);
   return { key, label: categoryLabel(key) };
 }
 
@@ -25,7 +30,7 @@ function accountCategory(type: string): { key: string; label: string } {
  * `accountRows` below, on the same rule that used to decide which tabs were: a block
  * over nothing is worse than no block.
  */
-export type CategoryTabKey = 'assets' | 'transactions';
+export type CategoryTabKey = 'assets' | 'transactions' | 'fiscal' | 'settings';
 
 /** One tab, as the bar and the address both need it. */
 export interface DetailTab {
@@ -60,8 +65,14 @@ export interface DetailTab {
  * sa répartition et son analyse" or else named nothing at all.
  */
 const CONTENTS_ACCOUNTS: DetailTab = { key: 'assets', slug: 'comptes', labelKey: 'accounts' };
-const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'actifs', labelKey: 'lines' };
+const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'lignes', labelKey: 'lines' };
 const CONTENTS_DETAILS: DetailTab = { key: 'assets', slug: 'details', labelKey: 'details' };
+/* A fourth shape of that same first tab, for the one category whose body is not a table
+   of accounts. Every property IS an account filed under `immobilier`, but what the screen
+   draws is a card of walls -- surface, address, loan -- and calling that tab "Comptes"
+   named the storage rather than the thing. Same rule as the three above: the tab is named
+   for what it lists. */
+const CONTENTS_PROPERTIES: DetailTab = { key: 'assets', slug: 'biens', labelKey: 'properties' };
 
 /**
  * What one of these lists holds, in the one word the product uses for that thing.
@@ -103,16 +114,41 @@ export const LISTS_LINES: ListedThing = {
  * between two stated balances. The body of the tab has always said so -- "Aucun
  * mouvement sur ce périmètre", "{{shown}} mouvements affichés" -- and only its own name
  * said otherwise. "Opération" is one of the three and stays that: it is what the rail's
- * ledger at /comptes/operations reads, and it reads nothing else.
+ * ledger at /patrimoine/operations reads, and it reads nothing else.
  *
- * The slug stays `transactions`: it is a user-visible address and it is in bookmarks.
- * The key it switches on stays `transactions` too, which is the shape of the route.
+ * The slug is `mouvements`, the word the tab reads: an address that says one thing while
+ * the screen it opens says another is a small lie the reader has no way to check. The key
+ * it switches on stays `transactions`, which is a shape of the route and not a word
+ * anybody sees.
  */
 const TRANSACTIONS: DetailTab = {
   key: 'transactions',
-  slug: 'transactions',
+  slug: 'mouvements',
   labelKey: 'movements',
 };
+
+/**
+ * What can be set on the envelope itself, as opposed to what it holds and what has moved
+ * through it. It gathers cards that were buried in the middle of the first tab and two
+ * fields that lived on /frais, one screen away from the account they are a fact about.
+ */
+const SETTINGS: DetailTab = { key: 'settings', slug: 'reglages', labelKey: 'settings' };
+
+/**
+ * What selling this account's lines would cost in tax, and what waiting out its own
+ * threshold would save.
+ *
+ * A tab of its own, because it answers a different question from the three beside it: it
+ * is the one thing on this screen that is not a fact about today. It sat under the table
+ * of lines, and it was tried for a day as a second view of the performance card, where it
+ * read as a reading of the curve rather than as a question of its own.
+ *
+ * Drawn only where it has something to say, which is the rule this file already holds for
+ * the rows of the first tab: a block over nothing promises an answer and hands back an
+ * apology. An account whose lines are all at a loss, or priced by nobody, has no latent
+ * tax to estimate and therefore no tab -- see `hasFiscalEstimate`.
+ */
+const FISCAL: DetailTab = { key: 'fiscal', slug: 'fiscalite', labelKey: 'fiscal' };
 
 /**
  * What a perimeter holds, as the two questions the rows of the first tab depend on.
@@ -175,21 +211,44 @@ export function accountRows(account: AccountRow): RowsShown {
  * each level.
  */
 function detailTabs(contents: DetailTab): DetailTab[] {
+  /* The study proposed renaming this tab "Opérations". It is "Mouvements" since the
+     vocabulary pass of 2026-09-05 settled one word per object, and that decision is the
+     product's: nothing here renames it back. */
   return [contents, TRANSACTIONS];
 }
 
-/** The tabs one category opens on: what it holds, then what has moved through it. */
-export function categoryTabs(): DetailTab[] {
-  return detailTabs(CONTENTS_ACCOUNTS);
+/**
+ * The tabs one category opens on: what it holds, then what has moved through it.
+ *
+ * The key decides the first tab's name, and only real estate answers anything but
+ * "Comptes". Optional because most callers hold one category and ask about it, while
+ * `CategoryCard` builds a link for each of them and passes the key it is drawing.
+ */
+export function categoryTabs(categoryKey?: string): DetailTab[] {
+  return detailTabs(categoryKey === 'immobilier' ? CONTENTS_PROPERTIES : CONTENTS_ACCOUNTS);
 }
 
 /** The tabs one account opens on, its first named for the shape of this account. */
-export function accountTabs(account: AccountRow): DetailTab[] {
-  return detailTabs(holdsLines(account.type) ? CONTENTS_LINES : CONTENTS_DETAILS);
+export function accountTabs(
+  account: AccountRow,
+  /** Whether this account has a latent tax to estimate; decided by the caller, which is
+      the one place that holds the lines (see `AccountDetail`). */
+  shows: { taxable?: boolean } = {},
+): DetailTab[] {
+  const own = detailTabs(holdsLines(account.type) ? CONTENTS_LINES : CONTENTS_DETAILS);
+  return [...own, ...(shows.taxable ? [FISCAL] : []), SETTINGS];
 }
 
-/** Where this screen lives. The segment is French: it is user-visible URL. */
-export const ACCOUNTS_PATH = '/comptes';
+/**
+ * Where this screen lives. The segment is French: it is user-visible URL.
+ *
+ * `/patrimoine` and not `/comptes`, because the screen is called Patrimoine: it is the
+ * name of the sidebar entry that opens it and of the heading it opens on, and an address
+ * saying one word while the screen says another is a small lie the reader cannot check.
+ * The name is not new either -- it is the one this app minted before the hub of that name
+ * was folded into this screen.
+ */
+export const ACCOUNTS_PATH = '/patrimoine';
 
 /**
  * Whether a category tab is the one its category's own address already opens on.
@@ -201,14 +260,14 @@ export const ACCOUNTS_PATH = '/comptes';
  * a prefix of every sibling's, so without `end` it would light up on all five.
  */
 export function isDefaultCategoryTab(tabSlug: string): boolean {
-  return tabSlug === CONTENTS_ACCOUNTS.slug;
+  return tabSlug === CONTENTS_ACCOUNTS.slug || tabSlug === CONTENTS_PROPERTIES.slug;
 }
 
 /**
  * One tab of one category, as an address. The routes in `App.tsx` mirror this shape.
  *
- * The first tab writes no segment: `/comptes/investissement` is that category on its
- * Comptes tab, and `/comptes/investissement/comptes` would carry the same word twice
+ * The first tab writes no segment: `/patrimoine/investissement` is that category on its
+ * Comptes tab, and `/patrimoine/investissement/patrimoine` would carry the same word twice
  * for no reader's benefit. Only the short form is ever written, so one address names
  * that screen; the long one is still a valid
  * address and `Accounts` redirects it here, because it is in bookmarks.
@@ -221,7 +280,7 @@ export function categoryTabPath(categoryKey: string, tabSlug: string): string {
 /**
  * The segment that tells one account's view apart from a tab of its category.
  *
- * It has to be there: without it `/comptes/investissement/<id>` would be an
+ * It has to be there: without it `/patrimoine/investissement/<id>` would be an
  * account id sitting exactly where a tab slug sits, and the screen would have to
  * guess which of the two it was handed. French, like the rest of these paths.
  */
@@ -268,7 +327,7 @@ export const ACCOUNTS_HOME_KEY = 'apercu';
  * The key of the second entry, the one crossing the envelopes: every held line at once.
  *
  * Under the same rule as the home key, and against the same list: it is a word
- * `ACCOUNT_CATEGORY` maps nothing to, so `/comptes/lignes` can never be an address a
+ * `ACCOUNT_CATEGORY` maps nothing to, so `/patrimoine/lignes` can never be an address a
  * category also answers to. French, like every other user-visible segment here, and it is
  * where `/positions` now lands: that page held one table of every line, and a bookmark on
  * it has to come out on the screen that took it over rather than on a list of categories.
@@ -282,7 +341,7 @@ export const ACCOUNTS_LINES_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_LINES_KEY}`;
  * The key of the entry crossing the envelopes the other way: every operation at once.
  *
  * Under the same rule as the two keys above and against the same list, so
- * `/comptes/operations` can never be an address a category also answers to. It is where
+ * `/patrimoine/operations` can never be an address a category also answers to. It is where
  * `/transactions` now lands: that page was the reader's one ledger of operations, it sat
  * in the sidebar beside things this section already holds, and a bookmark on it has to
  * come out on the screen that took it over rather than on a list of categories.
@@ -292,111 +351,7 @@ export const ACCOUNTS_OPERATIONS_KEY = 'operations';
 /** The ledger of every operation, as an address. */
 export const ACCOUNTS_OPERATIONS_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_OPERATIONS_KEY}`;
 
-/** One entry of the rail: a place in this section, as a link. */
-export interface AccountRailEntry {
-  key: string;
-  label: string;
-  to: string;
-  /**
-   * The drawing beside the label, never instead of it: the name stays, in the column
-   * and in the row of chips the rail becomes below `xl` alike. The component rather
-   * than an element, so the one caller decides the size and marks it `aria-hidden` --
-   * this file is read by tests that never render a thing.
-   */
-  icon: AppIcon;
-  /** True of the home entry alone: every other address hangs off it. */
-  end?: boolean;
-  /** True of the first debt category: see the entry that sets it, and `TabItem`. */
-  startsGroup?: boolean;
-}
-
-/**
- * The rail beside this section: its home, the two readings that cross every envelope, then
- * one entry per category the reader has.
- *
- * Deduced from the reader's own accounts and never listed here, which settles what an
- * empty category becomes: it is absent. It has no card on the home page and no accounts
- * under it, and `/comptes/<key>` for it is redirected straight back to the list, so a
- * greyed entry would be a link to an address that bounces -- unreachable at the keyboard,
- * and announced to a screen reader as a tab that cannot be opened. This file already
- * states the rule for the tabs one level down ("A tab drawn over nothing is worse than
- * one that is not there"), and a rail entry is the same promise a level up. A reader who
- * buys their first bitcoin gains the Crypto entry on the same render.
- *
- * Debt categories come after the asset ones and in the same order the home page draws
- * them, rather than being left out. The rail's whole job is that wherever the reader is
- * under /comptes, one entry is lit: drop the debts and a reader inside their mortgage
- * gets a rail with nothing selected, which reads as a broken control rather than as a
- * category the rail declines to list.
- *
- * The address is the category itself: `/comptes/crypto` is what stays matched while the
- * reader moves between that category's two tabs and into an account of it. It is also
- * that category's first tab, since `categoryTabPath` leaves the default tab's segment
- * off, so the rail reaches the screen it points at with no redirect at all.
- */
-export function accountsRail(
-  split: CategorySplit,
-  labels: { home: string; lines: string; operations: string },
-): AccountRailEntry[] {
-  const holders = [...split.assets, ...split.liabilities].flatMap((g) => g.accounts);
-  return [
-    // `IconLayers` is the sidebar's own /comptes drawing, and that is the reason for it
-    // rather than an objection to it: this entry is that same address, so the reader who
-    // clicked the menu finds the mark they clicked at the top of the rail. The rule
-    // `categoryIcons.test.tsx` holds is about a *different* thing borrowing a sidebar
-    // drawing, which is the opposite case.
-    { key: ACCOUNTS_HOME_KEY, label: labels.home, to: ACCOUNTS_PATH, icon: IconLayers, end: true },
-    // Second and not third, ahead of the lines: this entry is always drawn and that one is
-    // not, so putting the conditional one last is what keeps a fixed entry at a fixed place
-    // in the rail rather than at the second or the third row depending on whether the
-    // reader happens to hold a security.
-    //
-    // Always drawn, and it is the one entry here that is not asked what it would have to
-    // list. The rule one level down -- an entry drawn over nothing promises an answer and
-    // hands back an apology -- is about an address that bounces: an empty category is
-    // redirected straight back to the list. This one answers, with the ledger's own
-    // first-run card naming the gesture that fills it, which is the way in and not an
-    // apology. Asking first would also cost a request nothing else on this screen needs,
-    // since what a reader owns says nothing about what has moved through it.
-    //
-    // `IconList` is the drawing the sidebar gave /transactions for as long as that address
-    // was a page, so the reader who used to click it finds the same mark here.
-    {
-      key: ACCOUNTS_OPERATIONS_KEY,
-      label: labels.operations,
-      to: ACCOUNTS_OPERATIONS_PATH,
-      icon: IconList,
-    },
-    // Only once there is a line to list, on the rule this file already states one level
-    // down: an entry drawn over nothing promises an answer and hands back an apology. A
-    // reader whose accounts are all livrets never sees it; the day they open a PEA and
-    // buy their first ETF it is there on the same render.
-    ...(holdsAnyLine(holders)
-      ? [{ key: ACCOUNTS_LINES_KEY, label: labels.lines, to: ACCOUNTS_LINES_PATH, icon: IconLines }]
-      : []),
-    ...[...split.assets, ...split.liabilities].map((group, i) => ({
-      key: group.key,
-      label: group.label,
-      to: `${ACCOUNTS_PATH}/${group.key}`,
-      // The rail draws a break here, because the screen this entry opens draws one: the
-      // overview files debts under a heading of their own, under a paragraph explaining
-      // that a debt is not an asset and enters no share of anything. In the rail they
-      // simply followed the assets, so the tenth chip read as a ninth category. First of
-      // the liabilities and only where there are two kinds to tell apart: a reader who
-      // owes nothing, and one who owns nothing but debts, each get one kind of entry and
-      // a rule over a single group separates nothing.
-      startsGroup: split.assets.length > 0 && i === split.assets.length,
-      // Exactly the drawing this category's card carries a few centimetres to the right,
-      // read from the one table that holds them. A second choice made here would leave
-      // the rail and the card naming the same category with two marks, which costs the
-      // reader more than no mark at all. Same fallback as the card's: a category the API
-      // grows before the web app hears about it is "something else", and drawn as such.
-      icon: CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!,
-    })),
-  ];
-}
-
-/** Whether this reader holds a line at all, which is what the entry above depends on. */
+/** Whether this reader holds a line at all, which is what the Lignes tab depends on. */
 export function holdsAnyLine(accounts: AccountRow[]): boolean {
   return accounts.some((it) => holdsLines(it.type));
 }
@@ -420,7 +375,7 @@ export function holdsAnyLine(accounts: AccountRow[]): boolean {
 export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
   const byCategory = new Map<string, AccountRow[]>();
   for (const account of accounts) {
-    const { key } = accountCategory(account.type);
+    const { key } = accountCategory(account);
     const rows = byCategory.get(key);
     if (rows) rows.push(account);
     else byCategory.set(key, [account]);
@@ -428,7 +383,7 @@ export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
 
   const groups = [...byCategory.entries()].map<AccountCategoryGroup>(([key, rows]) => ({
     key,
-    label: accountCategory(rows[0]!.type).label,
+    label: accountCategory(rows[0]!).label,
     accounts: [...rows].sort((x, y) => compareAmounts(y.valueEur, x.valueEur)),
     total: sumAmounts(rows.map((a) => a.valueEur)),
   }));

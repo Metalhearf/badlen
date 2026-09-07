@@ -5,10 +5,8 @@ import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
 import { formatEur, formatPercent } from '../../lib/format';
-import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
-import { DETAIL_TRIO } from './DetailRows';
 import { ChartFrame } from '../ChartFrame';
 
 /**
@@ -27,10 +25,11 @@ const OPTIMISED_MAX_TER = 1;
  * How many sectors are named before the rest is folded into one line.
  *
  * Three, because that is the number a reader can hold: the fourth onwards are what a
- * fund is diversified into rather than what it is made of. What is left is shown as one explicit "other sectors" bar and never
- * dropped, so the bars on screen still add up to the whole of what was analysed.
+ * fund is diversified into rather than what it is made of. What is left is folded into
+ * one explicit share and never dropped, so what is on screen still adds up to the whole
+ * of what was analysed. Read by the ring that draws them (`AccountViews`).
  */
-const SECTORS_NAMED = 3;
+export const SECTORS_NAMED = 3;
 
 /**
  * The Analyse row, at both levels of the accounts screen.
@@ -41,38 +40,34 @@ const SECTORS_NAMED = 3;
  * two figures again on the way.
  *
  * It was a tab of its own until 2026-08-19 and is the last row of the first tab now.
- * Last on purpose: an ongoing charge and a sector split are the two figures on this
- * screen that move least often, so they sit under the list the reader came to read.
- * And laid out on `DETAIL_TRIO`: equal thirds on one line, changing shape at the
- * same panel width the Performance and Distribution band at the top of the screen changes
- * at, so the three rows read as three rows rather than as three drawings stacked. What
- * that costs is written on that constant.
+ * Last on purpose: an ongoing charge is the figure on this screen that moves least often,
+ * so it sits under the list the reader came to read.
  *
- * It answers two questions and refuses a third:
+ * It answers one question and refuses another:
  *
  * **What it costs to hold.** The value-weighted ongoing charge of this scope's funds,
  * ETFs and shares, and what twenty years of it come to on today's value. Both come
  * from the rule the fees page runs on, so /frais and this row cannot disagree about
  * the same euros. The badge is a judgement and is written as one.
  *
- * **What it is made of.** The sector split the positions page already shows per line,
- * weighted by what each line is worth. It covers only the lines a source has a
- * breakdown for, and how much of the scope that is is printed under the bars: shares
- * adding up to 100 % of three quarters of a portfolio are honest only next to the
- * three quarters.
+ * **What it is made of, no longer.** The sector split was the second block of this row
+ * until 2026-09-05. It answers "how is this split", which is the ring's question and not
+ * this one, so it is a view of the ring's card now, behind that card's own selector
+ * (`AccountViews`). The route still answers it here -- `useScopeAnalysis` is what both
+ * read -- and `SECTORS_NAMED` still says how many of them get a name.
  *
  * **Nothing, when there is nothing to say.** A crypto wallet holds lines that carry
  * neither an ongoing charge nor a sector, and a securities account can be open and
- * still hold nothing. The row says which of those two it is looking at, in one
- * sentence, rather than drawing three zeros. It does not have to explain a balance
- * somebody typed either: a perimeter holding no securities at all is not drawn this row
+ * still hold nothing. The block says which of those two it is looking at, in one
+ * sentence, rather than drawing a zero. It does not have to explain a balance
+ * somebody typed either: a perimeter holding no securities at all is not drawn this block
  * in the first place, which is `categoryRows`/`accountRows` in categories.ts, and it is
  * the same decision one step earlier. The empty sentence for a category is therefore
  * about a category that does have a PEA or an assurance vie, none of which holds a line
  * yet, and it says exactly that.
  *
  * **What it does not hold.** A geographic split. No source in this product answers that
- * question, and the row carried a full card saying so on every securities perimeter --
+ * question, and this row carried a full card saying so on every securities perimeter --
  * four screens on the demonstration account -- ending on "Cet onglet attend une source",
  * a sentence about a tab bar that stopped having five tabs on 2026-08-19. This file's own
  * rule is the one that took it out: a block drawn over nothing promises an answer and
@@ -100,8 +95,8 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   // so is the answer. `accountRows` is what removes the row where it never will have one.
   if (data.investedLines === 0) {
     return (
-      <Card className="measure-card">
-        <p className="measure text-sm text-ink-soft">
+      <Card>
+        <p className="measure-line text-sm text-ink-soft">
           {t(
             data.heldLines === 0
               ? `accounts.analysis.noLines.${level}`
@@ -113,18 +108,11 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   }
 
   return (
-    // Three questions across, a third each, once there is room for three; one column
-    // below that. `DETAIL_TRIO` carries why they are equal thirds and why the fallback is
-    // three to one; what it costs *here* is that the sentence under the sector bars runs
-    // to about thirty characters a line at a third of the panel and wraps to seven of
-    // them. That is the price of the row being a row, and it is the right price to pay:
-    // the reader compares an ongoing charge against what the money is made of far more
-    // often than they read that sentence twice.
-    //
-    <div className={DETAIL_TRIO}>
-      <FeesSection data={data} level={level} />
-      <SectorSection data={data} level={level} />
-    </div>
+    /* One block, and no row. What a perimeter is made of is one of the readings of "how
+       is it split", so the sector split moved into the ring's card behind a selector (see
+       `AccountSplit`); what is left here is the block that answers another question --
+       what holding it costs -- and a row of one block is not a row. */
+    <FeesSection data={data} level={level} />
   );
 }
 
@@ -188,7 +176,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
               />
             </span>
           </div>
-          <p className="mt-1.5 measure text-xs text-ink-soft">
+          <p className="mt-1.5 measure-line text-xs text-ink-soft">
             <MoneyText>
               {t(`accounts.analysis.fees.restsOn.${level}`, {
                 share: formatPercent(ratedShare, ratedShare < 99.95 ? 1 : 0),
@@ -198,7 +186,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
           </p>
         </>
       ) : (
-        <p className="measure text-sm text-ink-soft">
+        <p className="measure-line text-sm text-ink-soft">
           {t(`accounts.analysis.fees.noneEntered.${level}`)}
         </p>
       )}
@@ -212,7 +200,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             {t('accounts.analysis.fees.projected', { years: data.projected.years })}
           </span>
         </div>
-        <p className="mt-1 measure text-xs text-ink-faint">
+        <p className="mt-1 measure-line text-xs text-ink-faint">
           {t(
             stated
               ? 'accounts.analysis.fees.projectedNote'
@@ -274,105 +262,6 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
           </AreaChart>
         </ChartFrame>
       </div>
-    </Card>
-  );
-}
-
-/**
- * Sector exposure: the three largest, then everything else as one bar.
- *
- * The bars are the shares themselves rather than a scale of the largest, so a scope
- * with nothing above 12 % draws short bars and looks like what it is. The line under
- * them says what the shares are shares of, always, and not only when the coverage is
- * partial: a reader has to be able to tell a complete answer from a partial one
- * without knowing that the sentence appears in one case and not the other.
- */
-function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category' | 'account' }) {
-  const { t } = useTranslation('wealth');
-  const complete = data.sectorCoverage >= 99.95;
-
-  if (data.sectors.length === 0) {
-    return (
-      // No `measure-card` here: that class shrinks a card to its own paragraph past
-      // 1280 px of *window*, and this one is a third of the panel now, which is already
-      // the answer to a card being a metre of empty paper. Left on, it would pull this
-      // column in from its track and read as a ragged edge beside its two neighbours.
-      <Card className="animate-rise">
-        <h2 className="mb-2 font-display text-lg tracking-tight">
-          {t('accounts.analysis.sectors.title')}
-        </h2>
-        <p className="measure text-sm text-ink-soft">
-          {t(`accounts.analysis.sectors.none.${level}`)}
-        </p>
-      </Card>
-    );
-  }
-
-  const named = data.sectors.slice(0, SECTORS_NAMED);
-  const rest = data.sectors.slice(SECTORS_NAMED).reduce((s, x) => s + x.pct, 0);
-  const bars = [
-    ...named.map((s, i) => ({
-      key: s.key,
-      label: t(`positions.sector.${s.key}`, s.key),
-      pct: s.pct,
-      color: PALETTE[i]!,
-    })),
-    // Rounded to the same decimal as the bars it sits under, so the four add to 100.
-    ...(rest > 0.05
-      ? [
-          {
-            key: 'other',
-            label: t('positions.sectorOther'),
-            pct: Math.round(rest * 100) / 100,
-            color: 'var(--c-other)',
-          },
-        ]
-      : []),
-  ];
-
-  return (
-    <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">
-        {t('accounts.analysis.sectors.title')}
-      </h2>
-      <ul className="flex flex-col gap-3">
-        {bars.map((bar) => (
-          <li key={bar.key}>
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              {/* Wrapped, never truncated. A third of the panel leaves this name 130 px at
-                  1280 and 122 at 1024, and the widest name this product prints is
-                  "Consumer defensive" at 128 -- so `truncate` here cut one name of twenty,
-                  in English, at one window width, with no `title` and no tooltip to read it
-                  by: a silent loss. Two lines cost this card height it has to spare, being
-                  the shortest of the three on every width measured. `break-words` is for
-                  the fallback, `t(key, key)` printing an unknown sector key as one token. */}
-              <span className="min-w-0 break-words">{bar.label}</span>
-              <span className="tnum shrink-0 font-medium">{formatPercent(bar.pct, 1)}</span>
-            </div>
-            {/* Hidden from the reading order: the figure above says it in words, and a
-                bar announced as well would read every share twice. */}
-            <span aria-hidden className="mt-1 block h-2 rounded-full bg-surface-2">
-              <span
-                className="block h-2 rounded-full"
-                style={{ width: `${Math.min(100, bar.pct)}%`, background: bar.color }}
-              />
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 measure text-xs text-ink-faint">
-        <MoneyText>
-          {t(
-            complete
-              ? `accounts.analysis.sectors.coversAll.${level}`
-              : `accounts.analysis.sectors.coversPart.${level}`,
-            {
-              share: formatPercent(data.sectorCoverage, 1),
-              amount: formatEur(data.sectorCoverageValue, { decimals: 0 }),
-            },
-          )}
-        </MoneyText>
-      </p>
     </Card>
   );
 }

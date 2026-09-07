@@ -378,7 +378,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             this card from a projection, and the first thing they need is whether the
             figure above them was complete. */}
         {platform.annual !== null && (
-          <p className="measure">
+          <p className="measure-line">
             <Money>{t('platform.totalAnnual', { amount: formatEur(platform.annual) })}</Money>
           </p>
         )}
@@ -396,7 +396,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             because it is the state of the reading and not a fact about the portfolio: a
             reader who has just typed the last of their accounts should hear it go away. */}
         {platform.undeclared > 0 && (
-          <p role="status" className="measure">
+          <p role="status" className="measure-line">
             {t(
               platform.annual === null && platform.perOperationToDate === null
                 ? 'platform.noneDeclared'
@@ -405,7 +405,7 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
             )}
           </p>
         )}
-        {anyArchived && <p className="measure">{t('platform.archivedNote')}</p>}
+        {anyArchived && <p className="measure-line">{t('platform.archivedNote')}</p>}
       </div>
     </Card>
   );

@@ -9,25 +9,20 @@ import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
-import { Money } from '../../lib/privacy';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
-import { ValueAgeMark } from '../ValueAge';
 import { IconPlus } from '../icons';
-import { AccountActions } from './AccountActions';
-import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
 import { LISTS_LINES } from './categories';
-import { ContributionCap } from './ContributionCap';
-import { FiscalEstimate } from './FiscalEstimate';
-import { FiscalRates } from './FiscalRates';
+
 import { LinePanel } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
  * What one account holds, which is the first tab of its own five.
@@ -59,57 +54,38 @@ export function AccountContents({ account }: { account: AccountRow }) {
   return (
     <div className="flex flex-col gap-4">
       {holdsLines(account.type) ? (
-        <HeldLines account={account} />
+        <HeldLines account={account} onChanged={invalidate} />
       ) : (
-        <>
-          {/* The sheet first, the balance under it: this tab is called Détails and the
-              account's own facts are what that word promises. The balance stays here
-              because no other screen lets a livret be re-stated, but it is the second
-              thing on the tab rather than the whole of it. */}
-          <AccountSheet account={account} />
-          <StatedBalance account={account} onChanged={invalidate} />
-        </>
+        /* The whole of this tab on such an account: the figure somebody stated and the
+           history of that figure. The account's own facts -- the sheet, the opening date,
+           the fees -- are on Réglages, where every account has them and not only the ones
+           holding no line. */
+        <StatedBalance account={account} onChanged={invalidate} />
       )}
 
-      {/* The cash of an envelope that holds one, drawn whether or not anything is in
-          it: that is the whole point of the pocket being expected rather than invented.
-          An account that holds lines without holding a pocket -- an assurance-vie -- and
-          that carries a stated balance anyway keeps the sentence it always had: the
-          valuation adds the two, so hiding the balance would leave the figure above
-          unexplained by everything on screen. */}
-      {hasCashPocket(account.type) ? (
-        <CashPocket account={account} onChanged={invalidate} />
-      ) : (
-        holdsLines(account.type) &&
-        account.balanceAsOf !== null && (
-          <Card>
-            <p className="measure text-sm text-ink-soft">{t('accounts.linesAndBalance')}</p>
-            <BalanceHistory accountId={account.id} onChanged={invalidate} />
-          </Card>
-        )
+      {/* No cash card any more: an envelope that carries a pocket carries it as a row of
+          the table above, and stating a new figure for it is that row's own pencil (see
+          `CashRowDialog`). What is left here is the account that holds lines AND a stated
+          balance without holding a pocket -- an assurance-vie -- where the valuation adds
+          the two, so hiding the balance would leave the figure above unexplained by
+          everything on screen. */}
+      {holdsLines(account.type) && !hasCashPocket(account.type) && account.balanceAsOf !== null && (
+        <Card>
+          <p className="measure-line text-sm text-ink-soft">{t('accounts.linesAndBalance')}</p>
+          <BalanceHistory accountId={account.id} onChanged={invalidate} />
+        </Card>
       )}
-
-      {/* What is left of the ceiling on payments into this envelope, on the one type that
-          has one. Last, and after the cash: the two cards above answer what the account
-          holds today, and this one answers a question about its whole life that only the
-          reader can. It draws nothing at all on an account with no ceiling. */}
-      <ContributionCap account={account} onChanged={invalidate} />
-
-      {/* What the estimate above the lines assumes about this envelope's taxation, and the
-          way to say the ordinary case is not this reader's. Beside the ceiling rather than
-          in a settings screen of its own: both are facts about the account that only its
-          owner can state, and this is where the account's facts already live. It draws
-          nothing on an account whose value is a stated balance, which has no latent gain
-          for a rate to apply to. */}
-      <FiscalRates account={account} onChanged={invalidate} />
-
-      {/* Last of all, and deliberately: everything above acts on what the account holds,
-          this one acts on the account. A reader who came here to type a balance passes
-          the delete button on the way out rather than on the way in. */}
-      <AccountActions account={account} onChanged={invalidate} />
     </div>
   );
 }
+
+/**
+ * The id of the cash row of the table below.
+ *
+ * A word no holding id can be, since those are cuids: it is what tells the pencil of
+ * that row from the pencil of a line, and what the ring's own cash slice is keyed on.
+ */
+const CASH_ROW = 'cash';
 
 /**
  * The securities held in this account, as the same table of assets the category above it
@@ -142,7 +118,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
  * Under the table, what selling these lines would cost in tax, which is a fact about the
  * envelope before it is a fact about the lines: see `FiscalEstimate`.
  */
-function HeldLines({ account }: { account: AccountRow }) {
+function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['positions'],
@@ -163,19 +139,60 @@ function HeldLines({ account }: { account: AccountRow }) {
     [data, account.id],
   );
 
-  const rows = useMemo(
-    () =>
-      linesAsAssets(
-        lines,
-        () => ASSET_CLASS_COLOR[account.assetClass],
-        (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
-        {
-          heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
-          openLine: (name) => t('accounts.openLineOf', { name }),
-        },
-      ),
-    [lines, account.assetClass, t],
-  );
+  const rows = useMemo(() => {
+    const held = linesAsAssets(
+      lines,
+      () => ASSET_CLASS_COLOR[account.assetClass],
+      (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
+      {
+        heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
+        openLine: (name) => t('accounts.openLineOf', { name }),
+      },
+    );
+    /* The cash is a row of this table, so the total under it answers "what is in this
+       account" instead of leaving two figures for the reader to add up.
+
+       Three columns stay empty on it: a pocket of euros has no quantity, no unit price
+       and no gain -- it is money, not a holding that grew. `AssetsTable` draws nothing
+       for a null rather than a dash, which is the difference between "this row has no
+       such figure" and "this figure is zero". */
+    if (!hasCashPocket(account.type)) return held;
+    return [
+      ...held,
+      {
+        id: CASH_ROW,
+        name: t('accounts.cash.title'),
+        subtitle: null,
+        typeKey: CASH_ROW,
+        typeLabel: t('accounts.cash.title'),
+        /* The account's own hue, like every other row of this table, and not the cash
+           one. The ring beside it divides one account into shades of a single colour --
+           that is what makes its arcs read as parts of one thing -- so a blue dot here
+           and a green arc there would be the same pocket in two colours on one screen.
+           What tells this row from a holding is its name and the three columns it leaves
+           empty, which is a difference the reader can read. */
+        color: ASSET_CLASS_COLOR[account.assetClass],
+        institution: null,
+        value: account.cashEur ?? '0',
+        gainAbs: null,
+        gainPct: null,
+        gainBase: null,
+        ytdAbs: null,
+        ytdPct: null,
+        ytdBase: null,
+        spark: null,
+        to: null,
+        toLabel: null,
+        archived: account.archived,
+        /* Counted in the value above and not in the badge beside it: this is money in a
+           pocket, not a line the account holds. So an account with one holding and a
+           pocket says "1 ligne" over two rows, which is the right answer to the question
+           the badge asks -- how many lines does this account hold -- and the wrong answer
+           to "how many rows are under me", which nothing asks. */
+        counted: false,
+      },
+    ];
+  }, [lines, account, t]);
 
   if (isError && !data) {
     return (
@@ -213,27 +230,25 @@ function HeldLines({ account }: { account: AccountRow }) {
         // And the pencil beside it is the way into what was declared about the line. Two
         // controls because they are two questions; the table draws neither on a row held in
         // a closed account.
+        /* The pencil of the cash row states a new balance; the pencil of a line opens
+           the seven figures declared about it. One control, two answers, because the
+           row says which kind of thing it is. */
         onRepairRow={account.archived ? undefined : (row) => setCorrecting(row.id)}
         footer={<AddLine account={account} />}
       />
 
-      {/* What selling these lines would cost in tax today, and what waiting out this
-          envelope's threshold would save. Under the lines rather than beside the fees,
-          and on this screen rather than on a list of every line the reader holds: the
-          rate is decided entirely by the envelope, so the account is the one place that
-          can state it without averaging four tax regimes into one wrong figure. */}
-      {/* The rates it applies are the account's own: the shipped defaults, with whatever
-          the reader corrected on the card at the foot of this tab laid over them. */}
-      <FiscalEstimate
-        lines={lines}
-        type={account.type}
-        openedAt={account.openedAt}
-        rates={account}
-        archived={account.archived}
-      />
-
       {onSheet && (
         <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
+      )}
+
+      {/* The pencil of the cash row. The card that used to hold this form is gone; the
+          form is not, and neither is the dated history it repairs. */}
+      {correcting === CASH_ROW && (
+        <CashRowDialog
+          account={account}
+          onChanged={onChanged}
+          onClose={() => setCorrecting(null)}
+        />
       )}
 
       {onCorrection && (
@@ -378,54 +393,64 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
 }
 
 /**
- * The cash an envelope holds beside its securities: what was paid in and not yet
- * invested, and what a sale brought back and has not left again.
+ * The cash of an envelope, stated and repaired, in a dialog opened from the row that
+ * carries it.
  *
- * It is drawn on every account whose type has a pocket (`hasCashPocket`), including the
- * ones holding none, because the reader having to invent the idea is the problem this
- * card exists to end: a PEA has a compte espèces whether or not there is a euro on it,
- * and a card headed "Solde de ce compte" says something true of a livret and false here,
- * where the stated figure is neither the account nor its value.
- *
- * Empty, it is one sentence and one button, and no figure: a pocket at zero is the
- * ordinary state of most envelopes and it must not read as something missing. With cash
- * in it, it shows the amount, how old the reader's statement of it is, and the dated
- * history the pencil and the bin repair, exactly as a stated balance is repaired
- * anywhere else -- because it IS one. Nothing about what an account is worth changes
- * here: the valuation adds this balance to the lines.
+ * It holds exactly what the card it replaces held — the same `StateABalance` form, on the
+ * same route, with the same two refusals, and the same dated history under it. What
+ * changed is where the reader reaches it from: the row of the table whose figure it is,
+ * instead of a card of its own under that table. Nothing about a pocket at zero is lost,
+ * which was that card's whole point: the row is drawn on every envelope that has a
+ * pocket, whether or not there is a euro on it.
  */
-function CashPocket({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
+function CashRowDialog({
+  account,
+  onChanged,
+  onClose,
+}: {
+  account: AccountRow;
+  onChanged: () => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation('wealth');
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   const empty = account.balanceAsOf === null;
 
   return (
-    <Card>
-      <StateABalance
-        account={account}
-        onChanged={onChanged}
-        idPrefix="account-cash"
-        title={t('accounts.cash.title')}
-        hint={empty ? t('accounts.cash.none') : t('accounts.cash.hint')}
-        addLabel={t('accounts.cash.add')}
-        amountLabel={t('accounts.cash.amount')}
-        savedLabel={t('accounts.cash.saved')}
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      {/* Named by the form's own heading rather than by a second copy of it: the card
+          this dialog replaces already draws that title, and two of them are one thing
+          announced twice. */}
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('accounts.cash.title')}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
       >
-        {!empty && (
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="tnum text-xl font-semibold">
-              <Money>{formatEur(account.cashEur ?? '0')}</Money>
-            </span>
-            <ValueAgeMark date={account.balanceAsOf!} />
-          </p>
-        )}
-      </StateABalance>
-
-      <BalanceHistory
-        accountId={account.id}
-        onChanged={onChanged}
-        heading={{ title: t('accounts.cash.historyTitle'), hint: t('accounts.cash.historyHint') }}
-      />
-    </Card>
+        <StateABalance
+          account={account}
+          onChanged={onChanged}
+          idPrefix="account-cash"
+          title={t('accounts.cash.title')}
+          hint={empty ? t('accounts.cash.none') : t('accounts.cash.hint')}
+          addLabel={t('accounts.cash.add')}
+          amountLabel={t('accounts.cash.amount')}
+          savedLabel={t('accounts.cash.saved')}
+        />
+        <BalanceHistory
+          accountId={account.id}
+          onChanged={onChanged}
+          heading={{ title: t('accounts.cash.historyTitle'), hint: t('accounts.cash.historyHint') }}
+        />
+        <div className="mt-5 flex justify-end">
+          <Button variant="outline" onClick={onClose}>
+            {t('accounts.cash.close')}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -500,7 +525,7 @@ function StateABalance({
         <div>
           <h2 className="text-sm font-medium">{title}</h2>
           {children}
-          <p className="mt-1 measure text-xs text-ink-faint">{hint}</p>
+          <p className="mt-1 measure-line text-xs text-ink-faint">{hint}</p>
         </div>
         {!account.archived && (
           <Button

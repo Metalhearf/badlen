@@ -168,25 +168,24 @@ export async function signInOnce(browser, base) {
 /**
  * The routes, as the paths in `apps/web/src/App.tsx` list them, minus the redirects.
  *
- * `/comptes` is deliberately only the entry point: its categories, its tabs and its
+ * `/patrimoine` is deliberately only the entry point: its categories, its tabs and its
  * accounts carry ids that belong to the seeded database and cannot be written down here,
  * so they are discovered by following links (see `discoverRoutes`). That screen is where
  * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
  * it is reached rather than skipped.
  *
- * The redirects are left out, and `/comptes-v2`, `/positions` and `/transactions` are now
- * three of them: all three subtrees land under `/comptes` and nothing else. Listing one
- * would measure the accounts page twice under two names, and discovery aimed at
- * `/comptes-v2` came back with nothing at all. `/comptes/lignes` and `/comptes/operations`,
- * which is where `/positions` and `/transactions` land, are reached the way every other
- * address under `/comptes` is: by following the rail (see `discoverRoutes`).
+ * `/comptes`, `/comptes-v2`, `/positions` and `/transactions` were four addresses of this
+ * section and none of them exists any more: what they held is under `/patrimoine`, and the
+ * two lists that had pages of their own are its `lignes` and `operations` tabs. They are
+ * reached the way every other address under `/patrimoine` is, by following the links (see
+ * `discoverRoutes`), which is also what keeps this list from naming a screen twice.
  */
 export const STATIC_ROUTES = [
   '',
   'conseils',
   'objectifs',
   'objectifs/matelas',
-  'comptes',
+  'patrimoine',
   'immobilier',
   'ajouter',
   'budget',
@@ -234,18 +233,18 @@ export const STATIC_ROUTES = [
  */
 export const PUBLIC_ROUTES = ['connexion', 'mot-de-passe-oublie', 'reinitialiser?token=sweep'];
 
-/** The links a page offers under /comptes, once it has really rendered. */
+/** The links a page offers under /patrimoine, once it has really rendered. */
 async function linksUnderAccounts(page, base, from, timeout) {
   await page.goto(`${base}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   const { ready } = await waitForContent(page, timeout);
   if (!ready) return [];
   return page.evaluate(() =>
-    [...document.querySelectorAll('a[href^="/comptes/"]')].map((a) => a.getAttribute('href')),
+    [...document.querySelectorAll('a[href^="/patrimoine/"]')].map((a) => a.getAttribute('href')),
   );
 }
 
 /**
- * The addresses under /comptes that only the seeded data knows: every category, the
+ * The addresses under /patrimoine that only the seeded data knows: every category, the
  * tabs of the first one, and the first account of each.
  *
  * Followed rather than written down because they carry account ids. One account per
@@ -261,7 +260,7 @@ async function linksUnderAccounts(page, base, from, timeout) {
  */
 export async function discoverRoutes(page, base, { timeout = 20_000, limit = 20 } = {}) {
   const isAccount = (href) => href.includes('/compte/');
-  const landing = await linksUnderAccounts(page, base, '/comptes', timeout);
+  const landing = await linksUnderAccounts(page, base, '/patrimoine', timeout);
   const categories = [...new Set(landing.filter((href) => !isAccount(href)))];
   const found = [...categories];
   for (const [index, category] of categories.entries()) {

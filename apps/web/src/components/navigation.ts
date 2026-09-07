@@ -7,13 +7,13 @@ import {
   IconTrend,
   IconFlag,
   IconTarget,
-  IconHome,
   IconPercent,
   IconCalculator,
   IconBook,
   IconTelescope,
 } from './icons';
 
+/** One line of the sidebar. Not exported: the sections below are what callers read. */
 interface NavEntry {
   to: string;
   labelKey?: string; // i18n key for fixed nav entries
@@ -21,7 +21,7 @@ interface NavEntry {
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   end?: boolean;
 }
-interface NavSection {
+export interface NavSection {
   titleKey?: string; // section header label; omit for a headerless (divided) group
   items: NavEntry[];
   collapsible?: boolean; // section header toggles its items open/closed
@@ -38,6 +38,11 @@ interface NavSection {
 export const SECTIONS: NavSection[] = [
   {
     titleKey: 'nav.section.current',
+    /* Every named group folds, and this one was the exception without an argument for
+       it. What made it look dangerous -- this is where the reader lands -- is answered
+       one level down: a section holding the current route is drawn open whatever the
+       stored state says, so folding this one can never hide the page you are on. */
+    collapsible: true,
     items: [
       { to: '/', labelKey: 'nav.dashboard', icon: IconDashboard, end: true },
       { to: '/conseils', labelKey: 'nav.advice', icon: IconTarget },
@@ -47,27 +52,27 @@ export const SECTIONS: NavSection[] = [
       { to: '/objectifs', labelKey: 'nav.goals', icon: IconFlag },
       // And beside the goal, the month it is fed out of. Budget had a section of its own,
       // QUOTIDIEN, which held it and the ledger of operations; that ledger is an entry of
-      // the rail inside /comptes now, and a section header over one link is noise. The two
+      // a tab of that screen now, and a section header over one link is noise. The two
       // are one intention read at two ranges: what the reader is aiming at, and whether
       // this month is going the way that needs.
       { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
     ],
   },
-  // Exactly the things the reader owns, and nothing else: an entry belongs here
-  // when it answers "what do I have", and in ANALYSE below when it answers "what
-  // is it doing" or "what does it cost me". That rule is why Frais moved down —
-  // a fee is not something you own — and it is the question to ask of the next
-  // entry somebody adds.
+  /**
+   * Exactly the things the reader owns, and nothing else: an entry belongs here when it
+   * answers "what do I have", and in ANALYSE below when it answers "what is it doing" or
+   * "what does it cost me". That rule is why Frais sits down there -- a fee is not
+   * something you own.
+   *
+   * One entry, and a divider rather than a header. It was a header reading "Patrimoine"
+   * over two entries, Comptes and Immobilier, and the second was a category of the
+   * first: every property is an account filed under `immobilier`. So the header became
+   * the entry, the entry is called Patrimoine, and the categories -- real estate among
+   * them -- hang under it (`AppLayout`). A header over one entry is a word spent twice.
+   */
   {
-    titleKey: 'nav.section.wealth',
-    collapsible: true,
-    items: [
-      // Two entries and not four: the lines a reader holds are held in accounts and so
-      // are the operations that moved through them, and the overview of each of those at
-      // once is now an entry of the rail inside /comptes rather than a sibling of it here.
-      { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
-      { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
-    ],
+    separator: true,
+    items: [{ to: '/patrimoine', labelKey: 'nav.section.wealth', icon: IconLayers }],
   },
   {
     titleKey: 'nav.section.analysis',

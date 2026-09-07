@@ -686,7 +686,7 @@ function EmptyWealth() {
     <Card className="animate-rise flex flex-col items-start gap-3">
       <h3 className="font-display text-base tracking-tight">{t('monteCarlo.empty.title')}</h3>
       <p className="max-w-[70ch] text-sm text-ink-soft">{t('monteCarlo.empty.body')}</p>
-      <Link to="/comptes">
+      <Link to="/patrimoine">
         <Button size="sm">{t('monteCarlo.empty.cta')}</Button>
       </Link>
     </Card>

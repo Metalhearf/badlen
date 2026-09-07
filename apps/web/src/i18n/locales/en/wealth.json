@@ -56,7 +56,7 @@
     }
   },
   "accounts": {
-    "title": "Accounts",
+    "title": "Wealth",
     "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
     "complete": "Complete your wealth",
     "assetsTitle": "Assets",
@@ -68,13 +68,17 @@
     "railLabel": "Your account categories",
     "railHome": "Overview",
     "backToCategory": "Back to {{category}}",
+    "backToWealth": "Back to wealth",
     "empty": "No account yet.",
     "categoryEmpty": "No account in this category.",
     "tab": {
       "accounts": "Accounts",
       "lines": "Lines",
       "details": "Details",
-      "movements": "Movements"
+      "movements": "Movements",
+      "fiscal": "Tax",
+      "settings": "Settings",
+      "properties": "Properties"
     },
     "perf": {
       "title": "Performance",
@@ -174,8 +178,7 @@
       "asideTitle": "Outside the pie",
       "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
       "worthNothing": "Worth zero: there is no share to draw from it.",
-      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them.",
-      "linesOnlyCash": "The shares above are those of the lines. This account's amount also includes its cash, which is in none of them."
+      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them."
     },
     "quantityHeld": "{{qty}} held",
     "openLineOf": "Open the {{name}} line",
@@ -205,13 +208,13 @@
       "assumption": "Assumption: {{rate}} % on the WHOLE gain ({{income}} % income tax, {{social}} % social charges).",
       "assumptionAllowance": "No allowance is deducted from it: what is really owed is lower if you have one left.",
       "assumptionAllowanceAhead": "No allowance is deducted from the amount at maturity, nor from the saving that follows from it: past the mark, income tax bites only the part of the gain above your annual allowance, so the tax may be lower and the saving larger if you have one left.",
-      "assumptionSet": "These rates are yours to set on this account, below.",
+      "assumptionSet": "These rates are yours to set, on this account's Settings tab.",
       "noThreshold": "This wrapper carries no holding-period threshold: waiting does not change this tax, only the size of the gain does.",
       "matured": "The {{years}}-year threshold is behind you.",
       "maturedDrop": "The reduced rate already applies, and time has nothing left to give here.",
       "noSaving": "At the rates applied here, the rate past the threshold is no lower than today's.",
       "reachedOn": "The {{years}}-year threshold is reached on {{date}}.",
-      "openedUnknown": "Badlen does not know when this account was opened, so it cannot date the {{years}}-year threshold."
+      "openedUnknown": "Badlen does not know when this account was opened, so it cannot date the {{years}}-year threshold: state it on the Settings tab."
     },
     "balanceTitle": "This account's balance",
     "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
@@ -224,7 +227,8 @@
       "saved": "Cash balance saved.",
       "share": "of which {{amount}} in cash",
       "historyTitle": "Cash history",
-      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the entry."
+      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the entry.",
+      "close": "Close"
     },
     "taxRates": {
       "title": "Tax rates",
@@ -380,6 +384,27 @@
       "deleting": "Deleting…",
       "deleteTitle": "Delete this account?",
       "deleteBody": "and all its data (its lines, its balances, its operations) will be permanently deleted. This action cannot be undone."
+    },
+    "settings": {
+      "openedAt": "Opening date",
+      "openedAtHint": "The day this envelope was opened. It is what decides its tax maturity: without it, the tax card cannot say when this envelope's threshold is reached.",
+      "openedAtEmpty": "Enter a whole date, like 12/07/2026. To take away the one on record, use Remove the date.",
+      "openedAtNotADay": "There is no such day in the calendar.",
+      "openedAtFuture": "This envelope was not opened in the future.",
+      "openedAtSaved": "Opening date saved.",
+      "openedAtCleared": "Opening date removed: the tax card can no longer date the threshold.",
+      "openedAtClear": "Remove the date",
+      "openedAtUnknown": "No opening date on record.",
+      "save": "Save",
+      "note": "Everything that can be set on this account is here: what its type accepts, and nothing else. A passbook has neither a payment ceiling nor tax rates, so it carries neither card."
+    },
+    "views": {
+      "title": "Split",
+      "byLine": "By line",
+      "bySector": "By sector",
+      "perf": "Performance",
+      "tax": "Tax",
+      "viewLabel": "What this card shows"
     }
   },
   "addLine": {

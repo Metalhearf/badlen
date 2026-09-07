@@ -311,7 +311,7 @@ try {
     );
     await context.close();
     routes = [...STATIC_ROUTES, ...discovered];
-    console.log(`${discovered.length} address(es) discovered under /comptes:`);
+    console.log(`${discovered.length} address(es) discovered under /patrimoine:`);
     for (const route of discovered) console.log(`  /${route}`);
     if (!discovered.length) {
       console.log('  NONE: no category, no tab and no account is in this run.');

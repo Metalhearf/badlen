@@ -197,7 +197,7 @@ export interface PositionsResponse {
    * the cent, and it is deliberately not `round2` of the exact sum. It used to be the
    * latter, and the two answers are not the same number: on the demonstration account the
    * exact sum rounds to 18 937,16 while the five gains published beside it add up to
-   * 18 937,17. Both figures were on one screen -- the card at the top of `/comptes/lignes`
+   * 18 937,17. Both figures were on one screen -- the card at the top of `/patrimoine/lignes`
    * and the Total row of the table under it -- and a reader who checks a total against
    * its parts does not read "half a cent a line", they read "one of these two is wrong".
    *

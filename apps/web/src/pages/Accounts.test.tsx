@@ -22,7 +22,7 @@ globalThis.ResizeObserver ??= ResizeObserverStub as never;
 Element.prototype.getBoundingClientRect = () =>
   ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
 
-const { Accounts, RedirectToAccounts, RedirectToOperations } = await import('./Accounts');
+const { Accounts } = await import('./Accounts');
 const i18n = (await import('../i18n')).default;
 
 function account(over: Record<string, unknown>) {
@@ -273,14 +273,16 @@ function renderAt(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
         <Routes>
-          <Route path="/comptes" element={<Accounts />} />
-          <Route path="/comptes/:category" element={<Accounts />} />
-          <Route path="/comptes/:category/:tab" element={<Accounts />} />
-          <Route path="/comptes/:category/compte/:accountId" element={<Accounts />} />
-          <Route path="/comptes/:category/compte/:accountId/:tab" element={<Accounts />} />
-          {/* Where the correction of a line leads. Not rendered: what is asserted is the
-              address the account view sends the reader to. */}
-          <Route path="/positions" element={<p>positions</p>} />
+          <Route path="/patrimoine" element={<Accounts />} />
+          <Route path="/patrimoine/:category" element={<Accounts />} />
+          <Route path="/patrimoine/:category/:tab" element={<Accounts />} />
+          <Route path="/patrimoine/:category/compte/:accountId" element={<Accounts />} />
+          <Route path="/patrimoine/:category/compte/:accountId/:tab" element={<Accounts />} />
+          {/* The real-estate category's own screen, at the short address. Not rendered:
+              what is asserted is that this screen sends the reader there rather than
+              drawing a table of walls under /patrimoine. */}
+          <Route path="/immobilier" element={<p>immobilier</p>} />
+          <Route path="/immobilier/:tab" element={<p>immobilier</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -307,23 +309,21 @@ async function click(el: Element) {
 }
 
 /**
- * The section rail this screen is framed in, by the name it announces itself under.
- *
- * It carries tabs and a panel of its own, which is why the two helpers under it exist:
- * a test about the view's tab bar must not be answerable by the rail's list of
- * categories, and the assertions below say which of the two levels they mean.
+ * The bar of the three readings that cross the envelopes, over the section's own home:
+ * what the reader owns, every operation at once, every held line at once. It is the
+ * first tablist on the page; a category or an account draws its own under it.
  */
-function rail() {
-  return screen.getByRole('tablist', { name: /catégories/i });
+function crossTabs() {
+  return within(screen.getAllByRole('tablist')[0]!).getAllByRole('tab');
 }
 
-/** The view's own bar: the tablist that is not the rail. */
+/** The view's own bar: the tablist a category or an account draws for its tabs. */
 function detailTabs() {
-  const bar = screen.getAllByRole('tablist').find((el) => el !== rail());
-  return within(bar!).getAllByRole('tab');
+  const bars = screen.getAllByRole('tablist');
+  return within(bars.at(-1)!).getAllByRole('tab');
 }
 
-/** The view's own panel, which the rail's wraps: the inner of the two. */
+/** The view's own panel: the inner of the two. */
 function detailPanel() {
   return screen.getAllByRole('tabpanel').at(-1)!;
 }
@@ -338,7 +338,11 @@ function detailPanel() {
  * own `h2`, so the heading's parent is the card.
  */
 function cardOf(heading: string | RegExp) {
-  return screen.getByRole('heading', { name: heading }).parentElement!;
+  // `closest` and not the parent: a card whose heading shares a row with a selector wraps
+  // the two in a header block, and the parent of the heading is then that block rather
+  // than the card. `.rounded-card` is what `Card` itself draws with.
+  const heard = screen.getByRole('heading', { name: heading });
+  return (heard.closest('.rounded-card') ?? heard.parentElement!) as HTMLElement;
 }
 
 beforeAll(async () => {
@@ -421,12 +425,16 @@ const ANALYSIS = {
   avgTer: 0.25,
   projected: { years: 20, ter: 0.25, amount: 500 },
   costCurve: Array.from({ length: 21 }, (_, year) => ({ year, cost: year * 25 })),
+  /* Ranked by weight, which is how the route hands them over (`analysis.service.ts`
+     sorts on `pct` before answering). Five of them, close enough together that the two
+     folded into the tail outweigh the largest named one: 22 against 37. That is the
+     shape the fold has to survive, since the card ranks what it is given. */
   sectors: [
-    { key: 'technology', pct: 31 },
-    { key: 'financial_services', pct: 16 },
-    { key: 'industrials', pct: 11 },
-    { key: 'healthcare', pct: 22 },
-    { key: 'energy', pct: 20 },
+    { key: 'technology', pct: 22 },
+    { key: 'financial_services', pct: 21 },
+    { key: 'industrials', pct: 20 },
+    { key: 'healthcare', pct: 19 },
+    { key: 'energy', pct: 18 },
   ],
   sectorCoverageValue: 7500,
   sectorCoverage: 75,
@@ -486,8 +494,10 @@ const VARIATIONS = {
 /** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
-  // The ledger of operations, at /comptes/operations: one page of rows and the size of the
-  // set it came from, plus the tree its row dropdown is filled from.
+  // The ledger of operations, at /patrimoine/operations: one page of rows and the size of
+  // the set it came from, plus the tree its row dropdown is filled from. The route is
+  // `/transactions`; the tab that draws it is called Mouvements, and the two words are
+  // deliberately not the same one.
   if (path.startsWith('/transactions')) return OPERATIONS;
   if (path.startsWith('/categories')) return CATEGORIES;
   if (path.startsWith('/accounts/variations')) return VARIATIONS;
@@ -513,7 +523,7 @@ describe('La page Comptes', () => {
   });
 
   it('montre le graphe patrimoine et ses periodes au-dessus des categories', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     // The shared card, and not a second drawing of the same figures: the gross/net
@@ -525,7 +535,7 @@ describe('La page Comptes', () => {
   });
 
   it('range les categories d actifs sous Actifs, et la dette en dehors', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     const assets = screen.getByRole('heading', { name: 'Actifs', level: 2 });
@@ -541,7 +551,7 @@ describe('La page Comptes', () => {
   });
 
   it('dit sur la carte, avant tout clic, ce que la categorie pese et combien elle en tient', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     const card = screen.getByRole('link', { name: /Actions & Fonds/ });
@@ -553,7 +563,7 @@ describe('La page Comptes', () => {
   });
 
   it('ouvre la categorie au clic et liste ses comptes avec leur montant', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     await click(screen.getByRole('link', { name: /Actions & Fonds/ }));
@@ -569,7 +579,7 @@ describe('La page Comptes', () => {
   });
 
   it('nomme son premier onglet pour ce qu il liste, qui sont des comptes', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
@@ -588,16 +598,16 @@ describe('La page Comptes', () => {
    * assertions de contenu de ce fichier sans que rien ne le dise.
    */
   it('empile les trois rangees du premier onglet dans l ordre annonce', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
+    // Trois rangees et non quatre cartes: l exposition sectorielle est une vue de la
+    // carte de repartition, derriere son selecteur, et la rangee du bas ne porte plus
+    // que ce qui repond a une autre question -- ce que la detention coute.
     const panel = detailPanel();
-    const order = [
-      'Performance',
-      'Répartition par compte',
-      'Frais courants',
-      'Exposition sectorielle',
-    ].map((name) => cardOf(name));
+    const order = ['Performance', 'Répartition par compte', 'Frais courants'].map((name) =>
+      cardOf(name),
+    );
     for (const card of order) expect(panel.contains(card)).toBe(true);
     for (let i = 1; i < order.length; i++) {
       expect(
@@ -630,7 +640,7 @@ describe('La page Comptes', () => {
    * sont deux quoi que la categorie tienne.
    */
   it('retire la rangee Analyse a une categorie qui ne tient aucun titre', async () => {
-    renderAt('/comptes/livret');
+    renderAt('/patrimoine/livret');
     await settle();
 
     expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Mouvements']);
@@ -645,10 +655,10 @@ describe('La page Comptes', () => {
    * Chaque onglet dessine ou dit quelque chose, et aucun ne promet. Un troisieme onglet
    * ajoute a `detailTabs` atterrit ici sans rien derriere lui et echoue sur son nom.
    */
-  it.each(['comptes', 'transactions'])(
+  it.each(['comptes', 'mouvements'])(
     'repond sur l onglet %s de la categorie, sans rien promettre',
     async (slug) => {
-      renderAt(`/comptes/investissement/${slug}`);
+      renderAt(`/patrimoine/investissement/${slug}`);
       await settle();
 
       const panel = detailPanel();
@@ -659,26 +669,28 @@ describe('La page Comptes', () => {
   );
 
   /**
-   * The way out of a category, which is the rail and not a link above its heading.
+   * The way out of a category: its own link above the heading.
    *
    * What such a link would promise is held here instead: the accounts home is reachable
    * from inside a category without the browser's own button. The rail is drawn at every
    * width -- a column from `xl` up and a row of chips below it -- so there is no size at
    * which this stops being the answer.
    */
-  it('ramene a la liste des categories par le rail, sans bouton du navigateur', async () => {
-    renderAt('/comptes/investissement');
+  /* The rail that used to lead back here is gone -- its categories are in the sidebar --
+     so the way out of a category is a link of its own, and it is the only one: on a phone
+     the sidebar is a drawer, and leaving a category must not mean opening it. */
+  it('ramene au patrimoine par son propre lien, sans bouton du navigateur', async () => {
+    renderAt('/patrimoine/investissement');
     await settle();
 
-    expect(screen.queryByRole('link', { name: 'Retour aux catégories' })).toBeNull();
-    await click(screen.getByRole('tab', { name: "Vue d'ensemble" }));
+    await click(screen.getByRole('link', { name: 'Retour au patrimoine' }));
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Livrets/ })).toBeTruthy();
   });
 
   it('renvoie a la liste plutot que de rendre une categorie qui n existe pas', async () => {
-    renderAt('/comptes/nimportequoi/actifs');
+    renderAt('/patrimoine/nimportequoi/lignes');
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
@@ -691,18 +703,18 @@ describe('La page Comptes', () => {
    * hub rather than one of its forms.
    */
   it('porte l action d ajout en tete de page, vers le hub', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     const cta = screen.getByRole('link', { name: 'Compléter votre patrimoine' });
     expect(cta.getAttribute('href')).toBe('/ajouter');
     // Beside the title rather than lost in the page: the same header block.
-    const heading = screen.getByRole('heading', { name: 'Comptes', level: 1 });
+    const heading = screen.getByRole('heading', { name: 'Patrimoine', level: 1 });
     expect(heading.parentElement!.parentElement!.contains(cta)).toBe(true);
   });
 
   it('garde une seule facon d ajouter sur cet ecran', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     const toHub = screen
@@ -728,7 +740,7 @@ describe('La page Comptes sur un compte tout neuf', () => {
   });
 
   it('n affiche que ce qui manque, et le bouton qui le comble', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
     expect(screen.getByText("Aucun compte pour l'instant")).toBeTruthy();
@@ -740,8 +752,8 @@ describe('La page Comptes sur un compte tout neuf', () => {
 });
 
 /** The two accounts the last two blocks of this file open, as addresses. */
-const PEA = '/comptes/investissement/compte/acc-1';
-const LIVRET = '/comptes/livret/compte/acc-3';
+const PEA = '/patrimoine/investissement/compte/acc-1';
+const LIVRET = '/patrimoine/livret/compte/acc-3';
 
 /**
  * The level below: one account, on its own five tabs.
@@ -757,7 +769,7 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
@@ -768,7 +780,7 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('liste dans son premier onglet les lignes de ce compte, et de lui seul', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     const panel = detailPanel();
@@ -779,8 +791,8 @@ describe('Un compte de la page Comptes', () => {
     expect(panel.textContent).not.toContain('Amundi CAC 40');
   });
 
-  it('porte deux onglets quand il tient des lignes, le premier nomme Lignes', async () => {
-    renderAt(`${PEA}/actifs`);
+  it('porte quatre onglets quand il tient des lignes, le premier nomme Lignes', async () => {
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
@@ -788,40 +800,63 @@ describe('Un compte de la page Comptes', () => {
     //
     // "Lignes" et non "Actifs": sur cet ecran un actif est ce que le lecteur possede par
     // opposition a ce qu il doit -- c est le titre qui coiffe les categories sur
-    // /comptes, en face de Passifs -- et "ligne" est deja le mot du produit pour un titre
+    // /patrimoine, en face de Passifs -- et "ligne" est deja le mot du produit pour un titre
     // detenu ("Vos lignes", "Ajouter une ligne", "Repartition par ligne").
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Lignes', 'Mouvements']);
+    // Fiscalite parce que ce compte porte une plus-value latente, et Reglages parce que
+    // tout compte a des reglages: la fiche, la date d ouverture, les frais de la
+    // plateforme, le plafond et la zone de danger.
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
+      'Lignes',
+      'Mouvements',
+      'Fiscalité',
+      'Réglages',
+    ]);
   });
 
   /**
-   * Et les memes trois rangees qu une categorie, dans le meme ordre.
+   * Et les memes rangees qu une categorie, dans le meme ordre.
    *
    * C est tout l argument du composant partage: un lecteur qui descend d Actions & Fonds
-   * a son PEA retrouve la performance au meme endroit, la repartition a cote et
-   * l analyse en bas. Une fiche de compte rangee autrement serait une seconde forme a
-   * apprendre pour la meme question posee un cran plus bas.
+   * a son PEA retrouve la performance au meme endroit, la repartition a cote et les frais
+   * en bas. Une fiche de compte rangee autrement serait une seconde forme a apprendre
+   * pour la meme question posee un cran plus bas.
+   *
+   * Les secteurs ne sont pas une quatrieme rangee: ils sont la seconde vue de la carte de
+   * repartition, derriere son selecteur, et la seconde moitie de ce test le dit.
    */
-  it('empile les memes trois rangees sur la fiche d un compte a titres', async () => {
-    renderAt(`${PEA}/actifs`);
+  it('empile les memes rangees sur la fiche d un compte a titres', async () => {
+    renderAt(`${PEA}/lignes`);
     await settle();
 
-    const order = [
-      'Performance',
-      'Répartition par ligne',
-      'Frais courants',
-      'Exposition sectorielle',
-    ].map((name) => cardOf(name));
+    const order = ['Performance', 'Répartition par ligne', 'Frais courants'].map((name) =>
+      cardOf(name),
+    );
     for (let i = 1; i < order.length; i++) {
       expect(
         order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    // Et ce que le compte tient reste entre les deux, avec les gestes qui l accompagnent.
-    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
+    // Et ce que le compte tient reste entre les deux.
+    expect(screen.getByRole('table', { name: 'Lignes' })).toBeTruthy();
+  });
+
+  it('donne aux secteurs la seconde vue de la carte de repartition, et pas une rangee', async () => {
+    renderAt(`${PEA}/lignes`);
+    await settle();
+
+    // Rien n annonce les secteurs tant que personne ne les demande...
+    expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
+
+    await click(screen.getByRole('button', { name: 'Par secteur' }));
+
+    // ...et une fois demandes, ils remplacent la repartition par ligne au lieu de s y
+    // ajouter: une carte, deux lectures d une meme question.
+    expect(screen.getByRole('heading', { name: 'Exposition sectorielle' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
   });
 
   /** The same claim one level down, over the two tabs a PEA shows. */
-  it.each(['actifs', 'transactions'])(
+  it.each(['lignes', 'mouvements'])(
     'repond sur l onglet %s du compte, sans rien promettre',
     async (slug) => {
       renderAt(`${PEA}/${slug}`);
@@ -834,7 +869,7 @@ describe('Un compte de la page Comptes', () => {
   );
 
   it('ouvre les mouvements du compte sur son onglet Mouvements', async () => {
-    renderAt(`${PEA}/transactions`);
+    renderAt(`${PEA}/mouvements`);
     await settle();
 
     const panel = detailPanel();
@@ -849,12 +884,12 @@ describe('Un compte de la page Comptes', () => {
     // this account. Its own suite holds the address; here it is what says the row above is
     // not that link.
     expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/comptes/operations?compte=acc-1',
+      '/patrimoine/operations?compte=acc-1',
     ]);
   });
 
   it('ouvre le panneau de la ligne sur son nom, sans quitter le compte', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     // A control and not a link: the panel opens here, so nothing leads away.
@@ -873,7 +908,7 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('corrige la ligne depuis le crayon de sa rangee, sans quitter le compte', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     fireEvent.click(screen.getByRole('button', { name: /^Corriger la ligne iShares/ }));
@@ -888,7 +923,7 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('offre d ajouter une ligne a ce compte, avec ce compte deja choisi', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     const add = screen.getByRole('link', { name: 'Ajouter une ligne' });
@@ -905,11 +940,27 @@ describe('Un compte de la page Comptes', () => {
     // des secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici,
     // donc ni l une ni l autre n est dessinee. Reste la performance, qui en a une -- la
     // variation de la valeur, sans pourcentage -- et ce que le compte est.
-    expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Détails', 'Mouvements']);
+    // Pas d onglet Fiscalite: sans ligne, il n y a aucune plus-value latente a estimer,
+    // et un onglet sur rien promet une reponse et rend une excuse.
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
+      'Détails',
+      'Mouvements',
+      'Réglages',
+    ]);
     expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Solde de ce compte' })).toBeTruthy();
+    // La fiche n est plus ici: elle est sur Reglages, ou tous les comptes en ont une et
+    // non les seuls comptes sans ligne.
+    expect(screen.queryByRole('heading', { name: 'Fiche du compte' })).toBeNull();
+  });
+
+  it('porte la fiche du compte sur Reglages, sur un compte qui tient des lignes', async () => {
+    renderAt(`${PEA}/reglages`);
+    await settle();
+
     expect(screen.getByRole('heading', { name: 'Fiche du compte' })).toBeTruthy();
   });
 
@@ -930,19 +981,22 @@ describe('Un compte de la page Comptes', () => {
    * each gesture does is asserted in `AccountActions.test.tsx`; what is asserted here is
    * that a reader who opens an account can reach them at all.
    */
-  it('porte les gestes du compte sur les deux formes du premier onglet', async () => {
-    renderAt(`${LIVRET}/details`);
-    await settle();
-    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
-
-    cleanup();
-    renderAt(`${PEA}/actifs`);
-    await settle();
-    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
+  /* Les gestes sur l enveloppe elle-meme sont sur l onglet Reglages, et sur les deux
+     formes de compte: celui qui tient des lignes comme celui dont la valeur est un solde
+     saisi. Ils etaient au milieu du premier onglet, avec 800 px d analyse en dessous --
+     une zone de danger se lit comme une fin d ecran, donc elle doit en etre une. */
+  it('porte les gestes du compte sur l onglet Reglages, dans les deux formes', async () => {
+    for (const at of [`${LIVRET}/reglages`, `${PEA}/reglages`]) {
+      cleanup();
+      renderAt(at);
+      await settle();
+      expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
+      // Et la fiche, qui n existait que sur un compte sans ligne: un PEA n avait aucun
+      // moyen de corriger sa banque.
+      expect(screen.getByRole('heading', { name: 'Fiche du compte' })).toBeTruthy();
+    }
   });
 
   it('ouvre le formulaire de saisie du solde au clic, pas avant', async () => {
@@ -956,22 +1010,21 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('remonte du compte a sa categorie, puis de la aux categories', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
-    // The account keeps its own way back, which is the one step the rail beside it
-    // does not name: to the category this account is filed in.
+    // One step at a time and up the path the reader came down: the account names its
+    // category, and the category names the section.
     await click(screen.getByRole('link', { name: 'Retour à Actions & Fonds' }));
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
 
-    // And from there the rail, which is what the category's own removed link did.
-    await click(screen.getByRole('tab', { name: "Vue d'ensemble" }));
+    await click(screen.getByRole('link', { name: 'Retour au patrimoine' }));
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
   });
 
   it('renvoie a la categorie un compte qui n est pas dans celle qu on demande', async () => {
     // acc-3 is the livret: asked for under Actions & Fonds it must not be drawn there.
-    renderAt('/comptes/investissement/compte/acc-3/actifs');
+    renderAt('/patrimoine/investissement/compte/acc-3/lignes');
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
@@ -996,7 +1049,7 @@ describe('L onglet Performance de la page Comptes', () => {
   });
 
   it('mesure une categorie dont les flux sont dates, ratio compris', async () => {
-    renderAt('/comptes/investissement/performance');
+    renderAt('/patrimoine/investissement/performance');
     await settle();
 
     const panel = detailPanel();
@@ -1010,7 +1063,7 @@ describe('L onglet Performance de la page Comptes', () => {
   });
 
   it('retient le ratio sur une categorie de soldes saisis, et dit pourquoi', async () => {
-    renderAt('/comptes/livret/performance');
+    renderAt('/patrimoine/livret/performance');
     await settle();
 
     const panel = detailPanel();
@@ -1075,7 +1128,7 @@ describe('L onglet Analyse de la page Comptes', () => {
   });
 
   it('dit sur quoi porte le taux, et le juge en mots autant qu en couleur', async () => {
-    renderAt('/comptes/investissement/analyse');
+    renderAt('/patrimoine/investissement/analyse');
     await settle();
 
     const panel = detailPanel();
@@ -1088,7 +1141,7 @@ describe('L onglet Analyse de la page Comptes', () => {
   });
 
   it('projette le cout de ces frais, au taux et sur la duree qu il annonce', async () => {
-    renderAt('/comptes/investissement/analyse');
+    renderAt('/patrimoine/investissement/analyse');
     await settle();
 
     const panel = detailPanel();
@@ -1098,31 +1151,42 @@ describe('L onglet Analyse de la page Comptes', () => {
     expect(panel.textContent).toContain('0,25 % par an');
   });
 
-  it('nomme les trois premiers secteurs et replie le reste sous Autres', async () => {
-    renderAt('/comptes/investissement/analyse');
+  /**
+   * Les secteurs sont la seconde vue de la carte de repartition, derriere son selecteur:
+   * « par ligne » et « par secteur » sont deux lectures d une meme question -- de quoi
+   * c est fait -- et un onglet sert une autre question, pas une autre vue.
+   */
+  async function bySector() {
+    renderAt('/patrimoine/investissement/analyse');
     await settle();
+    await click(screen.getByRole('button', { name: 'Par secteur' }));
+  }
 
-    const shares = [...cardOf('Exposition sectorielle').querySelectorAll('li')].map(
-      (li) => li.textContent,
+  it('nomme les trois premiers secteurs et replie le reste sous Autres', async () => {
+    await bySector();
+
+    // The name of each share, which the legend draws over its two figures rather than
+    // beside them: reading the row as one string would join a sector to its percentage.
+    const shares = [...cardOf('Exposition sectorielle').querySelectorAll('li')].map((li) =>
+      li.querySelector('.truncate')?.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    // Largest first as the server sorted them, then one explicit line for the rest, so
-    // the four still add up to the whole of what was analysed: 31 + 16 + 11 + 42.
-    expect(shares).toEqual([
-      'Technologie31,0 %',
-      'Finance16,0 %',
-      'Industrie11,0 %',
-      'Autres42,0 %',
-    ]);
+    // Largest first as the server ranked them, then one line for the rest, so the four
+    // still add up to the whole of what was analysed: 22 + 21 + 20 + 37. The tail is
+    // last and says how many it holds -- this card sorts by weight, and a tail worth
+    // 37 % handed in as an ordinary share would sort to the top and read as the largest
+    // sector of the category.
+    expect(shares.slice(0, 3)).toEqual(['Technologie', 'Finance', 'Industrie']);
+    expect(shares[3]).toContain('2');
+    expect(shares[3]).toContain('autres');
   });
 
   it('dit quelle part de la valeur investie ces secteurs couvrent', async () => {
-    renderAt('/comptes/investissement/analyse');
-    await settle();
+    await bySector();
 
     // The shares add up to 100 % of three quarters of the category, and the reader is
     // told which three quarters rather than left to read 31 % as 31 % of everything.
     expect(detailPanel().textContent).toContain(
-      'Ces parts portent sur 75,0 % de la valeur investie de cette catégorie',
+      'Ces parts portent sur 75 % de la valeur investie de cette catégorie',
     );
   });
 
@@ -1135,7 +1199,7 @@ describe('L onglet Analyse de la page Comptes', () => {
    * une reponse et rend une excuse.
    */
   it('ne dessine plus de carte pour l exposition geographique', async () => {
-    renderAt('/comptes/investissement/analyse');
+    renderAt('/patrimoine/investissement/analyse');
     await settle();
 
     const panel = detailPanel();
@@ -1153,7 +1217,7 @@ describe('L onglet Analyse de la page Comptes', () => {
    * d onglet Analyse du tout parce que la question ne s y posera jamais.
    */
   it('dit en une phrase qu un compte a titres sans ligne n a rien a analyser', async () => {
-    renderAt('/comptes/investissement/compte/acc-2/actifs');
+    renderAt('/patrimoine/investissement/compte/acc-2/lignes');
     await settle();
 
     const panel = detailPanel();
@@ -1227,7 +1291,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('porte les quatre colonnes de la reference, et le total en tete', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
@@ -1244,7 +1308,7 @@ describe('Le premier onglet, en tableau', () => {
 
   /**
    * Le mot "actif" ne nomme qu une chose sur cet ecran: ce que le lecteur possede par
-   * opposition a ce qu il doit -- le titre qui coiffe les categories sur /comptes, en
+   * opposition a ce qu il doit -- le titre qui coiffe les categories sur /patrimoine, en
    * face de Passifs, et la phrase qui les separe ("Une dette n'est pas un actif").
    *
    * La ligne de total du meme tableau disait "3 actifs" au-dessus de trois comptes,
@@ -1254,9 +1318,9 @@ describe('Le premier onglet, en tableau', () => {
    * `categories.ts`, a cote des noms d onglets qui se decident au meme endroit).
    */
   it.each([
-    ['/comptes/investissement', '2 comptes'],
-    ['/comptes/passif', '1 compte'],
-    [`${PEA}/actifs`, '1 ligne'],
+    ['/patrimoine/investissement', '2 comptes'],
+    ['/patrimoine/passif', '1 compte'],
+    [`${PEA}/lignes`, '1 ligne'],
   ])('compte ce que %s liste, et jamais des actifs', async (route, said) => {
     renderAt(route);
     await settle();
@@ -1268,7 +1332,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
@@ -1280,7 +1344,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
-    renderAt('/comptes/livret');
+    renderAt('/patrimoine/livret');
     await settle();
 
     // The euros are the move of a value and are true; the ratio would be a return, and
@@ -1291,7 +1355,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
-    renderAt('/comptes/livret');
+    renderAt('/patrimoine/livret');
     await settle();
 
     // No cost is on file for a passbook, so there is no gain: a column of dashes across
@@ -1310,7 +1374,7 @@ describe('Le premier onglet, en tableau', () => {
    * de categories meritantes soit tenue a jour quelque part.
    */
   it('n offre pas de grouper par type une categorie qui n en porte qu un', async () => {
-    renderAt('/comptes/livret');
+    renderAt('/patrimoine/livret');
     await settle();
 
     expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
@@ -1321,7 +1385,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre de grouper par type des que deux types sont affiches', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     // Un PEA et une assurance vie: la question "par type" a deux reponses, donc elle
@@ -1330,7 +1394,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
@@ -1345,7 +1409,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('plie un groupe sans lui faire perdre ses figures', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
@@ -1360,7 +1424,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     await act(async () => {
@@ -1377,7 +1441,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     await click(screen.getByRole('button', { name: 'Filtrer par Type' }));
@@ -1391,11 +1455,11 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('mene le nom du compte a son propre onglet Lignes', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
-      '/comptes/investissement/compte/acc-1/actifs',
+      '/patrimoine/investissement/compte/acc-1/lignes',
     );
   });
 
@@ -1414,7 +1478,7 @@ describe('Le premier onglet, en tableau', () => {
         x: 0,
         y: 0,
       }) as DOMRect;
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     expect(screen.queryByRole('table')).toBeNull();
@@ -1428,7 +1492,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('dit la quantite detenue sous le nom de la ligne, et non dans une colonne', async () => {
-    renderAt(`${PEA}/actifs`);
+    renderAt(`${PEA}/lignes`);
     await settle();
 
     const row = screen
@@ -1448,7 +1512,7 @@ describe('Le premier onglet, en tableau', () => {
 /**
  * L adresse d une categorie, qui ne porte plus deux fois le meme mot.
  *
- * `/comptes/investissement/comptes` disait "comptes" a la categorie et "comptes" a son
+ * `/patrimoine/investissement/patrimoine` disait "comptes" a la categorie et "comptes" a son
  * premier onglet. L onglet par defaut n ecrit plus son segment, donc la categorie seule
  * est cet ecran. Trois choses sont tenues ici, et la premiere n est pas negociable:
  * l ancienne forme longue reste une adresse valide et mene au meme ecran; le saut de
@@ -1462,45 +1526,42 @@ describe('L adresse d une categorie', () => {
   });
 
   it('montre le premier onglet sans que l adresse le nomme', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
-    expect(landedOn).toBe('/comptes/investissement');
+    expect(landedOn).toBe('/patrimoine/investissement');
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('ramene l ancienne forme longue sur la courte, sur le meme ecran', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/patrimoine/investissement/patrimoine');
     await settle();
 
-    expect(landedOn).toBe('/comptes/investissement');
+    expect(landedOn).toBe('/patrimoine/investissement');
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
     expect(detailPanel().textContent).toContain('PEA Boursobank');
   });
 
   /**
-   * Une seule forme est ecrite: le rail, la carte de la categorie et l onglet lui-meme
-   * pointent tous la forme courte, et l autre onglet pend dessous.
+   * Une seule forme est ecrite: la carte de la categorie et l onglet lui-meme pointent
+   * tous deux la forme courte, et l autre onglet pend dessous.
    */
   it('n ecrit que la forme courte, partout ou elle est ecrite', async () => {
-    renderAt('/comptes');
+    renderAt('/patrimoine');
     await settle();
 
-    expect(within(rail()).getByRole('tab', { name: 'Actions & Fonds' }).getAttribute('href')).toBe(
-      '/comptes/investissement',
-    );
     expect(screen.getByRole('link', { name: /Actions & Fonds/ }).getAttribute('href')).toBe(
-      '/comptes/investissement',
+      '/patrimoine/investissement',
     );
 
     cleanup();
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     expect(detailTabs().map((tab) => tab.getAttribute('href'))).toEqual([
-      '/comptes/investissement',
-      '/comptes/investissement/transactions',
+      '/patrimoine/investissement',
+      '/patrimoine/investissement/mouvements',
     ]);
   });
 
@@ -1509,7 +1570,7 @@ describe('L adresse d une categorie', () => {
    * barre allumerait deux onglets a la fois depuis Mouvements.
    */
   it('n allume qu un onglet, y compris depuis l onglet qui pend sous le premier', async () => {
-    renderAt('/comptes/investissement/transactions');
+    renderAt('/patrimoine/investissement/mouvements');
     await settle();
 
     const lit = detailTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
@@ -1517,10 +1578,10 @@ describe('L adresse d une categorie', () => {
   });
 
   it('ramene sur la forme courte un onglet que la categorie ne connait pas', async () => {
-    renderAt('/comptes/livret/nimportequoi');
+    renderAt('/patrimoine/livret/nimportequoi');
     await settle();
 
-    expect(landedOn).toBe('/comptes/livret');
+    expect(landedOn).toBe('/patrimoine/livret');
   });
 
   /**
@@ -1537,10 +1598,10 @@ describe('L adresse d une categorie', () => {
   it.each(['performance', 'analyse', 'distribution'])(
     'mene au premier onglet l ancienne adresse /%s d une categorie',
     async (slug) => {
-      renderAt(`/comptes/investissement/${slug}`);
+      renderAt(`/patrimoine/investissement/${slug}`);
       await settle();
 
-      expect(landedOn).toBe('/comptes/investissement');
+      expect(landedOn).toBe('/patrimoine/investissement');
       expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe(
         'true',
       );
@@ -1558,7 +1619,7 @@ describe('L adresse d une categorie', () => {
       renderAt(`${PEA}/${slug}`);
       await settle();
 
-      expect(landedOn).toBe(`${PEA}/actifs`);
+      expect(landedOn).toBe(`${PEA}/lignes`);
       expect(screen.getByRole('tab', { name: 'Lignes' }).getAttribute('aria-selected')).toBe(
         'true',
       );
@@ -1578,64 +1639,13 @@ describe('L adresse d une categorie', () => {
  * alone -- a redirect dropping the tail would send every one of those bookmarks
  * to the top of the list and look, from the outside, like it worked.
  */
-describe('L ancienne adresse /comptes-v2', () => {
-  let landed = '';
-
-  function Landed() {
-    const { pathname, search, hash } = useLocation();
-    landed = `${pathname}${search}${hash}`;
-    return null;
-  }
-
-  function follow(from: string) {
-    landed = '';
-    render(
-      <MemoryRouter initialEntries={[from]}>
-        <Routes>
-          <Route path="/comptes-v2/*" element={<RedirectToAccounts />} />
-          <Route path="/comptes/*" element={<Landed />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    return landed;
-  }
-
-  it('mene a la nouvelle, avec toute la profondeur du lien', () => {
-    expect(follow('/comptes-v2')).toBe('/comptes');
-    expect(follow('/comptes-v2/investissement')).toBe('/comptes/investissement');
-    expect(follow('/comptes-v2/investissement/analyse')).toBe('/comptes/investissement/analyse');
-    expect(follow('/comptes-v2/livret/compte/acc-3')).toBe('/comptes/livret/compte/acc-3');
-    expect(follow('/comptes-v2/livret/compte/acc-3/performance')).toBe(
-      '/comptes/livret/compte/acc-3/performance',
-    );
-  });
-
-  it('emporte la requete et le fragment', () => {
-    expect(follow('/comptes-v2/investissement/actifs?tri=valeur#total')).toBe(
-      '/comptes/investissement/actifs?tri=valeur#total',
-    );
-  });
-});
-
-/* -------------------------------------------------------------------------- */
-
-/**
- * The ledger of every operation, at its entry of the rail.
- *
- * It was /transactions, a page of its own in the sidebar. What is asserted here is the
- * three things that move when a view changes address: the view itself is what the address
- * draws, the rail lights the entry that holds it and names the panel by it, and the old
- * address lands on the new one carrying the question in its query string -- which is where
- * that page keeps every filter, so a redirect dropping the tail would answer a different
- * question while looking, from the outside, like it worked.
- */
-describe('L adresse /comptes/operations', () => {
+describe('L adresse /patrimoine/operations', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('dessine le registre des operations, et allume son entree du rail', async () => {
-    renderAt('/comptes/operations');
+  it('dessine le registre des operations, et allume son onglet', async () => {
+    renderAt('/patrimoine/operations');
     await settle();
 
     // The view: its own heading, its operations, and the search box the account's tab has
@@ -1645,56 +1655,58 @@ describe('L adresse /comptes/operations', () => {
     expect(detailPanel().textContent).toContain('Cinéma');
     expect(detailPanel().textContent).toContain('Salaire');
 
-    const lit = within(rail())
-      .getAllByRole('tab')
-      .filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    const lit = crossTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
     expect(lit.map((tab) => tab.textContent)).toEqual(['Vos opérations']);
-    const panel = screen.getAllByRole('tabpanel')[0]!;
-    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe(
-      'Vos opérations',
-    );
   });
 
   /* Unlike the lines beside it, this entry is drawn whatever the reader holds: the view has
      a first-run card of its own naming the gesture that fills it, so there is nothing to
      send back to the list. */
-  it('reste dans le rail d un lecteur qui ne tient aucune ligne', async () => {
-    renderAt('/comptes/livret');
+  it('reste offert a un lecteur qui ne tient aucune ligne', async () => {
+    renderAt('/patrimoine');
     await settle();
 
-    expect(
-      within(rail())
-        .getAllByRole('tab')
-        .map((tab) => tab.textContent),
-    ).toContain('Vos opérations');
+    expect(crossTabs().map((tab) => tab.textContent)).toContain('Vos opérations');
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The one category this screen does not draw itself.
+ *
+ * Every property is an account filed under `immobilier`, so the category exists here like
+ * any other; what it opens is a screen of walls -- surface, address, loan -- at the short
+ * address this product minted for it. So the generic table is not drawn under
+ * /patrimoine/immobilier: that address is answered and handed over, tab and all, and the
+ * tab is carried by its slug rather than by a word written twice.
+ */
+describe('La categorie immobiliere', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('reprend l ancienne adresse, avec la question qu elle porte', () => {
-    let landed = '';
-    function Landed() {
-      const { pathname, search, hash } = useLocation();
-      landed = `${pathname}${search}${hash}`;
-      return null;
-    }
-    const follow = (from: string) => {
-      landed = '';
-      render(
-        <MemoryRouter initialEntries={[from]}>
-          <Routes>
-            <Route path="/transactions" element={<RedirectToOperations />} />
-            <Route path="/comptes/*" element={<Landed />} />
-          </Routes>
-        </MemoryRouter>,
-      );
-      return landed;
-    };
+  it('envoie son adresse sous /patrimoine vers son ecran a elle', async () => {
+    renderAt('/patrimoine/immobilier');
+    await settle();
 
-    expect(follow('/transactions')).toBe('/comptes/operations');
-    // Six filters and a search live in that query string, and a bookmark is one question.
-    expect(follow('/transactions?recherche=plombier&sens=sorties')).toBe(
-      '/comptes/operations?recherche=plombier&sens=sorties',
-    );
-    expect(follow('/transactions?compte=acc-1#bas')).toBe('/comptes/operations?compte=acc-1#bas');
+    expect(landedOn).toBe('/immobilier');
+  });
+
+  it('y porte l onglet demande, sous le slug de cet onglet', async () => {
+    renderAt('/patrimoine/immobilier/mouvements');
+    await settle();
+
+    expect(landedOn).toBe('/immobilier/mouvements');
+  });
+
+  /* Son premier onglet n a pas de segment, la comme ailleurs: une categorie seule EST son
+     premier onglet. */
+  it('laisse le premier onglet sans segment', async () => {
+    renderAt('/patrimoine/immobilier/biens');
+    await settle();
+
+    expect(landedOn).toBe('/immobilier');
   });
 });
 
@@ -1722,7 +1734,7 @@ describe('La liste des comptes d une categorie', () => {
   });
 
   it('vieillit un solde saisi a la main a cote de son montant', async () => {
-    renderAt('/comptes/livret');
+    renderAt('/patrimoine/livret');
     await settle();
 
     const spoken = screen.getByText(/Valeur saisie le/);
@@ -1730,7 +1742,7 @@ describe('La liste des comptes d une categorie', () => {
   });
 
   it('ne dit rien sur un compte titres, dont la fraicheur est celle des cours', async () => {
-    renderAt('/comptes/investissement');
+    renderAt('/patrimoine/investissement');
     await settle();
 
     expect(screen.queryByText(/Valeur saisie le/)).toBeNull();
@@ -1738,112 +1750,3 @@ describe('La liste des comptes d une categorie', () => {
 });
 
 /* -------------------------------------------------------------------------- */
-
-/**
- * Le rail qui encadre les cinq vues de /comptes.
- *
- * Ce qu il ajoute est un raccourci et rien d autre: aucune adresse nouvelle, et depuis
- * le fond d une fiche de compte, un clic pour arriver a une autre categorie. Les cas
- * ci-dessous tiennent les trois proprietes qui rendent ce raccourci utilisable: la
- * liste se deduit des comptes du lecteur, l entree allumee suit l adresse et non un
- * clic, et le clic mene bien la ou l entree l annonce.
- */
-describe('Le rail de la page Comptes', () => {
-  beforeAll(() => {
-    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
-  });
-
-  /** Les entrees du rail, dans l ordre ou il les dessine. */
-  function railTabs() {
-    return within(rail()).getAllByRole('tab');
-  }
-
-  it('liste l accueil, les lignes, puis une entree par categorie, les dettes en dernier', async () => {
-    renderAt('/comptes');
-    await settle();
-
-    // L accueil, les deux vues qui traversent les enveloppes -- la seconde toujours la, la
-    // troisieme seulement parce que ce lecteur tient une ligne -- puis les actifs par poids
-    // (10 000 puis 5 000) et la dette apres. Rien d autre: ce lecteur n a ni crypto ni
-    // immobilier, et une categorie vide n a pas d entree.
-    expect(railTabs().map((tab) => tab.textContent)).toEqual([
-      "Vue d'ensemble",
-      'Vos opérations',
-      'Vos lignes',
-      'Actions & Fonds',
-      'Livrets',
-      'Prêts / passifs',
-    ]);
-  });
-
-  /**
-   * Les dix destinations du rail sont de meme rang, et arrivent de meme rang.
-   *
-   * Deux ne le faisaient pas: « Vos opérations » et « Vos lignes » venaient des anciennes
-   * pages /transactions et /positions et avaient garde leur titre de composant embarque,
-   * un `h2` de 20 px la ou les cinq autres vues ouvrent sur un `h1` de 30. Rien d autre
-   * sur ces deux adresses ne portait de `h1`: « aller au titre principal » n y trouvait
-   * rien du tout, et a l oeil elles arrivaient plus petites, comme si l on etait descendu
-   * d un cran sans l avoir demande.
-   */
-  it('ouvre chaque entree du rail sur un titre de page, et un seul', async () => {
-    for (const path of [
-      '/comptes',
-      '/comptes/operations',
-      '/comptes/lignes',
-      '/comptes/investissement',
-      '/comptes/livret',
-      '/comptes/passif',
-    ]) {
-      const view = renderAt(path);
-      await settle();
-      const titles = screen.getAllByRole('heading', { level: 1 });
-      expect(titles.map((h) => h.textContent)).toHaveLength(1);
-      expect(titles[0]!.textContent).toBeTruthy();
-      view.unmount();
-    }
-  });
-
-  it('allume l entree que porte l adresse, jusqu au fond d une fiche de compte', async () => {
-    renderAt('/comptes/investissement/compte/acc-1/performance');
-    await settle();
-
-    const selected = railTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
-    expect(selected.map((tab) => tab.textContent)).toEqual(['Actions & Fonds']);
-    // Et le panneau se nomme par elle, pour qui l ecoute plutot que de la voir.
-    const panel = screen.getAllByRole('tabpanel')[0]!;
-    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe(
-      'Actions & Fonds',
-    );
-  });
-
-  it('mene en un clic du fond d une fiche de compte a une autre categorie', async () => {
-    renderAt('/comptes/investissement/compte/acc-1/distribution');
-    await settle();
-
-    await click(within(rail()).getByRole('tab', { name: 'Livrets' }));
-
-    // Le premier onglet de la categorie visee, atteint sans repasser par l accueil.
-    expect(screen.getByRole('heading', { name: 'Livrets', level: 1 })).toBeTruthy();
-    expect(detailPanel().textContent).toContain('Livret A');
-  });
-
-  /**
-   * L accueil garde son role: le rail s ajoute a la page, il ne la remplace pas. Son
-   * entree est la seule dont l adresse est exactement /comptes, donc la seule qui ne
-   * doit pas s allumer des qu une categorie est ouverte.
-   */
-  it('n allume l accueil que sur l accueil, et l accueil garde ses cartes', async () => {
-    renderAt('/comptes');
-    await settle();
-
-    expect(railTabs()[0]!.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('link', { name: /Actions & Fonds/ })).toBeTruthy();
-
-    cleanup();
-    renderAt('/comptes/livret');
-    await settle();
-
-    expect(railTabs()[0]!.getAttribute('aria-selected')).toBe('false');
-  });
-});

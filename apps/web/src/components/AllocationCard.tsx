@@ -2,11 +2,10 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
 import {
-  ACCOUNT_CATEGORY,
+  accountCategoryOf,
   apportionPercents,
   isLiabilityAccount,
   splitAllocation,
-  type AccountType,
   type AssetClass,
 } from '@badlen/shared';
 import { Card, Chip, Select } from './ui';
@@ -30,6 +29,8 @@ interface AllocAccount {
   type: string;
   assetClass: AssetClass;
   valueEur: string;
+  /** Read only by the "type" grouping; see `keyOf`. */
+  realEstateKind?: string | null;
 }
 interface Segment {
   key: string;
@@ -62,7 +63,10 @@ function buildSegments(
 ): { grossAssets: number; segments: Segment[]; overdrawn: Segment[] } {
   const keyOf = (a: AllocAccount) => {
     if (group === 'actif') return a.id;
-    return group === 'type' ? (ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre') : a.assetClass;
+    // The same filing the wealth list uses, and for the reason written on it: this ring
+    // and that list are on one screen, and a share of paper real estate cannot be its own
+    // category in one and a house in the other.
+    return group === 'type' ? accountCategoryOf(a) : a.assetClass;
   };
   const split = splitAllocation(
     accounts.map((a) => ({

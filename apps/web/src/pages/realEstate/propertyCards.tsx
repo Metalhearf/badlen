@@ -115,39 +115,6 @@ export function PropertyCard({
   );
 }
 
-// SCPI / paper real estate: no m2, no loan, just the position value.
-export function PaperCard({
-  property: p,
-  canEdit,
-  onEdit,
-}: {
-  property: PropertyRow;
-  canEdit: boolean;
-  onEdit: () => void;
-}) {
-  const { t } = useTranslation('realEstate');
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="font-display text-lg tracking-tight">{p.name}</h3>
-          {p.institution && <p className="mt-0.5 text-xs text-ink-faint">{p.institution}</p>}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
-            {t('kind.scpi')}
-          </span>
-          {canEdit && <EditButton onClick={onEdit} name={p.name} />}
-        </div>
-      </div>
-      <div className="mt-3 font-display text-2xl tabular-nums">
-        <Money>{formatEur(p.value)}</Money>
-      </div>
-      <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
-    </Card>
-  );
-}
-
 // Compact read-only recap of the extended sheet, shown when a property is expanded.
 function DetailsSummary({ details }: { details: Record<string, unknown> | null }) {
   const { t } = useTranslation('realEstate');

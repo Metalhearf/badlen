@@ -40,7 +40,7 @@ export function AccountSheet({ account }: { account: AccountRow }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium">{t('accounts.sheet.title')}</h2>
-          <p className="mt-1 measure text-xs text-ink-faint">{t('accounts.sheet.hint')}</p>
+          <p className="mt-1 measure-line text-xs text-ink-faint">{t('accounts.sheet.hint')}</p>
         </div>
         {/* An archived account is a closed one: read, never written, exactly as the
             balance form and the lines table below decide. */}
@@ -203,7 +203,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         autoComplete="off"
         spellCheck={false}
       />
-      <p className="measure text-xs text-ink-faint">{t('accounts.sheet.optional')}</p>
+      <p className="measure-line text-xs text-ink-faint">{t('accounts.sheet.optional')}</p>
       {error && (
         <p role="alert" className="text-sm text-negative">
           {error}

@@ -22,7 +22,7 @@ import { linesAsAssets } from './assets';
 /**
  * Every held line at once, whichever account holds it.
  *
- * It sits under /comptes rather than beside it because a line is held in an account, and
+ * It sits under /patrimoine rather than beside it because a line is held in an account, and
  * this section is the only reading of them that crosses the envelopes. The account's own
  * Lignes tab answers the same question inside one perimeter, from the same route and
  * through the same table; what is here and cannot be there is the account column, the
@@ -119,7 +119,7 @@ export function HeldLinesOverview() {
             destinations; see the twin block in `OperationsOverview` for why these two
             were the only entries arriving without a main heading. */}
         <h1 className="font-display text-3xl tracking-tight">{t('accounts.lines.title')}</h1>
-        <p className="measure mt-1 text-sm text-ink-soft">{t('accounts.lines.subtitle')}</p>
+        <p className="measure-line mt-1 text-sm text-ink-soft">{t('accounts.lines.subtitle')}</p>
         <PriceFreshnessNote pricing={data.pricing} className="mt-1" />
       </div>
 

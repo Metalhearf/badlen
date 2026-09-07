@@ -72,7 +72,7 @@ export function ContributionCap({
         <div>
           <h2 className="text-sm font-medium">{t('accounts.cap.title')}</h2>
           {paid === null ? (
-            <p className="mt-1 measure text-sm text-ink-soft">{t('accounts.cap.unknown')}</p>
+            <p className="mt-1 measure-line text-sm text-ink-soft">{t('accounts.cap.unknown')}</p>
           ) : (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <span className="tnum text-xl font-semibold">
@@ -309,12 +309,12 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
   if (isLoading) return <Loading label={t('loading')} />;
   if (!data) return null;
   if (data.orders === 0) {
-    return <p className="measure text-xs text-ink-faint">{t('accounts.cap.estimateNone')}</p>;
+    return <p className="measure-line text-xs text-ink-faint">{t('accounts.cap.estimateNone')}</p>;
   }
 
   return (
     <div className="flex flex-col items-start gap-2 rounded-lg bg-surface-2 p-3">
-      <p className="measure text-sm">
+      <p className="measure-line text-sm">
         <MoneyText>
           {t('accounts.cap.estimate', {
             count: data.orders,

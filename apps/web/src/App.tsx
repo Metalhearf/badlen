@@ -3,7 +3,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
-import { ACCOUNTS_LINES_PATH as LINES_PATH } from './components/accounts/categories';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload once when a
@@ -24,16 +23,6 @@ const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default:
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
-// The accounts screen's former address, in the same chunk as the screen it sends the
-// reader to, so following the redirect loads nothing it was not about to load anyway.
-const AccountsRedirect = lazy(() =>
-  import('./pages/Accounts').then((m) => ({ default: m.RedirectToAccounts })),
-);
-// The ledger of operations left /transactions for a rail entry under /comptes. Same chunk
-// as the screen it sends the reader to, for the same reason as the redirect above it.
-const OperationsRedirect = lazy(() =>
-  import('./pages/Accounts').then((m) => ({ default: m.RedirectToOperations })),
-);
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
@@ -111,50 +100,27 @@ export function App() {
                     <Route path="objectifs" element={<Goals />} />
                     <Route path="objectifs/matelas" element={<Goals />} />
                     <Route path="immobilier" element={<RealEstate />} />
+                    {/* This page is the real-estate category, so it answers on the two
+                        tabs a category has. The first writes no segment of its own, like
+                        every other category's first tab. */}
+                    <Route path="immobilier/:tab" element={<RealEstate />} />
                     <Route path="frais" element={<Fees />} />
-                    {/* What the reader owns, under one address. /comptes is not a new
-                      name: it is the one this app minted before the /patrimoine hub
-                      absorbed it, and the redirect below simply points the other way
-                      now that the hub is gone.
-
-                      The accounts, by category. The category and the tab are
+                    {/* What the reader owns, by category. The category and the tab are
                       segments and not state: a tab has to survive a reload and be
                       sendable. */}
-                    <Route path="comptes" element={<Accounts />} />
-                    <Route path="comptes/:category" element={<Accounts />} />
-                    <Route path="comptes/:category/:tab" element={<Accounts />} />
+                    <Route path="patrimoine" element={<Accounts />} />
+                    <Route path="patrimoine/:category" element={<Accounts />} />
+                    <Route path="patrimoine/:category/:tab" element={<Accounts />} />
                     {/* One account of that category, on its own tabs. The `compte`
                       segment is what tells the fourth segment apart from a tab slug,
                       and it is French for the same reason the rest of the path is. */}
-                    <Route path="comptes/:category/compte/:accountId" element={<Accounts />} />
-                    <Route path="comptes/:category/compte/:accountId/:tab" element={<Accounts />} />
-                    {/* This screen was built beside the older accounts page, at
-                      /comptes-v2, and took its address once it was the better of the
-                      two. Every one of those five shapes is in somebody's bookmarks
-                      and in the links they sent, so the whole subtree lands on the
-                      same view under /comptes rather than on a 404. */}
-                    <Route path="comptes-v2/*" element={<AccountsRedirect />} />
-                    {/* /positions is gone. What was left on it when the reader was asked
-                      is written elsewhere -- the concentration on /conseils, the last
-                      orders on the Mouvements tab of the account and of its category --
-                      except its table of lines, its trend and the panel a row opened,
-                      which are now the overview under /comptes. Both addresses are in
-                      bookmarks, so both land there rather than on a 404. */}
-                    <Route path="positions" element={<Navigate to={LINES_PATH} replace />} />
+                    <Route path="patrimoine/:category/compte/:accountId" element={<Accounts />} />
                     <Route
-                      path="patrimoine/positions"
-                      element={<Navigate to={LINES_PATH} replace />}
+                      path="patrimoine/:category/compte/:accountId/:tab"
+                      element={<Accounts />}
                     />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />
-                    <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
-                    <Route path="patrimoine" element={<Navigate to="/comptes" replace />} />
-                    {/* /transactions was the ledger of every operation, in the sidebar,
-                      beside a budget. An operation is a movement on an account, so that
-                      ledger is now an entry of the rail inside /comptes, and this
-                      address is in bookmarks -- filters included, since the page keeps the
-                      reader's question in its query string. The redirect carries it. */}
-                    <Route path="transactions" element={<OperationsRedirect />} />
                     {/* /categories was a page of three unrelated blocks: its donut is
                       on the dashboard now and its tree and rules are a settings tab.
                       The address is in bookmarks, so it lands on the two thirds that

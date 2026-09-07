@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
@@ -9,11 +9,52 @@ import { Button, Card, StatTile, Skeleton, CardSkeleton } from '../components/ui
 import { formatEur } from '../lib/format';
 import type { PropertyRow, RealEstateResponse } from '../lib/realEstate';
 import { LoanBlock } from './realEstate/LoanBlock';
-import { PaperCard, PropertyCard } from './realEstate/propertyCards';
+import { PropertyCard } from './realEstate/propertyCards';
 import { PropertyEditDialog } from './realEstate/PropertyEditDialog';
+import type { AccountRow } from '../lib/accounts';
+import { DetailRows } from '../components/accounts/DetailRows';
+import { PerformanceTab } from '../components/accounts/PerformanceTab';
+import { CategoryDistribution } from '../components/accounts/DistributionTab';
+import { MovementsTab } from '../components/accounts/MovementsTab';
+import { TabbedDetail } from '../components/accounts/TabbedDetail';
+import {
+  categoryTabs,
+  splitAccountsByCategory,
+  type AccountCategoryGroup,
+  type CategoryTabKey,
+} from '../components/accounts/categories';
 
+/**
+ * The real-estate category, at its own short address.
+ *
+ * Its properties had two screens until 2026-09-05: this one, with the surface, the
+ * address and the loan, and `/patrimoine/immobilier`, with the generic table of accounts --
+ * the same asset shown twice, once badly.
+ *
+ * So this page is the category: the standard header at the top -- its value, its
+ * performance and its ring, through the very same components Livrets and Actions & Fonds
+ * draw -- and under it a body specialised for what this class of asset is. That is the
+ * shape the other categories keep too: they have a table where this one has property
+ * cards, and nothing about them has to move.
+ *
+ * The address is `/immobilier` rather than `/patrimoine/immobilier`: it is the one this
+ * product minted for these screens, it stays short, and the sidebar nests the categories
+ * without lengthening any of them (see `Accounts`).
+ */
 export function RealEstate() {
   const { t } = useTranslation('realEstate');
+  const { t: tWealth } = useTranslation('wealth');
+  const { tab: tabSlug } = useParams();
+  // The accounts of this category, for the header a category draws: the value it is
+  // worth, the ring dividing it, and the perimeter its movements are read over.
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  const group = useMemo<AccountCategoryGroup | null>(() => {
+    const split = splitAccountsByCategory(accounts ?? []);
+    return split.assets.find((g) => g.key === 'immobilier') ?? null;
+  }, [accounts]);
   const { user } = useAuth();
   const qc = useQueryClient();
   const canEdit = !user?.isDemo;
@@ -41,28 +82,30 @@ export function RealEstate() {
   };
 
   const hasContent = data && (data.properties.length > 0 || data.loans.length > 0);
-  // Physical properties get the full m2 / address / loan treatment; SCPI ("paper
-  // real estate") is a holding, so it lives in its own lighter section.
+  /* Paper real estate is a category of its own, so this page's totals count the walls it
+     lists and nothing else. Without this the heading said one figure and the tile under
+     it another, a thousand euros apart on one screen: the SCPI, counted once on each side
+     of the split. */
+  const totals = useMemo(() => {
+    if (!data) return null;
+    const walls = data.properties.filter((p) => p.kind !== 'scpi');
+    const propertyValue = walls.reduce((sum, p) => sum + p.value, 0);
+    const debt = walls.reduce((sum, p) => sum + (p.loan?.remainingBalance ?? 0), 0);
+    return { propertyValue, debt, equity: propertyValue - debt };
+  }, [data]);
+  /* The walls, which is what this page can treat: the surface, the address, the loan and
+     its schedule. Paper real estate is a category of /patrimoine now -- it was listed here
+     under a heading of its own, in a card carrying none of the columns above. */
   const physical = data?.properties.filter((p) => p.kind !== 'scpi') ?? [];
-  const paper = data?.properties.filter((p) => p.kind === 'scpi') ?? [];
   const unlinkedLoans =
     data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ??
     [];
 
-  return (
-    <div className="flex w-full flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
-        </div>
-        {canEdit && hasContent && (
-          <Button className="shrink-0" onClick={() => setEditing('new')}>
-            {t('addButton')}
-          </Button>
-        )}
-      </header>
-
+  /* Everything this page is about, minus the heading: the retained form puts a
+     category's own header over it instead of this page's own, and the two shapes share
+     one body rather than keeping two copies of it. */
+  const body = (
+    <>
       {/* A skeleton is a promise that something is coming. When the request has
           failed it is a promise that will not be kept, and this page shimmered for
           as long as the reader watched it. */}
@@ -124,33 +167,31 @@ export function RealEstate() {
               card
               label={t('totals.value')}
               money
-              value={formatEur(data.totals.propertyValue)}
+              value={formatEur(totals!.propertyValue)}
             />
             <StatTile
               card
               label={t('totals.debt')}
               money
-              value={formatEur(data.totals.debt)}
+              value={formatEur(totals!.debt)}
               valueClass="text-negative"
             />
             <StatTile
               card
               label={t('totals.equity')}
               money
-              value={formatEur(data.totals.equity)}
+              value={formatEur(totals!.equity)}
               valueClass="text-positive"
             />
           </div>
 
-          {/* Group heading shown only when both kinds coexist. */}
-          {physical.length > 0 && paper.length > 0 && (
-            <h2 className="font-display text-lg tracking-tight">{t('groups.physical')}</h2>
-          )}
-          {physical.map((p, i) => (
+          {/* Every property open, not only the first: the detail under the card is what
+              this page is opened for. */}
+          {physical.map((p) => (
             <PropertyCard
               key={p.accountId}
               property={p}
-              defaultOpen={i === 0}
+              defaultOpen
               canEdit={canEdit}
               onEdit={() => setEditing(p)}
             />
@@ -161,25 +202,6 @@ export function RealEstate() {
               <LoanBlock loan={l} />
             </Card>
           ))}
-
-          {paper.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <div>
-                <h2 className="font-display text-lg tracking-tight">{t('groups.paper')}</h2>
-                <p className="mt-0.5 text-xs text-ink-faint">{t('groups.paperNote')}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-                {paper.map((p) => (
-                  <PaperCard
-                    key={p.accountId}
-                    property={p}
-                    canEdit={canEdit}
-                    onEdit={() => setEditing(p)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
         </>
       )}
 
@@ -190,6 +212,62 @@ export function RealEstate() {
           onSaved={invalidate}
         />
       )}
+    </>
+  );
+
+  /* The retained form: the standard header of a category, then this body. Through the
+     very same components every other category draws — `DetailRows` for the band, and
+     `TabbedDetail` for the frame — so "it looks like the others" is not a resemblance
+     somebody maintains, it is the same code. */
+  if (group) {
+    const tabs = categoryTabs('immobilier');
+    const onTab: CategoryTabKey = tabSlug === tabs[1]!.slug ? 'transactions' : 'assets';
+    return (
+      <TabbedDetail
+        // The category's own label, from the one table that holds them, so this
+        // heading and the sidebar entry that reaches it cannot come to say two things.
+        title={group.label}
+        subtitle={tWealth('accounts.accountCount', { count: group.accounts.length })}
+        amount={group.total}
+        tabs={tabs.map((it) => ({
+          key: it.key,
+          slug: it.slug,
+          label: tWealth(`accounts.tab.${it.labelKey}`),
+          // The short address, and the first tab writes no segment of its own — the
+          // same rule `categoryTabPath` holds one level up.
+          to: it.key === 'assets' ? '/immobilier' : `/immobilier/${it.slug}`,
+          end: it.key === 'assets',
+        }))}
+        tab={onTab}
+      >
+        {onTab === 'transactions' ? (
+          <MovementsTab accounts={group.accounts} />
+        ) : (
+          <DetailRows
+            performance={<PerformanceTab scope={{ kind: 'category', categoryKey: 'immobilier' }} />}
+            distribution={<CategoryDistribution group={group} />}
+            contents={<div className="flex flex-col gap-6">{body}</div>}
+            analysis={null}
+          />
+        )}
+      </TabbedDetail>
+    );
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+        </div>
+        {canEdit && hasContent && (
+          <Button className="shrink-0" onClick={() => setEditing('new')}>
+            {t('addButton')}
+          </Button>
+        )}
+      </header>
+      {body}
     </div>
   );
 }

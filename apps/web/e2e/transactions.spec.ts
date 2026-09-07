@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hasDevCredentials, login, pagesFr, QUARANTINE } from './helpers';
+import { hasDevCredentials, login, pagesFr } from './helpers';
 
 /**
  * The three one-line gestures on the transactions page, driven through the real forms:
@@ -13,6 +13,16 @@ import { hasDevCredentials, login, pagesFr, QUARANTINE } from './helpers';
  * They write, so they need real credentials: the demo account is read-only server-side
  * and would answer 403.
  */
+
+/**
+ * The ledger of every operation, which is a tab of the wealth screen and no longer a
+ * page of its own: /transactions is not an address any more.
+ */
+async function openLedger(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('tab', { name: 'Vos opérations', exact: true }).click();
+  await expect(page).toHaveURL(/\/patrimoine\/operations$/);
+}
 
 /** The row of the operations table carrying that label. */
 function row(page: Page, label: string) {
@@ -49,18 +59,19 @@ async function deleteOperation(page: Page, label: string): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-// Quarantined 2026-09-06, all three of them: each one starts by clicking a sidebar
-// entry named Transactions, and the sidebar carries none. The ledger moved under
-// /comptes/operations. The gestures themselves were not shown to be broken -- nothing
-// here ever reached them. See QUARANTINE in helpers.ts.
-test.describe.fixme('saisir, modifier et supprimer une opération', QUARANTINE.ledgerMoved, () => {
+// Out of quarantine, 2026-09-07: all three were `test.fixme` under
+// `QUARANTINE.ledgerMoved`, because each started by clicking a sidebar entry named
+// Transactions and the sidebar carries none. The gestures were never shown to be broken
+// -- nothing here reached them -- and they are not: the walk starts at the tab the
+// ledger lives on now (`openLedger` above), and all three pass.
+test.describe('saisir, modifier et supprimer une opération', () => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write paths');
 
   test('une opération saisie à la main apparaît, puis disparaît quand on la supprime', async ({
     page,
   }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Transactions' }).click();
+    await openLedger(page);
     const label = `E2E saisie ${Date.now()}`;
 
     await enterOperation(page, { label, amount: '-12.34', date: '20/07/2026' });
@@ -76,7 +87,7 @@ test.describe.fixme('saisir, modifier et supprimer une opération', QUARANTINE.l
 
   test('deux opérations identiques le même jour tiennent toutes les deux', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Transactions' }).click();
+    await openLedger(page);
     const label = `E2E deux cafés ${Date.now()}`;
 
     await enterOperation(page, { label, amount: '-5.00', date: '21/07/2026' });
@@ -93,7 +104,7 @@ test.describe.fixme('saisir, modifier et supprimer une opération', QUARANTINE.l
 
   test('tous les champs d une opération sont modifiables', async ({ page }) => {
     await login(page);
-    await page.getByRole('link', { name: 'Transactions' }).click();
+    await openLedger(page);
     const label = `E2E édition ${Date.now()}`;
     const renamed = `${label} corrigée`;
 
@@ -114,7 +125,12 @@ test.describe.fixme('saisir, modifier et supprimer une opération', QUARANTINE.l
     const edited = row(page, renamed);
     await expect(edited).toBeVisible();
     await expect(edited).toContainText('21,50');
-    await expect(edited).toContainText('2026-07-19');
+    // The date as the ledger writes it, which is `formatDate` and not the ISO form the
+    // field was filled with. This assertion asked for `2026-07-19` and had done since the
+    // page that rendered dates that way; the table has printed the reader's own format
+    // for longer than that, and the three tests of this file all failed one line earlier
+    // -- on a sidebar entry that no longer exists -- so nothing ever reached it.
+    await expect(edited).toContainText('19 juil. 2026');
     await expect(edited).toContainText('1,25');
 
     await deleteOperation(page, renamed);

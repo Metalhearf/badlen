@@ -68,7 +68,7 @@
  * `contrast.mjs` and `a11y.mjs` so the four sweeps open the same panels the same way.
  *
  * Inside an overlay the measure is bounded to the panel, so the two hundred rows of
- * `/comptes/operations` are not measured a second time under the name of the dialog in front of
+ * `/patrimoine/operations` are not measured a second time under the name of the dialog in front of
  * them, and an overlay whose signature was already measured on this screen is opened and
  * skipped. The hit test stays a question asked of the whole document: what takes a tap at
  * a point is whatever is painted there, panel or not.
@@ -311,7 +311,7 @@ function measureTargets([floor, scoped]) {
    *
    * The check has to be the ancestor chain rather than "is the answer my ancestor": the
    * footer is the scroller's *sibling*, so the narrower test read four reachable controls
-   * on `/comptes/operations` as covered.
+   * on `/patrimoine/operations` as covered.
    */
   const clippedOut = (el, x, y) => {
     for (let n = el.parentElement; n; n = n.parentElement) {
@@ -496,7 +496,7 @@ function measureTargets([floor, scoped]) {
       // it was missing: whatever the screenful walk never caught with the floor's worth of
       // room on each side was measured wherever the last scroll happened to leave it, edge
       // included, which is the very reading the first pass exists to avoid. Measured on
-      // 2026-08-19: the "Grouper par type" switch of /comptes/<categorie> at 820x1180, whose
+      // 2026-08-19: the "Grouper par type" switch of /patrimoine/<categorie> at 820x1180, whose
       // `::after` gives it a 46 x 45 tap square, came back 45 x 41 and a defect -- and did so
       // or not depending on the height of the page *above* it, that being what decides
       // whether any screenful holds it with 44 px to spare. Shortening a row therefore
@@ -777,7 +777,7 @@ try {
         () => [],
       );
       routes = [...STATIC_ROUTES, ...discovered];
-      console.log(`${discovered.length} address(es) discovered under /comptes:`);
+      console.log(`${discovered.length} address(es) discovered under /patrimoine:`);
       for (const r of discovered) console.log(`  /${r}`);
       if (!discovered.length) {
         console.log('  NONE: no category, no tab and no account is in this run.');

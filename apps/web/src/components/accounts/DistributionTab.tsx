@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -125,7 +125,12 @@ function shadeAt(index: number, count: number): number {
  */
 function buildDistribution(
   items: DistributionItem[],
-  { owed, redReason, zeroReason }: { owed: boolean; redReason: string; zeroReason: string },
+  {
+    owed,
+    redReason,
+    zeroReason,
+    maxSlices,
+  }: { owed: boolean; redReason: string; zeroReason: string; maxSlices?: number },
 ): Distribution {
   const known = items.filter((it) => it.amount !== null);
   const facing = (amount: string) => (owed ? subtractAmounts('0', amount) : amount);
@@ -157,7 +162,7 @@ function buildDistribution(
       reason: it.reason ?? (redKeys.has(it.key) ? redReason : zeroReason),
     }));
 
-  return { slices: shown(fold(drawn)), aside, total: Number(split.grossAssets) };
+  return { slices: shown(fold(drawn, maxSlices)), aside, total: Number(split.grossAssets) };
 }
 
 /**
@@ -174,10 +179,10 @@ function shown(slices: Slice[]): Slice[] {
 }
 
 /** The tail of the ring as one arc, named by how many shares it holds. */
-function fold(slices: Slice[]): Slice[] {
-  if (slices.length <= MAX_SLICES) return slices;
-  const head = slices.slice(0, MAX_SLICES - 1);
-  const tail = slices.slice(MAX_SLICES - 1);
+function fold(slices: Slice[], max = MAX_SLICES): Slice[] {
+  if (slices.length <= max) return slices;
+  const head = slices.slice(0, max - 1);
+  const tail = slices.slice(max - 1);
   return [
     ...head,
     {
@@ -185,7 +190,7 @@ function fold(slices: Slice[]): Slice[] {
       label: '',
       value: tail.reduce((sum, s) => sum + s.value, 0),
       pct: tail.reduce((sum, s) => sum + s.pct, 0),
-      shade: shadeAt(MAX_SLICES - 1, MAX_SLICES),
+      shade: shadeAt(max - 1, max),
       folded: { count: tail.length, names: tail.map((s) => s.label).join(', ') },
     },
   ];
@@ -199,7 +204,14 @@ function fold(slices: Slice[]): Slice[] {
  * ordinary one, and that is the only question this row can answer under "Passifs".
  * The note under the ring says which of the two the reader is looking at.
  */
-export function CategoryDistribution({ group }: { group: AccountCategoryGroup }) {
+export function CategoryDistribution({
+  group,
+  headerAside,
+}: {
+  group: AccountCategoryGroup;
+  /** The selector, when this card is one of two readings of the same question. */
+  headerAside?: ReactNode;
+}) {
   const { t } = useTranslation('wealth');
   const owed = isLiabilityCategory(group.key);
 
@@ -212,6 +224,7 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
     <DistributionCard
       title={t('accounts.dist.accountsTitle')}
       base={CATEGORY_COLOR[group.key] ?? 'var(--c-other)'}
+      headerAside={headerAside}
       items={items}
       owed={owed}
       empty={t('accounts.categoryEmpty')}
@@ -230,25 +243,37 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
  * balance stated by hand, since that balance is part of the figure in the heading and
  * of none of the arcs.
  */
-export function AccountDistribution({ account }: { account: AccountRow }) {
+export function AccountDistribution({
+  account,
+  headerAside,
+}: {
+  account: AccountRow;
+  /** The selector, when this card is one of two readings of the same question. */
+  headerAside?: ReactNode;
+}) {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
 
-  const items = useMemo(
-    () =>
-      (data?.positions ?? [])
-        .filter((p) => p.accountId === account.id)
-        .map<DistributionItem>((p) => ({
-          key: p.id,
-          label: p.name,
-          amount: p.value === null ? null : String(p.value),
-          reason: lineReason(p, t),
-        })),
-    [data, account.id, t],
-  );
+  const items = useMemo(() => {
+    const lines = (data?.positions ?? [])
+      .filter((p) => p.accountId === account.id)
+      .map<DistributionItem>((p) => ({
+        key: p.id,
+        label: p.name,
+        amount: p.value === null ? null : String(p.value),
+        reason: lineReason(p, t),
+      }));
+    /* The cash is a share like any other. It used to be outside the ring and named in a
+       footnote under it, which made this ring divide a whole nobody could add up on
+       screen: the heading said one figure and the arcs another. */
+    if (!hasCashPocket(account.type)) return lines;
+    const cash = account.cashEur;
+    if (!cash || Number(cash) === 0) return lines;
+    return [...lines, { key: 'cash', label: t('accounts.cash.title'), amount: cash }];
+  }, [data, account, t]);
 
   if (isError && !data) {
     return (
@@ -276,14 +301,14 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
       nothing={t('accounts.dist.nothingLines')}
       // What the shares leave out, named as the account itself names it: cash on an
       // envelope that holds a pocket, a stated balance anywhere else.
+      headerAside={headerAside}
+      /* The footnote said what the shares left out. With the cash inside the ring there
+         is nothing left out on an envelope that holds one, so it goes: a note about an
+         omission that no longer happens is a note that teaches a false caveat. */
       note={
-        account.balanceAsOf === null
+        account.balanceAsOf === null || hasCashPocket(account.type)
           ? null
-          : t(
-              hasCashPocket(account.type)
-                ? 'accounts.dist.linesOnlyCash'
-                : 'accounts.dist.linesOnly',
-            )
+          : t('accounts.dist.linesOnly')
       }
     />
   );
@@ -306,7 +331,7 @@ function lineReason(line: PositionRow, t: TFunction<'wealth'>): string | undefin
  * The heading stays whatever the answer is, so a reader who reached this row is told
  * what it is about before being told why it holds no circle.
  */
-function DistributionCard({
+export function DistributionCard({
   title,
   base,
   items,
@@ -314,6 +339,9 @@ function DistributionCard({
   empty,
   nothing,
   note,
+  headerAside,
+  colorOf,
+  maxSlices,
 }: {
   title: string;
   /** The hue the group already has elsewhere on this screen; the slices are shades of it. */
@@ -326,6 +354,30 @@ function DistributionCard({
   /** Things to divide, none of which weighs anything. */
   nothing: string;
   note: string | null;
+  /** The selector that swaps this reading of "how is it split" for the other one. */
+  headerAside?: ReactNode;
+  /**
+   * A colour per slice, where the parts are not siblings inside one group.
+   *
+   * The shades of `base` are right for the accounts of a category and the lines of an
+   * account: they share a class, and the ramp says so. Sectors do not — technology and
+   * healthcare are not two shades of one thing — and the bars this view replaces gave
+   * them the rotating palette. Passing that same palette keeps a reader's colour for a
+   * sector the same before and after the change.
+   */
+  colorOf?: (key: string, index: number) => string;
+  /**
+   * How many arcs before the tail is folded into one, when the caller knows better than
+   * the eight this card defaults to.
+   *
+   * The sector view passes four, which is the number the bars it replaces drew and for
+   * the reason written where they were: three named sectors is what a reader holds, and
+   * the fourth onward is what a fund is diversified into rather than what it is made of.
+   * Folding here rather than before the call is what keeps "les autres" at the end of the
+   * legend: this card sorts its parts by weight, and a tail worth 42 % handed in as an
+   * ordinary item sorts to the top, where it reads as the largest sector.
+   */
+  maxSlices?: number;
 }) {
   const { t } = useTranslation('wealth');
   const [active, setActive] = useState<string | null>(null);
@@ -336,16 +388,13 @@ function DistributionCard({
         owed,
         redReason: t('accounts.dist.inTheRed'),
         zeroReason: t('accounts.dist.worthNothing'),
+        maxSlices,
       }),
-    [items, owed, t],
+    [items, owed, t, maxSlices],
   );
 
   const opacityOf = (slice: Slice) => slice.shade * (active && active !== slice.key ? 0.35 : 1);
 
-  // A ring is what needs a container query, and a sentence is what needs a measure. The
-  // two are exclusive here, and they must be: `container-type: inline-size` takes the
-  // card's width out of its content's hands, so a `fit-content` card that also declared
-  // `@container` would size itself from nothing at all.
   const ring = dist.slices.length > 0;
 
   return (
@@ -354,13 +403,16 @@ function DistributionCard({
     // that height with the curve beside it (`DETAIL_BAND`), and which of the two asks for
     // more is not fixed: at 1280 the curve is the taller on all four perimeters measured,
     // at 1920 its text wraps less and the ring is the taller on the two holding securities.
-    <Card className={ring ? '@container flex flex-col' : 'measure-card'}>
-      <h2 className="mb-4 font-display text-lg tracking-tight">{title}</h2>
+    <Card className={ring ? '@container flex flex-col' : undefined}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 className="font-display text-lg tracking-tight">{title}</h2>
+        {headerAside}
+      </div>
 
       {items.length === 0 ? (
-        <p className="measure text-sm text-ink-soft">{empty}</p>
+        <p className="measure-line text-sm text-ink-soft">{empty}</p>
       ) : dist.slices.length === 0 ? (
-        <p className="measure text-sm text-ink-soft">{nothing}</p>
+        <p className="measure-line text-sm text-ink-soft">{nothing}</p>
       ) : (
         /* The width this row splits on is the card's own and not the viewport's: the
            tab panel is full width beside a sidebar that appears at 768px, so the same
@@ -402,11 +454,13 @@ function DistributionCard({
                      nothing. `<ChartFrame aria-hidden>` takes away the first one. */
                   rootTabIndex={-1}
                 >
-                  {dist.slices.map((slice) => (
+                  {dist.slices.map((slice, i) => (
                     <Cell
                       key={slice.key}
-                      fill={base}
-                      fillOpacity={opacityOf(slice)}
+                      fill={colorOf ? colorOf(slice.key, i) : base}
+                      fillOpacity={
+                        colorOf ? (active && active !== slice.key ? 0.35 : 1) : opacityOf(slice)
+                      }
                       onMouseEnter={() => setActive(slice.key)}
                       onMouseLeave={() => setActive(null)}
                     />
@@ -430,7 +484,7 @@ function DistributionCard({
               the current accounts category at 1280 before this line was qualified: 200 px
               of paper under a single legend row. */}
           <ul className="min-w-0 self-stretch @[34rem]:max-w-xl @[34rem]:flex-1">
-            {dist.slices.map((slice) => {
+            {dist.slices.map((slice, i) => {
               const label = slice.folded
                 ? t('accounts.dist.others', { count: slice.folded.count })
                 : slice.label;
@@ -448,7 +502,11 @@ function DistributionCard({
                       it on the first line, where the name it stands for is. */}
                   <span
                     className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ background: base, opacity: slice.shade }}
+                    style={
+                      colorOf
+                        ? { background: colorOf(slice.key, i) }
+                        : { background: base, opacity: slice.shade }
+                    }
                   />
                   <span className="min-w-0 flex-1">
                     <span
@@ -483,7 +541,7 @@ function DistributionCard({
 
       {dist.aside.length > 0 && <AsideList rows={dist.aside} />}
 
-      {note && <p className="mt-4 measure text-xs leading-snug text-ink-faint">{note}</p>}
+      {note && <p className="mt-4 measure-line text-xs leading-snug text-ink-faint">{note}</p>}
     </Card>
   );
 }

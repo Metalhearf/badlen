@@ -152,7 +152,7 @@ describe('ValuationService.computeForUser', () => {
 
   /**
    * The net worth adds the account amounts this payload states, so a reader who checks
-   * the header of /comptes against the category cards under it finds the same figure.
+   * the header of /patrimoine against the category cards under it finds the same figure.
    *
    * It used to add the holdings behind those amounts and round once at the end, which is
    * the more accurate of the two and was a cent away from the six cards on the

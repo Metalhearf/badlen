@@ -97,7 +97,7 @@ const PAGES = {
     ['accounts', '/accounts'],
     ['achievements', '/achievements'],
   ],
-  // Every held line at once, under /comptes. Two answers, because the overview asks the
+  // Every held line at once, under /patrimoine. Two answers, because the overview asks the
   // accounts route which of them are closed: a line of an archived account is drawn faded
   // and its panel offers no correction.
   lines: [

@@ -2,11 +2,9 @@
   "app.tagline": "Votre bas-de-laine numérique",
   "nav.section.current": "État actuel",
   "nav.section.wealth": "Patrimoine",
-  "nav.accounts": "Comptes",
   "nav.dashboard": "Synthèse",
   "nav.advice": "Conseils",
   "nav.goals": "Objectifs",
-  "nav.realEstate": "Immobilier",
   "demo.chip": "Démo",
   "demo.badgeTitle": "Version de démonstration",
   "demo.badgeSub": "Lecture seule · données d'exemple",
@@ -67,5 +65,7 @@
   "update.later": "Plus tard",
   "update.reload": "Recharger",
   "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés.",
-  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder."
+  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder.",
+  "menu.expandWealth": "Déplier les catégories",
+  "menu.collapseWealth": "Replier les catégories"
 }

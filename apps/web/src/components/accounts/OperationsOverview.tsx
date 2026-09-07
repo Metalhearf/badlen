@@ -62,7 +62,7 @@ interface TransactionPage {
 /** Every operation the reader owns, whichever account it moved through: read,
  * categorized, entered, edited and deleted.
  *
- * It sits under /comptes, at `/comptes/operations`, and it used to be `/transactions` in
+ * It sits under /patrimoine, at `/patrimoine/operations`, and it used to be `/transactions` in
  * the sidebar. An operation is a movement on an account, so it belongs in the section
  * that holds the accounts, beside the other reading that crosses the envelopes -- every
  * held line at once, `HeldLinesOverview` -- and for the same reason: a rail entry costs no
@@ -197,7 +197,7 @@ export function OperationsOverview() {
    * deleting all change an amount, so all three go through here.
    *
    * `movements` is the same rows read a second way: the month-by-month list of a compte and
-   * of a category on /comptes holds this very operation, so a correction made here has
+   * of a category on /patrimoine holds this very operation, so a correction made here has
    * to expire it or that screen keeps showing the figure this one just changed.
    */
   const invalidate = () => {
@@ -273,8 +273,8 @@ export function OperationsOverview() {
   return (
     <div className="flex flex-col gap-6">
       {/* The `h1` of this address, and the same 30 px as the rail's other destinations. It was demoted to a 20 px `h2` when this stopped being a page of its own
-        and became a panel: nothing else names the screen, so `/comptes/operations` and
-        `/comptes/lignes` were the two entries out of ten with no main heading at all --
+        and became a panel: nothing else names the screen, so `/patrimoine/operations` and
+        `/patrimoine/lignes` were the two entries out of ten with no main heading at all --
         "go to the main heading" landed nowhere, and the two arrived visibly smaller than
         their eight neighbours, as if the reader had gone down a level without asking. The
         rail's ten destinations are of one rank and read as one. It also puts 12 px between
@@ -289,7 +289,7 @@ export function OperationsOverview() {
           <h1 className="font-display text-3xl tracking-tight">
             {tWealth('accounts.operations.title')}
           </h1>
-          <p className="measure mt-1 text-sm text-ink-soft">
+          <p className="measure-line mt-1 text-sm text-ink-soft">
             {tWealth('accounts.operations.subtitle')}
           </p>
         </div>

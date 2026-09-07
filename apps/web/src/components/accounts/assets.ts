@@ -72,6 +72,14 @@ export interface AssetRow {
   toLabel: string | null;
   /** Still listed and no longer current: drawn faded, and counted in every total. */
   archived: boolean;
+  /**
+   * Whether this row is one of the things the list is named for. Absent means yes, which
+   * is every row but one: the cash pocket of an envelope is a row of the table on an
+   * account's own tab, and it is not a line. Its
+   * value is added like any other — the total under the table is what the account is
+   * worth — but the badge beside that total counts lines, and there is one.
+   */
+  counted?: boolean;
 }
 
 /** One type of asset, folded or unfolded, and what its rows add up to. */
@@ -172,7 +180,7 @@ export function totalsOf(rows: AssetRow[]): AssetTotals {
       : null;
 
   return {
-    count: rows.length,
+    count: rows.filter((it) => it.counted !== false).length,
     value: sumAmounts(rows.filter((it) => it.value !== null).map((it) => it.value!)),
     gainAbs: summed((it) => it.gainAbs),
     ytdAbs: summed((it) => it.ytdAbs),

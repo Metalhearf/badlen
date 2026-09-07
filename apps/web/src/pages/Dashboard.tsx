@@ -87,7 +87,7 @@ export function Dashboard() {
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
         <OnboardingCard />
-        {/* Straight to the forms, not to /comptes. The button under the very first
+        {/* Straight to the forms, not to /patrimoine. The button under the very first
             sentence a new reader is shown used to land on an accounts page that was
             itself empty, where the way in was a second button further down: two clicks
             and one dead page for the one gesture this card exists to ask for. */}

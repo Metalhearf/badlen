@@ -95,7 +95,7 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
  * `movements` is the one on this list that only matters to the second caller, and it is the
  * one that must not be forgotten there: a reader correcting an order in the month it
  * happened in is looking at the very row the write just changed. The last two are its
- * neighbours: on /comptes the Performance and Analysis tabs of the compte are one click
+ * neighbours: on /patrimoine the Performance and Analysis tabs of the compte are one click
  * from the row being corrected, and they answer from routes of their own.
  */
 export function invalidateLots(qc: QueryClient, holdingId: string): void {

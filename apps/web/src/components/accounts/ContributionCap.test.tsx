@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PEA_PME_CONTRIBUTION_CAP_EUR } from '@badlen/shared';
 import { formatEur } from '../../lib/format';
@@ -13,11 +13,11 @@ vi.mock('../../lib/api', () => ({
   ApiError: class ApiError extends Error {},
 }));
 
-const { AccountContents } = await import('./AccountContents');
+const { AccountSettingsTab } = await import('./AccountSettingsTab');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * What is left of the 150 000 EUR a PEA may be paid, as the account's Détails tab draws
+ * What is left of the 150 000 EUR a PEA may be paid, as the account's Réglages tab draws
  * it, and the contresens this card exists not to commit.
  *
  * The ceiling is on the versements. The value of the plan is not one and the sum of the
@@ -91,7 +91,7 @@ function renderTab(over: Record<string, unknown>) {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <AccountContents account={account(over) as never} />
+        <AccountSettingsTab account={account(over) as never} />
       </QueryClientProvider>
     </MemoryRouter>,
   );
@@ -112,12 +112,22 @@ function text(container: HTMLElement) {
 
 /**
  * The amount field, by its id rather than by its label: an accessible-name lookup walks
- * the whole tree and this tab draws three cards, and the label carries a French
+ * the whole tree and this tab draws five cards, and the label carries a French
  * apostrophe a test would have to spell exactly. The `for`/`id` pair is asserted once,
  * below, which is what the label query would have been proving.
  */
 function amountField() {
   return document.querySelector('#account-contributions-amount') as HTMLInputElement;
+}
+
+/**
+ * The save button of this card and not the one above it: the Réglages tab draws an
+ * opening date with a form of its own, and both say Enregistrer. Scoped through the
+ * field, so it stays the right button whatever else the tab grows.
+ */
+function saveContributions() {
+  const form = amountField().closest('form') as HTMLFormElement;
+  return within(form).getByText('Enregistrer');
 }
 
 describe('le plafond de versements du PEA', () => {
@@ -250,7 +260,7 @@ describe('le plafond de versements du PEA', () => {
     await settle();
 
     fireEvent.change(amountField(), { target: { value: '42000,50' } });
-    fireEvent.click(screen.getByText('Enregistrer'));
+    fireEvent.click(saveContributions());
     await settle();
 
     // La virgule d'un clavier français arrive en point, et le montant voyage en texte:
@@ -268,7 +278,7 @@ describe('le plafond de versements du PEA', () => {
     await settle();
 
     fireEvent.change(amountField(), { target: { value: '41 200,00' } });
-    fireEvent.click(screen.getByText('Enregistrer'));
+    fireEvent.click(saveContributions());
     await settle();
 
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '41200.00' });

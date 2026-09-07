@@ -105,14 +105,29 @@ export async function loginDemo(page: Page): Promise<void> {
  * debt and is only admitted with the rewrite booked with it. A correct test on a live
  * route is not quarantined at all for being flaky -- a twelfth was, on 2026-09-06, and
  * was taken back out, because it walks `/performance` and `/performance` is alive.
+ *
+ * **State, 2026-09-07: the list is empty.** All eleven were rewritten by the branch that
+ * decided what they should walk -- the one that folded the wealth section into one
+ * sidebar entry and one screen at `/patrimoine` -- which is the piece of work booked
+ * above, and each lifting is annotated where the test stands ("Out of quarantine"). The
+ * three reasons below are kept, and so is the rule: they are what the next mise en
+ * quarantaine is declared with, and the paragraphs above are what it is measured
+ * against. Nothing is quarantined at the moment, and that is the state to keep.
  */
 const quarantined = (description: string) => ({
   annotation: { type: 'quarantined', description },
 });
 
-/** What a quarantined declaration is handed, so a table can carry one as a field. */
+/**
+ * What a quarantined declaration is handed, so a table can carry one as a field.
+ *
+ * @contract Read by nobody today: the list is empty (see the state note above). It is the
+ * shape the next entry is declared with, and taking it out would make the next
+ * quarantine a hand-written annotation object per test.
+ */
 export type Quarantine = ReturnType<typeof quarantined>;
 
+/** @contract The three reasons, kept for the next entry. See `Quarantine` just above. */
 export const QUARANTINE = {
   /** `/positions` was retired on 2026-08-16: both of its addresses now land on
    *  `/comptes/lignes`, a tab of the accounts screen, and the sidebar carries no
@@ -166,6 +181,8 @@ export const wealthFr = JSON.parse(
   accounts: {
     complete: string;
     blank: { action: string };
+    /** The tab labels, so a walk to one of an account's tabs names it from the locale. */
+    tab: Record<string, string>;
     manage: {
       archive: string;
       unarchive: string;
@@ -241,20 +258,20 @@ export const APP_ROUTES = [
   '/conseils',
   '/immobilier',
   '/frais',
-  // The categories screen: its list, and one category opened on its first tab. The
-  // second entry is what walks the tab bar and the account list, which the list of
-  // cards never renders.
-  '/comptes',
-  '/comptes/investissement',
-  '/positions',
+  // The wealth screen: its home, and one category opened on its first tab. The second
+  // entry is what walks the tab bar and the account list, which the list of cards
+  // never renders.
+  '/patrimoine',
+  '/patrimoine/investissement',
   '/ajouter',
   '/ajouter/courant',
   '/ajouter/titres',
   '/ajouter/crypto',
-  // The ledger of every operation, at the address it moved to, and the old one beside it:
-  // both are walked because both are in bookmarks and only one of them renders anything.
-  '/comptes/operations',
-  '/transactions',
+  // The two readings that cross the envelopes, each a tab of that screen: every held
+  // line at once, and every operation at once. They were two pages of their own, at
+  // /positions and /transactions, and neither address exists any more.
+  '/patrimoine/lignes',
+  '/patrimoine/operations',
   '/categories',
   '/budget',
   '/evolution',

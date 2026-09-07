@@ -42,6 +42,10 @@ export const CATEGORY_COLOR: Record<string, string> = {
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
+  /* Paper real estate shares the collectible hue rather than the real-estate one: two
+     categories in the same colour cannot be told apart in a ring, and these two sit side
+     by side in every one this app draws. */
+  papier: 'var(--c-collectible)',
   objets: 'var(--c-collectible)',
   // Its own hue, not --negative: this is a series in the allocation-drift chart,
   // and the loss colour sat a ΔE 2 from crypto under simulated colour blindness.

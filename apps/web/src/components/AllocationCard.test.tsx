@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { AllocationCard } from './AllocationCard';
 
@@ -16,8 +16,14 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as never;
 
-const account = (id: string, name: string, type: string, assetClass: string, valueEur: string) =>
-  ({ id, name, type, assetClass, valueEur }) as never;
+const account = (
+  id: string,
+  name: string,
+  type: string,
+  assetClass: string,
+  valueEur: string,
+  realEstateKind: string | null = null,
+) => ({ id, name, type, assetClass, valueEur, realEstateKind }) as never;
 
 // The `overdraft` shape of the comprehension review: a 240 000 home, its 123 323,87
 // loan, and a current account 1 200 in the red.
@@ -27,6 +33,21 @@ const overdrawn = [
   account('a3', 'Pret immobilier', 'loan', 'real_estate', '-123323.87'),
 ];
 const netWorth = { gross: '240000.00', liabilities: '124523.87', net: '115476.13' };
+
+/**
+ * Pick a grouping, which is this card's own `<select>` and not a pair of chips: the
+ * three readings are one control, and the chips beside it choose a drawing.
+ */
+async function groupBy(label: string) {
+  await act(async () => {
+    // The trigger names the reading currently chosen, so it is found by the one on show
+    // rather than by a fixed word.
+    fireEvent.click(screen.getByRole('button', { expanded: false, name: /^Par / }));
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('option', { name: label }));
+  });
+}
 
 // One legend row as "<label> <share> <amount>", from its own cells.
 const rows = () =>
@@ -55,6 +76,34 @@ describe('AllocationCard', () => {
     // same 240 000 the API serves, and not 240 000 by the luck of a filter.
     const centre = screen.getByText('Actifs');
     expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k €');
+  });
+
+  /**
+   * Grouped by type, a share of paper real estate is its own category and not a house.
+   *
+   * The rule is `accountCategoryOf` in the shared package, and this ring has to answer it
+   * because the wealth list on the sidebar beside it does: the two are on one screen, and
+   * a category that exists in one of them and not in the other is the same portfolio told
+   * two ways. Grouped by asset class, one line below, both are still property -- which is
+   * true, and is what that grouping is for.
+   */
+  it('files a share of paper real estate apart from the walls, grouped by type', async () => {
+    const mixed = [
+      account('a1', 'Residence principale', 'real_estate', 'real_estate', '240000.00'),
+      account('a2', 'SCPI Corum', 'real_estate', 'real_estate', '60000.00', 'scpi'),
+    ];
+    render(
+      <AllocationCard
+        accounts={mixed}
+        netWorth={{ gross: '300000.00', liabilities: '0.00', net: '300000.00' }}
+      />,
+    );
+
+    await groupBy("Par type d'actif");
+    expect(rows()).toEqual(['Immobilier 80,0 % 240 k €', 'Pierre-papier 20,0 % 60 k €']);
+
+    await groupBy("Par classe d'actifs");
+    expect(rows()).toEqual(['Immobilier 100,0 % 300 k €']);
   });
 
   // The note is the mark's own name, so it is read from the accessibility tree and
