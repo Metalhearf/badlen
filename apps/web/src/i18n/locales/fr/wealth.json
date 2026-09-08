@@ -23,7 +23,10 @@
     "lots": {
       "fromCostBasis": "Aucune de vos lignes investies ne porte de lot daté. L'investi et la plus-value sont déduits des prix de revient que vous avez saisis, au centime près. Le TRI, le TTWR, la volatilité et le Sharpe restent vides : ils demandent les dates d'achat, qu'un prix de revient ne porte pas.",
       "missing_one": "{{count}} de vos {{total}} lignes investies ne porte aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
-      "missing_other": "{{count}} de vos {{total}} lignes investies ne portent aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient."
+      "missing_other": "{{count}} de vos {{total}} lignes investies ne portent aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
+      "unpriced_one": "{{count}} de vos {{total}} lignes investies n'est cotée par aucune source : sa valeur pèse zéro ici, donc son prix de revient en est retiré avec elle. Les montants investis et la plus-value ci-dessus ne décrivent que vos lignes cotées — compter ce qu'une ligne sans cours a coûté contre le zéro qu'elle apporte annoncerait une perte totale sur cette ligne.",
+      "unpriced_other": "{{count}} de vos {{total}} lignes investies ne sont cotées par aucune source : leur valeur pèse zéro ici, donc leur prix de revient en est retiré avec elles. Les montants investis et la plus-value ci-dessus ne décrivent que vos lignes cotées — compter ce qu'une ligne sans cours a coûté contre le zéro qu'elle apporte annoncerait une perte totale sur cette ligne.",
+      "unpricedOnly": "Aucune de vos lignes investies n'est cotée par une source, donc leur valeur pèse zéro ici. Le total versé et la plus-value restent vides plutôt que d'annoncer la perte totale que leurs prix de revient produiraient face à ce zéro."
     },
     "invested": {
       "label": "Investi",

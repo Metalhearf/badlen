@@ -23,7 +23,10 @@
     "lots": {
       "fromCostBasis": "None of your invested lines carries a dated lot. The amount invested and the gain are derived from the cost prices you entered, to the cent. IRR, TWR, volatility and Sharpe stay blank: they need the purchase dates, which a cost price does not carry.",
       "missing_one": "{{count}} of your {{total}} invested lines carries no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
-      "missing_other": "{{count}} of your {{total}} invested lines carry no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs."
+      "missing_other": "{{count}} of your {{total}} invested lines carry no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
+      "unpriced_one": "{{count}} of your {{total}} invested lines is quoted by no source: its value weighs zero here, so its cost price is left out with it. The amounts invested and the gain above describe your quoted lines only — counting what an unpriced line cost against the zero it contributes would state a total loss on that line.",
+      "unpriced_other": "{{count}} of your {{total}} invested lines are quoted by no source: their value weighs zero here, so their cost prices are left out with them. The amounts invested and the gain above describe your quoted lines only — counting what an unpriced line cost against the zero it contributes would state a total loss on that line.",
+      "unpricedOnly": "None of your invested lines is quoted by any source, so their value weighs zero here. The amount paid in and the gain stay blank rather than state the total loss their cost prices would produce against that zero."
     },
     "invested": {
       "label": "Invested",

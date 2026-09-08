@@ -10,6 +10,7 @@ import {
 } from './snapshot-pricing';
 import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { fakePriceHistory } from '../common/fake-prices';
 
 /**
  * The freshness a stored point recorded is read back before its figure is drawn.
@@ -195,6 +196,9 @@ describe('the analytics pages say which of their month ends were understated', (
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       // The milestone ladder reads the reader's own rung off the preferences blob.
       user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
+      // No held line at all here, so the rule that decides which lines the money-in
+      // describes has nothing to ask about: an empty book, answered emptily.
+      priceHistory: fakePriceHistory([]),
     } as never);
 
   it('reports the sampled month ends taken while a price was missing', async () => {
@@ -293,6 +297,9 @@ describe('each drawn point says whether its own figure was complete', () => {
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       // The milestone ladder reads the reader's own rung off the preferences blob.
       user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
+      // No held line at all here, so the rule that decides which lines the money-in
+      // describes has nothing to ask about: an empty book, answered emptily.
+      priceHistory: fakePriceHistory([]),
     } as never);
     const res = await svc.build('u1');
     expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
@@ -431,6 +438,9 @@ describe('the analytics pages say which of their month ends were never held', ()
       holding: { findMany: vi.fn().mockResolvedValue([]) },
       // The milestone ladder reads the reader's own rung off the preferences blob.
       user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
+      // No held line at all here, so the rule that decides which lines the money-in
+      // describes has nothing to ask about: an empty book, answered emptily.
+      priceHistory: fakePriceHistory([]),
     } as never);
 
   it('reports the sampled month ends rebuilt at today s quantity', async () => {

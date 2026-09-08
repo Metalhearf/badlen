@@ -14,8 +14,9 @@ import {
   type ValuedPosition,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import { isValuationCurrency } from '../common/valuation-currency';
 import { heldPosition, lotBooks, LOT_ORDER, type LotBook } from '../common/lot-quantity';
+import { bringsItsCost, isDeclaredWorthless, latestPriceMap } from './counted-cost';
 
 interface AccountValuation {
   id: string;
@@ -175,11 +176,6 @@ export interface UserValuation {
   pricing: PricingFreshness;
 }
 
-interface KnownPrice {
-  price: Decimal;
-  date: Date;
-}
-
 /** A price date as the plain day it belongs to, which is how it is read. */
 function isoDay(date: Date | null): string | null {
   return date ? date.toISOString().slice(0, 10) : null;
@@ -303,7 +299,7 @@ export class ValuationService {
       orderBy: { createdAt: 'asc' },
     });
 
-    const latestPrice = await this.latestPriceMap(userId);
+    const latestPrice = await latestPriceMap(this.prisma, userId);
     // What the lots say each line holds and what it cost, which is what a line carrying one
     // is made of (see lot-quantity.ts). Read here as well as on the positions page because
     // this service is what the account list, the dashboard and every stored snapshot are
@@ -325,15 +321,11 @@ export class ValuationService {
       const foreignCurrency = new Set<string>();
 
       for (const holding of account.holdings) {
-        // A line the reader declared dead is worth zero, and that zero is a fact:
-        // it beats whatever the last quote said, because the last quote of a
-        // delisted share is the price it had before it fell. Read before the price
-        // map on purpose, so no source can ever contradict the declaration, and
-        // counted apart from the unpriced lines: this total is not incomplete.
-        // `?? null` rather than a bare comparison: a stored row always carries the
-        // column, a payload written before it existed does not, and an absent one
-        // has to read as "never declared" and never as "declared".
-        const declaredWorthless = (holding.worthlessAt ?? null) !== null;
+        // A line the reader declared dead is worth zero, and that zero is a fact
+        // (`isDeclaredWorthless` says why). Read before the price map on purpose, so
+        // no source can ever contradict the declaration, and counted apart from the
+        // unpriced lines: this total is not incomplete.
+        const declaredWorthless = isDeclaredWorthless(holding);
         const known = declaredWorthless ? undefined : latestPrice.get(holding.assetId);
         if (declaredWorthless) worthlessHoldings++;
         // No price at all: the line still exists and its quantity is right, but it
@@ -363,16 +355,15 @@ export class ValuationService {
           assetClass: assetKindClass(holding.asset.kind),
           valueEur: holdingValue.toString(),
         });
-        // Only a line that weighs its real value brings its cost along. Counting
-        // what an unpriced line cost against the zero it contributes invents a
-        // total loss on that line, which is the fake crash already removed from
-        // the positions page: the value and the cost must describe the same lines.
-        // A declared-worthless line does weigh its real value, so its cost comes
-        // along and the whole of it shows as the loss it is.
+        // Whether this line brings its cost at all is `bringsItsCost`'s answer and not
+        // this loop's: the same rule decides it for the money-in of /performance, and
+        // the day it was written here and not there the two screens named the same two
+        // lines +2 000 and -8 000. The fake crash it removed from the positions page is
+        // the reason it exists.
         // And it brings the cost the lots say it still carries, on a line that has them:
         // the same average-cost walk the positions page reads, so the gain of an account
         // and the gain of its lines can never be two different subtractions.
-        if ((known || declaredWorthless) && held.costBasis !== null) {
+        if (bringsItsCost(holding, known !== undefined) && held.costBasis !== null) {
           hasCostBasis = true;
           costBasis = costBasis.plus(held.costBasis);
         }
@@ -519,48 +510,6 @@ export class ValuationService {
       accounts: accountValuations,
       pricing: freshnessOf(accountValuations),
     };
-  }
-
-  /**
-   * Latest known EUR price per asset for the user, with the day it is from.
-   *
-   * Two statements rather than one, on purpose: the newest date per asset, then only
-   * those rows. Reading the whole series ordered by date and keeping the first row per
-   * asset gave the same answer, but it carried every price ever stored across the wire
-   * and rebuilt each one as a Decimal, on a portfolio with eight years of daily history
-   * 59 224 rows read to produce 24, on every dashboard, on every recorded snapshot, and
-   * one row more per asset per day, forever. The two statements read the indexes and
-   * return as many rows as there are assets.
-   *
-   * The alternative was a `latestPrice` column kept on Asset, which would make it one
-   * statement and no aggregation; it was not taken because it puts the freshness of the
-   * figure in the hands of every write path that stores a price (daily sync, nightly
-   * backfill, import, restore), and a cache that misses a write is exactly the stale
-   * price that point 2 of this night's work exists to prevent.
-   */
-  private async latestPriceMap(userId: string): Promise<Map<string, KnownPrice>> {
-    const newest = await this.prisma.priceHistory.groupBy({
-      by: ['assetId'],
-      where: { asset: { userId }, currency: VALUATION_CURRENCY },
-      _max: { date: true },
-    });
-    const pairs = newest.flatMap((n) =>
-      n._max.date ? [{ assetId: n.assetId, date: n._max.date, currency: VALUATION_CURRENCY }] : [],
-    );
-    if (pairs.length === 0) return new Map();
-    const rows = await this.prisma.priceHistory.findMany({
-      // The ownership filter stays on this statement too: `pairs` is already scoped to
-      // the reader's assets, and a guard that is only implied by an earlier query is a
-      // guard the next person to edit this can drop without noticing.
-      where: { asset: { userId }, OR: pairs },
-      select: { assetId: true, price: true, date: true },
-    });
-    const map = new Map<string, KnownPrice>();
-    for (const r of rows) {
-      if (!map.has(r.assetId))
-        map.set(r.assetId, { price: new Decimal(r.price.toString()), date: r.date });
-    }
-    return map;
   }
 
   /**

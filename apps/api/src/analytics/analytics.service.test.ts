@@ -8,6 +8,7 @@ import {
   accountTypeLabel,
 } from '@badlen/shared';
 import { AnalyticsService } from './analytics.service';
+import { fakePriceHistory } from '../common/fake-prices';
 
 /**
  * Faux PrismaService: netWorthSnapshot.findMany for the history, and user.findUnique for
@@ -21,6 +22,18 @@ function makeService(snapshots: unknown[], preferences: unknown = null) {
     user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
   };
   return new AnalyticsService(prisma as never);
+}
+
+/** One EUR quote per held line, so a fixture silent about prices is a quoted book. */
+function pricedLike(held: unknown[]): unknown[] {
+  return (held as { assetId?: string }[])
+    .filter((h) => h.assetId)
+    .map((h) => ({
+      assetId: h.assetId,
+      date: new Date('2025-03-31T00:00:00.000Z'),
+      price: new Decimal(100),
+      currency: 'EUR',
+    }));
 }
 
 // One snapshot row as Prisma returns it: Decimal columns plus the breakdown JSON.
@@ -307,6 +320,11 @@ function makePerfService(
   // The preferences blob the reference index is read out of. Only reached when a price
   // source is wired, since a page with no comparison to draw does not ask for one.
   preferences: unknown = null,
+  // The stored quotes, which decide which held lines the money-in is allowed to describe
+  // (see `accounts/counted-cost.ts`). Left out, every held line gets one, so a fixture
+  // silent about prices is a fully quoted book and the figures below are the ones this
+  // file has always asserted. A fixture about the unquoted line passes its own rows.
+  prices?: unknown[],
 ) {
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
@@ -314,6 +332,7 @@ function makePerfService(
     transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
     holding: { findMany: vi.fn().mockResolvedValue(held) },
     user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
+    priceHistory: fakePriceHistory(prices ?? pricedLike(held)),
   };
   return new AnalyticsService(prisma as never, etfPrice as never);
 }
@@ -355,7 +374,12 @@ describe('AnalyticsService.performance', () => {
     expect(res.summary.contributionsNet).toBe(2000);
     expect(res.summary.investedValue).toBe(2300);
     expect(res.summary.unrealizedGain).toBe(300); // 2300 - 2000
-    expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
+    expect(res.lotCoverage).toEqual({
+      investedLines: 1,
+      linesWithLots: 1,
+      linesWithoutLots: 0,
+      linesWithoutPrice: 0,
+    });
     expect(res.note).toMatch(/PEA/i);
   });
 
@@ -442,6 +466,7 @@ describe('AnalyticsService.performance', () => {
         investedLines: 2,
         linesWithLots: 0,
         linesWithoutLots: 2,
+        linesWithoutPrice: 0,
       });
       expect(res.summary.investedValue).toBe(2300);
       expect(res.summary.contributionsNet).toBe(2000);
@@ -510,6 +535,7 @@ describe('AnalyticsService.performance', () => {
         investedLines: 2,
         linesWithLots: 1,
         linesWithoutLots: 1,
+        linesWithoutPrice: 0,
       });
       expect(res.summary.contributionsNet).toBeNull();
       expect(res.summary.contributionsSource).toBeNull();
@@ -596,7 +622,12 @@ describe('AnalyticsService.performance', () => {
       expect(res.summary.contributionsNet).not.toBe(7000); // every dated buy on file
       expect(res.summary.unrealizedGain).toBe(300);
       // The crypto line is held and carries lots, and it is still not an invested line.
-      expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
+      expect(res.lotCoverage).toEqual({
+        investedLines: 1,
+        linesWithLots: 1,
+        linesWithoutLots: 0,
+        linesWithoutPrice: 0,
+      });
       // Its fees are outside the cost of ownership for the same reason. What is inside is
       // the fees of the PEA line's own two lots, 5 each: that line carries lots, so its
       // fees come off them and the empty column it also carries is not read.
@@ -611,7 +642,12 @@ describe('AnalyticsService.performance', () => {
 
       // Were the coins judged on their lots rather than on their bucket, this lotless
       // line would count as an invested line without lots, which silences every figure.
-      expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
+      expect(res.lotCoverage).toEqual({
+        investedLines: 1,
+        linesWithLots: 1,
+        linesWithoutLots: 0,
+        linesWithoutPrice: 0,
+      });
       expect(res.summary.contributionsNet).toBe(2000);
       expect(res.summary.unrealizedGain).toBe(300);
       expect(res.summary.ttwr).not.toBeNull();
@@ -674,7 +710,12 @@ describe('AnalyticsService.performance', () => {
       // would answer the figures on the right of each pair.
       expect(res.summary.contributionsNet).toBe(2500);
       expect(res.summary.contributionsNet).not.toBe(2000);
-      expect(res.lotCoverage).toEqual({ investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 });
+      expect(res.lotCoverage).toEqual({
+        investedLines: 2,
+        linesWithLots: 2,
+        linesWithoutLots: 0,
+        linesWithoutPrice: 0,
+      });
       expect(res.summary.investedValue).toBe(3000);
       expect(res.summary.unrealizedGain).toBe(500);
       // The brokerage fees are part of the cost of ownership for the same reason: the PEA
@@ -982,18 +1023,20 @@ describe('AnalyticsService.performance', () => {
         trade: { findMany: vi.fn().mockResolvedValue(trades) },
         transaction: { findMany: vi.fn().mockResolvedValue([]) },
         holding: { findMany: vi.fn().mockResolvedValue(heldWithTer) },
+        priceHistory: fakePriceHistory(pricedLike(heldWithTer)),
       };
       await new AnalyticsService(prisma as never).performance('user-1');
 
       const select = prisma.holding.findMany.mock.calls[0]![0].select as Record<string, unknown>;
-      // What the fee book, the coverage and the undated money-in need, and no route to the
-      // Asset.
+      // What the fee book, the coverage, the undated money-in and the rule deciding which
+      // lines the money-in describes need, and no route to the Asset.
       expect(Object.keys(select).sort()).toEqual([
         'account',
         'accountId',
         'assetId',
         'costBasis',
         'feesTotal',
+        'worthlessAt',
       ]);
       expect(select.asset).toBeUndefined();
     });

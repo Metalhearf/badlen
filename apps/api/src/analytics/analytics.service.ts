@@ -19,6 +19,7 @@ import {
   type SeriesGap,
   type SeriesAssumption,
 } from '../accounts/snapshot-pricing';
+import { bringsItsCost, latestPriceMap } from '../accounts/counted-cost';
 import {
   assetsByCat,
   categoriesHoldingAssets,
@@ -258,13 +259,16 @@ export class AnalyticsService {
     // an ETF held on a PEA and on a securities account has one fee history each.
     const books = lotBooks(trades);
 
-    // Only count contributions for securities that are still held (and therefore
-    // valued in the invested-value series). Fully-sold lines (e.g. 2023 arbitrages)
-    // have no Holding/price and are absent from the value series, so including their
-    // buys would make contributions exceed value and produce spurious returns.
-    // Scope to the invested category (PEA/AV/CTO) only: crypto has dated lots too,
-    // but its value lives in a separate category (excluded from `titres`), so
-    // counting its contributions here would leave flows without matching value.
+    // Only count contributions for securities whose value is counted, which is one
+    // question asked in three places and the reason this block reads the holdings at all.
+    // Fully-sold lines (e.g. 2023 arbitrages) have no Holding and are absent from the
+    // value series, so including their buys would make contributions exceed value and
+    // produce spurious returns. Scope to the invested category (PEA/AV/CTO) only: crypto
+    // has dated lots too, but its value lives in a separate category (excluded from
+    // `titres`), so counting its contributions here would leave flows without matching
+    // value. And a held line of an invested account still has to weigh its real value:
+    // `bringsItsCost` below is the third of the three, and the only one this page did
+    // not ask.
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
@@ -279,12 +283,33 @@ export class AnalyticsService {
         // for nothing else here.
         costBasis: true,
         feesTotal: true,
+        // The day the reader declared the line dead, which `bringsItsCost` reads below:
+        // such a line weighs its real value, zero, so its cost does come along and the
+        // whole of it shows as the loss it is.
+        worthlessAt: true,
         account: { select: { type: true } },
       },
     });
-    const invested = heldAssets.filter(
+    const investedLines = heldAssets.filter(
       (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
     );
+    // The newest usable quote of each security, read here for one question: which of
+    // those lines weighs its real value in `investedValue` below. Same source, same
+    // currency filter and same "newest row wins" as the valuation the stored points were
+    // taken from, because a second reading of "is this line priced" is how the two
+    // screens came to disagree in the first place.
+    const prices = await latestPriceMap(this.prisma, userId);
+    // The lines the money-in is allowed to describe: the ones whose value is counted.
+    // `investedValue` is the invested bucket of a stored point, where a line nothing
+    // quotes weighs zero, so a cost counted against that zero is a total loss on a line
+    // that has not lost anything -- and the rule that says so lives in counted-cost.ts,
+    // beside the account gain it has always decided. Everything derived from the flows
+    // reads this narrowed list: the dated contributions, the typed fallback, the coverage
+    // block and the annual split.
+    const invested = investedLines.filter((h) => bringsItsCost(h, prices.has(h.assetId)));
+    // And the ones it may not, counted so the page can state the reserve rather than
+    // print a gain over part of a book as if it covered all of it.
+    const linesWithoutPrice = investedLines.length - invested.length;
     const heldAssetIds = new Set(invested.map((h) => h.assetId));
     // The brokerage the invested lines have paid, and nothing else. Per line it is the fees
     // on that line's dated lots as soon as it carries one and the amount typed on it while it
@@ -300,7 +325,11 @@ export class AnalyticsService {
     // euro amount already paid; the one place a TER becomes euros is the forward-looking
     // projection of FeesService, and that service reads the fees and the ter as two disjoint
     // quantities off the same position row, which it could not do if one contained the other.
-    const feesTotal = invested.reduce((s, h) => {
+    // Over every invested line and not the priced ones: brokerage paid on a line nobody
+    // quotes is brokerage the reader paid, and the cost-of-ownership page names the same
+    // total. The filter above is about a subtraction of a value from a cost, which this
+    // figure is not.
+    const feesTotal = investedLines.reduce((s, h) => {
       const fees = heldFees(h, books);
       return fees === null ? s : s + fees.toNumber();
     }, 0);
@@ -316,6 +345,7 @@ export class AnalyticsService {
       investedLines: invested.length,
       linesWithLots,
       linesWithoutLots: invested.length - linesWithLots,
+      linesWithoutPrice,
     };
     const flowsKnown = invested.length > 0 && lotCoverage.linesWithoutLots === 0;
 
@@ -425,6 +455,12 @@ export class AnalyticsService {
     // sitting in the envelope moves nothing in or out of the bucket, yet it is counted as
     // money in. That is right only while envelopes are kept fully invested, which is the
     // assumption this page makes and the reason it holds on the data it was checked on.
+    //
+    // What the two sides can no longer do is describe different *lines*. They did: the
+    // value dropped an unpriced line and the cost kept it, so a reader up 2 000 on two
+    // ETFs read -8 000 here while /patrimoine read +2 000 on the same two rows. The
+    // filter behind `contributionsNet` is what closes that, and `lotCoverage` carries
+    // which lines were left out to the page.
     const unrealizedGain = contributionsNet === null ? null : investedValue - contributionsNet;
     const unrealizedGainPct =
       unrealizedGain !== null && contributionsNet !== null && contributionsNet > 0

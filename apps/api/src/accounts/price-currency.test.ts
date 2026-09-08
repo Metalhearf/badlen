@@ -369,9 +369,9 @@ const PRICE_FILES: FileDecision[] = [
     why: 'backfills history in the currency the history stated, and reconstructs from euro rows only',
   },
   {
-    file: 'accounts/valuation.service.ts',
+    file: 'accounts/counted-cost.ts',
     decisions: ['reads-valuation-currency'],
-    why: 'every account total, and the pricing block that names the currencies it had to leave out',
+    why: 'the one read of "does this line have a price", which every account total, the pricing block naming the currencies it had to leave out and the money-in of /performance all ask through: a line quoted in dollars is an unpriced line to all three, and it became one rule so the last of them could stop counting a cost against a value it had dropped',
   },
   {
     file: 'positions/positions.service.ts',

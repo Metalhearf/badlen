@@ -7,6 +7,7 @@ import {
 } from '../integrations/etf-composition.service';
 import { msg } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import { bringsItsCost, isDeclaredWorthless } from '../accounts/counted-cost';
 import {
   heldPosition,
   lotAccumulator,
@@ -417,10 +418,9 @@ export class PositionsService {
     for (const h of holdings) {
       // The reader's declaration comes first and the quote never overrides it: the
       // last stored price of a delisted share is the price it had on the way down,
-      // and showing that is the very thing this state exists to stop.
-      // `?? null` for the same reason as in the valuation: an absent column means
-      // nothing was ever declared, which is not the same as a declaration.
-      const worthless = (h.worthlessAt ?? null) !== null;
+      // and showing that is the very thing this state exists to stop. Why an absent
+      // column is not a declaration is `isDeclaredWorthless`'s to say.
+      const worthless = isDeclaredWorthless(h);
       const prices = byAsset.get(h.assetId) ?? [];
       const latest = worthless ? undefined : prices[0]; // latest (rows are date desc)
       const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
@@ -433,13 +433,14 @@ export class PositionsService {
       totalValue = totalValue.plus(value);
 
       const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
-      // Without a price there is no gain to state. Computing it against a zero
-      // value would report the whole cost basis as a loss, which is a made-up
-      // number, and it would be summed into the unrealized total. A declared-dead
-      // line is the one place where that same subtraction is not made up: the value
-      // really is zero, so the whole cost really was lost, and hiding it would erase
-      // the only thing the line is still kept for.
-      const gainBase = latest || worthless ? costBasis : null;
+      // Whether this line brings its cost at all is `bringsItsCost`'s answer, the same
+      // one the account totals and the money-in of /performance read: without a price
+      // there is no gain to state, because the whole cost basis against a zero value is
+      // a made-up loss that would be summed into the unrealized total, and a declared-
+      // dead line is the one place that same subtraction is not made up -- the value
+      // really is zero, so the whole cost really was lost, and hiding it would erase the
+      // only thing the line is still kept for.
+      const gainBase = bringsItsCost(h, latest !== undefined) ? costBasis : null;
       const gainAbs = gainBase ? value.minus(gainBase) : null;
       const gainPct =
         gainBase && gainBase.gt(0) ? value.minus(gainBase).div(gainBase).mul(100).toNumber() : null;

@@ -611,6 +611,7 @@ Response:
     investedLines: number
     linesWithLots: number
     linesWithoutLots: number
+    linesWithoutPrice: number
   }
   monthly: {
     year: number

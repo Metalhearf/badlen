@@ -79,8 +79,10 @@ export interface PerformanceBenchmark {
 
 export interface PerformanceData {
   summary: PerformanceSummary;
-  // How many invested lines carry dated lots. Every money-in figure above rests on
-  // them, so the ones that need them are null while linesWithoutLots is not zero.
+  // Which invested lines the money-in figures above describe, and how many of those
+  // carry dated lots. The ones that need dates are null while linesWithoutLots is not
+  // zero; the ones that need a price describe the quoted lines only, and
+  // linesWithoutPrice says how many were left out of both value and cost.
   lotCoverage: LotCoverage;
   monthly: PerformanceMonthly[];
   monthlyNet: PerformanceMonthly[];

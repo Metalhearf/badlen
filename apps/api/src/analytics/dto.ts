@@ -253,7 +253,8 @@ export interface Benchmark {
 }
 
 /**
- * How much of the invested portfolio is backed by dated buy/sell lots.
+ * What the money-in figures of this page rest on: which of the reader's invested lines
+ * they describe, and how much of that is backed by dated buy/sell lots.
  *
  * Nothing in the product writes a lot today: they arrive with a restored backup or
  * with the demo seed. A reader who typed their lines by hand therefore has none, and
@@ -266,11 +267,19 @@ export interface Benchmark {
  * has a second source on a book carrying no lot whatsoever, the typed cost basis (see
  * contributionsSource), so a total absence of lots answers a figure while a partial
  * coverage answers none.
+ *
+ * The three counts below describe the lines the figures cover, which is not every line
+ * held: a line nothing quotes weighs zero in the invested value, so its cost is left out
+ * with its value (`accounts/counted-cost.ts`) and `linesWithoutPrice` says how many were.
+ * At zero, the page's figures cover the whole invested book; above it, the reader is told
+ * so -- and with every line unpriced there is nothing left to count and the money-in is
+ * a dash, for the reason the tile has to name rather than the curve's.
  */
 export interface LotCoverage {
-  investedLines: number; // held lines in an invested account (PEA/AV/CTO)
+  investedLines: number; // held lines of an invested account (PEA/AV/CTO) these figures cover
   linesWithLots: number; // of those, the ones carrying at least one dated lot
   linesWithoutLots: number; // the rest: their money-in carries no date
+  linesWithoutPrice: number; // held lines left out of both value and cost: nothing quotes them
 }
 
 export interface PerformanceResponse {

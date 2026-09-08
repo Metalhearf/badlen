@@ -347,9 +347,13 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
               chained from the month-end points, so the caveat belongs beside them
               and not under one chart further down. */}
           <SeriesGapNote gap={perf.seriesGap} />
-          {/* What the dated lots do and do not cover, which is now two different
-              sentences: a book with none states its money-in off the amounts typed on
-              its lines and leaves the returns blank, a book half covered by lots states
+          {/* What the figures above cover, in up to two sentences. Which lines first: a
+              line nothing quotes weighs zero in the invested value, so its cost is left
+              out with it and the tiles describe the quoted lines only -- said here and
+              not by SeriesGapNote, which is about the freshness of the curve's points and
+              not about the sign of a plus-value. Then what the dated lots do and do not
+              cover: a book with none states its money-in off the amounts typed on its
+              lines and leaves the returns blank, a book half covered by lots states
               neither. */}
           <LotCoverageNote
             coverage={perf.lotCoverage}

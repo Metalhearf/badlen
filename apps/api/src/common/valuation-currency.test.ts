@@ -104,7 +104,7 @@ const UNFILTERED_REASON: Record<string, string> = {
     'is precisely what must not narrow it: an American share delisted in March last ' +
     'quoted in March, in dollars, and that day is the answer. Filtering on EUR would ' +
     'date the death of every foreign line to today instead.',
-  'accounts/valuation.service.ts':
+  'accounts/counted-cost.ts':
     'latestPriceMap narrows on an OR list of {assetId, date, currency} triples, and the ' +
     'groupBy three lines above builds them with VALUATION_CURRENCY, so a foreign-currency ' +
     'row is out before this statement runs.',
@@ -126,9 +126,9 @@ describe('who reads a price filed in another currency', () => {
     expect(reads).toEqual([
       { file: 'accounts/account-performance.service.ts', verb: 'findMany', filters: true },
       { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
+      { file: 'accounts/counted-cost.ts', verb: 'groupBy', filters: true },
+      { file: 'accounts/counted-cost.ts', verb: 'findMany', filters: false },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
-      { file: 'accounts/valuation.service.ts', verb: 'groupBy', filters: true },
-      { file: 'accounts/valuation.service.ts', verb: 'findMany', filters: false },
       { file: 'api-keys/public-api.controller.ts', verb: 'findMany', filters: true },
       { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
       { file: 'data-io/wipe.service.ts', verb: 'count', filters: false },

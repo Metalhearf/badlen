@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { AnalyticsService, trailingMonthIsPartial } from './analytics.service';
+import { fakePriceHistory } from '../common/fake-prices';
 
 /**
  * The measures derived from the chained monthly returns: the volatility, the Sharpe, the
@@ -37,6 +38,17 @@ function makeSvc(snapshots: unknown[], trades: unknown[]) {
         .fn()
         .mockResolvedValue([{ accountId: 'acc', assetId: 'a1', account: { type: 'pea' } }]),
     },
+    // The one line of this fixture is quoted, so the money-in describes it (see
+    // `accounts/counted-cost.ts`): a line nothing quotes weighs zero in the value and
+    // its cost is left out with it, which is not what any convention here is about.
+    priceHistory: fakePriceHistory([
+      {
+        assetId: 'a1',
+        date: new Date('2025-01-31T00:00:00.000Z'),
+        price: new Decimal(100),
+        currency: 'EUR',
+      },
+    ]),
   };
   return new AnalyticsService(prisma as never);
 }
