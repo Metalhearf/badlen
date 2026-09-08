@@ -802,25 +802,29 @@ const PARAMETERIZED = {
     en: (detail: string) => `Claude API error: ${detail}`,
   },
   /**
-   * The three parameters of `GET /dashboard`, refused rather than replaced.
+   * A query parameter carrying a value the route does not understand, refused rather
+   * than replaced.
    *
-   * One shape for the three because the failure is one failure: a value this route does
-   * not understand. Each names what was sent and enumerates what is accepted, and the
-   * enumeration is handed in by the caller from a derived list rather than typed here --
-   * the categories the application really files an account under, the windows the shared
-   * package defines -- so a refusal cannot come to advertise a value the route no longer
-   * serves, or omit one it gained.
+   * One shape for all of them because the failure is one failure. Each names what was
+   * sent and enumerates what is accepted, and the enumeration is handed in by the caller
+   * from a derived list rather than typed here -- the categories the application really
+   * files an account under, the windows the shared package defines -- so a refusal cannot
+   * come to advertise a value the route no longer serves, or omit one it gained.
    *
-   * They exist because all three used to fall back in silence. An unknown category became
-   * the whole net worth, which is how the Pierre-papier screen showed a reader 234 000 EUR
-   * and a variation of 20 995,17 EUR for one SCPI: `papier` is a category the application
-   * displays and the route did not know the word.
+   * They exist because every one of these used to fall back in silence. An unknown
+   * category became the whole net worth, which is how the Pierre-papier screen showed a
+   * reader 234 000 EUR and a variation of 20 995,17 EUR for one SCPI: `papier` is a
+   * category the application displays and the route did not know the word.
+   *
+   * The window one is not the dashboard's own any more: `GET /accounts/variations` and
+   * `GET /accounts/:id/performance` read the same parameter against the same list and
+   * used to land an unknown one on `1y`, so the sentence names no route and the three
+   * refuse alike (`accounts/window-param.ts`).
    */
-  'dashboard.unknownWindow': {
+  'accounts.unknownWindow': {
     fr: (sent: string, accepted: string) =>
-      `Fenêtre inconnue: ${sent}. Les fenêtres de ce tableau de bord sont ${accepted}.`,
-    en: (sent: string, accepted: string) =>
-      `Unknown window: ${sent}. This dashboard's windows are ${accepted}.`,
+      `Fenêtre inconnue: ${sent}. Les fenêtres sont ${accepted}.`,
+    en: (sent: string, accepted: string) => `Unknown window: ${sent}. The windows are ${accepted}.`,
   },
   'dashboard.unknownCategory': {
     fr: (sent: string, accepted: string) =>
@@ -1311,6 +1315,11 @@ const PARAMETERIZED = {
 
   // Passphrase-encrypted backup. The two bounds are one sentence when the service
   // checks them together, and one each when a decorator refuses on one of them.
+  //
+  // The scope is said by both doors of the export in these very words: the POST's
+  // `@IsIn` renders it from its own accepted set, and the GET, which has no schema to
+  // refuse for it, throws it by hand off the same list. A sentence each would let the
+  // two doors of one export describe one refusal differently.
   'backup.scopeUnknown': {
     fr: (scopes: string) => `La portée de l'export se choisit parmi: ${scopes}.`,
     en: (scopes: string) => `The scope of the export is one of: ${scopes}.`,

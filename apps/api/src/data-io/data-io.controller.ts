@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AchievementsService } from '../achievements/achievements.service';
-import { DataIoService, type ImportBody, type ExportScope } from './data-io.service';
+import { msgWith } from '../common/errors';
+import { DataIoService, EXPORT_SCOPES, type ImportBody, type ExportScope } from './data-io.service';
 import { WipeService, type WipeReport } from './wipe.service';
 import { ExportRequestDto, WipeFinancialDataDto } from './dto';
 
@@ -20,12 +21,27 @@ export class DataIoController {
    * silently produces a `personal` file, sends a reader taking what they call their
    * backup away without their daily snapshots, their price history and their
    * achievement dates. A backup has to be a backup, and a scope nobody typed is a
-   * scope nobody chose. A misspelt one lands on `full` for the same reason: of the two
-   * ways to be wrong, carrying too much is the one that loses nothing.
+   * scope nobody chose.
+   *
+   * A scope somebody did type and this route cannot honour is refused, and that is a
+   * change: it used to land on `full` too, on the argument that of the two ways to be
+   * wrong, carrying too much loses nothing. Nothing is lost, but something is given.
+   * This route is the one door the reader's whole financial history leaves the
+   * application by, and a request for a part of it that is answered with all of it --
+   * over a typo, or over a scope renamed one day -- hands out more than was asked for
+   * and says nothing about having done so. `personal` misspelt as `personel` is
+   * indistinguishable, in the file that comes back, from a deliberate `full`: the file
+   * states its own scope, so it says `full`, and it is the only thing that says so.
+   * What the caller decides to let out of the application is not this route's to widen.
+   *
+   * So the refusal is not there to protect the file, it is there so a caller who asked
+   * for something is answered it or told why not. Absent stays the documented default
+   * and an empty `?scope=` is read as absent, exactly as `GET /dashboard` reads an empty
+   * parameter: only a value that was typed and cannot be honoured is refused.
    */
   @Get('export')
   async export(@CurrentUser() user: AuthUser, @Query('scope') scope?: string) {
-    const s: ExportScope = scope === 'personal' ? 'personal' : 'full';
+    const s = scopeAsked(scope);
     const data = await this.dataIo.export(user.id, s);
     // Taking a backup is an achievement of its own, and only the API sees it happen.
     await this.achievements.record(user.id, 'data_exported');
@@ -39,16 +55,17 @@ export class DataIoController {
    * answers exactly what the GET answers, and it defaults the same way round: `full`
    * unless `personal` is asked for by name, an absent scope and a `null` one included.
    *
-   * The one place the two routes part is the misspelt scope, and deliberately. The GET
-   * lands it on `full`, because a query string has no schema and refusing it would cost
-   * the reader their backup over a typo it cannot describe. Here `scope` goes through
-   * ExportRequestDto, whose `@IsIn(['personal', 'full'])` answers 400 and names the
-   * property: with a body there is somebody on the other end who can be told, and told
-   * beats guessed. Nothing is lost either way, which is the point both halves share.
+   * The two routes no longer part on the misspelt scope, and this one is why. `scope`
+   * goes through ExportRequestDto, whose `@IsIn(EXPORT_SCOPES)` answers 400 and names the
+   * property, and the argument for it -- with somebody on the other end who can be told,
+   * told beats guessed -- was never about there being a schema here. There is somebody on
+   * the other end of the GET too. So the GET refuses in the same words off the same list,
+   * and `dto.scope` is read for what it is: a scope this pipe has already accepted, or
+   * none.
    */
   @Post('export')
   async exportWithPassphrase(@CurrentUser() user: AuthUser, @Body() dto: ExportRequestDto) {
-    const s: ExportScope = dto.scope === 'personal' ? 'personal' : 'full';
+    const s: ExportScope = dto.scope ?? 'full';
     const data = await this.dataIo.exportFile(user.id, s, dto.passphrase);
     await this.achievements.record(user.id, 'data_exported');
     return data;
@@ -94,4 +111,20 @@ export class DataIoController {
       recoveryCode: dto.recoveryCode,
     });
   }
+}
+
+/**
+ * The scope the GET was asked for: `full` when none was named, the named one when it is
+ * one of the two, and a refusal otherwise.
+ *
+ * The sentence is `backup.scopeUnknown`, which is the one the POST's `@IsIn` renders, and
+ * the accepted set is `EXPORT_SCOPES`, which is the one that decorator is built from. Two
+ * doors onto one export, one list and one sentence between them: a scope added or renamed
+ * tomorrow cannot be accepted by one door and refused by the other, and cannot be
+ * described differently by the two refusals.
+ */
+function scopeAsked(scope: string | undefined): ExportScope {
+  if (!scope) return 'full';
+  if ((EXPORT_SCOPES as readonly string[]).includes(scope)) return scope as ExportScope;
+  throw new BadRequestException(msgWith('backup.scopeUnknown', EXPORT_SCOPES.join(', ')));
 }

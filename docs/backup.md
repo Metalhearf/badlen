@@ -44,8 +44,14 @@ three tables, and nothing else:
 GET /api/data/export?scope=personal
 ```
 
-Anything else in that parameter, including nothing at all, is a full export: of the two ways to
-misread a scope, the one that carries too much loses nothing.
+Nothing at all in that parameter is a full export: a scope nobody typed is a scope nobody chose,
+and of the two ways to be wrong about an unspoken one, the one that carries too much loses nothing.
+
+Anything else in it is refused, with a `400` naming the two scopes. That is not about the file: it
+is about this route being the door your whole financial history leaves the application by. A request
+for a part of it answered with all of it — over a typo, or over a scope renamed one day — hands out
+more than was asked for and says nothing about having done so, since the only thing that records
+which scope was served is the `"scope"` inside the file it hands back.
 
 The file states its own scope in `"scope"`, and its format in `"schemaVersion"`. Version 4 is what
 this build writes; it reads 1, 2, 3 and 4, and refuses anything else rather than half-reading it.
@@ -93,10 +99,9 @@ The button sends its request as `POST /api/data/export` with `{"scope": "full", 
 rather than through the `GET` above, and that is the only reason the two exist side by side: a
 passphrase in a query string is a passphrase in your access log and in your browser history. The
 `POST` defaults the scope the same way round, `full` unless `personal` is asked for by name, and with
-no passphrase it answers byte for byte what the `GET` answers. The two routes part on one point: a
-misspelt scope lands on `full` in the `GET`, which has no schema to check it against, and is refused
-with a `400` naming `scope` in the `POST`, which does. Send `"full"` or `"personal"` exactly, or send
-nothing and take `full`.
+no passphrase it answers byte for byte what the `GET` answers. Both refuse a scope they cannot
+honour, in the same words and against the same two values. Send `"full"` or `"personal"` exactly, or
+send nothing and take `full`.
 
 > **Losing the passphrase loses the backup. There is no recourse, and none can be added.**
 > Nobody can reset it, there is no recovery code, and no support address helps. The instance that

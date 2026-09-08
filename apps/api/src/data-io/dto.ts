@@ -1,5 +1,6 @@
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { BACKUP_PASSPHRASE_MAX, BACKUP_PASSPHRASE_MIN } from '../crypto/backup-crypto.service';
+import { EXPORT_SCOPES, type ExportScope } from './data-io.service';
 import { SecondFactorDto } from '../auth/dto';
 import { says, saysLimit } from '../common/dto-message';
 
@@ -16,9 +17,12 @@ import { says, saysLimit } from '../common/dto-message';
  * "does not contain: your wallet addresses" on the export screen.
  */
 export class ExportRequestDto {
+  // Against the same list the GET's own check reads, so the two doors of one export
+  // cannot come to accept different words. `saysLimit` renders the refusal from this very
+  // constraint, which is what keeps the sentence naming the set that is really accepted.
   @IsOptional()
-  @IsIn(['personal', 'full'], saysLimit('backup.scopeUnknown'))
-  scope?: 'personal' | 'full';
+  @IsIn(EXPORT_SCOPES as readonly string[], saysLimit('backup.scopeUnknown'))
+  scope?: ExportScope;
 
   @IsOptional()
   @IsString(says('backup.passphraseNotText'))

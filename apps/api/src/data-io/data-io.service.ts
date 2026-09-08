@@ -13,7 +13,16 @@ import {
   type EncryptedBackup,
 } from '../crypto/backup-crypto.service';
 
-export type ExportScope = 'personal' | 'full';
+/**
+ * The two scopes an export can be asked for, and the one list both doors read it
+ * against: the `@IsIn` of `ExportRequestDto` for the POST, and the hand-written check
+ * in the controller for the GET, which has no schema to be refused by. A second copy of
+ * these two words is how a scope renamed one day would be accepted by one door and
+ * refused by the other.
+ */
+export const EXPORT_SCOPES = ['personal', 'full'] as const;
+
+export type ExportScope = (typeof EXPORT_SCOPES)[number];
 
 /**
  * Natural key of an asset: no ids travel in an export, so this is how a row names one.

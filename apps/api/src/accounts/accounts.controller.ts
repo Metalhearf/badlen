@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
+import { type TimeWindow } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AccountsService } from './accounts.service';
 import { AccountPerformanceService } from './account-performance.service';
 import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
+import { windowAsked } from './window-param';
 import {
   CreateAccountDto,
   PatchAccountDto,
@@ -51,20 +52,18 @@ export class AccountsController {
   // Every account's variation over one window, in one figure each and without the curves.
   // It is what a table of accounts needs to fill a "Var. YTD" column, and it exists as a
   // route of its own because the alternative is that table asking the one below it once
-  // per row. Same rule, same function, same window fallback as the one below.
+  // per row. Same rule, same function, same reading of the window as the one below.
   //
-  // That fallback is the shape `GET /dashboard` no longer has: an unknown window there is
-  // a 400 naming the value and the windows, because a caller asking for a period and
-  // handed another one has no way to tell. These two still fall back, and the reason is
-  // scope and not a decision -- they were left out of the change that refused it on the
-  // dashboard (7 September 2026, whose subject was the category parameter and its silent
-  // fallback to the whole wealth). Nothing sends them a bad window: `readDefaultWindow`
-  // in the web filters what it reads from storage against the same list.
+  // Both read it through `windowAsked`, which is `GET /dashboard`'s own reading: a year
+  // when none is named, and a 400 naming the value and the windows when one is named that
+  // this application has no window for. These two used to land it on `1y` instead, and
+  // the reason was scope and not a decision -- they were left out of the change that
+  // refused it on the dashboard (7 September 2026, whose subject was the category
+  // parameter and its silent fallback to the whole wealth), and the note here said so
+  // until this closed it.
   @Get('variations')
   variations(@CurrentUser() user: AuthUser, @Query('window') windowParam?: string) {
-    const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
-      ? (windowParam as TimeWindow)
-      : '1y';
+    const window: TimeWindow = windowAsked(windowParam, '1y');
     return this.performance.forAllAccounts(user.id, window);
   }
 
@@ -72,17 +71,15 @@ export class AccountsController {
   // Performance tab of the accounts screen. A category answers the same question from
   // the dashboard route, which already reads the stored per-category history; an account
   // has no stored history of its own and is valued instead, by the rule that history is
-  // written with. An unknown window falls back to a year, which the dashboard's no longer
-  // does; see the note on the route above.
+  // written with. The window is read exactly as the route above reads it, and as the
+  // dashboard reads it; see the note there.
   @Get(':id/performance')
   accountPerformance(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Query('window') windowParam?: string,
   ) {
-    const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
-      ? (windowParam as TimeWindow)
-      : '1y';
+    const window: TimeWindow = windowAsked(windowParam, '1y');
     return this.performance.forAccount(user.id, id, window);
   }
 

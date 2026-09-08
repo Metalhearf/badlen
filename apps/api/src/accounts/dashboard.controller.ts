@@ -1,13 +1,9 @@
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
-import {
-  ACCOUNT_CATEGORIES,
-  isAccountCategory,
-  TIME_WINDOWS,
-  type TimeWindow,
-} from '@badlen/shared';
+import { ACCOUNT_CATEGORIES, isAccountCategory, type TimeWindow } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { msgWith } from '../common/errors';
 import { DashboardService } from './dashboard.service';
+import { windowAsked } from './window-param';
 
 /**
  * The word that names the absence of a filter, and the one value of `category` that is
@@ -57,11 +53,10 @@ export class DashboardController {
     @Query('category') categoryParam?: string,
     @Query('composition') compositionParam?: string,
   ) {
-    const window: TimeWindow = !windowParam
-      ? '1y'
-      : TIME_WINDOWS.includes(windowParam as TimeWindow)
-        ? (windowParam as TimeWindow)
-        : refuse('dashboard.unknownWindow', windowParam, TIME_WINDOWS);
+    // A year when none is named, and a refusal on a word this application has no window
+    // for. Read by the same function the two `/accounts` routes read it with, which is
+    // where that decision and the reason for it are written.
+    const window: TimeWindow = windowAsked(windowParam, '1y');
 
     // One name or several, comma-separated, because the reader can now tick more than
     // one box: `livret,crypto` is the pair the multi-select was asked for. Order and
@@ -103,20 +98,20 @@ export class DashboardController {
 }
 
 /**
- * The one refusal this route makes, so the three parameters phrase it the same way: what
- * was sent, and what this route understands instead.
+ * The refusal this route's own two parameters make, phrased the same way: what was sent,
+ * and what this route understands instead. The third, `window`, is refused in the same
+ * words by `windowAsked`, which three routes share.
  *
  * The accepted values are handed in rather than spelled in the sentence, and they are
  * always somebody else's derived list -- the categories the application displays, the
  * windows the shared package defines -- so a refusal cannot come to enumerate a set the
  * route no longer serves.
  *
- * `never` as the return type is what lets it stand in the middle of the conditional that
- * resolves `window`: a refusal is one of that expression's outcomes, not a statement
- * before it.
+ * `never` as the return type is what lets it stand inside an expression rather than only
+ * as a statement before one: a refusal is one of the outcomes of resolving a parameter.
  */
 function refuse(
-  key: 'dashboard.unknownWindow' | 'dashboard.unknownCategory' | 'dashboard.unknownComposition',
+  key: 'dashboard.unknownCategory' | 'dashboard.unknownComposition',
   sent: string,
   accepted: readonly string[],
 ): never {

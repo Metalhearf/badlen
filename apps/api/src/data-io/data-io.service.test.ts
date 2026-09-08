@@ -8,7 +8,12 @@ import { runWithLocale } from '../common/request-locale';
 import { CreateAccountDto } from '../accounts/dto';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
-import { DataIoService, READABLE_VERSIONS, type DataExport } from './data-io.service';
+import {
+  DataIoService,
+  EXPORT_SCOPES,
+  READABLE_VERSIONS,
+  type DataExport,
+} from './data-io.service';
 import type { WipeService } from './wipe.service';
 import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -794,12 +799,15 @@ describe('DataIoController.export', () => {
   function makeController() {
     const { service, prisma } = makeService();
     const achievements = { record: vi.fn().mockResolvedValue(undefined) };
+    // Spied rather than replaced: the route's own cases above read a real export out of
+    // it, and what a refusal has to prove is that this method was never reached.
+    const exported = vi.spyOn(service, 'export');
     const controller = new DataIoController(
       service,
       noWipe,
       achievements as unknown as AchievementsService,
     );
-    return { controller, achievements, prisma };
+    return { controller, achievements, prisma, exported };
   }
 
   const user = { id: MINE } as AuthUser;
@@ -812,16 +820,60 @@ describe('DataIoController.export', () => {
   });
 
   // A scope nobody typed is a scope nobody chose, and of the two ways to be wrong,
-  // carrying the derived tables is the one that loses nothing.
-  it.each([undefined, '', 'full', 'FULL', 'PERSONAL', 'everything', 'personal ', '1'])(
-    'falls back to full for scope=%p',
+  // carrying the derived tables is the one that loses nothing. An empty `?scope=` names
+  // nothing either, and is read as unspoken exactly as `GET /dashboard` reads one.
+  it.each([undefined, '', 'full'])('takes an unspoken scope on full: %p', async (scope) => {
+    const { controller } = makeController();
+    const out = (await controller.export(user, scope)) as DataExport;
+    expect(out.scope).toBe('full');
+    for (const key of DERIVED_KEYS) expect(key in out).toBe(true);
+  });
+
+  /**
+   * The one that used to be a fallback, and the reason this route mattered more than the
+   * other two of its family: a scope this route cannot honour was read as `full`, so a
+   * request for a part of the reader's data was answered with all of it.
+   *
+   * The file states its own scope, so the answer said `full`, and it was the only thing
+   * that said so: `personel` misspelt and a deliberate `full` came back byte for byte
+   * identical. Nothing was lost, which was the argument; something was given, which was
+   * not weighed.
+   *
+   * What comes back is described rather than merely type-checked, so the failure says
+   * what a reader would have been handed instead of saying that no exception was raised:
+   * put the fallback back and this reads "a full export, carrying snapshots, prices,
+   * achievements" where it wanted "refused". And the service is asked for nothing at all
+   * -- a 400 handed back after the whole export was read and thrown away is not a
+   * refusal, it is a refusal-shaped answer to a request that was served.
+   */
+  it.each(['FULL', 'PERSONAL', 'Personal', 'personel', 'everything', 'personal ', 'all', '1'])(
+    'refuses scope=%p rather than exporting everything',
     async (scope) => {
-      const { controller } = makeController();
-      const out = (await controller.export(user, scope)) as DataExport;
-      expect(out.scope).toBe('full');
-      for (const key of DERIVED_KEYS) expect(key in out).toBe(true);
+      const { controller, exported } = makeController();
+      const outcome = await controller
+        .export(user, scope)
+        .then((data) => data as DataExport)
+        .catch((e: unknown) => e);
+      const served =
+        outcome instanceof BadRequestException
+          ? 'refused'
+          : `a ${(outcome as DataExport).scope} export, carrying ` +
+            DERIVED_KEYS.filter((key) => key in outcome).join(', ');
+      expect(served, scope).toBe('refused');
+      expect(exported, scope).not.toHaveBeenCalled();
+      // It names what is accepted, from the list the POST's own decorator is built from.
+      for (const accepted of EXPORT_SCOPES) {
+        expect((outcome as BadRequestException).message, accepted).toContain(accepted);
+      }
     },
   );
+
+  // And the achievement is not recorded either: a refused export is not a backup taken.
+  it('records nothing when the scope is refused', async () => {
+    const { controller, achievements } = makeController();
+    await expect(controller.export(user, 'everything')).rejects.toThrow(BadRequestException);
+    expect(achievements.record).not.toHaveBeenCalled();
+  });
 
   it('records the backup achievement whatever the scope', async () => {
     const { controller, achievements } = makeController();
@@ -832,10 +884,9 @@ describe('DataIoController.export', () => {
 
 /**
  * The POST takes its scope through a DTO where the GET takes it raw off the query string,
- * and the two therefore cannot answer a misspelt one the same way. The docblock on
- * `exportWithPassphrase` and the paragraph in docs/backup.md both say so; these cases are
- * what stops either of them from drifting back to "the same way round", which is what they
- * said while `@IsIn(['personal', 'full'])` was already refusing what the GET waves through.
+ * and the two used to answer a misspelt one differently for it: refused here, read as
+ * `full` there. They now refuse the same words off the same list, `EXPORT_SCOPES`, and
+ * these cases are the half of that held by the schema.
  *
  * The pipe is the one main.ts installs, options and all, so what is refused here is what a
  * request is refused, not what a hand-rolled validator would have refused.
@@ -860,7 +911,9 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
 
   const user = { id: MINE } as AuthUser;
 
-  // Every one of these lands on `full` on the GET, asserted twenty lines above.
+  // Every one of these is refused on the GET too, asserted above, except the empty
+  // string: on a query string an empty value is a parameter naming nothing, and in a
+  // body it is a value somebody put there.
   it.each(['', 'FULL', 'PERSONAL', 'everything', 'personal ', '1'])(
     'refuses scope=%p rather than falling back to full',
     async (scope) => {
