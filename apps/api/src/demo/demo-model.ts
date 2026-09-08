@@ -81,67 +81,78 @@ export const PEA_CASH_DAYS = 11;
 export const SCPI_NOW = 1_000;
 export const SCPI_COST = 950;
 
-// The days a livret's balance was written down on, and what the money did between two of
-// them. A single figure is no movement at all, so an account read once is an account the
-// movement list has nothing to say about; these are what give it something.
-/** Years of typed balances the two livrets carry. */
+/**
+ * How far back the two accounts nobody prices and nobody decomposes are read.
+ *
+ * The checking account and the crowdlending wallet, and them alone. Each is the only
+ * account of its category, so no screen ever takes their category apart into bands, and
+ * the depth of their run is answerable to one question only: is it a movement list a
+ * reader can still read. Three years is that, and it is why they are the two runs that
+ * do not go back to the day the account opened.
+ *
+ * Every other account valued by hand is read back to its own beginning, because its
+ * category is drawn as a stack of its accounts and a band that starts late is a band
+ * that claims the reader owned nothing. See `STATED_EVERY_MONTHS`.
+ */
 export const BALANCE_YEARS = 3;
 /**
- * How often the run meets the savings curve again, in months.
+ * The day of the month the standing order lands on the two livrets, as the checking
+ * account shows it: `Virement Livret A` and `Virement LDDS` leaving on that very day.
  *
- * The one figure here with a cost on both sides, so it is stated rather than buried. A
- * livret filled by a standing order stands above the curve until the household spends out
- * of it, and this is how far it is allowed to drift: three months of the order, and no
- * more. Twelve was tried first and it put the Livret A 2 100 euros above its own balance in
- * July -- read on the account's Performance tab, which values the typed balances, against
- * the category's, which reads the stored history, and the two disagreed by a sixth of the
- * holding. One month would end the drift outright and cost the list its shape: a withdrawal
- * between every two deposits, twenty-five rows a year, and no month that is only a deposit.
- */
-export const BALANCE_ANCHOR_MONTHS = 3;
-/**
- * The day of the month the standing order lands on. The very day the checking account
- * shows `Virement Livret A` leaving it, so the two screens corroborate one transfer
- * instead of each telling its own story about it.
+ * It is the checking account's day and no longer the livret's. The livrets used to answer
+ * it with a step of the same amount on the same date; they now carry a monthly reading of
+ * what they were worth, on the first of the month, for the reason `STATED_EVERY_MONTHS`
+ * gives. So the two screens no longer corroborate one transfer, and neither contradicts
+ * the other either: a livret used as a buffer takes money back out, and what a household
+ * did with the difference is exactly the thing nobody wrote down.
  */
 export const BALANCE_DAY = 24;
-/** What that standing order puts on each livret every month. */
+/** What that standing order takes off the checking account for each livret every month. */
 export const LIVRET_A_DEPOSIT = 200;
 export const LDDS_DEPOSIT = 100;
-/**
- * The rate January's interest is credited at. Illustrative like every other figure here:
- * the demonstration is not a rate tracker, and a livret that pays nothing at all would show
- * nothing of what the movement list does with interest.
- */
-export const LIVRET_RATE = 0.03;
-/**
- * The day of the month the year's spending leaves the livret. Any day of its own, so that
- * one withdrawal never lands on the day the standing order does: two figures typed for the
- * same account on the same day are one row in the database, and the second would be lost.
- *
- * @contract A parameter of the demo model, stated for the reader as much as for the code.
- */
-export const WITHDRAWAL_DAY = 5;
 
 /**
  * How often a reader writes down the balance of an account nobody prices for them, in
- * months, and how far back they have been doing it.
+ * months.
  *
  * Two cadences, because "what is it worth today" is not a question asked at the same rate
- * of every holding. A current account and a crowdlending wallet are looked at every month,
- * and they carry `BALANCE_YEARS` of readings for the same reason the two livrets do: that
- * is a movement list a reader can still read. A flat, a studio, an SCPI and the capital
- * still owed on a loan move on a quarter's timescale -- an estimate re-read every month
- * would be four readings of one number, and the movement list would carry three steps of
- * nothing between each pair that says something -- so those go back to the day the account
- * opened, which a quarterly cadence keeps in the same range of rows: forty-five readings
- * for a home owned eleven years, against thirty-seven for three years of a livret.
+ * of every holding, and the split is between a figure somebody publishes and an estimate
+ * somebody makes. A current account, a crowdlending wallet, a livret and the capital still
+ * owed on a loan are all restated every month by whoever holds them, so they are read every
+ * month. A flat, a studio and an SCPI are an estimate the household makes, and an estimate
+ * re-read every month would be four readings of one number with three steps of nothing
+ * between each pair that says something, so those are read every quarter.
  *
  * Neither is a sampling rate of a curve, and that is what makes them safe. Each reading is
  * that account's own category on that day, the very figure the stored history holds, so the
  * account's Performance tab and the category above it are one curve read at two grains and
- * cannot drift apart. The livrets are the exception and pay for it: their run is a running
- * total, which is why it needs `BALANCE_ANCHOR_MONTHS` to bound the drift.
+ * cannot drift apart.
+ *
+ * **The two livrets used to be the exception, and are not any more.** Their run was a
+ * running total of a standing order, re-anchored onto the savings curve every quarter, and
+ * it bought the movement list a shape a reader recognises: a deposit on the day the checking
+ * account shows it leaving, January's interest at a rate, a withdrawal that brings the
+ * balance back to what the household really holds. It cost the category page its
+ * decomposition, and the price is not a matter of how often the run is re-anchored:
+ *
+ *  - the two orders put 300 EUR a month onto 18 000 EUR of savings, which is 1.7 % of the
+ *    holding, while a stack whose bands miss the curve they decompose by more than 1 % of
+ *    the largest figure on screen says so in words (`mismatchOf`, in the dashboard service).
+ *    So a run carrying one unspent order already speaks, and re-anchoring every month rather
+ *    than every quarter would only shorten the part of each month it speaks for;
+ *  - and the savings curve climbs about 82 EUR a month against those 300, because every lump
+ *    sum elsewhere in this portfolio is funded out of it. A run that tracks the curve to
+ *    within 1 % therefore cannot also step up by an order a household would really set.
+ *
+ * Measured on the seeded demonstration, by `DashboardService.build(..., composition)` on the
+ * seven windows the screen offers: the savings category spoke at all seven, from 654 EUR on
+ * 1 of the 2 points of 24h to 14 983 EUR on 288 of the 309 points of the whole history. The
+ * two livrets now read their share of the savings curve like the seven other accounts, and
+ * it is silent at all seven. What that costs is written where it is paid: the demonstration
+ * no longer pre-fills a single `BALANCE_CHANGE_KINDS` answer, so no screen of it shows a step
+ * a reader has qualified. Nothing else in the model answered one either -- see
+ * `statedBalances` for why a house and a current account are left unanswered -- so the
+ * feature is now demonstrated by no seeded row at all.
  */
 export const STATED_EVERY_MONTHS = 1;
 export const REVALUED_EVERY_MONTHS = 3;
@@ -366,9 +377,10 @@ export interface DemoModel {
    * Every account whose value is a figure somebody states is in here, and that is the
    * point: one reading is a value and not a history, so an account carrying today's alone
    * had a Performance tab with nothing to draw and a movement list with nothing to list.
-   * The two livrets keep a running total (`typedBalances`); the seven others are their own
-   * category's curve read at the cadence that holding is really read at
-   * (`statedBalances`).
+   * All nine are their own category's curve read at the cadence and the depth that holding
+   * is really read at (`statedBalances`); the two livrets were the exception until the
+   * category page began drawing a category as a stack of its accounts, and
+   * `STATED_EVERY_MONTHS` carries what that exception cost and why it went.
    */
   typedBalances: Record<DemoBalanceKey, TypedBalance[]>;
   /**
@@ -625,85 +637,31 @@ export function buildDemoModel(now: Date): DemoModel {
   const crowdAt = rampTo(CROWD_NOW, CROWD_AGE);
   const scpiAt = rampTo(SCPI_NOW, SCPI_AGE);
 
-  // --- the days a livret's balance was typed on -----------------------------
+  // --- the days an account nobody prices was written down on ----------------
   const cents = (v: number) => Math.round(v * 100) / 100;
   const today = dayDate(0);
-  const monthDay = (age: number, dayOfMonth: number) =>
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, dayOfMonth));
+  /** The first of the month `age` months back, which is a day the history has a point for. */
+  const monthFirst = (age: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, 1));
 
   /**
-   * One livret's own past, as the days its balance was written down on.
+   * What one livret held on a given month: its share of the household's savings.
    *
-   * Derived from `savingsAt` and not beside it. That function is what the stored history
-   * says the household's livrets held on any month, so a second idea of the same figures
-   * would put two answers about one holding on two screens -- the drift this model already
-   * closed once for property. Each livret holds its share of that curve, the run ends on
-   * today's figure, which is the one every other screen shows, and it meets the curve again
-   * on each anniversary of it.
-   *
-   * What the run says between those anchors is the schedule a saver actually decides, and
-   * each date is a thing that happened rather than a sample of a line:
-   *
-   *  - the standing order of `BALANCE_DAY`, every month, the transfer the checking account
-   *    already shows leaving on that day;
-   *  - the year's interest, credited on the first of January, at `LIVRET_RATE` of what the
-   *    livret held on the last day of December -- which is how a livret really pays, and
-   *    the one figure on this list a reader has to be able to recognise;
-   *  - every `BALANCE_ANCHOR_MONTHS`, what the household spent out of the livret. Its
-   *    amount is the residual that brings the balance back onto the savings curve, so it is
-   *    derived and never typed here: a household that puts aside every month and holds a
-   *    little more each year has spent the difference, and this is the day it says so.
-   *
-   * The newest step keeps no answer. A reader who has just written today's figure down has
-   * not yet said what moved it, and a demonstration where every step is already qualified
-   * would show the two answers and never the question they answer.
+   * The share is taken on today's two figures and never moves, so the two runs always add
+   * up to the curve rather than to something near it, and each account's own Performance
+   * tab is that curve read at the grain of one account.
    */
-  const typedBalances = (amountNow: number, deposit: number): TypedBalance[] => {
-    const share = amountNow / (LIVRET_A_NOW + LDDS_NOW);
-    const onCurve = (age: number) => cents(share * savingsAt(age));
-    const oldest = BALANCE_YEARS * 12;
-
-    // Ordered by the day itself and never by the kind of event: a balance is a running
-    // total, so a January interest and that month's transfer are two dates, and which one
-    // comes first decides which figure the other is added to.
-    const days: { date: Date; kind: 'interest' | 'deposit' | 'spent'; age: number }[] = [];
-    for (let age = oldest; age >= 0; age--) {
-      const first = monthDay(age, 1);
-      if (first.getUTCMonth() === 0) days.push({ date: first, kind: 'interest', age });
-      if (age % BALANCE_ANCHOR_MONTHS === 0 && age > 0) {
-        days.push({ date: monthDay(age, WITHDRAWAL_DAY), kind: 'spent', age });
-      }
-      days.push({ date: monthDay(age, BALANCE_DAY), kind: 'deposit', age });
-    }
-    // Today closes the run, and a day the reader has not reached yet is not a day they
-    // typed a figure on: the current month's transfer joins the list once its day comes.
-    const window = days
-      .filter((d) => d.date.getTime() < today.getTime())
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
-    window.push({ date: today, kind: 'spent', age: 0 });
-
-    let balance = onCurve(oldest);
-    const run: TypedBalance[] = window.map(({ date, kind, age }, i) => {
-      // The oldest reading opens no step: there is nothing before it to have moved, so it
-      // is the balance the reader first wrote down and nobody has said anything about it.
-      if (i === 0) return { date, balance, changeKind: null };
-      if (kind === 'interest') balance = cents(balance * (1 + LIVRET_RATE));
-      else if (kind === 'deposit') balance = cents(balance + deposit);
-      else balance = onCurve(age);
-      const changeKind: BalanceChangeKind = kind === 'interest' ? 'earnings' : 'transfer';
-      return { date, balance, changeKind };
-    });
-    run[run.length - 1]!.changeKind = null;
-    return run;
-  };
+  const livretAt = (amountNow: number) => (age: number) =>
+    (amountNow / (LIVRET_A_NOW + LDDS_NOW)) * savingsAt(age);
 
   /**
    * The days one account nobody prices was written down on, and what it was worth on each.
    *
-   * The run every account valued by hand carries except the two livrets, which keep the
-   * running total above. Here each reading is `value` on that very day -- the same function
-   * the stored history is written with, so the account's own Performance tab and the
-   * category above it are one curve read at two grains and can never drift apart. That is
+   * The run every account valued by hand carries, the two livrets included since their
+   * running total was withdrawn. Here each reading is `value` on that very day -- the same
+   * function the stored history is written with, so the account's own Performance tab and
+   * the category above it are one curve read at two grains and can never drift apart, and
+   * the bands of a category page add up to the curve they decompose. That is
    * why nothing is derived from a step here and why no step is qualified: `changeKind` is
    * the reader's answer about what moved the money, and a demonstration that answered it
    * for a house or a current account would be inventing the answer. Absent is the third
@@ -728,7 +686,7 @@ export function buildDemoModel(now: Date): DemoModel {
   ): TypedBalance[] => {
     const run: TypedBalance[] = [];
     for (let age = Math.floor(oldest / every) * every; age >= 0; age -= every) {
-      const date = monthDay(age, 1);
+      const date = monthFirst(age);
       if (date.getTime() >= today.getTime()) continue;
       const daysAgo = (today.getTime() - date.getTime()) / MS_PER_DAY;
       const balance = cents(value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age));
@@ -776,8 +734,18 @@ export function buildDemoModel(now: Date): DemoModel {
     priceDates: points,
     snapshots,
     typedBalances: {
-      livretA: typedBalances(LIVRET_A_NOW, LIVRET_A_DEPOSIT),
-      ldds: typedBalances(LDDS_NOW, LDDS_DEPOSIT),
+      // The two livrets go back to the first month the model draws, and not to
+      // `BALANCE_YEARS`: theirs is the one category of the demonstration made of two
+      // accounts nobody prices, so it is drawn as a stack of them, and a run that started
+      // three years ago drew thirteen years of nothing under a curve that climbed.
+      livretA: statedBalances(livretAt(LIVRET_A_NOW), {
+        every: STATED_EVERY_MONTHS,
+        oldest: MONTHS - 1,
+      }),
+      ldds: statedBalances(livretAt(LDDS_NOW), {
+        every: STATED_EVERY_MONTHS,
+        oldest: MONTHS - 1,
+      }),
       checking: statedBalances(checkingAt, {
         every: STATED_EVERY_MONTHS,
         oldest: BALANCE_YEARS * 12,
@@ -786,12 +754,17 @@ export function buildDemoModel(now: Date): DemoModel {
       scpi: statedBalances(scpiAt, { every: REVALUED_EVERY_MONTHS, oldest: SCPI_AGE }),
       house: statedBalances(house.value, { every: REVALUED_EVERY_MONTHS, oldest: HOUSE_AGE }),
       studio: statedBalances(studio.value, { every: REVALUED_EVERY_MONTHS, oldest: STUDIO_AGE }),
+      // A loan is read monthly and the walls quarterly, though the two were bought on the
+      // same day: what is still owed is a figure the lender restates every month, and the
+      // amortization this model runs steps on that very cadence. Read quarterly, the two
+      // bands of the passif page stood up to 2 294 EUR off their own curve on 23 of the 32
+      // points of a month -- two instalments of arrears, against a threshold of 1 562.
       mortgage: statedBalances(house.remaining, {
-        every: REVALUED_EVERY_MONTHS,
+        every: STATED_EVERY_MONTHS,
         oldest: HOUSE_AGE,
       }),
       studioLoan: statedBalances(studio.remaining, {
-        every: REVALUED_EVERY_MONTHS,
+        every: STATED_EVERY_MONTHS,
         oldest: STUDIO_AGE,
       }),
     },

@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { TIME_WINDOWS, windowStart } from '@badlen/shared';
 import {
   buildDemoModel,
   monthlyPayment,
   AV_DEPOSIT,
-  BALANCE_ANCHOR_MONTHS,
-  BALANCE_DAY,
   BALANCE_YEARS,
-  LDDS_DEPOSIT,
   LDDS_NOW,
-  LIVRET_A_DEPOSIT,
   LIVRET_A_NOW,
-  LIVRET_RATE,
   HOUSE_AGE,
   HOUSE_DOWN_PAYMENT,
   LOAN_TERM,
@@ -38,6 +34,7 @@ import {
   SCPI_NOW,
   STUDIO_PRINCIPAL,
   STUDIO_VALUE_NOW,
+  type DemoBalanceKey,
 } from './demo-model';
 
 // A fixed anchor: the model must not depend on the day the tests run.
@@ -316,11 +313,6 @@ describe('history sampling', () => {
   });
 });
 
-/**
- * The typed balances of the two livrets, which are what the movement list reads as steps.
- * Held from both ends: the figures have to agree with the savings curve the stored history
- * already draws, and the run has to say something a reader recognises between those anchors.
- */
 describe("the cash on the plan's compte espèces", () => {
   it('is stated on a day that is behind us, and lands on a day the history has a point for', () => {
     const day = model.peaCash.date.toISOString().slice(0, 10);
@@ -345,177 +337,6 @@ describe("the cash on the plan's compte espèces", () => {
   });
 });
 
-describe('the days a livret balance was typed on', () => {
-  const runs = [
-    { name: 'Livret A', run: model.typedBalances.livretA, now: LIVRET_A_NOW },
-    { name: 'LDDS', run: model.typedBalances.ldds, now: LDDS_NOW },
-  ];
-  it('ends on the figure every other screen shows, dated today', () => {
-    for (const { name, run, now } of runs) {
-      const last = run[run.length - 1]!;
-      expect(last.date.toISOString().slice(0, 10), name).toBe('2026-07-29');
-      expect(near(last.balance, now, 0.01), name).toBe(true);
-      // Today's figure is the run's end and not one more value beside it, so nothing this
-      // history adds can move a total: the two together are the savings the stored point
-      // of today already carries.
-      expect(last.changeKind, name).toBeNull();
-    }
-    const last = model.snapshots[model.snapshots.length - 1]!;
-    const typed = runs.reduce((s, { run }) => s + run[run.length - 1]!.balance, 0);
-    expect(near(typed, last.byCat.livret!, 0.02)).toBe(true);
-  });
-
-  it('publishes each day once, in order, and never a day still to come', () => {
-    for (const { name, run } of runs) {
-      const days = run.map((b) => b.date.toISOString().slice(0, 10));
-      expect(new Set(days).size, name).toBe(days.length);
-      for (let i = 1; i < run.length; i++) {
-        expect(run[i]!.date.getTime(), `${name} ${days[i]}`).toBeGreaterThan(
-          run[i - 1]!.date.getTime(),
-        );
-      }
-      expect(run[run.length - 1]!.date.getTime(), name).toBeLessThanOrEqual(NOW.getTime());
-    }
-  });
-
-  it('holds months enough to group by, and nowhere near hundreds of rows', () => {
-    for (const { name, run } of runs) {
-      const months = new Set(run.map((b) => b.date.toISOString().slice(0, 7)));
-      expect(months.size, name).toBeGreaterThan(BALANCE_YEARS * 11);
-      expect(run.length, name).toBeLessThan(60);
-      // Three years back and no further: a reader can see the whole run.
-      const years = (NOW.getTime() - run[0]!.date.getTime()) / (365.25 * 86_400_000);
-      expect(near(years, BALANCE_YEARS, 0.2), name).toBe(true);
-    }
-  });
-
-  // The defect this closes: a livret whose own Performance tab says one thing and whose
-  // category's says another, the first valuing the typed balances and the second reading
-  // the stored history. The two runs are shares of one savings curve, so they meet it again
-  // on every anchor.
-  it('meets the savings curve the stored history draws, on every anchor', () => {
-    const anchors: string[] = [];
-    for (let age = BALANCE_ANCHOR_MONTHS; age <= BALANCE_YEARS * 12; age += BALANCE_ANCHOR_MONTHS) {
-      const month = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() - age, 1));
-      anchors.push(month.toISOString().slice(0, 7));
-    }
-    expect(anchors.length).toBe((BALANCE_YEARS * 12) / BALANCE_ANCHOR_MONTHS);
-    for (const month of anchors) {
-      const band = model.snapshots.find((s) => s.date.toISOString().slice(0, 10) === `${month}-01`);
-      // The monthly points only. A month-start inside the recent window is published as
-      // one of the daily points, and a daily point's age carries the days elapsed since
-      // the month began: it answers the curve four fifths of a month later than the anchor
-      // does, which is a difference in when the two were sampled and not a drift.
-      if (!band || !Number.isInteger(band.age)) continue;
-      const pins = runs.map(({ run }) =>
-        run.find((b) => b.date.toISOString().slice(0, 10) === `${month}-05`),
-      );
-      expect(
-        pins.every((p) => p !== undefined),
-        month,
-      ).toBe(true);
-      const typed = pins.reduce((s, p) => s + p!.balance, 0);
-      expect(near(typed, band.byCat.livret!, 0.02), month).toBe(true);
-    }
-  });
-
-  // And between two anchors it stands above the curve by what the standing order has put
-  // there since, and by no more. This is the measurement that failed at twelve months
-  // between anchors: the livrets read 3 100 euros over the curve in July, a sixth of the
-  // holding, on the one screen that values the typed balances.
-  it('never stands far above that curve between two anchors', () => {
-    const drift: number[] = [];
-    for (const point of model.snapshots) {
-      // The monthly points, which is where the two answers are read side by side.
-      if (point.date.getUTCDate() !== 1) continue;
-      const day = point.date.getTime();
-      let typed = 0;
-      let covered = true;
-      for (const { run } of runs) {
-        const known = run.filter((b) => b.date.getTime() <= day).at(-1);
-        if (!known) covered = false;
-        typed += known?.balance ?? 0;
-      }
-      if (covered) drift.push(typed - point.byCat.livret!);
-    }
-    // Not an empty guard: three years of monthly points, the daily window aside.
-    expect(drift.length).toBeGreaterThan(BALANCE_YEARS * 10);
-    const ceiling =
-      (LIVRET_A_DEPOSIT + LDDS_DEPOSIT) * BALANCE_ANCHOR_MONTHS +
-      (LIVRET_A_NOW + LDDS_NOW) * LIVRET_RATE;
-    expect(Math.max(...drift.map(Math.abs))).toBeLessThan(ceiling);
-  });
-
-  it('steps up by the standing order, on the day the checking account shows it leaving', () => {
-    const deposits = [
-      { run: model.typedBalances.livretA, amount: LIVRET_A_DEPOSIT },
-      { run: model.typedBalances.ldds, amount: LDDS_DEPOSIT },
-    ];
-    for (const { run, amount } of deposits) {
-      const onTheDay = run
-        .map((b, i) => ({ ...b, step: i === 0 ? null : b.balance - run[i - 1]!.balance }))
-        .filter((b) => b.date.getUTCDate() === BALANCE_DAY && b.step !== null);
-      // Not an empty guard: three years of a standing order, one step a month.
-      expect(onTheDay.length).toBeGreaterThan(BALANCE_YEARS * 11);
-      for (const b of onTheDay) {
-        expect(near(b.step!, amount, 0.01), b.date.toISOString()).toBe(true);
-        // A transfer and not earnings: the money came from the checking account.
-        expect(b.changeKind, b.date.toISOString()).toBe('transfer');
-      }
-    }
-  });
-
-  it('credits January its interest, at the rate, and calls it earnings', () => {
-    for (const { name, run } of runs) {
-      const januaries = run
-        .map((b, i) => ({ ...b, from: run[i - 1]?.balance ?? null }))
-        .filter((b) => b.from !== null && b.date.getUTCMonth() === 0 && b.date.getUTCDate() === 1);
-      // One a year, over the whole window.
-      expect(januaries.length, name).toBe(BALANCE_YEARS);
-      for (const b of januaries) {
-        expect(b.changeKind, `${name} ${b.date.toISOString()}`).toBe('earnings');
-        expect(
-          near(b.balance - b.from!, b.from! * LIVRET_RATE, 0.01),
-          `${name} ${b.date.toISOString()}`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it('takes money out too, so a step the other way exists to read', () => {
-    for (const { name, run } of runs) {
-      const out = run
-        .map((b, i) => ({ ...b, step: i === 0 ? 0 : b.balance - run[i - 1]!.balance }))
-        .filter((b) => b.step < 0);
-      // A withdrawal worth noticing, not a rounding cent, and called a transfer wherever
-      // the model knows what it was: the newest step is the one nobody has answered.
-      expect(out.length, name).toBeGreaterThan(BALANCE_YEARS * 2);
-      expect(Math.min(...out.map((b) => b.step)), name).toBeLessThan(-200);
-      const last = run[run.length - 1]!;
-      expect(
-        out.every((b) => b.changeKind === 'transfer' || b.date === last.date),
-        name,
-      ).toBe(true);
-    }
-  });
-
-  it('answers every step but the newest, which is the reader own question to answer', () => {
-    for (const { name, run } of runs) {
-      // The first reading opens no step, so it answers nothing either.
-      expect(run[0]!.changeKind, name).toBeNull();
-      expect(
-        run.slice(1, -1).every((b) => b.changeKind !== null),
-        name,
-      ).toBe(true);
-      const last = run[run.length - 1]!;
-      expect(last.changeKind, name).toBeNull();
-      // And the unanswered step is a real one: a step of zero is dropped by the reader,
-      // which would leave the demonstration with the question on no row at all.
-      expect(Math.abs(last.balance - run[run.length - 2]!.balance), name).toBeGreaterThan(1);
-    }
-  });
-});
-
 describe('anchoring', () => {
   it('rebuilds around whatever date it is given, so the demo can stay current', () => {
     const later = buildDemoModel(new Date('2027-03-15T00:00:00Z'));
@@ -530,7 +351,7 @@ describe('anchoring', () => {
 });
 
 /**
- * The seven accounts nobody prices, and the run that took each of them out of the state
+ * The nine accounts nobody prices, and the run that took each of them out of the state
  * the maintainer found them in: one figure typed today, a Performance tab saying "no history
  * over this period" and a movement list saying nothing had ever moved.
  *
@@ -539,16 +360,22 @@ describe('anchoring', () => {
  * `two-sources-for-one-curve` is the defect family here -- the account's tab values the
  * typed balances and the category's reads the stored history -- and the only way the two
  * can be made to agree is to write one from the other.
+ *
+ * The two livrets joined this list when the category page began drawing a category as a
+ * stack of its accounts: they used to carry a running total of a standing order instead,
+ * and `STATED_EVERY_MONTHS` holds what that cost and why it went.
  */
 describe('the days an account valued by hand was written down on', () => {
   const runs = [
+    { name: 'Livret A', key: 'livretA' as const, every: STATED_EVERY_MONTHS },
+    { name: 'LDDS', key: 'ldds' as const, every: STATED_EVERY_MONTHS },
     { name: 'Compte courant', key: 'checking' as const, every: STATED_EVERY_MONTHS },
     { name: 'Crowdlending', key: 'crowd' as const, every: STATED_EVERY_MONTHS },
     { name: 'SCPI Corum', key: 'scpi' as const, every: REVALUED_EVERY_MONTHS },
     { name: 'Résidence principale', key: 'house' as const, every: REVALUED_EVERY_MONTHS },
     { name: 'Studio locatif', key: 'studio' as const, every: REVALUED_EVERY_MONTHS },
-    { name: 'Prêt immobilier', key: 'mortgage' as const, every: REVALUED_EVERY_MONTHS },
-    { name: 'Prêt studio', key: 'studioLoan' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'Prêt immobilier', key: 'mortgage' as const, every: STATED_EVERY_MONTHS },
+    { name: 'Prêt studio', key: 'studioLoan' as const, every: STATED_EVERY_MONTHS },
   ];
 
   it('gives every one of them a curve to draw, on every window worth drawing', () => {
@@ -586,10 +413,27 @@ describe('the days an account valued by hand was written down on', () => {
     }
   });
 
-  it('keeps every run to a length a reader can still scroll', () => {
+  it('keeps every run as short as its own depth allows, and no shorter', () => {
+    // Two lengths, and which one an account gets is not a taste: it is whether its
+    // category is ever drawn as a stack of its accounts. The checking account and the
+    // crowdlending wallet are alone in theirs, so nothing decomposes them and three years
+    // is all a reader needs to scroll. Everything else shares a category, so its run has
+    // to reach the day the account opened or its band draws a zero under a curve that
+    // climbs -- which is the defect this whole revision closes.
+    const shallow: DemoBalanceKey[] = ['checking', 'crowd'];
+    const oldestOf = (key: DemoBalanceKey) =>
+      (NOW.getTime() - model.typedBalances[key][0]!.date.getTime()) / (365.25 * 86_400_000);
     for (const { name, key } of runs) {
-      expect(model.typedBalances[key].length, name).toBeLessThan(60);
+      if (shallow.includes(key)) {
+        expect(model.typedBalances[key].length, name).toBeLessThan(60);
+        expect(near(oldestOf(key), BALANCE_YEARS, 0.2), name).toBe(true);
+        continue;
+      }
+      // Deep, and still bounded: a monthly reading over sixteen years is the longest run
+      // this model writes, and it is the price of a band that starts where the curve does.
+      expect(model.typedBalances[key].length, name).toBeLessThanOrEqual(MONTHS + 1);
     }
+    expect(model.typedBalances.livretA.length).toBe(MONTHS + 1);
   });
 
   it('reads each of them off the very curve the stored history is written with', () => {
@@ -602,6 +446,10 @@ describe('the days an account valued by hand was written down on', () => {
     const categories: [string, (typeof runs)[number]['key'][], number][] = [
       ['courant', ['checking'], 1],
       ['crowdlending', ['crowd'], 1],
+      // Two accounts under one curve, which is the case the whole revision is about: each
+      // holds its share of the savings, and the two shares have to add up to the day's
+      // figure and not merely to something near it.
+      ['livret', ['livretA', 'ldds'], 1],
       ['immobilier', ['scpi', 'house', 'studio'], 1],
       // The loans are carried as a negative line, and each account states what it owes.
       ['passif', ['mortgage', 'studioLoan'], -1],
@@ -636,10 +484,87 @@ describe('the days an account valued by hand was written down on', () => {
     }
   });
 
-  it('reads a home and a loan four times less often than a current account', () => {
-    // The cadence is what keeps a quarterly run over eleven years the same size as a
-    // monthly one over three, and what keeps a revaluation from being four readings of one
-    // number. Measured on the gaps themselves rather than on the constants.
+  /**
+   * The measurement the whole revision was made against, and the one that has to stay true
+   * on whatever day the demonstration is re-anchored.
+   *
+   * A category page draws its curve and, under it, one band per account, and it says so in
+   * words when the bands miss the curve by more than one percent of the largest figure on
+   * screen on more than a tenth of the drawn points (`mismatchOf`, in the dashboard
+   * service). The band of an account is its last reading on or before the day, held flat,
+   * so what is measured here is the two things a run can get wrong: starting later than the
+   * curve, and standing still while the curve moves.
+   *
+   * Held on the model rather than on a screen because the model is what is being decided
+   * here, and because the demonstration is rebuilt every night against a different anchor
+   * date: one day of it proves nothing about the next. The screen itself is measured by
+   * `demo-stack-windows.live.test.ts`, through `DashboardService.build`, on a database the
+   * seeding really wrote -- and it agrees with this one to the cent.
+   *
+   * The two categories are the two the demonstration draws as a stack of accounts nobody
+   * prices. Investments and property are valued from their lines and their own readings by
+   * the same walk on both sides, so they cannot drift by construction.
+   */
+  it('ends on the figure every other screen shows, dated today', () => {
+    // The last reading of a run is the account's value today, so the history a run adds
+    // can never move a total: the two livrets together are the savings the stored point of
+    // today already carries, and each of them on its own is what the wealth screen lists.
+    const today = NOW.toISOString().slice(0, 10);
+    const endsOn: [DemoBalanceKey, number][] = [
+      ['livretA', LIVRET_A_NOW],
+      ['ldds', LDDS_NOW],
+      ['checking', CHECKING_NOW],
+    ];
+    for (const [key, amount] of endsOn) {
+      const last = model.typedBalances[key].at(-1)!;
+      expect(last.date.toISOString().slice(0, 10), key).toBe(today);
+      expect(near(last.balance, amount, 0.01), key).toBe(true);
+    }
+  });
+
+  it('lands on its own curve at every window, on whatever day the demo is rebuilt', () => {
+    const stacked: [string, DemoBalanceKey[], number][] = [
+      ['livret', ['livretA', 'ldds'], 1],
+      ['passif', ['mortgage', 'studioLoan'], -1],
+    ];
+    // Four months of consecutive anchor dates, so every day of the month is one of them:
+    // a run reading on the first of the month is at its most stale on the last day of it.
+    const DAYS = 120;
+    let measured = 0;
+    for (let d = 0; d < DAYS; d++) {
+      const now = new Date(NOW.getTime() + d * 86_400_000);
+      const built = buildDemoModel(now);
+      for (const [category, keys, sign] of stacked) {
+        for (const w of TIME_WINDOWS) {
+          const from = windowStart(now, w);
+          const drawn = built.snapshots.filter((s) => !from || s.date >= from);
+          const scale = Math.max(...drawn.map((s) => Math.abs(s.byCat[category] ?? 0)));
+          let off = 0;
+          for (const point of drawn) {
+            const bands = keys.reduce((total, key) => {
+              const known = built.typedBalances[key].filter(
+                (b) => b.date.getTime() <= point.date.getTime(),
+              );
+              return total + (known[known.length - 1]?.balance ?? 0);
+            }, 0);
+            if (Math.abs(sign * bands - (point.byCat[category] ?? 0)) > scale * 0.01) off++;
+            measured++;
+          }
+          expect(off, `${category} ${w} ${now.toISOString().slice(0, 10)}`).toBe(0);
+        }
+      }
+    }
+    // Not an empty guard: seven windows of two categories over four months of anchors.
+    expect(measured).toBeGreaterThan(100_000);
+  });
+
+  it('reads a home four times less often than the loan secured on it', () => {
+    // The cadence splits on what kind of figure it is, not on what the holding is worth or
+    // when it was bought: the walls are an estimate the household makes and re-reading it
+    // every month would be four readings of one number, while the capital still owed is a
+    // figure the lender restates every month and the amortization steps on that cadence.
+    // The two were bought on the same day and are read at two rates for that reason.
+    // Measured on the gaps themselves rather than on the constants.
     const gapsOf = (key: (typeof runs)[number]['key']) => {
       const run = model.typedBalances[key];
       // The last gap is today against the first of the month and is shorter by design.
@@ -649,7 +574,8 @@ describe('the days an account valued by hand was written down on', () => {
     };
     const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
     expect(near(median(gapsOf('checking')), 30.4, 2)).toBe(true);
+    expect(near(median(gapsOf('livretA')), 30.4, 2)).toBe(true);
+    expect(near(median(gapsOf('mortgage')), 30.4, 2)).toBe(true);
     expect(near(median(gapsOf('house')), 91.3, 3)).toBe(true);
-    expect(near(median(gapsOf('mortgage')), 91.3, 3)).toBe(true);
   });
 });

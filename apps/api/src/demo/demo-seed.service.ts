@@ -590,11 +590,13 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 18, -95, 'Restaurant', 'loisirs-et-sorties', 'restaurants-et-bars');
       line(age, 20, -35, 'Abonnement streaming', 'numerique', 'contenus-en-ligne');
       line(age, 22, -75, 'Carburant', 'auto-et-moto', 'carburant');
-      // The same day and the same amounts the two livrets' own balances step up by, because
-      // they are the two transfers: read on the checking account it is money leaving, read
-      // on the livret it is the step its balance took, and the two must not disagree. The
-      // LDDS one was missing while only the Livret A's was written: the LDDS's balance rose
-      // by a hundred euros every month that left no account at all.
+      // The household's standing order, on the checking account and on it alone. It used
+      // to be the same day and the same amount as a step of the livret's own balance, and
+      // the two rows were written to corroborate each other; the livrets now carry a
+      // monthly reading of what they were worth instead, for the reason
+      // `STATED_EVERY_MONTHS` gives, so this is the order leaving and nothing claims to be
+      // its counterpart. Both are still written: the LDDS one was missing once, and a
+      // hundred euros a month arrived on that livret out of no account at all.
       line(
         age,
         BALANCE_DAY,
