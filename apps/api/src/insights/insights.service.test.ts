@@ -43,10 +43,11 @@ function expand(expenses: Expense[]) {
 function makeService(
   pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
   expenses: Expense[] = [],
+  snapshots: { date: Date; net: Decimal }[] = [],
 ) {
   const rows = expand(expenses);
   const prisma = {
-    netWorthSnapshot: { findMany: () => Promise.resolve([]) },
+    netWorthSnapshot: { findMany: () => Promise.resolve(snapshots) },
     transaction: {
       // Asked twice — once for the pairing, over every row, once for the card, over the
       // outflows — and every row of this fixture is an outflow, so one answer serves both.
@@ -161,5 +162,46 @@ describe('the biggest expenses, grouped on the label', () => {
     ]);
     const labels = (items ?? []).map((i) => i.label);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+/**
+ * The card is titled after a year and measured over whatever history there is. On a
+ * reader whose first snapshot is three weeks old that is three weeks, and a card that
+ * still said "1 an" beside a wealth pill naming the day would be the two of them
+ * disagreeing about the same measure on the same screen.
+ */
+describe('the year-change card and the history it really covers', () => {
+  const DAY = 86_400_000;
+
+  /** Two points, the first `days` back, both ending on today's valuation. */
+  function history(days: number) {
+    return [
+      { date: new Date(Date.now() - days * DAY), net: new Decimal('100000') },
+      { date: new Date(), net: new Decimal('105000') },
+    ];
+  }
+
+  async function yearCard(days: number, locale: 'fr' | 'en' = 'fr') {
+    const { cards } = await makeService(PRICED, [], history(days)).build('u1', locale);
+    return cards.find((c) => c.id === 'year-change');
+  }
+
+  /** The first point's day, in the day-first order both languages are written in here. */
+  function written(days: number) {
+    const [y, m, d] = new Date(Date.now() - days * DAY).toISOString().slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  it('names the day it measures from on a history younger than a year', async () => {
+    expect((await yearCard(21))?.title).toBe(`Évolution depuis le ${written(21)}`);
+  });
+
+  it('keeps the plain title once the history reaches past the year', async () => {
+    expect((await yearCard(400))?.title).toBe('Évolution sur 1 an');
+  });
+
+  it('names the day in English too', async () => {
+    expect((await yearCard(21, 'en'))?.title).toBe(`Change since ${written(21)}`);
   });
 });

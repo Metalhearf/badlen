@@ -111,6 +111,7 @@ function answer(overrides: Partial<DashboardData> = {}): DashboardData {
     change: {
       startValue: '25652',
       endValue: '26479',
+      from: null,
       contributions: '0',
       abs: '827',
       invested: '25652',

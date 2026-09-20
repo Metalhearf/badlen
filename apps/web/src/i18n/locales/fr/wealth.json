@@ -91,6 +91,8 @@
       "gainSinceStart": "de gain depuis le début",
       "moveOverPeriod": "de variation de la valeur sur la période",
       "moveSinceStart": "de variation de la valeur depuis le début",
+      "gainSince": "de gain depuis le {{date}}",
+      "moveSince": "de variation de la valeur depuis le {{date}}",
       "exDeposits": "Hors vos versements de {{amount}} sur la période.",
       "exWithdrawals": "Hors vos retraits de {{amount}} sur la période.",
       "method": {
@@ -614,6 +616,7 @@
     "gross": "Patrimoine brut",
     "variationSinceStart": "Variation depuis le début",
     "variationOverPeriod": "Variation sur la période",
+    "variationSince": "Variation depuis le {{date}}",
     "exDeposits": "Hors vos versements de {{amount}}.",
     "exWithdrawals": "Hors vos retraits de {{amount}}.",
     "tooltipLabel": "Patrimoine",

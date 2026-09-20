@@ -91,6 +91,8 @@
       "gainSinceStart": "gained since the start",
       "moveOverPeriod": "change in value over the period",
       "moveSinceStart": "change in value since the start",
+      "gainSince": "gained since {{date}}",
+      "moveSince": "change in value since {{date}}",
       "exDeposits": "Excluding your deposits of {{amount}} over the period.",
       "exWithdrawals": "Excluding your withdrawals of {{amount}} over the period.",
       "method": {
@@ -614,6 +616,7 @@
     "gross": "Gross worth",
     "variationSinceStart": "Change since inception",
     "variationOverPeriod": "Change over the period",
+    "variationSince": "Change since {{date}}",
     "exDeposits": "Excluding your deposits of {{amount}}.",
     "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
     "tooltipLabel": "Net worth",

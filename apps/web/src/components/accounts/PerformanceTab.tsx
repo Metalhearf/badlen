@@ -270,15 +270,21 @@ function PerformanceBody({
           value={flowsKnown && change && Number(change.invested) !== 0 ? change.pct : null}
         />
         <span className="inline-flex items-center gap-1 text-sm text-ink-faint">
-          {t(
-            flowsKnown
-              ? window === 'all'
-                ? 'accounts.perf.gainSinceStart'
-                : 'accounts.perf.gainOverPeriod'
-              : window === 'all'
-                ? 'accounts.perf.moveSinceStart'
-                : 'accounts.perf.moveOverPeriod',
-          )}
+          {/* An account younger than the chip is measured over the days it has lived, and
+              the sentence names them, as the wealth curve's pill does. */}
+          {change?.from
+            ? t(flowsKnown ? 'accounts.perf.gainSince' : 'accounts.perf.moveSince', {
+                date: formatDate(change.from),
+              })
+            : t(
+                flowsKnown
+                  ? window === 'all'
+                    ? 'accounts.perf.gainSinceStart'
+                    : 'accounts.perf.gainOverPeriod'
+                  : window === 'all'
+                    ? 'accounts.perf.moveSinceStart'
+                    : 'accounts.perf.moveOverPeriod',
+              )}
           <InfoDot
             title={t(flowsKnown ? 'accounts.perf.method.title' : 'accounts.perf.noReturn.title')}
             text={t(

@@ -77,6 +77,7 @@ const dashboard = (over: Partial<DashboardData> = {}): DashboardData =>
     change: {
       startValue: START,
       endValue: END,
+      from: null,
       contributions: CONTRIBUTIONS,
       abs: NET_ABS,
       invested: INVESTED,
@@ -201,6 +202,7 @@ describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
       change: {
         startValue: START,
         endValue: END,
+        from: null,
         contributions: '0',
         abs: '15000',
         invested: START,

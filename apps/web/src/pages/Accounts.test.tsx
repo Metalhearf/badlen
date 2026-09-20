@@ -1048,6 +1048,12 @@ describe('L onglet Performance de la page Comptes', () => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
+  // One test below answers a truncated measure of its own; every other one is back on
+  // the shared fixture straight after it.
+  afterEach(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
   it('mesure une categorie dont les flux sont dates, ratio compris', async () => {
     renderAt('/patrimoine/investissement/performance');
     await settle();
@@ -1060,6 +1066,25 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(panel.textContent).toContain('Hors vos versements de 500');
     // And there is a curve, which is half of what the tab is for.
     expect(panel.querySelector('svg')).toBeTruthy();
+  });
+
+  // An account younger than the window it is read over: the route says which day it
+  // could measure from, and the sentence names that day rather than "the period", which
+  // here would be a year the account has not lived.
+  it('names the day the measure starts from when the account is younger than the window', async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.includes('/performance')
+          ? { ...ACCOUNT_PERF, change: { ...ACCOUNT_PERF.change, from: '2026-06-30' } }
+          : answer(path),
+      ),
+    );
+    renderAt(`${PEA}/performance`);
+    await settle();
+
+    const panel = detailPanel();
+    expect(panel.textContent).toMatch(/de gain depuis le 30.*2026/);
+    expect(panel.textContent).not.toContain('de gain sur la période');
   });
 
   it('retient le ratio sur une categorie de soldes saisis, et dit pourquoi', async () => {

@@ -160,6 +160,7 @@ function subset(overrides: Partial<DashboardData> = {}): DashboardData {
     change: {
       startValue: '40000',
       endValue: '55000',
+      from: null,
       contributions: '0',
       abs: '15000',
       invested: '40000',
@@ -222,6 +223,20 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
   it('ne dit rien de tel d un lot dont chaque categorie date ses mouvements', () => {
     card(subset({ categories: ['crypto', 'investissement'], flowsKnown: true }));
     expect(screen.queryByText(/mouvement de la valeur/)).toBeNull();
+  });
+
+  // The chip above says a year; the answer says it measured from 17 August. Which of
+  // the two the label names is the whole of what the reader has to go on.
+  it('names the day the answer measures from, rather than the chip it cannot fill', () => {
+    const data = subset();
+    card({ ...data, change: { ...data.change!, from: '2026-08-17' } });
+    expect(screen.getByText(/^Variation depuis le /).textContent).toMatch(/17.*2026/);
+    expect(screen.queryByText('Variation sur la période')).toBeNull();
+  });
+
+  it('names no day when the answer covers the chip', () => {
+    card(subset());
+    expect(screen.getByText('Variation sur la période')).toBeTruthy();
   });
 });
 

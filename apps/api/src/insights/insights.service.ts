@@ -101,6 +101,7 @@ const MSG = {
     netWorthTitle: 'Patrimoine net',
     netWorthDetail: (n: number) => `Réparti sur ${n} compte${n > 1 ? 's' : ''}.`,
     yearChangeTitle: 'Évolution sur 1 an',
+    yearChangeTitleSince: (date: string) => `Évolution depuis le ${date}`,
     yearChangeDetail: (pct: string) => `${pct} % sur la période.`,
     investTitle: 'Plus-value latente investie',
     investDetailPos: (pct: string, months: string) =>
@@ -125,6 +126,7 @@ const MSG = {
     netWorthTitle: 'Net worth',
     netWorthDetail: (n: number) => `Spread across ${n} account${n === 1 ? '' : 's'}.`,
     yearChangeTitle: 'Change over 1 year',
+    yearChangeTitleSince: (date: string) => `Change since ${date}`,
     yearChangeDetail: (pct: string) => `${pct} % over the period.`,
     investTitle: 'Unrealized gain (invested)',
     investDetailPos: (pct: string, months: string) =>
@@ -213,7 +215,12 @@ export class InsightsService {
         const abs = new Decimal(change.abs);
         cards.push({
           id: 'year-change',
-          title: m.yearChangeTitle,
+          // A history younger than a year is measured over the days it has, and the
+          // card is named after them: the wealth pill beside it on the same screen
+          // says the same thing of the same measure. See `from` on `WindowChange`.
+          title: change.from
+            ? m.yearChangeTitleSince(this.day(change.from, locale))
+            : m.yearChangeTitle,
           value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs, locale)}`,
           detail: m.yearChangeDetail(
             `${change.pct >= 0 ? '+' : ''}${this.num1(change.pct, locale)}`,
@@ -379,6 +386,16 @@ export class InsightsService {
   // shared formatter rather than through toFixed, which always writes a point.
   private num1(v: Decimal.Value, locale: Locale = 'fr'): string {
     return formatNumber(v, { decimals: 1, locale });
+  }
+
+  // Numeric date, in the reader's order, as the recommendation cards write theirs.
+  private day(iso: string, locale: Locale = 'fr'): string {
+    return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(iso));
   }
 
   // Sentence form: the card reads "Les liquidités pèsent le plus", so French

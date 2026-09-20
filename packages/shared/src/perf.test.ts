@@ -167,6 +167,48 @@ describe('windowStart: cas limites', () => {
   });
 });
 
+describe('computeWindowChange: what the measure really covers', () => {
+  // Two months of history, read on its last day: the chips longer than that all answer
+  // over the same two months, and used to say so in the same four words.
+  const young = [
+    { date: '2026-07-09', value: '100000' },
+    { date: '2026-08-05', value: '102000' },
+    { date: '2026-09-07', value: '105000' },
+  ];
+  const today = new Date('2026-09-07T12:00:00Z');
+
+  it('names the day a window longer than the history starts from', () => {
+    for (const w of ['3m', 'ytd', '1y'] as const) {
+      const change = computeWindowChange(young, w, today)!;
+      expect(change.from, w).toBe('2026-07-09');
+      expect(change.abs, w).toBe('5000');
+    }
+  });
+
+  it('names no day when the window is covered', () => {
+    const change = computeWindowChange(young, '1m', today)!;
+    expect(change.from).toBeNull();
+    expect(change.abs).toBe('3000');
+  });
+
+  it('names no day on `all`, which claims no period of its own', () => {
+    expect(computeWindowChange(young, 'all', today)!.from).toBeNull();
+  });
+
+  it('says nothing of a baseline older than the window, which opens it rather than shortens it', () => {
+    const change = computeWindowChange(
+      [
+        { date: '2026-05-01', value: '90000' },
+        { date: '2026-09-07', value: '105000' },
+      ],
+      '3m',
+      today,
+    )!;
+    expect(change.from).toBeNull();
+    expect(change.startValue).toBe('90000');
+  });
+});
+
 describe('computeWindowChange: cas limites', () => {
   it('sorts the series before reading its ends', () => {
     const change = computeWindowChange(
@@ -187,6 +229,7 @@ describe('computeWindowChange: cas limites', () => {
     expect(change).toEqual({
       startValue: '1200',
       endValue: '1200',
+      from: null,
       contributions: '0',
       abs: '0',
       invested: '1200',

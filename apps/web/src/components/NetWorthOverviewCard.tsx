@@ -136,6 +136,12 @@ export interface StackAccount {
 export interface WindowChange {
   startValue: string;
   endValue: string;
+  /**
+   * The day the figures are really measured from, when the history does not reach back
+   * to the start of the window asked for; null when it does. See `from` on the shared
+   * `WindowChange`.
+   */
+  from: string | null;
   /** What the reader paid in over the window, already out of `abs` and `pct`. */
   contributions: string;
   abs: string;
@@ -233,6 +239,7 @@ export function NetWorthOverviewCard({
          so the question is asked of the answer rather than guessed from it. */
       changePct={change && Number(change.invested) !== 0 ? change.pct : null}
       changeContributions={Number(change?.contributions ?? 0)}
+      changeFrom={change?.from ?? null}
       window={window}
       chartData={chartData}
       stackCategories={data.stackCategories}

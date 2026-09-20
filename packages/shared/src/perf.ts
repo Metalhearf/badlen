@@ -128,6 +128,17 @@ export interface PeriodFlow {
 export interface WindowChange {
   startValue: string;
   endValue: string;
+  /**
+   * The day the figures are really measured from, when the series does not reach back
+   * to the start of the window asked for; null when the window is covered.
+   *
+   * Named rather than dropped, because the euros and the ratio are right about the days
+   * they do cover: a reader who presses "1 an" over a three-week history is told those
+   * three weeks, not nothing. What may not stand is the label beside them -- "over the
+   * period" without saying which period turns a three-week move into a year's return
+   * for every new reader, whose history is always younger than the chips above it.
+   */
+  from: string | null;
   /** Net of the flows counted inside the period. '0' when none were handed in. */
   contributions: string;
   /** The gain: what the value did, less what the reader put in or took out. */
@@ -221,6 +232,11 @@ export function computeWindowChange(
   return {
     startValue: startValue.toString(),
     endValue: endValue.toString(),
+    // Only when the measure is shorter than the chip. A baseline older than the window
+    // is the best reading of what the value was on the window's first day, so the period
+    // holds; a baseline inside it means nothing was recorded before that day.
+    from:
+      start !== null && from > start.getTime() ? new Date(from).toISOString().slice(0, 10) : null,
     contributions: contributions.toString(),
     abs: gain.toString(),
     invested: invested.toString(),

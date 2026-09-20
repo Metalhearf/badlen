@@ -53,6 +53,7 @@ export function NetWorthChartCard({
   changeAbs,
   changePct,
   changeContributions = 0,
+  changeFrom = null,
   window,
   chartData,
   stackCategories,
@@ -90,6 +91,12 @@ export function NetWorthChartCard({
    * number that changes without saying why is a number that stops being believed.
    */
   changeContributions?: number;
+  /**
+   * The day the two figures are really measured from, when the history does not reach
+   * back to the start of the window the reader pressed; null when it does. The label
+   * under them names that day rather than the window. See `from` on `WindowChange`.
+   */
+  changeFrom?: string | null;
   window: TimeWindow;
   /**
    * `incomplete` says the point was taken while at least one line had no price, so its
@@ -264,7 +271,11 @@ export function NetWorthChartCard({
         <SignedEur value={changeAbs} className="font-medium" />
         <SignedPct value={changePct} />
         <span className="text-ink-faint">
-          {window === 'all' ? t('netWorth.variationSinceStart') : t('netWorth.variationOverPeriod')}
+          {changeFrom
+            ? t('netWorth.variationSince', { date: formatDate(changeFrom) })
+            : window === 'all'
+              ? t('netWorth.variationSinceStart')
+              : t('netWorth.variationOverPeriod')}
         </span>
       </div>
 
