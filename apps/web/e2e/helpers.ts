@@ -35,84 +35,28 @@ export async function loginDemo(page: Page): Promise<void> {
 }
 
 /**
- * The quarantine.
+ * The quarantine, and it is empty.
  *
  * A nightly run of this suite was added on 2026-09-06, and an alarm that is red on its
- * first night is ignored by its third. The eleven tests listed here are marked
- * `test.fixme` with the reason they carry: they stay in the file, they stay readable,
- * they say why, and they are counted apart from the passes rather than deleted or
- * silently skipped.
+ * first night is ignored by its third. So the eleven tests that were already failing on
+ * `main` that day were marked `test.fixme` where they stood, each carrying its reason:
+ * they stayed in their files, they stayed readable, and they were counted apart from
+ * the passes rather than deleted or silently skipped. Every one of them walked to a page
+ * that had moved, which is why none was repaired on the spot -- deciding what a test
+ * should walk to instead is a product decision rather than a test repair.
  *
- * They were found on 2026-09-06 by replaying every spec file of `main` one file at a
- * time, against the API, the database and the pinned Playwright image CI uses. What
- * follows is the whole inventory, one line per entry: the test, whether what it walks
- * to is RETIRED or still LIVE, and what stops being checked while it sits here.
+ * All eleven were rewritten on 2026-09-07, by the piece of work that decided it: the one
+ * that folded the wealth section into one sidebar entry and one screen at `/patrimoine`.
+ * Each lifting is annotated where the test stands ("Out of quarantine"). Nothing is
+ * quarantined today, and that is the state to keep.
  *
- * "We do not lose the coverage of a page that no longer exists" is true of THREE of the
- * eleven and of no others. Those three:
- *
- *  - navigation.spec.ts, the `Positions` entry of the sidebar table -- RETIRED: the
- *    sidebar lists no such link (components/navigation.ts) and `/positions` redirects
- *    to LINES_PATH (App.tsx:143). Nothing is given up.
- *  - navigation.spec.ts, the `Transactions` entry of that same table -- RETIRED: same
- *    proof, components/navigation.ts. Nothing is given up.
- *  - navigation.spec.ts, 'Comptes and Positions are two pages, each reached from the
- *    sidebar' -- RETIRED: it holds an invariant the app no longer has, two sidebar
- *    entries with no tab bar between them. That `/comptes` opens at all stays covered
- *    by the `Comptes` entry of the table, which passes.
- *
- * The other EIGHT walk to something still alive. Their coverage is lost -- not already
- * lost -- and it stays lost until they are repaired:
- *
- *  - routing.spec.ts, 'browser reload on an inner page keeps the page' -- LIVE
- *    invariant, dead example: the page it reloads is `/positions`. Given up: that a
- *    browser RELOAD keeps you on the page. Nothing else checks it; the neighbouring
- *    'deep link straight to an inner page' does a `goto` and never a reload.
- *  - routing.spec.ts, 'the <Navigate> redirects still redirect' -- LIVE: of the eight
- *    pairs in its table exactly one is dead, `/patrimoine/positions` to `/positions`
- *    (App.tsx:145-147). The other seven still redirect -- App.tsx:151 (`/patrimoine`),
- *    :136 (`comptes-v2` and its deep form), :171-172 (`/outils`), :150
- *    (`/patrimoine/ajouter`), :176 (`/apprendre/cours`), :163-164 (`/categories`) --
- *    and App.tsx's own comments say every one of those addresses is in somebody's
- *    bookmarks. Given up: those seven, and the `goBack` assertion that proves
- *    `replace: true`.
- *  - routing.spec.ts, 'a category writes one address, and the long one still works' --
- *    LIVE: only the click on a `Performance` tab is stale, `categoryTabs` opening two
- *    tabs now, contents then transactions (components/accounts/categories.ts:177-184).
- *    Given up: a category's canonical address, the long form still landing on it, and
- *    the back button not having to walk that hop.
- *  - navigation.spec.ts, 'Comptes opens a category on the accounts it holds' -- LIVE:
- *    only the address it expects has changed. Given up: that a category opens on the
- *    accounts filed under it, with its tab lit.
- *  - transactions.spec.ts, all three of its tests -- LIVE: only the sidebar link they
- *    start from is gone. The ledger is at `/comptes/operations` and its gestures are
- *    all there (components/accounts/OperationsOverview.tsx:299 to enter one, :751 to
- *    delete a row, :594 to confirm it). Given up: entering an operation, editing one,
- *    deleting one -- and nothing else walks those three end to end.
- *  - accounts.spec.ts, 'opens an account, archives it, reopens it, then deletes it' --
- *    LIVE: only the final address has changed, and the four gestures exist
- *    (components/accounts/AccountActions.tsx:92 to archive and unarchive, :95 and :110
- *    to delete). Given up: the whole journey, and with it every executing test in that
- *    file -- accounts.spec.ts now runs nothing at all.
- *
- * None of the eight is to be left standing, and none of them is to be deleted. They are
- * to be REWRITTEN against the screen that replaced the page, in a piece of work of its
- * own: lifting one means deciding what it should walk now, which is a product decision
- * rather than a test repair. Never lift one by rewriting the assertion until it passes.
- *
- * The bar for anything joining this list: a target that no longer exists costs nothing
- * and may be added. Anything that gives up live coverage, like the eight above, is a
- * debt and is only admitted with the rewrite booked with it. A correct test on a live
- * route is not quarantined at all for being flaky -- a twelfth was, on 2026-09-06, and
- * was taken back out, because it walks `/performance` and `/performance` is alive.
- *
- * **State, 2026-09-07: the list is empty.** All eleven were rewritten by the branch that
- * decided what they should walk -- the one that folded the wealth section into one
- * sidebar entry and one screen at `/patrimoine` -- which is the piece of work booked
- * above, and each lifting is annotated where the test stands ("Out of quarantine"). The
- * three reasons below are kept, and so is the rule: they are what the next mise en
- * quarantaine is declared with, and the paragraphs above are what it is measured
- * against. Nothing is quarantined at the moment, and that is the state to keep.
+ * What stays here is what the next entry would be declared with, and the bar it has to
+ * clear. A target that no longer exists costs nothing and may be added. Anything that
+ * gives up coverage of a screen that is still alive is a debt, and is only admitted with
+ * the rewrite booked with it. A correct test on a live route is not quarantined at all
+ * for being flaky -- a twelfth was, on 2026-09-06, and was taken back out, because it
+ * walks `/performance` and `/performance` is alive. And an entry is never lifted by
+ * rewriting its assertion until it passes.
  */
 const quarantined = (description: string) => ({
   annotation: { type: 'quarantined', description },
@@ -121,34 +65,35 @@ const quarantined = (description: string) => ({
 /**
  * What a quarantined declaration is handed, so a table can carry one as a field.
  *
- * @contract Read by nobody today: the list is empty (see the state note above). It is the
- * shape the next entry is declared with, and taking it out would make the next
+ * @contract Read by nobody today: the list is empty, as the docblock above says. It is
+ * the shape the next entry is declared with, and taking it out would make the next
  * quarantine a hand-written annotation object per test.
  */
 export type Quarantine = ReturnType<typeof quarantined>;
 
-/** @contract The three reasons, kept for the next entry. See `Quarantine` just above. */
+/**
+ * @contract The three reasons the eleven carried. No test carries one any more; they are
+ * kept because the note left where each lifted test stands names the one it was filed
+ * under, and because they are what a reason looks like when the next entry needs one.
+ */
 export const QUARANTINE = {
   /** `/positions` was retired on 2026-08-16: both of its addresses now land on
    *  `/comptes/lignes`, a tab of the accounts screen, and the sidebar carries no
-   *  `Positions` entry at all. Four entries carry this reason and they do not cost the
-   *  same: two of them walk live ground, and the inventory above says what each gives
-   *  up. */
+   *  `Positions` entry at all. Four entries were filed under it. */
   positionsRetired: quarantined(
-    'since 2026-09-06: /positions was retired on 2026-08-16 and both of its addresses now land on /comptes/lignes; see QUARANTINE in helpers.ts for what each test carrying this reason gives up',
+    'since 2026-09-06: /positions was retired on 2026-08-16 and both of its addresses now land on /comptes/lignes',
   ),
   /** The ledger of operations moved under `/comptes/operations`, and the sidebar's
-   *  `Transactions` entry went with it: `/transactions` redirects there. The ledger
-   *  itself is alive, so everything here but the sidebar entry is live coverage owed a
-   *  rewrite. */
+   *  `Transactions` entry went with it: `/transactions` redirects there. Four entries,
+   *  three of which never reached the gestures they were about. */
   ledgerMoved: quarantined(
-    'since 2026-09-06: the sidebar carries no Transactions entry; the ledger itself is alive at /comptes/operations, so the three gestures are uncovered until these are rewritten there',
+    'since 2026-09-06: the sidebar carries no Transactions entry; the ledger itself is alive at /comptes/operations',
   ),
   /** A category's address stops at the category (`/comptes/investissement`) rather than
    *  naming its first tab, and the `Performance` tab of a category was folded into that
-   *  first tab. */
+   *  first tab. Three entries. */
   categoryAddress: quarantined(
-    "since 2026-09-06: a category's address no longer ends in /comptes, and its Performance tab was folded into the first one; these walk live screens, so their coverage is lost until they are rewritten against what replaced the page",
+    "since 2026-09-06: a category's address no longer ends in /comptes, and its Performance tab was folded into the first one",
   ),
 } as const;
 

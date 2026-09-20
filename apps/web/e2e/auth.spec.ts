@@ -40,12 +40,13 @@ test.describe('authentication', () => {
    *
    * The screen says so before the server has to. `DemoLock` veils the controls and marks
    * them locked, so the name is no longer typed and refused: it cannot be typed at all.
-   * What is walked here is the half no unit test can see, and there are two of them now.
-   * That the refusal reaches the screen as a sentence a visitor can read, beside the
-   * control it refuses rather than in a banner four screens above it. And that the veil
-   * is true rather than drawn: `inert` is what takes the field out of reach, and jsdom
-   * implements the attribute as a no-op, so only a real browser can tell a veiled form
-   * from a blurred picture of one.
+   * Three things are walked here. That the refusal reaches the screen as a sentence a
+   * visitor can read, beside the control it refuses rather than in a banner four screens
+   * above it. That the control is still drawn and still carries the name the account was
+   * seeded with, rather than taken off the screen. And that the veil is true rather than
+   * drawn: `inert` is what takes the field out of reach, and jsdom implements the
+   * attribute as a no-op, so only a real browser can tell a veiled form from a blurred
+   * picture of one, which is why that last one exists nowhere but here.
    *
    * Every locator is scoped to the card. `/reglages` carries two "Enregistrer" buttons,
    * one per card of the tab, and asking the page for a button by that name is asking for

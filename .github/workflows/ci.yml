@@ -404,17 +404,20 @@ jobs:
   # first three all need somebody to act: tag, click, or label. `main` needs none of
   # them, so nothing ever ran this suite on `main`. What one full run measured that
   # day, with the three repairs that came with this change already applied: 12 failed,
-  # 33 passed and 3 skipped, of 48 tests. What the suite scored before those three
-  # repairs was never measured, so no figure is given for it. Every one of the twelve
-  # landed through a green pull request, because the job that would have caught them
-  # was *skipped*.
+  # 33 passed and 3 skipped, of 48 tests. That run was a local one, in the pinned
+  # Playwright image against the same API and the same database, like the green figures
+  # further down: no runner ever ran the suite in that state, which is why this one
+  # figure carries no run number. What the suite scored before those three repairs was
+  # never measured, so no figure is given for it. Every one of the twelve landed through
+  # a green pull request, because the job that would have caught them was *skipped*.
   #
-  # Eleven of those twelve are marked `test.fixme`. The twelfth is not, because it
-  # walks a live route, so a night can still go red on it until it is repaired -- which
-  # is the honest state of the suite rather than a green one bought by switching a good
-  # test off. The inventory, what each quarantined entry costs, what may join it and how
-  # to lift one all live in `QUARANTINE` in apps/web/e2e/helpers.ts, and are not copied
-  # here.
+  # Eleven of those twelve were marked `test.fixme` for a day and were rewritten on
+  # 2026-09-07 against the screens that replaced the pages they walked. The twelfth was
+  # never quarantined, because it walks a live route and is right, so a night can still
+  # go red on it -- which is the honest state of the suite rather than a green one
+  # bought by switching a good test off. Nothing is quarantined today; `QUARANTINE` in
+  # apps/web/e2e/helpers.ts keeps that record and the bar a new entry has to clear, and
+  # they are not copied here.
   #
   # What the fourth door costs. Every figure below was measured; where it came from is
   # written beside it.
@@ -425,11 +428,13 @@ jobs:
   #     12m26, of which 8m42 was the suite. Both had red tests in them, and a red test
   #     costs its 30s timeout.
   #   - the Production image job, on those same two runs: 3m14 and 3m51.
-  #   - one night is those two jobs and nothing else: `check` and `live` sit the
-  #     schedule out. For an order of magnitude, add an End-to-end figure to a
-  #     Production image figure -- but that sum adds a job measured red to a suite
-  #     whose only green measurement was taken locally rather than on a runner, so no
-  #     single total is claimed here.
+  #   - one night is those two jobs and nothing else, and it costs 12m11 of machine:
+  #     `check` and `live` sit the schedule out. Read off run 34072864346, a
+  #     `workflow_dispatch` green on both, 2026-09-07 at 01:23 UTC -- End-to-end 8m28,
+  #     of which 6m48 was the suite at 34 passed and 14 skipped of 48 (the eleven then
+  #     quarantined, plus the three), and the Production image job 3m43 beside it. This
+  #     is the one measurement that is a whole night, green, on a runner: the two
+  #     figures above it are red runs, and the local ones are not a runner at all.
   #   - on every push to `main` instead, those same two jobs would be paid 6.7 times a
   #     day. Read on 2026-09-06 from the Actions run history rather than from the commit
   #     log: 100 CI runs triggered by a push to `main`, spread over 15 active calendar
