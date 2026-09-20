@@ -27,11 +27,19 @@ const { PriceRefreshButton } = await import('./PriceRefreshButton');
 
 function wrap() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <PriceRefreshButton holdingId="hold-1" />
-    </QueryClientProvider>,
-  );
+  const expired: unknown[] = [];
+  vi.spyOn(client, 'invalidateQueries').mockImplementation((filters?: { queryKey?: unknown }) => {
+    expired.push(filters?.queryKey);
+    return Promise.resolve();
+  });
+  return {
+    ...render(
+      <QueryClientProvider client={client}>
+        <PriceRefreshButton holdingId="hold-1" />
+      </QueryClientProvider>,
+    ),
+    expired,
+  };
 }
 
 const button = () => screen.getByRole('button');
@@ -70,6 +78,39 @@ describe('PriceRefreshButton', () => {
     // Aucune phrase: la cellule d a cote va montrer le nouveau chiffre et perdre sa
     // marque d age, ce qui est deja toute la reponse.
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('perime la courbe et la pastille, pas seulement la ligne', async () => {
+    post.mockResolvedValue({
+      price: 110,
+      priceDate: '2026-08-01',
+      quoteCurrency: null,
+      cooldownSeconds: 120,
+    });
+    const { expired } = wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    // Le cours ecrit a deplace le patrimoine et l API a repris un point dessus: l entete,
+    // le graphe et la pastille sont aussi perimes que la rangee. Seule la rangee l etait,
+    // et le lecteur restait devant une courbe finissant sur le cours qu il venait de
+    // remplacer.
+    expect(expired).toContainEqual(['dashboard']);
+    expect(expired).toContainEqual(['accounts']);
+    expect(expired).toContainEqual(['positions']);
+  });
+
+  it('ne perime rien quand le clic est refuse', async () => {
+    post.mockRejectedValue(new FakeApiError(429, 'Trop tot', { retryAfterSeconds: 90 }));
+    const { expired } = wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    expect(expired).toEqual([]);
   });
 
   it('montre le temps restant au lieu d avaler le clic suivant', async () => {

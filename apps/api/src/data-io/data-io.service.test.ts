@@ -6,6 +6,7 @@ import { Decimal } from 'decimal.js';
 import { ACCOUNT_TYPES, accountAssetClass, dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { CreateAccountDto } from '../accounts/dto';
+import type { SnapshotsService } from '../accounts/snapshots.service';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
 import {
@@ -40,6 +41,9 @@ const THEIRS = 'user-theirs';
  * so leaving it unreachable here keeps a wrong call to it a crash rather than a pass.
  */
 const noWipe = null as unknown as WipeService;
+
+/** The point a restore takes: an export that reached for it would be a write. */
+const noSnapshots = null as unknown as SnapshotsService;
 
 /**
  * A stand-in for the column cipher, reversible so the round trip is readable in the
@@ -806,6 +810,7 @@ describe('DataIoController.export', () => {
       service,
       noWipe,
       achievements as unknown as AchievementsService,
+      noSnapshots,
     );
     return { controller, achievements, prisma, exported };
   }
@@ -932,6 +937,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
         service,
         noWipe,
         achievements as unknown as AchievementsService,
+        noSnapshots,
       );
       const { refused, body } = await throughPipe(payload);
       expect(refused).toEqual([]);
@@ -947,6 +953,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
       service,
       noWipe,
       achievements as unknown as AchievementsService,
+      noSnapshots,
     );
     for (const scope of ['personal', 'full'] as const) {
       const { refused, body } = await throughPipe({ scope });

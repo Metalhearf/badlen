@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Post, Query } from 
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AchievementsService } from '../achievements/achievements.service';
 import { msgWith } from '../common/errors';
+import { SnapshotsService } from '../accounts/snapshots.service';
 import { DataIoService, EXPORT_SCOPES, type ImportBody, type ExportScope } from './data-io.service';
 import { WipeService, type WipeReport } from './wipe.service';
 import { ExportRequestDto, WipeFinancialDataDto } from './dto';
@@ -12,6 +13,7 @@ export class DataIoController {
     private readonly dataIo: DataIoService,
     private readonly wipe: WipeService,
     private readonly achievements: AchievementsService,
+    private readonly snapshots: SnapshotsService,
   ) {}
 
   /**
@@ -82,10 +84,18 @@ export class DataIoController {
    *
    * The answer is the report, not an acknowledgement: it names every table it wrote and
    * everything it declined to write, with the reason.
+   *
+   * It writes everything a point of the curve is made of, so it takes one: a `personal`
+   * file carries no history by construction, and its reader used to read a correct net
+   * worth over an empty chart until the nightly job ran. Restored, never rewritten: a
+   * `full` file carries the points as they were taken, and recomputing them here would
+   * replace the backup's own history with this machine's reading of it.
    */
   @Post('import')
-  import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
-    return this.dataIo.import(user.id, body);
+  async import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
+    const report = await this.dataIo.import(user.id, body);
+    await this.snapshots.runForUser(user.id);
+    return report;
   }
 
   /**

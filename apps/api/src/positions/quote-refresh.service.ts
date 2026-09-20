@@ -72,8 +72,12 @@ class TooSoonException extends HttpException {
  * the row too: without this route the reader can only resynchronise the whole account.
  *
  * It is deliberately narrow. It refreshes the quote of one asset and writes nothing
- * else: no chain sync, no TER backfill, no snapshot re-run. Those belong to the account
- * refresh, which does all of it.
+ * else: no chain sync, no TER backfill, no reaching back for history this line never
+ * had. Those belong to the account refresh, which does all of it.
+ *
+ * What it cannot skip is the point of the day, because a quote is what a line, its
+ * account and the net worth are valued from. It says whether one was written, and the
+ * route takes the point.
  *
  * The wait is held in memory, per asset, like the rate-limiter counters in
  * `throttling.ts` and for the same reason: one process, no Redis to run, and a restart
@@ -102,7 +106,10 @@ export class QuoteRefreshService {
    * its own deadline further away, a source that did not answer leaves nothing to wait
    * for, and a line no source can price never reached one to begin with.
    */
-  async refreshForHolding(userId: string, holdingId: string): Promise<QuoteRefreshResult> {
+  async refreshForHolding(
+    userId: string,
+    holdingId: string,
+  ): Promise<{ result: QuoteRefreshResult; wrote: boolean }> {
     const holding = await this.prisma.holding.findFirst({
       where: { id: holdingId, account: { userId } },
       include: { asset: true },
@@ -174,10 +181,13 @@ export class QuoteRefreshService {
       select: { date: true, price: true },
     });
     return {
-      price: latest ? Number(latest.price.toString()) : null,
-      priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
-      quoteCurrency: quote && !isValuationCurrency(quote.currency) ? quote.currency : null,
-      cooldownSeconds: asked ? Math.ceil(QUOTE_REFRESH_COOLDOWN_MS / 1000) : 0,
+      result: {
+        price: latest ? Number(latest.price.toString()) : null,
+        priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
+        quoteCurrency: quote && !isValuationCurrency(quote.currency) ? quote.currency : null,
+        cooldownSeconds: asked ? Math.ceil(QUOTE_REFRESH_COOLDOWN_MS / 1000) : 0,
+      },
+      wrote: quote !== null,
     };
   }
 

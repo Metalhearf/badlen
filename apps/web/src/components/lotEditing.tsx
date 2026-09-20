@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { frToIso, isoToFr } from '../lib/date';
+import { invalidateValuation } from '../lib/invalidateValuation';
 import { Button, Select, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
@@ -89,27 +90,16 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
 /**
  * Everything a written lot moves.
  *
- * A lot decides what a line holds, what it cost and what it has paid in brokerage, so it
- * reaches every total this app draws: the positions page, the accounts, the dashboard, the
- * fee ledger, every figure of the performance page and every curve of the evolution page.
- * `movements` is the one on this list that only matters to the second caller, and it is the
- * one that must not be forgotten there: a reader correcting an order in the month it
- * happened in is looking at the very row the write just changed. The last two are its
- * neighbours: on /patrimoine the Performance and Analysis tabs of the compte are one click
- * from the row being corrected, and they answer from routes of their own.
+ * A lot decides what a line holds, what it cost and what it has paid in brokerage. The
+ * first of those three is what `invalidateValuation` covers, and it is shared with the
+ * refresh button, which moves the same figures by writing a quote. The two added here
+ * are what only an order moves: the fee ledger, and the operations list, which must not
+ * be forgotten because a reader correcting an order in the month it happened in is
+ * looking at the very row the write just changed.
  */
 export function invalidateLots(qc: QueryClient, holdingId: string): void {
-  for (const key of [
-    ['positions'],
-    ['position', holdingId],
-    ['accounts'],
-    ['dashboard'],
-    ['analytics'],
-    ['fees'],
-    ['movements'],
-    ['accountPerformance'],
-    ['scopeAnalysis'],
-  ]) {
+  invalidateValuation(qc, holdingId);
+  for (const key of [['fees'], ['movements']]) {
     void qc.invalidateQueries({ queryKey: key });
   }
 }

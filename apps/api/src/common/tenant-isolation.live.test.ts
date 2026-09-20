@@ -1113,6 +1113,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       unreachable,
       new WipeService(db, new AuthService(db, unreachable, unreachable, secrets)),
       unreachable,
+      unreachable,
     );
 
   it('vide les tables financieres du lecteur, cascades comprises, et laisse tout du voisin', async () => {

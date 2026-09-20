@@ -37,10 +37,17 @@ export class PositionsController {
    *
    * Asked for again before its wait is up, it answers 429 with the number of seconds
    * left rather than pretending to have done something.
+   *
+   * A quote that came back takes the point of the day: without it the header climbed on
+   * the new price while the curve and the variation pill stayed on the one it replaced.
+   * No rewrite of the past beside it, unlike the three routes below, because a quote is
+   * filed under today and no earlier point rests on it.
    */
   @Post(':id/refresh')
-  refresh(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.quotes.refreshForHolding(user.id, id);
+  async refresh(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const { result, wrote } = await this.quotes.refreshForHolding(user.id, id);
+    if (wrote) await this.snapshots.runForUser(user.id);
+    return result;
   }
 
   /**

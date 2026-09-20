@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { invalidateValuation } from '../lib/invalidateValuation';
 import { IconRefresh } from './icons';
 
 /** What `POST /positions/:id/refresh` answers with. */
@@ -70,7 +71,10 @@ export function PriceRefreshButton({
             ? null
             : t('freshness.refreshedNothing'),
       );
-      void qc.invalidateQueries({ queryKey: ['positions'] });
+      // The API took a point of the curve on this quote before answering, so the header,
+      // the chart and the variation pill are as out of date as the row. Only the row used
+      // to be expired, which left the curve ending on the price just replaced.
+      invalidateValuation(qc, holdingId);
     },
     onError: (e) => {
       setFailed(true);

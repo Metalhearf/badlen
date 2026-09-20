@@ -1048,7 +1048,7 @@ describe('Cloisonnement: DELETE /data/financial', () => {
   const service = (db: FakePrisma) =>
     new WipeService(db.client(), new AuthService(db.client(), unreachable, unreachable, secrets));
   const controller = (db: FakePrisma) =>
-    new DataIoController(unreachable, service(db), unreachable);
+    new DataIoController(unreachable, service(db), unreachable, unreachable);
 
   /** Every table of the fixture, as the ids each reader owns. Bob's must not move. */
   const bobsRows = (db: FakePrisma) => ({

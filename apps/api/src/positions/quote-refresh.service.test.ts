@@ -78,8 +78,11 @@ function service(
   };
 }
 
-const refresh = (svc: QuoteRefreshService, id: string) =>
+const call = (svc: QuoteRefreshService, id: string) =>
   runWithLocale('en', () => svc.refreshForHolding(ALICE, id));
+
+/** What the row reads, which is all these cases are about; `wrote` has its own below. */
+const refresh = (svc: QuoteRefreshService, id: string) => call(svc, id).then((r) => r.result);
 
 describe('refreshing one price from its row', () => {
   beforeEach(() => {
@@ -228,6 +231,28 @@ describe('refreshing one price from its row', () => {
     // And the next click is not refused. A 429 "This price was just refreshed" here
     // would be untrue twice over: nothing was refreshed and nothing was hit.
     await expect(refresh(svc, 'hold-fund')).resolves.toMatchObject({ cooldownSeconds: 0 });
+  });
+
+  /**
+   * The point of the day rests on the quote, so the route takes one and has to be told
+   * whether there is anything to take it for. Three answers, and only the first wrote.
+   */
+  it('says whether a quote was written, which is what the point of the day rests on', async () => {
+    const db = world();
+    const { svc } = service(db, () => Promise.resolve({ price: 512.4, currency: 'EUR' }));
+
+    await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: true });
+    // A line nothing here can price: no source asked, no row written, nothing to record.
+    await expect(call(svc, 'hold-fund')).resolves.toMatchObject({ wrote: false });
+  });
+
+  it('counts a foreign quote as written, because the stored row moved', async () => {
+    const db = world();
+    const { svc } = service(db, () => Promise.resolve({ price: 611.2, currency: 'USD' }));
+
+    // The euro figure of the line is untouched, but the price history and the currency
+    // of the asset are not: what the next valuation reads has changed.
+    await expect(call(svc, 'hold-etf')).resolves.toMatchObject({ wrote: true });
   });
 
   it('refuses a line that is not the reader own, before any network call', async () => {
