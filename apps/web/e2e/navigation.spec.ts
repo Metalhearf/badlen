@@ -66,9 +66,9 @@ test('the categories are nested under Patrimoine, real estate included', async (
   await expect(page.getByRole('heading', { name: 'Patrimoine', level: 1 })).toBeVisible();
 
   const property = page.getByRole('link', { name: 'Immobilier', exact: true });
-  await expect(property).toHaveAttribute('href', '/immobilier');
+  await expect(property).toHaveAttribute('href', '/patrimoine/immobilier');
   await property.click();
-  await expect(page).toHaveURL(/\/immobilier$/);
+  await expect(page).toHaveURL(/\/patrimoine\/immobilier$/);
 });
 
 // Every held line at once, and every operation at once: two readings that cross the

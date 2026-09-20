@@ -43,12 +43,12 @@ export interface LoanSchedule {
  * THE RULE THIS SHAPE HOLDS: the balance the reader stated is a DATUM, the schedule is a
  * MODEL, and a model never replaces a datum. `remainingBalance` is therefore the stated
  * balance and nothing else -- the very figure `ValuationService` subtracts from net worth
- * -- so /immobilier and /patrimoine cannot come to hold two different debts. The schedule
+ * -- so the real-estate page and /patrimoine cannot come to hold two different debts. The schedule
  * answers the split, the payoff day and the chart, and answers no total.
  *
  * Measured, on the day this was one type: a reader with a mortgage partly repaid early, a
  * SCPI bought on credit, a car loan and a loan with no term stated 246 000 of debt;
- * /patrimoine said 246 000, this response said 244 516,40 and the /immobilier tile said
+ * /patrimoine said 246 000, this response said 244 516,40 and the real-estate tile said
  * 200 168,57 -- the model on one side, and two different perimeters on the other.
  */
 export interface LoanRow {
@@ -107,7 +107,7 @@ export interface RealEstateResponse {
   properties: PropertyRow[];
   loans: LoanRow[]; // every loan (including any not linked to a property)
   /**
-   * The three figures /immobilier shows, computed once here so the page adds nothing up.
+   * The three figures that page shows, computed once here so the page adds nothing up.
    *
    * The two sides have two perimeters, on purpose, and the docblock on
    * `RealEstateService.computeForUser` holds the reason: the value is the WALLS this

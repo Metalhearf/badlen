@@ -32,7 +32,12 @@ import { SECTIONS } from './navigation';
 import { api } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
 import { CATEGORY_ICON } from './icons';
-import { ACCOUNTS_PATH, splitAccountsByCategory } from './accounts/categories';
+import {
+  ACCOUNTS_PATH,
+  categoryTabPath,
+  categoryTabs,
+  splitAccountsByCategory,
+} from './accounts/categories';
 
 /** The key the wealth entry's fold is remembered under, beside the section headers'. */
 const WEALTH_FOLD = 'nav.entry.wealth';
@@ -115,9 +120,6 @@ function NavList({
   // is 729px. A laptop is routinely shorter than either, and the list ends on a section
   // divider, so it read as finished rather than as cut.
   const { ref: navRef, fade } = useScrollFade();
-  /* The addresses that belong to the wealth section without hanging off /patrimoine: the
-     real-estate category keeps the short address the maintainer prefers. */
-  const underWealth = pathname === '/immobilier' || pathname.startsWith('/immobilier/');
   // Nothing here unlocks: achievements nudge, they never hide an entry.
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
@@ -222,10 +224,7 @@ function NavList({
                         // wide as their contents. Without it the target, and the pill
                         // the active entry is painted in, shrink to the 18px icon.
                         collapsed && 'w-full justify-center px-0',
-                        /* Patrimoine holds the categories, and one of them keeps a short
-                           address of its own (`/immobilier`). Without this the parent goes
-                           dark on the very screen one of its children opens. */
-                        isActive || (to === ACCOUNTS_PATH && underWealth)
+                        isActive
                           ? 'bg-brand-soft font-medium text-brand'
                           : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                       )
@@ -262,7 +261,7 @@ function NavList({
                      what is on screen is worse than no control, which is the rule this
                      screen already applies to a block over nothing. */
                   const chosen = open[WEALTH_FOLD] ?? false;
-                  const inside = itemActive(to) || underWealth;
+                  const inside = itemActive(to);
                   const shut = chosen && !inside;
                   return (
                     <div key={to} className="flex flex-col gap-0.5">
@@ -345,9 +344,9 @@ function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
            accounts the reader had. A destination that changes shape with the data is one
            the reader cannot learn, so the entry names a category and opens that
            category. */
-        /* The real-estate category has a screen of its own, at the short address: it is
-           the one category whose body is not a table of accounts (see `RealEstate`). */
-        const href = group.key === 'immobilier' ? '/immobilier' : `${ACCOUNTS_PATH}/${group.key}`;
+        /* Every category under the one address shape, real estate included: it has a
+           screen of its own (see `RealEstate`) but not a path of its own. */
+        const href = categoryTabPath(group.key, categoryTabs(group.key)[0]!.slug);
         const link = (
           <NavLink
             key={group.key}

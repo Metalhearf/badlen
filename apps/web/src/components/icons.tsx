@@ -222,7 +222,7 @@ export const IconTelescope = make(Telescope);
  * stays where it is still doing work, on the bar under the figure.
  *
  * Two of them are the second choice on purpose, because the sidebar spent the obvious one
- * first: `Home` is /immobilier and `PiggyBank` is /budget, and an icon that means
+ * first: `Home` is the real-estate category and `PiggyBank` is /budget, and an icon that means
  * "Immobilier" in the menu cannot mean "Immobilier" on a card while the menu entry is on
  * screen beside it. So a property is `Building2`, and a livret is the thing the French
  * word names, a ring-bound notebook. `categoryIcons.test.tsx` refuses the next collision,

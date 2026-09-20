@@ -256,13 +256,14 @@ export const PUBLIC_ROUTES = [
 export const APP_ROUTES = [
   '/',
   '/conseils',
-  '/immobilier',
   '/frais',
   // The wealth screen: its home, and one category opened on its first tab. The second
   // entry is what walks the tab bar and the account list, which the list of cards
   // never renders.
   '/patrimoine',
   '/patrimoine/investissement',
+  // The one category with a page of its own, at the same shape of address as the rest.
+  '/patrimoine/immobilier',
   '/ajouter',
   '/ajouter/courant',
   '/ajouter/titres',

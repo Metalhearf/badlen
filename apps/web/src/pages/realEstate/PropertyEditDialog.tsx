@@ -106,7 +106,7 @@ export function PropertyEditDialog({
    * date it cannot read is empty to the field, and an empty date is sent as an erasure of
    * the column. A reader stepping into "Début du prêt" to check their day, leaving
    * "15/01" behind and pressing Enregistrer therefore wiped the loan's start -- the whole
-   * schedule of /immobilier with it -- and read a successful save. So an unreadable entry
+   * schedule of the real-estate page with it -- and read a successful save. So an unreadable entry
    * is refused, while a field left blank goes on being what it has always been here: the
    * way to take a date back.
    *

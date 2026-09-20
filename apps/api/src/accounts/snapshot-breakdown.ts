@@ -15,22 +15,24 @@ import { Decimal } from 'decimal.js';
 
 /**
  * The categories a point can hold assets under, in the order a chart stacks and
- * lists them: the two cash categories first, then what is invested, then the rest.
+ * lists them: `compareCategories`, the one order the reader meets them in on every
+ * other surface, so a band's place in the legend and a category's place in the
+ * sidebar cannot disagree.
  *
  * Every asset category of `STORED_CATEGORIES` is here, `autre` included, and that is
  * the point of the list rather than an accident of its order. A stacked chart in
  * euros claims its bands add up to the gross wealth, so a category left out is not
  * a missing band, it is a total that no longer matches the figure above it.
  * `snapshot-breakdown.test.ts` refuses the next category added to the domain that
- * does not join this list.
+ * does not join this list, and refuses one written out of that order.
  */
 export const WEALTH_CATEGORIES = [
   'courant',
   'livret',
   'investissement',
+  'immobilier',
   'crypto',
   'crowdlending',
-  'immobilier',
   'objets',
   'autre',
 ] as const;

@@ -10,6 +10,7 @@ import {
   assetClassPhrase,
   accountCategoryOf,
   ACCOUNT_CATEGORIES,
+  compareCategories,
   isAccountCategory,
   storedCategoryOf,
   storedHistoryFits,
@@ -324,6 +325,44 @@ describe('labels', () => {
     // The two lists a caller might otherwise reach for the table to rebuild.
     expect(domain.ACCOUNT_CATEGORIES.length).toBeGreaterThan(0);
     expect(domain.STORED_CATEGORIES.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * The order the reader meets them in, and the one thing this list must not be: a set
+   * whose order fell out of the loop that derived it.
+   *
+   * It led with `courant` by accident, then `livret`, then `investissement`, because
+   * `ACCOUNT_TYPES` happens to be written that way -- and the four categories after them
+   * came out in whatever order the account types were declared. The sequence below is the
+   * one asked for: what a reader is likeliest to hold, first.
+   */
+  it('lists the categories commonest holding first', () => {
+    expect([...ACCOUNT_CATEGORIES].slice(0, 4)).toEqual([
+      'courant',
+      'livret',
+      'investissement',
+      'immobilier',
+    ]);
+    // A debt is not something owned and `autre` is the bucket, so neither competes for a
+    // place among the things a reader holds.
+    expect([...ACCOUNT_CATEGORIES].slice(-2)).toEqual(['passif', 'autre']);
+  });
+
+  /**
+   * Every category this application files an account under has a place in that order.
+   *
+   * An inventory rather than an assertion: the eleventh category is placed on the edit
+   * that files it, not the day somebody notices it came out between Crowdlending and
+   * Objets. Unplaced it would still be shown -- last -- so this reddens instead of
+   * hiding it.
+   */
+  it('places every category it can file an account under', () => {
+    // `autre` closes the order, so anything placed sorts before it and anything nobody
+    // placed sorts after it. That is the whole test, and it needs no second list.
+    for (const key of ACCOUNT_CATEGORIES) {
+      if (key === 'autre') continue;
+      expect(compareCategories(key, 'autre'), key).toBeLessThan(0);
+    }
   });
 
   /* The coarse of the two answers, named once: it is what every stored point's `byCat` is

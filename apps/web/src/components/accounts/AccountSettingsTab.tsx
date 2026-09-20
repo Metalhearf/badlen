@@ -120,7 +120,7 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
  *    nothing afterwards -- there is no object edit dialog anywhere in `apps/web/src`.
  *  - `real_estate`, but only of kind `scpi`. The walls keep `PropertyEditDialog` as
  *    their one door and are not offered this card. Paper real estate has no door at all:
- *    /immobilier builds the list carrying the edit button from `p.kind !== 'scpi'`
+ *    the real-estate page builds the list carrying the edit button from `p.kind !== 'scpi'`
  *    (`pages/RealEstate.tsx`), a SCPI is filed under the `papier` category and has left
  *    that page, so the dialog that created it is never reopened for it. A kind of `null`
  *    counts as walls, which is how that page reads it too.

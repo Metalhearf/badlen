@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { STORED_CATEGORIES, isLiabilityCategory } from '@badlen/shared';
+import { STORED_CATEGORIES, compareCategories, isLiabilityCategory } from '@badlen/shared';
 import {
   WEALTH_CATEGORIES,
   assetsByCat,
@@ -24,6 +24,12 @@ describe('WEALTH_CATEGORIES', () => {
 
   it('leaves the debt categories out', () => {
     for (const key of WEALTH_CATEGORIES) expect(isLiabilityCategory(key)).toBe(false);
+  });
+
+  /* And in the order every other surface lists them, so the legend of the stack and the
+     categories nested in the sidebar cannot come to read in two different orders. */
+  it('is written in the order the reader meets them everywhere else', () => {
+    expect([...WEALTH_CATEGORIES]).toEqual([...WEALTH_CATEGORIES].sort(compareCategories));
   });
 });
 
@@ -90,6 +96,6 @@ describe('categoriesHoldingAssets', () => {
   it('answers in the stacking order, whatever order the points were written in', () => {
     expect(
       categoriesHoldingAssets([point({ immobilier: '1.00', crypto: '1.00', courant: '1.00' })]),
-    ).toEqual(['courant', 'crypto', 'immobilier']);
+    ).toEqual(['courant', 'immobilier', 'crypto']);
   });
 });

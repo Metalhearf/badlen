@@ -44,9 +44,10 @@ import {
  *   /patrimoine/:category/compte/:accountId        the same as below, on its first tab
  *   /patrimoine/:category/compte/:accountId/:tab   one account, on one of its own tabs
  *
- * The real-estate category is the one exception and it is not here: it lives at
- * `/immobilier`, because it is the only category whose body is not a table of accounts
- * (see `RealEstate`). Its own accounts stay under this screen like every other.
+ * The real-estate category is the one exception and it is not here: it is the only one
+ * whose body is not a table of accounts, so `/patrimoine/immobilier` and its tab are
+ * routed to `RealEstate` instead. The address is the same shape as every other
+ * category's, and its own accounts stay under this screen like every other's.
  *
  * The two shapes naming no tab are one segment short on purpose: a category's first tab
  * writes no segment, so `/patrimoine/investissement` is that category on its Comptes tab
@@ -178,19 +179,6 @@ export function Accounts() {
   }
 
   if (category) {
-    /* The real-estate category lives at `/immobilier`: it is the one category whose body
-       is not a table of accounts, and its short address is the one this product minted
-       for it. Its accounts keep their own addresses under /patrimoine -- what moved is the
-       category, not what it holds. */
-    if (category === 'immobilier' && !accountId) {
-      // The tab is carried over by its slug rather than by a word written twice: the
-      // category screen there draws the same `categoryTabs`, under its own address.
-      const moved = categoryTabs('immobilier').find((it) => it.slug === tab);
-      const to =
-        moved && !isDefaultCategoryTab(moved.slug) ? `/immobilier/${moved.slug}` : '/immobilier';
-      return <Navigate to={to} replace />;
-    }
-
     const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);
     // A category nobody has an account in has no card, so this address can only be
     // reached by hand. Back to the list rather than a page explaining a typo.

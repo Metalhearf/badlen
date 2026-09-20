@@ -1,6 +1,27 @@
-import { accountCategoryOf, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
+import {
+  ACCOUNT_CATEGORIES,
+  accountCategoryOf,
+  compareAmounts,
+  compareCategories,
+  isLiabilityCategory,
+  sumAmounts,
+} from '@badlen/shared';
 import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { categoryLabel } from '../../lib/assetClasses';
+
+/**
+ * Every category, labelled, in the order every surface shows them.
+ *
+ * What a reader is offered to pick from, as against `splitAccountsByCategory` below,
+ * which is what a reader holds: a filter has to offer the category the reader has no
+ * account in, or unticking it is the only way to discover it was never there. The list
+ * is the derived one and the order is the shared one, so neither is a copy -- the
+ * dashboard filter used to carry six of the ten, written out by hand, and a reader
+ * holding a property, a SCPI, an object or a loan had no box for it.
+ */
+export function categoryOptions(): { value: string; label: string }[] {
+  return ACCOUNT_CATEGORIES.map((key) => ({ value: key, label: categoryLabel(key) }));
+}
 
 /**
  * Account category key + its label in the reader's language.
@@ -368,9 +389,13 @@ export function holdsAnyLine(accounts: AccountRow[]): boolean {
  * total of assets. Which categories those are is the shared predicate's answer, not a
  * list repeated here.
  *
- * Ordered by weight rather than by name, because what the list of categories answers
- * is what the reader's wealth is made of. Debts sort the other way round on the same
- * comparison, so the largest debt leads them.
+ * Ordered by `compareCategories`, the one order the shared package holds: commonest
+ * holding first, so a reader meets Comptes courants, Livrets and Actions & Fonds where
+ * they meet them everywhere else in the app. It replaced a sort by weight, which was a
+ * true answer to a question nobody asked twice -- the amounts are on the cards, and a
+ * list whose rows move whenever a figure does is one nobody learns the shape of. The
+ * accounts inside a category are still the heaviest first: that is a table, not a
+ * navigation.
  */
 export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
   const byCategory = new Map<string, AccountRow[]>();
@@ -390,10 +415,10 @@ export function splitAccountsByCategory(accounts: AccountRow[]): CategorySplit {
 
   const assets = groups
     .filter((g) => !isLiabilityCategory(g.key))
-    .sort((x, y) => compareAmounts(y.total, x.total));
+    .sort((x, y) => compareCategories(x.key, y.key));
   const liabilities = groups
     .filter((g) => isLiabilityCategory(g.key))
-    .sort((x, y) => compareAmounts(x.total, y.total));
+    .sort((x, y) => compareCategories(x.key, y.key));
 
   return { assets, liabilities, assetTotal: sumAmounts(assets.map((g) => g.total)) };
 }

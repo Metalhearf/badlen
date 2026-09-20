@@ -188,7 +188,7 @@ const PAGE_SHOTS = [
   { name: 'budget', route: '/budget' },
   // The first property comes expanded, which is the sheet the caption promises
   // (amortization, equity, repayment). Clicking another one scrolls the page.
-  { name: 'real-estate', route: '/immobilier' },
+  { name: 'real-estate', route: '/patrimoine/immobilier' },
   { name: 'projections', route: '/projections' },
   {
     name: 'milestones',

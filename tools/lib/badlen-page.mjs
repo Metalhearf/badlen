@@ -174,6 +174,10 @@ export async function signInOnce(browser, base) {
  * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
  * it is reached rather than skipped.
  *
+ * `/patrimoine/immobilier` is not written here either, for the same reason and although it
+ * is a static path: it is one of those categories, and it is reached by following the link
+ * the sidebar draws to it. `/immobilier`, where it used to live, is now a redirect.
+ *
  * `/comptes`, `/comptes-v2`, `/positions` and `/transactions` were four addresses of this
  * section and none of them exists any more: what they held is under `/patrimoine`, and the
  * two lists that had pages of their own are its `lignes` and `operations` tabs. They are
@@ -186,7 +190,6 @@ export const STATIC_ROUTES = [
   'objectifs',
   'objectifs/matelas',
   'patrimoine',
-  'immobilier',
   'ajouter',
   'budget',
   'evolution',

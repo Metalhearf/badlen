@@ -917,6 +917,46 @@ export const REAL_ESTATE_KINDS = [
 export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];
 
 /**
+ * The order every surface lists the categories in, commonest holding first.
+ *
+ * The rank is a reader's and not this application's: nearly everyone holds a current
+ * account and a livret, the ones who invest do it through a PEA, an assurance-vie or a
+ * CTO, most French households own their walls, and each of the four below that is held by
+ * fewer readers than the one above. `passif` and `autre` close it for a different reason
+ * than rarity: a debt is not something owned, and `autre` is the bucket.
+ *
+ * A list and not a sort on the labels, which would put Autre second and Crowdlending
+ * third in French and somewhere else in English: what the reader meets first has to be
+ * what they are likeliest to hold, in either language.
+ *
+ * It decides where a category is shown and never whether: one missing from here still
+ * appears, last. `domain.test.ts` refuses a category nobody has placed, so the day an
+ * eleventh is filed the question of where it belongs is asked once, here.
+ */
+const CATEGORY_ORDER = [
+  'courant',
+  'livret',
+  'investissement',
+  'immobilier',
+  'crypto',
+  'papier',
+  'crowdlending',
+  'objets',
+  'passif',
+  'autre',
+];
+
+/** Two categories in the order above, for a caller ordering the subset it holds. */
+export function compareCategories(a: string, b: string): number {
+  return categoryRank(a) - categoryRank(b);
+}
+
+function categoryRank(key: string): number {
+  const at = CATEGORY_ORDER.indexOf(key);
+  return at === -1 ? CATEGORY_ORDER.length : at;
+}
+
+/**
  * Every category this application files an account under, and therefore every category a
  * request may name.
  *
@@ -935,6 +975,9 @@ export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];
  *
  * Here rather than beside that function because the derivation needs `REAL_ESTATE_KINDS`,
  * which is declared above it.
+ *
+ * In `CATEGORY_ORDER`, so reading this list in order is reading the order the reader is
+ * shown. Which ones there are stays derived; only where each one sits is decided.
  */
 export const ACCOUNT_CATEGORIES: readonly string[] = (() => {
   const kinds: (string | null)[] = [null, ...REAL_ESTATE_KINDS];
@@ -942,7 +985,7 @@ export const ACCOUNT_CATEGORIES: readonly string[] = (() => {
   for (const type of ACCOUNT_TYPES) {
     for (const realEstateKind of kinds) seen.add(accountCategoryOf({ type, realEstateKind }));
   }
-  return [...seen];
+  return [...seen].sort(compareCategories);
 })();
 
 /** Whether a string names one of the categories above. See the list for why it is derived. */

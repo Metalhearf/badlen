@@ -7,6 +7,8 @@ installLocalStorage();
 
 const { categoryParam, PREF_DASHBOARD_CATEGORIES_KEY } = await import('./Dashboard');
 const { MultiSelect } = await import('../components/ui');
+const { categoryOptions } = await import('../components/accounts/categories');
+const { ACCOUNT_CATEGORIES } = await import('@badlen/shared');
 const { NetWorthOverviewCard } = await import('../components/NetWorthOverviewCard');
 const { PREF_NW_VIEW_KEY, PREF_NW_VIEW_OVERRIDE_KEY } =
   await import('../components/NetWorthChartCard');
@@ -47,6 +49,37 @@ describe('le filtre de categories: ce qui est demande a la route', () => {
   it('demande un lot trie, quel que soit l ordre des clics', () => {
     expect(categoryParam(['livret', 'crypto'])).toBe('crypto,livret');
     expect(categoryParam(['crypto', 'livret'])).toBe('crypto,livret');
+  });
+});
+
+/**
+ * Ce que le filtre propose, et dans quel ordre.
+ *
+ * Il portait six categories sur dix, ecrites a la main dans la page: un lecteur qui tient
+ * un bien, une SCPI, un objet ou un pret n avait pas de case pour lui, et donc aucun moyen
+ * de lire sa courbe sur cette categorie-la. La liste est derivee maintenant, et son ordre
+ * est l ordre partage -- le meme que la barre laterale et que les cartes du patrimoine.
+ */
+describe('le filtre de categories: ce qu il propose', () => {
+  it('offre toutes les categories, du plus courant au plus rare', async () => {
+    await i18n.changeLanguage('fr');
+    expect(categoryOptions().map((o) => o.label)).toEqual([
+      'Comptes courants',
+      'Livrets',
+      'Actions & Fonds',
+      'Immobilier',
+      'Crypto',
+      'Pierre-papier',
+      'Crowdlending',
+      'Objets & collections',
+      'Prêts / passifs',
+      'Autre',
+    ]);
+  });
+
+  /* Les valeurs sont les mots que la route attend, et non les mots que le lecteur lit. */
+  it('nomme chaque case par la categorie que la route connait', () => {
+    expect(categoryOptions().map((o) => o.value)).toEqual([...ACCOUNT_CATEGORIES]);
   });
 });
 

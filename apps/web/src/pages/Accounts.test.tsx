@@ -278,11 +278,6 @@ function renderAt(path: string) {
           <Route path="/patrimoine/:category/:tab" element={<Accounts />} />
           <Route path="/patrimoine/:category/compte/:accountId" element={<Accounts />} />
           <Route path="/patrimoine/:category/compte/:accountId/:tab" element={<Accounts />} />
-          {/* The real-estate category's own screen, at the short address. Not rendered:
-              what is asserted is that this screen sends the reader there rather than
-              drawing a table of walls under /patrimoine. */}
-          <Route path="/immobilier" element={<p>immobilier</p>} />
-          <Route path="/immobilier/:tab" element={<p>immobilier</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -548,6 +543,29 @@ describe('La page Comptes', () => {
     // The one thing that must never be counted as something the reader owns.
     expect(cardsUnder(assets).some((c) => c.includes('Prêts'))).toBe(false);
     expect(cardsUnder(liabilities).some((c) => c.includes('Prêts'))).toBe(true);
+  });
+
+  /**
+   * L ordre des cartes, et d ou il vient.
+   *
+   * Elles sortaient par leur poids, la plus grosse en tete: l ordre changeait donc le jour
+   * ou une valeur changeait, et la barre laterale, qui lit la meme liste, changeait avec
+   * lui. Elles sortent maintenant dans l ordre partage -- du plus courant au plus rare --
+   * qui est le meme sur toutes les surfaces qui listent les categories. Le montant, lui,
+   * est sur la carte.
+   */
+  it('range les cartes du plus courant au plus rare, et non par leur poids', async () => {
+    renderAt('/patrimoine');
+    await settle();
+
+    const assets = screen.getByRole('heading', { name: 'Actifs', level: 2 });
+    const drawn = [...assets.parentElement!.querySelectorAll('a')].map(
+      (a) => a.textContent?.split('\n')[0] ?? '',
+    );
+    // Les livrets pesent 5 000 contre 10 000 aux actions, et passent devant quand meme.
+    expect(drawn.findIndex((c) => c.includes('Livrets'))).toBeLessThan(
+      drawn.findIndex((c) => c.includes('Actions & Fonds')),
+    );
   });
 
   it('dit sur la carte, avant tout clic, ce que la categorie pese et combien elle en tient', async () => {
@@ -1692,46 +1710,6 @@ describe('L adresse /patrimoine/operations', () => {
     await settle();
 
     expect(crossTabs().map((tab) => tab.textContent)).toContain('Vos opérations');
-  });
-});
-
-/* -------------------------------------------------------------------------- */
-
-/**
- * The one category this screen does not draw itself.
- *
- * Every property is an account filed under `immobilier`, so the category exists here like
- * any other; what it opens is a screen of walls -- surface, address, loan -- at the short
- * address this product minted for it. So the generic table is not drawn under
- * /patrimoine/immobilier: that address is answered and handed over, tab and all, and the
- * tab is carried by its slug rather than by a word written twice.
- */
-describe('La categorie immobiliere', () => {
-  beforeAll(() => {
-    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
-  });
-
-  it('envoie son adresse sous /patrimoine vers son ecran a elle', async () => {
-    renderAt('/patrimoine/immobilier');
-    await settle();
-
-    expect(landedOn).toBe('/immobilier');
-  });
-
-  it('y porte l onglet demande, sous le slug de cet onglet', async () => {
-    renderAt('/patrimoine/immobilier/mouvements');
-    await settle();
-
-    expect(landedOn).toBe('/immobilier/mouvements');
-  });
-
-  /* Son premier onglet n a pas de segment, la comme ailleurs: une categorie seule EST son
-     premier onglet. */
-  it('laisse le premier onglet sans segment', async () => {
-    renderAt('/patrimoine/immobilier/biens');
-    await settle();
-
-    expect(landedOn).toBe('/immobilier');
   });
 });
 

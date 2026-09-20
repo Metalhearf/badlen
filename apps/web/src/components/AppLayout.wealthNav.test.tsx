@@ -173,12 +173,32 @@ describe('les categories sous l entree Patrimoine', () => {
     expect(link.getAttribute('href')).not.toContain('/compte/');
   });
 
-  /** L immobilier garde son adresse courte: c est la seule categorie dont le corps n est
-      pas une table de comptes. */
-  it('envoie l immobilier a son ecran, a l adresse courte', async () => {
+  /** L immobilier a un ecran a lui -- c est la seule categorie dont le corps n est pas
+      une table de comptes -- mais plus d adresse a lui: une categorie du patrimoine se
+      lit sous /patrimoine, quelle qu elle soit. */
+  it('range l immobilier sous /patrimoine comme les autres', async () => {
     const container = await mount('/');
 
-    expect(navLink(container, 'Immobilier').getAttribute('href')).toBe('/immobilier');
+    expect(navLink(container, 'Immobilier').getAttribute('href')).toBe('/patrimoine/immobilier');
+  });
+
+  /**
+   * L ordre d apparition, et d ou il vient.
+   *
+   * Les categories sortaient de la liste par leur poids: le lecteur dont l appartement
+   * pese vingt fois son livret ouvrait sa barre sur Immobilier, et l ordre changeait le
+   * jour ou une valeur changeait. Elles sortent maintenant dans l ordre partage --
+   * `ACCOUNT_CATEGORIES` -- du plus courant au plus rare, le meme sur toutes les surfaces
+   * qui les listent.
+   */
+  it('les liste du plus courant au plus rare, et non par leur poids', async () => {
+    const container = await mount('/');
+    const aside = container.querySelector('aside.group') as HTMLElement;
+
+    const drawn = [...aside.querySelectorAll('a[href^="/patrimoine/"]')].map(
+      (a) => a.textContent?.trim() ?? '',
+    );
+    expect(drawn).toEqual(['Comptes courants', 'Actions & Fonds', 'Immobilier']);
   });
 
   it('n a plus d entree Comptes, Positions ni Transactions', async () => {
@@ -222,11 +242,10 @@ describe('le pliage de cette liste', () => {
     expect(navLink(container, 'Actions & Fonds')).toBeTruthy();
   });
 
-  /** L immobilier appartient a la section sans pendre sous /patrimoine, et la regle
-      au-dessus doit valoir pour lui aussi. */
-  it('la rouvre aussi sur l adresse courte de l immobilier', async () => {
+  /** Et sur l immobilier, qui a un ecran a lui sans avoir d adresse a lui. */
+  it('la rouvre aussi sur la categorie immobiliere', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
-    const container = await mount('/immobilier');
+    const container = await mount('/patrimoine/immobilier');
 
     expect(navLink(container, 'Immobilier')).toBeTruthy();
   });
@@ -243,7 +262,7 @@ describe('le pliage de cette liste', () => {
     cleanup();
     expect(foldHandle(await mount('/patrimoine'))).toBeNull();
     cleanup();
-    expect(foldHandle(await mount('/immobilier'))).toBeNull();
+    expect(foldHandle(await mount('/patrimoine/immobilier'))).toBeNull();
   });
 });
 

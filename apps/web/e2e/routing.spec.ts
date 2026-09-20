@@ -79,9 +79,11 @@ test.describe('routing', () => {
       // The first tab of a category writes no segment of its own, so the long form of
       // that address is answered and rewritten onto the short one.
       ['/patrimoine/investissement/comptes', '/patrimoine/investissement'],
-      // The real-estate category is the one whose body is not a table of accounts, and
-      // it keeps the short address this product minted for it.
-      ['/patrimoine/immobilier', '/immobilier'],
+      // The real-estate category moved under /patrimoine with the others, and both of
+      // its old addresses are in bookmarks: the tab travels as a segment.
+      ['/immobilier', '/patrimoine/immobilier'],
+      ['/immobilier/mouvements', '/patrimoine/immobilier/mouvements'],
+      ['/immobilier/biens', '/patrimoine/immobilier'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/apprendre/cours', '/apprendre'],
       // The categories page is a redirect: its donut is on the dashboard and its tree

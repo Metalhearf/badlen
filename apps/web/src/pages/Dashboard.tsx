@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { TimeWindow } from '@badlen/shared';
+import { ACCOUNT_CATEGORIES, type TimeWindow } from '@badlen/shared';
 import { Button, EmptyState, MultiSelect } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
-import { categoryLabel } from '../lib/assetClasses';
+import { categoryOptions } from '../components/accounts/categories';
 import { AllocationCard } from '../components/AllocationCard';
 import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
@@ -14,12 +14,6 @@ import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
-
-// Order of the category filter dropdown. Values are the API's account categories
-// (`ACCOUNT_CATEGORIES` in @badlen/shared), so they keep its spelling. `all` is not one of
-// them: no box means every category, so the way back is the first entry of the list
-// rather than a seventh value competing with the six.
-const CATEGORIES = ['investissement', 'courant', 'livret', 'crypto', 'crowdlending', 'autre'];
 
 /**
  * Which categories the curve is filtered to, kept where the card's own line/stack
@@ -59,7 +53,7 @@ export function Dashboard() {
   );
   // A category dropped from the domain since the reader last chose it would otherwise
   // sit in storage for ever, filtering on a name no account can carry.
-  const picked = categories.filter((c) => CATEGORIES.includes(c));
+  const picked = categories.filter((c) => ACCOUNT_CATEGORIES.includes(c));
 
   const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
     window,
@@ -129,7 +123,10 @@ export function Dashboard() {
               value={picked}
               onChange={setCategories}
               ariaLabel={t('dashboard.categoryFilter')}
-              options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) }))}
+              /* `all` is not one of them: no box means every category, so the way back
+                 is the entry above the list rather than an eleventh value competing with
+                 the ten. */
+              options={categoryOptions()}
               emptyLabel={t('dashboard.allCategories')}
               // Two names fit the header at every width this card is drawn at; past that
               // the count is what a trigger 11rem wide can say without truncating the

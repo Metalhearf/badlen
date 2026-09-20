@@ -33,10 +33,10 @@ export interface PropertyDraft {
  * WHAT THIS NO LONGER DOES is write an outstanding balance over the one on record.
  * Saving an existing property used to re-read the recomputed amortization and post it
  * onto the loan account, to keep net worth (which reads the stated balance) in step with
- * what /immobilier displayed. That was the disagreement solved from the wrong side: the
+ * what the real-estate page displayed. That was the disagreement solved from the wrong side: the
  * balance is the reader's DATUM and the schedule a MODEL, and a reader who had repaid
  * 30 000 ahead of time found their 180 000 replaced by the model's 200 168,57 the next
- * time they corrected an address. /immobilier reads the stated balance now
+ * time they corrected an address. The real-estate page reads the stated balance now
  * (`RealEstateService`), so there is nothing left to keep in step and nothing here may
  * state a balance on the reader's behalf -- except once, on a loan that has none at all;
  * see `stateOpeningBalance`.

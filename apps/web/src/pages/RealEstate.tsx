@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../lib/api';
@@ -19,6 +19,7 @@ import { CategoryDistribution } from '../components/accounts/DistributionTab';
 import { MovementsTab } from '../components/accounts/MovementsTab';
 import { TabbedDetail } from '../components/accounts/TabbedDetail';
 import {
+  categoryTabPath,
   categoryTabs,
   splitAccountsByCategory,
   type AccountCategoryGroup,
@@ -38,9 +39,11 @@ import {
  * shape the other categories keep too: they have a table where this one has property
  * cards, and nothing about them has to move.
  *
- * The address is `/immobilier` rather than `/patrimoine/immobilier`: it is the one this
- * product minted for these screens, it stays short, and the sidebar nests the categories
- * without lengthening any of them (see `Accounts`).
+ * The address is `/patrimoine/immobilier`, under the category it is: it had a path of its
+ * own at the root while every other category hung off /patrimoine, so the same screen read
+ * under two shapes of address depending on which category it showed. `/immobilier` is in
+ * bookmarks and still answers -- `RealEstateMoved` in `App` sends it here with its tab and
+ * its query.
  */
 export function RealEstate() {
   const { t } = useTranslation('realEstate');
@@ -67,7 +70,7 @@ export function RealEstate() {
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
 
-  // Deep link from the "Complete my wealth" page (/immobilier?add=1) opens the
+  // Deep link from the "Complete my wealth" page (?add=1) opens the
   // create sheet straight away, then drops the param so a refresh does not reopen it.
   useEffect(() => {
     if (params.get('add')) {
@@ -81,6 +84,14 @@ export function RealEstate() {
       void qc.invalidateQueries({ queryKey: [key] });
     }
   };
+
+  /* A slug this category does not answer comes out on its short address, which is what
+     every other category does one level up (`Accounts`): the long form of the first tab,
+     `/patrimoine/immobilier/biens`, and any slug nobody minted. */
+  const tabs = categoryTabs('immobilier');
+  if (tabSlug && tabSlug !== tabs[1]!.slug) {
+    return <Navigate to={categoryTabPath('immobilier', tabs[0]!.slug)} replace />;
+  }
 
   const hasContent = data && (data.properties.length > 0 || data.loans.length > 0);
   /* The walls, which is what this page can treat: the surface, the address, the loan and
@@ -226,7 +237,6 @@ export function RealEstate() {
      `TabbedDetail` for the frame — so "it looks like the others" is not a resemblance
      somebody maintains, it is the same code. */
   if (group) {
-    const tabs = categoryTabs('immobilier');
     const onTab: CategoryTabKey = tabSlug === tabs[1]!.slug ? 'transactions' : 'assets';
     return (
       <TabbedDetail
@@ -239,9 +249,9 @@ export function RealEstate() {
           key: it.key,
           slug: it.slug,
           label: tWealth(`accounts.tab.${it.labelKey}`),
-          // The short address, and the first tab writes no segment of its own — the
-          // same rule `categoryTabPath` holds one level up.
-          to: it.key === 'assets' ? '/immobilier' : `/immobilier/${it.slug}`,
+          // Built where every other category's tabs are built, so the first tab writes
+          // no segment of its own here either.
+          to: categoryTabPath('immobilier', it.slug),
           end: it.key === 'assets',
         }))}
         tab={onTab}
