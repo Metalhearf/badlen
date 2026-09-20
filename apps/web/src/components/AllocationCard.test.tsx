@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
-import { AllocationCard } from './AllocationCard';
+import { AllocationCard, cellLabel } from './AllocationCard';
 
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -171,5 +171,62 @@ describe('AllocationCard', () => {
   it('leaves a red balance out of the apportionment', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
     expect(rows()).toEqual(['Immobilier 100,0 % 240 k €', 'Liquidités -0,5 % -1,2 k €']);
+  });
+});
+
+/**
+ * What a block of the Blocs view writes inside itself.
+ *
+ * Through `cellLabel` and not through a render: recharts lays a treemap out from the
+ * size its `ResponsiveContainer` measures, and under jsdom that size is zero, so no
+ * block is ever drawn here. The decision is what can be tested, and it is the decision
+ * that carries the rules -- the order the owner asked for on 2026-09-20, and a label
+ * that has to behave deliberately rather than run over the block next to it.
+ *
+ * The sizes below are the inner box, the block minus its gutter, which is what
+ * `TreeCell` hands over.
+ */
+describe('le libelle ecrit dans un bloc', () => {
+  const figures = '240 k € · 100 %';
+
+  it('ecrit la categorie en premier, puis le montant et la part', () => {
+    expect(cellLabel({ width: 200, height: 60 }, 'Immobilier', figures)).toEqual({
+      name: 'Immobilier',
+      figures,
+    });
+  });
+
+  it('garde la categorie seule quand le bloc est trop court pour deux lignes', () => {
+    expect(cellLabel({ width: 200, height: 25 }, 'Immobilier', figures)).toEqual({
+      name: 'Immobilier',
+      figures: null,
+    });
+  });
+
+  // Coupe plutot que deborder, et jamais sur les chiffres: un montant tronque est un
+  // montant faux, la ou un nom tronque reste un nom.
+  it('coupe un nom trop long et laisse tomber les chiffres qui ne tiennent pas', () => {
+    expect(cellLabel({ width: 70, height: 60 }, 'Crowdlending', figures)).toEqual({
+      name: 'Crowdle…',
+      figures: null,
+    });
+  });
+
+  it('ne laisse pas la coupe tomber sur un separateur', () => {
+    expect(cellLabel({ width: 76, height: 25 }, 'Actions / ETF', figures)).toEqual({
+      name: 'Actions…',
+      figures: null,
+    });
+  });
+
+  // La racine de l'arbre passe par le meme dessin que les blocs, sans nom ni part.
+  it("n'ecrit rien pour un noeud sans nom", () => {
+    expect(cellLabel({ width: 200, height: 60 }, undefined, null)).toBeNull();
+    expect(cellLabel({ width: 200, height: 60 }, '', figures)).toBeNull();
+  });
+
+  it("n'ecrit rien du tout quand il ne reste pas un nom a lire", () => {
+    expect(cellLabel({ width: 40, height: 60 }, 'Crowdlending', figures)).toBeNull();
+    expect(cellLabel({ width: 200, height: 18 }, 'Immobilier', figures)).toBeNull();
   });
 });

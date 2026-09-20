@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
 import {
@@ -265,9 +265,14 @@ export function AllocationCard({
             <Treemap
               data={segments.map((s) => ({ ...s, segKey: s.key, size: s.value }))}
               dataKey="size"
-              stroke="var(--surface)"
               isAnimationActive={false}
-              content={<TreeCell dim={dim} />}
+              /* No `stroke`: recharts hands it to the content element, which draws the
+                 rectangles itself and never read it, so what separated two blocks was
+                 nothing at all. `CELL_GAP` is the separation now, and it is a gap
+                 rather than a line, so it holds on any ground. */
+              content={
+                <TreeCell dim={dim} money={(v) => pf.amount(formatEur(v, { compact: true }))} />
+              }
             >
               <Tooltip content={<DonutTooltip />} />
             </Treemap>
@@ -341,6 +346,125 @@ export function AllocationCard({
   );
 }
 
+/**
+ * The gutter between two blocks, and the one place it is written.
+ *
+ * Recharts lays its rectangles edge to edge, so the separation is drawn here, by
+ * insetting every block by half of this on each of its sides. One number is then the
+ * whole answer -- between two blocks and at the outer edge of the chart alike -- and
+ * moving it is an edit of this line and of nothing else. 4px is a starting point the
+ * owner chose on 2026-09-20, not a measurement.
+ */
+const CELL_GAP = 4;
+
+/** Room between a block's edge and the words written inside it. */
+const CELL_PAD = 6;
+
+const NAME_SIZE = 11;
+const FIGURES_SIZE = 10;
+/**
+ * Baselines from the top of the block, for an ascent of about 0.78 of the size.
+ *
+ * Fifteen apart rather than the twelve a line of this size would take: each line wears
+ * a halo that reaches 1.5px past its own glyphs, and at twelve the two halos met and
+ * the pair read as one block of ink.
+ */
+const NAME_BASELINE = 15;
+const FIGURES_BASELINE = 30;
+/** The shortest block each line can be written in, descender, halo and a little air included. */
+const NAME_MIN_HEIGHT = 21;
+const FIGURES_MIN_HEIGHT = 36;
+
+/**
+ * The halo, which is what makes a label on a block legible at all.
+ *
+ * The two lines used to be `--paper` laid straight on the block's own hue, which is a
+ * hue the reader's allocation picks and not one this file can choose: measured on
+ * 2026-09-07, six of badlen light's nine hues and two of tokyo-night dark's put the
+ * name under 4.5:1, the worst at 1.97:1 and 2.76:1. No ink fixes that, because no
+ * single ink clears 4.5:1 against all nine hues of a palette: badlen light's hues run
+ * from 0.14 to 0.48 of relative luminance, and the two ends want opposite inks.
+ *
+ * So the ground under the glyph stops being the hue. `paint-order: stroke` paints this
+ * stroke first and the fill over it, so a stroke wider than the stems is a ring of
+ * `--ink` around every letter and the counters filled with it -- the label's real
+ * background, and one that comes with the palette rather than with the reader's
+ * allocation. What the pair has to hold is then `--paper` on `--ink`, which
+ * `treemapLabel.test.ts` measures on the twenty-four palettes.
+ *
+ * 3px was the width shown on the review page the owner chose from; at 11px semibold
+ * the stems are near 1.3px, so the ring is about as wide as the stem it surrounds.
+ */
+const HALO_WIDTH = 3;
+
+/**
+ * How wide a glyph of IBM Plex Sans is, as a share of its type size.
+ *
+ * An estimate, because SVG has no `text-overflow` and nothing here may measure text at
+ * layout time: it decides what a block can hold, and never places anything.
+ *
+ * `getComputedTextLength` on the names this actually draws, at 11px semibold, on
+ * 2026-09-20: 0.456 (`Liquidités`) to 0.537 (`Crowdlending`) for the mixed-case names,
+ * and 0.638 for `PEA`, which is three capitals. 0.58 therefore cuts a mixed-case name
+ * a glyph or two early -- the safe direction -- and a name in capitals long enough to
+ * run past its block meets the clip rather than the block next door.
+ */
+const GLYPH_WIDTH = 0.58;
+
+/** Under this many kept glyphs an ellipsis is all there is left to read, so nothing is drawn. */
+const MIN_GLYPHS = 4;
+
+const textWidth = (text: string, size: number) => text.length * size * GLYPH_WIDTH + HALO_WIDTH;
+
+/**
+ * The name as it fits in `room` pixels: whole, cut with an ellipsis, or not at all.
+ *
+ * A label that does not fit has to behave deliberately rather than run over its block
+ * and into its neighbour's.
+ */
+function fitName(name: string, room: number): string | null {
+  if (textWidth(name, NAME_SIZE) <= room) return name;
+  let kept = name;
+  while (kept.length > 0 && textWidth(`${kept}…`, NAME_SIZE) > room) kept = kept.slice(0, -1);
+  // Without this a cut lands on the separator of a composed name and writes
+  // `Actions /…` or `Compte-…`, which reads as a mistake rather than as a name cut short.
+  kept = kept.replace(/[\s\p{P}]+$/u, '');
+  return kept.length >= MIN_GLYPHS ? `${kept}…` : null;
+}
+
+/**
+ * What a block of this inner size can hold, in the order the owner asked for: the
+ * category, then its amount and its share.
+ *
+ * Exported for `AllocationCard.test.tsx`: recharts draws nothing under jsdom, where a
+ * `ResponsiveContainer` measures zero, so the one testable form of this decision is the
+ * decision itself.
+ *
+ * Two rules hold the pair together. A block with no room for the category shows no
+ * label at all, because the second line without the first is an amount belonging to
+ * nothing. And the figures line is dropped rather than cut: a truncated amount is a
+ * wrong amount, where a truncated name is still a name.
+ *
+ * `name` is allowed to be missing because recharts draws the root of the tree through
+ * the same content element as the blocks, and that node carries neither a name nor a
+ * share. Reading its name crashed the whole dashboard.
+ */
+export function cellLabel(
+  inner: { width: number; height: number },
+  name: string | undefined,
+  figures: string | null,
+): { name: string; figures: string | null } | null {
+  const room = inner.width - 2 * CELL_PAD;
+  if (!name || inner.height < NAME_MIN_HEIGHT) return null;
+  const fitted = fitName(name, room);
+  if (fitted === null) return null;
+  const roomForFigures =
+    figures !== null &&
+    inner.height >= FIGURES_MIN_HEIGHT &&
+    textWidth(figures, FIGURES_SIZE) <= room;
+  return { name: fitted, figures: roomForFigures ? figures : null };
+}
+
 interface CellProps {
   x?: number;
   y?: number;
@@ -352,6 +476,8 @@ interface CellProps {
   root?: unknown;
   /** The one dimming rule, handed down rather than recomputed from `active`. */
   dim?: (key: string) => number;
+  /** The amount as the reader is allowed to see it, handed down for the same reason. */
+  money?: (value: number) => string;
   payload?: Segment;
 }
 
@@ -359,36 +485,62 @@ interface CellProps {
 function TreeCell(props: CellProps) {
   const { x = 0, y = 0, width = 0, height = 0, dim } = props;
   const seg = props as unknown as Segment & { segKey?: string };
-  const show = width > 60 && height > 30;
+  const clip = useId();
   const opacity = dim?.(seg.segKey ?? '') ?? 1;
+  const inset = CELL_GAP / 2;
+  const box = {
+    x: x + inset,
+    y: y + inset,
+    width: Math.max(0, width - CELL_GAP),
+    height: Math.max(0, height - CELL_GAP),
+  };
+  // The share is written to the unit and the amount abbreviated: a block is not the
+  // place the allocation is read to the tenth -- the legend under it and the bubble on
+  // hover both carry the full figures.
+  const figures =
+    props.pct === undefined
+      ? null
+      : `${props.money?.(seg.value) ?? ''} · ${formatPercent(props.pct, 0)}`;
+  const label = cellLabel(box, seg.label, figures);
   return (
     <g>
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        rx={4}
-        fill={seg.color}
-        fillOpacity={opacity}
-      />
-      {show && (
-        // Left under the 12px floor, with the chart axes and for the same reason:
-        // these two lines are drawn inside a treemap cell, and `show` above only
-        // lets them out at 60 by 30px. The second baseline already sits at y+33 of
-        // those 30, so a bigger type step does not overflow a box that can be
-        // resized, it overflows the smallest cell the threshold admits. Raising
-        // both would mean raising the threshold too, which hides labels rather
-        // than enlarging them, and that is a decision about the chart, not about
-        // the text floor.
-        <>
-          <text x={x + 8} y={y + 18} fill="var(--paper)" fontSize={11} fontWeight={600}>
-            {seg.label}
+      {/* The block clips its own label. The fit above cuts a name to an estimate of its
+          width, and an estimate that is off by a glyph would otherwise put a letter in
+          the gutter or in the neighbouring block. */}
+      <clipPath id={clip}>
+        <rect x={box.x} y={box.y} width={box.width} height={box.height} rx={4} />
+      </clipPath>
+      <rect {...box} rx={4} fill={seg.color} fillOpacity={opacity} />
+      {label && (
+        // Left under the 12px floor, with the chart axes and for the same reason: these
+        // lines are drawn inside a treemap cell, and `cellLabel` above only lets them
+        // out once the block is tall and wide enough to hold them whole. Raising the
+        // sizes would raise those thresholds with them, which hides labels rather than
+        // enlarging them, and that is a decision about the chart, not about the text
+        // floor. Figures in the sans rather than the mono, as every axis tick of the app
+        // already is.
+        <g
+          clipPath={`url(#${clip})`}
+          fill="var(--paper)"
+          stroke="var(--ink)"
+          strokeWidth={HALO_WIDTH}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+        >
+          <text
+            x={box.x + CELL_PAD}
+            y={box.y + NAME_BASELINE}
+            fontSize={NAME_SIZE}
+            fontWeight={600}
+          >
+            {label.name}
           </text>
-          <text x={x + 8} y={y + 33} fill="var(--paper)" fontSize={10} opacity={0.85}>
-            {props.pct === undefined ? '' : formatPercent(props.pct, 0)}
-          </text>
-        </>
+          {label.figures && (
+            <text x={box.x + CELL_PAD} y={box.y + FIGURES_BASELINE} fontSize={FIGURES_SIZE}>
+              {label.figures}
+            </text>
+          )}
+        </g>
       )}
     </g>
   );
