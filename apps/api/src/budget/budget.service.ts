@@ -152,9 +152,10 @@ const DAY_MS = 86_400_000;
  * is three whole months plus that same fraction: 3.4839.
  *
  * Each whole step is counted from `start` rather than from the step before it, so a
- * period starting on the 31st does not walk itself forward: 31 January plus one
- * month is 3 March for the Date constructor, but plus two months is 31 March rather
- * than the 3 April that chaining would give.
+ * period starting on the 31st keeps its day: `addMonths` clamps, so one month after
+ * 31 January is 28 February, and chaining a second step onto that answer would give
+ * 28 March. Counted from `start`, two months after 31 January is 31 March, which is
+ * the date the reader would name.
  */
 export function monthsBetween(start: Date, endExclusive: Date): Decimal {
   if (endExclusive.getTime() <= start.getTime()) return new Decimal(0);

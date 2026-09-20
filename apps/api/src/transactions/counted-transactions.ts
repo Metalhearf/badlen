@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js';
 import type { PrismaService } from '../prisma/prisma.service';
 import { isNonExpense } from '../categories/categories.service';
+import { subMonths } from '../common/date-utc';
 
 /**
  * One operation that counts, as `countedTransactions` hands it over: the row, with the
@@ -166,7 +167,7 @@ export async function averageMonthlyExpenses(
   userId: string,
   now: Date = new Date(),
 ): Promise<Decimal> {
-  const from = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()));
+  const from = subMonths(now, AVERAGE_MONTHS);
   const rows = await countedTransactions(prisma, userId, { from, outflowsOnly: true });
   const total = rows.reduce((s, r) => s.plus(r.amount.abs()), new Decimal(0));
   return total.div(AVERAGE_MONTHS);

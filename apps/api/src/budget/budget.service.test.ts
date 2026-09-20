@@ -479,3 +479,72 @@ describe('the cards and the trend chart, on one month', () => {
     expect(point.expenses).toBe(1320);
   });
 });
+
+/**
+ * The trend chart asks for 24 months and must get 24 of them, whatever day it is
+ * asked on. It builds its buckets by stepping back from `now` one month at a time,
+ * so an unclamped step — 31 January minus one month landing on 3 March — used to
+ * fall back into a month already taken, collapse two keys into one, and silently
+ * drop every operation of the month that then had no bucket. Seven months of twelve
+ * lost ten of their 24 buckets on their last day. The same step sets the lower bound
+ * of the query, so those operations were not even read.
+ */
+describe('the trend chart on a day that used to overflow', () => {
+  /** The 24 month keys ending on `now`'s month, counted on the calendar. */
+  function expectedMonths(now: Date, months = 24): string[] {
+    const keys: string[] = [];
+    for (let i = months - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      keys.push(d.toISOString().slice(0, 7));
+    }
+    return keys;
+  }
+
+  /** One current account, with a salary on the first day of the oldest month asked for. */
+  const reader = (oldestMonth: string) => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1' }]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Courant', institution: null },
+    ]);
+    db.seed('transaction', [
+      {
+        id: 't1',
+        accountId: 'a1',
+        date: new Date(`${oldestMonth}-01T00:00:00.000Z`),
+        amount: '2600',
+        label: 'Salaire',
+        categoryId: null,
+      },
+    ]);
+    return new BudgetService(db.client() as never);
+  };
+
+  const days = [
+    ['a 31st of a 31-day month', '2026-03-31T10:30:00.000Z'],
+    ['a 29th', '2026-03-29T10:30:00.000Z'],
+    ['a 30th', '2026-03-30T10:30:00.000Z'],
+    ['the last day of February', '2026-02-28T10:30:00.000Z'],
+    ['a 29 February', '2028-02-29T10:30:00.000Z'],
+    ['a 31 January', '2026-01-31T10:30:00.000Z'],
+    ['a 31 August', '2026-08-31T10:30:00.000Z'],
+  ] as const;
+
+  for (const [name, iso] of days) {
+    it(`draws its 24 buckets on ${name}`, async () => {
+      const now = new Date(iso);
+      const months = expectedMonths(now);
+      const rows = await reader(months[0]).series('u1', 24, now);
+      expect(rows.map((r) => r.month)).toEqual(months);
+    });
+
+    it(`reads back as far as its oldest bucket on ${name}`, async () => {
+      const now = new Date(iso);
+      const months = expectedMonths(now);
+      const rows = await reader(months[0]).series('u1', 24, now);
+      // The operation sits on the first day of the 24th month back: it is in the
+      // chart only if the query's lower bound reached it and its bucket exists.
+      expect(rows[0]).toMatchObject({ month: months[0], income: 2600 });
+    });
+  }
+});

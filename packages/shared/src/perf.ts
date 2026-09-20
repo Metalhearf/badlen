@@ -57,8 +57,12 @@ export function windowLabelLong(w: TimeWindow, locale: Locale = DEFAULT_LOCALE):
  * day it adds is 29 February itself, which has no counterpart a year back. The days
  * are named one by one in perf.test.ts rather than counted here. Clamping is the
  * convention a reader expects (date-fns `subMonths`, Temporal `constrain`).
+ *
+ * This is the repository's one answer to "N months before D": the API's `subMonths`
+ * and `addMonths` (apps/api/src/common/date-utc.ts) are UTC-named aliases of it, and
+ * a negative `months` walks forward under the same clamping rule.
  */
-function monthsBefore(now: Date, months: number): Date {
+export function monthsBefore(now: Date, months: number): Date {
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth() - months;
   // Day 0 of the following month is the last day of the target month.
