@@ -8,8 +8,8 @@ The [README](../README.md) has the three-command version. This page is the long 
 ## What it needs
 
 Docker with Docker Compose, and a few minutes for the first build. The stack is two containers,
-`badlen-db` and `badlen-app`; the application serves the compiled interface itself, so there is one
-image, one process and one origin to put behind your reverse proxy.
+`badlen-db-1` and `badlen-app-1`; the application serves the compiled interface itself, so there is
+one image, one process and one origin to put behind your reverse proxy.
 
 ```bash
 git clone https://github.com/Metalhearf/badlen.git
@@ -18,6 +18,11 @@ cp .env.example .env
 $EDITOR .env            # fill in the three secrets below
 docker compose up -d --build
 ```
+
+Starting this next to a development checkout is safe, and it was not always: both compose files used
+to declare the same project name and a service called `db`, so bringing either one up replaced the
+other's database container. `docker-compose.dev.yml` is now its own project, `badlen-dev`, with its
+own volume and containers.
 
 ## The three secrets
 
@@ -97,10 +102,10 @@ container on the stack's network and let it reach the application by name instea
 docker network connect badlen_default my-proxy   # before starting it
 ```
 
-The upstream is then `http://badlen-app:3001`, the application container and the port it listens on
-inside. `badlen_default` is the network compose builds from the `name: badlen` at the top of
-`docker-compose.yml`. Connect the container before it starts: nginx resolves an upstream name once,
-at startup, and exits with `host not found in upstream "badlen-app"` if it is not on the network yet.
+The upstream is then `http://app:3001`, the application's name on that network and the port it
+listens on inside. `badlen_default` is the network compose builds from the `name: badlen` at the top
+of `docker-compose.yml`. Connect the container before it starts: nginx resolves an upstream name
+once, at startup, and exits with `host not found in upstream "app"` if it is not on the network yet.
 Nothing needs to be published on the host in that arrangement.
 
 Raise the body size your proxy accepts. The application takes requests up to 25 MB, which is the size
@@ -179,7 +184,7 @@ again.
 
 That last failure leaves a stack half up, and nothing says so. Compose starts the database first and
 the application after it, and it does not take the first back down when the second will not start:
-the command exits 1 having named only the container it stopped on, and `badlen-db` goes on running.
+the command exits 1 having named only the container it stopped on, and the database goes on running.
 So an installation that looks like it failed outright is usually a database running on its own, and
 one line shows it:
 
@@ -336,13 +341,13 @@ From a stack still running on the old major, meaning the `git pull` is done and 
 export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
 docker compose stop app
 docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
-  pg_dump -h badlen-db -U badlen -d badlen > badlen-dump.sql
+  pg_dump -h db -U badlen -d badlen > badlen-dump.sql
 grep -c 'PostgreSQL database dump complete' badlen-dump.sql   # must print 1
 docker compose down
 docker volume rm badlen_pgdata
 docker compose up -d --wait db
 docker run --rm -i --network badlen_default -e PGPASSWORD postgres:18-alpine \
-  psql -h badlen-db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-dump.sql
+  psql -h db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-dump.sql
 docker compose up -d app
 ```
 
@@ -362,7 +367,7 @@ lands on `Connection refused` at the one moment when the dump file is your only 
 Running the ordinary update on a major change is not a mistake you pay for, but it does take the old
 server away before you have dumped it. `docker compose up -d --build` builds the image, recreates the
 database container on the new major, waits for a health it never gets, and exits 1 on
-`dependency failed to start: container badlen-db is unhealthy`. `docker compose logs db` says why,
+`dependency failed to start: container badlen-db-1 is unhealthy`. `docker compose logs db` says why,
 repeated once per restart:
 
 ```
@@ -391,9 +396,9 @@ docker stop badlen-db-old
 ```
 
 Then carry on with the sequence above from its `docker compose down`, the dump already taken. Do not
-run its `pg_dump` against `badlen-db` while the stack is in this state: a container stuck in a
+run its `pg_dump` against `db` while the stack is in this state: a container stuck in a
 restart loop has no name on the network, so what you get is
-`could not translate host name "badlen-db" to address`, an empty `badlen-dump.sql`, and a `0` from
+`could not translate host name "db" to address`, an empty `badlen-dump.sql`, and a `0` from
 the line that must print `1`. Stop there if you see that `0`; the two commands after it delete the
 volume.
 

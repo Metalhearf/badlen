@@ -3,13 +3,19 @@
 # .env.example to .env first.
 #
 # The project name is pinned here rather than taken from the directory this file sits
-# in, so the container and volume names are the same on every machine.
+# in, so the container and volume names are the same on every machine. The dev stack in
+# docker-compose.dev.yml carries its own, `badlen-dev`, so both can be up at once: compose
+# identifies a container by project plus service, and both files declare a service `db`.
+#
+# No service pins a `container_name`. That name is global to the Docker daemon rather than
+# scoped to the project, so one pinned here caps the machine at a single stack under it
+# whatever `-p` says. On the stack's own network the services answer to `db` and `app`, which
+# is what the proxy and dump recipes in docs/self-hosting.md use.
 name: badlen
 
 services:
   db:
     image: postgres:18-alpine
-    container_name: badlen-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-badlen}
@@ -37,7 +43,6 @@ services:
       context: .
       dockerfile: Dockerfile.api
       target: runtime
-    container_name: badlen-app
     restart: unless-stopped
     # WEB_PORT is the port you reach the app on. BIND_ADDRESS is which host interfaces
     # it is published on: all of them by default, since a self-hosted instance is

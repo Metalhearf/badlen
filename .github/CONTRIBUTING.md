@@ -21,7 +21,7 @@ Please also read the [code of conduct](./CODE_OF_CONDUCT.md). A security problem
 
 ```bash
 pnpm install                                          # install all workspace dependencies
-docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432
+docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432, project `badlen-dev`
 
 cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file);
                                                       # without it the next line stops on an empty URL
@@ -31,9 +31,18 @@ pnpm --filter @badlen/api exec prisma migrate dev    # create the database schem
 pnpm dev                                              # API on :3001, web on :5173
 ```
 
+That stack is its own compose project, `badlen-dev`, separate from the `badlen` the self-hosted
+stack runs under, so the two are up at the same time without replacing each other's database. Its
+volume is named `badlen_pgdata-dev` explicitly rather than after the project, so a database that
+predates that project name is picked up where it already is: nothing to migrate, and
+`prisma migrate dev` above is the schema step on a fresh clone only. A volume written before the
+rename makes compose say it `already exists but was created for project "badlen"` on every `up`.
+It is attaching to it, which is the point; the line is noise and the data is the one it names.
+
 The web app on `:5173` proxies `/api` to the API on `:3001`. A second instance (a parallel branch, a
 screenshot run) can move off that pair with `WEB_PORT` and `API_TARGET`, for example
-`WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web dev`. Generate the required secrets with
+`WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web dev`, and off `:5432` with
+`DEV_DB_PORT` on the compose line above. Generate the required secrets with
 `openssl rand -hex 32` (the JWT secret) and `openssl rand -base64 32` (the `SECRET_ENCRYPTION_KEY`,
 which must decode to 32 bytes). The API validates its environment at boot and fails fast with a
 clear message if a variable is missing or invalid.
@@ -204,9 +213,10 @@ origin are relative and Playwright resolves them against the configured base URL
 
 One image, built from `Dockerfile.api`, serves both halves of the app: the API, and the compiled SPA
 copied to `/app/public` and served by `apps/api/src/static/spa.ts`. `docker-compose.yml` runs two
-services, `db` and `app`, and publishes `app` on `WEB_PORT`. Both carry an explicit
-`container_name`, and the file pins the compose project name, so an installer gets `badlen-db` and
-`badlen-app` whatever the directory is called.
+services, `db` and `app`, and publishes `app` on `WEB_PORT`. It pins the compose project name, so an
+installer gets `badlen-db-1` and `badlen-app-1` whatever the directory is called. Neither service
+pins a `container_name`: that name belongs to the daemon rather than to the project, so one pinned
+there is a name no second stack on the machine can take.
 
 Serving the interface from the API, rather than from a web server of its own, is what keeps the app
 to one container, one image and one origin: no proxy hop, and a session cookie that needs no CORS
