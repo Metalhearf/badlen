@@ -10,6 +10,7 @@ import { Button, Card, DateField, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { ContributionCap } from './ContributionCap';
+import { LoanTerms } from './LoanTerms';
 import { FiscalRates } from './FiscalRates';
 
 /**
@@ -30,6 +31,9 @@ import { FiscalRates } from './FiscalRates';
  *    account, and today it is editable through the real-estate dialog and nowhere else --
  *    so it is offered here wherever it is useful and unwritten elsewhere (see
  *    `offersOpeningDate`), the walls keeping the one door that dialog already gives them;
+ *  - a loan's three other terms are the same story one field further (`LoanTerms`): that
+ *    dialog wrote them too, so a loan funding no property carried a principal, a rate and
+ *    a term nobody could state, and no schedule could ever be built from them;
  *  - archive / delete / sync is `AccountActions`, drawn today at mid-page with 800px of
  *    analysis under it.
  */
@@ -51,6 +55,13 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
       <AccountSheet account={account} />
 
       <OpeningDate account={account} onChanged={invalidate} />
+
+      {/* The three other columns of a loan, under the day they are read with. Same rule as
+          the card above and the same reason: they were written by the property dialog and
+          by nothing else, so a loan funding no property could never be given any of them.
+          See `LoanTerms`, which asks the real-estate page's own question about who has a
+          door. */}
+      <LoanTerms account={account} onChanged={invalidate} />
 
       <Card>
         <h2 className="text-sm font-medium">{tFees('platform.title')}</h2>

@@ -428,6 +428,16 @@
           "unknown": "Aucun début de prêt saisi."
         }
       },
+      "loanTerms": {
+        "title": "Conditions du prêt",
+        "hint": "Le montant emprunté, le taux et la durée : avec le début du prêt ci-dessus, ce sont eux qui construisent son échéancier.",
+        "blankKeeps": "Un champ laissé vide garde ce qui est enregistré.",
+        "saved": "Conditions du prêt enregistrées.",
+        "unchanged": "Rien n'a changé.",
+        "badPrincipal": "{{field}} : saisissez un montant en euros, comme 200000.",
+        "badRate": "{{field}} : saisissez un pourcentage entre 0 et 100, comme 2,4.",
+        "badTerm": "{{field}} : saisissez un nombre entier de mois, comme 240."
+      },
       "openedAtHintTax": "C'est lui qui décide de la maturité fiscale de ce compte : sans lui, son seuil de durée ne peut pas être daté.",
       "openedAtEmpty": "Saisissez une date complète, au format 12/07/2026.",
       "openedAtEmptyRemoval": "Pour enlever celle qui est enregistrée, utilisez Retirer la date.",

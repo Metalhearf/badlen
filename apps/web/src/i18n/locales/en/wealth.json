@@ -428,6 +428,16 @@
           "unknown": "No loan start on record."
         }
       },
+      "loanTerms": {
+        "title": "Loan terms",
+        "hint": "The amount borrowed, the rate and the term: with the loan start above, they are what builds its schedule.",
+        "blankKeeps": "A field left blank keeps what is on record.",
+        "saved": "Loan terms saved.",
+        "unchanged": "Nothing changed.",
+        "badPrincipal": "{{field}}: enter an amount in euros, like 200000.",
+        "badRate": "{{field}}: enter a percentage between 0 and 100, like 2.4.",
+        "badTerm": "{{field}}: enter a whole number of months, like 240."
+      },
       "openedAtHintTax": "It is what decides this account's tax maturity: without it, its duration threshold cannot be dated.",
       "openedAtEmpty": "Enter a whole date, like 12/07/2026.",
       "openedAtEmptyRemoval": "To take away the one on record, use Remove the date.",

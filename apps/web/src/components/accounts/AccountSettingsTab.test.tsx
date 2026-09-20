@@ -60,20 +60,35 @@ beforeEach(() => {
   post.mockReset();
   patch.mockResolvedValue({});
   post.mockResolvedValue({});
-  get.mockImplementation((path: string) => {
-    if (path === '/positions') return Promise.resolve({ positions: [] });
-    if (path.endsWith('/contributions/estimate')) {
-      return Promise.resolve({
-        amountEur: '0.00',
-        orders: 0,
-        otherCurrencyOrders: 0,
-        from: null,
-        to: null,
-      });
-    }
-    return Promise.resolve([]);
-  });
+  get.mockImplementation((path: string) => answer(path, []));
 });
+
+/**
+ * What this tab's cards read, for a reader who holds nothing.
+ *
+ * `/real-estate` is in here because the loan card of this tab asks it for the three terms
+ * it states; every account that is not a loan leaves it unasked.
+ */
+function answer(path: string, positions: Record<string, unknown>[]): Promise<unknown> {
+  if (path === '/positions') return Promise.resolve({ positions });
+  if (path === '/real-estate') {
+    return Promise.resolve({
+      properties: [],
+      loans: [],
+      totals: { propertyValue: 0, debt: 0, equity: 0 },
+    });
+  }
+  if (path.endsWith('/contributions/estimate')) {
+    return Promise.resolve({
+      amountEur: '0.00',
+      orders: 0,
+      otherCurrencyOrders: 0,
+      from: null,
+      to: null,
+    });
+  }
+  return Promise.resolve([]);
+}
 
 function account(over: Record<string, unknown>) {
   return {
@@ -150,19 +165,7 @@ function renderDetail(over: Record<string, unknown>, tab: 'settings' | 'fiscal')
 /** Les lignes que /positions rend pour ce compte: la carte Fiscalite n'existe qu'au-dessus
     d'une plus-value latente positive. */
 function heldLines(positions: Record<string, unknown>[]) {
-  get.mockImplementation((path: string) => {
-    if (path === '/positions') return Promise.resolve({ positions });
-    if (path.endsWith('/contributions/estimate')) {
-      return Promise.resolve({
-        amountEur: '0.00',
-        orders: 0,
-        otherCurrencyOrders: 0,
-        from: null,
-        to: null,
-      });
-    }
-    return Promise.resolve([]);
-  });
+  get.mockImplementation((path: string) => answer(path, positions));
 }
 
 /** Tout ce que l'ecran dit, espaces normalises. */
