@@ -1,0 +1,193 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { computeAllocation, computeNetWorth, type ValuedPosition } from '@badlen/shared';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { ValuationService } from '../accounts/valuation.service';
+import type { RealEstateService } from '../real-estate/real-estate.service';
+import { ProfileService } from '../profile/profile.service';
+import { RecommendationsService } from '../recommendations/recommendations.service';
+
+/**
+ * One share of the wealth, on every screen that names it.
+ *
+ * "Quelle part du patrimoine cette somme représente" had three answers. The ring of
+ * /patrimoine divided by gross assets, /profil recomputed over `netWorth.gross`, and
+ * /conseils recomputed twice in one file -- over `netWorth.gross` for the class shares
+ * and over `netWorth.net` for the cash one, ninety lines apart. On a book carrying debt
+ * the last of those is a different number: 20 000 € of cash out of 400 000 of assets and
+ * 180 000 of debt is 5,0 % on the ring and 9,1 % on the advice card, in the same second,
+ * to the same reader -- and the "Part de liquidités élevée" warning reads a threshold off
+ * the inflated figure.
+ *
+ * `splitAllocation` owns the question now and the screens read its answer back through
+ * `shareOfWealth`. What is pinned here is the agreement itself, screen against screen,
+ * on a book chosen so that the two old denominators cannot coincide.
+ */
+
+/** 400 000 € of assets, 20 000 of them liquid, against 180 000 of debt. */
+const BOOK: ValuedPosition[] = [
+  { assetClass: 'equities', valueEur: '380000' },
+  { assetClass: 'cash', valueEur: '20000' },
+  { assetClass: 'real_estate', valueEur: '180000', liability: true },
+];
+
+const nw = computeNetWorth(BOOK);
+const allocation = computeAllocation(BOOK).map((a) => ({
+  ...a,
+  valueEur: new Decimal(a.valueEur).toFixed(2),
+}));
+
+/** What /patrimoine draws for the liquidities: the ring's own arc, in percent. */
+const RING_CASH_PCT = allocation.find((a) => a.assetClass === 'cash')!.pct;
+
+/** The same euros over the other denominator, which is what the defect published. */
+const OVER_NET_WORTH = new Decimal('20000').div(nw.net).mul(100).toNumber();
+
+/**
+ * The valuation these screens are handed.
+ *
+ * `netWorth` is overridable so a test can poison it: no screen divides by it any more,
+ * and a fixture that keeps it truthful cannot tell whether one still does.
+ */
+const valuationWith = (
+  netWorth = {
+    gross: new Decimal(nw.gross).toFixed(2),
+    liabilities: new Decimal(nw.liabilities).toFixed(2),
+    net: new Decimal(nw.net).toFixed(2),
+  },
+) => ({
+  computeForUser: vi.fn().mockResolvedValue({
+    netWorth,
+    allocation,
+    accounts: [
+      {
+        id: 'courant-1',
+        name: 'Compte courant',
+        type: 'courant',
+        institution: null,
+        assetClass: 'cash',
+        valueEur: '20000.00',
+        gainAbs: null,
+        gainPct: null,
+        costBasis: null,
+        archived: false,
+        openedAt: null,
+      },
+    ],
+    pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: '2026-09-20' },
+  }),
+});
+
+/**
+ * The percentage a sentence states, read back out of it. `\s` covers the narrow no-break
+ * space French number formatting puts inside a figure.
+ */
+const percentIn = (sentence: string): string => sentence.match(/\d[\d\s,.]*%/)?.[0] ?? '';
+
+function recommendations(valuation = valuationWith()) {
+  const prisma = {
+    trade: { findMany: vi.fn().mockResolvedValue([]) },
+    // 12 000 € of spending over the window: a month costs 1 000, so 20 000 of cash is
+    // twenty months of reserve. Well past the course's nine, which is the branch whose
+    // card writes the share of the wealth out in words.
+    transaction: {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          id: 'tx-1',
+          accountId: 'courant-1',
+          date: new Date(),
+          amount: new Decimal('-12000'),
+          label: 'Dépenses de l’année',
+          categoryId: null,
+        },
+      ]),
+    },
+    category: { findMany: vi.fn().mockResolvedValue([]) },
+    goal: { findFirst: vi.fn().mockResolvedValue(null) },
+  };
+  const positions = {
+    computeForUser: vi.fn().mockResolvedValue({
+      summary: { unrealized: 0, realized: 0, total: 0 },
+      positions: [],
+    }),
+  };
+  return new RecommendationsService(
+    prisma as never,
+    valuation as unknown as ValuationService,
+    positions as never,
+  );
+}
+
+function profile(valuation = valuationWith()) {
+  const prisma = {
+    transaction: { findMany: vi.fn().mockResolvedValue([]) },
+    category: { findMany: vi.fn().mockResolvedValue([]) },
+    user: { findUnique: vi.fn().mockResolvedValue({ investorProfile: null }) },
+    goal: { findFirst: vi.fn().mockResolvedValue(null) },
+  };
+  const realEstate = {
+    computeForUser: vi.fn().mockResolvedValue({ loans: [], properties: [] }),
+  };
+  return new ProfileService(
+    prisma as unknown as PrismaService,
+    valuation as unknown as ValuationService,
+    realEstate as unknown as RealEstateService,
+  );
+}
+
+describe('la part du patrimoine, sur un livre qui porte des dettes', () => {
+  it('sépare bien les deux dénominateurs, sans quoi ce fichier ne prouve rien', () => {
+    expect(RING_CASH_PCT).toBe(5);
+    expect(Math.round(OVER_NET_WORTH * 10) / 10).toBe(9.1);
+  });
+
+  it('annonce sur /conseils le chiffre que /patrimoine dessine', async () => {
+    const res = await recommendations().build('user-1');
+    const card = res.recommendations.find((r) => r.id === 'liquidity');
+
+    // The sentence names the share, so the number in it is the one the reader compares
+    // with the ring. Formatted as the card formats it, from the ring's own percentage.
+    expect(percentIn(card!.detail)).toBe(
+      percentIn(`${RING_CASH_PCT.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} %`),
+    );
+    expect(card!.detail).not.toContain('9 %');
+  });
+
+  it('annonce sur /profil le chiffre que /patrimoine dessine', async () => {
+    const res = await profile().build('user-1');
+    expect(res.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);
+  });
+
+  /**
+   * No caller carries a denominator any more, which is the whole of the change: the share
+   * left `splitAllocation` already answered and these two screens hand it on. Proven by
+   * taking `netWorth` away from them -- a figure that cannot be divided by -- and finding
+   * both still naming the arc the ring draws. Before, /conseils read 9,1 % off `net` and
+   * /profil read its percentages off `gross`, so this fixture would have put a hundred
+   * thousand percent on both.
+   */
+  it('ne divise plus rien par le patrimoine, net ou brut', async () => {
+    const poisoned = { gross: '0.02', liabilities: '0.01', net: '0.01' };
+
+    const res = await recommendations(valuationWith(poisoned)).build('user-1');
+    const card = res.recommendations.find((r) => r.id === 'liquidity');
+    expect(percentIn(card!.detail)).toBe('5 %');
+
+    const prof = await profile(valuationWith(poisoned)).build('user-1');
+    expect(prof.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);
+  });
+
+  /**
+   * The threshold that reads the share. 20 000 € of cash is 5 % of this book's assets and
+   * 9,1 % of its net worth: neither crosses 40, so what this pins is the rule rather than
+   * a flip. What did change is that the warning is now read off the figure the reader is
+   * shown -- a book at 8 % on the ring can no longer trip a rule announcing "part de
+   * liquidités élevée", which is exactly what it used to do at 41 % of net worth.
+   */
+  it('lit le seuil des liquidités élevées sur la part affichée', async () => {
+    const res = await recommendations().build('user-1');
+    const card = res.recommendations.find((r) => r.id === 'liquidity');
+    expect(card!.title).not.toBe('Part de liquidités élevée');
+  });
+});

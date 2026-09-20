@@ -8,11 +8,17 @@ import { ProfileService } from './profile.service';
 
 const USER = 'user-1';
 
-/** Twenty thousand euros of cash, no property and no loan: enough for a profile. */
+/**
+ * Twenty thousand euros of cash, no property and no loan: enough for a profile.
+ *
+ * The share travels on the slice, as the valuation states it: this response reads it
+ * rather than dividing anything (see `shareOfWealth`), so a fixture leaving `pct` out
+ * would be describing a payload the API does not send.
+ */
 const valuation = {
   computeForUser: async () => ({
     netWorth: { gross: '20000.00' },
-    allocation: [{ assetClass: 'cash', valueEur: '20000.00' }],
+    allocation: [{ assetClass: 'cash', valueEur: '20000.00', pct: 100 }],
   }),
 } as unknown as ValuationService;
 

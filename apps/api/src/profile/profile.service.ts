@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Decimal } from 'decimal.js';
 import type { AssetClass } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -84,13 +83,17 @@ export class ProfileService {
 
   async build(userId: string): Promise<ProfileResponse> {
     const v = await this.valuation.computeForUser(userId);
-    const gross = new Decimal(v.netWorth.gross);
 
     let score = 0;
+    // The share the allocation already divided, and not this response's own division of
+    // the same money: `splitAllocation` owns "quelle part du patrimoine" and states it in
+    // `pct` (see `shareOfWealth`). Dividing here by `netWorth.gross` gave a risk score
+    // weighted on percentages the ring on /patrimoine never drew, because the two sums are
+    // not the same number -- one adds accounts already rounded to the cent, the other adds
+    // holdings.
     const byClass = v.allocation.map((a) => {
-      const pct = gross.gt(0) ? new Decimal(a.valueEur).div(gross).mul(100).toNumber() : 0;
-      score += pct * (RISK_WEIGHT[a.assetClass] ?? 0.5);
-      return { assetClass: a.assetClass, pct: round2(pct) };
+      score += a.pct * (RISK_WEIGHT[a.assetClass] ?? 0.5);
+      return { assetClass: a.assetClass, pct: round2(a.pct) };
     });
 
     const monthly = await averageMonthlyExpenses(this.prisma, userId);

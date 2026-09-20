@@ -88,10 +88,16 @@ export interface AllocationSplit {
 /**
  * Groups positions over one denominator: gross assets.
  *
- * The only allocation implementation in the codebase. The API calls it to build
- * the allocation it serves (by asset class); the dashboard card calls it to draw
- * the ring by account, by category or by asset class. Same denominator, same
- * treatment of negatives, whichever projection is displayed.
+ * The only allocation implementation in the codebase, and the owner of the question
+ * "quelle part du patrimoine cette somme représente". The API calls it to build the
+ * allocation it serves (by asset class); the dashboard card calls it to draw the ring by
+ * account, by category or by asset class. Same denominator, same treatment of negatives,
+ * whichever projection is displayed.
+ *
+ * Callers do not divide. Each share leaves here already answered, in `pct`, and the code
+ * that needs one class out of a published allocation reads it back through
+ * `shareOfWealth` -- which is what keeps a second denominator from growing somewhere
+ * else, as `netWorth` twice did.
  */
 export function splitAllocation(items: AllocationItem[]): AllocationSplit {
   const assets = new Map<string, Decimal>();
@@ -222,6 +228,11 @@ export function archivedShare(
 export interface AllocationSlice {
   assetClass: AssetClass;
   valueEur: string;
+  /**
+   * What share of the wealth this class is, in percent, over the one denominator
+   * `splitAllocation` divides by. The app's answer to "quelle part du patrimoine",
+   * published here and read back through `shareOfWealth` -- never divided a second time.
+   */
   pct: number;
 }
 
@@ -235,4 +246,33 @@ export function computeAllocation(positions: ValuedPosition[]): AllocationSlice[
     valueEur: s.valueEur,
     pct: s.pct,
   }));
+}
+
+/**
+ * What share of the wealth one asset class holds: the reading side of `splitAllocation`.
+ *
+ * `splitAllocation` is where "quelle part du patrimoine" is answered, once, over the one
+ * denominator this app has. Code that is handed the allocation it published and needs one
+ * class out of it asks here, and nothing it holds is a denominator.
+ *
+ * Three callers used to answer the question themselves instead, and none of them could:
+ * `/profile` and one rule of `/recommendations` divided the class's euros by
+ * `netWorth.gross`, a second rule of that same file by `netWorth.net`. On a book with
+ * 400 000 EUR of assets, 180 000 of debt and 20 000 in cash, the ring on `/patrimoine`
+ * drew liquidities at 5,0 % while the card on `/conseils` wrote 9,1 % of the same euros,
+ * in the same second, to the same reader -- and the "Part de liquidités élevée" warning
+ * reads a threshold off that figure, so it fired on a book the ring showed at 8 %. Even
+ * the agreeing pair was wrong: `netWorth` adds account amounts already rounded to the
+ * cent, the allocation adds holdings, and dividing the second by the first is the very
+ * mismatch `ValuationService` names above its own net-worth sum (396 850,34 against
+ * 396 850,35 on the demonstration account).
+ *
+ * A class the book does not hold is 0 %: the allocation carries a slice only for what is
+ * there, and "none of it" is a share rather than a missing answer.
+ */
+export function shareOfWealth(
+  allocation: readonly Pick<AllocationSlice, 'assetClass' | 'pct'>[],
+  assetClass: AssetClass,
+): number {
+  return allocation.find((slice) => slice.assetClass === assetClass)?.pct ?? 0;
 }

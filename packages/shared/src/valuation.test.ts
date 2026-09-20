@@ -4,6 +4,7 @@ import {
   archivedShare,
   computeNetWorth,
   computeAllocation,
+  shareOfWealth,
   splitAllocation,
 } from './valuation.js';
 import { batchDedupKeys, dedupKey } from './canonical.js';
@@ -462,5 +463,32 @@ describe('batchDedupKeys', () => {
 
   it('has nothing to rank in an empty batch', () => {
     expect(batchDedupKeys([])).toEqual([]);
+  });
+});
+
+/**
+ * The reading side of the split, which is what keeps a second denominator from growing
+ * in a caller: the share is divided once, here it is only looked up.
+ */
+describe('shareOfWealth', () => {
+  const book = computeAllocation([
+    { assetClass: 'equities', valueEur: '380000' },
+    { assetClass: 'cash', valueEur: '20000' },
+    { assetClass: 'real_estate', valueEur: '180000', liability: true },
+  ]);
+
+  it('rend la part que la répartition a déjà calculée', () => {
+    expect(shareOfWealth(book, 'cash')).toBe(5);
+    expect(shareOfWealth(book, 'equities')).toBe(95);
+  });
+
+  it('ne divise pas par le patrimoine net, que la dette rabaisse', () => {
+    // 20 000 sur 220 000 nets, ce que les appelants calculaient: 9,09 %.
+    expect(shareOfWealth(book, 'cash')).not.toBeCloseTo(9.09, 2);
+  });
+
+  it('répond zéro pour une classe que le livre ne détient pas', () => {
+    expect(shareOfWealth(book, 'crypto')).toBe(0);
+    expect(shareOfWealth([], 'cash')).toBe(0);
   });
 });

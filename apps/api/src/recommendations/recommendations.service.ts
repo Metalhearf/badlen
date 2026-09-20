@@ -3,8 +3,10 @@ import { Decimal } from 'decimal.js';
 import {
   amountRatio,
   cushionBand,
+  shareOfWealth,
   taxMaturityYears,
   taxRatesFor,
+  type AssetClass,
   type Locale,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
@@ -50,13 +52,14 @@ export class RecommendationsService {
       this.positions.computeForUser(userId),
     ]);
 
-    const net = new Decimal(v.netWorth.net);
-    const gross = new Decimal(v.netWorth.gross);
     const byClass = new Map<string, Decimal>();
     for (const slice of v.allocation) byClass.set(slice.assetClass, new Decimal(slice.valueEur));
-    const classValue = (c: string) => byClass.get(c) ?? new Decimal(0);
-    const classShare = (c: string) =>
-      gross.gt(0) ? classValue(c).div(gross).mul(100).toNumber() : 0;
+    const classValue = (c: AssetClass) => byClass.get(c) ?? new Decimal(0);
+    // What part of the wealth a class is, asked of the one place that answers it. This
+    // file used to divide twice and by two different things -- `netWorth.gross` here,
+    // `netWorth.net` in the liquidity rule ninety lines below -- so a reader was told
+    // their cash was 9,1 % of their wealth under a ring drawing it at 5,0 %.
+    const classShare = (c: AssetClass) => shareOfWealth(v.allocation, c);
 
     const recos: Recommendation[] = [];
     const healths: number[] = []; // 0..1 per applied dimension, averaged into the score
@@ -69,7 +72,7 @@ export class RecommendationsService {
 
     const t: Copy = { c, f };
     this.diversification(pos, add, t);
-    await this.liquidity(userId, net, classValue('cash'), v.accounts, add, t);
+    await this.liquidity(userId, classShare('cash'), classValue('cash'), v.accounts, add, t);
     await this.regularity(userId, add, t);
     this.crypto(classShare('crypto'), add, t);
     this.tax(v.accounts, add, t);
@@ -137,16 +140,24 @@ export class RecommendationsService {
     }
   }
 
-  /** Emergency fund: how many months of expenses the reader's reserve covers. */
+  /**
+   * Emergency fund: how many months of expenses the reader's reserve covers.
+   *
+   * `cashShare` arrives already answered, from `shareOfWealth`, and is the very figure the
+   * ring on /patrimoine draws: this rule both prints it ("les liquidités représentent X de
+   * votre patrimoine") and reads a threshold off it, so the two screens cannot be allowed
+   * to name one share with two numbers. It used to divide the cash by net worth here,
+   * which on a book carrying debt is a smaller denominator and therefore a larger share --
+   * the 40 % threshold below now fires later than it did, on the share the reader is shown.
+   */
   private async liquidity(
     userId: string,
-    net: Decimal,
+    cashShare: number,
     cash: Decimal,
     accounts: UserValuation['accounts'],
     add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
   ): Promise<void> {
-    const cashShare = net.gt(0) ? cash.div(net).mul(100).toNumber() : 0;
     const reserve = await this.reserveMonths(userId, cash, accounts);
 
     if (reserve !== null) {
