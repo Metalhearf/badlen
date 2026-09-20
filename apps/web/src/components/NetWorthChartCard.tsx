@@ -4,12 +4,13 @@ import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Chip, Select } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
-import { IconCaretUp, IconChartArea, IconLineChart } from './icons';
+import { IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
-import { formatEur, formatPercent, signClass } from '../lib/format';
+import { formatEur } from '../lib/format';
+import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
@@ -66,9 +67,22 @@ export function NetWorthChartCard({
   mode: 'net' | 'gross';
   onModeChange: (m: 'net' | 'gross') => void;
   netWorthValue: string;
-  /** The gain: what the value did over the window, less the two figures below. */
-  changeAbs: number;
-  changePct: number;
+  /**
+   * The gain: what the value did over the window, less the two figures below.
+   *
+   * Null when there is no measured change to state -- a portfolio with a single stored
+   * point has not been flat, it has not been observed twice. It used to arrive here as
+   * `Number(change?.abs ?? 0)`, which wrote `+0,00 €` over a curve that had never
+   * been measured: an absence asserted as a stability. `SignedFigure` writes it as a
+   * dash, and rule 5 there is why.
+   */
+  changeAbs: number | null;
+  /**
+   * The same move as a rate, and null where there is no rate to state: no change at
+   * all, or a change whose invested capital is zero (`WindowChange.invested`), which is
+   * a ratio with nothing to divide by rather than a return of nought.
+   */
+  changePct: number | null;
   /**
    * What the reader themselves paid in over the window (negative when they took
    * money out), already excluded from the two figures above. Named under them when
@@ -247,20 +261,8 @@ export function NetWorthChartCard({
         <PrivacyToggleButton />
       </p>
       <div className="mt-2 flex items-center gap-2.5 text-sm">
-        <span className={`tnum font-medium ${signClass(changeAbs)}`}>
-          {changeAbs >= 0 ? '+' : ''}
-          <Money>{formatEur(changeAbs)}</Money>
-        </span>
-        <span
-          // Neutral ground, coloured words: see the same pill in `AssetsTable`. A tint of
-          // the accent the figure is written in cannot clear 4.5:1 on every palette.
-          className={`inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium tnum ${
-            changePct >= 0 ? 'text-positive' : 'text-negative'
-          }`}
-        >
-          <IconCaretUp className={changePct >= 0 ? '' : 'rotate-180'} />
-          {formatPercent(Math.abs(changePct), 2)}
-        </span>
+        <SignedEur value={changeAbs} className="font-medium" />
+        <SignedPct value={changePct} />
         <span className="text-ink-faint">
           {window === 'all' ? t('netWorth.variationSinceStart') : t('netWorth.variationOverPeriod')}
         </span>

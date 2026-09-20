@@ -153,6 +153,22 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 }
 
 /**
+ * Which way an amount moved, decided at the precision it will be written in.
+ *
+ * -1, 0 or 1, and the 0 is the whole point: a move of four tenths of a cent is a rise,
+ * but written with two decimals it is `0,00 €`, and a screen that takes its sign and its
+ * colour from the raw value puts a green plus in front of a figure that says nothing
+ * happened. The sign a reader sees has to come from the figure a reader sees.
+ *
+ * `withoutPhantomSign` just below answers the same question for the formatter's own
+ * purposes; this is it asked out loud, for the callers that colour and sign a figure
+ * around that formatter rather than inside it.
+ */
+export function signAtPrecision(value: Decimal.Value, decimals: number): -1 | 0 | 1 {
+  return new Decimal(value).toDecimalPlaces(decimals).comparedTo(0) as -1 | 0 | 1;
+}
+
+/**
  * A value that rounds away to nothing at the precision being displayed must not
  * keep its sign. `round2(-0.004)` is JS negative zero, which Intl writes as
  * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card puts a

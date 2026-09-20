@@ -73,6 +73,48 @@ function payload(seriesGap: unknown, seriesAssumption: unknown = null, incomplet
   };
 }
 
+/**
+ * What GET /dashboard answers, which this page now reads for its three summary tiles.
+ *
+ * The whole point of the change under test: the figures above the curve are the wealth
+ * screen's own, so they come from the wealth screen's route, and this file has to serve
+ * both routes rather than one answer to every call.
+ */
+function wealth(over: Record<string, unknown> = {}) {
+  return {
+    window: 'all',
+    category: 'all',
+    categories: null,
+    netWorth: { gross: '1100.00', liabilities: '0.00', net: '1100.00' },
+    pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
+    accounts: [],
+    series: [],
+    stackCategories: null,
+    stackAccounts: null,
+    stackMismatch: null,
+    seriesGap: null,
+    seriesAssumption: null,
+    change: {
+      startValue: '1000',
+      endValue: '1100',
+      contributions: '0',
+      abs: '100',
+      invested: '1000',
+      pct: 10,
+    },
+    changeGross: null,
+    flowsKnown: true,
+    ...over,
+  };
+}
+
+/** The two routes the page reads, told apart by path. */
+function serve(analytics: unknown, dashboard: unknown = wealth()) {
+  get.mockImplementation((path: string) =>
+    Promise.resolve(path.startsWith('/dashboard') ? dashboard : analytics),
+  );
+}
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -84,7 +126,7 @@ function renderPage() {
 
 /** Same thing, with the payload set first: the charts are read out of the DOM. */
 function renderWith(body: unknown) {
-  get.mockResolvedValue(body);
+  serve(body);
   return renderPage();
 }
 
@@ -99,9 +141,7 @@ afterEach(() => {
 
 describe('Evolution', () => {
   it('dit sous la courbe que le creux de fevrier peut ne pas avoir eu lieu', async () => {
-    get.mockResolvedValue(
-      payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }),
-    );
+    serve(payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }));
     renderPage();
     // The loading state carries a role=status of its own, so wait for the card.
     await screen.findByText('Évolution du portefeuille');
@@ -112,7 +152,7 @@ describe('Evolution', () => {
   });
 
   it('ne dit rien quand tous les points releves etaient complets', async () => {
-    get.mockResolvedValue(payload(null));
+    serve(payload(null));
     renderPage();
     // The heading proves the page rendered before we conclude the note is absent.
     await screen.findByText('Évolution du portefeuille');
@@ -123,9 +163,7 @@ describe('Evolution', () => {
     // The other thing the curve does not say: before the first stored point, the
     // past is rebuilt at the price of the day and, for want of a dated lot, at the
     // quantity held today. A line bought last month gives years of wealth.
-    get.mockResolvedValue(
-      payload(null, { assumedPoints: 2, firstDate: '2025-01-31', lastDate: '2025-02-28' }),
-    );
+    serve(payload(null, { assumedPoints: 2, firstDate: '2025-01-31', lastDate: '2025-02-28' }));
     renderPage();
     await screen.findByText('Évolution du portefeuille');
     const note = screen.getByRole('status');
@@ -135,7 +173,7 @@ describe('Evolution', () => {
   });
 
   it('dit les deux quand la courbe a les deux defauts', async () => {
-    get.mockResolvedValue(
+    serve(
       payload(
         { incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' },
         { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' },
@@ -153,9 +191,7 @@ describe('Evolution', () => {
 
   it('le dit aussi en anglais', async () => {
     await i18n.changeLanguage('en');
-    get.mockResolvedValue(
-      payload(null, { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }),
-    );
+    serve(payload(null, { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }));
     renderPage();
     await screen.findByText('Portfolio evolution');
     expect(screen.getByRole('status').textContent).toContain('the quantity held today');

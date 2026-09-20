@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { compareAmounts, progressRatio } from '@badlen/shared';
-import { formatEur, formatPct, formatPercent } from '../../lib/format';
+import { formatEur, formatPercent } from '../../lib/format';
+import { SignedEur, SignedPct } from '../SignedFigure';
 import { Money } from '../../lib/privacy';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
@@ -1022,30 +1023,17 @@ function MoveCell({
   inline?: boolean;
 }) {
   if (abs === null) return null;
-  const up = compareAmounts(abs, '0') >= 0;
   return (
     <span
       className={clsx('leading-tight', inline ? 'inline-flex items-baseline gap-1.5' : 'block')}
     >
-      <span className={clsx('tnum text-sm', up ? 'text-positive' : 'text-negative')}>
-        {up ? '+' : ''}
-        <Money>{formatEur(abs)}</Money>
-      </span>
-      {pct !== null && (
-        <span
-          className={clsx(
-            // Neutral ground, coloured words: a pill washed in ten percent of the very
-            // colour its figure is written in reads at 3.87:1 on thirteen of the twenty-four
-            // palettes, and no share saves it -- an accent sits at its own floor against
-            // `--surface-2`, so even three percent of itself already eats the margin.
-            'tnum rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] max-md:text-xs font-medium',
-            inline ? 'inline-block' : 'mt-0.5 inline-block',
-            up ? 'text-positive' : 'text-negative',
-          )}
-        >
-          {formatPct(pct, 2)}
-        </span>
-      )}
+      <SignedEur value={abs} className="text-sm" />
+      {/* The one pill in the app drawn without its caret. This table has 14px of slack at
+          1280 on an account's Actifs tab, and it carries two of these columns: a 14px
+          mark in each is the whole of that margin spent on a direction the colour and the
+          sign already give. `dense` is the same measurement: 11px and tighter padding,
+          because this is a row and not a headline. */}
+      <SignedPct value={pct} caret={false} dense className={inline ? undefined : 'mt-0.5'} />
     </span>
   );
 }

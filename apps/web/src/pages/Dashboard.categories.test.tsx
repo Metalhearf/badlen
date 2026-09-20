@@ -195,7 +195,10 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
     expect(screen.getAllByText('55 000,00 €').length).toBe(2);
     // The pill is measured on that same curve: 55 000 - 40 000 over 40 000.
     expect(screen.getByText('+15 000,00 €')).toBeTruthy();
-    expect(screen.getByText('37,50 %')).toBeTruthy();
+    // Signed, and the sign is written out rather than left to a caret: `SignedFigure`
+    // rule 1, so this pill reads the same as the one on the Performance tab and the two
+    // in the assets table.
+    expect(screen.getByText('+37,50 %')).toBeTruthy();
   });
 
   it('offre la decomposition du sous-ensemble, en ses categories a lui', () => {

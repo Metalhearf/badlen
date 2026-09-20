@@ -105,7 +105,13 @@ const PAGES = {
     ['accounts', '/accounts'],
   ],
   performance: [['analytics/performance', '/analytics/performance?lang=fr']],
-  evolution: [['analytics/evolution', '/analytics?lang=fr']],
+  // Two answers, because the page reads two routes: the curve and the drift come from
+  // /analytics, and the three summary tiles above them are the wealth screen's own
+  // figures over the whole history (see `SummaryRow` in `pages/Evolution.tsx`).
+  evolution: [
+    ['analytics/evolution', '/analytics?lang=fr'],
+    ['dashboard', '/dashboard?window=all&category=all'],
+  ],
   transactions: [
     // `total` has to agree with the rows kept, or the list asks for a next page that
     // never comes and the skeleton grows a "load more" button the real page will not have.

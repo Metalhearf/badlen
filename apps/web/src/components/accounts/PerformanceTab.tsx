@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import {
   isLiabilityAccount,
@@ -26,8 +25,9 @@ import type { StackAccount } from '../NetWorthOverviewCard';
 import { PALETTE } from '../../lib/assetClasses';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
-import { formatEur, formatPercent, signClass } from '../../lib/format';
-import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
+import { formatEur } from '../../lib/format';
+import { SignedEur, SignedPct } from '../SignedFigure';
+import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
 import { useScopePerformance, type PerformanceScope } from './performance';
 import { ChartFrame } from '../ChartFrame';
@@ -221,7 +221,11 @@ function PerformanceBody({
   // not. Same arithmetic either way: `computeWindowChange` subtracts a contribution of
   // zero when it was handed none, so this is the difference between the two ends of the
   // curve. What changes is what it is allowed to be called.
-  const abs = Number(change?.abs ?? 0);
+  //
+  // Null rather than zero when there is no change at all, for the same reason the wealth
+  // card stopped coercing it: an account with a single stored point has not been flat,
+  // it has not been measured twice.
+  const abs = change ? Number(change.abs) : null;
   const contributions = Number(change?.contributions ?? 0);
 
   // The dashed overlay carrying the points taken while a source was down, the same
@@ -256,27 +260,15 @@ function PerformanceBody({
   return (
     <>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className={clsx('tnum font-display text-3xl tracking-tight', signClass(abs))}>
-          {abs >= 0 ? '+' : ''}
-          <Money>{formatEur(abs)}</Money>
-        </p>
+        <SignedEur value={abs} className="font-display text-3xl tracking-tight" />
         {/* The ratio, and only where it is one. Beside the euros rather than under them:
             the two are one answer, and the pill is what the reader compares between two
-            accounts of very different sizes. */}
-        {flowsKnown && change && (
-          <span
-            className={clsx(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum',
-              // Neutral ground, coloured figure: see `AssetsTable`. A wash of the accent
-              // the figure is written in cannot clear 4.5:1 on every palette.
-              'bg-surface-2',
-              change.pct >= 0 ? 'text-positive' : 'text-negative',
-            )}
-          >
-            {change.pct >= 0 ? '+' : '-'}
-            {formatPercent(Math.abs(change.pct), 2)}
-          </span>
-        )}
+            accounts of very different sizes. Withheld on unknown flows because the move
+            of a value that was paid into is not a return, and on a zero invested capital
+            because that is a ratio with nothing to divide by. */}
+        <SignedPct
+          value={flowsKnown && change && Number(change.invested) !== 0 ? change.pct : null}
+        />
         <span className="inline-flex items-center gap-1 text-sm text-ink-faint">
           {t(
             flowsKnown

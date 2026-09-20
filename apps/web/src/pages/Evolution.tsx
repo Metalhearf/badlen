@@ -17,7 +17,14 @@ import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/evolution.json';
-import { formatEur, formatPct, signClass } from '../lib/format';
+import { formatEur } from '../lib/format';
+import {
+  signedEurClass,
+  signedEurText,
+  signedPctClass,
+  signedPctText,
+} from '../components/SignedFigure';
+import { useDashboardData, type WindowChange } from '../components/NetWorthOverviewCard';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
@@ -86,18 +93,40 @@ export function Evolution() {
     queryKey: ['analytics', 'evolution', lang],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?lang=${lang}`),
   });
+  /* The wealth curve's own answer, over the whole history, and the summary above this
+     page's chart is drawn from it rather than from the series below.
+
+     What it replaces: `(last.total - first.total) / first.total`, computed here. That is
+     the gross move of the value, the reader's own deposits counted as growth, where
+     /patrimoine states the gain net of them over the capital that was really at work
+     (`computeWindowChange`, and the note at the top of `account-performance.service.ts`:
+     there is one definition of performance in this application). With the window chip on
+     "Tout" the two screens covered the same period and the same wealth and printed two
+     different percentages, in two pills drawn alike, with nothing on either to say which
+     was which.
+
+     The same query key as /patrimoine's own (`['dashboard', 'all', 'all', false]`), so a
+     reader walking between the two screens pays for one answer and both read it. */
+  const wealth = useDashboardData('all');
 
   const formatTick = useMonthTick();
 
-  // Everything on this page comes from that one request, so a failure left the
-  // route drawing a bare "Chargement…" and nothing else: no heading, no way back.
-  if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
+  // A failure on either used to leave the route drawing a bare "Chargement…" and nothing
+  // else: no heading, no way back. Both are gated now, because the page reads both: a
+  // summary that fell back to arithmetic of its own while the wealth answer was late
+  // would be the very second definition of performance this page stopped holding.
+  const failed = (isError && !data) || (wealth.isError && !wealth.data);
+  const retry = () => {
+    void refetch();
+    void wealth.refetch();
+  };
+  if (failed) return <LoadError onRetry={retry} retrying={isFetching || wealth.isFetching} />;
   // The page itself, rendered against sample answers with its ink taken away, rather
   // than a spinning ring alone on an empty screen. It renders *this* component, which is
   // the point: a skeleton that cannot drift from the page it stands for. Nothing is
   // drawn for the first 200 ms, and the nested copy meets `GhostContext` before it can
   // ask for a skeleton of its own.
-  if (isLoading || !data)
+  if (isLoading || !data || wealth.isLoading || !wealth.data)
     return (
       <GhostPage fixture={ghostFixture} label={t('loading')}>
         <Evolution />
@@ -131,7 +160,11 @@ export function Evolution() {
         />
       ) : (
         <>
-          <SummaryRow series={data.series} drawdownMax={data.drawdown.max} />
+          <SummaryRow
+            netWorth={wealth.data.netWorth.net}
+            change={wealth.data.change}
+            drawdownMax={data.drawdown.max}
+          />
           <PortfolioCard
             series={data.series}
             gap={data.seriesGap}
@@ -145,41 +178,57 @@ export function Evolution() {
   );
 }
 
-/* Compact headline: net worth now, change over the whole series, largest drawdown. */
+/**
+ * Compact headline: net worth now, change over the whole history, largest drawdown.
+ *
+ * The first two figures are the wealth screen's own, handed down whole, and none of the
+ * three is computed here. The euros and the percentage are `WindowChange`, which is
+ * modified Dietz over the capital that was really at work; the net worth is the same
+ * `netWorth.net` /patrimoine writes at the top of its curve. "Patrimoine actuel" means
+ * today on both screens or it means nothing on either.
+ *
+ * The one thing lost with the local arithmetic was a guard worth keeping, so it is kept
+ * here in the form the answer allows: no percentage where there is no capital to take it
+ * over. It used to read `start > 0`, which also withheld the ratio from a reader who
+ * began in the red; `computeWindowChange` divides by `|invested|` precisely so that a
+ * debt being repaid reads as the gain it is, so the condition is now the only one that
+ * really has no answer -- a denominator of zero.
+ */
 function SummaryRow({
-  series,
+  netWorth,
+  change,
   drawdownMax,
 }: {
-  series: SeriesPoint[];
+  netWorth: string;
+  change: WindowChange | null;
   drawdownMax: number | null;
 }) {
   const { t } = useTranslation('analytics');
-  const now = series[series.length - 1]?.total ?? 0;
-  const start = series[0]?.total ?? 0;
-  const changeAbs = now - start;
-  // A percentage of a starting point at or below zero is not zero, it is nothing: the
-  // reader who began this history owing more than they owned has grown by euros that no
-  // ratio describes, and a 0,0 % under a six-figure rise reads as a flat decade.
-  const changePct = start > 0 ? (changeAbs / start) * 100 : null;
+  const changeAbs = change ? Number(change.abs) : null;
+  const changePct = change && Number(change.invested) !== 0 ? change.pct : null;
   return (
     <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-      <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(now)} />
+      <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(netWorth)} />
       <StatTile
         card
         large
         money
         label={t('evolution.summaryChange')}
-        value={`${changeAbs >= 0 ? '+' : ''}${formatEur(changeAbs)}`}
-        valueClass={signClass(changeAbs)}
-        sub={changePct === null ? '—' : formatPct(changePct)}
-        subClass={signClass(changeAbs)}
+        value={signedEurText(changeAbs)}
+        valueClass={signedEurClass(changeAbs)}
+        sub={signedPctText(changePct)}
+        subClass={signedPctClass(changePct)}
       />
+      {/* The third tile is the same question a third time -- a rate that went down, or
+          did not -- so it is written by the same rule as the two beside it rather than by
+          one of its own. It stood at one decimal next to their two, which in a row of
+          three cards reads as two different measurements. */}
       <StatTile
         card
         large
         label={t('evolution.summaryDrawdown')}
-        value={drawdownMax === null ? '—' : formatPct(drawdownMax)}
-        valueClass={drawdownMax !== null && drawdownMax < 0 ? 'text-negative' : 'text-ink'}
+        value={signedPctText(drawdownMax)}
+        valueClass={signedPctClass(drawdownMax)}
         info={t('evolution.summaryDrawdownInfo')}
       />
     </div>

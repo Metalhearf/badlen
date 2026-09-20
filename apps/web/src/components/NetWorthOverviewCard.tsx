@@ -224,8 +224,14 @@ export function NetWorthOverviewCard({
       mode={mode}
       onModeChange={setMode}
       netWorthValue={data.netWorth[mode]}
-      changeAbs={Number(change?.abs ?? 0)}
-      changePct={change?.pct ?? 0}
+      changeAbs={change ? Number(change.abs) : null}
+      /* The rate only where there is a capital to take it over. `pctChange` answers 0
+         for a zero denominator, which is the one answer it can give a number-returning
+         signature, and 0 here would be drawn as a flat period: a reader whose history
+         opens on a snapshot of nothing was shown `+0,00 %` beside the whole of their
+         first year's wealth. `invested` is that denominator and the answer carries it,
+         so the question is asked of the answer rather than guessed from it. */
+      changePct={change && Number(change.invested) !== 0 ? change.pct : null}
       changeContributions={Number(change?.contributions ?? 0)}
       window={window}
       chartData={chartData}

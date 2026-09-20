@@ -6,7 +6,8 @@ import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
-import { formatEur, signClass } from '../../lib/format';
+import { formatEur } from '../../lib/format';
+import { signedEurClass, signedEurText } from '../SignedFigure';
 import { formatQty, type PositionsData } from '../../lib/positions';
 import { Button, EmptyState, StatTile } from '../ui';
 import { LoadError } from '../LoadError';
@@ -189,6 +190,8 @@ export function HeldLinesOverview() {
  *
  * Null is a dash and never a zero: "nobody knows what you realized" and "you realized
  * nothing" are two different sentences, and only one of them is a claim about sells.
+ * That rule is `SignedFigure`'s rule 5 now, and this tile no longer holds its own copy
+ * of it -- nor of the sign, the ink or the precision beside it.
  */
 function GainTile({ title, value, note }: { title: string; value: number | null; note?: string }) {
   return (
@@ -197,8 +200,8 @@ function GainTile({ title, value, note }: { title: string; value: number | null;
       large
       money={value !== null}
       label={title}
-      value={value === null ? '—' : `${value >= 0 ? '+' : ''}${formatEur(value)}`}
-      valueClass={value === null ? 'text-ink' : signClass(value)}
+      value={signedEurText(value)}
+      valueClass={signedEurClass(value)}
       sub={note}
       subClass="text-ink-faint"
     />

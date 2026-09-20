@@ -102,9 +102,14 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
   });
 
   it('les trois pastilles que le balayage a trouvees portent un fond neutre', () => {
+    // Two of the three were the pill of `AssetsTable` and the pill of
+    // `NetWorthChartCard`, found separately because they were written separately. They are
+    // one drawing now -- `SignedFigure`, which every signed figure of the app goes through
+    // -- and its two sizes share the single class list named here. A neutral ground is the
+    // repair, so it has to be held where the ground is decided, which is no longer either
+    // of those two files.
     const named: [string, string][] = [
-      ['components/accounts/AssetsTable.tsx', 'tnum rounded-full bg-surface-2 px-1.5'],
-      ['components/NetWorthChartCard.tsx', 'rounded-full bg-surface-2 px-2 py-0.5'],
+      ['components/SignedFigure.tsx', 'rounded-full bg-surface-2 font-medium tnum'],
       ['pages/Advice.tsx', 'rounded-full bg-surface-2 px-3 py-1'],
     ];
     for (const [file, needle] of named) {
