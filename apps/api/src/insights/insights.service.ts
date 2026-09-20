@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { summarizeSpending } from '../categories/categories.service';
 import { countedTransactions } from '../transactions/counted-transactions';
+import { categorizedShare, countCategorized } from '../transactions/categorized-share';
 
 /**
  * The French net monthly SMIC, and the day it took effect.
@@ -323,18 +324,18 @@ export class InsightsService {
       });
     }
 
-    // 7. Data completeness: how much of the transaction history is categorized.
-    const [categorized, txTotal] = await Promise.all([
-      this.prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
-      this.prisma.transaction.count({ where: { account: { userId } } }),
-    ]);
-    if (txTotal > 0) {
-      const pct = Math.round((categorized / txTotal) * 100);
+    // 7. Data completeness: how much of the transaction history is categorized. Counted
+    // and rounded by `categorizedShare`, which is also what the two filing badges of
+    // /progression are measured against: this card rounded up and the badge down, so a
+    // reader at 79,6 % read "80 %" here and saw the 80 % badge unearned there.
+    const filing = await countCategorized(this.prisma, userId);
+    if (filing.total > 0) {
+      const pct = categorizedShare(filing);
       cards.push({
         id: 'completeness',
         title: m.completenessTitle,
         value: `${pct} %`,
-        detail: m.completenessDetail(txTotal - categorized, txTotal),
+        detail: m.completenessDetail(filing.total - filing.categorized, filing.total),
         tone: pct >= 90 ? 'positive' : 'neutral',
       });
     }

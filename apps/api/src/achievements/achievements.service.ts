@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
 import { msg, msgWith } from '../common/errors';
 import { DEFAULT_SUB_CATEGORY_NAMES } from '../categories/default-taxonomy';
+import { countCategorized } from '../transactions/categorized-share';
 
 /** The accounts the opening-date criterion is about: open, and of a type whose date
  * the application reads. Written once and spread into both counts below. */
@@ -253,8 +254,7 @@ export class AchievementsService {
       openAccounts,
       accountsNeedingOpenedAt,
       accountsMissingOpenedAt,
-      transactions,
-      categorizedTransactions,
+      filing,
       categoryRules,
       subCategories,
       snapshotSpan,
@@ -273,8 +273,9 @@ export class AchievementsService {
       // wallet it will never ask for.
       this.prisma.account.count({ where: { userId, ...NEEDS_OPENED_AT } }),
       this.prisma.account.count({ where: { userId, ...NEEDS_OPENED_AT, openedAt: null } }),
-      this.prisma.transaction.count({ where: { account: { userId } } }),
-      this.prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
+      // The filing counts both this page and the completeness card of /insights are
+      // measured on, read from the one place that counts them (`countCategorized`).
+      countCategorized(this.prisma, userId),
       this.prisma.categoryRule.count({ where: { userId } }),
       // Sub-categories the reader made, which is what the badge asks for. Counting
       // every one of them was the same question while the defaults were ten flat
@@ -306,8 +307,8 @@ export class AchievementsService {
       openAccounts,
       accountsNeedingOpenedAt,
       accountsMissingOpenedAt,
-      transactions,
-      categorizedTransactions,
+      transactions: filing.total,
+      categorizedTransactions: filing.categorized,
       categoryRules,
       subCategories,
       hasInvestorProfile:

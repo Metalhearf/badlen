@@ -23,6 +23,8 @@
 // Course criteria are signals because the course text, its section counts and its
 // quiz answers live in the web bundle, not in the API.
 
+import { categorizedShare } from '../transactions/categorized-share';
+
 export const TIERS = [1, 2, 3, 4] as const;
 export type Tier = (typeof TIERS)[number];
 
@@ -73,9 +75,15 @@ export interface AchievementDef {
   nothingToDo?: (f: Facts) => boolean;
 }
 
-/** Share of categorized transactions, 0 when there is nothing to categorize yet. */
+/**
+ * Share of categorized transactions, read off the one place that decides it.
+ *
+ * These two badges and the completeness card of /insights measure the same filing, and
+ * they used to round it apart: 79,6 % showed as "80 %" on the card while the 80 % badge
+ * sat unearned at 79/80. `categorizedShare` now answers both, and says why it floors.
+ */
 const categorizedPct = (f: Facts): number =>
-  f.transactions === 0 ? 0 : Math.floor((f.categorizedTransactions / f.transactions) * 100);
+  categorizedShare({ categorized: f.categorizedTransactions, total: f.transactions });
 
 const countTo = (target: number, pick: (f: Facts) => number) => (f: Facts) => ({
   current: Math.min(pick(f), target),

@@ -67,10 +67,15 @@ function makeService(opts: {
       }),
     },
     transaction: {
-      count: vi
-        .fn()
-        .mockResolvedValueOnce(c.transactions ?? 0)
-        .mockResolvedValueOnce(c.categorizedTransactions ?? 0),
+      // Answered on the `where` and not on the call order: the two counts are read
+      // through `countCategorized`, which is free to ask them in whichever order it
+      // likes, and a fake that hands back the total when it was asked for the filed
+      // rows reports 119 % categorized without a single assertion noticing.
+      count: vi.fn(({ where }: { where: { categoryId?: unknown } }) =>
+        Promise.resolve(
+          where.categoryId === undefined ? (c.transactions ?? 0) : (c.categorizedTransactions ?? 0),
+        ),
+      ),
     },
     categoryRule: { count: vi.fn().mockResolvedValue(c.categoryRules ?? 0) },
     category: { count: vi.fn().mockResolvedValue(c.subCategories ?? 0) },
