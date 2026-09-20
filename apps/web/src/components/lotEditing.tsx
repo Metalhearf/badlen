@@ -2,9 +2,8 @@ import { useId, useState } from 'react';
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
-import { frToIso, isoToFr } from '../lib/date';
 import { invalidateValuation } from '../lib/invalidateValuation';
-import { Button, Select, TextField } from './ui';
+import { Button, DateField, Select, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
@@ -21,7 +20,11 @@ import { useDialogFocus } from '../lib/useDialogFocus';
  * punctuation normalised, and lands in its Decimal column untouched.
  */
 
-/** The five values a lot is made of, as text, which is what a person types. */
+/**
+ * The five values a lot is made of, as text, which is what a person types. The day is the
+ * exception: it is the stored `YYYY-MM-DD`, because the box that takes it accepts every
+ * notation and has already read it. The empty string is a day not yet typed.
+ */
 export interface LotDraft {
   date: string;
   side: 'buy' | 'sell';
@@ -32,7 +35,7 @@ export interface LotDraft {
 
 export const EMPTY_LOT: LotDraft = { date: '', side: 'buy', quantity: '', unitPrice: '', fee: '' };
 
-/** The stored lot as a draft: the raw Decimals, and the day in the reader's own notation. */
+/** The stored lot as a draft: the raw Decimals, and the stored day. */
 export function lotDraft(lot: {
   date: string;
   side: 'buy' | 'sell';
@@ -41,7 +44,7 @@ export function lotDraft(lot: {
   fee: string | null;
 }): LotDraft {
   return {
-    date: isoToFr(lot.date),
+    date: lot.date,
     side: lot.side,
     quantity: lot.quantity,
     unitPrice: lot.unitPrice,
@@ -70,8 +73,8 @@ const AMOUNT = /^\d+(\.\d{1,2})?$/;
  * its own namespace and the two callers cannot end up wording the same refusal differently.
  */
 export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProblem } {
-  const iso = frToIso(draft.date);
-  if (!iso) return { problem: 'badDate' };
+  const iso = draft.date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { problem: 'badDate' };
   const quantity = norm(draft.quantity);
   const unitPrice = norm(draft.unitPrice);
   const fee = norm(draft.fee);
@@ -121,16 +124,13 @@ export function LotFields({
   idPrefix: string;
 }) {
   const { t } = useTranslation('wealth');
-  const { t: tCommon } = useTranslation('common');
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <TextField
+      <DateField
         id={`${idPrefix}-date`}
         label={t('positions.lotDate')}
-        inputMode="numeric"
-        placeholder={tCommon('date.pattern')}
         value={draft.date}
-        onChange={(e) => onChange({ ...draft, date: e.target.value })}
+        onChange={(iso) => onChange({ ...draft, date: iso })}
       />
       <div>
         <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">

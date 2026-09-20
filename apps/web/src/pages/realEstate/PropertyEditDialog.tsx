@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { openingDateWord, REAL_ESTATE_KINDS } from '@badlen/shared';
 import { ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
+import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { Button, DateField, Select, TextField } from '../../components/ui';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
@@ -126,13 +127,18 @@ export function PropertyEditDialog({
     setError(null);
     if (unstated) return mut.mutate();
     const writesALoan = Boolean(p?.loan) || decimalInput(principal) !== undefined;
-    const asked: [string, { day: string; unreadable: boolean }][] = [['real_estate', opened]];
+    const asked: [string, { day: string; refusal: DateRefusal | undefined }][] = [
+      ['real_estate', opened],
+    ];
     if (writesALoan) asked.push(['loan', loanStart]);
 
     for (const [type, entry] of asked) {
-      if (entry.unreadable) {
-        return setError(tWealth('accounts.settings.openedAtEmptyField', { date: dateLabel(type) }));
-      }
+      if (!entry.refusal) continue;
+      const sentence =
+        entry.refusal === 'noSuchDay'
+          ? 'accounts.settings.openedAtNotADay'
+          : 'accounts.settings.openedAtEmptyField';
+      return setError(tWealth(sentence, { date: dateLabel(type) }));
     }
     for (const [type, entry] of asked) {
       const problem = entry.day ? openingDateProblem(type, entry.day) : null;
@@ -295,8 +301,8 @@ export function PropertyEditDialog({
 }
 
 /**
- * One date of this dialog: the day it reads, and whether what is in the field is text it
- * could not read.
+ * One date of this dialog: the day it reads, and what is wrong with the text when it reads
+ * none.
  *
  * The distinction is the whole point, because this form sends an empty date as an order
  * to erase the column. `DateField` answers `''` both for a field left blank and for one
@@ -304,13 +310,13 @@ export function PropertyEditDialog({
  */
 function useTypedDate(initial: string) {
   const [day, setDay] = useState(initial);
-  const [unreadable, setUnreadable] = useState(false);
+  const [refusal, setRefusal] = useState<DateRefusal | undefined>(undefined);
   return {
     day,
-    unreadable,
+    refusal,
     onChange: (iso: string, typed: string) => {
       setDay(iso);
-      setUnreadable(iso === '' && typed.trim() !== '');
+      setRefusal(iso === '' && typed.trim() !== '' ? dateRefusal(typed) : undefined);
     },
   };
 }

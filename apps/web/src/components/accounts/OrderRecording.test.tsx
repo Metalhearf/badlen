@@ -306,7 +306,8 @@ describe('enregistrer un ordre depuis cet onglet', () => {
     await click("Enregistrer l'ordre");
 
     expect(post).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert').textContent).toMatch(/JJ\/MM\/AAAA/);
+    // Le refus ne prescrit plus de notation: la boite les prend toutes.
+    expect(screen.getByRole('alert').textContent).toMatch(/n'a pas été comprise/);
   });
 });
 

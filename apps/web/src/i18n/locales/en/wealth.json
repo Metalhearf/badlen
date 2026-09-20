@@ -439,9 +439,9 @@
         "badTerm": "{{field}}: enter a whole number of months, like 240."
       },
       "openedAtHintTax": "It is what decides this account's tax maturity: without it, its duration threshold cannot be dated.",
-      "openedAtEmpty": "Enter a whole date, like 12/07/2026.",
+      "openedAtEmpty": "Enter a whole date, with the year in full.",
       "openedAtEmptyRemoval": "To take away the one on record, use Remove the date.",
-      "openedAtEmptyField": "{{date}}: enter a whole date, like 12/07/2026.",
+      "openedAtEmptyField": "{{date}}: enter a whole date, with the year in full.",
       "openedAtNotADay": "{{date}}: there is no such day in the calendar.",
       "openedAtClearedTax": "This account's duration threshold is no longer dated.",
       "openedAtClear": "Remove the date",
@@ -485,7 +485,7 @@
     "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically).",
     "entryDate": "Entry date (optional)",
     "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the first known price.",
-    "badEntryDate": "A date is expected, as DD/MM/YYYY",
+    "badEntryDate": "This date was not understood. The year is written in full",
     "submit": "Add the line",
     "submitting": "Adding…"
   },
@@ -518,7 +518,7 @@
     "ter": "Ongoing charge % (TER, auto when available)",
     "entryDate": "Entry date (optional)",
     "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the fund's inception.",
-    "badEntryDate": "A date is expected, as DD/MM/YYYY"
+    "badEntryDate": "This date was not understood. The year is written in full"
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",
@@ -579,7 +579,7 @@
       "badTer": "A percentage between 0 and 100 is expected",
       "entryDate": "Entry date (optional)",
       "entryDateHint": "The day this line entered your wealth: that is where its share of the rebuilt history begins. Empty, the history starts when the line was created. Fill it in if you are bringing over a portfolio you held before arriving here.",
-      "badEntryDate": "A date is expected, as DD/MM/YYYY",
+      "badEntryDate": "This date was not understood. The year is written in full",
       "worthless": "This line is worth nothing any more",
       "worthlessHint": "A delisted share, a wound-up fund, a dead token. The line values at zero instead of staying at its last price before the fall, and the loss keeps counting: that is what deleting it would erase.",
       "worthlessSince": "Worth nothing since {{date}}.",
@@ -602,7 +602,7 @@
       "editTitle": "Correct this lot",
       "delete": "Delete",
       "deleteYes": "Confirm",
-      "badDate": "A date is expected, as DD/MM/YYYY",
+      "badDate": "This date was not understood. The year is written in full",
       "badQuantity": "A quantity is expected, strictly positive, 8 decimals at most",
       "badUnitPrice": "A unit price is expected, 8 decimals at most",
       "badFee": "An amount is expected, with two decimals at most",
@@ -805,7 +805,7 @@
     "delete": "Delete",
     "deleteOf": "Delete the balance of {{date}}",
     "badAmount": "An amount is expected, with two decimals at most",
-    "badDate": "A date is expected, as DD/MM/YYYY"
+    "badDate": "This date was not understood. The year is written in full"
   },
   "expenses.title": "Spending",
   "expenses.loading": "Loading…",

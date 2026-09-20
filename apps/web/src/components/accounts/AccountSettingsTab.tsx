@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { openingDateWord, taxMaturityYears } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
+import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { formatDate } from '../../lib/prefs';
 import { Button, Card, DateField, TextField } from '../ui';
@@ -166,7 +167,7 @@ function offersOpeningDate(account: AccountRow): boolean {
  * Three things are refused here rather than sent, and each for a reason the reader is
  * told:
  *
- *  - **an empty field.** `DateField` answers `''` for anything it cannot parse, so a
+ *  - **an empty field.** `DateField` answers `''` for anything it cannot read, so a
  *    half-typed "12/07" reads exactly like a cleared one, and the route takes `''` as
  *    "erase this column" (see its DTO). A press of Enregistrer mid-typing therefore
  *    wiped the date, silently, and with it the threshold the Fiscalité tab is computed
@@ -180,7 +181,9 @@ function offersOpeningDate(account: AccountRow): boolean {
  *  - **a day that does not exist**, and **a day in the future** where this kind of date
  *    has no tomorrow. Neither is decided here: `openingDateProblem` answers both, from the
  *    two rules the route itself refuses with, and the property dialog asks the same
- *    function. Nothing was opened tomorrow, and the maturity computed from such a date
+ *    function. A `29/02/2026` typed into the box never reaches it, since the box reads no
+ *    day there at all; `dateRefusal` is what tells that text from a half-typed one, so the
+ *    reader is still told the calendar has no such day rather than to finish typing. Nothing was opened tomorrow, and the maturity computed from such a date
  *    recedes as time passes instead of arriving.
  *
  * What is deliberately NOT refused is a date older than the account's own record. That
@@ -216,6 +219,9 @@ function offersOpeningDate(account: AccountRow): boolean {
 function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
   const [day, setDay] = useState(account.openedAt ? account.openedAt.slice(0, 10) : '');
+  // Why the box holds no day, when it holds no day: `29/02/2026` and `15/01` are both the
+  // empty string here, and only one of them is somebody still typing.
+  const [refusal, setRefusal] = useState<DateRefusal | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [removals, setRemovals] = useState(0);
@@ -257,6 +263,9 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
     // sending the reader to it would be one sentence naming what another declares
     // impossible, in the same card and at the same moment.
     if (!day) {
+      if (refusal === 'noSuchDay') {
+        return setError(t('accounts.settings.openedAtNotADay', { date: dated('label') }));
+      }
       return setError(
         [
           t('accounts.settings.openedAtEmpty'),
@@ -300,7 +309,10 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
               id={`opened-${account.id}`}
               label={dated('label')}
               value={day}
-              onChange={setDay}
+              onChange={(iso, typed) => {
+                setDay(iso);
+                setRefusal(iso === '' && typed.trim() !== '' ? dateRefusal(typed) : undefined);
+              }}
             />
             <Button type="submit" variant="outline" disabled={mut.isPending}>
               {t('accounts.settings.save')}

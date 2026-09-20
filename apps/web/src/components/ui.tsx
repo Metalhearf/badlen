@@ -13,7 +13,9 @@ import {
 } from 'react';
 import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
-import { isoToFr, frToIso } from '../lib/date';
+import { dateInputPattern, readDateInput, renderDateInput, spellDate } from '../lib/date';
+import { useDateFormat } from '../lib/preferences';
+import type { DateFormat } from '../lib/prefs';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
@@ -617,29 +619,52 @@ export function CodeField({
 }
 
 /**
- * Date input shown in EU/FR order (DD/MM/YYYY) regardless of browser locale.
- * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when the text is not a whole
- * day) and, second, the text as typed.
+ * The notation a date box asks for, in the reader's letters and in their own order.
  *
- * The second argument is what tells an empty field from an incomplete one, and they are
- * not the same gesture: a field left blank asks for the day on record to be taken away,
- * a field holding "15/01" is a day still being typed. Both reach ISO `''`, so a caller
- * reading only the first argument erases the column when the reader merely stopped
- * halfway -- which is what the property dialog did. Callers that have one answer for
- * both, this file's other date fields included, take the first argument and ignore this.
+ * Assembled from the three words rather than held as one string per format: the letters
+ * are translated, the order is not, and a pattern written out per language per format is
+ * where the two quietly stop agreeing.
+ */
+function useDatePattern(fmt: DateFormat): string {
+  const { t } = useTranslation('common');
+  return dateInputPattern(
+    { day: t('date.day'), month: t('date.month'), year: t('date.year') },
+    fmt,
+  );
+}
+
+/**
+ * A day, typed.
  *
- * The field follows `value` when it changes from elsewhere -- a form loaded, a period
- * picked, a row reset -- but it does not fight the reader mid-entry, which is the same
- * rule the search box beside it already applies to what is being typed. Backspacing once
- * in "15/01/2015" makes the parent's ISO fall to `''`, and resynchronising on that alone
- * wiped the four characters still under the cursor: the reader saw an empty field, read
- * it as the erasure they had started, and met a refusal over a box that showed nothing.
- * So the text is replaced only when `value` is no longer the day that text spells.
+ * It takes every notation and writes back the one the reader chose: `lib/date.ts` holds
+ * why, and does the reading. What is left here is what the reader sees of that decision.
  *
- * The order is fixed, the way it is named is not: the placeholder spells the pattern
- * out with the letters of the reader's language, `JJ/MM/AAAA` or `DD/MM/YYYY`. It was
- * the French literal for every reader until it was seen in an English browser, and no
- * call site passes one of its own, so all ten date fields said the same French thing.
+ * `value` is the stored `YYYY-MM-DD`; `onChange` is handed that day -- `''` when the text
+ * is not one -- and, second, the text as it was typed. The second argument is what tells
+ * an empty field from an incomplete one, and they are not the same gesture: a field left
+ * blank asks for the day on record to be taken away, a field holding `15/01` is a day
+ * still being typed. Both reach `''`, so a caller reading only the first argument erases
+ * the column when the reader merely stopped halfway -- which is what the property dialog
+ * did. `dateRefusal` is what such a caller asks about the text. Callers that have one
+ * answer for both take the first argument and ignore this.
+ *
+ * The box follows `value` when it changes from elsewhere -- a form loaded, a period
+ * picked, a row reset -- but it does not fight the reader mid-entry. Backspacing once in
+ * `15/01/2015` makes the day fall to `''`, and resynchronising on that alone wiped the
+ * four characters still under the cursor: the reader saw an empty field, read it as the
+ * erasure they had started, and met a refusal over a box showing nothing. So the text is
+ * replaced only when `value` is no longer the day that text spells.
+ *
+ * **The box rewrites itself on the way out, not while it is being typed.** Reformatting a
+ * character at a time fights the cursor, so the text stands exactly as entered until focus
+ * leaves, and only then becomes the day in the reader's own notation. That rewrite is the
+ * confirmation: type `2026-01-12` with `12 janv. 2026` set and the box answers in words.
+ *
+ * **What it understood is spelled out underneath when two numbers could be read either
+ * way.** `03/04/2026` is two real days and only the reader knows which they meant; a date
+ * read the wrong way raises nothing, it just saves the wrong day. The line is dropped once
+ * the box itself names the month, which is the same sentence said twice, and it waits for
+ * the reader to type: a day the screen filled in is nobody's mistake to catch.
  */
 export function DateField({
   id,
@@ -657,23 +682,52 @@ export function DateField({
   placeholder?: string;
 }) {
   const { t } = useTranslation('common');
-  const [text, setText] = useState(isoToFr(value));
+  const fmt = useDateFormat();
+  const pattern = useDatePattern(fmt);
+  const auto = useId();
+  const readId = `${id ?? auto}-read`;
+  const [text, setText] = useState(() => renderDateInput(value, fmt));
+  const [edited, setEdited] = useState(false);
   useEffect(() => {
-    setText((shown) => (value === (frToIso(shown) ?? '') ? shown : isoToFr(value)));
-  }, [value]);
+    setText((shown) =>
+      value === (readDateInput(shown, fmt)?.iso ?? '') ? shown : renderDateInput(value, fmt),
+    );
+  }, [value, fmt]);
+
+  // The day it understood, said in full, on the one text that leaves it a choice: two
+  // numbers, neither of them a month the reader named.
+  const read = readDateInput(text, fmt);
+  const understood =
+    edited && read?.ambiguous && !/\p{L}/u.test(text) ? spellDate(read.iso) : undefined;
   return (
-    <TextField
-      id={id}
-      label={label}
-      inputMode="numeric"
-      placeholder={placeholder ?? t('date.pattern')}
-      value={text}
-      onChange={(e) => {
-        setText(e.target.value);
-        onChange(frToIso(e.target.value) ?? '', e.target.value);
-      }}
-      onBlur={onBlur}
-    />
+    <div>
+      <TextField
+        id={id}
+        label={label}
+        // Digits are all the box ever needs, whatever notation it writes back in.
+        inputMode="numeric"
+        placeholder={placeholder ?? pattern}
+        aria-describedby={understood ? readId : undefined}
+        value={text}
+        onChange={(e) => {
+          setEdited(true);
+          setText(e.target.value);
+          onChange(readDateInput(e.target.value, fmt)?.iso ?? '', e.target.value);
+        }}
+        onBlur={() => {
+          setText((shown) => {
+            const day = readDateInput(shown, fmt);
+            return day ? renderDateInput(day.iso, fmt) : shown;
+          });
+          onBlur?.();
+        }}
+      />
+      {understood && (
+        <span id={readId} aria-live="polite" className="mt-1.5 block text-xs text-ink-faint">
+          {t('date.readAs', { date: understood })}
+        </span>
+      )}
+    </div>
   );
 }
 

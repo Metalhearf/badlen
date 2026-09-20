@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
-import { frToIso } from '../../lib/date';
+import { parseDateInput } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card, PendingRows, TextField } from '../ui';
+import { Button, Card, DateField, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
 
 /** Add a coin line (ticker + quantity) inside an existing crypto container.
@@ -21,8 +21,11 @@ export function AddCryptoCard({
   presetAccountId?: string;
 }) {
   const { t } = useTranslation('wealth');
-  const { t: tCommon } = useTranslation('common');
   const [error, setError] = useState<string | null>(null);
+  // The box hands back both the day it read and the text it read it from: an empty box
+  // is the reader saying no entry date, a half-typed one is them still typing, and the
+  // day is the empty string for both.
+  const [entry, setEntry] = useState('');
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
   const targets = (accounts ?? []).filter((a) => a.type === 'crypto_wallet' && !a.archived);
@@ -54,8 +57,8 @@ export function AddCryptoCard({
     const f = new FormData(e.currentTarget);
     // Same rule as the fund form: blank sends nothing and the rebuilt history of the
     // line begins the day it is created; a date that is not one is refused here.
-    const typed = String(f.get('entry') ?? '').trim();
-    const entryDate = typed === '' ? undefined : frToIso(typed);
+    const typed = entry.trim();
+    const entryDate = typed === '' ? undefined : parseDateInput(typed);
     if (typed !== '' && entryDate === undefined) {
       setError(t('addCrypto.badEntryDate'));
       return;
@@ -67,6 +70,8 @@ export function AddCryptoCard({
       entryDate,
     });
     e.currentTarget.reset();
+    // `reset()` empties the boxes the form owns; the date box holds its own text.
+    setEntry('');
   }
 
   return (
@@ -118,12 +123,11 @@ export function AddCryptoCard({
               placeholder="0.00"
             />
           </div>
-          <TextField
+          <DateField
             id="c-entry"
-            name="entry"
-            inputMode="numeric"
             label={t('addCrypto.entryDate')}
-            placeholder={tCommon('date.pattern')}
+            value={parseDateInput(entry) ?? ''}
+            onChange={(_iso, typed) => setEntry(typed)}
           />
           <p className="text-xs text-ink-faint">{t('addCrypto.entryDateHint')}</p>
           {error && (

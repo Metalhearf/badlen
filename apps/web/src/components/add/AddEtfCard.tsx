@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
-import { frToIso } from '../../lib/date';
+import { parseDateInput } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card, PendingRows, TextField } from '../ui';
+import { Button, Card, DateField, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
 
 const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
@@ -21,8 +21,11 @@ export function AddEtfCard({
   presetAccountId?: string;
 }) {
   const { t } = useTranslation('wealth');
-  const { t: tCommon } = useTranslation('common');
   const [error, setError] = useState<string | null>(null);
+  // The box hands back both the day it read and the text it read it from: an empty box
+  // is the reader saying no entry date, a half-typed one is them still typing, and the
+  // day is the empty string for both.
+  const [entry, setEntry] = useState('');
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
   const targets = (accounts ?? []).filter((a) => INVESTMENT_TYPES.includes(a.type) && !a.archived);
@@ -61,8 +64,8 @@ export function AddEtfCard({
     // Left blank, the key is simply not sent and the rebuilt history of the line
     // begins the day it is created. A date that is not one is refused here rather
     // than sent, so a typo answers next to the field.
-    const typed = String(f.get('entry') ?? '').trim();
-    const entryDate = typed === '' ? undefined : frToIso(typed);
+    const typed = entry.trim();
+    const entryDate = typed === '' ? undefined : parseDateInput(typed);
     if (typed !== '' && entryDate === undefined) {
       setError(t('addEtf.badEntryDate'));
       return;
@@ -77,6 +80,8 @@ export function AddEtfCard({
       entryDate,
     });
     e.currentTarget.reset();
+    // `reset()` empties the boxes the form owns; the date box holds its own text.
+    setEntry('');
   }
 
   return (
@@ -145,12 +150,11 @@ export function AddEtfCard({
           </div>
           {/* Optional, and last: it changes nothing about today's value, only where
               the rebuilt history of this line is allowed to begin. */}
-          <TextField
+          <DateField
             id="e-entry"
-            name="entry"
-            inputMode="numeric"
             label={t('addEtf.entryDate')}
-            placeholder={tCommon('date.pattern')}
+            value={parseDateInput(entry) ?? ''}
+            onChange={(_iso, typed) => setEntry(typed)}
           />
           <p className="text-xs text-ink-faint">{t('addEtf.entryDateHint')}</p>
           {error && (

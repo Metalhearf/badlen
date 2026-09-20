@@ -145,6 +145,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'common:nav.projections',
     'common:nav.concepts',
     'common:menu.admin',
+    // The month's letter in the pattern a date box spells out. `MM` in French and `MM`
+    // in English, where the day's and the year's letters beside it are not.
+    'common:date.month',
     'course:pointsLabel',
     'course:percent',
     'course:sectionsDone',

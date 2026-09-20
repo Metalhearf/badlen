@@ -3,9 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proportionalAmount } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { frToIso, isoToFr } from '../lib/date';
+import { parseDateInput, renderDateInput } from '../lib/date';
 import { formatDate } from '../lib/prefs';
-import { Button, TextField } from './ui';
+import { Button, DateField, TextField } from './ui';
 
 /**
  * A figure the lots answer, in place of a field: the value, and why it is not typed here.
@@ -107,7 +107,6 @@ export function HoldingRepairForm({
   onDone,
 }: HoldingRepairProps) {
   const { t } = useTranslation('wealth');
-  const { t: tCommon } = useTranslation('common');
   const qc = useQueryClient();
   const [quantity, setQuantity] = useState(editable.quantity);
   const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
@@ -124,8 +123,9 @@ export function HoldingRepairForm({
   // The raw text and not the ISO day `DateField` hands back: an empty box means the
   // reader takes the statement back, a half-typed date means they are still typing,
   // and `DateField` answers the empty string for both. Telling them apart is the
-  // difference between an error next to the field and silently dropping a date.
-  const [entryText, setEntryText] = useState(isoToFr(editable.entryDate));
+  // difference between an error next to the field and silently dropping a date. The
+  // text is whatever notation they used; what it means is asked of `parseDateInput`.
+  const [entryText, setEntryText] = useState(renderDateInput(editable.entryDate));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -241,7 +241,7 @@ export function HoldingRepairForm({
     }
     if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
     const entry = entryText.trim();
-    const entryIso = entry === '' ? null : (frToIso(entry) ?? null);
+    const entryIso = entry === '' ? null : (parseDateInput(entry) ?? null);
     if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
       // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
@@ -361,13 +361,11 @@ export function HoldingRepairForm({
         {/* Optional, and the only field here that changes the past rather than the
             present: it is where the rebuilt curve of this line is allowed to begin.
             Left empty, the curve begins the day the line was created. */}
-        <TextField
+        <DateField
           id="repair-entry-date"
           label={t('positions.repair.entryDate')}
-          inputMode="numeric"
-          placeholder={tCommon('date.pattern')}
-          value={entryText}
-          onChange={(e) => setEntryText(e.target.value)}
+          value={parseDateInput(entryText) ?? ''}
+          onChange={(_iso, typed) => setEntryText(typed)}
         />
       </div>
       <p className="mt-2 text-xs text-ink-faint">{t('positions.repair.entryDateHint')}</p>

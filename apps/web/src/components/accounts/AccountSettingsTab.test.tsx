@@ -381,7 +381,8 @@ describe("la date d'ouverture d'une enveloppe", () => {
   it('vide le champ quand le retrait est accepte, meme apres un effacement commence', async () => {
     renderTab({ openedAt: '2015-01-15' });
     await settle();
-    expect(field()!.value).toBe('15/01/2015');
+    // La notation est celle que le lecteur a choisie, ici celle par defaut.
+    expect(field()!.value).toBe('15 janv. 2015');
 
     await type('15/01/201');
     expect(field()!.value).toBe('15/01/201');

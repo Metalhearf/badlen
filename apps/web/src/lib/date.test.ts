@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { ageDays, ageIn, daysUntil, delayIn, frToIso, isoToFr } from './date';
+import { ageDays, ageIn, daysUntil, delayIn } from './date';
 
 // A fixed "today" so an age is asserted rather than observed.
 const TODAY = new Date('2026-08-01T10:00:00.000Z');
@@ -49,18 +49,6 @@ describe('ageIn', () => {
     // The last day before the anniversary, on the average month: 364 / 30.44 is
     // eleven and change, so the count coarsens straight from eleven to one year.
     expect(ageIn(364)).toEqual({ unit: 'month', count: 11 });
-  });
-});
-
-describe('isoToFr / frToIso', () => {
-  it('fait l aller-retour', () => {
-    expect(isoToFr('2021-03-12')).toBe('12/03/2021');
-    expect(frToIso('12/03/2021')).toBe('2021-03-12');
-  });
-
-  it('refuse ce qui n est pas une date', () => {
-    expect(frToIso('32/13/2021')).toBeUndefined();
-    expect(isoToFr(null)).toBe('');
   });
 });
 

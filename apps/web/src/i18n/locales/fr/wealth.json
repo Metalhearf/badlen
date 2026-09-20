@@ -439,9 +439,9 @@
         "badTerm": "{{field}} : saisissez un nombre entier de mois, comme 240."
       },
       "openedAtHintTax": "C'est lui qui décide de la maturité fiscale de ce compte : sans lui, son seuil de durée ne peut pas être daté.",
-      "openedAtEmpty": "Saisissez une date complète, au format 12/07/2026.",
+      "openedAtEmpty": "Saisissez une date complète, avec l'année en quatre chiffres.",
       "openedAtEmptyRemoval": "Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
-      "openedAtEmptyField": "{{date}} : saisissez une date complète, au format 12/07/2026.",
+      "openedAtEmptyField": "{{date}} : saisissez une date complète, avec l'année en quatre chiffres.",
       "openedAtNotADay": "{{date}} : ce jour n'existe pas au calendrier.",
       "openedAtClearedTax": "Le seuil de durée de ce compte n'est plus daté.",
       "openedAtClear": "Retirer la date",
@@ -485,7 +485,7 @@
     "tickerHint": "Toute crypto cotée sur Yahoo Finance (prix en EUR récupéré automatiquement).",
     "entryDate": "Date d'entrée (optionnel)",
     "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Laissé vide, l'historique reconstruit commence à la création de la ligne au lieu de remonter au premier cours connu.",
-    "badEntryDate": "Date attendue au format JJ/MM/AAAA",
+    "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
     "submit": "Ajouter la ligne",
     "submitting": "Ajout…"
   },
@@ -518,7 +518,7 @@
     "ter": "Frais courants % (TER, auto si dispo)",
     "entryDate": "Date d'entrée (optionnel)",
     "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Laissé vide, l'historique reconstruit commence à la création de la ligne au lieu de remonter à la création du fonds.",
-    "badEntryDate": "Date attendue au format JJ/MM/AAAA"
+    "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres"
   },
   "positions": {
     "summaryUnrealized": "Plus-value latente",
@@ -579,7 +579,7 @@
       "badTer": "Pourcentage attendu, entre 0 et 100",
       "entryDate": "Date d'entrée (optionnel)",
       "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine : c'est là que commence sa part d'historique reconstruit. Vide, l'historique commence à la création de la ligne. Renseignez-la si vous reprenez un portefeuille détenu avant votre arrivée ici.",
-      "badEntryDate": "Date attendue au format JJ/MM/AAAA",
+      "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
       "worthless": "Cette ligne ne vaut plus rien",
       "worthlessHint": "Une action radiée, un fonds liquidé, un jeton mort. La ligne vaut zéro au lieu de rester à son dernier cours d'avant la chute, et la perte reste comptée : c'est ce que la suppression effacerait.",
       "worthlessSince": "Sans valeur depuis le {{date}}.",
@@ -602,7 +602,7 @@
       "editTitle": "Corriger ce lot",
       "delete": "Supprimer",
       "deleteYes": "Confirmer",
-      "badDate": "Date attendue au format JJ/MM/AAAA",
+      "badDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
       "badQuantity": "Quantité attendue, strictement positive, 8 décimales au plus",
       "badUnitPrice": "Prix unitaire attendu, 8 décimales au plus",
       "badFee": "Montant attendu, avec deux décimales au plus",
@@ -805,7 +805,7 @@
     "delete": "Supprimer",
     "deleteOf": "Supprimer le solde du {{date}}",
     "badAmount": "Montant attendu, avec deux décimales au plus",
-    "badDate": "Date attendue au format JJ/MM/AAAA"
+    "badDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres"
   },
   "expenses.title": "Dépenses",
   "expenses.loading": "Chargement…",

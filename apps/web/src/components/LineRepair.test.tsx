@@ -407,7 +407,8 @@ describe('Corriger une ligne detenue', () => {
         onDone={() => {}}
       />,
     );
-    expect(field(/date d'entrée/i).value).toBe('15/03/2015');
+    // Celle par defaut, et `DateField.test.tsx` tient les quatre.
+    expect(field(/date d'entrée/i).value).toBe('15 mars 2015');
   });
 
   it('vide la case pour reprendre la declaration, et non pour dire aujourd hui', async () => {
@@ -452,7 +453,8 @@ describe('Corriger une ligne detenue', () => {
     await type(field(/date d'entrée/i), '15/03');
     await click(/enregistrer/i);
     expect(patch).not.toHaveBeenCalled();
-    expect((await screen.findByRole('alert')).textContent).toContain('JJ/MM/AAAA');
+    // Le refus ne prescrit plus de notation: la boite les prend toutes.
+    expect((await screen.findByRole('alert')).textContent).toContain("n'a pas été comprise");
   });
 
   it('demande confirmation avant de supprimer la ligne', async () => {

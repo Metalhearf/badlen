@@ -7,6 +7,30 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const { DateField } = await import('./ui');
+const { adoptServerPreferences } = await import('../lib/preferences');
+const { PREF_LANG_KEY } = await import('../lib/prefs');
+
+/** The reader's two choices that decide what a date looks like, set as a pair. */
+async function reader(dateFormat: string, lang = 'fr'): Promise<void> {
+  // The stored language first: `formatDate` reads it from storage rather than from
+  // i18next, so applying the language first renders one pass behind.
+  localStorage.setItem(PREF_LANG_KEY, lang);
+  await i18n.changeLanguage(lang);
+  adoptServerPreferences({ dateFormat, lang });
+}
+
+/**
+ * The four notations a reader can have chosen, and the day they each show for the 12th of
+ * January 2026. Three of them were contradicted by the box until now.
+ */
+const PREFERENCES = [
+  { name: 'locale, in French', fmt: 'locale', lang: 'fr', shows: '12 janv. 2026' },
+  { name: 'locale, in English', fmt: 'locale', lang: 'en', shows: '12 Jan 2026' },
+  { name: 'day first', fmt: 'dmy', lang: 'fr', shows: '12/01/2026' },
+  { name: 'ISO', fmt: 'iso', lang: 'fr', shows: '2026-01-12' },
+];
+
+const spelled = () => screen.queryByText(/^(Lu comme le|Read as) /);
 
 function Harness({ placeholder }: { placeholder?: string }) {
   const [iso, setIso] = useState('');
@@ -80,8 +104,13 @@ describe('the date pattern a field spells out', () => {
  */
 describe('un champ de date pendant la frappe', () => {
   afterEach(cleanup);
+  // Day first, so what the box shows is what was typed: this is about the cursor and not
+  // about the notation, which the two describes below take on.
   beforeAll(async () => {
-    await i18n.changeLanguage('fr');
+    await reader('dmy', 'fr');
+  });
+  afterAll(async () => {
+    await reader('locale', 'fr');
   });
 
   it('garde ce qui est sous le curseur, et rend le vide quand il est vide', () => {
@@ -114,5 +143,127 @@ describe('un champ de date pendant la frappe', () => {
     fireEvent.change(field(), { target: { value: '15/01' } });
     fireEvent.click(screen.getByRole('button', { name: 'charger' }));
     expect(field().value).toBe('01/06/2020');
+  });
+});
+
+/**
+ * The box is written by the application, not by the browser, so nothing about the reader's
+ * date setting reached it: it wrote `JJ/MM/AAAA` at everybody. What follows is the rule
+ * that replaced that -- take every notation, write back the chosen one -- and the reason
+ * the taking cannot be silent: a date read the wrong way raises nothing at all, it saves
+ * the wrong day.
+ */
+describe('a date box under the reader own notation', () => {
+  afterEach(async () => {
+    cleanup();
+    await reader('locale', 'fr');
+  });
+
+  for (const { name, fmt, lang, shows } of PREFERENCES) {
+    it(`shows a day it was handed in: ${name}`, async () => {
+      await reader(fmt, lang);
+      render(<Controlled initial="2026-01-12" seen={[]} />);
+      expect(field().value).toBe(shows);
+    });
+
+    it(`writes back what was typed in another notation: ${name}`, async () => {
+      await reader(fmt, lang);
+      const seen: string[] = [];
+      render(<Controlled initial="" seen={seen} />);
+      // ISO typed by somebody reading French dates, and a slashed day typed by somebody
+      // reading ISO: both are understood, and both come back in the reader's own words.
+      fireEvent.change(field(), { target: { value: '2026-01-12' } });
+      expect(seen.at(-1)).toBe('2026-01-12');
+      fireEvent.blur(field());
+      expect(field().value).toBe(shows);
+    });
+  }
+
+  it('takes the notations a person actually types', async () => {
+    await reader('iso');
+    const seen: string[] = [];
+    render(<Controlled initial="" seen={seen} />);
+    for (const typed of ['25/12/2026', '25.12.2026', '25122026', '25 décembre 2026']) {
+      fireEvent.change(field(), { target: { value: typed } });
+      expect(seen.at(-1), typed).toBe('2026-12-25');
+    }
+    fireEvent.blur(field());
+    expect(field().value).toBe('2026-12-25');
+  });
+
+  it('asks for the letters of the notation it will answer in', async () => {
+    await reader('iso');
+    render(<Harness />);
+    expect(field().placeholder).toBe('AAAA-MM-JJ');
+  });
+});
+
+/**
+ * `03/04/2026` is the 3rd of April to one reader and the 4th of March to another. The
+ * setting decides, and the screen says which it was: it is the only way the reader finds
+ * out they were misread, since nothing here fails.
+ */
+describe('a date that reads two ways', () => {
+  afterEach(async () => {
+    cleanup();
+    await reader('locale', 'fr');
+  });
+
+  it('is read the way the reader own format writes dates', async () => {
+    await reader('dmy');
+    const seen: string[] = [];
+    render(<Controlled initial="" seen={seen} />);
+    fireEvent.change(field(), { target: { value: '03/04/2026' } });
+    expect(seen.at(-1)).toBe('2026-04-03');
+    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+
+    cleanup();
+    await reader('iso');
+    const other: string[] = [];
+    render(<Controlled initial="" seen={other} />);
+    fireEvent.change(field(), { target: { value: '03/04/2026' } });
+    expect(other.at(-1)).toBe('2026-03-04');
+    expect(spelled()?.textContent).toBe('Lu comme le 4 mars 2026');
+  });
+
+  it('keeps saying it after the box has been left', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '03/04/2026' } });
+    fireEvent.blur(field());
+    expect(field().value).toBe('03/04/2026');
+    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+  });
+
+  it('says nothing once the box itself names the month', async () => {
+    await reader('locale', 'fr');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '03/04/2026' } });
+    expect(spelled()?.textContent).toBe('Lu comme le 3 avril 2026');
+    fireEvent.blur(field());
+    expect(field().value).toBe('03 avr. 2026');
+    expect(spelled()).toBeNull();
+  });
+
+  it('says nothing about a day only one reading makes real', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '25/12/2026' } });
+    expect(spelled()).toBeNull();
+  });
+
+  it('says nothing about a day the screen filled in', async () => {
+    await reader('dmy');
+    render(<Controlled initial="2026-04-03" seen={[]} />);
+    expect(field().value).toBe('03/04/2026');
+    // Nobody typed it, so there is no misreading of anybody's to catch.
+    expect(spelled()).toBeNull();
+  });
+
+  it('is described by what it understood, for a reader who cannot see it', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '03/04/2026' } });
+    expect(field().getAttribute('aria-describedby')).toBe(spelled()!.id);
   });
 });

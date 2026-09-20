@@ -265,10 +265,11 @@ describe('les dates du dialogue immobilier', () => {
     get.mockResolvedValue({ properties: [], loans: [], totals: {} });
     renderDialog(flat());
     const box = () => document.querySelector('#pe-opened') as HTMLInputElement;
-    expect(box().value).toBe('15/01/2015');
+    // La notation est celle que le lecteur a choisie, ici celle par defaut.
+    expect(box().value).toBe('15 janv. 2015');
 
     await backspace('#pe-opened');
-    expect(box().value).toBe('15/01/201');
+    expect(box().value).toBe('15 janv. 201');
     await save();
     expect(patch).not.toHaveBeenCalled();
     expect(alert()).toContain("Date d'acquisition");

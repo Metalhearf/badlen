@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { PREF_DATE_KEY, PREF_LANG_KEY, PREF_WINDOW_KEY } from './prefs';
+import { PREF_DATE_KEY, PREF_LANG_KEY, PREF_WINDOW_KEY, type DateFormat } from './prefs';
 
 /**
  * Display preferences that follow the account.
@@ -253,4 +253,15 @@ export function usePreference<K extends keyof Preferences>(
     setPreference(key, resolved);
   };
   return [effective, set];
+}
+
+/**
+ * The reader's date format, as state, narrowed to the three the app offers.
+ *
+ * A box that takes a date reads it through this rather than through `readDateFormat`,
+ * so changing the setting redraws what is on screen instead of waiting for a reload.
+ */
+export function useDateFormat(): DateFormat {
+  const [raw] = usePreference('dateFormat', 'locale');
+  return raw === 'dmy' || raw === 'iso' ? raw : 'locale';
 }
