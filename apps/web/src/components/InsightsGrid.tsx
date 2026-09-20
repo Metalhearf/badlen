@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { HCSF_MAX_DEBT_RATIO_PCT, type AssetClass } from '@badlen/shared';
+import { emergencyFundStatus, HCSF_MAX_DEBT_RATIO_PCT, type AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { LoadError } from './LoadError';
 import { useUiLocale } from '../lib/useUiLocale';
@@ -15,14 +15,7 @@ import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
 import type { AccountRow } from '../lib/accounts';
 import { cushionCoverage, type CushionCoverage, type GoalsResponse } from '../lib/goals';
-import {
-  deriveProfile,
-  emergencyFundStatus,
-  riskBand,
-  STATUS_COLOR,
-  targetWhy,
-  type ProfileData,
-} from '../lib/profile';
+import { deriveProfile, riskBand, STATUS_COLOR, targetWhy, type ProfileData } from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 

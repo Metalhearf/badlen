@@ -5,7 +5,6 @@ import { describe, it, expect } from 'vitest';
 import {
   AGE_BUMP_FROM,
   deriveProfile,
-  emergencyFundStatus,
   riskBand,
   targetWhy,
   type ProfileData,
@@ -147,27 +146,6 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
     expect(p.monthlyNeed).toBe(2_000);
     // 500 / 3 000 : le taux d endettement ne depend pas de la cible.
     expect(p.debtRatio).toBeCloseTo(16.667, 2);
-  });
-});
-
-/**
- * Le verdict, qui ne connait plus que deux nombres.
- *
- * Il se calculait dans `deriveProfile`, a partir d un total de liquidites que le lecteur
- * n a jamais designe : il portait donc sur de l argent que le matelas ne detient pas. Il
- * recoit maintenant les mois que le compte lie couvre vraiment, ceux que `cushionCoverage`
- * produit pour les deux ecrans a la fois.
- */
-describe('emergencyFundStatus', () => {
-  it('classe la couverture par rapport a la cible', () => {
-    // Six mois couverts pour une cible de trois : la cible est depassee.
-    expect(emergencyFundStatus(6, 3)).toBe('good');
-    // Dix de cible : six mois font 60 % de la cible, la borne exacte du palier 'ok'.
-    expect(emergencyFundStatus(6, 10)).toBe('ok');
-    // Douze de cible : six mois n'en font plus que 50 %, sous la borne, donc faible.
-    expect(emergencyFundStatus(6, 12)).toBe('low');
-    // La cible atteinte au mois pres reste confortable.
-    expect(emergencyFundStatus(3, 3)).toBe('good');
   });
 });
 

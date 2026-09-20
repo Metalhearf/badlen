@@ -1,12 +1,21 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { cushionBand } from '@badlen/shared';
 import { RecommendationsService } from './recommendations.service';
 import { RecommendationsController } from './recommendations.controller';
 import { runWithLocale } from '../common/request-locale';
 import type { AuthUser } from '../auth/decorators';
 
-/** The cushion row this reader has stated, if any: one account, and what a month costs. */
-type Cushion = { accountIds: string[]; monthlyExpenses: Decimal | null } | null;
+/**
+ * The cushion row this reader has stated, if any: one account, what a month costs, and how
+ * many of those months they asked to hold. The last is what the card measures them
+ * against, so a fixture leaving it out states no target at all.
+ */
+type Cushion = {
+  accountIds: string[];
+  monthlyExpenses: Decimal | null;
+  monthsCovered: number | null;
+} | null;
 
 /**
  * Builds the service with faked ValuationService, PositionsService and Prisma.
@@ -416,7 +425,7 @@ describe('RecommendationsService : les mois de reserve', () => {
     openedAt: null,
   });
 
-  function ownerService(cushion: { accountIds: string[]; monthlyExpenses: Decimal } | null) {
+  function ownerService(cushion: Cushion) {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       // 9 000 € sur douze mois : 750 € par mois, le meme mois que le matelas. Une ligne
@@ -463,7 +472,11 @@ describe('RecommendationsService : les mois de reserve', () => {
 
   it('compte le compte lie au matelas, pas les liquidites entieres', async () => {
     const card = await liquidity(
-      ownerService({ accountIds: ['courant'], monthlyExpenses: new Decimal('750.00') }),
+      ownerService({
+        accountIds: ['courant'],
+        monthlyExpenses: new Decimal('750.00'),
+        monthsCovered: 6,
+      }),
     );
     // A la decimale pres, comme toutes les bandes : arrondir au mois entier faisait
     // porter deux verdicts opposes a un meme chiffre imprime une fois le plafond ramene
@@ -483,36 +496,145 @@ describe('RecommendationsService : les mois de reserve', () => {
     expect(card?.detail).toContain('Vos liquidités');
   });
 
-  /**
-   * Une reserve au-dela de la bande couverte : la carte dit ce fait et s arrete la.
-   *
-   * Elle proposait « Investir l excedent le ferait travailler plutot que de dormir »,
-   * ce qui affirme un excedent. Le service ne sait pas si c en est un : un lecteur qui
-   * s est fixe douze mois et en couvre dix n a rien en trop, et /objectifs lui montre au
-   * meme moment une barre de progression et des euros restant a financer. Ce qu il faut
-   * faire d un argent au-dessus de la bande ne se repond pas sans connaitre la cible,
-   * donc la phrase est partie plutot que d etre devinee.
-   */
-  it('constate la reserve abondante sans proposer d en placer l excedent', async () => {
-    const card = await liquidity(
-      ownerService({ accountIds: ['courant'], monthlyExpenses: new Decimal('4963.80') }),
-    );
-    // 49 638 / 4 963,80 : dix mois pile, au-dela des neuf de la bande couverte.
-    expect(card?.severity).toBe('info');
-    expect(card?.title).toBe('Liquidités abondantes');
-    expect(card?.metric).toBe('10,0 mois');
-    expect(card?.detail).toContain('10,0 mois');
-    expect(card?.detail).not.toContain('excédent');
-  });
-
   it('ne retombe pas sur les liquidites quand le compte lie a disparu', async () => {
     const card = await liquidity(
-      ownerService({ accountIds: ['compte-efface'], monthlyExpenses: new Decimal('750.00') }),
+      ownerService({
+        accountIds: ['compte-efface'],
+        monthlyExpenses: new Decimal('750.00'),
+        monthsCovered: 6,
+      }),
     );
     // Aucun mois n'est avance : la part des liquidites, qui ne compte pas de mois et ne
     // peut donc contredire aucun ecran.
     expect(card?.detail).not.toContain('mois');
     expect(card?.title).toBe('Part de liquidités élevée');
+  });
+});
+
+/**
+ * The reserve is read against the months its reader asked for, never against the course.
+ *
+ * The defect, in one reader: ten months of reserve, and a target of twelve they set
+ * themselves. `cushionBand` puts ten past the course's nine and this card told them
+ * "liquidités abondantes, au-delà d'un matelas de 3 à 9 mois" -- while /objectifs, at that
+ * same moment, showed them a progress bar and the euros still to fund. Someone who states
+ * a target and is answered on another scale reads a verdict that is not about them.
+ *
+ * 60 000 € of wealth, 10 000 € of it on the account funding the cushion, 1 000 € a month:
+ * ten months covered, and cash is a sixth of the whole so the idle-cash card below never
+ * takes the place of the verdict being measured here.
+ */
+describe('RecommendationsService: the reserve against its declared target', () => {
+  function readerService(monthsCovered: number | null, monthlyExpenses = '1000.00') {
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
+      holding: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: {
+        findFirst: vi.fn().mockResolvedValue(
+          monthsCovered === null
+            ? null
+            : {
+                accountIds: ['livret'],
+                monthlyExpenses: new Decimal(monthlyExpenses),
+                monthsCovered,
+              },
+        ),
+      },
+    };
+    const account = (id: string, type: string, assetClass: string, valueEur: string) => ({
+      id,
+      name: id,
+      type,
+      institution: null,
+      assetClass,
+      valueEur,
+      gainAbs: null,
+      gainPct: null,
+      costBasis: null,
+      archived: false,
+      openedAt: null,
+    });
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '60000.00', liabilities: '0', net: '60000.00' },
+        allocation: [
+          { assetClass: 'equities', valueEur: '50000.00', pct: 83.33 },
+          { assetClass: 'cash', valueEur: '10000.00', pct: 16.67 },
+        ],
+        accounts: [
+          account('pea', 'pea', 'equities', '50000.00'),
+          account('livret', 'savings', 'cash', '10000.00'),
+        ],
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+  }
+
+  const liquidity = async (svc: RecommendationsService) =>
+    (await svc.build('user-1')).recommendations.find((r) => r.id === 'liquidity');
+
+  it('says something else of one reserve when the target says something else', async () => {
+    // The scale that used to answer for everyone: ten months is past the course's nine.
+    expect(cushionBand(10)).toBe('ample');
+
+    const aimingHigh = await liquidity(readerService(12));
+    const aimingLow = await liquidity(readerService(6));
+
+    // One reserve, two targets, two verdicts -- and neither of them the course's.
+    expect(aimingHigh?.severity).toBe('info');
+    expect(aimingHigh?.detail).toContain('cible de 12 mois');
+    expect(aimingLow?.severity).toBe('good');
+    expect(aimingLow?.detail).toContain('cible de 6 mois est atteinte');
+
+    // Both still print the months they measured, and the same ones.
+    expect(aimingHigh?.metric).toBe('10,0 mois');
+    expect(aimingLow?.metric).toBe('10,0 mois');
+
+    // The sentence the reader aiming at twelve used to get, which named a range that was
+    // never theirs and called their shortfall an abundance.
+    expect(aimingHigh?.title).not.toBe('Liquidités abondantes');
+    expect(aimingHigh?.detail).not.toContain('3 à 9');
+  });
+
+  it('warns the reader who is well short of the months they asked for', async () => {
+    // 10 000 € against 2 500 € a month: four months held of the twelve asked for, a third
+    // of the target, and the course would have called those four months a sound buffer.
+    const card = await liquidity(readerService(12, '2500.00'));
+    expect(cushionBand(4)).toBe('serene');
+    expect(card?.severity).toBe('warning');
+    expect(card?.metric).toBe('4,0 mois');
+    expect(card?.detail).toContain('cible de 12 mois');
+  });
+
+  it('reads the course only for a reader who has stated nothing', async () => {
+    // No cushion row at all: nothing the reader said contradicts the course, and its
+    // bands are the only scale there is. This path is unchanged, and has to stay so.
+    const card = await liquidity(readerService(null));
+    // No expense history either, so no months can be counted: the cash share is a sixth,
+    // under the card's own floor, and the rule says nothing rather than inventing a
+    // divisor. What matters here is that no target-shaped sentence appears.
+    expect(card?.detail ?? '').not.toContain('cible');
+  });
+
+  /**
+   * A target of zero months, which the slider allows and the route stores.
+   *
+   * It is a reader saying they hold nothing back, and every reserve on earth clears it.
+   * A verdict nobody can fail is not a verdict, so this card says nothing about months --
+   * and it does not quietly fall back on the course either, because falling back is the
+   * defect itself: the reader has spoken.
+   */
+  it('says nothing of a reserve held against a target of zero months', async () => {
+    const card = await liquidity(readerService(0));
+    expect(card).toBeUndefined();
   });
 });
 

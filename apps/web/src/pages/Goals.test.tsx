@@ -360,6 +360,48 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(screen.getByText(/vous dépassez votre cible de 11\s?000,00\s?€/)).toBeTruthy();
   });
 
+  /**
+   * The mark beside the heading, and the scale it reads.
+   *
+   * It used to band the target itself against the course's fixed three to nine, so a
+   * reader who asked for twelve months wore the "that is a lot" colour with a bar beside
+   * it saying underfunded. It now reads what the linked account covers against the months
+   * that reader asked for, which is `emergencyFundStatus` -- the scale the Synthèse tile
+   * has drawn this same cushion with all along.
+   *
+   * Read off the style attribute rather than a class: the three colours are tokens picked
+   * from a table, and a generated class per status would be three strings a build could
+   * not see.
+   */
+  const cushionMarkColour = () =>
+    document.querySelector('span[aria-hidden="true"]')?.getAttribute('style') ?? '';
+
+  it('place la réserve contre la cible déclarée, pas contre la bande du cours', async () => {
+    // 2 300 € on a 1 000 € month: 2,3 months held, whichever target is set beside them.
+    const held = { monthlyExpenses: '1000.00', accountIds: ['acc-courant'] };
+
+    mount({ cushion: cushion({ ...held, monthsCovered: 12 }), goals: [] }, '/objectifs/matelas');
+    await settled();
+    // A fifth of what this reader asked for. The course would have called twelve months
+    // ample and painted the mark in the chart hue kept for that band.
+    expect(cushionMarkColour()).toContain('--negative');
+    expect(cushionMarkColour()).not.toContain('--c-cash');
+    cleanup();
+
+    mount({ cushion: cushion({ ...held, monthsCovered: 2 }), goals: [] }, '/objectifs/matelas');
+    await settled();
+    // The same 2,3 months, and this reader asked for two: they are past their own target.
+    expect(cushionMarkColour()).toContain('--positive');
+  });
+
+  it('ne place rien quand aucun compte ne finance le matelas', async () => {
+    // Nothing is held, so there is nothing to place against the target, and a mark that
+    // picked one of the three anyway would be a verdict about no money at all.
+    mount({ cushion: cushion({ accountIds: [] }), goals: [] }, '/objectifs/matelas');
+    await settled();
+    expect(cushionMarkColour()).toContain('--ink-faint');
+  });
+
   it('sous-financé, motive et renvoie au passage sur la réserve', async () => {
     mount({ cushion: cushion({ accountIds: ['acc-courant'] }), goals: [] }, '/objectifs/matelas');
     await settled();

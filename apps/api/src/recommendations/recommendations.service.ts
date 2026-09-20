@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import {
   amountRatio,
   cushionBand,
+  emergencyFundStatus,
   shareOfWealth,
   taxMaturityYears,
   taxRatesFor,
@@ -161,21 +162,95 @@ export class RecommendationsService {
     const reserve = await this.reserveMonths(userId, cash, accounts);
 
     if (reserve !== null) {
-      const { months, fromCushion } = reserve;
-      // The same three bands the goals page draws, from the same function: this rule and
-      // that card are two readings of one reserve and the reader sees them side by side,
-      // so what they must not do is disagree about where the bands are. This side used to
-      // hold its own `< 3` and a ceiling of 18 that came from none of the course's three
-      // ranges and cleared the top of the widest.
-      //
+      const { months, targetMonths } = reserve;
       // Every branch below prints the months to one decimal, through the same formatter,
-      // and the band is read off that same rounded figure. Rounding to the whole month put
-      // two opposite verdicts on one printed figure once the ceiling came down to 9: 8,6
-      // months read "9 mois, matelas sain" and 9,4 read "9 mois, liquidités abondantes".
-      // Banding the raw figure leaves the tail of that: a reserve of 9,04 months prints
-      // "9,0 mois" and would be told it is well beyond nine. What a card says and what it
-      // shows have to be the same number, so both come from `shown`.
+      // and the verdict is read off that same rounded figure. Rounding to the whole month
+      // put two opposite verdicts on one printed figure once the course's ceiling came
+      // down to 9: 8,6 months read "9 mois, matelas sain" and 9,4 read "9 mois, liquidités
+      // abondantes". Judging the raw figure leaves the tail of that: a reserve of 9,04
+      // months prints "9,0 mois" and would be told it is well beyond nine. What a card
+      // says and what it shows have to be the same number, so both come from `shown`.
       const shown = Math.round(months * 10) / 10;
+
+      if (targetMonths !== null) {
+        // The reader has said how many months they want held, so that is what this card
+        // measures them against -- `emergencyFundStatus`, the same scale the Synthèse tile
+        // has drawn the cushion with since it was built, and now the one every screen
+        // reads. It used to band the covered months against the course's fixed 3 to 9
+        // whatever the reader had asked for, which put a verdict in front of them that was
+        // not about their reserve: ten months covered against a twelve-month target read
+        // "liquidités abondantes, au-delà d'un matelas de 3 à 9 mois" while /objectifs
+        // showed the same person a progress bar and euros left to fund, and five months
+        // against that same target read "une réserve saine sans excès dormant".
+        //
+        // There is no band above the target any more. Money held past a figure its reader
+        // chose is not a surplus this service can name: only they know why it is there.
+        // What the card can still say is how much of their wealth sits in cash, which is a
+        // share and asserts nothing about months, and the met branch below says it in the
+        // same sentence as the verdict rather than in place of it.
+        const status = emergencyFundStatus(shown, targetMonths);
+        if (status === 'low') {
+          add(
+            {
+              id: 'liquidity',
+              category: 'liquidity',
+              severity: 'warning',
+              title: c.liquidity.cushionShortTitle,
+              metric: c.liquidity.months(f.num1(shown)),
+              detail: c.liquidity.cushionShort(f.num1(shown), targetMonths),
+            },
+            0.4,
+          );
+        } else if (status === 'ok') {
+          add(
+            {
+              id: 'liquidity',
+              category: 'liquidity',
+              severity: 'info',
+              title: c.liquidity.cushionNearTitle,
+              metric: c.liquidity.months(f.num1(shown)),
+              detail: c.liquidity.cushionNear(f.num1(shown), targetMonths),
+            },
+            0.7,
+          );
+        } else if (cashShare > 40) {
+          // The cushion is the size its reader asked for and they still hold a lot of idle
+          // money, which the months of a designated reserve cannot say on their own. One
+          // sentence says both, rather than a share-of-wealth card taking the place of the
+          // verdict: the reader keeps the answer about their own target, which is the one
+          // this card exists to give.
+          add(
+            {
+              id: 'liquidity',
+              category: 'liquidity',
+              severity: 'info',
+              title: c.liquidity.cushionMetTitle,
+              metric: c.liquidity.months(f.num1(shown)),
+              detail: c.liquidity.cushionMetIdle(f.num1(shown), targetMonths, f.pct0(cashShare)),
+            },
+            0.7,
+          );
+        } else {
+          add(
+            {
+              id: 'liquidity',
+              category: 'liquidity',
+              severity: 'good',
+              title: c.liquidity.cushionMetTitle,
+              metric: c.liquidity.months(f.num1(shown)),
+              detail: c.liquidity.cushionMet(f.num1(shown), targetMonths),
+            },
+            1,
+          );
+        }
+        return;
+      }
+
+      // Nobody has stated a cushion, so nothing the reader said contradicts the course,
+      // and its three bands are the only scale there is to read a reserve by: the same
+      // function and the same bounds the slider on /objectifs/matelas previews with. This
+      // side used to hold its own `< 3` and a ceiling of 18 that came from none of the
+      // course's three ranges and cleared the top of the widest.
       const band = cushionBand(shown);
       if (band === 'exposed') {
         add(
@@ -185,27 +260,15 @@ export class RecommendationsService {
             severity: 'warning',
             title: c.liquidity.lowTitle,
             metric: c.liquidity.months(f.num1(shown)),
-            detail: fromCushion
-              ? c.liquidity.cushionLow(f.num1(shown))
-              : c.liquidity.low(f.num1(shown)),
+            detail: c.liquidity.low(f.num1(shown)),
           },
           0.4,
         );
       } else if (band === 'ample') {
         // Past the covered band, and that is the whole of what this card says. It used to
-        // add "invest the excess", which asserts a surplus: a reader who set themselves a
-        // twelve-month cushion and covers ten has none, and /objectifs is showing them a
-        // progress bar and euros left to fund at that same moment. What to do with money
-        // above the band cannot be answered without knowing the target, so the card stops
-        // at the fact and does not assert what it cannot know.
-        //
-        // Left open on purpose: whether these bands should be read against that declared
-        // target rather than against the course's fixed 3 to 9 is a real question, raised
-        // with the maintainer and deliberately not settled here. Doing it would make the
-        // verdict itself personal, which is a product decision this change was not asked
-        // to take -- and answering it for this band alone, leaving a reader at five months
-        // against a twelve-month target reading "a sound buffer with nothing idle", would
-        // be half an answer and worse than the open question.
+        // add "invest the excess", which asserts a surplus: what to do with money above
+        // the band cannot be answered without knowing the target, and on this path there
+        // is none to know. So the card stops at the fact.
         add(
           {
             id: 'liquidity',
@@ -213,24 +276,7 @@ export class RecommendationsService {
             severity: 'info',
             title: c.liquidity.highTitle,
             metric: c.liquidity.months(f.num1(shown)),
-            detail: fromCushion
-              ? c.liquidity.cushionHigh(f.num1(shown), f.pct0(cashShare))
-              : c.liquidity.high(f.num1(shown), f.pct0(cashShare)),
-          },
-          0.7,
-        );
-      } else if (fromCushion && cashShare > 40) {
-        // The cushion is the right size and the reader still holds a lot of idle money,
-        // which the months of a designated reserve cannot say any more: that is what the
-        // share below is for, and it is the same sentence this rule already had for it.
-        add(
-          {
-            id: 'liquidity',
-            category: 'liquidity',
-            severity: 'info',
-            title: c.liquidity.shareTitle,
-            metric: f.pct0(cashShare),
-            detail: c.liquidity.share(f.pct0(cashShare)),
+            detail: c.liquidity.high(f.num1(shown), f.pct0(cashShare)),
           },
           0.7,
         );
@@ -242,9 +288,7 @@ export class RecommendationsService {
             severity: 'good',
             title: c.liquidity.goodTitle,
             metric: c.liquidity.months(f.num1(shown)),
-            detail: fromCushion
-              ? c.liquidity.cushionGood(f.num1(shown))
-              : c.liquidity.good(f.num1(shown)),
+            detail: c.liquidity.good(f.num1(shown)),
           },
           1,
         );
@@ -499,12 +543,14 @@ export class RecommendationsService {
   }
 
   /**
-   * The months of expenses the reader's reserve covers, and whose money that is.
+   * The months of expenses the reader's reserve covers, whose money that is, and the
+   * months they asked to hold.
    *
-   * The cushion first, whenever they have stated one: it names the account that funds it
-   * and what a month costs them, and those two figures are the ones /objectifs/matelas
-   * and the Synthèse tile both show. Advice quoting a third figure, from every liquid
-   * account instead, would contradict both screens while wearing the same words.
+   * The cushion first, whenever they have stated one: it names the account that funds it,
+   * what a month costs them and how many of those months it is for, and those figures are
+   * the ones /objectifs/matelas and the Synthèse tile both show. Advice quoting a third
+   * figure, from every liquid account instead, would contradict both screens while wearing
+   * the same words.
    *
    * A cushion whose account has since been deleted, or which costs nothing a month, gives
    * no figure at all rather than falling back on that liquid total: the fallback is
@@ -524,10 +570,10 @@ export class RecommendationsService {
     userId: string,
     cash: Decimal,
     accounts: UserValuation['accounts'],
-  ): Promise<{ months: number; fromCushion: boolean } | null> {
+  ): Promise<{ months: number; targetMonths: number | null } | null> {
     const cushion = await this.prisma.goal.findFirst({
       where: { userId, kind: 'cushion' },
-      select: { accountIds: true, monthlyExpenses: true },
+      select: { accountIds: true, monthlyExpenses: true, monthsCovered: true },
     });
     if (cushion) {
       const linked = accounts.filter((a) => cushion.accountIds.includes(a.id));
@@ -536,11 +582,19 @@ export class RecommendationsService {
         linked.length === 0 || cushion.monthlyExpenses === null
           ? null
           : amountRatio(funded.toFixed(2), cushion.monthlyExpenses.toString());
-      return months === null ? null : { months, fromCushion: true };
+      // A stated cushion carries the months it aims at, and that figure is what the card
+      // holds the reserve against. Zero is not one of them: a reader who drags the slider
+      // to zero is saying they hold nothing, which every reserve on earth clears, and a
+      // verdict nobody can fail is not a verdict. It gives no figure at all rather than
+      // falling back on the course's range, because falling back is the fault itself --
+      // the reader has spoken, and the course is no longer the question being asked.
+      const target = cushion.monthsCovered;
+      if (months === null || target === null || target <= 0) return null;
+      return { months, targetMonths: target };
     }
 
     const monthly = await averageMonthlyExpenses(this.prisma, userId);
     if (monthly.lte(0)) return null;
-    return { months: cash.div(monthly).toNumber(), fromCushion: false };
+    return { months: cash.div(monthly).toNumber(), targetMonths: null };
   }
 }

@@ -4,8 +4,9 @@ import { clsx } from 'clsx';
 import { formatEur, formatNumber } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
 import type { AccountRow } from '../../lib/accounts';
-import { cushionBand } from '@badlen/shared';
-import { BAND_COLOR, cushionCoverage, type Goal } from '../../lib/goals';
+import { emergencyFundStatus } from '@badlen/shared';
+import { cushionCoverage, type Goal } from '../../lib/goals';
+import { STATUS_COLOR } from '../../lib/profile';
 import { Button, Card } from '../ui';
 import { IconEdit, IconShieldCheck, IconTrash } from '../icons';
 import { CUSHION_RESERVE } from '../learn/crossRefs';
@@ -45,7 +46,14 @@ export function CushionCard({
     target,
     covered,
   } = cushionCoverage(cushion, accounts);
-  const band = cushionBand(target);
+  // The mark reads the reserve against the months the reader asked for, which is the only
+  // scale that is theirs. It used to read the target alone through `cushionBand`, against
+  // the course's fixed three to nine: a reader who asked for twelve wore the "that is a
+  // lot" colour while the bar beside it said underfunded, and one who asked for two wore
+  // the exposed colour with their own target met. It says nothing at all when there is no
+  // reserve to place -- no linked account, or a target of zero months, which is a reader
+  // saying they hold nothing rather than a figure anything can be measured against.
+  const status = covered === null || target <= 0 ? null : emergencyFundStatus(covered, target);
 
   return (
     <Card className="animate-rise">
@@ -54,9 +62,13 @@ export function CushionCard({
           <span
             aria-hidden="true"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-            style={{ background: `color-mix(in srgb, ${BAND_COLOR[band]} 15%, transparent)` }}
+            style={{
+              background: `color-mix(in srgb, ${status === null ? 'var(--ink-faint)' : STATUS_COLOR[status]} 15%, transparent)`,
+            }}
           >
-            <IconShieldCheck style={{ color: BAND_COLOR[band] }} />
+            <IconShieldCheck
+              style={{ color: status === null ? 'var(--ink-faint)' : STATUS_COLOR[status] }}
+            />
           </span>
           <div className="min-w-0">
             <h2 className="font-display text-lg tracking-tight">

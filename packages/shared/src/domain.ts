@@ -566,10 +566,11 @@ export function contributionsPerMonth(frequency: ContributionFrequency): number 
  * middle range, which is why the "that is a lot" band starts above it. The 18 came from
  * none of the three and cleared the top of the widest.
  *
- * Two callers, and they hand this two different measurements on purpose: the goals page
- * passes the number of months the reader is *aiming* at, the advice service the number
- * they actually *cover*. Those are two readings of one reserve, and the reader compares
- * them; what they must not do is disagree about where the bands are.
+ * This answers the question a reader asks before they have stated anything of their own:
+ * the course's ranges, applied to a number of months. Once they have stated a target,
+ * that target is the question instead, and `emergencyFundStatus` below is what answers
+ * it. The two scales are not rivals reading one figure -- they are two different
+ * questions, and which one is asked depends on whether the reader has spoken.
  *
  * Written as `< 3` and `> 9` rather than as ranges, so a whole 3 and a whole 9 each fall
  * in the band the course puts them in.
@@ -588,14 +589,13 @@ export function contributionsPerMonth(frequency: ContributionFrequency): number 
  * So here is where these bounds are read, verified against the tree, in the order a
  * change has to walk it:
  *
- *  - Code calling `cushionBand`: `CushionCard` (the target the reader set), `CushionDialog`
- *    (the slider preview) and the advice service's liquidity rule (the months actually
- *    covered). Those follow by themselves.
- *  - Sentences interpolating these constants in the advice service's `messages.ts`, four
- *    per locale -- the two "aim for at least X", which name the floor alone and are the
- *    subject of the next section, and the two "beyond an X to Y month buffer". They follow
- *    the numbers, but not the words *around* the numbers, which is exactly what those
- *    rounds were about.
+ *  - Code calling `cushionBand`: `CushionDialog` alone, the band message under the slider,
+ *    which follows by itself. Nobody else reads these bounds to judge a reader's reserve
+ *    any more; see `emergencyFundStatus` below for who took that over and why.
+ *  - Sentences interpolating these constants in the advice service's `messages.ts`, two
+ *    per locale -- "aim for at least X", which names the floor alone and is the subject of
+ *    the next section, and "beyond an X to Y month buffer". They follow the numbers, but
+ *    not the words *around* the numbers, which is exactly what those rounds were about.
  *  - Prose stating a range in words, which does NOT follow and has to be read by a human:
  *    `learn.json` says "keep 3 to 6 months of expenses" in both locales -- a range that
  *    already does not match these bounds.
@@ -614,8 +614,8 @@ export function contributionsPerMonth(frequency: ContributionFrequency): number 
  * is overshot -- which is also why the band above now reports the fact and proposes
  * nothing.
  *
- * So the two sentences that recommend -- `low` and `cushionLow` in the advice service --
- * name `CUSHION_SERENE_FROM` alone, as a floor. What to aim for above that floor is a
+ * So the one sentence that recommends -- `low` in the advice service -- names
+ * `CUSHION_SERENE_FROM` alone, as a floor. What to aim for above that floor is a
  * personal question the product answers elsewhere and better: the course teaches the
  * range in prose, and the goals page derives a target from the reader's own contract,
  * dependants and age. Do not give the recommendation a bound of its own here.
@@ -633,6 +633,40 @@ export function cushionBand(months: number): CushionBand {
   if (months < CUSHION_SERENE_FROM) return 'exposed';
   if (months > CUSHION_SERENE_TO) return 'ample';
   return 'serene';
+}
+
+export type EmergencyFundStatus = 'low' | 'ok' | 'good';
+
+/**
+ * The share of the target under which a reserve is short rather than nearly there.
+ *
+ * Not a number about reserves: it is where a progress bar stops reading as progress. The
+ * Synthèse tile has drawn the cushion against this since it was built.
+ */
+export const CUSHION_NEAR_SHARE = 0.6;
+
+/**
+ * Where a reserve stands against the months its reader asked for.
+ *
+ * The other scale, and the one that answers a reader who has stated a target.
+ * `cushionBand` places a reserve in the course's fixed 3 to 9; this places it against the
+ * figure that reader put on their own slider. Both exist because both are asked: with no
+ * cushion stated there is nothing but the course to read a reserve by, and with one, the
+ * course is no longer the question. A reader who asks for twelve months and covers ten
+ * has not overshot anything, and `cushionBand` called that same money ample.
+ *
+ * The thresholds are the Synthèse tile's, moved here rather than copied: that tile has
+ * judged the cushion this way since it was built, so nothing new is being invented -- it
+ * is the reading the cushion card and the advice service were missing. Which is also the
+ * rule for changing them: they belong to the three screens together, and the docblock
+ * above says what a moved threshold costs.
+ *
+ * A target of zero is not a target, and this says nothing about one: callers hold a
+ * reserve against a figure of at least one month or say nothing at all.
+ */
+export function emergencyFundStatus(covered: number, targetMonths: number): EmergencyFundStatus {
+  if (covered >= targetMonths) return 'good';
+  return covered >= targetMonths * CUSHION_NEAR_SHARE ? 'ok' : 'low';
 }
 
 /**

@@ -19,6 +19,7 @@ import {
   contributionCapEur,
   CONTRIBUTION_CAP_EUR,
   cushionBand,
+  emergencyFundStatus,
   foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
@@ -507,5 +508,36 @@ describe('cushionBand', () => {
     // The ceiling that had no source: eighteen months is not a fourth band.
     expect(cushionBand(18)).toBe('ample');
     expect(cushionBand(99)).toBe('ample');
+  });
+});
+
+/**
+ * The other scale: a reserve against the months its reader asked to hold.
+ *
+ * It lived in the web app, where the Synthèse tile was the only screen reading a cushion
+ * this way. The cushion card and the advice service read `cushionBand` instead, so a
+ * reader who stated a target was judged against the course's fixed three to nine -- an
+ * answer to a question they had not asked. The scale moved here unchanged so the three
+ * screens share one, the way they already share the bands above.
+ */
+describe('emergencyFundStatus', () => {
+  it('reads a reserve against the target, not against the course', () => {
+    // Ten months covered. Against the course's range that is ample, well past nine; but
+    // a reader who asked for twelve is not there yet, and this is the whole defect.
+    expect(cushionBand(10)).toBe('ample');
+    expect(emergencyFundStatus(10, 12)).toBe('ok');
+    // The same ten months against a six-month target, which that reader has met.
+    expect(emergencyFundStatus(10, 6)).toBe('good');
+  });
+
+  it('sorts a covered reserve by the share of the target it holds', () => {
+    // Six months covered for a target of three: the target is behind them.
+    expect(emergencyFundStatus(6, 3)).toBe('good');
+    // Of ten: six months are 60 % of the target, the exact edge of the 'ok' step.
+    expect(emergencyFundStatus(6, 10)).toBe('ok');
+    // Of twelve: six months are only 50 %, under the edge, so short.
+    expect(emergencyFundStatus(6, 12)).toBe('low');
+    // A target met to the month stays met.
+    expect(emergencyFundStatus(3, 3)).toBe('good');
   });
 });

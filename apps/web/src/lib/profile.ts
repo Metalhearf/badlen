@@ -1,5 +1,6 @@
 /** Investor-profile types + derived computations, shared by the Settings Profile
  * tab and the Dashboard summary so the numbers stay identical. */
+import type { EmergencyFundStatus } from '@badlen/shared';
 
 export interface Situation {
   birthDate?: string;
@@ -120,7 +121,6 @@ export function ageFrom(birthDate?: string): number | null {
   return a;
 }
 
-export type EmergencyFundStatus = 'low' | 'ok' | 'good';
 /**
  * The three standings of an emergency fund, as tokens.
  *
@@ -134,18 +134,6 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   ok: 'var(--gold)',
   low: 'var(--negative)',
 };
-
-/**
- * Where a cushion stands against its target.
- *
- * A function of the two figures and nothing else, so it can be applied to the months the
- * cushion really covers. Computing it inside `deriveProfile` instead, from a liquid total
- * the reader never designated, makes the verdict about money the cushion does not hold.
- */
-export function emergencyFundStatus(covered: number, targetMonths: number): EmergencyFundStatus {
-  if (covered >= targetMonths) return 'good';
-  return covered >= targetMonths * 0.6 ? 'ok' : 'low';
-}
 
 export interface DerivedProfile {
   age: number | null;
