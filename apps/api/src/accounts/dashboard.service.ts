@@ -342,11 +342,18 @@ export class DashboardService {
 }
 
 /**
+ * How many drawn points a tenth needs before it is a proportion at all: under ten, "more
+ * than a tenth" says the same thing as "at least one point". The 24h window draws two.
+ */
+const MIN_POINTS_FOR_A_RATIO = 10;
+
+/**
  * By how much a per-account decomposition fails to add up to the curve it decomposes, and
  * null when it adds up well enough to be read as one.
  *
- * Two thresholds rather than an exact comparison, and both are stated here because both
- * were chosen against measurements rather than picked:
+ * Two thresholds rather than an exact comparison, stated here because both were chosen
+ * against measurements rather than picked, plus a floor on the second of them
+ * (`MIN_POINTS_FOR_A_RATIO`, above):
  *
  * - **a point disagrees when the gap exceeds one percent** of the largest figure on screen.
  *   The cent-exact test is the wrong one: the bands are a Decimal walk over prices and
@@ -376,6 +383,7 @@ function mismatchOf(
   series: { date: string; net: string }[],
   byDate: Record<string, Record<string, string>>,
 ): { points: number; of: number; worstEur: string } | null {
+  if (series.length < MIN_POINTS_FOR_A_RATIO) return null;
   let scale = new Decimal(0);
   for (const s of series) {
     const value = new Decimal(s.net).abs();

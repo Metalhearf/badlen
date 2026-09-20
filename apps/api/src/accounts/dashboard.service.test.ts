@@ -600,80 +600,112 @@ describe('DashboardService.build, la composition par compte', () => {
 });
 
 /**
- * Whether the bands really add up to the curve they decompose, and the two thresholds that
- * decide when the answer is worth a sentence.
+ * Whether the bands really add up to the curve they decompose, and the three thresholds
+ * that decide when the answer is worth a sentence.
  *
  * The bands are a walk over balances and prices; the curve is a stored sum whose breakdown
  * stops at the category. So they can part company, and a stack that does not total the
  * figure drawn over it is the one thing this reading may not do in silence. What it also
  * may not do is cry wolf: a rounding of a few cents, or three weeks of a nine-year history
- * left resting on a superseded balance, is not a reason to distrust the drawing.
+ * left resting on a superseded balance, is not a reason to distrust the drawing -- and
+ * neither is one point out of the two a 24h window draws.
  */
-describe('DashboardService.build, quand les bandes ne retombent pas sur la courbe', () => {
-  /**
-   * The curve here is the `courant` band of `history()` and not its net worth: a filtered
-   * request reads the selected categories off the stored breakdown, which for these three
-   * points is 18 000 / 20 000 / 20 500.
-   */
-  function withBands(byDate: Record<string, Record<string, string>>) {
-    const svc = makeService(history());
+describe('DashboardService.build, when the bands do not land on the curve', () => {
+  const DAY = 86_400_000;
+
+  /** `n` drawn points of one category, every one of them worth 20 000. */
+  function curve(n: number) {
+    const end = Date.UTC(2026, 6, 29);
+    return Array.from({ length: n }, (_, i) =>
+      snap(new Date(end - (n - 1 - i) * DAY).toISOString().slice(0, 10), 20000, 0, {
+        courant: '20000.00',
+      }),
+    );
+  }
+
+  /** One band under each of those points, worth whatever `valueAt` says on that day. */
+  function bands(points: ReturnType<typeof curve>, valueAt: (i: number) => string) {
+    const byDate: Record<string, Record<string, string>> = {};
+    points.forEach((p, i) => {
+      byDate[p.date.toISOString().slice(0, 10)] = { a: valueAt(i) };
+    });
+    return byDate;
+  }
+
+  function withBands(byDate: Record<string, Record<string, string>>, snapshots = history()) {
+    const svc = makeService(snapshots);
     (svc as unknown as { performance: { compositionOf: Mock } }).performance.compositionOf = vi
       .fn()
       .mockResolvedValue({ bands: [], byDate });
     return svc;
   }
 
-  it('se tait quand les bandes retombent sur la courbe', async () => {
-    const res = await withBands({
-      '2026-02-28': { a: '18000.00' },
-      '2026-06-30': { a: '20000.00' },
-      '2026-07-29': { a: '20500.00' },
-    }).build('user-1', 'all', ['courant'], true);
+  /** The reading the category page makes: the curve of `courant`, decomposed. */
+  const read = (points: ReturnType<typeof curve>, valueAt: (i: number) => string) =>
+    withBands(bands(points, valueAt), points).build('user-1', 'all', ['courant'], true);
+
+  it('stays silent when the bands land on the curve', async () => {
+    const res = await read(curve(12), () => '20000.00');
 
     expect(res.stackMismatch).toBeNull();
   });
 
-  it('se tait sur un ecart de quelques centimes, qui est une arrondi et pas un desaccord', async () => {
-    const res = await withBands({
-      '2026-02-28': { a: '18000.03' },
-      '2026-06-30': { a: '19999.98' },
-      '2026-07-29': { a: '20500.02' },
-    }).build('user-1', 'all', ['courant'], true);
+  it('stays silent on a few cents, which is a rounding and not a disagreement', async () => {
+    const res = await read(curve(12), (i) => (i % 2 === 0 ? '19999.98' : '20000.03'));
 
     expect(res.stackMismatch).toBeNull();
   });
 
-  it('se tait quand un seul point sur trois est faux', async () => {
-    // A tenth of the drawn points is the bar, and one of three is over it -- but this case
-    // is the shape the bar exists for at scale: the reader whose stored points spent three
-    // weeks on a superseded balance has 21 of 3 444 wrong, and nine years of exact bands.
-    // Three points cannot express that ratio, so what is asserted here is the other half:
-    // one wrong point out of three trips it, and the sentence is about the drawing and not
-    // about a day.
-    const res = await withBands({
-      '2026-02-28': { a: '18000.00' },
-      '2026-06-30': { a: '20000.00' },
-      '2026-07-29': { a: '15000.00' },
-    }).build('user-1', 'all', ['courant'], true);
+  /**
+   * Both halves in one test, or the change reads as a raised threshold: a tenth is only a
+   * proportion once there are ten points to take it of, and a window that has them still
+   * speaks on the ratio it always did.
+   */
+  it('reads half of a two-point window as no ratio, and half of a twenty-point one as one', async () => {
+    const short = curve(2);
+    const long = curve(20);
+    const firstHalfMissing = (n: number) => (i: number) => (i < n / 2 ? '0.00' : '20000.00');
 
-    expect(res.stackMismatch).toMatchObject({ points: 1, of: 3 });
+    const onShort = await read(short, firstHalfMissing(2));
+    const onLong = await read(long, firstHalfMissing(20));
+
+    expect(onShort.stackMismatch).toBeNull();
+    expect(onLong.stackMismatch).toEqual({ points: 10, of: 20, worstEur: '20000.00' });
   });
 
-  it('dit l ecart et sa portee quand la decomposition ne couvre pas la courbe', async () => {
+  /**
+   * The cost, taken knowingly: those same days sit in the wider windows, which do have a
+   * ratio to take and do speak.
+   */
+  it('stays silent on a short window even when every one of its points disagrees', async () => {
+    const res = await read(curve(8), () => '0.00');
+
+    expect(res.stackMismatch).toBeNull();
+  });
+
+  it('keeps the tenth on a window long enough to take one', async () => {
+    const twoOfTwenty = await read(curve(20), (i) => (i < 2 ? '0.00' : '20000.00'));
+    const threeOfTwenty = await read(curve(20), (i) => (i < 3 ? '0.00' : '20000.00'));
+
+    expect(twoOfTwenty.stackMismatch).toBeNull();
+    expect(threeOfTwenty.stackMismatch).toMatchObject({ points: 3, of: 20 });
+  });
+
+  it('says the gap and its reach when the decomposition does not cover the curve', async () => {
     // The measured shape of the seeded savings category: the accounts carry nothing over
     // the stretch the modelled curve rises on, so the bands are zero under a curve that
     // says the reader owned something.
-    const res = await withBands({
-      '2026-02-28': {},
-      '2026-06-30': {},
-      '2026-07-29': { a: '20500.00' },
-    }).build('user-1', 'all', ['courant'], true);
+    const res = await read(curve(20), (i) => (i < 13 ? '0.00' : '20000.00'));
 
-    expect(res.stackMismatch).toEqual({ points: 2, of: 3, worstEur: '20000.00' });
+    expect(res.stackMismatch).toEqual({ points: 13, of: 20, worstEur: '20000.00' });
   });
 
-  it('ne dit rien du tout quand la composition n a pas ete demandee', async () => {
-    const res = await withBands({ '2026-02-28': {} }).build('user-1', 'all', ['courant']);
+  it('says nothing at all when the composition was not asked for', async () => {
+    const points = curve(20);
+    const res = await withBands(
+      bands(points, () => '0.00'),
+      points,
+    ).build('user-1', 'all', ['courant']);
 
     expect(res.stackMismatch).toBeNull();
   });

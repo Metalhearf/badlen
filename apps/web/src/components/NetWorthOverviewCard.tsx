@@ -86,7 +86,7 @@ export interface DashboardData {
   /**
    * How far those bands fail to add up to the curve they decompose, when that is worth
    * saying, and null when they add up. See `mismatchOf` in the API's dashboard service for
-   * the two thresholds and what they were measured against.
+   * the thresholds and what they were measured against.
    */
   stackMismatch: { points: number; of: number; worstEur: string } | null;
   // What the drawn curve rests on: points taken while a source was down are
