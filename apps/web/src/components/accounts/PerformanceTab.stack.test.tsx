@@ -53,7 +53,7 @@ const BANDS = [
   {
     key: 'acc-live',
     name: 'Livret A',
-    institution: 'BoursoBank',
+    institution: 'Banque du Toucan',
     accounts: 1,
     archived: false,
     staleFrom: null,
@@ -61,7 +61,7 @@ const BANDS = [
   {
     key: 'acc-left',
     name: 'PEL',
-    institution: "Caisse d'Épargne",
+    institution: 'Banque du Martinet',
     accounts: 1,
     archived: true,
     staleFrom: '2026-03-01',
@@ -204,8 +204,8 @@ describe('La composition par compte sur la page d une categorie', () => {
 
     // Two "Livret A" in one category is ordinary; the institution is what tells them
     // apart, and a legend printing the name alone draws the same row twice.
-    expect(screen.getByText('Livret A · BoursoBank')).toBeTruthy();
-    expect(screen.getByText("PEL · Caisse d'Épargne")).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
+    expect(screen.getByText('PEL · Banque du Martinet')).toBeTruthy();
   });
 
   it('imprime le montant et la part de chaque bande au dernier point dessine', async () => {
@@ -233,7 +233,7 @@ describe('La composition par compte sur la page d une categorie', () => {
    * Le cœur du risque, et la seule chose que ce chantier avait à inventer.
    *
    * A band drawn flat for months reads as a measurement. On the total the eye can impute
-   * it to nothing; inside a band called "PEL · Caisse d'Épargne" it is a claim about that
+   * it to nothing; inside a band called "PEL · Banque du Martinet" it is a claim about that
    * account. A closed passbook whose last stated figure was not zero keeps that figure for
    * ever -- the valuer holds the last balance, by design, and no new one is coming -- so
    * the band has to say so in words, not only in a dash on the drawing.
@@ -244,7 +244,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     fireEvent.click(stackButton());
 
     const said = screen.getByText(/compte clos\. À partir du/);
-    expect(said.textContent).toContain("PEL · Caisse d'Épargne");
+    expect(said.textContent).toContain('PEL · Banque du Martinet');
     expect(said.textContent).toContain('01 mars 2026');
     expect(said.textContent).toContain('plus une mesure');
   });
@@ -280,7 +280,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     mount();
     await settled();
     expect(pressed(stackButton())).toBe(true);
-    expect(screen.getByText('Livret A · BoursoBank')).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
   });
 
   /**
@@ -293,18 +293,18 @@ describe('La composition par compte sur la page d une categorie', () => {
     await settled();
 
     expect(toggle()).toBeNull();
-    expect(screen.queryByText('Livret A · BoursoBank')).toBeNull();
+    expect(screen.queryByText('Livret A · Banque du Toucan')).toBeNull();
   });
 
   it('rend la courbe des que le lecteur la redemande', async () => {
     localStorage.setItem(PREF_CATEGORY_VIEW_KEY, '"stack"');
     mount();
     await settled();
-    expect(screen.getByText('Livret A · BoursoBank')).toBeTruthy();
+    expect(screen.getByText('Livret A · Banque du Toucan')).toBeTruthy();
 
     fireEvent.click(lineButton());
     expect(pressed(lineButton())).toBe(true);
-    expect(screen.queryByText('Livret A · BoursoBank')).toBeNull();
+    expect(screen.queryByText('Livret A · Banque du Toucan')).toBeNull();
   });
 
   /**

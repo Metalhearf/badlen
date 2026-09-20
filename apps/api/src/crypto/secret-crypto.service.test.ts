@@ -129,7 +129,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
 
     const address = '0x1234567890abcdef1234567890abcdef12345678';
     await service.create('u1', {
-      name: 'Ledger',
+      name: 'Grimoire',
       type: 'crypto_wallet',
       chain: 'ETH',
       address,

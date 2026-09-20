@@ -96,7 +96,7 @@ describe.skipIf(!LIVE_DB_URL)('the rebuilt history of a line with no dated lot',
       data: { userId, name: 'PEA', type: 'pea' },
     });
     const asset = await prisma.asset.create({
-      data: { userId, kind: 'etf', name: 'Monde', ticker: 'CW8.PA', isin: 'LU1681043599' },
+      data: { userId, kind: 'etf', name: 'Monde', ticker: 'CW8.PA', isin: 'ZZTESTETF018' },
     });
     const holding = await prisma.holding.create({
       data: { accountId: account.id, assetId: asset.id, quantity: UNITS.toFixed(8) },

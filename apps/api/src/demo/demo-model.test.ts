@@ -371,7 +371,7 @@ describe('the days an account valued by hand was written down on', () => {
     { name: 'LDDS', key: 'ldds' as const, every: STATED_EVERY_MONTHS },
     { name: 'Compte courant', key: 'checking' as const, every: STATED_EVERY_MONTHS },
     { name: 'Crowdlending', key: 'crowd' as const, every: STATED_EVERY_MONTHS },
-    { name: 'SCPI Corum', key: 'scpi' as const, every: REVALUED_EVERY_MONTHS },
+    { name: 'SCPI Pierre Tranquille', key: 'scpi' as const, every: REVALUED_EVERY_MONTHS },
     { name: 'Résidence principale', key: 'house' as const, every: REVALUED_EVERY_MONTHS },
     { name: 'Studio locatif', key: 'studio' as const, every: REVALUED_EVERY_MONTHS },
     { name: 'Prêt immobilier', key: 'mortgage' as const, every: STATED_EVERY_MONTHS },

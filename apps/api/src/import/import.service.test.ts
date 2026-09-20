@@ -124,7 +124,7 @@ describe("ImportService : le parcours d'ingestion", () => {
   });
 
   /**
-   * Le releve BoursoBank de juillet 2026, et ce qu'il a coute.
+   * Le releve Banque du Toucan de juillet 2026, et ce qu'il a coute.
    *
    * Il porte deux fois `CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12,36 EUR, le 30 : deux
    * prelevements reels, identiques, le meme jour. Le solde imprime le prouve, il ne

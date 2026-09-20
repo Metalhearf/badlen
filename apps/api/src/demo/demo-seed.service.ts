@@ -255,19 +255,23 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- assets ---
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
       this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
-    // An Amsterdam listing, so the keyless composition lookup resolves. The two funds
-    // state their ongoing charge and the three other lines state none: see the rates in
-    // `demo-model.ts` for why a share and a coin are left undeclared rather than at zero.
-    const etf = await asset('etf', 'iShares Core MSCI World UCITS ETF', {
-      isin: 'IE00B4L5Y983',
-      ticker: 'IWDA.AS',
+    // Every name, ticker and ISIN here is invented, and the ISINs are built so they stay
+    // invented: `ZZ` is user-assigned in ISO 3166, so no numbering agency can ever issue
+    // a code under it and none of these can turn out to name a real security. The check
+    // digit is still correct, so they keep the shape a typed ISIN is held to.
+    // The two funds state their ongoing charge and the three other lines state none: see
+    // the rates in `demo-model.ts` for why a share and a coin are left undeclared rather
+    // than at zero.
+    const etf = await asset('etf', 'Mappemonde Actions UCITS ETF', {
+      isin: 'ZZMAPMONDE17',
+      ticker: 'MAPM.ZZ',
       ter: ETF_TER.toFixed(4),
     });
     const fund = await asset('fund', 'Fonds Multisupport Prudent', {
-      isin: 'FR0010135103',
+      isin: 'ZZPRUDENT012',
       ter: FUND_TER.toFixed(4),
     });
-    const stock = await asset('stock', 'Air Liquide', { isin: 'FR0000120073', ticker: 'AI' });
+    const stock = await asset('stock', 'Air Solide', { isin: 'ZZAIRSOLIDE9', ticker: 'ASOL' });
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });
     const eth = await asset('crypto', 'Ethereum', { ticker: 'ETH', coingeckoId: 'ethereum' });
     const assetId: Record<PriceKey, string> = {
@@ -293,11 +297,16 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- accounts ---
     const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name, type, ...extra } });
+    // Every brand below is a parody, so the demonstration names no real company. What is
+    // kept as it stands is the regulated category -- Livret A, LDDS, PEA, assurance-vie,
+    // SCPI, crowdlending -- which is a legal kind of product and nobody's trademark:
+    // renaming one would make the screens wrong rather than anonymous.
     // The bank accounts carry an IBAN and a BIC, so the Details tab of the demonstration
-    // shows what the tab is for rather than two dashes. Invented and checked: they pass
-    // mod-97, which is what the write route holds a real one to, and the bank and branch
-    // codes belong to nobody. A demonstration reader sees the sheet masked, exactly as a
-    // reader of their own account does.
+    // shows what the tab is for rather than two dashes. Neither can name a real bank: the
+    // bank and branch codes are all zeroes, which is allotted to nobody, and the BIC
+    // carries a `0` in the position SWIFT forbids one in. They still pass mod-97 and the
+    // shape a write route holds a real one to. A demonstration reader sees the sheet
+    // masked, exactly as a reader of their own account does.
     // Two of the thirteen accounts say what their platform charges for holding them, and
     // the eleven others say nothing, because the Frais screen draws three states and had
     // only ever been shown one. `platformFeeAnnual` on this account is the very eighteen
@@ -306,33 +315,33 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // bank bills nothing per operation -- and it is the state the page most needs to be
     // able to tell apart from silence.
     const checking = await acc('Compte courant', 'checking', {
-      institution: 'BoursoBank',
-      iban: 'FR1330004000011234567890143',
-      bic: 'BOUSFRPPXXX',
+      institution: 'Banque du Toucan',
+      iban: 'FR7600000000001234567890134',
+      bic: 'TOUCFR0PXXX',
       openedAt: monthDate(MONTHS - 1),
       platformFeeAnnual: '18.00',
       platformFeePerOperation: '0.00',
     });
     const livretA = await acc('Livret A', 'savings', {
-      institution: 'BoursoBank',
-      iban: 'FR3230004000011234567890286',
-      bic: 'BOUSFRPPXXX',
+      institution: 'Banque du Toucan',
+      iban: 'FR7600000000001234567890231',
+      bic: 'TOUCFR0PXXX',
     });
     const ldds = await acc('LDDS', 'savings', {
-      institution: 'BoursoBank',
-      iban: 'FR3530004000011234567890329',
-      bic: 'BOUSFRPPXXX',
+      institution: 'Banque du Toucan',
+      iban: 'FR7600000000001234567890328',
+      bic: 'TOUCFR0PXXX',
     });
     const pea = await acc('PEA', 'pea', {
-      institution: 'Bourse Direct',
+      institution: 'Parquet Direct',
       openedAt: monthDate(PEA_AGE),
     });
     const av = await acc('Assurance-vie', 'av', {
-      institution: 'Linxea',
+      institution: 'Sérénix',
       openedAt: monthDate(AV_AGE),
     });
     const cto = await acc('Compte-titres', 'cto', {
-      institution: 'Bourse Direct',
+      institution: 'Parquet Direct',
       openedAt: monthDate(CTO_AGE),
       // Droits de garde, which a securities account really pays and which appear on no
       // operation: exactly the fee the platform card exists for. Not declared on the PEA
@@ -340,16 +349,16 @@ export class DemoSeedService implements OnApplicationBootstrap {
       // would have the page count one bill as two.
       platformFeeAnnual: '12.00',
     });
-    const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Ledger' });
+    const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Grimoire' });
     const crowd = await acc('Crowdlending', 'crowdlending', {
-      institution: 'La Première Brique',
+      institution: 'Brique par Brique',
       // No IBAN: a crowdlending platform holds a wallet rather than a bank account, and
       // the sheet says so with a dash. Which is the point of drawing the row anyway.
-      bic: 'QNTOFRP1XXX',
+      bic: 'BRIQFR0PXXX',
       costBasis: '5000.00',
     });
-    const scpi = await acc('SCPI Corum', 'real_estate', {
-      institution: 'Corum',
+    const scpi = await acc('SCPI Pierre Tranquille', 'real_estate', {
+      institution: 'Pierre Tranquille',
       costBasis: SCPI_COST.toFixed(2),
       openedAt: monthDate(SCPI_AGE),
       realEstateKind: 'scpi',
@@ -387,7 +396,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       },
     });
     const mortgage = await acc('Prêt immobilier', 'loan', {
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       openedAt: monthDate(HOUSE_AGE),
       loanOriginalPrincipal: LOAN_PRINCIPAL.toFixed(2),
       loanRatePct: LOAN_RATE.toFixed(4),
@@ -429,7 +438,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       },
     });
     const studioMortgage = await acc('Prêt studio', 'loan', {
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       openedAt: monthDate(STUDIO_AGE),
       loanOriginalPrincipal: STUDIO_PRINCIPAL.toFixed(2),
       loanRatePct: STUDIO_RATE.toFixed(4),
@@ -465,7 +474,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // The PEA's compte espèces, on the day the transfer landed rather than today: a
     // stated balance on an account that also holds lines is the cash beside them, which
     // is the whole of what the Espèces card draws, and a demonstration that never showed
-    // one left the card with nothing to demonstrate. The crypto wallet is a Ledger, keys
+    // one left the card with nothing to demonstrate. The crypto wallet is a Grimoire, keys
     // in hand and no exchange behind it, and the compte-titres keeps its pocket empty:
     // between the three, a visitor meets cash stated, cash absent, and cash impossible.
     // One reading and not a run, and that is the same rule as below rather than an
@@ -586,7 +595,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       );
       line(age, 5, -Math.round(m.studio.payment), 'Prêt studio', 'logement', 'emprunt-immobilier');
       line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'epargne-et-placements', 'placements-boursiers');
-      line(age, 12, -420, 'Courses Carrefour', 'vie-quotidienne', 'alimentation');
+      line(age, 12, -420, 'Courses Hyper Cabas', 'vie-quotidienne', 'alimentation');
       line(age, 18, -95, 'Restaurant', 'loisirs-et-sorties', 'restaurants-et-bars');
       line(age, 20, -35, 'Abonnement streaming', 'numerique', 'contenus-en-ligne');
       line(age, 22, -75, 'Carburant', 'auto-et-moto', 'carburant');
@@ -617,7 +626,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       // The bills a household with a home, a car and two children really pays every
       // month. They are here for the reader rather than for the totals: without them
       // the donut is four slices wide and a visitor learns nothing from it.
-      line(age, 7, -95, 'Facture EDF', 'logement', 'energie');
+      line(age, 7, -95, 'Facture Volt de France', 'logement', 'energie');
       line(age, 8, -32, 'Forfait mobile', 'abonnements-et-telephonie', 'telephonie');
       line(age, 9, -40, 'Box internet', 'abonnements-et-telephonie', 'internet-et-television');
       line(age, 10, -26, 'Assurance habitation', 'logement', 'assurance-habitation');

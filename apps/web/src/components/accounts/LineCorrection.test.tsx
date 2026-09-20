@@ -46,9 +46,9 @@ afterEach(() => {
 
 const ACCOUNT = {
   id: 'acc-1',
-  name: 'PEA Bourse Direct',
+  name: 'PEA Parquet Direct',
   type: 'pea',
-  institution: 'Bourse Direct',
+  institution: 'Parquet Direct',
   currency: 'EUR',
   iban: null,
   bic: null,
@@ -75,12 +75,12 @@ const ACCOUNT = {
 /** Une ligne du compte, telle que GET /positions la rend. */
 const LINE = {
   id: 'h1',
-  name: 'Amundi MSCI World',
+  name: 'Mappemonde Actions',
   ticker: 'CW8',
-  isin: 'LU1681043599',
+  isin: 'ZZTESTETF018',
   kind: 'etf',
   accountId: 'acc-1',
-  accountName: 'PEA Bourse Direct',
+  accountName: 'PEA Parquet Direct',
   accountType: 'pea',
   accountOpenedAt: null,
   quantity: 100,
@@ -153,7 +153,7 @@ async function openCorrection(
   mount(node);
   await settle();
   await act(async () => {
-    screen.getByRole('button', { name: 'Corriger la ligne Amundi MSCI World' }).click();
+    screen.getByRole('button', { name: 'Corriger la ligne Mappemonde Actions' }).click();
   });
   return screen.getByRole('dialog');
 }
@@ -175,7 +175,7 @@ describe('corriger une ligne depuis la rangee de la fiche du compte', () => {
     const dialog = await openCorrection();
 
     expect(dialog.textContent).toContain('Corriger cette ligne');
-    expect(dialog.textContent).toContain('Amundi MSCI World');
+    expect(dialog.textContent).toContain('Mappemonde Actions');
   });
 
   it('offre les sept gestes dont elle est la seule porte', async () => {
@@ -220,7 +220,7 @@ describe('corriger une ligne depuis la vue de toutes les lignes', () => {
     const dialog = await openCorrection(<HeldLinesOverview />);
 
     expect(dialog.textContent).toContain('Corriger cette ligne');
-    expect(dialog.textContent).toContain('Amundi MSCI World');
+    expect(dialog.textContent).toContain('Mappemonde Actions');
     expect(repairQuantity().value).toBe('100');
   });
 

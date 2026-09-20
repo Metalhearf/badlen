@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { Button, Card, Chip, Select, TextField } from '../ui';
 
 /** Open a crypto container: either a watched on-chain address (BTC/ETH, synced
- * automatically) or a plain manual wallet (Ledger, an exchange…) you fill by hand. */
+ * automatically) or a plain manual wallet (Grimoire, an exchange…) you fill by hand. */
 export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const navigate = useNavigate();

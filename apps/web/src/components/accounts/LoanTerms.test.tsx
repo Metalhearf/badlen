@@ -83,7 +83,7 @@ function account(over: Record<string, unknown> = {}) {
     id: 'acc-loan',
     name: 'Prêt conso',
     type: 'loan',
-    institution: 'BoursoBank',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     iban: null,
     bic: null,

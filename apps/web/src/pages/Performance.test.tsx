@@ -100,7 +100,7 @@ const FROM_COST_BASIS = {
 const BENCHMARK = {
   key: 'world' as const,
   label: 'MSCI World',
-  proxy: 'Amundi MSCI World Swap UCITS ETF EUR Acc',
+  proxy: 'Mappemonde Actions Swap UCITS ETF EUR Acc',
   proxyTicker: 'CW8.PA',
   baseMonth: '2025-01',
   series: [
@@ -487,7 +487,7 @@ describe('Performance', () => {
       // its symbol, and the index it replicates.
       const note = within(card).getByText(/Base 100 en/);
       expect(note.textContent).toContain('janvier 2025');
-      expect(note.textContent).toContain('Amundi MSCI World Swap UCITS ETF EUR Acc');
+      expect(note.textContent).toContain('Mappemonde Actions Swap UCITS ETF EUR Acc');
       expect(note.textContent).toContain('CW8.PA');
       expect(note.textContent).toContain('MSCI World');
       // And the drawn line is labelled by what is drawn.

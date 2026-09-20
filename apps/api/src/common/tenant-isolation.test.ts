@@ -424,7 +424,7 @@ describe('Cloisonnement: /accounts', () => {
     const db = world();
     await expect(
       accountsController(db).addHolding(bob, 'acc-alice', {
-        isin: 'FR0010315770',
+        isin: 'ZZWORLDETF13',
         quantity: 1,
       } as never),
     ).rejects.toBeInstanceOf(NotFoundException);

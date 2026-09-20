@@ -196,8 +196,8 @@ describe('the realized total of the positions page', () => {
     // Bought three units for 123.51, sold the three for 125.34. The line is gone, the
     // security was never matched, and the reader still made 1.83.
     db.seed('trade', [
-      trade('t1', 'acc', null, 'FR0013412269', 'buy', '2023-08-24', '3', '123.51'),
-      trade('t2', 'acc', null, 'FR0013412269', 'sell', '2023-09-11', '3', '125.34'),
+      trade('t1', 'acc', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
+      trade('t2', 'acc', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
     const res = await service(db).computeForUser(USER);
@@ -212,7 +212,7 @@ describe('the realized total of the positions page', () => {
     const db = new FakePrisma();
     db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
     db.seed('account', [account('acc', 'PEA')]);
-    db.seed('asset', [asset('a1', 'FR0013412269')]);
+    db.seed('asset', [asset('a1', 'ZZTESTLOT015')]);
     // The held line quotes the same isin as the orphan lots below. It carries no lot of
     // its own, so its stated pair answers, and the orphan book must not reach it: a
     // quantity, a cost basis and a fee belong to a line, and those lots are on none.
@@ -221,8 +221,8 @@ describe('the realized total of the positions page', () => {
       { id: 'px', assetId: 'a1', date: day('2026-05-31'), price: '100', currency: 'EUR' },
     ]);
     db.seed('trade', [
-      trade('t1', 'acc', null, 'FR0013412269', 'buy', '2023-08-24', '3', '123.51'),
-      trade('t2', 'acc', null, 'FR0013412269', 'sell', '2023-09-11', '3', '125.34'),
+      trade('t1', 'acc', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
+      trade('t2', 'acc', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
     const row = (await service(db).computeForUser(USER)).positions[0]!;
@@ -244,8 +244,8 @@ describe('the realized total of the positions page', () => {
     // there, so it books nothing: a book keyed on the isin alone would have matched it
     // against the first account's purchase and invented a gain.
     db.seed('trade', [
-      trade('t1', 'acc-a', null, 'FR0013412269', 'buy', '2023-08-24', '3', '123.51'),
-      trade('t2', 'acc-b', null, 'FR0013412269', 'sell', '2023-09-11', '3', '125.34'),
+      trade('t1', 'acc-a', null, 'ZZTESTLOT015', 'buy', '2023-08-24', '3', '123.51'),
+      trade('t2', 'acc-b', null, 'ZZTESTLOT015', 'sell', '2023-09-11', '3', '125.34'),
     ]);
 
     const res = await service(db).computeForUser(USER);

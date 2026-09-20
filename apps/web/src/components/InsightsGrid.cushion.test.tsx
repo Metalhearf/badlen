@@ -60,7 +60,7 @@ const account = (id: string, name: string, type: string, valueEur: string): Acco
  * à qui le produit avait demandé de désigner l'un des deux.
  */
 const ACCOUNTS = [
-  account('acc-bourso', 'BoursoBank', 'checking', '49638.00'),
+  account('acc-pelican', 'Banque du Toucan', 'checking', '49638.00'),
   account('acc-livret', 'Livret A', 'savings', '24979.22'),
 ];
 
@@ -75,7 +75,7 @@ const CUSHION: Goal = {
   horizonMonths: null,
   contributionAmount: null,
   contributionFrequency: null,
-  accountIds: ['acc-bourso'],
+  accountIds: ['acc-pelican'],
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 

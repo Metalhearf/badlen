@@ -42,7 +42,7 @@ describe('PositionsService.computeForUser', () => {
         assetId: 'a-etf',
         quantity: new Decimal('10'),
         costBasis: new Decimal('1000'),
-        asset: { name: 'Amundi MSCI World', ticker: 'CW8', isin: 'LU1681043599', kind: 'etf' },
+        asset: { name: 'Mappemonde Actions', ticker: 'CW8', isin: 'ZZTESTETF018', kind: 'etf' },
         account: { name: 'PEA', type: 'pea' },
       },
       {
@@ -301,7 +301,7 @@ describe('PositionsService.computeForUser', () => {
       unitPrice: new Decimal(`${100 + i}`),
       amount: new Decimal(`${100 + i}`),
       date: new Date(`2026-${String(i + 1).padStart(2, '0')}-01`),
-      asset: { name: 'Amundi MSCI World' },
+      asset: { name: 'Mappemonde Actions' },
       account: { name: 'PEA' },
     }));
     // Newest first is the order the query asks Postgres for, so the double is
@@ -313,7 +313,7 @@ describe('PositionsService.computeForUser', () => {
     expect(res.movements[0]).toEqual({
       date: '2026-12-01',
       side: 'buy',
-      name: 'Amundi MSCI World',
+      name: 'Mappemonde Actions',
       accountName: 'PEA',
       quantity: 1,
       unitPrice: 111,

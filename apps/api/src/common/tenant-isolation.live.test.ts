@@ -113,7 +113,7 @@ async function world() {
         userId: alice.id,
         kind: 'etf',
         name: 'MSCI World',
-        isin: 'FR0010315770',
+        isin: 'ZZWORLDETF13',
         ticker: 'CW8.PA',
         ter: '0.38',
       },
@@ -387,7 +387,7 @@ const CASES: {
     route: 'POST /accounts/:id/holdings',
     act: (w) =>
       w.accounts.addHolding(w.bob, w.ids.accAlice, {
-        isin: 'FR0010315770',
+        isin: 'ZZWORLDETF13',
         quantity: 1,
       } as never),
     intact: async (w) => {
@@ -484,7 +484,7 @@ const CASES: {
   {
     route: 'POST /v1/accounts/:id/holdings',
     act: (w) =>
-      w.v1.addHolding(w.bob, w.ids.accAlice, { isin: 'FR0010315770', quantity: 1 } as never),
+      w.v1.addHolding(w.bob, w.ids.accAlice, { isin: 'ZZWORLDETF13', quantity: 1 } as never),
     intact: async (w) => {
       expect(await prisma.holding.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
     },
@@ -764,7 +764,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       // Alice already holds this ISIN, already has this category name, and already has a
       // balance dated the same day as Bob's: none of it stands in Bob's way.
       await prisma.asset.create({
-        data: { userId: w.ids.bob, kind: 'etf', name: 'MSCI World', isin: 'FR0010315770' },
+        data: { userId: w.ids.bob, kind: 'etf', name: 'MSCI World', isin: 'ZZWORLDETF13' },
       });
       await prisma.category.create({ data: { userId: w.ids.bob, name: 'Alimentation' } });
       await prisma.transaction.create({
@@ -778,7 +778,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
           dedupHash: `manual:a${seq}`,
         },
       });
-      expect(await prisma.asset.count({ where: { isin: 'FR0010315770' } })).toBeGreaterThan(1);
+      expect(await prisma.asset.count({ where: { isin: 'ZZWORLDETF13' } })).toBeGreaterThan(1);
       expect(await prisma.category.count({ where: { name: 'Alimentation' } })).toBeGreaterThan(1);
       const sameDay = await prisma.manualBalance.count({ where: { date: new Date('2026-01-31') } });
       expect(sameDay).toBeGreaterThan(1);
@@ -887,7 +887,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       data: { userId: user.id, name: `Livret ${nom}`, type: 'savings', currency: 'EUR' },
     });
     const asset = await prisma.asset.create({
-      data: { userId: user.id, kind: 'etf', name: `MSCI World ${nom}`, isin: 'FR0010315770' },
+      data: { userId: user.id, kind: 'etf', name: `MSCI World ${nom}`, isin: 'ZZWORLDETF13' },
     });
     const holding = await prisma.holding.create({
       data: { accountId: pea.id, assetId: asset.id, quantity: '10', costBasis: '4000' },

@@ -265,7 +265,7 @@ describe("le jour d'aujourd'hui, de l'autre cote de Greenwich", () => {
       {
         id: 'acc-av',
         userId: USER,
-        name: 'Linxea Spirit 2',
+        name: 'Sérénix Horizon 2',
         type: 'av',
         currency: 'EUR',
         openedAt: null,

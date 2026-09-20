@@ -78,7 +78,7 @@ describe('le montant versé que le lecteur déclare', () => {
 
   it('reste où il est quand la requête ne parle pas de lui', async () => {
     const { svc, update } = world();
-    await svc.patch('u1', 'acc', { institution: 'Bourse Direct' });
+    await svc.patch('u1', 'acc', { institution: 'Parquet Direct' });
     const data = update.mock.calls[0]![0].data as Record<string, unknown>;
     expect('contributionsEur' in data).toBe(false);
     expect('contributionsStatedAt' in data).toBe(false);

@@ -652,7 +652,7 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
   it('ecrit un cours en dollars sous USD, et non sous EUR', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
-      assets: [{ id: 'a-etf', kind: 'stock', ticker: 'AAPL', coingeckoId: null }],
+      assets: [{ id: 'a-etf', kind: 'stock', ticker: 'FRUI', coingeckoId: null }],
       history: { currency: 'USD', points: twoCloses },
     });
     await svc.backfillForUser('u1');
@@ -664,7 +664,7 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
   it('ecrit un cours en pence sous GBp', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
-      assets: [{ id: 'a-etf', kind: 'etf', ticker: 'VUSA.L', coingeckoId: null }],
+      assets: [{ id: 'a-etf', kind: 'etf', ticker: 'BSSL.L', coingeckoId: null }],
       history: { currency: 'GBp', points: twoCloses },
     });
     await svc.backfillForUser('u1');

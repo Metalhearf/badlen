@@ -31,7 +31,7 @@ function world() {
   db.seed('account', [
     { id: 'acc-livret', userId: USER, name: 'Livret A', type: 'savings', currency: 'EUR' },
     { id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' },
-    { id: 'acc-wallet', userId: USER, name: 'Ledger', type: 'crypto_wallet', currency: 'EUR' },
+    { id: 'acc-wallet', userId: USER, name: 'Grimoire', type: 'crypto_wallet', currency: 'EUR' },
   ]);
   db.seed('asset', [
     {
@@ -39,7 +39,7 @@ function world() {
       userId: USER,
       name: 'MSCI World',
       kind: 'etf',
-      isin: 'LU1681043599',
+      isin: 'ZZTESTETF018',
       ticker: null,
       ter: null,
     },
@@ -138,7 +138,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   it('garde les dix-huit decimales d une quantite ecrite en chaine', async () => {
     const exact = '0.123456789012345678';
     const { refused, body } = await through(AddHoldingDto, {
-      isin: 'LU1681043599',
+      isin: 'ZZTESTETF018',
       quantity: exact,
     });
     expect(refused).toEqual([]);
@@ -151,7 +151,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     // through JSON.parse because the literal itself is what eslint's no-loss-of-precision
     // refuses to let anybody type, which is the whole point being made here.
     const asNumber = JSON.parse('{"q":0.123456789012345678}').q as number;
-    expect(await accepted(AddHoldingDto, { isin: 'LU1681043599', quantity: asNumber })).toEqual([
+    expect(await accepted(AddHoldingDto, { isin: 'ZZTESTETF018', quantity: asNumber })).toEqual([
       'quantity',
     ]);
     // What it had already lost by the time the pipe saw it: three digits gone in
@@ -162,19 +162,19 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   it('applique les memes formes aux trois autres champs d une ligne', async () => {
     expect(
       await accepted(AddHoldingDto, {
-        isin: 'LU1681043599',
+        isin: 'ZZTESTETF018',
         quantity: '1',
         costBasis: '-1.00',
       }),
     ).toEqual(['costBasis']);
     expect(
-      await accepted(AddHoldingDto, { isin: 'LU1681043599', quantity: '1', feesTotal: '1.005' }),
+      await accepted(AddHoldingDto, { isin: 'ZZTESTETF018', quantity: '1', feesTotal: '1.005' }),
     ).toEqual(['feesTotal']);
     expect(
-      await accepted(AddHoldingDto, { isin: 'LU1681043599', quantity: '1', ter: '101' }),
+      await accepted(AddHoldingDto, { isin: 'ZZTESTETF018', quantity: '1', ter: '101' }),
     ).toEqual(['ter']);
     expect(
-      await accepted(AddHoldingDto, { isin: 'LU1681043599', quantity: '1', ter: '0.1234' }),
+      await accepted(AddHoldingDto, { isin: 'ZZTESTETF018', quantity: '1', ter: '0.1234' }),
     ).toEqual([]);
   });
 
@@ -218,7 +218,7 @@ describe('Ce que la colonne recoit vraiment', () => {
   it('ecrit la ligne detenue avec ses dix-huit decimales et son prix de revient', async () => {
     const db = world();
     const { body } = await through(AddHoldingDto, {
-      isin: 'LU1681043599',
+      isin: 'ZZTESTETF018',
       quantity: '0.123456789012345678',
       costBasis: '15000.00',
       feesTotal: '12.50',

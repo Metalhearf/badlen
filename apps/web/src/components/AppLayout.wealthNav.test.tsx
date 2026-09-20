@@ -28,9 +28,9 @@ installLocalStorage();
 const ACCOUNTS = [
   {
     id: 'acc-1',
-    name: 'PEA Bourse Direct',
+    name: 'PEA Parquet Direct',
     type: 'pea',
-    institution: 'Bourse Direct',
+    institution: 'Parquet Direct',
     currency: 'EUR',
     assetClass: 'equities',
     valueEur: '8000.00',
@@ -41,7 +41,7 @@ const ACCOUNTS = [
     id: 'acc-2',
     name: 'Compte courant',
     type: 'checking',
-    institution: 'Boursobank',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     assetClass: 'cash',
     valueEur: '1200.00',

@@ -102,7 +102,7 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
   it('un titre cote en dollars est file en USD des sa premiere cotation', async () => {
     const { db, service } = reader();
     db.seed('asset', [
-      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'AAPL', name: 'Apple', currency: 'EUR' },
+      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
     ]);
     db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('USD'));
@@ -119,7 +119,14 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
   it('un titre cote en euros ne fait aucune ecriture de devise', async () => {
     const { db, service } = reader();
     db.seed('asset', [
-      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'MC.PA', name: 'LVMH', currency: 'EUR' },
+      {
+        id: 'a1',
+        userId: 'u1',
+        kind: 'stock',
+        ticker: 'LUMI.PA',
+        name: 'Maison Lumière',
+        currency: 'EUR',
+      },
     ]);
     db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn(VALUATION_CURRENCY));
@@ -133,7 +140,7 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
     // make the label say pounds about a figure that is pence.
     const { db, service } = reader();
     db.seed('asset', [
-      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'VUSA.L', name: 'S&P', currency: 'EUR' },
+      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'BSSL.L', name: 'S&P', currency: 'EUR' },
     ]);
     db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('GBp'));
@@ -147,7 +154,7 @@ describe('un rafraichissement ne compte pas comme rafraichie une ligne qui reste
   it('une cotation etrangere a son propre compte, et jamais celui des lignes actualisees', async () => {
     const { db, service } = reader();
     db.seed('asset', [
-      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'AAPL', name: 'Apple', currency: 'EUR' },
+      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
     ]);
     db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', quotesIn('USD'));
@@ -162,8 +169,15 @@ describe('un rafraichissement ne compte pas comme rafraichie une ligne qui reste
   it('les trois issues cohabitent sur le meme compte', async () => {
     const { db, service } = reader();
     db.seed('asset', [
-      { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'MC.PA', name: 'LVMH', currency: 'EUR' },
-      { id: 'a2', userId: 'u1', kind: 'stock', ticker: 'AAPL', name: 'Apple', currency: 'EUR' },
+      {
+        id: 'a1',
+        userId: 'u1',
+        kind: 'stock',
+        ticker: 'LUMI.PA',
+        name: 'Maison Lumière',
+        currency: 'EUR',
+      },
+      { id: 'a2', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
       { id: 'a3', userId: 'u1', kind: 'stock', ticker: 'ZZZZ', name: 'Rien', currency: 'EUR' },
     ]);
     db.seed('holding', [
@@ -174,9 +188,9 @@ describe('un rafraichissement ne compte pas comme rafraichie une ligne qui reste
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {
-        const meta = url.includes('MC.PA')
+        const meta = url.includes('LUMI.PA')
           ? { regularMarketPrice: 700, currency: 'EUR' }
-          : url.includes('AAPL')
+          : url.includes('FRUI')
             ? { regularMarketPrice: 200, currency: 'USD' }
             : null;
         return Promise.resolve({

@@ -28,9 +28,9 @@ const i18n = (await import('../i18n')).default;
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'PEA Boursobank',
+    name: 'PEA Banque du Toucan',
     type: 'pea',
-    institution: 'Boursobank',
+    institution: 'Banque du Toucan',
     assetClass: 'equities',
     valueEur: '8000.00',
     gainAbs: null,
@@ -58,7 +58,7 @@ const ACCOUNTS = [
   account({ gainAbs: '2000.00', gainPct: 33.33 }),
   account({
     id: 'acc-2',
-    name: 'Linxea AV',
+    name: 'Sérénix AV',
     type: 'av',
     valueEur: '2000.00',
     gainAbs: '-500.00',
@@ -120,7 +120,7 @@ const OPERATIONS = {
       label: 'Cinéma',
       amount: '-28.00',
       accountId: 'acc-1',
-      accountName: 'PEA Boursobank',
+      accountName: 'PEA Banque du Toucan',
       categoryId: null,
       note: null,
       fee: null,
@@ -152,12 +152,12 @@ const POSITIONS = {
   positions: [
     {
       id: 'pos-1',
-      name: 'iShares Core MSCI World',
-      ticker: 'IWDA.AS',
-      isin: 'IE00B4L5Y983',
+      name: 'Mappemonde Actions',
+      ticker: 'MAPM.ZZ',
+      isin: 'ZZMAPMONDE17',
       kind: 'etf',
       accountId: 'acc-1',
-      accountName: 'PEA Boursobank',
+      accountName: 'PEA Banque du Toucan',
       accountType: 'pea',
       accountOpenedAt: null,
       quantity: 42.5,
@@ -186,12 +186,12 @@ const POSITIONS = {
     // A line of another account, so filtering to this one can be asserted.
     {
       id: 'pos-2',
-      name: 'Amundi CAC 40',
+      name: 'Mappemonde France',
       ticker: null,
       isin: null,
       kind: 'etf',
       accountId: 'acc-2',
-      accountName: 'Linxea AV',
+      accountName: 'Sérénix AV',
       accountType: 'av',
       accountOpenedAt: null,
       quantity: 10,
@@ -234,10 +234,10 @@ const MOVEMENTS = {
           kind: 'lot',
           id: 'lot-1',
           date: '2026-08-01',
-          label: 'iShares Core MSCI World',
+          label: 'Mappemonde Actions',
           amount: '250.00',
           accountId: 'acc-1',
-          accountName: 'PEA Boursobank',
+          accountName: 'PEA Banque du Toucan',
           side: 'buy',
           quantity: '2.5',
           unitPrice: '100.00',
@@ -588,9 +588,9 @@ describe('La page Comptes', () => {
 
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
     const panel = detailPanel();
-    expect(panel.textContent).toContain('PEA Boursobank');
+    expect(panel.textContent).toContain('PEA Banque du Toucan');
     expect(panel.textContent).toContain('8\u202f000,00');
-    expect(panel.textContent).toContain('Linxea AV');
+    expect(panel.textContent).toContain('Sérénix AV');
     expect(panel.textContent).toContain('2\u202f000,00');
     // And nothing from another category.
     expect(panel.textContent).not.toContain('Livret A');
@@ -637,7 +637,7 @@ describe('La page Comptes', () => {
     // liste plutot qu une ligne de tableau: la largeur que jsdom rapporte ici est sous
     // ce que six colonnes demandent, donc c est la liste d enregistrements qui est
     // dessinee, et c est un detail de ce fichier et non de l ecran.
-    const account = screen.getByRole('link', { name: /PEA Boursobank/ });
+    const account = screen.getByRole('link', { name: /PEA Banque du Toucan/ });
     expect(
       cardOf('Répartition par compte').compareDocumentPosition(account) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -790,10 +790,10 @@ describe('Un compte de la page Comptes', () => {
     renderAt('/patrimoine/investissement');
     await settle();
 
-    await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
+    await click(screen.getByRole('link', { name: /PEA Banque du Toucan/ }));
 
     // The account's own heading, and the category's demoted to the way back.
-    expect(screen.getByRole('heading', { name: 'PEA Boursobank', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'PEA Banque du Toucan', level: 1 })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Retour à Actions & Fonds' })).toBeTruthy();
   });
 
@@ -802,11 +802,11 @@ describe('Un compte de la page Comptes', () => {
     await settle();
 
     const panel = detailPanel();
-    expect(panel.textContent).toContain('iShares Core MSCI World');
+    expect(panel.textContent).toContain('Mappemonde Actions');
     expect(panel.textContent).toContain('42,5');
     expect(panel.textContent).toContain('7 996,00');
     // The other account's line, which /positions answers with and this tab must not show.
-    expect(panel.textContent).not.toContain('Amundi CAC 40');
+    expect(panel.textContent).not.toContain('Mappemonde France');
   });
 
   it('porte quatre onglets quand il tient des lignes, le premier nomme Lignes', async () => {
@@ -893,11 +893,11 @@ describe('Un compte de la page Comptes', () => {
     const panel = detailPanel();
     // The month as a heading, and the order under it: the shape the tab was asked for.
     expect(panel.querySelector('h2')!.textContent).toBe('Août 2026');
-    expect(panel.textContent).toContain('iShares Core MSCI World');
+    expect(panel.textContent).toContain('Mappemonde Actions');
     expect(panel.textContent).toContain('250,00');
     // An order is corrected where it is read: the row's control is a button opening the
     // five fields of its lot here, and no longer a link to another page.
-    expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/).tagName).toBe('BUTTON');
+    expect(screen.getByLabelText(/^Corriger l'ordre du .* sur Mappemonde/).tagName).toBe('BUTTON');
     // The one link the tab draws is the way out to the ledger of operations, narrowed to
     // this account. Its own suite holds the address; here it is what says the row above is
     // not that link.
@@ -911,7 +911,7 @@ describe('Un compte de la page Comptes', () => {
     await settle();
 
     // A control and not a link: the panel opens here, so nothing leads away.
-    const open = screen.getByRole('button', { name: /^Ouvrir la ligne iShares/ });
+    const open = screen.getByRole('button', { name: /^Ouvrir la ligne Mappemonde/ });
     expect(open.getAttribute('href')).toBeNull();
 
     fireEvent.click(open);
@@ -919,7 +919,7 @@ describe('Un compte de la page Comptes', () => {
     // The security named, and the reading the panel exists for: what the line has been
     // worth. Nothing to type into, which is the whole of the panel now -- the orders are
     // a movement of the compte and the repair is a gesture on the row.
-    expect(dialog.textContent).toContain('iShares Core MSCI World');
+    expect(dialog.textContent).toContain('Mappemonde Actions');
     expect(dialog.textContent).toContain('Valeur dans le temps');
     expect(screen.queryByLabelText('Quantité')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Supprimer la ligne' })).toBeNull();
@@ -929,11 +929,11 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Corriger la ligne iShares/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Corriger la ligne Mappemonde/ }));
     const dialog = screen.getByRole('dialog');
     // The line named, so the reader corrects a security and not a form, and the stored
     // values in the boxes rather than the rounded ones the row above shows.
-    expect(dialog.textContent).toContain('iShares Core MSCI World');
+    expect(dialog.textContent).toContain('Mappemonde Actions');
     expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42.5');
     expect(screen.getByLabelText<HTMLInputElement>('Montant investi').value).toBe('6000');
     // Deleting the line is offered from here, and asks before it happens.
@@ -1462,7 +1462,7 @@ describe('Le premier onglet, en tableau', () => {
 
     // The account is gone, the group's own figures are not: a fold that took its total
     // with it is a fold nobody would use twice.
-    expect(screen.queryByRole('link', { name: /PEA Boursobank/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /PEA Banque du Toucan/ })).toBeNull();
     expect(fold.closest('tr')!.textContent).toContain('8\u202f000,00');
   });
 
@@ -1471,12 +1471,12 @@ describe('Le premier onglet, en tableau', () => {
     await settle();
 
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'LINXEA' } });
+      fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'SERENIX' } });
     });
     await settle();
 
-    expect(screen.queryByRole('link', { name: /PEA Boursobank/ })).toBeNull();
-    expect(screen.getByRole('link', { name: /Linxea AV/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /PEA Banque du Toucan/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Sérénix AV/ })).toBeTruthy();
     // And the total follows the rows: a heading answering for rows nobody can see is a
     // table of money lying quietly.
     expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 compte');
@@ -1501,7 +1501,7 @@ describe('Le premier onglet, en tableau', () => {
     renderAt('/patrimoine/investissement');
     await settle();
 
-    expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /PEA Banque du Toucan/ }).getAttribute('href')).toBe(
       '/patrimoine/investissement/compte/acc-1/lignes',
     );
   });
@@ -1526,7 +1526,7 @@ describe('Le premier onglet, en tableau', () => {
 
     expect(screen.queryByRole('table')).toBeNull();
     const list = screen.getByRole('list', { name: 'Comptes' });
-    expect(list.textContent).toContain('PEA Boursobank');
+    expect(list.textContent).toContain('PEA Banque du Toucan');
     expect(list.textContent).toContain('8\u202f000,00');
     // Each figure still under the name of the column it came from, written out because a
     // record carries two moves of the same shape.
@@ -1540,8 +1540,8 @@ describe('Le premier onglet, en tableau', () => {
 
     const row = screen
       .getAllByRole('row')
-      .find((it) => it.textContent?.includes('iShares Core MSCI World'))!;
-    expect(row.textContent).toContain('IWDA.AS');
+      .find((it) => it.textContent?.includes('Mappemonde Actions'))!;
+    expect(row.textContent).toContain('MAPM.ZZ');
     expect(row.textContent).toContain('42,5');
     // No YTD at this level: a line has no curve of its own to measure a year against.
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
@@ -1583,7 +1583,7 @@ describe('L adresse d une categorie', () => {
 
     expect(landedOn).toBe('/patrimoine/investissement');
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
-    expect(detailPanel().textContent).toContain('PEA Boursobank');
+    expect(detailPanel().textContent).toContain('PEA Banque du Toucan');
   });
 
   /**

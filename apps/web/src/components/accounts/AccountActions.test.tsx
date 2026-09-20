@@ -44,7 +44,7 @@ function account(over: Partial<AccountRow> = {}): AccountRow {
     id: 'acc-1',
     name: 'Livret A',
     type: 'savings',
-    institution: 'BoursoBank',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     iban: null,
     bic: null,

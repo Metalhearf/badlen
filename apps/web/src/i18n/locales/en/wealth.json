@@ -290,7 +290,7 @@
       "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Movements.",
       "edit": "Edit",
       "institution": "Bank",
-      "institutionPlaceholder": "BoursoBank, Revolut…",
+      "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
       "currency": "Currency",
       "type": "Account type",
       "iban": "IBAN",
@@ -466,9 +466,9 @@
     "modeManual": "Manual",
     "modeAddress": "Watched address",
     "name": "Name",
-    "namePlaceholder": "Ledger, Kraken, BTC wallet…",
+    "namePlaceholder": "Grimoire, Comptoir Crypto, BTC wallet…",
     "institution": "Platform (optional)",
-    "institutionPlaceholder": "Ledger, Binance, Kraken…",
+    "institutionPlaceholder": "Grimoire, Comptoir Crypto, Coffre Malin…",
     "chain": "Chain",
     "address": "Public address",
     "manualHint": "You will then enter your lines one by one: each ticker is priced automatically. No connection to the exchange is needed.",
@@ -495,7 +495,7 @@
     "namePlaceholder": "Savings account",
     "type": "Type",
     "institution": "Institution",
-    "institutionPlaceholder": "Boursorama",
+    "institutionPlaceholder": "Banque du Toucan",
     "balanceLoan": "Outstanding balance (€)",
     "balanceRealEstate": "Value (€)",
     "balanceCash": "Cash balance (€)",
@@ -688,7 +688,7 @@
       },
       "cryptoWallet": {
         "title": "Crypto wallet",
-        "subtitle": "Watched address (BTC, ETH) or manual wallet (Ledger, exchange)."
+        "subtitle": "Watched address (BTC, ETH) or manual wallet (Grimoire, exchange)."
       },
       "crowdlending": {
         "title": "Crowdlending",
@@ -734,7 +734,7 @@
     "todo": "Soon",
     "addObject": {
       "name": "Name",
-      "namePlaceholder": "e.g. 20F gold coin, Rolex Submariner",
+      "namePlaceholder": "e.g. 20F gold coin, Chronos Abysse",
       "category": "Category",
       "cat": {
         "metaux": "Precious metals",

@@ -36,7 +36,7 @@ const account = (id: string, name: string, type: string, valueEur: string): Acco
     id,
     name,
     type,
-    institution: 'Boursorama',
+    institution: 'Banque du Toucan',
     assetClass: type === 'pea' ? 'equities' : 'cash',
     valueEur,
     gainAbs: null,
@@ -570,7 +570,7 @@ describe('Objectifs, les projets', () => {
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
 
-    expect(screen.getByText(/Compte Courant \(Boursorama\) - 2\s?300,00\s?€/)).toBeTruthy();
+    expect(screen.getByText(/Compte Courant \(Banque du Toucan\) - 2\s?300,00\s?€/)).toBeTruthy();
   });
 
   it('nomme l objectif qui détient déjà un compte, et propose de le déplacer', async () => {

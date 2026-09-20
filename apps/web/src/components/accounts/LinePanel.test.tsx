@@ -46,9 +46,9 @@ afterEach(() => {
 
 const ACCOUNT = {
   id: 'acc-1',
-  name: 'PEA Bourse Direct',
+  name: 'PEA Parquet Direct',
   type: 'pea',
-  institution: 'Bourse Direct',
+  institution: 'Parquet Direct',
   currency: 'EUR',
   iban: null,
   bic: null,
@@ -75,12 +75,12 @@ const ACCOUNT = {
 /** Une ligne du compte, telle que GET /positions la rend. */
 const LINE = {
   id: 'h1',
-  name: 'Amundi MSCI World',
+  name: 'Mappemonde Actions',
   ticker: 'CW8',
-  isin: 'LU1681043599',
+  isin: 'ZZTESTETF018',
   kind: 'etf',
   accountId: 'acc-1',
-  accountName: 'PEA Bourse Direct',
+  accountName: 'PEA Parquet Direct',
   accountType: 'pea',
   accountOpenedAt: null,
   quantity: 100,
@@ -147,7 +147,7 @@ async function openPanel() {
   );
   await settle();
   await act(async () => {
-    screen.getByRole('button', { name: /Ouvrir la ligne Amundi MSCI World/ }).click();
+    screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ }).click();
   });
   await settle();
   return screen.getByRole('dialog');
@@ -159,7 +159,7 @@ describe('le nom de la ligne ouvre une lecture de la ligne', () => {
     const panel = await openPanel();
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(said).toContain('Amundi MSCI World');
+    expect(said).toContain('Mappemonde Actions');
     expect(said).toContain('Valeur dans le temps');
     // La composition demande sa propre route, qui n'a rien pour ce titre : elle ne dessine
     // alors rien du tout, et c'est la réponse et non un vide inexpliqué.
@@ -195,6 +195,6 @@ describe('le nom de la ligne ouvre une lecture de la ligne', () => {
     });
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /Ouvrir la ligne Amundi MSCI World/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
   });
 });

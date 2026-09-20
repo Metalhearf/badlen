@@ -23,14 +23,14 @@ type AccountRow = import('../../lib/accounts').AccountRow;
  * is a sentence under the field rather than a 400 the reader has to interpret.
  */
 
-const IBAN = 'FR7630006000011234567890189';
+const IBAN = 'FR7600000000001234567890134';
 
 function account(over: Partial<AccountRow> = {}): AccountRow {
   return {
     id: 'acc-1',
     name: 'Compte courant',
     type: 'checking',
-    institution: 'BoursoBank',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     iban: null,
     bic: null,
@@ -74,7 +74,7 @@ describe('La fiche du compte', () => {
   it('nomme la banque, la devise et le type, et marque ce qui n est pas renseigne', () => {
     const { container } = renderSheet();
     const read = text(container);
-    expect(read).toContain('BoursoBank');
+    expect(read).toContain('Banque du Toucan');
     expect(read).toContain('EUR');
     expect(read).toContain('Compte courant');
     // Five rows whatever the account carries: a sheet that grows a line at a time never
@@ -87,8 +87,8 @@ describe('La fiche du compte', () => {
 
   it('masque l IBAN, et ne le montre en entier que sur demande', async () => {
     const { container } = renderSheet({ iban: IBAN });
-    expect(text(container)).toContain('FR76 •••• •••• •••• •••• •••• 189');
-    expect(text(container)).not.toContain('3000 6000');
+    expect(text(container)).toContain('FR76 •••• •••• •••• •••• •••• 134');
+    expect(text(container)).not.toContain('0000 0000');
 
     await act(async () => {
       fireEvent.click(
@@ -96,14 +96,14 @@ describe('La fiche du compte', () => {
       );
     });
     // Whole, and in the groups of four a paper RIB prints, which is how it is checked.
-    expect(text(container)).toContain('FR76 3000 6000 0112 3456 7890 189');
+    expect(text(container)).toContain('FR76 0000 0000 0012 3456 7890 134');
 
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.ibanHide') }),
       );
     });
-    expect(text(container)).not.toContain('3000 6000');
+    expect(text(container)).not.toContain('0000 0000');
   });
 
   it('refuse un IBAN dont la cle ne tombe pas juste, sans rien envoyer', async () => {
@@ -113,7 +113,7 @@ describe('La fiche du compte', () => {
     });
     // One digit off the IBAN above: right country, right length, wrong checksum.
     fireEvent.change(screen.getByLabelText('IBAN'), {
-      target: { value: 'FR7630006000011234567890188' },
+      target: { value: 'FR7600000000001234567890135' },
     });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:save') }));
@@ -135,23 +135,23 @@ describe('La fiche du compte', () => {
     expect(screen.queryByLabelText(i18n.t('wealth:accounts.sheet.type'))).toBeNull();
 
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: IBAN } });
-    fireEvent.change(screen.getByLabelText('BIC'), { target: { value: 'bnpafrppxxx' } });
+    fireEvent.change(screen.getByLabelText('BIC'), { target: { value: 'toucfr0pxxx' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:save') }));
     });
 
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       // Grouped as it was typed into: the column stores one normal form whatever
       // arrives, and the API is what puts it there.
-      iban: 'FR76 3000 6000 0112 3456 7890 189',
-      bic: 'BNPAFRPPXXX',
+      iban: 'FR76 0000 0000 0012 3456 7890 134',
+      bic: 'TOUCFR0PXXX',
     });
   });
 
   it('efface un IBAN sur un champ vide', async () => {
     patch.mockResolvedValue({});
-    renderSheet({ iban: IBAN, bic: 'BNPAFRPPXXX' });
+    renderSheet({ iban: IBAN, bic: 'TOUCFR0PXXX' });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
     });
@@ -162,7 +162,7 @@ describe('La fiche du compte', () => {
 
     expect(patch).toHaveBeenCalledWith(
       '/accounts/acc-1',
-      expect.objectContaining({ iban: '', bic: 'BNPAFRPPXXX' }),
+      expect.objectContaining({ iban: '', bic: 'TOUCFR0PXXX' }),
     );
   });
 

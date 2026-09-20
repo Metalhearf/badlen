@@ -38,7 +38,7 @@ function world() {
       userId: USER,
       name: 'MSCI World',
       kind: 'etf',
-      isin: 'FR0010315770',
+      isin: 'ZZWORLDETF13',
       ticker: 'CW8.PA',
       currency: 'EUR',
       ter: null,
@@ -122,7 +122,7 @@ describe('Saisir un lot date sur une ligne', () => {
     });
     // A line deleted later leaves its lots behind, and these two columns are then all
     // that says what they were lots of.
-    expect(lots(db)[0]).toMatchObject({ isin: 'FR0010315770', securityName: 'MSCI World' });
+    expect(lots(db)[0]).toMatchObject({ isin: 'ZZWORLDETF13', securityName: 'MSCI World' });
   });
 
   it('accepte un prix unitaire nul: une attribution gratuite a vraiment coute zero', async () => {

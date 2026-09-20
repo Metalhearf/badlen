@@ -320,7 +320,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
 
   it("ne rend que ce que le périmètre porte, sans règle sur ce qu'il aurait le droit de porter", async () => {
     const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture EDF')]);
+    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
     const onlyCash = await service.list('u1', { accountIds: ['checking'], limit: 60 });
@@ -422,7 +422,7 @@ describe("les totaux d'un mois ne mélangent jamais les deux natures", () => {
 
   it("un mois sans ordre n'annonce aucune somme investie", async () => {
     const { db, service } = reader();
-    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture EDF')]);
+    db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
 
     const [feb] = (await service.list('u1', { accountIds: ['checking'], limit: 60 })).months;
 

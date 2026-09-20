@@ -402,7 +402,7 @@ describe('dedupKey', () => {
 });
 
 /**
- * The July BoursoBank statement, which is the case this function exists for: two card
+ * The July bank statement, which is the case this function exists for: two card
  * payments to NUAGEBOX.COM for 12.36 EUR on the 30th, identical down to the label. The
  * printed balance proves both are real (49638.00 - 1524.42 + 3998.25 = 52111.83, which
  * only adds up counting the two), and an identity made of date, amount and label cannot

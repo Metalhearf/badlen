@@ -290,7 +290,7 @@
       "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Les lignes, elles, s'ajoutent et se corrigent dans Mouvements.",
       "edit": "Modifier",
       "institution": "Banque",
-      "institutionPlaceholder": "BoursoBank, Revolut…",
+      "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
       "currency": "Devise",
       "type": "Type de compte",
       "iban": "IBAN",
@@ -466,9 +466,9 @@
     "modeManual": "Manuel",
     "modeAddress": "Adresse suivie",
     "name": "Nom",
-    "namePlaceholder": "Ledger, Kraken, Portefeuille BTC…",
+    "namePlaceholder": "Grimoire, Comptoir Crypto, Portefeuille BTC…",
     "institution": "Support (optionnel)",
-    "institutionPlaceholder": "Ledger, Binance, Kraken…",
+    "institutionPlaceholder": "Grimoire, Comptoir Crypto, Coffre Malin…",
     "chain": "Chaîne",
     "address": "Adresse publique",
     "manualHint": "Vous saisirez ensuite vos lignes une par une : chaque ticker est valorisé automatiquement. Aucune connexion à l'exchange n'est nécessaire.",
@@ -495,7 +495,7 @@
     "namePlaceholder": "Livret A",
     "type": "Type",
     "institution": "Établissement",
-    "institutionPlaceholder": "Boursorama",
+    "institutionPlaceholder": "Banque du Toucan",
     "balanceLoan": "Capital restant dû (€)",
     "balanceRealEstate": "Valeur (€)",
     "balanceCash": "Solde espèces (€)",
@@ -688,7 +688,7 @@
       },
       "cryptoWallet": {
         "title": "Portefeuille crypto",
-        "subtitle": "Adresse suivie (BTC, ETH) ou portefeuille manuel (Ledger, exchange)."
+        "subtitle": "Adresse suivie (BTC, ETH) ou portefeuille manuel (Grimoire, exchange)."
       },
       "crowdlending": {
         "title": "Crowdlending",
@@ -734,7 +734,7 @@
     "todo": "Bientôt",
     "addObject": {
       "name": "Nom",
-      "namePlaceholder": "Ex: Louis d'or 20F, Rolex Submariner",
+      "namePlaceholder": "Ex: Louis d'or 20F, Chronos Abysse",
       "category": "Catégorie",
       "cat": {
         "metaux": "Métaux précieux",

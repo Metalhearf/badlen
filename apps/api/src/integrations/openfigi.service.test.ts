@@ -19,10 +19,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe('OpenFigiService', () => {
   it('prefers Euronext Paris and maps to a .PA Yahoo symbol', async () => {
     mockFigi([
-      { ticker: 'AMEW', exchCode: 'GY', name: 'MSCI World' },
-      { ticker: 'CW8', exchCode: 'FP', name: 'AM MSCI WORLD' },
+      { ticker: 'MAPM', exchCode: 'GY', name: 'MSCI World' },
+      { ticker: 'CW8', exchCode: 'FP', name: 'MAPPEMONDE MONDE' },
     ]);
-    const res = await makeService().resolveIsin('LU1681043599');
+    const res = await makeService().resolveIsin('ZZTESTETF018');
     expect(res.yahooSymbol).toBe('CW8.PA');
     expect(res.ticker).toBe('CW8');
   });
@@ -35,8 +35,8 @@ describe('OpenFigiService', () => {
   });
 
   it('falls back to the first result with no suffix for unknown exchanges', async () => {
-    mockFigi([{ ticker: 'VOO', exchCode: 'US', name: 'Vanguard' }]);
-    const res = await makeService().resolveIsin('US9229087690');
-    expect(res.yahooSymbol).toBe('VOO');
+    mockFigi([{ ticker: 'BSSL', exchCode: 'US', name: 'Boussole' }]);
+    const res = await makeService().resolveIsin('ZZFIGITEST17');
+    expect(res.yahooSymbol).toBe('BSSL');
   });
 });

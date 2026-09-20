@@ -48,7 +48,7 @@ export interface StackPoint {
  * `staleFrom` is the one thing a band may have to confess about itself, and it exists
  * because a stacked band is read far more literally than a total is. A stretch drawn flat
  * on a total is a stretch the eye cannot impute to anything; the same stretch inside a
- * band called "Livret A · Caisse d'Épargne" is a claim about that account. So a band whose
+ * band called "Livret A · Banque du Martinet" is a claim about that account. So a band whose
  * figure can no longer be updated -- a closed account whose whole value was a balance
  * somebody typed -- says from which day, and the drawing marks that stretch instead of
  * drawing it as solid as a measured one.

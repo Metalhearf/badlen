@@ -229,17 +229,17 @@ describe('the ongoing charges of the demonstration portfolio', () => {
     const byName = new Map(rows.asset!.map((a) => [a.name as string, a]));
     // The five lines the model carries, so a line joining or leaving fails here.
     expect([...byName.keys()].sort()).toEqual([
-      'Air Liquide',
+      'Air Solide',
       'Bitcoin',
       'Ethereum',
       'Fonds Multisupport Prudent',
-      'iShares Core MSCI World UCITS ETF',
+      'Mappemonde Actions UCITS ETF',
     ]);
-    expect(byName.get('iShares Core MSCI World UCITS ETF')!.ter).toBe('0.2000');
+    expect(byName.get('Mappemonde Actions UCITS ETF')!.ter).toBe('0.2000');
     expect(byName.get('Fonds Multisupport Prudent')!.ter).toBe('1.6000');
     // A share and a coin declare nothing rather than a zero: the column is absent from
     // the payload, which is what keeps them out of the average instead of pulling it down.
-    for (const name of ['Air Liquide', 'Bitcoin', 'Ethereum']) {
+    for (const name of ['Air Solide', 'Bitcoin', 'Ethereum']) {
       expect('ter' in byName.get(name)!, name).toBe(false);
     }
   });

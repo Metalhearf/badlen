@@ -73,7 +73,7 @@ function makeService(cushion: Cushion = null) {
   const posVal = {
     summary: { unrealized: 0, realized: 0, total: 0 },
     positions: [
-      { name: 'Amundi MSCI World', weight: 70, accountType: 'pea', feesTotal: 500 },
+      { name: 'Mappemonde Actions', weight: 70, accountType: 'pea', feesTotal: 500 },
       { name: 'Bitcoin', weight: 30, accountType: 'crypto_wallet', feesTotal: 80 },
     ],
   };
@@ -453,7 +453,7 @@ describe('RecommendationsService : les mois de reserve', () => {
         netWorth: { gross: '74617.22', liabilities: '0', net: '74617.22' },
         allocation: [{ assetClass: 'cash', valueEur: '74617.22', pct: 100 }],
         accounts: [
-          cashAccount('courant', 'BoursoBank', 'checking', '49638.00'),
+          cashAccount('courant', 'Banque du Toucan', 'checking', '49638.00'),
           cashAccount('livret', 'Livret A', 'savings', '24979.22'),
         ],
       }),

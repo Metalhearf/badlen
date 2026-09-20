@@ -128,7 +128,7 @@ export interface AssetSort {
  * The rows the filter leaves, in the order the sort asks for.
  *
  * The search reads the name, the subtitle and the type, because those are the three things
- * written on a row: a reader typing "boursobank" is looking for what the row says, not for
+ * written on a row: a reader typing "toucan" is looking for what the row says, not for
  * a column they have to pick first. Accents and case are folded, so "epargne" finds
  * "Épargne".
  */

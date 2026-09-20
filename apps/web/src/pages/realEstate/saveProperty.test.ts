@@ -30,7 +30,7 @@ const { saveProperty } = await import('./saveProperty');
 function draft(over: Record<string, unknown> = {}) {
   return {
     name: 'Appartement',
-    institution: 'Crédit Agricole',
+    institution: 'Banque du Toucan',
     kind: 'appartement',
     value: '300000',
     openedAt: '2015-01-15',

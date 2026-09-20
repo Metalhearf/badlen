@@ -71,7 +71,7 @@ function world() {
       userId: USER,
       name: 'MSCI World',
       kind: 'etf',
-      isin: 'FR0010315770',
+      isin: 'ZZWORLDETF13',
       ticker: 'CW8.PA',
       currency: 'EUR',
       ter: null,

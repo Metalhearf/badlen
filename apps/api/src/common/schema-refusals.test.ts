@@ -95,7 +95,7 @@ const AMOUNT_FAMILIES: ReadonlyArray<{
   {
     family: 'POST /accounts/:id/holdings',
     cls: AddHoldingDto,
-    valid: { isin: 'LU1681043599', quantity: '1' },
+    valid: { isin: 'ZZTESTETF018', quantity: '1' },
     field: 'quantity',
   },
   {

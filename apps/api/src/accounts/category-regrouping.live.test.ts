@@ -103,7 +103,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
       data: { userId, name: 'Studio locatif', type: 'real_estate', realEstateKind: 'locatif' },
     });
     const paper = await prisma.account.create({
-      data: { userId, name: 'SCPI Corum', type: 'real_estate', realEstateKind: 'scpi' },
+      data: { userId, name: 'SCPI Pierre Tranquille', type: 'real_estate', realEstateKind: 'scpi' },
     });
     ids = { livret: livret.id, walls: walls.id, paper: paper.id };
 
@@ -194,7 +194,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     // What it answers instead: the reader's SCPI, today and on each of the three days
     // they have a figure for. Not a flat zero either -- `byCat` has never carried this
     // key, so summing the stored breakdown for it would draw one.
-    expect(papier.accounts).toEqual(['SCPI Corum']);
+    expect(papier.accounts).toEqual(['SCPI Pierre Tranquille']);
     expect(papier.net).toBe(Number(PAPER[2]).toFixed(2));
     expect(papier.curve).toEqual(PAPER.map((v) => Number(v).toFixed(2)));
     expect(papier.changeAbs).toBe('2000');
@@ -257,7 +257,8 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
       `\nLa categorie d'un meme compte, sur les deux ecrans:\n` +
         [...onWealth.keys()]
           .map((id) => {
-            const name = id === ids.paper ? 'SCPI Corum' : id === ids.walls ? 'Studio' : 'Livret';
+            const name =
+              id === ids.paper ? 'SCPI Pierre Tranquille' : id === ids.walls ? 'Studio' : 'Livret';
             return (
               `  ${name.padEnd(12)} patrimoine ${(onWealth.get(id) ?? '-').padEnd(12)}` +
               ` frais ${(byAccount.get(id) ?? platform.get(id) ?? '-').padEnd(12)}\n`

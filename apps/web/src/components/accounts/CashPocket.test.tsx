@@ -42,9 +42,9 @@ get.mockImplementation((path: string) =>
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'PEA Bourse Direct',
+    name: 'PEA Parquet Direct',
     type: 'pea',
-    institution: 'Bourse Direct',
+    institution: 'Parquet Direct',
     currency: 'EUR',
     iban: null,
     bic: null,
@@ -142,7 +142,7 @@ describe("les especes d'une enveloppe", () => {
   });
 
   it("laisse une assurance-vie parler de solde saisi, jamais d'especes", async () => {
-    const { container } = renderTab({ type: 'av', name: 'Linxea Spirit 2', cashEur: null });
+    const { container } = renderTab({ type: 'av', name: 'Sérénix Horizon 2', cashEur: null });
     await settle();
 
     const said = text(container);

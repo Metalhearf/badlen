@@ -90,7 +90,7 @@ describe('AllocationCard', () => {
   it('files a share of paper real estate apart from the walls, grouped by type', async () => {
     const mixed = [
       account('a1', 'Residence principale', 'real_estate', 'real_estate', '240000.00'),
-      account('a2', 'SCPI Corum', 'real_estate', 'real_estate', '60000.00', 'scpi'),
+      account('a2', 'SCPI Pierre Tranquille', 'real_estate', 'real_estate', '60000.00', 'scpi'),
     ];
     render(
       <AllocationCard

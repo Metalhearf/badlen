@@ -47,7 +47,7 @@ const { AddObjectCard } = await import('./add/AddObjectCard');
 
 const accounts = [
   { id: 'acc-pea', name: 'Mon plan', type: 'pea', archived: false },
-  { id: 'acc-wallet', name: 'Ledger', type: 'crypto_wallet', archived: false },
+  { id: 'acc-wallet', name: 'Grimoire', type: 'crypto_wallet', archived: false },
 ] as never;
 
 /** A router around the cards: two of them answer a save with a link to /patrimoine. */
@@ -92,7 +92,7 @@ describe('Ce qu un formulaire d ajout met sur le fil', () => {
   it('envoie une quantite de dix-huit decimales telle qu elle a ete tapee', async () => {
     wrap(<AddEtfCard accounts={accounts} onDone={() => {}} presetAccountId="acc-pea" />);
     fill({
-      isin: 'LU1681043599',
+      isin: 'ZZTESTETF018',
       quantity: '0.123456789012345678',
       cost: '15000.50',
       fees: '12.50',
@@ -100,7 +100,7 @@ describe('Ce qu un formulaire d ajout met sur le fil', () => {
     });
     await submit();
     expect(bodyOf('/accounts/acc-pea/holdings')).toEqual({
-      isin: 'LU1681043599',
+      isin: 'ZZTESTETF018',
       quantity: '0.123456789012345678',
       costBasis: '15000.50',
       feesTotal: '12.50',

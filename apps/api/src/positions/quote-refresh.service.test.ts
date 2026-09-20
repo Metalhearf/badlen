@@ -26,8 +26,8 @@ function world() {
       id: 'asset-etf',
       userId: ALICE,
       kind: 'etf',
-      isin: 'IE00B4L5Y983',
-      ticker: 'IWDA.AS',
+      isin: 'ZZMAPMONDE17',
+      ticker: 'MAPM.ZZ',
       coingeckoId: null,
       name: 'MSCI World',
       currency: 'EUR',
@@ -49,7 +49,7 @@ function world() {
       id: 'asset-fund',
       userId: ALICE,
       kind: 'fund',
-      isin: 'FR0010135103',
+      isin: 'ZZPRUDENT012',
       ticker: null,
       coingeckoId: null,
       name: 'Fonds Multisupport Prudent',
@@ -97,7 +97,7 @@ describe('refreshing one price from its row', () => {
 
     const res = await refresh(svc, 'hold-etf');
 
-    expect(etfPrice.getQuote).toHaveBeenCalledWith('IWDA.AS');
+    expect(etfPrice.getQuote).toHaveBeenCalledWith('MAPM.ZZ');
     expect(res).toEqual({
       price: 512.4,
       priceDate: '2026-08-01',

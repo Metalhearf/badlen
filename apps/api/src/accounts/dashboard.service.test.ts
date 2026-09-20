@@ -509,7 +509,7 @@ describe('DashboardService.build, la composition par compte', () => {
     {
       key: 'acc-1',
       name: 'Livret A',
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       accounts: 1,
       archived: false,
       staleFrom: null,
@@ -517,7 +517,7 @@ describe('DashboardService.build, la composition par compte', () => {
     {
       key: 'acc-2',
       name: 'PEL',
-      institution: "Caisse d'Épargne",
+      institution: 'Banque du Martinet',
       accounts: 1,
       archived: true,
       staleFrom: '2026-06-30',

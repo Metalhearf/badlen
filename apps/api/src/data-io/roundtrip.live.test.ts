@@ -341,9 +341,9 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
     data: {
       userId,
       kind: 'etf',
-      isin: 'IE00B4L5Y983',
-      ticker: 'IWDA.AS',
-      name: 'iShares Core MSCI World',
+      isin: 'ZZMAPMONDE17',
+      ticker: 'MAPM.ZZ',
+      name: 'Mappemonde Actions',
       currency: 'EUR',
       ter: '0.2000',
     },
@@ -364,16 +364,16 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       userId,
       name: 'Compte courant',
       type: 'checking',
-      institution: 'Credit Mutuel',
+      institution: 'Banque Colibri',
       openedAt: new Date('2015-06-01'),
     },
   });
   const cto = await prisma.account.create({
     data: {
       userId,
-      name: 'CTO Bourse Direct',
+      name: 'CTO Parquet Direct',
       type: 'cto',
-      institution: 'Bourse Direct',
+      institution: 'Parquet Direct',
       costBasis: '18000.00',
       // What the reader declared this platform takes, in both shapes: a figure no
       // operation and no order in the file carries, so a restore that dropped it would
@@ -410,7 +410,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       userId,
       name: 'Pret immobilier',
       type: 'loan',
-      institution: 'Credit Mutuel',
+      institution: 'Banque Colibri',
       loanOriginalPrincipal: '250000.00',
       loanRatePct: '1.4500',
       loanTermMonths: 240,
@@ -519,8 +519,8 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         userId,
         accountId: cto.id,
         assetId: etf.id,
-        isin: 'IE00B4L5Y983',
-        securityName: 'iShares Core MSCI World',
+        isin: 'ZZMAPMONDE17',
+        securityName: 'Mappemonde Actions',
         date: new Date('2026-02-02'),
         side: 'buy',
         quantity: '10',
@@ -533,7 +533,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       {
         userId,
         accountId: cto.id,
-        isin: 'FR0000120271',
+        isin: 'ZZROUNDTRP16',
         securityName: 'TotalEnergies',
         date: new Date('2025-11-20'),
         side: 'sell',
@@ -599,7 +599,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
     data: {
       userId,
       provider: 'btc_address',
-      label: 'Ledger',
+      label: 'Grimoire',
       ...secrets.encrypt(WALLET_ADDRESS),
       meta: { chain: 'btc' },
     },

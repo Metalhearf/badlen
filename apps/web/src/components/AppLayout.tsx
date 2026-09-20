@@ -340,7 +340,7 @@ function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
            name, same figure, same curve, so the category page was a stop with nothing on
            it. What that cost was measured by walking the sidebar: the link said "Comptes
            courants" and the screen it opened said "Compte courant", "Pierre-papier"
-           opened "SCPI Corum", and which of the two happened depended on how many
+           opened "SCPI Pierre Tranquille", and which of the two happened depended on how many
            accounts the reader had. A destination that changes shape with the data is one
            the reader cannot learn, so the entry names a category and opens that
            category. */

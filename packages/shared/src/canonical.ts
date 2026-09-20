@@ -79,8 +79,8 @@ export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'lab
  * `dedupKey` names a line by date, amount and label, and the unique index
  * `(accountId, dedupHash)` turns that into a refusal. A bank statement carrying the same
  * operation twice on the same day is not a mistake, though: two card payments to the same
- * merchant for the same amount is an ordinary thing to happen, and a July BoursoBank
- * statement did exactly that (`CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12.36 EUR, twice on
+ * merchant for the same amount is an ordinary thing to happen, and a July bank statement
+ * did exactly that (`CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12.36 EUR, twice on
  * the 30th, the printed balance proving both are real). Without the rank below, the import
  * keeps one of them and the ledger reads 12.36 EUR above the bank from then on.
  *

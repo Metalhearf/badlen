@@ -53,7 +53,7 @@ afterEach(() => {
 function account(over: Partial<AccountRow> = {}): AccountRow {
   return {
     id: 'acc-1',
-    name: 'PEA Bourse Direct',
+    name: 'PEA Parquet Direct',
     type: 'pea',
     archived: false,
     ...over,
@@ -64,12 +64,12 @@ function account(over: Partial<AccountRow> = {}): AccountRow {
 function line(over: Partial<PositionRow> = {}): PositionRow {
   return {
     id: 'h1',
-    name: 'Amundi MSCI World',
+    name: 'Mappemonde Actions',
     ticker: 'CW8',
-    isin: 'LU1681043599',
+    isin: 'ZZTESTETF018',
     kind: 'etf',
     accountId: 'acc-1',
-    accountName: 'PEA Bourse Direct',
+    accountName: 'PEA Parquet Direct',
     accountType: 'pea',
     accountOpenedAt: null,
     quantity: 100,
@@ -113,10 +113,10 @@ const MONTHS = {
           kind: 'lot',
           id: 'lot-1',
           date: '2026-08-01',
-          label: 'Amundi MSCI World',
+          label: 'Mappemonde Actions',
           amount: '250.00',
           accountId: 'acc-1',
-          accountName: 'PEA Bourse Direct',
+          accountName: 'PEA Parquet Direct',
           side: 'buy',
           quantity: '2.5',
           unitPrice: '100.00',
@@ -261,7 +261,7 @@ describe('enregistrer un ordre depuis cet onglet', () => {
 
   it('choisit la ligne parmi celles du compte, et ecrit sur celle-la', async () => {
     serve({
-      lines: () => [line(), line({ id: 'h2', name: 'Lyxor Nasdaq', ticker: 'UST' })],
+      lines: () => [line(), line({ id: 'h2', name: 'Mappemonde Tech', ticker: 'MPTQ' })],
     });
     post.mockResolvedValue({});
     const dialog = await openDialog();
@@ -270,7 +270,7 @@ describe('enregistrer un ordre depuis cet onglet', () => {
       within(dialog).getByRole('button', { name: 'Ligne' }).click();
     });
     await act(async () => {
-      screen.getByRole('option', { name: 'Lyxor Nasdaq' }).click();
+      screen.getByRole('option', { name: 'Mappemonde Tech' }).click();
     });
     fillOrder();
     await click("Enregistrer l'ordre");
@@ -283,16 +283,21 @@ describe('enregistrer un ordre depuis cet onglet', () => {
     serve({
       lines: () => [
         line(),
-        line({ id: 'h2', accountId: 'acc-2', accountName: 'CTO Degiro', accountType: 'cto' }),
+        line({
+          id: 'h2',
+          accountId: 'acc-2',
+          accountName: 'CTO Parquet Direct',
+          accountType: 'cto',
+        }),
       ],
     });
     const dialog = await openDialog([
       account(),
-      account({ id: 'acc-2', name: 'CTO Degiro', type: 'cto' }),
+      account({ id: 'acc-2', name: 'CTO Parquet Direct', type: 'cto' }),
     ]);
 
     expect(within(dialog).getByRole('button', { name: 'Ligne' }).textContent).toContain(
-      'PEA Bourse Direct',
+      'PEA Parquet Direct',
     );
   });
 
@@ -395,7 +400,7 @@ describe('un perimetre sans aucune ligne', () => {
 
     expect(dialog.textContent).toContain('un ordre se date sur une ligne');
     const way = within(dialog).getByRole('link', {
-      name: 'Ajouter une ligne dans PEA Bourse Direct',
+      name: 'Ajouter une ligne dans PEA Parquet Direct',
     });
     // Le formulaire que l'onglet Lignes de ce compte propose déjà, avec le compte choisi :
     // une seule porte dans le produit crée une ligne.

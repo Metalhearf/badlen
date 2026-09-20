@@ -21,7 +21,7 @@ function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): v
     {
       id: 'acc-eth',
       userId: 'u1',
-      name: 'Ledger',
+      name: 'Grimoire',
       type: 'crypto_wallet',
       currency: 'EUR',
       connectorMeta: { chain: 'ETH', address: '0xabc' },
@@ -202,7 +202,7 @@ describe('the provider keys this service stores, against the ones something read
         return Promise.resolve({
           ok: true,
           status: 200,
-          json: async () => [{ data: [{ ticker: 'CW8', exchCode: 'FP' }] }],
+          json: async () => [{ data: [{ ticker: 'MPFR', exchCode: 'FP' }] }],
         });
       }),
     );
@@ -210,13 +210,13 @@ describe('the provider keys this service stores, against the ones something read
     const withKey = new OpenFigiService({
       get: () => 'env-openfigi-key',
     } as unknown as ConfigService as never);
-    await withKey.resolveIsin('LU1681043599');
+    await withKey.resolveIsin('ZZTESTETF018');
     expect(calls[0]!['X-OPENFIGI-APIKEY']).toBe('env-openfigi-key');
 
     const withoutKey = new OpenFigiService({
       get: () => undefined,
     } as unknown as ConfigService as never);
-    await withoutKey.resolveIsin('LU1681043599');
+    await withoutKey.resolveIsin('ZZTESTETF018');
     expect(calls[1]!['X-OPENFIGI-APIKEY']).toBeUndefined();
   });
 });

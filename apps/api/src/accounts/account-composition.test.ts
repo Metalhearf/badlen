@@ -59,15 +59,15 @@ function passbooks() {
   const db = new FakePrisma();
   db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
   db.seed('account', [
-    account('acc-live', 'savings', { name: 'Livret A', institution: 'BoursoBank' }),
+    account('acc-live', 'savings', { name: 'Livret A', institution: 'Banque du Toucan' }),
     account('acc-settled', 'savings', {
       name: 'Livret A',
-      institution: "Caisse d'Épargne",
+      institution: 'Banque du Martinet',
       archivedAt: day('2026-03-01'),
     }),
     account('acc-left', 'savings', {
       name: 'PEL',
-      institution: "Caisse d'Épargne",
+      institution: 'Banque du Martinet',
       archivedAt: day('2026-04-01'),
     }),
     account('acc-empty', 'savings', { name: 'LEP' }),
@@ -105,9 +105,9 @@ describe('Les bandes d une categorie', () => {
 
     expect(res).not.toBeNull();
     const live = res!.bands.find((b) => b.key === 'acc-live');
-    expect(live).toMatchObject({ name: 'Livret A', institution: 'BoursoBank', accounts: 1 });
+    expect(live).toMatchObject({ name: 'Livret A', institution: 'Banque du Toucan', accounts: 1 });
     const left = res!.bands.find((b) => b.key === 'acc-left');
-    expect(left).toMatchObject({ name: 'PEL', institution: "Caisse d'Épargne" });
+    expect(left).toMatchObject({ name: 'PEL', institution: 'Banque du Martinet' });
   });
 
   it('ne donne pas de bande a un compte qui ne porte jamais rien', async () => {

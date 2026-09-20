@@ -293,13 +293,13 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
 
   it('refuse un cours dont Yahoo ne dit pas la devise plutot que de le supposer en euros', async () => {
     vi.stubGlobal('fetch', answers(chart({ regularMarketPrice: 512.4 })));
-    expect(await yahoo().getQuote('VOO')).toBeNull();
+    expect(await yahoo().getQuote('BSSL')).toBeNull();
   });
 
   it('rend la devise exactement comme Yahoo l ecrit, pence compris', async () => {
     vi.stubGlobal('fetch', answers(chart({ regularMarketPrice: 8123, currency: 'GBp' })));
     // "GBp" is pence. Upper-casing it to "GBP" would multiply the line by a hundred.
-    expect(await yahoo().getQuote('VUSA.L')).toEqual({ price: 8123, currency: 'GBp' });
+    expect(await yahoo().getQuote('BSSL.L')).toEqual({ price: 8123, currency: 'GBp' });
   });
 
   it('rend un historique sans devise vide, et le dit par ce vide', async () => {
@@ -317,7 +317,7 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
         },
       }),
     );
-    expect(await yahoo().getHistory('VOO')).toEqual({ currency: null, points: [] });
+    expect(await yahoo().getHistory('BSSL')).toEqual({ currency: null, points: [] });
   });
 
   it('ecarte les cloture nulles ou a zero d un historique par ailleurs bon', async () => {
@@ -344,17 +344,17 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
 describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
   it('separe « OpenFIGI est tombe » de « cet ISIN ne designe rien »', async () => {
     vi.stubGlobal('fetch', refuses());
-    const outage = await outageOf(openFigi().resolveIsin('LU1681043599'));
+    const outage = await outageOf(openFigi().resolveIsin('ZZTESTETF018'));
     expect(outage.source).toBe('OpenFIGI');
 
     vi.stubGlobal('fetch', answers([{ data: [] }]));
-    await expect(openFigi().resolveIsin('LU1681043599')).rejects.toBeInstanceOf(
+    await expect(openFigi().resolveIsin('ZZTESTETF018')).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
   it('abandonne au bout du delai maximal et pas plus tard', async () => {
-    const waited = await waitedFor(() => openFigi().resolveIsin('LU1681043599'));
+    const waited = await waitedFor(() => openFigi().resolveIsin('ZZTESTETF018'));
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
   });
 
@@ -362,7 +362,7 @@ describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
     // The ISIN was used as the Yahoo symbol when OpenFIGI gave no ticker, which
     // creates a line Yahoo will never price, with nothing saying why.
     vi.stubGlobal('fetch', answers([{ data: [{ exchCode: 'FP', name: 'Un fonds' }] }]));
-    await expect(openFigi().resolveIsin('LU1681043599')).rejects.toBeInstanceOf(
+    await expect(openFigi().resolveIsin('ZZTESTETF018')).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
@@ -374,12 +374,12 @@ describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
         {
           data: [
             { exchCode: 'FP', name: 'Sans ticker' },
-            { ticker: 'AMEW', exchCode: 'GY' },
+            { ticker: 'MAPM', exchCode: 'GY' },
           ],
         },
       ]),
     );
-    expect((await openFigi().resolveIsin('LU1681043599')).yahooSymbol).toBe('AMEW.DE');
+    expect((await openFigi().resolveIsin('ZZTESTETF018')).yahooSymbol).toBe('MAPM.DE');
   });
 });
 
@@ -416,7 +416,7 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     const { service } = reader();
     vi.stubGlobal('fetch', refuses());
     await expect(
-      service.addHolding('u1', 'acc', { isin: 'LU1681043599', quantity: '1' } as never),
+      service.addHolding('u1', 'acc', { isin: 'ZZTESTETF018', quantity: '1' } as never),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 

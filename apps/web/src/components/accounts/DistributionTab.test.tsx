@@ -27,9 +27,9 @@ const i18n = (await import('../../i18n')).default;
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'PEA Boursobank',
+    name: 'PEA Banque du Toucan',
     type: 'pea',
-    institution: 'Boursobank',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     iban: null,
     bic: null,
@@ -55,12 +55,12 @@ function account(over: Record<string, unknown>) {
 function line(over: Record<string, unknown>) {
   return {
     id: 'pos-1',
-    name: 'iShares Core MSCI World',
-    ticker: 'IWDA.AS',
+    name: 'Mappemonde Actions',
+    ticker: 'MAPM.ZZ',
     isin: null,
     kind: 'etf',
     accountId: 'acc-1',
-    accountName: 'PEA Boursobank',
+    accountName: 'PEA Banque du Toucan',
     accountType: 'pea',
     accountOpenedAt: null,
     quantity: 42.5,
@@ -148,7 +148,7 @@ afterEach(() => {
 /** Trois comptes d'une meme categorie, du plus gros au plus petit une fois tries. */
 const THREE_ACCOUNTS = [
   account({}),
-  account({ id: 'acc-2', name: 'Linxea AV', type: 'av', valueEur: '2000.00' }),
+  account({ id: 'acc-2', name: 'Sérénix AV', type: 'av', valueEur: '2000.00' }),
   account({ id: 'acc-3', name: 'Compte-titres', type: 'cto', valueEur: '10000.00' }),
 ];
 
@@ -164,7 +164,11 @@ describe("La distribution d'une categorie", () => {
     // 10 000 / 20 000, 8 000 / 20 000, 2 000 / 20 000, plus grosse part en tete.
     expect(
       [...container.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ')),
-    ).toEqual(['Compte-titres50,0 %10 k €', 'PEA Boursobank40,0 %8 k €', 'Linxea AV10,0 %2 k €']);
+    ).toEqual([
+      'Compte-titres50,0 %10 k €',
+      'PEA Banque du Toucan40,0 %8 k €',
+      'Sérénix AV10,0 %2 k €',
+    ]);
     expect(text(container)).toContain('20 k €');
   });
 
@@ -206,7 +210,7 @@ describe("La distribution d'une categorie", () => {
     expect(drawn[0]!.fill).toBe('var(--c-equities)');
     expect(drawn[0]!.opacity).toBe(1);
     // Et la legende dit de qui est le disque, et qu il en fait la totalite.
-    expect(text(container)).toContain('PEA Boursobank');
+    expect(text(container)).toContain('PEA Banque du Toucan');
     expect(text(container)).toContain('100');
   });
 
@@ -317,14 +321,14 @@ describe("La distribution d'un compte", () => {
 
     expect(arcs(container)).toHaveLength(1);
     expect(arcs(container)[0]!.opacity).toBe(1);
-    expect(text(container)).toContain('iShares Core MSCI World');
+    expect(text(container)).toContain('Mappemonde Actions');
   });
 
   it('ne repartit que les lignes de ce compte-la', async () => {
     get.mockResolvedValue(
       positions([
         line({}),
-        line({ id: 'pos-2', name: 'Air Liquide', value: 2000 }),
+        line({ id: 'pos-2', name: 'Air Solide', value: 2000 }),
         // La ligne d'un autre compte, qui ne doit peser dans aucune part ici.
         line({ id: 'pos-3', name: 'Bitcoin', accountId: 'acc-9', value: 50000 }),
       ]),
@@ -333,7 +337,7 @@ describe("La distribution d'un compte", () => {
     await settle();
 
     expect(arcs(container)).toHaveLength(2);
-    expect(text(container)).toContain('Air Liquide');
+    expect(text(container)).toContain('Air Solide');
     expect(text(container)).not.toContain('Bitcoin');
     // La classe d'actifs du compte, qui est la pastille de sa ligne un niveau au-dessus.
     expect(arcs(container)[0]!.fill).toBe('var(--c-equities)');
@@ -343,7 +347,7 @@ describe("La distribution d'un compte", () => {
     get.mockResolvedValue(
       positions([
         line({}),
-        line({ id: 'pos-2', name: 'Air Liquide', value: 2000 }),
+        line({ id: 'pos-2', name: 'Air Solide', value: 2000 }),
         line({ id: 'pos-3', name: 'Obligation X', price: null, value: null }),
       ]),
     );
@@ -361,7 +365,7 @@ describe("La distribution d'un compte", () => {
   // disait justement ne pas etre le cas.
   it('donne aux especes du PEA leur part dans l anneau, et ne previent plus de rien', async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '1000.00' })} />,
@@ -378,7 +382,7 @@ describe("La distribution d'un compte", () => {
   // et une entree de legende que personne ne peut lire.
   it('ne dessine aucune part pour une poche vide', async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '0.00' })} />,
@@ -393,7 +397,7 @@ describe("La distribution d'un compte", () => {
   // est un solde saisi et rien d autre, et l appeler especes serait une invention.
   it('parle de solde saisi la ou le compte ne porte pas de poche d especes', async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ type: 'av', balanceAsOf: '2026-07-31' })} />,

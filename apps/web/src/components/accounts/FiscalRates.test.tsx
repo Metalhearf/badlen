@@ -54,12 +54,12 @@ afterEach(() => {
 /** Une ligne du compte, telle que GET /positions la rend, et en plus-value. */
 const LINE = {
   id: 'h1',
-  name: 'Amundi MSCI World',
+  name: 'Mappemonde Actions',
   ticker: 'CW8',
-  isin: 'LU1681043599',
+  isin: 'ZZTESTETF018',
   kind: 'etf',
   accountId: 'acc-1',
-  accountName: 'Assurance-vie Linxea',
+  accountName: 'Assurance-vie Sérénix',
   accountType: 'av',
   accountOpenedAt: '2015-01-01',
   quantity: 100,
@@ -110,9 +110,9 @@ beforeEach(() => {
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'Assurance-vie Linxea',
+    name: 'Assurance-vie Sérénix',
     type: 'av',
-    institution: 'Linxea',
+    institution: 'Sérénix',
     currency: 'EUR',
     iban: null,
     bic: null,
@@ -207,7 +207,7 @@ describe("les taux d'imposition d'un compte", () => {
   it('date le taux davant le seuil sur une enveloppe qui la deja passe', async () => {
     const { container } = renderTab({
       type: 'pea',
-      name: 'PEA Bourse Direct',
+      name: 'PEA Parquet Direct',
       openedAt: '2015-01-01',
     });
     await settle();

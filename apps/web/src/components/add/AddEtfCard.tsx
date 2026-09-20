@@ -110,7 +110,7 @@ export function AddEtfCard({
             value={acctId}
             onChange={setAccountId}
           />
-          <TextField id="e-isin" name="isin" label="ISIN" placeholder="LU1681043599" required />
+          <TextField id="e-isin" name="isin" label="ISIN" placeholder="ZZ0000123453" required />
           <div className="grid grid-cols-2 gap-3">
             <TextField
               id="e-qty"

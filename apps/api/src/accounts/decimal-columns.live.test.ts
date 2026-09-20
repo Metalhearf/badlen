@@ -63,7 +63,7 @@ beforeAll(async () => {
   });
   userId = user.id;
   const account = await prisma.account.create({
-    data: { userId, name: 'Ledger', type: 'crypto_wallet', currency: 'EUR' },
+    data: { userId, name: 'Grimoire', type: 'crypto_wallet', currency: 'EUR' },
   });
   accountId = account.id;
 });

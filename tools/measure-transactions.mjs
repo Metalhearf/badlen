@@ -348,7 +348,7 @@ const searchCost = (page, term) =>
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     // The previous answer stays on screen while this one is fetched, so the signal is the
     // word itself showing up at the top of the list and not the list changing size. Three
-    // rows and not one: the unfiltered list's own first row is a Carrefour row once in
+    // rows and not one: the unfiltered list's own first row is a Hyper Cabas row once in
     // forty, and that reads as an answer that arrived before the request left.
     const wanted = term.toLowerCase();
     const done = await new Promise((resolve) => {

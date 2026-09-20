@@ -253,21 +253,20 @@ export const CTO_TOP_UPS: [number, number][] = [
  * The ongoing charges the two fund lines declare, as a percentage per year.
  *
  * Only two of the five lines carry one, and that is the reading. A share and a coin have
- * no ongoing charge at all -- nobody takes an annual percentage for holding Air Liquide
+ * no ongoing charge at all -- nobody takes an annual percentage for holding Air Solide
  * or a bitcoin -- so they declare none rather than a zero, which is also what the fees
  * rule expects: a zero would drag the portfolio's average charge under what it really
  * pays. Without these two rates the fees screen had nothing to weigh, fell back to its
  * own default and told the visitor that no ongoing charge was entered, on the very page
  * that exists to show what a portfolio costs to hold.
  *
- * The index fund's is the real ongoing charge of the fund it is named after, iShares
- * Core MSCI World UCITS ETF (IE00B4L5Y983). The multi-support one is illustrative like
- * every other figure in this model: an order of magnitude for the prudent unit-linked
- * fund of a French life-insurance contract. The pair is what makes the screen worth
- * opening, and the demonstration's own figures say it better than any copy could: the
- * life insurance is worth well under half of the index fund and costs more than twice as
- * much every year, which is why `AV_TOP_UPS` exists -- a contract too small for its own
- * rate makes that reading a coin instead of a lesson.
+ * The index fund's is what a large world-tracking ETF really charges for a year, and the
+ * multi-support one is illustrative like every other figure in this model: an order of
+ * magnitude for the prudent unit-linked fund of a French life-insurance contract. The pair
+ * is what makes the screen worth opening, and the demonstration's own figures say it
+ * better than any copy could: the life insurance is worth well under half of the index
+ * fund and costs more than twice as much every year, which is why `AV_TOP_UPS` exists --
+ * a contract too small for its own rate makes that reading a coin instead of a lesson.
  */
 export const ETF_TER = 0.2;
 export const FUND_TER = 1.6;

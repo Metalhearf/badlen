@@ -62,7 +62,7 @@ function flat() {
   return {
     accountId: 'acc-flat',
     name: 'Appartement',
-    institution: 'Crédit Agricole',
+    institution: 'Banque du Toucan',
     openedAt: '2015-01-15',
     kind: 'appartement',
     areaSqm: 68,

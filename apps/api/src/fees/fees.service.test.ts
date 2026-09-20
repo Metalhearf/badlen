@@ -678,7 +678,7 @@ describe('FeesService: la categorie dun compte, la meme que partout ailleurs', (
   });
   const paper = account({
     id: 'scpi',
-    name: 'SCPI Corum',
+    name: 'SCPI Pierre Tranquille',
     type: 'real_estate',
     realEstateKind: 'scpi',
   });
@@ -700,7 +700,7 @@ describe('FeesService: la categorie dun compte, la meme que partout ailleurs', (
     const r = await built();
     expect(r.byAccount).toEqual([
       { accountId: 'mur', name: 'Studio locatif', category: 'immobilier', fees: 10 },
-      { accountId: 'scpi', name: 'SCPI Corum', category: 'papier', fees: 4 },
+      { accountId: 'scpi', name: 'SCPI Pierre Tranquille', category: 'papier', fees: 4 },
     ]);
   });
 

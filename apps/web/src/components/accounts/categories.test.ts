@@ -27,7 +27,7 @@ import {
 function account(over: Partial<AccountRow> = {}): AccountRow {
   return {
     id: 'acc-1',
-    name: 'PEA Bourse Direct',
+    name: 'PEA Parquet Direct',
     type: 'pea',
     institution: null,
     currency: 'EUR',
@@ -126,7 +126,7 @@ describe('where a share of paper real estate is filed', () => {
   } as Partial<AccountRow>);
   const paper = account({
     id: 'acc-paper',
-    name: 'SCPI Corum',
+    name: 'SCPI Pierre Tranquille',
     type: 'real_estate',
     assetClass: 'real_estate',
     realEstateKind: 'scpi',

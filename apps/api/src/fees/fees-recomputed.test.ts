@@ -106,7 +106,7 @@ const IMPORTED = [
   line({
     id: 'h3',
     accountId: 'wallet',
-    accountName: 'Ledger',
+    accountName: 'Grimoire',
     accountType: 'crypto_wallet',
     kind: 'crypto',
     value: 5000,
@@ -140,7 +140,7 @@ describe('La page des frais, recalculee a la main', () => {
     expect(r.byAccount).toEqual([
       { accountId: 'pea', name: 'PEA', category: 'investissement', fees: 97 }, // 90 + 7
       { accountId: 'cto', name: 'Compte-titres', category: 'investissement', fees: 13.5 },
-      { accountId: 'wallet', name: 'Ledger', category: 'crypto', fees: 3 },
+      { accountId: 'wallet', name: 'Grimoire', category: 'crypto', fees: 3 },
     ]);
     // The one identity the two halves of the page owe each other.
     expect(r.byAccount.reduce((s, a) => s + a.fees, 0)).toBe(r.totalPaid);

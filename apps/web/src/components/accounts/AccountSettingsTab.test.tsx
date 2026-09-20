@@ -93,9 +93,9 @@ function answer(path: string, positions: Record<string, unknown>[]): Promise<unk
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'Linxea Spirit 2',
+    name: 'Sérénix Horizon 2',
     type: 'av',
-    institution: 'Linxea',
+    institution: 'Sérénix',
     currency: 'EUR',
     iban: null,
     bic: null,

@@ -24,8 +24,8 @@ import { PatchAccountDto } from './dto';
 
 const USER = 'user-1';
 /** A well-formed French IBAN and the BIC of a bank, as a reader would type them. */
-const IBAN = 'FR7630006000011234567890189';
-const BIC = 'BNPAFRPPXXX';
+const IBAN = 'FR7600000000001234567890134';
+const BIC = 'TOUCFR0PXXX';
 
 function world() {
   const db = new FakePrisma();
@@ -37,7 +37,7 @@ function world() {
       name: 'Compte courant',
       type: 'checking',
       currency: 'EUR',
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       iban: null,
       bic: null,
     },
@@ -76,18 +76,18 @@ describe('Les identifiants bancaires d un compte', () => {
   it('accepte un IBAN et un BIC bien formes, quelle que soit la frappe', async () => {
     expect(await refusals({ iban: IBAN, bic: BIC })).toEqual([]);
     expect(
-      await refusals({ iban: 'fr76 3000 6000 0112 3456 7890 189', bic: 'bnpa fr pp' }),
+      await refusals({ iban: 'fr76 0000 0000 0012 3456 7890 134', bic: 'touc fr 0p' }),
     ).toEqual([]);
   });
 
   it('refuse un IBAN dont la cle de controle ne tombe pas juste', async () => {
     // One digit off the IBAN above. Right country, right length, right shape.
-    expect(await refusals({ iban: 'FR7630006000011234567890188' })).toEqual(['iban']);
+    expect(await refusals({ iban: 'FR7600000000001234567890135' })).toEqual(['iban']);
   });
 
   it('refuse un BIC d une longueur qui n existe pas', async () => {
     // Nine characters: eight and eleven are the two forms ISO 9362 defines.
-    expect(await refusals({ bic: 'BNPAFRPPX' })).toEqual(['bic']);
+    expect(await refusals({ bic: 'TOUCFR0PX' })).toEqual(['bic']);
   });
 
   it('accepte la chaine vide, qui est la facon d effacer les autres champs texte', async () => {
@@ -97,8 +97,8 @@ describe('Les identifiants bancaires d un compte', () => {
   it('stocke un IBAN sous une seule forme, quelle que soit celle qui est tapee', async () => {
     const db = world();
     await controller(db).patch(me, 'acc-courant', {
-      iban: 'fr76 3000 6000 0112 3456 7890 189',
-      bic: 'bnpa fr pp xxx',
+      iban: 'fr76 0000 0000 0012 3456 7890 134',
+      bic: 'touc fr 0p xxx',
     });
     expect(account(db)).toMatchObject({ iban: IBAN, bic: BIC });
   });
@@ -123,7 +123,7 @@ describe('Les identifiants bancaires d un compte', () => {
       name: 'Compte courant',
       type: 'checking',
       currency: 'EUR',
-      institution: 'BoursoBank',
+      institution: 'Banque du Toucan',
       bic: null,
     });
   });

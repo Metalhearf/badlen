@@ -102,7 +102,7 @@ function rng(seed) {
  * carry leaves the row uncategorized, which is also what a statement looks like.
  */
 const MERCHANTS = [
-  ['Carrefour Market', 12, 145, 'Alimentation'],
+  ['Hyper Cabas Express', 12, 145, 'Alimentation'],
   ['Monoprix', 8, 95, 'Alimentation'],
   ['Intermarché', 15, 130, 'Alimentation'],
   ['Biocoop', 18, 88, 'Alimentation'],

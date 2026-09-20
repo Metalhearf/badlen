@@ -82,7 +82,7 @@ const CREDENTIALS = [
     id: 'cred-btc',
     userId: MINE,
     provider: 'btc_address',
-    label: 'Ledger',
+    label: 'Grimoire',
     ciphertext: 'enc(bc1qhaddockmoulesfrites0000)',
     iv: 'iv',
     authTag: 'tag',
@@ -115,10 +115,10 @@ const ASSET_ETF = {
   id: 'asset-etf',
   userId: MINE,
   kind: 'etf',
-  isin: 'IE00B4L5Y983',
-  ticker: 'IWDA',
+  isin: 'ZZMAPMONDE17',
+  ticker: 'MAPM',
   coingeckoId: null,
-  name: 'iShares Core MSCI World',
+  name: 'Mappemonde Actions',
   currency: 'EUR',
   ter: new Dec('0.2000'),
 };
@@ -145,7 +145,7 @@ const ASSET_UNTOUCHED = {
   id: 'asset-untouched',
   userId: MINE,
   kind: 'fund',
-  isin: 'FR0010315770',
+  isin: 'ZZWORLDETF13',
   ticker: null,
   coingeckoId: null,
   name: 'Fund sold last year',
@@ -197,7 +197,7 @@ const ACCOUNTS = [
     userId: MINE,
     name: 'PEA',
     type: 'pea',
-    institution: 'Boursorama',
+    institution: 'Banque du Toucan',
     currency: 'EUR',
     syncMode: 'manual',
     connectorMeta: null,
@@ -256,8 +256,8 @@ const ACCOUNTS = [
       {
         id: 'tr1',
         asset: ASSET_ETF,
-        isin: 'IE00B4L5Y983',
-        securityName: 'iShares Core MSCI World',
+        isin: 'ZZMAPMONDE17',
+        securityName: 'Mappemonde Actions',
         date: new Date('2024-03-02T00:00:00.000Z'),
         side: 'buy',
         quantity: new Dec('6.00000000'),
@@ -330,7 +330,7 @@ const ACCOUNTS = [
     userId: MINE,
     name: 'Pret immobilier',
     type: 'loan',
-    institution: 'CIC',
+    institution: 'Banque Colibri',
     currency: 'EUR',
     syncMode: 'manual',
     connectorMeta: null,
@@ -647,15 +647,15 @@ describe('DataIoService.export', () => {
       {
         asset: {
           kind: 'etf',
-          isin: 'IE00B4L5Y983',
-          ticker: 'IWDA',
+          isin: 'ZZMAPMONDE17',
+          ticker: 'MAPM',
           coingeckoId: null,
-          name: 'iShares Core MSCI World',
+          name: 'Mappemonde Actions',
           currency: 'EUR',
           ter: '0.2000',
         },
-        isin: 'IE00B4L5Y983',
-        securityName: 'iShares Core MSCI World',
+        isin: 'ZZMAPMONDE17',
+        securityName: 'Mappemonde Actions',
         date: '2024-03-02',
         side: 'buy',
         quantity: '6.00000000',
@@ -742,13 +742,13 @@ describe('DataIoService.export', () => {
     expect(out.prices!.map((p) => p.asset.name).sort()).toEqual([
       'Bitcoin',
       'Fund sold last year',
-      'iShares Core MSCI World',
+      'Mappemonde Actions',
     ]);
     // Bitcoin is held by no holding: it is reachable only through a trade.
     expect(out.prices!.find((p) => p.asset.coingeckoId === 'bitcoin')!.points).toEqual([
       { date: '2024-03-01', price: '58000.00000000', currency: 'EUR' },
     ]);
-    expect(out.prices!.find((p) => p.asset.ticker === 'IWDA')!.points).toEqual([
+    expect(out.prices!.find((p) => p.asset.ticker === 'MAPM')!.points).toEqual([
       { date: '2024-03-01', price: '82.4100', currency: 'EUR' },
       { date: '2024-03-02', price: '82.9000', currency: 'EUR' },
       { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
@@ -765,7 +765,7 @@ describe('DataIoService.export', () => {
     // asked for again once the line is gone.
     expect(prisma.priceHistory.findMany.mock.calls[0]![0].where).not.toHaveProperty('currency');
 
-    const points = out.prices!.find((p) => p.asset.ticker === 'IWDA')!.points;
+    const points = out.prices!.find((p) => p.asset.ticker === 'MAPM')!.points;
     expect(points.filter((p) => p.currency !== 'EUR')).toEqual([
       { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
     ]);
@@ -795,7 +795,7 @@ describe('DataIoService.export', () => {
     expect(out.prices![0]!.points).toEqual([
       { date: '2024-03-01', price: '1.0000', currency: 'EUR' },
     ]);
-    expect(JSON.stringify(out)).not.toContain('iShares');
+    expect(JSON.stringify(out)).not.toContain('Mappemonde');
   });
 });
 
@@ -1648,7 +1648,7 @@ describe('DataIoService.import, what it restores', () => {
 
     const pea = rows.account.find((a) => a.name === 'PEA')!;
     const lot = rows.trade.find((t) => t.accountId === pea.id)!;
-    expect(lot).toMatchObject({ side: 'buy', currency: 'EUR', isin: 'IE00B4L5Y983' });
+    expect(lot).toMatchObject({ side: 'buy', currency: 'EUR', isin: 'ZZMAPMONDE17' });
     expect(String(lot.quantity)).toBe('6');
     expect(String(lot.amount)).toBe('494.46');
     expect(String(lot.fee)).toBe('1.95');
@@ -1660,7 +1660,7 @@ describe('DataIoService.import, what it restores', () => {
     expect(rows.asset.map((a) => a.name).sort()).toEqual([
       'Bitcoin',
       'Fund sold last year',
-      'iShares Core MSCI World',
+      'Mappemonde Actions',
     ]);
     expect(String(rows.asset.find((a) => a.name === 'Fund sold last year')!.ter)).toBe('1.7500');
   });
@@ -1775,10 +1775,10 @@ describe('DataIoService.import, twice', () => {
     pea.trades.push({ ...pea.trades[0]! });
 
     await restore(service, file);
-    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(2);
+    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
 
     await restore(service, file);
-    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(2);
+    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(2);
   });
 
   /**
@@ -1797,7 +1797,7 @@ describe('DataIoService.import, twice', () => {
     pea.trades[0]!.source = 'releve-2019.pdf';
 
     await restore(service, file);
-    const lot = rows.trade.find((t) => t.isin === 'IE00B4L5Y983')!;
+    const lot = rows.trade.find((t) => t.isin === 'ZZMAPMONDE17')!;
     expect(lot.source).toBe('releve-2019.pdf');
 
     // Same lot, a different label: the fingerprint matches all the same, so nothing is
@@ -1805,8 +1805,8 @@ describe('DataIoService.import, twice', () => {
     pea.trades[0]!.source = 'boursedirect';
     const second = await restore(service, file);
     expect(second.restored.trades).toBe(0);
-    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(1);
-    expect(rows.trade.find((t) => t.isin === 'IE00B4L5Y983')!.source).toBe('releve-2019.pdf');
+    expect(rows.trade.filter((t) => t.isin === 'ZZMAPMONDE17')).toHaveLength(1);
+    expect(rows.trade.find((t) => t.isin === 'ZZMAPMONDE17')!.source).toBe('releve-2019.pdf');
   });
 });
 
@@ -1909,9 +1909,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));
 
-    expect(String(rows.asset.find((a) => a.name === 'iShares Core MSCI World')!.ter)).toBe(
-      '0.2000',
-    );
+    expect(String(rows.asset.find((a) => a.name === 'Mappemonde Actions')!.ter)).toBe('0.2000');
     expect(rows.holding[0]!.feesTotal).toBe('18.40');
     expect(rows.transaction[0]!.fee).toBe('1.50');
     expect(rows.transaction[0]!.tax).toBe('0.30');
@@ -1924,15 +1922,15 @@ describe('DataIoService, the columns a round trip used to lose', () => {
       id: 'asset-existing',
       userId: MINE,
       kind: 'etf',
-      isin: 'IE00B4L5Y983',
-      name: 'iShares Core MSCI World',
+      isin: 'ZZMAPMONDE17',
+      name: 'Mappemonde Actions',
       currency: 'EUR',
       ter: null,
     });
 
     await restore(service, await exportedFile('personal'));
 
-    expect(rows.asset.filter((a) => a.isin === 'IE00B4L5Y983')).toHaveLength(1);
+    expect(rows.asset.filter((a) => a.isin === 'ZZMAPMONDE17')).toHaveLength(1);
     expect(String(rows.asset.find((a) => a.id === 'asset-existing')!.ter)).toBe('0.2000');
   });
 
@@ -2191,7 +2189,7 @@ describe('DataIoService, the sealed backup', () => {
     expect(opened.secrets!.credentials).toEqual([
       {
         provider: 'btc_address',
-        label: 'Ledger',
+        label: 'Grimoire',
         secret: 'bc1qhaddockmoulesfrites0000',
         meta: { hint: '0000' },
       },
@@ -2410,14 +2408,14 @@ describe('what a roundtrip used to lose without saying so', () => {
       expect(out.assets.map((a) => a.name).sort()).toEqual([
         'Bitcoin',
         'Fund sold last year',
-        'iShares Core MSCI World',
+        'Mappemonde Actions',
       ]);
       // Scoped by `userId` like everything else: another reader's asset is not in it.
       expect(out.assets.map((a) => a.name)).not.toContain('Someone else');
       const sold = out.assets.find((a) => a.name === 'Fund sold last year')!;
       // The charge is hand-typed and nothing recomputes it. That is the whole loss.
       expect(sold.ter).toBe('1.7500');
-      expect(sold.isin).toBe('FR0010315770');
+      expect(sold.isin).toBe('ZZWORLDETF13');
     }
   });
 
@@ -2455,13 +2453,13 @@ describe('what a roundtrip used to lose without saying so', () => {
       {
         name: 'Livret A',
         type: 'livret',
-        institution: 'Boursorama',
+        institution: 'Banque du Toucan',
         manualBalances: [{ date: '2024-03-01', balance: '3000.00', currency: 'EUR' }],
       },
       {
         name: 'Livret A',
         type: 'livret',
-        institution: 'Fortuneo',
+        institution: 'Banque Colibri',
         manualBalances: [{ date: '2024-03-01', balance: '7000.00', currency: 'EUR' }],
       },
     ],
@@ -2473,12 +2471,15 @@ describe('what a roundtrip used to lose without saying so', () => {
 
     expect(report.restored.accounts).toBe(2);
     expect(rows.account).toHaveLength(2);
-    expect(rows.account.map((a) => a.institution).sort()).toEqual(['Boursorama', 'Fortuneo']);
+    expect(rows.account.map((a) => a.institution).sort()).toEqual([
+      'Banque Colibri',
+      'Banque du Toucan',
+    ]);
     // One balance each, and on the right one: the whole point is that the second account's
     // money does not land on the first.
     for (const [institution, balance] of [
-      ['Boursorama', '3000.00'],
-      ['Fortuneo', '7000.00'],
+      ['Banque du Toucan', '3000.00'],
+      ['Banque Colibri', '7000.00'],
     ]) {
       const account = rows.account.find((a) => a.institution === institution)!;
       const held = rows.manualBalance.filter((b) => b.accountId === account.id);
@@ -2505,8 +2506,8 @@ describe('what a roundtrip used to lose without saying so', () => {
     expect(rows.account).toHaveLength(2);
     expect(rows.manualBalance).toHaveLength(2);
     expect(second.restored.accounts).toBe(0);
-    const fortuneo = rows.account.find((a) => a.institution === 'Fortuneo')!;
-    expect(String(rows.manualBalance.find((b) => b.accountId === fortuneo.id)!.balance)).toBe(
+    const colibri = rows.account.find((a) => a.institution === 'Banque Colibri')!;
+    expect(String(rows.manualBalance.find((b) => b.accountId === colibri.id)!.balance)).toBe(
       '7000.00',
     );
   });

@@ -56,9 +56,9 @@ beforeEach(() => {
 function account(over: Record<string, unknown>) {
   return {
     id: 'acc-1',
-    name: 'PEA Bourse Direct',
+    name: 'PEA Parquet Direct',
     type: 'pea',
-    institution: 'Bourse Direct',
+    institution: 'Parquet Direct',
     currency: 'EUR',
     iban: null,
     bic: null,
@@ -333,7 +333,7 @@ describe('les comptes sans plafond de versements', () => {
   it("ne dessine aucun plafond sur une assurance-vie, qui n'en a pas", async () => {
     // An assurance-vie takes what it is paid. A ceiling drawn on one would be a legal
     // statement about the wrong product, on the screen a reader acts from.
-    const { container } = renderTab({ type: 'av', name: 'Linxea Spirit 2', cashEur: null });
+    const { container } = renderTab({ type: 'av', name: 'Sérénix Horizon 2', cashEur: null });
     await settle();
 
     expect(text(container)).not.toContain('Plafond de versements');

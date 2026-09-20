@@ -147,11 +147,11 @@ function asset(over: Partial<AssetRow> = {}): AssetRow {
   return {
     id: 'acc-1',
     name: 'Résidence principale',
-    subtitle: 'BoursoBank',
+    subtitle: 'Banque du Toucan',
     typeKey: 'immobilier',
     typeLabel: 'Immobilier',
     color: '#888888',
-    institution: 'BoursoBank',
+    institution: 'Banque du Toucan',
     value: '285000',
     gainAbs: null,
     gainPct: null,
@@ -240,8 +240,8 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
 describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
   const POSITION = {
     id: 'p1',
-    name: 'iShares Core MSCI World',
-    ticker: 'IWDA.AS',
+    name: 'Mappemonde Actions',
+    ticker: 'MAPM.ZZ',
     isin: null,
     kind: 'etf',
     accountId: 'a1',
@@ -310,9 +310,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
     mount(<HeldLinesOverview />);
     await settle();
 
-    expect(
-      screen.getByRole('button', { name: 'Ouvrir la ligne iShares Core MSCI World' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ouvrir la ligne Mappemonde Actions' })).toBeTruthy();
   });
 
   it('garde le tableau des qu il tient', async () => {

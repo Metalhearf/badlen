@@ -77,6 +77,6 @@ Add to `claude_desktop_config.json`:
 ## Usage
 
 In your Claude client: point it at your statement files and ask, for example, "import
-these BoursoBank statements into Badlen". Claude reads them, normalizes the operations,
+these bank statements into Badlen". Claude reads them, normalizes the operations,
 calls `reconcile_transactions` to preview duplicates and raise any questions with you,
 then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe.

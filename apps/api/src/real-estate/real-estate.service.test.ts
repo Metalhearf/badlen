@@ -22,7 +22,7 @@ describe('RealEstateService.computeForUser', () => {
         id: 'loan1',
         type: 'loan',
         name: 'Prêt immobilier',
-        institution: 'BoursoBank',
+        institution: 'Banque du Toucan',
         openedAt: new Date('2015-01-15'),
         loanOriginalPrincipal: dec('200000'),
         loanRatePct: dec('2.4'),

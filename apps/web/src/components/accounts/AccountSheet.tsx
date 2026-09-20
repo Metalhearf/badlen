@@ -190,7 +190,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         // column stores one normal form whatever arrives, so this is a reading aid and
         // not a second format: `normalizeIban` strips it again on the way in.
         onChange={(e) => setIban(formatIban(normalizeIban(e.target.value)))}
-        placeholder="FR76 3000 6000 0112 3456 7890 189"
+        placeholder="FR76 0000 0000 0012 3456 7890 134"
         autoComplete="off"
         spellCheck={false}
       />
@@ -199,7 +199,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         label={t('accounts.sheet.bic')}
         value={bic}
         onChange={(e) => setBic(e.target.value.toUpperCase())}
-        placeholder="BNPAFRPPXXX"
+        placeholder="TOUCFR0PXXX"
         autoComplete="off"
         spellCheck={false}
       />
