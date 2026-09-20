@@ -171,7 +171,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     content={<ChartTooltip />}
                     labelFormatter={(l) => year(String(l))}
                     formatter={(v, n) => [
-                      pf.amount(formatEur(chartNumber(v))),
+                      formatEur(chartNumber(v)),
                       n === 'capital' ? t('loan.capital') : t('loan.interest'),
                     ]}
                   />
@@ -224,7 +224,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                   <Tooltip
                     content={<ChartTooltip />}
                     labelFormatter={(l) => formatDate(String(l))}
-                    formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('loan.modelled')]}
+                    formatter={(v) => [formatEur(chartNumber(v)), t('loan.modelled')]}
                   />
                   <ReferenceLine
                     x={sched.points.find((p) => year(p.date) === todayYear)?.date}

@@ -391,7 +391,7 @@ function TrendsCard({
                 content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
                 formatter={(v, n) => [
-                  pf.amount(formatEur(chartNumber(v))),
+                  formatEur(chartNumber(v)),
                   n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
                 ]}
               />
@@ -549,7 +549,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
               node={<SankeyNode />}
               link={<SankeyLink />}
             >
-              <Tooltip content={<SankeyTooltip money />} />
+              <Tooltip content={<SankeyTooltip />} />
             </Sankey>
           </ResponsiveContainer>
         ) : (

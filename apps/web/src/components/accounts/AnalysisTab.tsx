@@ -250,7 +250,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
               labelFormatter={(label) =>
                 t('accounts.analysis.fees.yearLabel', { count: Number(label) })
               }
-              formatter={eurTooltip(pf, t('accounts.analysis.fees.tooltipLabel'))}
+              formatter={eurTooltip(t('accounts.analysis.fees.tooltipLabel'))}
             />
             <Area
               type="monotone"

@@ -11,7 +11,7 @@ import { usePreference } from '../lib/preferences';
 import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
 import { formatEur, formatNumber, formatPercent } from '../lib/format';
-import { Money, MoneyText } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
 import type { AccountRow } from '../lib/accounts';
 import { cushionCoverage, type CushionCoverage, type GoalsResponse } from '../lib/goals';
@@ -164,6 +164,7 @@ function cushionPrompt(coverage: CushionCoverage | null): string {
 // the same personalizable grid as the headline figures.
 function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean } {
   const { t } = useTranslation('profile');
+  const pf = usePrivacyFormat();
   const { data } = useQuery({
     queryKey: ['profile'],
     queryFn: () => api.get<ProfileData>('/profile'),
@@ -259,7 +260,11 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
           <Bar
             pct={(covered / d.targetMonths) * 100}
             color={STATUS_COLOR[status]}
-            title={`${t('emergencyFund.held', { amount: formatEur(coverage.funding.funded) })} · ${t('emergencyFund.need', { amount: formatEur(coverage.monthlyExpenses) })}`}
+            /* A native `title` is a hover bubble the browser draws, out of
+               `TooltipCard`'s reach, so the string leaves here already masked. */
+            title={pf.text(
+              `${t('emergencyFund.held', { amount: formatEur(coverage.funding.funded) })} · ${t('emergencyFund.need', { amount: formatEur(coverage.monthlyExpenses) })}`,
+            )}
           />
           <p className="text-xs text-ink-faint">
             <span className="font-medium" style={{ color: STATUS_COLOR[status] }}>

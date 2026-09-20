@@ -147,7 +147,7 @@ export function SavingsGoal() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
               <Tooltip
-                content={<ChartTooltip />}
+                content={<ChartTooltip typedInPage />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });

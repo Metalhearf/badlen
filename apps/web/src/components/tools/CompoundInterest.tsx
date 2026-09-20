@@ -4,8 +4,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
+import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
-import { AXIS, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
+import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
 
 interface Point {
@@ -170,7 +171,7 @@ function CiTooltip({ active, payload }: { active?: boolean; payload?: Array<{ pa
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
-    <div className={TOOLTIP_CARD}>
+    <TooltipCard typedInPage>
       <p className="font-medium text-ink">
         {p.year === 0 ? t('common.today') : t('common.inYears', { count: p.year })} :{' '}
         {formatEur(p.value)}
@@ -186,6 +187,6 @@ function CiTooltip({ active, payload }: { active?: boolean; payload?: Array<{ pa
         label={t('common.contributions')}
         value={formatEur(p.contributions)}
       />
-    </div>
+    </TooltipCard>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
+import { MoneyText } from '../../lib/privacy';
 import { Card } from '../ui';
 
 /** Big editorial number input with unit and up/down steppers (used across calculators). */
@@ -155,7 +156,9 @@ export function TooltipRow({
     <p className="flex items-center gap-1.5">
       <span className="h-2 w-2 rounded-full" style={{ background: color }} />
       <span className="text-ink-soft">{label}</span>
-      <span className="tnum ml-auto text-ink">{value}</span>
+      <span className="tnum ml-auto text-ink">
+        <MoneyText>{value}</MoneyText>
+      </span>
     </p>
   );
 }

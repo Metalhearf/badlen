@@ -305,7 +305,6 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
             />
             <StatTile
               label={t('perf.investedValue.label')}
-              money
               value={formatEur(s!.investedValue ?? 0)}
               info={t('perf.investedValue.info')}
             />
@@ -689,13 +688,11 @@ function ContribGainTooltip({
       <Row
         color="var(--c-other)"
         label={t('evolution.contrib.netContributions')}
-        money
         value={formatEur(p.apports)}
       />
       <Row
         color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
         label={t('evolution.contrib.gains')}
-        money
         value={formatEur(p.gainEur)}
       />
     </TooltipShell>

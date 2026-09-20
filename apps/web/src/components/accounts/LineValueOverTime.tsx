@@ -66,7 +66,7 @@ export function LineValueOverTime({
               cursor={LINE_CURSOR}
               content={<ChartTooltip />}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={eurTooltip(pf, t('positions.tooltipValue'))}
+              formatter={eurTooltip(t('positions.tooltipValue'))}
             />
             <Area
               type="monotone"

@@ -464,7 +464,7 @@ export function Projections() {
               <YAxis {...eurAxis(pf, 52)} />
               <Tooltip
                 content={<ChartTooltip />}
-                formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}
+                formatter={(v, name) => [formatEur(chartNumber(v)), name]}
                 labelFormatter={(l) => String(chartNumber(l))}
               />
               {refLines.map((m) => (

@@ -217,7 +217,7 @@ export function BudgetSankey() {
                 node={<SankeyNode />}
                 link={<SankeyLink />}
               >
-                <Tooltip content={<SankeyTooltip />} />
+                <Tooltip content={<SankeyTooltip typedInPage />} />
               </Sankey>
             </ResponsiveContainer>
           ) : (

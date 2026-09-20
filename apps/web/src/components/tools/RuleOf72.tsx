@@ -79,7 +79,7 @@ export function RuleOf72() {
               />
               <Tooltip
                 cursor={BAR_CURSOR}
-                content={<ChartTooltip />}
+                content={<ChartTooltip typedInPage />}
                 formatter={(v) => [
                   t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),
                   t('rule72.tooltipLabel'),

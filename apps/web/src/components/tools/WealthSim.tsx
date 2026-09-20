@@ -12,8 +12,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
+import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
-import { AXIS, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
+import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
 
 interface Point {
@@ -352,7 +353,7 @@ function SimTooltip({
   const p = payload[0]!.payload;
   const total = p.initial + p.contributions + p.interest;
   return (
-    <div className={TOOLTIP_CARD}>
+    <TooltipCard typedInPage>
       <p className="font-medium text-ink">
         {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} :{' '}
         {formatEur(total)}
@@ -367,6 +368,6 @@ function SimTooltip({
       ).map(([l, v, c]) => (
         <TooltipRow key={l} color={c} label={l} value={formatEur(v)} />
       ))}
-    </div>
+    </TooltipCard>
   );
 }

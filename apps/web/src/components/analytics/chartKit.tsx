@@ -1,7 +1,7 @@
 import { dateLocale, readDateFormat, formatDate } from '../../lib/prefs';
 import { TOOLTIP_CARD } from '../../lib/chart';
 import { formatNumber } from '../../lib/format';
-import { Money } from '../../lib/privacy';
+import { MoneyText, PlainAmounts } from '../../lib/privacy';
 
 // Compact ticks (month + year) respecting the date format preference.
 export function useMonthTick() {
@@ -57,8 +57,37 @@ export function LegendItem({ color, label }: { color: string; label: string }) {
 }
 
 /**
- * The card every hover bubble in this app is drawn in, and the line naming what is
- * hovered.
+ * The card every hover bubble in this app is drawn in, and the one place that decides
+ * whether a figure inside one shows or hides.
+ *
+ * Asking each bubble to mask its own figures was a rule applied in one place out of
+ * ten: eleven charts wrapped their formatter, « Frais payés par an » did not, and
+ * nothing said so. Here a bubble gains the behaviour by being a bubble.
+ *
+ * `typedInPage` is the one exception: the standalone calculators plot nothing but what
+ * the reader has just typed into the fields beside the chart, so masking the bubble
+ * hides nothing the page is not showing and costs them the tool. Monte-Carlo does NOT
+ * carry it -- its inputs come from the portfolio.
+ */
+export function TooltipCard({
+  typedInPage = false,
+  children,
+}: {
+  typedInPage?: boolean;
+  children: React.ReactNode;
+}) {
+  // `MoneyText` reaches the words written in the bubble; `PlainAmounts` reaches the
+  // components in it, which mask the figure they are handed.
+  const card = (
+    <div className={TOOLTIP_CARD}>
+      <MoneyText>{children}</MoneyText>
+    </div>
+  );
+  return typedInPage ? <PlainAmounts>{card}</PlainAmounts> : card;
+}
+
+/**
+ * The card above, plus the line naming what is hovered.
  *
  * `title` is optional because a chart hovered slice by slice has no shared label to
  * show -- a pie hands `content` no `label` at all -- and an always-drawn heading
@@ -66,16 +95,22 @@ export function LegendItem({ color, label }: { color: string; label: string }) {
  */
 export function TooltipShell({
   title,
+  typedInPage,
   children,
 }: {
   title?: React.ReactNode;
+  typedInPage?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className={TOOLTIP_CARD}>
-      {title != null && title !== '' && <p className="mb-1 font-medium text-ink">{title}</p>}
+    <TooltipCard typedInPage={typedInPage}>
+      {title != null && title !== '' && (
+        <p className="mb-1 font-medium text-ink">
+          <MoneyText>{title}</MoneyText>
+        </p>
+      )}
       <div className="space-y-0.5">{children}</div>
-    </div>
+    </TooltipCard>
   );
 }
 
@@ -86,26 +121,26 @@ export function TooltipShell({
  * word, so it owes 3:1 and not 4.5:1, and the two texts take theme ink instead --
  * which is the whole reason `ChartTooltip` exists (the reasoning is written there).
  *
- * `value` is a node and not a string because a formatted amount can arrive with a
- * unit beside it; `money` masks it under the privacy switch, for the readings that
- * are the holder's own money rather than a simulated future.
+ * `value` is a node and not a string because a formatted amount can arrive with a unit
+ * beside it. It arrives as a prop, out of the card's reach, so the row masks it -- the
+ * card still decides, through `PlainAmounts`.
  */
 export function Row({
   color,
   label,
   value,
-  money = false,
 }: {
   color: string;
   label: string;
   value: React.ReactNode;
-  money?: boolean;
 }) {
   return (
     <div className="flex items-center gap-2">
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <span className="flex-1 text-ink-soft">{label}</span>
-      <span className="tnum text-ink">{money ? <Money>{value}</Money> : value}</span>
+      <span className="tnum text-ink">
+        <MoneyText>{value}</MoneyText>
+      </span>
     </div>
   );
 }

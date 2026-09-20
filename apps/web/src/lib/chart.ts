@@ -87,8 +87,8 @@ export const eurAxis = (
 
 /**
  * The body of the tooltip of a chart that draws one euro series: the hovered amount,
- * blanked by the privacy switch like the figures above the chart, then the name of
- * the series.
+ * then the name of the series. The privacy switch is `TooltipCard`'s business, not a
+ * formatter's.
  *
  * The name arrives already translated rather than as a key, because that is the only
  * part these charts do not share: the amount is formatted the same way on net worth,
@@ -96,8 +96,8 @@ export const eurAxis = (
  * of them said it in four copies of the same three lines.
  */
 export const eurTooltip =
-  (pf: { amount: (formatted: string) => string }, label: string) =>
-  (v: unknown): [string, string] => [pf.amount(formatEur(chartNumber(v))), label];
+  (label: string) =>
+  (v: unknown): [string, string] => [formatEur(chartNumber(v)), label];
 
 /** Tooltip cursor over a line or an area: a vertical rule at the hovered date. */
 export const LINE_CURSOR = { stroke: 'var(--line-strong)' };

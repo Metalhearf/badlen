@@ -408,7 +408,7 @@ function PerformanceBody({
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
-                formatter={eurTooltip(pf, t('accounts.perf.tooltipLabel'))}
+                formatter={eurTooltip(t('accounts.perf.tooltipLabel'))}
               />
               <Area
                 type="monotone"

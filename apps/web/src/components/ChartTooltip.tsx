@@ -33,11 +33,15 @@ import { Row, TooltipShell } from './analytics/chartKit';
  * A drop-in for `contentStyle`: every prop it reads is one Recharts already passes
  * down to a `content` element, so a chart adopts it by swapping the prop and keeps
  * its own `formatter` and `labelFormatter` untouched.
+ *
+ * A formatter here writes amounts plainly and never asks about the privacy switch:
+ * `TooltipCard`, under `TooltipShell`, is what hides them. `typedInPage` travels to it
+ * and is documented there.
  */
 type ChartTooltipProps = Pick<
   DefaultTooltipContentProps,
   'payload' | 'label' | 'formatter' | 'labelFormatter'
-> & { active?: boolean };
+> & { active?: boolean; typedInPage?: boolean };
 
 export function ChartTooltip({
   active,
@@ -45,6 +49,7 @@ export function ChartTooltip({
   label,
   formatter,
   labelFormatter,
+  typedInPage,
 }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
 
@@ -85,5 +90,9 @@ export function ChartTooltip({
   // hovered slice by slice rather than column by column (a pie has no shared label),
   // and the shell then draws the rows alone rather than an empty first line.
   const title = labelFormatter && label != null ? labelFormatter(label, payload) : label;
-  return <TooltipShell title={title}>{rows}</TooltipShell>;
+  return (
+    <TooltipShell title={title} typedInPage={typedInPage}>
+      {rows}
+    </TooltipShell>
+  );
 }

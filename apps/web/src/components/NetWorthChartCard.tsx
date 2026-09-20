@@ -337,7 +337,7 @@ export function NetWorthChartCard({
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
-                formatter={eurTooltip(pf, t('netWorth.tooltipLabel'))}
+                formatter={eurTooltip(t('netWorth.tooltipLabel'))}
               />
               <Area
                 type="monotone"

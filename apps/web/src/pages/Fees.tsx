@@ -4,14 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { AXIS, BAR_CURSOR } from '../lib/chart';
+import { AXIS, BAR_CURSOR, eurAxis, eurTooltip } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
-import { chartNumber, formatEur, formatNumber } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { formatEur, formatNumber } from '../lib/format';
+import { Money, usePrivacyFormat } from '../lib/privacy';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -129,6 +129,7 @@ const PLATFORM_AMOUNT = /^\d{1,36}(\.\d{1,2})?$/;
 
 export function Fees() {
   const { t } = useTranslation('fees');
+  const pf = usePrivacyFormat();
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['fees'],
     queryFn: () => api.get<FeesData>('/fees'),
@@ -280,7 +281,9 @@ export function Fees() {
                 <ChartFrame className="h-56" name={t('byYear.title')}>
                   <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                     <XAxis dataKey="year" {...AXIS} />
-                    <YAxis {...AXIS} width={44} />
+                    {/* Through the shared euro axis, which the privacy switch blanks.
+                        Bare ticks here printed the yearly figures beside a masked page. */}
+                    <YAxis {...eurAxis(pf, 44)} />
                     {/* The series is named, and not left to be the column it is read
                         from: a formatter answering the amount alone leaves recharts to
                         label the row with the `dataKey`, and the hovered bar said
@@ -288,7 +291,7 @@ export function Fees() {
                         the table beside it puts over its own column. */}
                     <Tooltip
                       content={<ChartTooltip />}
-                      formatter={(v) => [formatEur(chartNumber(v)), t('byAccount.fees')]}
+                      formatter={eurTooltip(t('byAccount.fees'))}
                       cursor={BAR_CURSOR}
                     />
                     {/* The colour on the series and not on a `<Cell>` per year: every

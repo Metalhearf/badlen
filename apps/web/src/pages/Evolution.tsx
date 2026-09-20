@@ -212,7 +212,6 @@ function SummaryRow({
       <StatTile
         card
         large
-        money
         label={t('evolution.summaryChange')}
         value={signedEurText(changeAbs)}
         valueClass={signedEurClass(changeAbs)}
@@ -359,19 +358,16 @@ function PortfolioTooltip({
       <Row
         color="var(--ink-faint)"
         label={t('evolution.portfolio.total')}
-        money
         value={formatEur(p.total)}
       />
       <Row
         color="var(--c-equities)"
         label={t('evolution.portfolio.securities')}
-        money
         value={formatEur(p.titres)}
       />
       <Row
         color="var(--c-cash)"
         label={t('evolution.portfolio.cash')}
-        money
         value={formatEur(p.liquidites)}
       />
       {/* Only when there is one, and shown negative: the two bands minus this is
@@ -380,7 +376,6 @@ function PortfolioTooltip({
         <Row
           color="var(--negative)"
           label={t('evolution.portfolio.debts')}
-          money
           value={formatEur(-p.dettes)}
         />
       )}

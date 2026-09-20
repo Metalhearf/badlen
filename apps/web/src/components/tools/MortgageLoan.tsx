@@ -4,8 +4,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
+import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
-import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
+import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
 
 interface YearBar {
@@ -192,11 +193,11 @@ function LoanTooltip({
     [t('mortgage.pill.insurance'), p.insurance, TOOL_COLORS.insurance],
   ];
   return (
-    <div className={TOOLTIP_CARD}>
+    <TooltipCard typedInPage>
       <p className="mb-1 font-medium text-ink">{t('mortgage.tooltipTitle', { year: p.year })}</p>
       {rows.map(([label, value, color]) => (
         <TooltipRow key={label} color={color} label={label} value={formatEur(value)} />
       ))}
-    </div>
+    </TooltipCard>
   );
 }

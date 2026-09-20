@@ -456,10 +456,10 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
           formatter={(value, name) => [
             Array.isArray(value)
               ? t('monteCarlo.range', {
-                  low: pf.amount(compact(chartNumber(value[0]))),
-                  high: pf.amount(compact(chartNumber(value[1]))),
+                  low: compact(chartNumber(value[0])),
+                  high: compact(chartNumber(value[1])),
                 })
-              : pf.amount(formatEur(chartNumber(value), EURO)),
+              : formatEur(chartNumber(value), EURO),
             name,
           ]}
         />
@@ -540,7 +540,7 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
         <Tooltip
           content={<ChartTooltip />}
           labelFormatter={axis.label}
-          formatter={(value, name) => [pf.amount(formatEur(chartNumber(value), EURO)), name]}
+          formatter={(value, name) => [formatEur(chartNumber(value), EURO), name]}
         />
         <Line
           dataKey="worstFirst"

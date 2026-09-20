@@ -1,6 +1,5 @@
-import { TOOLTIP_CARD } from '../lib/chart';
 import { formatEur, formatPercent } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { TooltipCard } from './analytics/chartKit';
 
 /** What a hovered share says about itself, whichever ring it belongs to. */
 export interface DonutShare {
@@ -28,11 +27,11 @@ export function DonutTooltip({
   if (!active || !payload?.length) return null;
   const share = payload[0]!.payload;
   return (
-    <div className={TOOLTIP_CARD}>
+    <TooltipCard>
       <p className="font-medium text-ink">{share.label}</p>
       <p className="tnum text-ink-soft">
-        <Money>{formatEur(share.value)}</Money> · {formatPercent(share.pct)}
+        {formatEur(share.value)} · {formatPercent(share.pct)}
       </p>
-    </div>
+    </TooltipCard>
   );
 }

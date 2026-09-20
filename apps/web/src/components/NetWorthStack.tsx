@@ -419,9 +419,7 @@ function StackTooltip({
     <TooltipShell title={formatDate(String(label))}>
       <div className="mb-1 flex items-center gap-3 border-b border-line pb-1">
         <span className="flex-1 font-medium text-ink">{totalLabel}</span>
-        <span className="tnum font-medium text-ink">
-          <Money>{formatEur(row.value)}</Money>
-        </span>
+        <span className="tnum font-medium text-ink">{formatEur(row.value)}</span>
       </div>
       {shown.map((band) => (
         <div key={band.key} className="flex items-center gap-2">
@@ -431,7 +429,7 @@ function StackTooltip({
             {gross > 0 ? formatPercent(((row.parts[band.key] ?? 0) / gross) * 100, 1) : '—'}
           </span>
           <span className="tnum text-ink">
-            <Money>{formatEur(row.parts[band.key] ?? 0, { decimals: 0 })}</Money>
+            {formatEur(row.parts[band.key] ?? 0, { decimals: 0 })}
           </span>
         </div>
       ))}
@@ -449,9 +447,7 @@ function StackTooltip({
       {net && debts > 0.5 && (
         <div className="mt-1 flex items-center gap-2 border-t border-line pt-1">
           <span className="flex-1 text-ink-soft">{t('netWorth.stack.debts')}</span>
-          <span className="tnum text-ink">
-            <Money>{formatEur(-debts, { decimals: 0 })}</Money>
-          </span>
+          <span className="tnum text-ink">{formatEur(-debts, { decimals: 0 })}</span>
         </div>
       )}
       {row.incomplete && (

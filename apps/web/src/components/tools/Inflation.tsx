@@ -116,7 +116,7 @@ export function Inflation() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
               <Tooltip
-                content={<ChartTooltip />}
+                content={<ChartTooltip typedInPage />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);
                   return y === 0 ? t('common.today') : t('common.inYears', { count: y });
