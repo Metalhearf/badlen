@@ -89,3 +89,67 @@ describe('la creation d un bien', () => {
     });
   });
 });
+
+/**
+ * A save whose LAST step fails, over a property and a loan that were written.
+ *
+ * Stating the loan's first outstanding balance reads /real-estate and posts back what the
+ * schedule says. Thrown, that read's failure reached the dialog as a rejected save: the
+ * reader was told nothing had been written over two accounts that existed, and saving
+ * again gave them the property twice. So it is answered instead, and what is answered
+ * names the loan, which is the one step left to replay.
+ */
+describe('a property created while /real-estate is unreachable', () => {
+  const withLoan = () =>
+    draft({ loan: { principal: '200000', rate: '2.4', term: '240', start: '2015-01-15' } });
+
+  function creations() {
+    const created = ['acc-flat', 'acc-loan'];
+    post.mockImplementation((path: string) =>
+      Promise.resolve(path === '/accounts' ? { id: created.shift() } : {}),
+    );
+  }
+
+  it('is saved, and answers the loan whose balance is still unstated', async () => {
+    creations();
+    get.mockRejectedValue(new Error('502'));
+
+    const unstated = await saveProperty(null, withLoan());
+
+    expect(post.mock.calls.filter((c) => c[0] === '/accounts')).toHaveLength(2);
+    expect(unstated).toEqual({ loanAccountId: 'acc-loan', propertyAccountId: 'acc-flat' });
+  });
+
+  it('answers the same loan when the balance itself is refused', async () => {
+    const created = ['acc-flat', 'acc-loan'];
+    post.mockImplementation((path: string) => {
+      if (path === '/accounts') return Promise.resolve({ id: created.shift() });
+      if (path === '/accounts/acc-loan/balance') return Promise.reject(new Error('502'));
+      return Promise.resolve({});
+    });
+    get.mockResolvedValue({
+      properties: [],
+      loans: [{ accountId: 'acc-loan', schedule: { modelledBalance: 142350.5 } }],
+      totals: {},
+    });
+
+    expect(await saveProperty(null, withLoan())).toEqual({
+      loanAccountId: 'acc-loan',
+      propertyAccountId: 'acc-flat',
+    });
+  });
+
+  it('answers nothing when the balance does land', async () => {
+    creations();
+    get.mockResolvedValue({
+      properties: [],
+      loans: [{ accountId: 'acc-loan', schedule: { modelledBalance: 142350.5 } }],
+      totals: {},
+    });
+
+    expect(await saveProperty(null, withLoan())).toBeNull();
+    expect(bodyOf('/accounts/acc-loan/balance', post.mock.calls)).toEqual({
+      balance: '142350.5',
+    });
+  });
+});

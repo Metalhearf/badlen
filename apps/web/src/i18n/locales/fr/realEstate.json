@@ -64,6 +64,8 @@
     "term": "Durée (mois)",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "close": "Fermer",
+    "retry": "Réessayer",
     "saving": "Enregistrement…"
   },
   "emptyCta": "Ajouter un bien",
@@ -129,7 +131,8 @@
     "title": "Ajouter un bien",
     "loanName": "Prêt {{name}}",
     "loanOptional": "(optionnel)",
-    "requiredNote": "Seul le nom est obligatoire (*). Tous les autres champs sont optionnels."
+    "requiredNote": "Seul le nom est obligatoire (*). Tous les autres champs sont optionnels.",
+    "openingBalanceUnstated": "Le bien et son prêt sont enregistrés, mais le capital restant dû du prêt n'a pas pu être calculé : tant qu'il ne l'est pas, ce prêt ne doit rien sur aucun écran. Réessayez, ou saisissez ce qu'il reste à devoir sur la fiche du prêt."
   },
   "addButton": "Ajouter un bien"
 }

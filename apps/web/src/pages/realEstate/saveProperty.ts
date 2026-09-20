@@ -41,7 +41,10 @@ export interface PropertyDraft {
  * state a balance on the reader's behalf -- except once, on a loan that has none at all;
  * see `stateOpeningBalance`.
  */
-export async function saveProperty(existing: PropertyRow | null, d: PropertyDraft): Promise<void> {
+export async function saveProperty(
+  existing: PropertyRow | null,
+  d: PropertyDraft,
+): Promise<UnstatedOpeningBalance | null> {
   // A property is the largest amount this application ever stores, and the loan
   // beside it the longest lived: both travel as the digits typed. The surface, the
   // year and the term are counts, not money, and stay numbers.
@@ -93,9 +96,9 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
         ...terms,
         linkedAccountId: created.id,
       });
-      await stateOpeningBalance(loanAcc.id, created.id);
+      return stateOpeningBalance({ loanAccountId: loanAcc.id, propertyAccountId: created.id });
     }
-    return;
+    return null;
   }
 
   // The loan first, and the reason is what this form can still be refused for: the loan's
@@ -133,35 +136,45 @@ export async function saveProperty(existing: PropertyRow | null, d: PropertyDraf
   if (value !== undefined) {
     await api.post(`/accounts/${existing.accountId}/balance`, { balance: value });
   }
+  return null;
+}
+
+/**
+ * The loan a save created and left owing nothing, because its first balance could not be
+ * stated.
+ */
+export interface UnstatedOpeningBalance {
+  loanAccountId: string;
+  propertyAccountId: string;
 }
 
 /**
  * The first outstanding balance of a loan this dialog has just created, from the schedule.
  *
- * ON CREATION ONLY, and that is the whole of the difference with the write that was
- * removed. A loan created here has no stated balance at all, so it owes zero on every
- * screen: a reader who has just typed 240 000 over 300 months starting five years ago
- * would read a debt of nothing. There is no datum to overwrite, so stating one is a
- * courtesy and not a substitution -- and the reader corrects it like any other balance,
- * after which nothing in this file ever touches it again.
+ * ON CREATION ONLY, where there is no datum to overwrite: a loan created here has none and
+ * owes zero on every screen until this runs. Terms that build no schedule state nothing,
+ * because inventing a figure is what the write removed from this file existed to stop.
  *
- * Nothing is stated when the terms build no schedule: the reader gave a principal but no
- * start day, so the model has nothing to say, and inventing a figure is exactly what this
- * whole change exists to stop. The loan then owes zero here AND in net worth -- the two
- * agree -- until the reader states what it owes.
+ * A failure is ANSWERED, not thrown. The property and the loan are written by then, and a
+ * rejection reached the reader as "nothing was saved" over two accounts that existed --
+ * from which their only move was to save again and own the property twice.
  */
-async function stateOpeningBalance(
-  loanAccountId: string,
-  propertyAccountId: string,
-): Promise<void> {
-  const fresh = await api.get<RealEstateResponse>('/real-estate');
-  const freshLoan =
-    fresh.properties.find((x) => x.accountId === propertyAccountId)?.loan ??
-    fresh.loans.find((l) => l.accountId === loanAccountId);
-  const modelled = freshLoan?.schedule?.modelledBalance;
-  if (modelled !== undefined) {
-    await api.post(`/accounts/${loanAccountId}/balance`, {
-      balance: toDecimalString(modelled, 2),
-    });
+export async function stateOpeningBalance(
+  loan: UnstatedOpeningBalance,
+): Promise<UnstatedOpeningBalance | null> {
+  try {
+    const fresh = await api.get<RealEstateResponse>('/real-estate');
+    const freshLoan =
+      fresh.properties.find((x) => x.accountId === loan.propertyAccountId)?.loan ??
+      fresh.loans.find((l) => l.accountId === loan.loanAccountId);
+    const modelled = freshLoan?.schedule?.modelledBalance;
+    if (modelled !== undefined) {
+      await api.post(`/accounts/${loan.loanAccountId}/balance`, {
+        balance: toDecimalString(modelled, 2),
+      });
+    }
+    return null;
+  } catch {
+    return loan;
   }
 }

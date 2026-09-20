@@ -8,7 +8,7 @@ import { openingDateProblem } from '../../lib/openingDate';
 import { Button, DateField, Select, TextField } from '../../components/ui';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { buildPropertyDetails, PropertySheet, readPropertySheet } from './propertySheet';
-import { saveProperty } from './saveProperty';
+import { saveProperty, stateOpeningBalance, type UnstatedOpeningBalance } from './saveProperty';
 
 // Edit dialog: property fields + value, the extended sheet, and the linked loan's
 // terms when there is one. Also the create form, which the "add" hub renders inline.
@@ -47,6 +47,7 @@ export function PropertyEditDialog({
   const [term, setTerm] = useState(p?.loan?.termMonths != null ? String(p.loan.termMonths) : '');
   const loanStart = useTypedDate(p?.loan?.startDate ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [unstated, setUnstated] = useState<UnstatedOpeningBalance | null>(null);
   const dateLabel = (type: string) =>
     tWealth(`accounts.settings.dates.${openingDateWord(type)}.label`);
 
@@ -56,9 +57,18 @@ export function PropertyEditDialog({
   );
   const patchSheet = (patch: Partial<typeof sheet>) => setSheet((s) => ({ ...s, ...patch }));
 
+  /**
+   * The save, and -- once it has half landed -- the one step it left undone.
+   *
+   * A resolved save is not always a finished one: `saveProperty` answers the loan whose
+   * first balance it could not state. The screen is refreshed either way, because those
+   * accounts exist, and pressing again replays that step alone: saving again would create
+   * a second property.
+   */
   const mut = useMutation({
-    mutationFn: () =>
-      saveProperty(p, {
+    mutationFn: () => {
+      if (unstated) return stateOpeningBalance(unstated);
+      return saveProperty(p, {
         name,
         institution,
         kind,
@@ -71,10 +81,12 @@ export function PropertyEditDialog({
         isScpi,
         loan: { principal, rate, term, start: loanStart.day },
         loanName: t('create.loanName', { name }),
-      }),
-    onSuccess: () => {
+      });
+    },
+    onSuccess: (left) => {
       onSaved();
-      onClose();
+      setUnstated(left);
+      if (!left) onClose();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : String(e)),
   });
@@ -112,6 +124,7 @@ export function PropertyEditDialog({
    */
   const submit = () => {
     setError(null);
+    if (unstated) return mut.mutate();
     const writesALoan = Boolean(p?.loan) || decimalInput(principal) !== undefined;
     const asked: [string, { day: string; unreadable: boolean }][] = [['real_estate', opened]];
     if (writesALoan) asked.push(['loan', loanStart]);
@@ -128,7 +141,27 @@ export function PropertyEditDialog({
     mut.mutate();
   };
 
-  const body = (
+  const actions = (
+    <div className="mt-5 flex justify-end gap-3">
+      <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
+        {unstated ? t('edit.close') : t('edit.cancel')}
+      </Button>
+      <Button onClick={submit} disabled={mut.isPending}>
+        {mut.isPending ? t('edit.saving') : unstated ? t('edit.retry') : t('edit.save')}
+      </Button>
+    </div>
+  );
+
+  // The fields are gone once the property is written: they would no longer be sent, and a
+  // box still offering to correct the name over a saved property says so.
+  const body = unstated ? (
+    <>
+      <p role="alert" className="measure-line text-sm text-negative">
+        {t('create.openingBalanceUnstated')}
+      </p>
+      {actions}
+    </>
+  ) : (
     <>
       {isCreate && <p className="mb-3 text-xs text-ink-faint">{t('create.requiredNote')}</p>}
       <div className="flex flex-col gap-3">
@@ -233,14 +266,7 @@ export function PropertyEditDialog({
           {error}
         </p>
       )}
-      <div className="mt-5 flex justify-end gap-3">
-        <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
-          {t('edit.cancel')}
-        </Button>
-        <Button onClick={submit} disabled={mut.isPending}>
-          {mut.isPending ? t('edit.saving') : t('edit.save')}
-        </Button>
-      </div>
+      {actions}
     </>
   );
 

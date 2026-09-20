@@ -40,11 +40,19 @@ const i18n = (await import('../../i18n')).default;
  * volontaire qui reste possible.
  */
 
-function renderDialog(property: Parameters<typeof PropertyEditDialog>[0]['property'] = null) {
+function renderDialog(
+  property: Parameters<typeof PropertyEditDialog>[0]['property'] = null,
+  hooks: { onSaved?: () => void; onClose?: () => void } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PropertyEditDialog property={property} onClose={() => {}} onSaved={() => {}} inline />
+      <PropertyEditDialog
+        property={property}
+        onClose={hooks.onClose ?? (() => {})}
+        onSaved={hooks.onSaved ?? (() => {})}
+        inline
+      />
     </QueryClientProvider>,
   );
 }
@@ -91,12 +99,14 @@ async function typeInto(id: string, value: string) {
   });
 }
 
-async function save() {
+async function press(name: string) {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('realEstate:edit.save') }));
+    fireEvent.click(screen.getByRole('button', { name }));
     await new Promise((r) => setTimeout(r, 0));
   });
 }
+
+const save = () => press(i18n.t('realEstate:edit.save'));
 
 const alert = () => screen.getByRole('alert').textContent ?? '';
 
@@ -271,5 +281,82 @@ describe('les dates du dialogue immobilier', () => {
       expect.objectContaining({ openedAt: '' }),
     );
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+/**
+ * The state this dialog had no way of showing: the property is written and its loan's
+ * first balance is not.
+ *
+ * Stating that balance is the last of six requests, and it used to be chained to the five
+ * before it. A /real-estate that answered 502 therefore closed nothing, refreshed nothing
+ * and printed "nothing was saved" over an account that existed -- from which the reader's
+ * only move was to press Enregistrer again and own the property twice. What is asserted
+ * here is that condition, never the happy path: the write is reported, the list behind
+ * the dialog is refreshed, and pressing again writes no second property.
+ */
+describe('a property whose loan balance could not be stated', () => {
+  function creating(onSaved = vi.fn(), onClose = vi.fn()) {
+    const created = ['acc-flat', 'acc-loan'];
+    post.mockImplementation((path: string) =>
+      Promise.resolve(path === '/accounts' ? { id: created.shift() } : {}),
+    );
+    get.mockRejectedValue(new Error('502'));
+    renderDialog(null, { onSaved, onClose });
+    return { onSaved, onClose };
+  }
+
+  async function fillAndSave() {
+    await typeInto('#pe-name', 'Appartement');
+    await typeInto('#pe-value', '300000');
+    await typeInto('#pe-opened', '15/01/2015');
+    await typeInto('#pe-principal', '200000');
+    await typeInto('#pe-term', '240');
+    await typeInto('#pe-start', '15/01/2015');
+    await save();
+  }
+
+  it('says both facts instead of announcing a failed save', async () => {
+    creating();
+
+    await fillAndSave();
+
+    expect(post.mock.calls.filter((c) => c[0] === '/accounts')).toHaveLength(2);
+    expect(alert()).toContain('enregistrés');
+    expect(alert()).toContain('capital restant dû');
+  });
+
+  it('refreshes the screen behind it, and does not close over the message', async () => {
+    const { onSaved, onClose } = creating();
+
+    await fillAndSave();
+
+    expect(onSaved).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('replays the one step left instead of writing a second property', async () => {
+    creating();
+    await fillAndSave();
+
+    await press(i18n.t('realEstate:edit.retry'));
+
+    expect(post.mock.calls.filter((c) => c[0] === '/accounts')).toHaveLength(2);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes once the replayed step lands', async () => {
+    const { onClose } = creating();
+    await fillAndSave();
+    get.mockResolvedValue({
+      properties: [],
+      loans: [{ accountId: 'acc-loan', schedule: { modelledBalance: 142350.5 } }],
+      totals: {},
+    });
+
+    await press(i18n.t('realEstate:edit.retry'));
+
+    expect(post.mock.calls.filter((c) => c[0] === '/accounts/acc-loan/balance')).toHaveLength(1);
+    expect(onClose).toHaveBeenCalled();
   });
 });

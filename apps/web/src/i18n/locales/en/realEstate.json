@@ -64,6 +64,8 @@
     "term": "Term (months)",
     "save": "Save",
     "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Try again",
     "saving": "Saving…"
   },
   "emptyCta": "Add a property",
@@ -129,7 +131,8 @@
     "title": "Add a property",
     "loanName": "{{name}} loan",
     "loanOptional": "(optional)",
-    "requiredNote": "Only the name is required (*). Every other field is optional."
+    "requiredNote": "Only the name is required (*). Every other field is optional.",
+    "openingBalanceUnstated": "The property and its loan are saved, but the loan's outstanding balance could not be computed: until it is, this loan owes nothing on any screen. Try again, or state what is left to repay on the loan's own page."
   },
   "addButton": "Add a property"
 }
