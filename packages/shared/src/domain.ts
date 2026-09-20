@@ -285,9 +285,24 @@ export function isLiabilityAccount(type: string): boolean {
   return type === 'loan';
 }
 
-/** User-facing categories for the dashboard filter (grouping of account types). */
+/**
+ * The table the two groupings are both built out of: one category per account type.
+ *
+ * Deliberately not exported, and that is the whole of what this comment is for. It answers
+ * from the type alone, which makes it a third thing a reader can reach for beside the two
+ * named answers below -- `accountCategoryOf` for the accounts somebody holds today,
+ * `storedCategoryOf` for the grouping a stored history was already written under. Both of
+ * those say in their name which question they answer; a table indexed by a type says
+ * nothing, so every reader that indexed it was one coin toss away from the defect of
+ * 7 September 2026, where a whole net worth was served under the heading of one SCPI.
+ *
+ * Whoever needs "which category is this account in" calls one of the two functions. Whoever
+ * needs the list of categories reads `ACCOUNT_CATEGORIES` or `STORED_CATEGORIES`, both
+ * derived from those same two functions. Nothing needs this table itself, and exporting it
+ * again would put the third answer back on the table.
+ */
 // Exhaustive over AccountType, but also indexable by the raw string Prisma stores.
-export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, string> = {
+const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, string> = {
   checking: 'courant',
   savings: 'livret',
   cto: 'investissement',
@@ -950,6 +965,24 @@ export function isAccountCategory(key: string): boolean {
 export function storedCategoryOf(account: { type: string }): string {
   return ACCOUNT_CATEGORY[account.type] ?? 'autre';
 }
+
+/**
+ * Every category a stored point can carry a figure under, derived the way
+ * `ACCOUNT_CATEGORIES` is derived, and from the other of the two answers.
+ *
+ * The pair is the point: one list per grouping, each one asking its own function of every
+ * account shape the domain allows, so neither can be spelled out by hand and neither can
+ * drift from the function it stands for. `papier` is in the first and not in this one, and
+ * that difference is a fact about the stored history rather than an omission -- see
+ * `accountCategoryOf` for why those points are not re-split.
+ *
+ * What reads it is whatever has to name the bands a stored breakdown can hold:
+ * `WEALTH_CATEGORIES` in the API is that list minus the debts, and its own test refuses
+ * the next category added to the domain that does not join it.
+ */
+export const STORED_CATEGORIES: readonly string[] = [
+  ...new Set(ACCOUNT_TYPES.map((type) => storedCategoryOf({ type }))),
+];
 
 /**
  * Whether the stored net-worth points can be read as a figure for this filter, on this

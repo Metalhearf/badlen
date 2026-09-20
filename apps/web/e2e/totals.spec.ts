@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
+import { accountCategoryOf, categoryLabel } from '@badlen/shared';
 import { commonFr, hasDevCredentials, login, wealthFr } from './helpers';
 
 /**
@@ -65,7 +65,7 @@ async function switchMode(page: Page, from: 'net' | 'gross', to: 'net' | 'gross'
  * reason the locale strings are: a category renamed moves this with it.
  */
 function categoryOf(type: string): string {
-  return categoryLabel(ACCOUNT_CATEGORY[type] ?? 'autre', 'fr');
+  return categoryLabel(accountCategoryOf({ type }), 'fr');
 }
 
 /** The row of one account, inside the category the accounts screen files it under. */

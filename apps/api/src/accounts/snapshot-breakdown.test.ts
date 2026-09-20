@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { ACCOUNT_CATEGORY, isLiabilityCategory } from '@badlen/shared';
+import { STORED_CATEGORIES, isLiabilityCategory } from '@badlen/shared';
 import {
   WEALTH_CATEGORIES,
   assetsByCat,
@@ -18,9 +18,7 @@ describe('WEALTH_CATEGORIES', () => {
    * silently stops matching the figure printed above it.
    */
   it('holds every asset category the domain files an account under', () => {
-    const domain = [...new Set(Object.values(ACCOUNT_CATEGORY))]
-      .filter((key) => !isLiabilityCategory(key))
-      .sort();
+    const domain = STORED_CATEGORIES.filter((key) => !isLiabilityCategory(key)).sort();
     expect([...WEALTH_CATEGORIES].sort()).toEqual(domain);
   });
 

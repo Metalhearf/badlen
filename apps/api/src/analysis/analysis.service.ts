@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { accountCategoryOf } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   PositionsService,
@@ -100,10 +100,19 @@ export class AnalysisService {
    * this screen and the accounts list cannot disagree about which category a line is in.
    * A category is not a row anybody owns: what is cloistered is the lines, and those
    * come from the reader's own positions.
+   *
+   * That mapping is `accountCategoryOf`, which is what the sentence above claims and what
+   * this asked the coarse table for until 20 September 2026. A line is held on an account
+   * of one of the four types that hold lines, none of them a property, so the kind the two
+   * groupings disagree about cannot reach here and no figure moved the day this changed.
+   * It is called all the same: a scope told apart by a second answer to the same question
+   * is the shape of the defect, whether or not today's data walks into it.
    */
   async forCategory(userId: string, key: string): Promise<ScopeAnalysis> {
     const { positions } = await this.positions.computeForUser(userId);
-    return this.analyse(positions.filter((p) => ACCOUNT_CATEGORY[p.accountType] === key));
+    return this.analyse(
+      positions.filter((p) => accountCategoryOf({ type: p.accountType }) === key),
+    );
   }
 
   /** One account of this reader's, or 404. */

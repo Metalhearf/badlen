@@ -318,8 +318,8 @@ export interface CategorySplit {
 
 /**
  * The key the rail's first entry answers to, and the one thing it must not collide
- * with: every other entry is keyed on a category, so this is a word `ACCOUNT_CATEGORY`
- * does not map anything to. It is also what `aria-labelledby` names on the home view.
+ * with: every other entry is keyed on a category, so this is a word
+ * `ACCOUNT_CATEGORIES` does not hold. It is also what `aria-labelledby` names on the home view.
  */
 export const ACCOUNTS_HOME_KEY = 'apercu';
 
@@ -327,7 +327,7 @@ export const ACCOUNTS_HOME_KEY = 'apercu';
  * The key of the second entry, the one crossing the envelopes: every held line at once.
  *
  * Under the same rule as the home key, and against the same list: it is a word
- * `ACCOUNT_CATEGORY` maps nothing to, so `/patrimoine/lignes` can never be an address a
+ * `ACCOUNT_CATEGORIES` does not hold, so `/patrimoine/lignes` can never be an address a
  * category also answers to. French, like every other user-visible segment here, and it is
  * where `/positions` now lands: that page held one table of every line, and a bookmark on
  * it has to come out on the screen that took it over rather than on a list of categories.
@@ -360,7 +360,7 @@ export function holdsAnyLine(accounts: AccountRow[]): boolean {
  * Accounts grouped the way the product already groups them, then told apart by
  * whether the category holds things owned or debts.
  *
- * The grouping is `accountCategory`, which reads `ACCOUNT_CATEGORY` from the shared
+ * The grouping is `accountCategory`, which reads `accountCategoryOf` from the shared
  * package, so what a category holds here and what the API files under it cannot part
  * company. Debts are
  * grouped like everything else and then set aside rather than dropped: the screen

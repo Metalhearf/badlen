@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { accountCategoryOf } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
 import { lotKey } from '../common/lot-quantity';
@@ -139,6 +139,23 @@ export interface FeesResponse {
   };
 }
 
+/** One account, as `readAccounts` selects it for the whole of this page. */
+interface AccountRow {
+  id: string;
+  name: string;
+  type: string;
+  /** What sort of property, on the one type that has sorts. `accountCategoryOf` reads it. */
+  realEstateKind: string | null;
+  archivedAt: Date | null;
+  /**
+   * The two declared tariffs, read for their digits and nothing else. Named by what this
+   * file does with them -- one `toString` into a `Decimal` -- so a test can hand plain
+   * strings and a Prisma decimal still fits.
+   */
+  platformFeeAnnual: { toString(): string } | null;
+  platformFeePerOperation: { toString(): string } | null;
+}
+
 /**
  * Fees "journal": consolidates what we already know (per-line fees, transaction fees/taxes,
  * fund TER) into one view.
@@ -219,7 +236,22 @@ export class FeesService {
   ) {}
 
   async build(userId: string): Promise<FeesResponse> {
-    const { positions } = await this.positions.computeForUser(userId);
+    const [{ positions }, accounts] = await Promise.all([
+      this.positions.computeForUser(userId),
+      this.readAccounts(userId),
+    ]);
+    /**
+     * Which category each account of this reader is in, answered once for the whole page.
+     *
+     * Three places on this screen print a category -- the fees per account, the same rows
+     * again in euros, and the declared platform fees -- and until 20 September 2026 each
+     * one asked the coarse table, from the type alone. An SCPI therefore read "Immobilier"
+     * here while the wealth screen read "Pierre-papier" for the very same account. One map,
+     * built from `accountCategoryOf` off one read of the accounts, is what makes the three
+     * incapable of disagreeing, and `readAccounts` says why they are read here rather than
+     * where the platform card needed them.
+     */
+    const categoryOf = new Map(accounts.map((a) => [a.id, accountCategoryOf(a)]));
 
     let holdingsFees = new Decimal(0);
     const byAccount = new Map<string, { name: string; category: string; fees: Decimal }>();
@@ -230,7 +262,7 @@ export class FeesService {
         holdingsFees = holdingsFees.plus(p.feesTotal);
         const acc = byAccount.get(p.accountId) ?? {
           name: p.accountName,
-          category: ACCOUNT_CATEGORY[p.accountType] ?? 'autre',
+          category: categoryOf.get(p.accountId) ?? 'autre',
           fees: new Decimal(0),
         };
         acc.fees = acc.fees.plus(p.feesTotal);
@@ -261,7 +293,7 @@ export class FeesService {
         fee: true,
         tax: true,
         date: true,
-        account: { select: { id: true, name: true, type: true } },
+        account: { select: { id: true, name: true } },
       },
     });
     let transactionFees = new Decimal(0);
@@ -274,7 +306,7 @@ export class FeesService {
       byYear.set(year, (byYear.get(year) ?? new Decimal(0)).plus(amount));
       const acc = byAccount.get(t.account.id) ?? {
         name: t.account.name,
-        category: ACCOUNT_CATEGORY[t.account.type] ?? 'autre',
+        category: categoryOf.get(t.account.id) ?? 'autre',
         fees: new Decimal(0),
       };
       acc.fees = acc.fees.plus(amount);
@@ -317,7 +349,7 @@ export class FeesService {
     // The lines the projection weighs are exactly the invested ones listed above, so it
     // is handed that list rather than a second tally kept alongside it.
     const { investedValue, avgTer, projected } = projectOngoingCharges(funds);
-    const platform = await this.declaredPlatformFees(userId, projected.years);
+    const platform = await this.declaredPlatformFees(userId, accounts, categoryOf, projected.years);
 
     return {
       totalPaid: round2(totalPaid.toNumber()),
@@ -360,8 +392,12 @@ export class FeesService {
    *
    * Every account is read, not only the ones carrying a figure: a card that listed the
    * declared ones would be a card on which nothing was ever missing, and what is missing
-   * is the thing this page has to be able to say. So the query is unfiltered and the two
-   * columns come back null on the accounts nobody has answered for.
+   * is the thing this page has to be able to say. So `readAccounts` filters on nothing and
+   * the two columns come back null on the accounts nobody has answered for.
+   *
+   * The rows and the categories are handed in rather than read again here: they are the
+   * ones `build` already resolved, which is what keeps this card's category column and the
+   * fees-per-account list from spelling one account's category two ways.
    *
    * The operation count is `Transaction` and `Trade` together, because both are things a
    * platform charging per operation charges for: a bank billing its checking account per
@@ -379,25 +415,15 @@ export class FeesService {
    */
   private async declaredPlatformFees(
     userId: string,
+    accounts: AccountRow[],
+    categoryOf: Map<string, string>,
     years: number,
   ): Promise<{
     response: FeesResponse['platform'];
     /** The declared annual amounts over `years`, rounded once. Zero when none is declared. */
     projected: number;
   }> {
-    const [accounts, txCounts, tradeCounts] = await Promise.all([
-      this.prisma.account.findMany({
-        where: { userId },
-        select: {
-          id: true,
-          name: true,
-          type: true,
-          archivedAt: true,
-          platformFeeAnnual: true,
-          platformFeePerOperation: true,
-        },
-        orderBy: { name: 'asc' },
-      }),
+    const [txCounts, tradeCounts] = await Promise.all([
       this.prisma.transaction.groupBy({
         by: ['accountId'],
         where: { account: { userId } },
@@ -455,7 +481,7 @@ export class FeesService {
       rows.push({
         accountId: a.id,
         name: a.name,
-        category: ACCOUNT_CATEGORY[a.type] ?? 'autre',
+        category: categoryOf.get(a.id) ?? 'autre',
         archived,
         annual: declaredAnnual !== null ? round2(declaredAnnual.toNumber()) : null,
         perOperation: declaredPerOp !== null ? round2(declaredPerOp.toNumber()) : null,
@@ -478,5 +504,31 @@ export class FeesService {
       // missing is carried by `undeclared` rather than by a hole in an amount.
       projected: annual !== null ? round2(annual.mul(years).toNumber()) : 0,
     };
+  }
+
+  /**
+   * Every account this reader has, with what the page needs of each: its name, what the
+   * platform card prints, and the two columns `accountCategoryOf` reads.
+   *
+   * One read for the whole page, at the top of `build`, rather than one per card. `type`
+   * and `realEstateKind` travel together on purpose -- the type alone is the coarse of the
+   * two groupings, and a select short of the kind is a service that *cannot* answer which
+   * category an account is in however carefully its callers ask, which is exactly how this
+   * screen came to file an SCPI under the walls.
+   */
+  private readAccounts(userId: string): Promise<AccountRow[]> {
+    return this.prisma.account.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        realEstateKind: true,
+        archivedAt: true,
+        platformFeeAnnual: true,
+        platformFeePerOperation: true,
+      },
+      orderBy: { name: 'asc' },
+    });
   }
 }

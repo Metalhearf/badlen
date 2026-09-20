@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import {
-  ACCOUNT_CATEGORY,
+  accountCategoryOf,
   ACCOUNT_TYPES,
   DEFAULT_GROWTH_RATE_PCT,
   LOCALES,
@@ -656,7 +656,7 @@ describe('AnalyticsService.performance', () => {
 
   describe('the accounts the note names against the accounts the figures count', () => {
     // A PEA and a securities account, both held, both carrying dated buys. The two
-    // are one and the same to this page, because ACCOUNT_CATEGORY files pea and cto
+    // are one and the same to this page, because `accountCategoryOf` files pea and cto
     // under the same 'investissement' bucket.
     function ctoFixtures() {
       const snap = (date: string, invest: number) => ({
@@ -728,7 +728,9 @@ describe('AnalyticsService.performance', () => {
 
     it('names every account type of the invested bucket, and no other, in both languages', async () => {
       const { snapshots, trades, held } = ctoFixtures();
-      const invested = ACCOUNT_TYPES.filter((t) => ACCOUNT_CATEGORY[t] === 'investissement');
+      const invested = ACCOUNT_TYPES.filter(
+        (t) => accountCategoryOf({ type: t }) === 'investissement',
+      );
       // Spelled out rather than derived, so a fourth type joining the bucket reddens
       // this line as well as the two loops below.
       expect([...invested].sort()).toEqual(['av', 'cto', 'pea']);
@@ -746,7 +748,9 @@ describe('AnalyticsService.performance', () => {
           expect(note, `${locale}/${type}`).toContain(accountTypeLabel(type, locale).toLowerCase());
         }
         // And no account the figures leave out is named as one of them.
-        for (const type of ACCOUNT_TYPES.filter((t) => ACCOUNT_CATEGORY[t] !== 'investissement')) {
+        for (const type of ACCOUNT_TYPES.filter(
+          (t) => accountCategoryOf({ type: t }) !== 'investissement',
+        )) {
           expect(note, `${locale}/${type}`).not.toContain(
             accountTypeLabel(type, locale).toLowerCase(),
           );

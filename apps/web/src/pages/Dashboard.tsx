@@ -16,7 +16,7 @@ import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
 
 // Order of the category filter dropdown. Values are the API's account categories
-// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling. `all` is not one of
+// (`ACCOUNT_CATEGORIES` in @badlen/shared), so they keep its spelling. `all` is not one of
 // them: no box means every category, so the way back is the first entry of the list
 // rather than a seventh value competing with the six.
 const CATEGORIES = ['investissement', 'courant', 'livret', 'crypto', 'crowdlending', 'autre'];

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { accountCategoryOf, categoryLabel } from '@badlen/shared';
 import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -8,6 +9,7 @@ interface AccountRow {
   id: string;
   name: string;
   type: string;
+  realEstateKind: string | null;
   archivedAt: Date | null;
   platformFeeAnnual: string | null;
   platformFeePerOperation: string | null;
@@ -58,6 +60,7 @@ const account = (over: Partial<AccountRow> = {}): AccountRow => ({
   id: 'a1',
   name: 'PEA',
   type: 'pea',
+  realEstateKind: null,
   archivedAt: null,
   platformFeeAnnual: null,
   platformFeePerOperation: null,
@@ -651,5 +654,74 @@ describe('FeesService: les deux chiffres de frais dune meme ligne', () => {
     });
     // Which is the share of the invested value the reader has paid so far, on the 16.
     expect(r.pctOfInvested).toBeCloseTo(0.05, 6);
+  });
+});
+
+/**
+ * The category this page prints, and the one thing it must be: the category the rest of
+ * the product prints for the same account.
+ *
+ * `real_estate` is one type covering two things, and `realEstateKind` is what tells a
+ * share of paper real estate from a set of walls. This screen read the account's type
+ * alone until 20 September 2026 and its query did not even select the kind, so an SCPI
+ * was labelled "Immobilier" in all three of its category columns while /patrimoine filed
+ * the very same account under "Pierre-papier" -- one account, two categories, on two
+ * screens a reader moves between. `accountCategoryOf` is the one answer both now give,
+ * and `categoryLabel` is asserted beside it because the label is what the reader compares.
+ */
+describe('FeesService: la categorie dun compte, la meme que partout ailleurs', () => {
+  const walls = account({
+    id: 'mur',
+    name: 'Studio locatif',
+    type: 'real_estate',
+    realEstateKind: 'locatif',
+  });
+  const paper = account({
+    id: 'scpi',
+    name: 'SCPI Corum',
+    type: 'real_estate',
+    realEstateKind: 'scpi',
+  });
+
+  /** The fees screen, over one reader holding both sorts of property. */
+  const built = () =>
+    makeService(
+      [],
+      [
+        { fee: '10', tax: null, date: new Date('2025-03-01'), account: walls },
+        { fee: '4', tax: null, date: new Date('2025-03-01'), account: paper },
+      ],
+      [],
+      [],
+      [walls, paper],
+    ).build('u');
+
+  it('sort les parts de SCPI de la categorie des murs, dans les frais par compte', async () => {
+    const r = await built();
+    expect(r.byAccount).toEqual([
+      { accountId: 'mur', name: 'Studio locatif', category: 'immobilier', fees: 10 },
+      { accountId: 'scpi', name: 'SCPI Corum', category: 'papier', fees: 4 },
+    ]);
+  });
+
+  it('dit le meme mot sur la carte des frais de plateforme', async () => {
+    const r = await built();
+    // In the order the accounts were handed in: the name ordering is the database's,
+    // and what this pins is the word each row carries, not where the row sits.
+    expect(r.platform.accounts.map((a) => [a.accountId, a.category])).toEqual([
+      ['mur', 'immobilier'],
+      ['scpi', 'papier'],
+    ]);
+  });
+
+  it('affiche Pierre-papier la ou le patrimoine affiche Pierre-papier', async () => {
+    const r = await built();
+    const onFees = r.byAccount.find((a) => a.accountId === 'scpi')!.category;
+    // What /patrimoine files the same account under, asked of the shared answer both
+    // screens call: the test compares the two readings rather than a word typed twice.
+    const onWealth = accountCategoryOf(paper);
+    expect(onFees).toBe(onWealth);
+    expect(categoryLabel(onFees, 'fr')).toBe('Pierre-papier');
+    expect(categoryLabel(onFees, 'fr')).not.toBe(categoryLabel('immobilier', 'fr'));
   });
 });

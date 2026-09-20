@@ -5,6 +5,10 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from './valuation.service';
 import { AccountPerformanceService } from './account-performance.service';
 import { DashboardService } from './dashboard.service';
+import { transactionSearchText } from '@badlen/shared';
+import { FeesService } from '../fees/fees.service';
+import { PositionsService } from '../positions/positions.service';
+import { EtfCompositionService } from '../integrations/etf-composition.service';
 
 /**
  * What a category page shows for a category the stored history was not written under.
@@ -65,7 +69,10 @@ const sum = (...values: string[]) => values.reduce((t, v) => t + Number(v), 0).t
 
 let prisma: PrismaClient;
 let dashboard: DashboardService;
+let fees: FeesService;
 let userId = '';
+/** The accounts this reader holds, by the name the screens print. */
+let ids: Record<'livret' | 'walls' | 'paper', string>;
 
 /** What one filter answers, in the four figures a reader of that page looks at. */
 async function shown(categories: string[] | null) {
@@ -98,6 +105,33 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     const paper = await prisma.account.create({
       data: { userId, name: 'SCPI Corum', type: 'real_estate', realEstateKind: 'scpi' },
     });
+    ids = { livret: livret.id, walls: walls.id, paper: paper.id };
+
+    // One operation carrying a fee on each property, so both appear in the fees screen's
+    // per-account list. A euro is enough: what is read off them is the word beside it.
+    await prisma.transaction.createMany({
+      data: [
+        {
+          accountId: walls.id,
+          date: day('2025-06-01'),
+          label: 'Charges',
+          searchText: transactionSearchText('Charges', null),
+          // Unique per (accountId, dedupHash), which two different accounts already are.
+          dedupHash: 'categorie-murs',
+          amount: '-100',
+          fee: '10',
+        },
+        {
+          accountId: paper.id,
+          date: day('2025-06-01'),
+          label: 'Frais de gestion',
+          searchText: transactionSearchText('Frais de gestion', null),
+          dedupHash: 'categorie-papier',
+          amount: '-40',
+          fee: '4',
+        },
+      ],
+    });
 
     for (const [i, d] of DAYS.entries()) {
       await prisma.manualBalance.createMany({
@@ -108,7 +142,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
         ],
       });
       // The stored points, written the way this product writes them: one signed figure
-      // per category of `ACCOUNT_CATEGORY`, which files the shares with the walls. They
+      // per category of `storedCategoryOf`, which files the shares with the walls. They
       // are the reader's real history and this test never rewrites them -- the assertions
       // below read them back at the end to prove it.
       const gross = sum(LIVRET[i]!, WALLS[i]!, PAPER[i]!);
@@ -132,6 +166,10 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
       valuation,
       prisma as unknown as PrismaService,
       new AccountPerformanceService(prisma as unknown as PrismaService),
+    );
+    fees = new FeesService(
+      prisma as unknown as PrismaService,
+      new PositionsService(prisma as unknown as PrismaService, new EtfCompositionService()),
     );
   }, 600_000);
 
@@ -185,6 +223,62 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     const invented = await shown(['nimportequoi']);
     expect(invented.accounts).toEqual([]);
     expect(invented.net).toBe('0.00');
+  });
+
+  /**
+   * The same account, the same word, on the two screens a reader moves between.
+   *
+   * /frais printed a category three times -- the fees per account, the same rows in the
+   * chart beside them, and the declared platform tariffs -- and all three read the coarse
+   * table, from the account's type alone. Its own query did not even select
+   * `realEstateKind`, so the service could not have answered otherwise however carefully
+   * it was asked. An SCPI therefore read "Immobilier" there while /patrimoine read
+   * "Pierre-papier" for that very account, which is the wealth screen and the cost screen
+   * disagreeing about what the reader owns.
+   *
+   * What is asserted is the two readings side by side, on a reader who really holds both
+   * sorts of property, rather than a word typed twice in a fixture.
+   */
+  it('range la SCPI sous le meme libelle sur les frais et sur le patrimoine', async () => {
+    const page = await fees.build(userId);
+    const byAccount = new Map(page.byAccount.map((a) => [a.accountId, a.category]));
+    const platform = new Map(page.platform.accounts.map((a) => [a.accountId, a.category]));
+
+    // What /patrimoine files each of them under: the accounts of the two category pages
+    // asserted above, read back as the category each one answers for.
+    const onWealth = new Map<string, string>();
+    for (const key of ['papier', 'immobilier', 'livret']) {
+      for (const a of (await dashboard.build(userId, 'all', [key])).accounts) {
+        onWealth.set(a.id, key);
+      }
+    }
+
+    process.stdout.write(
+      `\nLa categorie d'un meme compte, sur les deux ecrans:\n` +
+        [...onWealth.keys()]
+          .map((id) => {
+            const name = id === ids.paper ? 'SCPI Corum' : id === ids.walls ? 'Studio' : 'Livret';
+            return (
+              `  ${name.padEnd(12)} patrimoine ${(onWealth.get(id) ?? '-').padEnd(12)}` +
+              ` frais ${(byAccount.get(id) ?? platform.get(id) ?? '-').padEnd(12)}\n`
+            );
+          })
+          .join(''),
+    );
+
+    expect(onWealth.get(ids.paper)).toBe('papier');
+    expect(byAccount.get(ids.paper)).toBe('papier');
+    expect(platform.get(ids.paper)).toBe('papier');
+    // And the walls stay where they were, so this is a split and not a rename.
+    expect(byAccount.get(ids.walls)).toBe('immobilier');
+    expect(platform.get(ids.walls)).toBe('immobilier');
+
+    // Said as the one sentence the reader would check: every account the fees screen
+    // names carries the category the wealth screen files it under.
+    for (const [id, category] of platform) {
+      expect(onWealth.get(id), id).toBe(category);
+      if (byAccount.has(id)) expect(byAccount.get(id), id).toBe(category);
+    }
   });
 
   /**

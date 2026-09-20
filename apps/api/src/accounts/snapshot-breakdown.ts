@@ -17,7 +17,7 @@ import { Decimal } from 'decimal.js';
  * The categories a point can hold assets under, in the order a chart stacks and
  * lists them: the two cash categories first, then what is invested, then the rest.
  *
- * Every asset category of `ACCOUNT_CATEGORY` is here, `autre` included, and that is
+ * Every asset category of `STORED_CATEGORIES` is here, `autre` included, and that is
  * the point of the list rather than an accident of its order. A stacked chart in
  * euros claims its bands add up to the gross wealth, so a category left out is not
  * a missing band, it is a total that no longer matches the figure above it.

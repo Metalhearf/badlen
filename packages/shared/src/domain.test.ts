@@ -4,7 +4,7 @@ import {
   recordsDatedFlows,
   accountAssetClass,
   accountTypeLabel,
-  ACCOUNT_CATEGORY,
+  STORED_CATEGORIES,
   ASSET_CLASSES,
   assetClassLabel,
   assetClassPhrase,
@@ -24,6 +24,7 @@ import {
   transactionSearchText,
   ACCOUNT_TYPES,
 } from './domain.js';
+import * as domain from './domain.js';
 import { LOCALES } from './locale.js';
 
 /**
@@ -124,8 +125,8 @@ describe('crowdlending as an asset class', () => {
   });
 
   it('keeps its own category, so the finer view still separates the two', () => {
-    expect(ACCOUNT_CATEGORY.crowdlending).toBe('crowdlending');
-    expect(ACCOUNT_CATEGORY.real_estate).toBe('immobilier');
+    expect(storedCategoryOf({ type: 'crowdlending' })).toBe('crowdlending');
+    expect(storedCategoryOf({ type: 'real_estate' })).toBe('immobilier');
   });
 
   /** Neither label names the other thing any more, in either language. */
@@ -152,7 +153,7 @@ describe('object (collectible) account type', () => {
   });
 
   it('is grouped under the objets category, not a liability', () => {
-    expect(ACCOUNT_CATEGORY.object).toBe('objets');
+    expect(storedCategoryOf({ type: 'object' })).toBe('objets');
     expect(isLiabilityAccount('object')).toBe(false);
   });
 
@@ -239,7 +240,7 @@ describe('labels', () => {
   /**
    * One type, two things, and `realEstateKind` is what tells them apart.
    *
-   * `ACCOUNT_CATEGORY` answers from the type alone, so a share of paper real estate was
+   * `storedCategoryOf` answers from the type alone, so a share of paper real estate was
    * filed with the walls and counted with them. This is the refinement, and the label it
    * needs is asserted with the others below -- a key with no label is a category that
    * renders as its own slug.
@@ -256,10 +257,10 @@ describe('labels', () => {
   /* The kind travels with a property and with nothing else, so it cannot move an account
      of any other type out of the category its type files it under. */
   it('answers the table for every other type, kind or no kind', () => {
-    for (const type of Object.keys(ACCOUNT_CATEGORY)) {
+    for (const type of ACCOUNT_TYPES) {
       if (type === 'real_estate') continue;
       expect(accountCategoryOf({ type, realEstateKind: 'scpi' }), type).toBe(
-        ACCOUNT_CATEGORY[type],
+        storedCategoryOf({ type }),
       );
     }
     expect(accountCategoryOf({ type: 'nonsense' })).toBe('autre');
@@ -269,8 +270,8 @@ describe('labels', () => {
    * The categories a route may be asked for, and the one thing that list must not be: a
    * second list, written by hand.
    *
-   * `GET /dashboard` validated a requested category against the values of
-   * `ACCOUNT_CATEGORY`, which is the answer from the type alone and therefore does not
+   * `GET /dashboard` validated a requested category against the values of the coarse
+   * table, which is the answer from the type alone and therefore does not
    * carry `papier`. The word was unknown, the route fell back to "everything", and the
    * Pierre-papier screen drew the reader's entire net worth -- 242 150 EUR on the seeded
    * demonstration, for one SCPI worth 1 000 -- under the heading of that one category. So
@@ -288,7 +289,8 @@ describe('labels', () => {
     // Which is the coarse table's own values and one more. Named because that one is the
     // whole defect: it is a category the application displays and that list does not hold.
     expect(ACCOUNT_CATEGORIES).toContain('papier');
-    for (const value of Object.values(ACCOUNT_CATEGORY)) {
+    expect(ACCOUNT_CATEGORIES).toHaveLength(STORED_CATEGORIES.length + 1);
+    for (const value of STORED_CATEGORIES) {
       expect(ACCOUNT_CATEGORIES, value).toContain(value);
     }
   });
@@ -305,11 +307,33 @@ describe('labels', () => {
     expect(isAccountCategory('all')).toBe(false);
   });
 
+  /**
+   * Two doors and not three: the table both answers are built from stays inside the module.
+   *
+   * It was exported, and being exported is what made it reachable by the readers that meant
+   * the other answer -- `analysis.service.ts` and the three category columns of the fees
+   * screen all indexed it while their own comments promised the grouping the rest of the
+   * product uses. A table indexed by a type carries no claim about which question it
+   * answers; the two functions do, in their names. So the surface offers only those, and
+   * whoever adds a third answer has to get past this.
+   */
+  it('n offre que deux portes pour ranger un compte, jamais la table elle-meme', () => {
+    expect(Object.keys(domain)).not.toContain('ACCOUNT_CATEGORY');
+    expect(typeof domain.accountCategoryOf).toBe('function');
+    expect(typeof domain.storedCategoryOf).toBe('function');
+    // The two lists a caller might otherwise reach for the table to rebuild.
+    expect(domain.ACCOUNT_CATEGORIES.length).toBeGreaterThan(0);
+    expect(domain.STORED_CATEGORIES.length).toBeGreaterThan(0);
+  });
+
   /* The coarse of the two answers, named once: it is what every stored point's `byCat` is
      written with, and it is deliberately blind to the kind. */
   it('file un compte par son type seul pour l historique stocke', () => {
-    for (const type of Object.keys(ACCOUNT_CATEGORY)) {
-      expect(storedCategoryOf({ type }), type).toBe(ACCOUNT_CATEGORY[type]);
+    for (const type of ACCOUNT_TYPES) {
+      for (const realEstateKind of [null, ...REAL_ESTATE_KINDS]) {
+        expect(storedCategoryOf({ type, realEstateKind }), type).toBe(storedCategoryOf({ type }));
+      }
+      expect(STORED_CATEGORIES, type).toContain(storedCategoryOf({ type }));
     }
     expect(storedCategoryOf({ type: 'real_estate' })).toBe('immobilier');
     expect(storedCategoryOf({ type: 'nonsense' })).toBe('autre');
@@ -353,9 +377,9 @@ describe('labels', () => {
         expect(assetClassLabel(c, locale), `${c}/${locale}`).not.toBe(c);
         expect(assetClassPhrase(c, locale), `${c}/${locale}`).not.toBe(c);
       }
-      for (const type of Object.keys(ACCOUNT_CATEGORY)) {
+      for (const type of ACCOUNT_TYPES) {
         expect(accountTypeLabel(type, locale), `${type}/${locale}`).not.toBe(type);
-        const category = ACCOUNT_CATEGORY[type]!;
+        const category = storedCategoryOf({ type });
         expect(categoryLabel(category, locale), `${category}/${locale}`).not.toBe(category);
       }
     }
@@ -390,9 +414,9 @@ describe('the scopes whose money in and out is dated', () => {
     ]) {
       expect(recordsDatedFlows(type), type).toBe(false);
     }
-    // Covers every type the app files, so a twelfth added to ACCOUNT_CATEGORY without a
+    // Covers every type the app files, so a twelfth added to ACCOUNT_TYPES without a
     // line here reddens this rather than quietly joining one of the two families.
-    expect(Object.keys(ACCOUNT_CATEGORY)).toHaveLength(11);
+    expect(ACCOUNT_TYPES).toHaveLength(11);
   });
 
   it('answers no to a type nobody has ever mapped', () => {

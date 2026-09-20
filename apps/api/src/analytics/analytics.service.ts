@@ -1,7 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
-  ACCOUNT_CATEGORY,
+  accountCategoryOf,
   benchmarkOf,
   categoryLabel,
   DEFAULT_GROWTH_RATE_PCT,
@@ -48,7 +48,7 @@ import {
 } from './dto';
 
 // Contributions and gains are exact for the invested portfolio, which is every
-// account ACCOUNT_CATEGORY files under 'investissement': pea, av and cto alike.
+// account `accountCategoryOf` files under 'investissement': pea, av and cto alike.
 // A plain securities account is in, and it is in whole: its value is part of
 // `titres`, its dated lots are part of the contributions, its lines are counted
 // by lotCoverage and its feesTotal by the cost of ownership. The demonstration
@@ -291,7 +291,7 @@ export class AnalyticsService {
       },
     });
     const investedLines = heldAssets.filter(
-      (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
+      (h) => accountCategoryOf({ type: h.account.type }) === 'investissement',
     );
     // The newest usable quote of each security, read here for one question: which of
     // those lines weighs its real value in `investedValue` below. Same source, same
@@ -412,7 +412,7 @@ export class AnalyticsService {
         monthKey,
         net: Number(s.net.toString()),
         // The invested bucket of the breakdown, and nothing else: the accounts
-        // ACCOUNT_CATEGORY maps to 'investissement' (pea, av, cto). Crypto and
+        // filed under 'investissement' (pea, av, cto). Crypto and
         // crowdlending are out of every figure derived from this line because each has
         // a bucket of its own, which is exactly the scoping the contributions above
         // use, so flows and value always describe the same accounts.

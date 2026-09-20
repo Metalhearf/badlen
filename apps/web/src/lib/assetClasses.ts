@@ -34,7 +34,7 @@ export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
 };
 
 // Colour per account category. The keys are the category values the API returns
-// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
+// (`ACCOUNT_CATEGORIES` in @badlen/shared), so they keep its spelling.
 export const CATEGORY_COLOR: Record<string, string> = {
   investissement: 'var(--c-equities)',
   courant: 'var(--c-cash)',

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
@@ -66,7 +66,7 @@ export function HeldLinesOverview() {
         data?.positions ?? [],
         // The colour of the category the line's account is filed under, so the hue a
         // reader learnt on the category cards means the same thing here.
-        (line) => CATEGORY_COLOR[ACCOUNT_CATEGORY[line.accountType] ?? 'autre'] ?? 'var(--brand)',
+        (line) => CATEGORY_COLOR[accountCategoryOf({ type: line.accountType })] ?? 'var(--brand)',
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
           heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),

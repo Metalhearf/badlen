@@ -25,6 +25,35 @@ import type { PrismaService } from '../prisma/prisma.service';
  * less than the projection they sit under. The screen says why in both places.
  */
 
+/**
+ * The accounts of a portfolio, read back off what sits on them.
+ *
+ * The rows a reader holds are not stated twice in these cases: a line and an operation
+ * each name the account they belong to, so the account list is those names. It is the
+ * list the page reads its categories from, and a case that handed none would be a reader
+ * whose lines hang off no account at all -- a shape the service can only answer 'autre'
+ * about, and one no database produces.
+ *
+ * Nothing is declared on any of them, which is what these recomputations pin: every
+ * figure below is the funds' and the operations' own.
+ */
+function accountsOf(positions: unknown[], txs: unknown[]) {
+  const rows = new Map<string, { id: string; name: string; type: string }>();
+  for (const p of positions as { accountId: string; accountName: string; accountType: string }[]) {
+    rows.set(p.accountId, { id: p.accountId, name: p.accountName, type: p.accountType });
+  }
+  for (const t of txs as { account: { id: string; name: string; type: string } }[]) {
+    rows.set(t.account.id, t.account);
+  }
+  return [...rows.values()].map((a) => ({
+    ...a,
+    realEstateKind: null,
+    archivedAt: null,
+    platformFeeAnnual: null,
+    platformFeePerOperation: null,
+  }));
+}
+
 /** The page built over one portfolio, stated row by row. */
 function page(
   positions: unknown[],
@@ -35,13 +64,12 @@ function page(
   const positionsService = {
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
+  const accounts = accountsOf(positions, txs);
   const prisma = {
     transaction: { findMany: () => Promise.resolve(txs), groupBy: () => Promise.resolve([]) },
     trade: { findMany: () => Promise.resolve(orders), groupBy: () => Promise.resolve([]) },
     holding: { findMany: () => Promise.resolve(lines) },
-    // No account row, so nothing is declared and nothing is counted: every figure below
-    // is the funds' and the operations' own, which is what these recomputations pin.
-    account: { findMany: () => Promise.resolve([]) },
+    account: { findMany: () => Promise.resolve(accounts) },
   } as unknown as PrismaService;
   return new FeesService(prisma, positionsService).build('u');
 }
