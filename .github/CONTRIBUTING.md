@@ -400,7 +400,31 @@ talks to it.
 Keep provider-specific logic in these adapters and depend on them from the domain modules, so a
 provider can be swapped without touching business logic.
 
-## Screenshots
+## Copies of what the app shows
+
+Two things in this repository are copies of the app rather than the app itself: the README
+screenshots, and the recorded API answers the loading skeletons are drawn from. Both go stale
+silently, because nothing compiles them and no test reads what they say.
+
+**Regenerate them whenever a value a reader can see changes**, not only before a release. That is
+the standing rule (decided 6 September 2026, after a gallery shot spent a month quoting a rate the
+field no longer opens on): what the reader sees has to be right at all times, and the change that
+moved the value is the change that owns its copies.
+
+```bash
+pnpm --filter @badlen/web screenshots   # the shots the README shows, or name a few
+pnpm ghost-fixtures                     # the answers behind the skeletons
+```
+
+The rule is affordable only because neither regeneration writes anything but the change. For the
+skeleton fixtures that took work, and the shape of it is worth knowing before touching the
+generator: the demonstration account re-anchors itself to today once a day, so reading it off
+whatever instance was up moved 728 lines of prices and dates per day of distance between two runs.
+`tools/ghost-fixtures.mjs` therefore raises an instance of its own, on a frozen clock, and names
+the cuid primary keys in order; two runs a month apart write byte-identical files. Keep that
+property if you change it, or the rule above dies of unreadable diffs.
+
+### Screenshots
 
 The README screenshots come from the demonstration account, in English, so no real data is ever
 published. Do not take them by hand: `apps/web/scripts/screenshots.mjs` owns the recipe, and it is
@@ -438,6 +462,16 @@ woff2 files copied next to it, so a caption is set in the same typeface as the i
 can be reworked without driving the browser through every page again. `theme-gallery.png` is sized
 against the width GitHub renders the README at (880 CSS px, the `width` attribute on the `img`): the
 file is exactly twice that, so check any change to it at 880 px rather than at full resolution.
+
+### The loading skeletons
+
+A skeleton here is the real page mounted a second time with its queries already answered and its
+ink taken away (`apps/web/src/components/ghost/GhostPage.tsx`), so what is recorded is a set of API
+answers rather than a layout: five files under `apps/web/src/components/ghost/fixtures/`, one per
+page, written by `pnpm ghost-fixtures`. They ship inside the route chunk of the page they belong
+to, so each stays under 8 kB gzip and the script prints both sizes. It needs docker and about
+twenty seconds; [tools/README.md](../tools/README.md#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
+says what it starts and why.
 
 ## Commit conventions
 

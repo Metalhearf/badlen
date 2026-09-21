@@ -5,13 +5,13 @@
       { "key": "courant", "label": "Comptes courants" },
       { "key": "livret", "label": "Livrets" },
       { "key": "investissement", "label": "Actions & Fonds" },
+      { "key": "immobilier", "label": "Immobilier" },
       { "key": "crypto", "label": "Crypto" },
-      { "key": "crowdlending", "label": "Crowdlending" },
-      { "key": "immobilier", "label": "Immobilier" }
+      { "key": "crowdlending", "label": "Crowdlending" }
     ],
     "series": [
       {
-        "date": "2010-09-01",
+        "date": "2010-10-01",
         "total": 3305.86,
         "titres": 0,
         "liquidites": 3305.86,
@@ -19,7 +19,7 @@
         "incomplete": false
       },
       {
-        "date": "2011-05-01",
+        "date": "2011-06-01",
         "total": 4219.78,
         "titres": 0,
         "liquidites": 4219.78,
@@ -27,7 +27,7 @@
         "incomplete": false
       },
       {
-        "date": "2012-02-01",
+        "date": "2012-03-01",
         "total": 4229.68,
         "titres": 0,
         "liquidites": 4229.68,
@@ -35,7 +35,7 @@
         "incomplete": false
       },
       {
-        "date": "2012-10-01",
+        "date": "2012-11-01",
         "total": 4724.97,
         "titres": 0,
         "liquidites": 4724.97,
@@ -43,7 +43,7 @@
         "incomplete": false
       },
       {
-        "date": "2013-06-01",
+        "date": "2013-07-01",
         "total": 5591.73,
         "titres": 0,
         "liquidites": 5591.72,
@@ -51,7 +51,7 @@
         "incomplete": false
       },
       {
-        "date": "2014-03-01",
+        "date": "2014-04-01",
         "total": 7213.78,
         "titres": 0,
         "liquidites": 7213.78,
@@ -59,7 +59,7 @@
         "incomplete": false
       },
       {
-        "date": "2014-11-01",
+        "date": "2014-12-01",
         "total": 7894.17,
         "titres": 0,
         "liquidites": 7894.18,
@@ -67,7 +67,7 @@
         "incomplete": false
       },
       {
-        "date": "2015-07-01",
+        "date": "2015-08-01",
         "total": 4761.88,
         "titres": 0,
         "liquidites": 4761.88,
@@ -75,7 +75,7 @@
         "incomplete": false
       },
       {
-        "date": "2016-03-01",
+        "date": "2016-04-01",
         "total": 19102.06,
         "titres": 202121.21,
         "liquidites": 8635.73,
@@ -83,121 +83,121 @@
         "incomplete": false
       },
       {
-        "date": "2016-12-01",
-        "total": 33402.8,
-        "titres": 210997.67,
+        "date": "2017-01-01",
+        "total": 32994.29,
+        "titres": 210589.16,
         "liquidites": 9689.82,
         "dettes": 187284.69,
         "incomplete": false
       },
       {
-        "date": "2017-08-01",
-        "total": 43098.65,
-        "titres": 215742.9,
+        "date": "2017-09-01",
+        "total": 42264.49,
+        "titres": 214908.74,
         "liquidites": 10689.31,
         "dettes": 183333.55,
         "incomplete": false
       },
       {
-        "date": "2018-04-01",
-        "total": 52882.33,
-        "titres": 220605.84,
+        "date": "2018-05-01",
+        "total": 51154.95,
+        "titres": 218878.45,
         "liquidites": 11595.26,
         "dettes": 179318.75,
         "incomplete": false
       },
       {
-        "date": "2019-01-01",
-        "total": 67305.98,
-        "titres": 229535.11,
-        "liquidites": 12495.6,
+        "date": "2019-02-01",
+        "total": 66165.7,
+        "titres": 228492.06,
+        "liquidites": 12398.36,
         "dettes": 174724.73,
         "incomplete": false
       },
       {
-        "date": "2019-09-01",
-        "total": 79318.15,
-        "titres": 243452.88,
-        "liquidites": 6436.5,
+        "date": "2019-10-01",
+        "total": 78302.56,
+        "titres": 241288.29,
+        "liquidites": 7585.49,
         "dettes": 170571.22,
         "incomplete": false
       },
       {
-        "date": "2020-05-01",
-        "total": 89150.23,
-        "titres": 242185,
+        "date": "2020-06-01",
+        "total": 92422.8,
+        "titres": 245457.57,
         "liquidites": 13316.02,
         "dettes": 166350.79,
         "incomplete": false
       },
       {
-        "date": "2021-02-01",
-        "total": 108132.08,
-        "titres": 254843.5,
+        "date": "2021-03-01",
+        "total": 110688.97,
+        "titres": 257400.39,
         "liquidites": 14810.05,
         "dettes": 161521.47,
         "incomplete": false
       },
       {
-        "date": "2021-10-01",
-        "total": 120312.98,
-        "titres": 301845.33,
+        "date": "2021-11-01",
+        "total": 125655.2,
+        "titres": 307187.55,
         "liquidites": 15348.39,
         "dettes": 196880.74,
         "incomplete": false
       },
       {
-        "date": "2022-06-01",
-        "total": 125742.35,
-        "titres": 300550.56,
-        "liquidites": 16529.3,
+        "date": "2022-07-01",
+        "total": 134280.74,
+        "titres": 309089.09,
+        "liquidites": 16529.15,
         "dettes": 191337.5,
         "incomplete": false
       },
       {
-        "date": "2023-02-01",
-        "total": 141252.15,
-        "titres": 312359.38,
-        "liquidites": 14601.45,
+        "date": "2023-03-01",
+        "total": 153244.38,
+        "titres": 325000.63,
+        "liquidites": 13952.44,
         "dettes": 185708.68,
         "incomplete": false
       },
       {
-        "date": "2023-11-01",
-        "total": 161259.79,
-        "titres": 323339.51,
-        "liquidites": 17192.58,
+        "date": "2023-12-01",
+        "total": 176510.92,
+        "titres": 338589.76,
+        "liquidites": 17193.46,
         "dettes": 179272.3,
         "incomplete": false
       },
       {
-        "date": "2024-07-01",
-        "total": 175029.32,
-        "titres": 330273.2,
+        "date": "2024-08-01",
+        "total": 194589.31,
+        "titres": 349833.18,
         "liquidites": 18213.31,
         "dettes": 173457.18,
         "incomplete": false
       },
       {
-        "date": "2025-03-01",
-        "total": 189125.47,
-        "titres": 337323.24,
+        "date": "2025-04-01",
+        "total": 211260.69,
+        "titres": 359458.45,
         "liquidites": 19354.49,
         "dettes": 167552.25,
         "incomplete": false
       },
       {
-        "date": "2025-12-01",
-        "total": 205653.84,
-        "titres": 346453.69,
+        "date": "2026-01-01",
+        "total": 228649.61,
+        "titres": 369449.46,
         "liquidites": 20000.25,
         "dettes": 160800.11,
         "incomplete": false
       },
       {
-        "date": "2026-08-16",
-        "total": 218982.07,
-        "titres": 353181.73,
+        "date": "2026-09-15",
+        "total": 242150.68,
+        "titres": 376350.34,
         "liquidites": 20500,
         "dettes": 154699.66,
         "incomplete": false
@@ -205,267 +205,267 @@
     ],
     "drift": [
       {
-        "date": "2010-09-01",
+        "date": "2010-10-01",
         "byCat": {
           "courant": 33.45,
           "livret": 66.55,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2011-05-01",
+        "date": "2011-06-01",
         "byCat": {
           "courant": 32.18,
           "livret": 67.82,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2012-02-01",
+        "date": "2012-03-01",
         "byCat": {
           "courant": 14.74,
           "livret": 85.26,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2012-10-01",
+        "date": "2012-11-01",
         "byCat": {
           "courant": 9.67,
           "livret": 90.33,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2013-06-01",
+        "date": "2013-07-01",
         "byCat": {
           "courant": 11.84,
           "livret": 88.16,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2014-03-01",
+        "date": "2014-04-01",
         "byCat": {
           "courant": 21.34,
           "livret": 78.66,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2014-11-01",
+        "date": "2014-12-01",
         "byCat": {
           "courant": 19.74,
           "livret": 80.26,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2015-07-01",
+        "date": "2015-08-01",
         "byCat": {
           "courant": 27.24,
           "livret": 72.76,
           "investissement": 0,
+          "immobilier": 0,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 0
+          "crowdlending": 0
         }
       },
       {
-        "date": "2016-03-01",
+        "date": "2016-04-01",
         "byCat": {
           "courant": 0.46,
           "livret": 3.63,
           "investissement": 0,
+          "immobilier": 95.9,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 95.9
+          "crowdlending": 0
         }
       },
       {
-        "date": "2016-12-01",
+        "date": "2017-01-01",
         "byCat": {
           "courant": 0.59,
-          "livret": 3.8,
-          "investissement": 2.79,
+          "livret": 3.81,
+          "investissement": 2.61,
+          "immobilier": 93,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 92.82
+          "crowdlending": 0
         }
       },
       {
-        "date": "2017-08-01",
+        "date": "2017-09-01",
         "byCat": {
           "courant": 0.72,
-          "livret": 4,
-          "investissement": 3.74,
+          "livret": 4.02,
+          "investissement": 3.38,
+          "immobilier": 91.88,
           "crypto": 0,
-          "crowdlending": 0,
-          "immobilier": 91.54
+          "crowdlending": 0
         }
       },
       {
-        "date": "2018-04-01",
+        "date": "2018-05-01",
         "byCat": {
-          "courant": 0.81,
-          "livret": 4.18,
-          "investissement": 4.62,
-          "crypto": 0.08,
-          "crowdlending": 0,
-          "immobilier": 90.31
+          "courant": 0.82,
+          "livret": 4.21,
+          "investissement": 3.92,
+          "immobilier": 90.99,
+          "crypto": 0.06,
+          "crowdlending": 0
         }
       },
       {
-        "date": "2019-01-01",
+        "date": "2019-02-01",
         "byCat": {
           "courant": 0.85,
-          "livret": 4.32,
-          "investissement": 7.02,
+          "livret": 4.3,
+          "investissement": 6.62,
+          "immobilier": 88.18,
           "crypto": 0.05,
-          "crowdlending": 0,
-          "immobilier": 87.77
+          "crowdlending": 0
         }
       },
       {
-        "date": "2019-09-01",
+        "date": "2019-10-01",
         "byCat": {
           "courant": 0.68,
-          "livret": 1.9,
-          "investissement": 11.34,
+          "livret": 2.37,
+          "investissement": 10.51,
+          "immobilier": 86.33,
           "crypto": 0.11,
-          "crowdlending": 0,
-          "immobilier": 85.98
+          "crowdlending": 0
         }
       },
       {
-        "date": "2020-05-01",
+        "date": "2020-06-01",
         "byCat": {
           "courant": 0.59,
-          "livret": 4.62,
-          "investissement": 9.63,
+          "livret": 4.56,
+          "investissement": 10.77,
+          "immobilier": 83.96,
           "crypto": 0.12,
-          "crowdlending": 0,
-          "immobilier": 85.04
+          "crowdlending": 0
         }
       },
       {
-        "date": "2021-02-01",
-        "byCat": {
-          "courant": 0.84,
-          "livret": 4.65,
-          "investissement": 12.76,
-          "crypto": 0.16,
-          "crowdlending": 0,
-          "immobilier": 81.59
-        }
-      },
-      {
-        "date": "2021-10-01",
+        "date": "2021-03-01",
         "byCat": {
           "courant": 0.83,
-          "livret": 4,
-          "investissement": 11.46,
-          "crypto": 0.32,
-          "crowdlending": 0,
-          "immobilier": 83.38
+          "livret": 4.61,
+          "investissement": 13.54,
+          "immobilier": 80.82,
+          "crypto": 0.2,
+          "crowdlending": 0
         }
       },
       {
-        "date": "2022-06-01",
+        "date": "2021-11-01",
         "byCat": {
-          "courant": 0.84,
-          "livret": 4.37,
-          "investissement": 10.39,
-          "crypto": 0.13,
-          "crowdlending": 0,
-          "immobilier": 84.26
+          "courant": 0.82,
+          "livret": 3.94,
+          "investissement": 12.84,
+          "immobilier": 82,
+          "crypto": 0.4,
+          "crowdlending": 0
         }
       },
       {
-        "date": "2023-02-01",
+        "date": "2022-07-01",
         "byCat": {
-          "courant": 0.72,
-          "livret": 3.74,
-          "investissement": 12.65,
-          "crypto": 0.1,
-          "crowdlending": 0.2,
-          "immobilier": 82.58
+          "courant": 0.82,
+          "livret": 4.26,
+          "investissement": 12.75,
+          "immobilier": 82.05,
+          "crypto": 0.12,
+          "crowdlending": 0
         }
       },
       {
-        "date": "2023-11-01",
+        "date": "2023-03-01",
         "byCat": {
-          "courant": 0.56,
-          "livret": 4.48,
-          "investissement": 14.02,
-          "crypto": 0.21,
-          "crowdlending": 0.49,
-          "immobilier": 80.23
+          "courant": 0.7,
+          "livret": 3.42,
+          "investissement": 15.93,
+          "immobilier": 79.66,
+          "crypto": 0.11,
+          "crowdlending": 0.2
         }
       },
       {
-        "date": "2024-07-01",
+        "date": "2023-12-01",
         "byCat": {
-          "courant": 0.65,
-          "livret": 4.57,
-          "investissement": 14.5,
-          "crypto": 0.32,
-          "crowdlending": 0.73,
-          "immobilier": 79.22
+          "courant": 0.54,
+          "livret": 4.29,
+          "investissement": 17.68,
+          "immobilier": 76.79,
+          "crypto": 0.23,
+          "crowdlending": 0.47
         }
       },
       {
-        "date": "2025-03-01",
+        "date": "2024-08-01",
         "byCat": {
-          "courant": 0.77,
-          "livret": 4.65,
-          "investissement": 15.16,
-          "crypto": 0.26,
-          "crowdlending": 0.96,
-          "immobilier": 78.2
+          "courant": 0.62,
+          "livret": 4.33,
+          "investissement": 19.08,
+          "immobilier": 75.01,
+          "crypto": 0.28,
+          "crowdlending": 0.69
         }
       },
       {
-        "date": "2025-12-01",
+        "date": "2025-04-01",
         "byCat": {
           "courant": 0.73,
-          "livret": 4.73,
-          "investissement": 16.08,
-          "crypto": 0.26,
-          "crowdlending": 1.21,
-          "immobilier": 76.99
+          "livret": 4.38,
+          "investissement": 20.11,
+          "immobilier": 73.63,
+          "crypto": 0.24,
+          "crowdlending": 0.9
         }
       },
       {
-        "date": "2026-08-16",
+        "date": "2026-01-01",
         "byCat": {
-          "courant": 0.67,
-          "livret": 4.82,
-          "investissement": 16.56,
-          "crypto": 0.27,
-          "crowdlending": 1.42,
-          "immobilier": 76.27
+          "courant": 0.68,
+          "livret": 4.45,
+          "investissement": 21.04,
+          "immobilier": 72.45,
+          "crypto": 0.25,
+          "crowdlending": 1.13
+        }
+      },
+      {
+        "date": "2026-09-15",
+        "byCat": {
+          "courant": 0.63,
+          "livret": 4.54,
+          "investissement": 21.43,
+          "immobilier": 71.82,
+          "crypto": 0.25,
+          "crowdlending": 1.34
         }
       }
     ],
@@ -473,78 +473,78 @@
       "current": 0,
       "max": -43.71,
       "series": [
-        { "date": "2010-09-01", "dd": 0 },
-        { "date": "2011-05-01", "dd": -0.9 },
-        { "date": "2012-02-01", "dd": -15.09 },
-        { "date": "2012-10-01", "dd": -15.47 },
-        { "date": "2013-06-01", "dd": -12.26 },
-        { "date": "2014-03-01", "dd": 0 },
-        { "date": "2014-11-01", "dd": 0 },
-        { "date": "2015-07-01", "dd": -43.71 },
-        { "date": "2016-03-01", "dd": 0 },
-        { "date": "2016-12-01", "dd": 0 },
-        { "date": "2017-08-01", "dd": 0 },
-        { "date": "2018-04-01", "dd": 0 },
-        { "date": "2019-01-01", "dd": 0 },
-        { "date": "2019-09-01", "dd": 0 },
-        { "date": "2020-05-01", "dd": 0 },
-        { "date": "2021-02-01", "dd": 0 },
-        { "date": "2021-10-01", "dd": 0 },
-        { "date": "2022-06-01", "dd": 0 },
-        { "date": "2023-02-01", "dd": 0 },
-        { "date": "2023-11-01", "dd": 0 },
-        { "date": "2024-07-01", "dd": 0 },
-        { "date": "2025-03-01", "dd": 0 },
-        { "date": "2025-12-01", "dd": 0 },
-        { "date": "2026-08-16", "dd": 0 }
+        { "date": "2010-10-01", "dd": 0 },
+        { "date": "2011-06-01", "dd": -0.9 },
+        { "date": "2012-03-01", "dd": -15.09 },
+        { "date": "2012-11-01", "dd": -15.47 },
+        { "date": "2013-07-01", "dd": -12.26 },
+        { "date": "2014-04-01", "dd": 0 },
+        { "date": "2014-12-01", "dd": 0 },
+        { "date": "2015-08-01", "dd": -43.71 },
+        { "date": "2016-04-01", "dd": 0 },
+        { "date": "2017-01-01", "dd": 0 },
+        { "date": "2017-09-01", "dd": 0 },
+        { "date": "2018-05-01", "dd": 0 },
+        { "date": "2019-02-01", "dd": 0 },
+        { "date": "2019-10-01", "dd": 0 },
+        { "date": "2020-06-01", "dd": 0 },
+        { "date": "2021-03-01", "dd": 0 },
+        { "date": "2021-11-01", "dd": 0 },
+        { "date": "2022-07-01", "dd": 0 },
+        { "date": "2023-03-01", "dd": 0 },
+        { "date": "2023-12-01", "dd": 0 },
+        { "date": "2024-08-01", "dd": 0 },
+        { "date": "2025-04-01", "dd": 0 },
+        { "date": "2026-01-01", "dd": 0 },
+        { "date": "2026-09-15", "dd": 0 }
       ]
     },
     "milestones": [
-      { "threshold": 4600, "share": 10, "custom": false, "reached": "2011-12", "projected": null },
-      { "threshold": 13200, "share": 20, "custom": false, "reached": "2015-10", "projected": null },
-      { "threshold": 34100, "share": 30, "custom": false, "reached": "2017-01", "projected": null },
-      { "threshold": 77900, "share": 40, "custom": false, "reached": "2019-09", "projected": null },
+      { "threshold": 4600, "share": 10, "custom": false, "reached": "2012-01", "projected": null },
+      { "threshold": 13200, "share": 20, "custom": false, "reached": "2015-11", "projected": null },
+      { "threshold": 34100, "share": 30, "custom": false, "reached": "2017-02", "projected": null },
+      { "threshold": 77900, "share": 40, "custom": false, "reached": "2019-10", "projected": null },
       {
         "threshold": 148100,
         "share": 50,
         "custom": false,
-        "reached": "2023-06",
+        "reached": "2023-02",
         "projected": null
       },
       {
         "threshold": 224200,
         "share": 60,
         "custom": false,
-        "reached": null,
-        "projected": "2027-02"
+        "reached": "2025-12",
+        "projected": null
       },
       {
         "threshold": 317400,
         "share": 70,
         "custom": false,
         "reached": null,
-        "projected": "2034-03"
+        "projected": "2032-04"
       },
       {
         "threshold": 457900,
         "share": 80,
         "custom": false,
         "reached": null,
-        "projected": "2041-09"
+        "projected": "2039-10"
       },
       {
         "threshold": 750400,
         "share": 90,
         "custom": false,
         "reached": null,
-        "projected": "2051-11"
+        "projected": "2049-12"
       },
       {
         "threshold": 1000000,
         "share": null,
         "custom": false,
         "reached": null,
-        "projected": "2057-10"
+        "projected": "2055-10"
       }
     ],
     "seriesGap": null,
@@ -554,54 +554,30 @@
     "window": "all",
     "category": "all",
     "categories": null,
-    "netWorth": {
-      "gross": "396850.35",
-      "liabilities": "154699.66",
-      "net": "242150.69"
-    },
+    "netWorth": { "gross": "396850.35", "liabilities": "154699.66", "net": "242150.69" },
     "pricing": {
       "pricedHoldings": 5,
       "unpricedHoldings": 0,
       "worthlessHoldings": 0,
-      "asOf": "2026-09-20",
+      "asOf": "2026-09-15",
       "asOfByKind": {
-        "etf": "2026-09-20",
-        "fund": "2026-09-20",
-        "stock": "2026-09-20",
-        "crypto": "2026-09-20"
+        "etf": "2026-09-15",
+        "fund": "2026-09-15",
+        "stock": "2026-09-15",
+        "crypto": "2026-09-15"
       },
       "foreignCurrency": []
     },
     "allocation": [
-      {
-        "assetClass": "real_estate",
-        "valueEur": "285000.00",
-        "pct": 71.81548609282524
-      },
-      {
-        "assetClass": "equities",
-        "valueEur": "85050.34",
-        "pct": 21.43133833352239
-      },
-      {
-        "assetClass": "cash",
-        "valueEur": "20500.00",
-        "pct": 5.1656753154488335
-      },
-      {
-        "assetClass": "bonds",
-        "valueEur": "5300.00",
-        "pct": 1.3355160571648204
-      },
-      {
-        "assetClass": "crypto",
-        "valueEur": "1000.00",
-        "pct": 0.25198420103871455
-      }
+      { "assetClass": "real_estate", "valueEur": "285000.00", "pct": 71.81548609282524 },
+      { "assetClass": "equities", "valueEur": "85050.34", "pct": 21.43133833352239 },
+      { "assetClass": "cash", "valueEur": "20500.00", "pct": 5.1656753154488335 },
+      { "assetClass": "bonds", "valueEur": "5300.00", "pct": 1.3355160571648204 },
+      { "assetClass": "crypto", "valueEur": "1000.00", "pct": 0.25198420103871455 }
     ],
     "accounts": [
       {
-        "id": "cmua11uld015fqhp49o8lhlfe",
+        "id": "id-1",
         "name": "Compte courant",
         "type": "checking",
         "institution": "Banque du Toucan",
@@ -621,7 +597,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -634,7 +610,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11uli015gqhp4lhe9kt88",
+        "id": "id-2",
         "name": "Livret A",
         "type": "savings",
         "institution": "Banque du Toucan",
@@ -654,7 +630,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -667,7 +643,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11ulk015hqhp43ehm20vv",
+        "id": "id-3",
         "name": "LDDS",
         "type": "savings",
         "institution": "Banque du Toucan",
@@ -687,7 +663,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -700,7 +676,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11ulp015iqhp46edye3zk",
+        "id": "id-4",
         "name": "PEA",
         "type": "pea",
         "institution": "Parquet Direct",
@@ -718,11 +694,9 @@
         "areaSqm": null,
         "address": null,
         "builtYear": null,
-        "priceAsOf": "2026-09-20",
-        "priceAsOfByKind": {
-          "etf": "2026-09-20"
-        },
-        "balanceAsOf": "2026-09-09",
+        "priceAsOf": "2026-09-15",
+        "priceAsOfByKind": { "etf": "2026-09-15" },
+        "balanceAsOf": "2026-09-04",
         "cashEur": "312.40",
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -735,7 +709,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11uls015jqhp43zmspmqx",
+        "id": "id-5",
         "name": "Assurance-vie",
         "type": "av",
         "institution": "Sérénix",
@@ -753,10 +727,8 @@
         "areaSqm": null,
         "address": null,
         "builtYear": null,
-        "priceAsOf": "2026-09-20",
-        "priceAsOfByKind": {
-          "fund": "2026-09-20"
-        },
+        "priceAsOf": "2026-09-15",
+        "priceAsOfByKind": { "fund": "2026-09-15" },
         "balanceAsOf": null,
         "cashEur": null,
         "contributionsEur": null,
@@ -770,7 +742,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11ulv015kqhp47p21ss7g",
+        "id": "id-6",
         "name": "Compte-titres",
         "type": "cto",
         "institution": "Parquet Direct",
@@ -788,10 +760,8 @@
         "areaSqm": null,
         "address": null,
         "builtYear": null,
-        "priceAsOf": "2026-09-20",
-        "priceAsOfByKind": {
-          "stock": "2026-09-20"
-        },
+        "priceAsOf": "2026-09-15",
+        "priceAsOfByKind": { "stock": "2026-09-15" },
         "balanceAsOf": null,
         "cashEur": "0.00",
         "contributionsEur": null,
@@ -805,7 +775,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11um2015lqhp4hsd8f3oe",
+        "id": "id-7",
         "name": "Portefeuille crypto",
         "type": "crypto_wallet",
         "institution": "Grimoire",
@@ -823,10 +793,8 @@
         "areaSqm": null,
         "address": null,
         "builtYear": null,
-        "priceAsOf": "2026-09-20",
-        "priceAsOfByKind": {
-          "crypto": "2026-09-20"
-        },
+        "priceAsOf": "2026-09-15",
+        "priceAsOfByKind": { "crypto": "2026-09-15" },
         "balanceAsOf": null,
         "cashEur": "0.00",
         "contributionsEur": null,
@@ -840,7 +808,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11um6015mqhp4qjc3m9l0",
+        "id": "id-8",
         "name": "Crowdlending",
         "type": "crowdlending",
         "institution": "Brique par Brique",
@@ -860,7 +828,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -873,7 +841,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11um9015nqhp4b51mug7m",
+        "id": "id-9",
         "name": "SCPI Pierre Tranquille",
         "type": "real_estate",
         "institution": "Pierre Tranquille",
@@ -893,7 +861,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -906,7 +874,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11umd015oqhp4r776r36y",
+        "id": "id-10",
         "name": "Résidence principale",
         "type": "real_estate",
         "institution": null,
@@ -926,7 +894,7 @@
         "builtYear": 2008,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -939,7 +907,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11umk015pqhp45quvso1z",
+        "id": "id-11",
         "name": "Prêt immobilier",
         "type": "loan",
         "institution": "Banque du Toucan",
@@ -959,7 +927,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -972,7 +940,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11umn015qqhp46f80qpbn",
+        "id": "id-12",
         "name": "Studio locatif",
         "type": "real_estate",
         "institution": null,
@@ -992,7 +960,7 @@
         "builtYear": 1978,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -1005,7 +973,7 @@
         "foreignCurrency": []
       },
       {
-        "id": "cmua11umq015rqhp47z2oygen",
+        "id": "id-13",
         "name": "Prêt studio",
         "type": "loan",
         "institution": "Banque du Toucan",
@@ -1025,7 +993,7 @@
         "builtYear": null,
         "priceAsOf": null,
         "priceAsOfByKind": {},
-        "balanceAsOf": "2026-09-20",
+        "balanceAsOf": "2026-09-15",
         "cashEur": null,
         "contributionsEur": null,
         "contributionsStatedAt": null,
@@ -1044,61 +1012,42 @@
         "net": "3305.86",
         "gross": "3305.86",
         "incomplete": false,
-        "byCat": {
-          "courant": "1105.86",
-          "livret": "2200.00"
-        }
+        "byCat": { "courant": "1105.86", "livret": "2200.00" }
       },
       {
         "date": "2011-11-01",
         "net": "4494.24",
         "gross": "4494.24",
         "incomplete": false,
-        "byCat": {
-          "courant": "1218.85",
-          "livret": "3275.39"
-        }
+        "byCat": { "courant": "1218.85", "livret": "3275.39" }
       },
       {
         "date": "2013-01-01",
         "net": "5632.48",
         "gross": "5632.48",
         "incomplete": false,
-        "byCat": {
-          "courant": "1198.97",
-          "livret": "4433.51"
-        }
+        "byCat": { "courant": "1198.97", "livret": "4433.51" }
       },
       {
         "date": "2014-02-01",
         "net": "6676.5",
         "gross": "6676.5",
         "incomplete": false,
-        "byCat": {
-          "courant": "1167.60",
-          "livret": "5508.90"
-        }
+        "byCat": { "courant": "1167.60", "livret": "5508.90" }
       },
       {
         "date": "2015-04-01",
         "net": "7917.69",
         "gross": "7917.69",
         "incomplete": false,
-        "byCat": {
-          "courant": "1251.53",
-          "livret": "6666.17"
-        }
+        "byCat": { "courant": "1251.53", "livret": "6666.17" }
       },
       {
         "date": "2016-05-01",
         "net": "20168.36",
         "gross": "211341.54",
         "incomplete": false,
-        "byCat": {
-          "courant": "1194.22",
-          "livret": "7723.08",
-          "immobilier": "202424.24"
-        }
+        "byCat": { "courant": "1194.22", "livret": "7723.08", "immobilier": "202424.24" }
       },
       {
         "date": "2017-06-01",
@@ -1121,8 +1070,8 @@
           "courant": "1417.15",
           "livret": "5877.36",
           "investissement": "10311.49",
-          "crypto": "100.27",
-          "immobilier": "210606.06"
+          "immobilier": "210606.06",
+          "crypto": "100.27"
         }
       },
       {
@@ -1134,8 +1083,8 @@
           "courant": "1640.51",
           "livret": "2956.30",
           "investissement": "25346.87",
-          "crypto": "267.17",
-          "immobilier": "214545.45"
+          "immobilier": "214545.45",
+          "crypto": "267.17"
         }
       },
       {
@@ -1147,8 +1096,8 @@
           "courant": "1815.32",
           "livret": "12209.42",
           "investissement": "35203.86",
-          "crypto": "326.52",
-          "immobilier": "218787.88"
+          "immobilier": "218787.88",
+          "crypto": "326.52"
         }
       },
       {
@@ -1160,8 +1109,8 @@
           "courant": "2203.74",
           "livret": "13196.94",
           "investissement": "41973.99",
-          "crypto": "1368.09",
-          "immobilier": "264827.27"
+          "immobilier": "264827.27",
+          "crypto": "1368.09"
         }
       },
       {
@@ -1173,9 +1122,9 @@
           "courant": "2677.59",
           "livret": "13012.22",
           "investissement": "49445.98",
+          "immobilier": "269283.33",
           "crypto": "317.94",
-          "crowdlending": "441.67",
-          "immobilier": "269283.33"
+          "crowdlending": "441.67"
         }
       },
       {
@@ -1187,9 +1136,9 @@
           "courant": "2622.82",
           "livret": "15518.32",
           "investissement": "67285.02",
+          "immobilier": "274284.09",
           "crypto": "1306.95",
-          "crowdlending": "1987.50",
-          "immobilier": "274284.09"
+          "crowdlending": "1987.50"
         }
       },
       {
@@ -1201,9 +1150,9 @@
           "courant": "2760.77",
           "livret": "16593.72",
           "investissement": "76193.11",
+          "immobilier": "278927.65",
           "crypto": "914.77",
-          "crowdlending": "3422.92",
-          "immobilier": "278927.65"
+          "crowdlending": "3422.92"
         }
       },
       {
@@ -1215,13 +1164,13 @@
           "courant": "2334.13",
           "livret": "17669.11",
           "investissement": "83413.08",
+          "immobilier": "283571.21",
           "crypto": "979.95",
-          "crowdlending": "4858.33",
-          "immobilier": "283571.21"
+          "crowdlending": "4858.33"
         }
       },
       {
-        "date": "2026-06-05",
+        "date": "2026-05-31",
         "net": "234893.49",
         "gross": "392655.06",
         "incomplete": false,
@@ -1229,13 +1178,13 @@
           "courant": "2694.80",
           "livret": "17709.20",
           "investissement": "82612.54",
+          "immobilier": "283744.31",
           "crypto": "982.38",
-          "crowdlending": "4911.84",
-          "immobilier": "283744.31"
+          "crowdlending": "4911.84"
         }
       },
       {
-        "date": "2026-06-18",
+        "date": "2026-06-13",
         "net": "234692.43",
         "gross": "392454",
         "incomplete": false,
@@ -1243,13 +1192,13 @@
           "courant": "2798.38",
           "livret": "17744.53",
           "investissement": "82070.71",
+          "immobilier": "283896.87",
           "crypto": "984.52",
-          "crowdlending": "4959.00",
-          "immobilier": "283896.87"
+          "crowdlending": "4959.00"
         }
       },
       {
-        "date": "2026-07-02",
+        "date": "2026-06-27",
         "net": "235851.27",
         "gross": "392849.56",
         "incomplete": false,
@@ -1257,13 +1206,13 @@
           "courant": "2715.61",
           "livret": "17782.58",
           "investissement": "82293.61",
+          "immobilier": "284061.17",
           "crypto": "986.82",
-          "crowdlending": "5009.79",
-          "immobilier": "284061.17"
+          "crowdlending": "5009.79"
         }
       },
       {
-        "date": "2026-07-15",
+        "date": "2026-07-10",
         "net": "236572.79",
         "gross": "393571.08",
         "incomplete": false,
@@ -1271,13 +1220,13 @@
           "courant": "2641.29",
           "livret": "17817.91",
           "investissement": "82852.25",
+          "immobilier": "284213.73",
           "crypto": "988.96",
-          "crowdlending": "5056.95",
-          "immobilier": "284213.73"
+          "crowdlending": "5056.95"
         }
       },
       {
-        "date": "2026-07-28",
+        "date": "2026-07-23",
         "net": "238783.84",
         "gross": "395017.39",
         "incomplete": false,
@@ -1285,13 +1234,13 @@
           "courant": "2711.34",
           "livret": "17853.24",
           "investissement": "83991.32",
+          "immobilier": "284366.29",
           "crypto": "991.11",
-          "crowdlending": "5104.11",
-          "immobilier": "284366.29"
+          "crowdlending": "5104.11"
         }
       },
       {
-        "date": "2026-08-11",
+        "date": "2026-08-06",
         "net": "240101.99",
         "gross": "396335.54",
         "incomplete": false,
@@ -1299,13 +1248,13 @@
           "courant": "2906.26",
           "livret": "17891.29",
           "investissement": "84859.11",
+          "immobilier": "284530.58",
           "crypto": "993.41",
-          "crowdlending": "5154.89",
-          "immobilier": "284530.58"
+          "crowdlending": "5154.89"
         }
       },
       {
-        "date": "2026-08-24",
+        "date": "2026-08-19",
         "net": "241795.49",
         "gross": "397262.83",
         "incomplete": false,
@@ -1313,13 +1262,13 @@
           "courant": "3007.41",
           "livret": "17926.62",
           "investissement": "85448.05",
+          "immobilier": "284683.14",
           "crypto": "995.55",
-          "crowdlending": "5202.05",
-          "immobilier": "284683.14"
+          "crowdlending": "5202.05"
         }
       },
       {
-        "date": "2026-09-07",
+        "date": "2026-09-02",
         "net": "241612.98",
         "gross": "397080.32",
         "incomplete": false,
@@ -1327,13 +1276,13 @@
           "courant": "2853.55",
           "livret": "17964.67",
           "investissement": "85163.95",
+          "immobilier": "284847.44",
           "crypto": "997.86",
-          "crowdlending": "5252.84",
-          "immobilier": "284847.44"
+          "crowdlending": "5252.84"
         }
       },
       {
-        "date": "2026-09-20",
+        "date": "2026-09-15",
         "net": "242150.68",
         "gross": "396850.34",
         "incomplete": false,
@@ -1341,9 +1290,9 @@
           "courant": "2500.00",
           "livret": "18000.00",
           "investissement": "85050.34",
+          "immobilier": "285000.00",
           "crypto": "1000.00",
-          "crowdlending": "5300.00",
-          "immobilier": "285000.00"
+          "crowdlending": "5300.00"
         }
       }
     ],
@@ -1351,9 +1300,9 @@
       "courant",
       "livret",
       "investissement",
+      "immobilier",
       "crypto",
-      "crowdlending",
-      "immobilier"
+      "crowdlending"
     ],
     "stackAccounts": null,
     "stackMismatch": null,
@@ -1362,6 +1311,7 @@
     "change": {
       "startValue": "3305.86",
       "endValue": "242150.68",
+      "from": null,
       "contributions": "0",
       "abs": "238844.82",
       "invested": "3305.86",
@@ -1370,6 +1320,7 @@
     "changeGross": {
       "startValue": "3305.86",
       "endValue": "396850.34",
+      "from": null,
       "contributions": "0",
       "abs": "393544.48",
       "invested": "3305.86",

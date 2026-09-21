@@ -1,10 +1,10 @@
 # Tools kept for the record
 
-The ten tools below each answered one question once, during the August 2026 work that
+The nine tools below each answered one question once, during the August 2026 work that
 wrote them, and none has been run since. Nothing here is dead: the scripts are in
 `tools/`, every one still has its `package.json` entry, and the day a question of the same
 shape comes back the recipe is already written. This file is where that recipe lives, so
-that [README.md](./README.md) can stay the four sweeps and the two gate tools that are
+that [README.md](./README.md) can stay the four sweeps and the four tools that are
 actually in daily use.
 
 Each section is the documentation as it was written by the work that used the tool: the
@@ -12,8 +12,8 @@ command, what it measures, the thresholds it found and the traps it had to learn
 measurements are dated where they matter, and a figure quoted here is a figure that was
 observed on this machine rather than a target.
 
-The one-line index of these ten, with the last date each was used, is in
-[README.md](./README.md#the-ten-kept-for-the-record).
+The one-line index of these nine, with the last date each was used, is in
+[README.md](./README.md#the-nine-kept-for-the-record).
 
 ## `roundtrip.mjs` — the reader's own backup, taken and given back
 
@@ -514,26 +514,6 @@ Pointed at a hand-written page carrying one dialog of each kind: one that does e
 right (focus in, focus held, `Escape` out, focus back), one that does none of it, one with
 no way out but the mouse, and one that covers the page carrying no role. It names the last
 three in exactly the right sections, and leaves the good one out of all of them.
-
-## `ghost-fixtures.mjs` — the sample answers the loading skeletons are drawn from
-
-A skeleton in this app is the real page mounted a second time with its queries already
-answered and its ink taken away (`apps/web/src/components/ghost/GhostPage.tsx`), so what
-has to be written down is not a layout but a set of API answers, one file per page under
-`apps/web/src/components/ghost/fixtures/`. This writes them off a live instance.
-
-Needs no browser. It signs in as the demonstration account, which is read-only, and takes
-every long array down to 24 entries at any depth: `/dashboard` is 37,7 kB of which 29 kB is
-one 129-point curve, and a curve needs a shape and not a year of days. The budget is 5 to
-8 kB gzip per page and both sizes are printed, so a regeneration that blows it is visible.
-
-Two things it must be run against: an instance whose `DEMO_SEED_ENABLED` is on, and one
-whose account holds plausible data. Emptied structures do not produce a skeleton, they
-produce the twenty-one `EmptyState` screens of the product.
-
-```sh
-API=http://localhost:3121 pnpm ghost-fixtures
-```
 
 ## `capture-password-screens.mjs` — the three password screens, photographed
 

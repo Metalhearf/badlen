@@ -4,27 +4,30 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Seven of the seventeen are in use, and those are the seven documented below.
+Eight of the seventeen are in use, and those are the eight documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
-[`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens) and
+[`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
-are the three to read first, because none of them is a measurement: the first is the half
+and [`ghost-fixtures.mjs`](#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
+are the four to read first, because none of them is a measurement: the first is the half
 of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
 reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
-has drifted, and the third asks the npm registry one question on a schedule and is silent
-until the answer changes. Then come the four sweeps —
+has drifted, the third asks the npm registry one question on a schedule and is silent
+until the answer changes, and the fourth rewrites five files this repository ships, which
+is why it raises the instance it reads rather than trusting whichever one is up. Then
+come the four sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
 [`touch`](#touchmjs--how-big-every-target-is-under-a-finger) and
 [`keyboard`](#keyboardmjs--every-page-walked-with-tab-and-nothing-else) — re-run at every
 visual change to prove that a fix broke nothing.
 
-The gate these six sit beside, and what it does and does not cover, is in
+The gate these eight sit beside, and what it does and does not cover, is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) under "Quality gate".
 
-## The ten kept for the record
+## The nine kept for the record
 
-The ten below each answered one question once, during the work that wrote them, and none
+The nine below each answered one question once, during the work that wrote them, and none
 has been run since; the date is the last day that work touched the script. Nothing was
 deleted: the scripts are in `tools/`, every one still has its `package.json` entry, and
 each row links to the recipe it was documented with, in
@@ -39,7 +42,6 @@ nothing to write again.
 | [`inflate-transactions.mjs`][inflate]        | `TARGET=20000 pnpm inflate:transactions` | Fills an account with invented operations up to a target count, so the bench above has a volume to measure.              | 2026-08-17 |
 | [`responsive.mjs`][responsive]               | `pnpm responsive`                        | At several screen widths: what overflows, what is drawn outside its card, what text is clipped.                          | 2026-08-18 |
 | [`dialogs.mjs`][dialogs]                     | `pnpm dialogs`                           | Opens every dialog, drawer and menu: does focus go in, stay in, leave by a key, and come back?                           | 2026-08-19 |
-| [`ghost-fixtures.mjs`][ghost]                | `API=… pnpm ghost-fixtures`              | Rewrites the recorded API answers the loading skeletons are drawn from, off a live instance.                             | 2026-08-16 |
 | [`capture-password-screens.mjs`][pw-screens] | `pnpm password-screens`                  | Photographs the three screens where a password is chosen, in both themes and at two widths.                              | 2026-08-15 |
 | [`check-legacy-passwords.mjs`][pw-legacy]    | `pnpm password-legacy-check`             | Is a password shorter than today's minimum refused by the sign-in form itself?                                           | 2026-08-15 |
 | [`capture-password-refusal.mjs`][pw-refusal] | `pnpm password-refusal`                  | Photographs what a refused weak password actually says to the reader, under the field.                                   | 2026-08-15 |
@@ -50,7 +52,6 @@ nothing to write again.
 [inflate]: ./ARCHIVE.md#inflate-transactionsmjs--an-account-at-a-volume-nobody-owns-yet
 [responsive]: ./ARCHIVE.md#responsivemjs--the-responsive-sweep
 [dialogs]: ./ARCHIVE.md#dialogsmjs--every-dialog-drawer-and-menu-opened-and-keys-pressed-at-it
-[ghost]: ./ARCHIVE.md#ghost-fixturesmjs--the-sample-answers-the-loading-skeletons-are-drawn-from
 [pw-screens]: ./ARCHIVE.md#capture-password-screensmjs--the-three-password-screens-photographed
 [pw-legacy]: ./ARCHIVE.md#check-legacy-passwordsmjs--nobody-is-locked-out-by-the-minimum
 [pw-refusal]: ./ARCHIVE.md#capture-password-refusalmjs--what-a-refused-password-looks-like
@@ -150,6 +151,43 @@ because a registry blinked is a worse thing than the debt it watches.
 Mondays and by hand. Not in the local quality gate, and not in `check`: the answer moves
 when someone else publishes a release, never because of a commit here, and that gate is
 offline and fast on purpose.
+
+## `ghost-fixtures.mjs` — the answers the loading skeletons are drawn from
+
+```sh
+pnpm ghost-fixtures     # needs docker; about twenty seconds
+```
+
+Rewrites the five files under `apps/web/src/components/ghost/fixtures/`. A skeleton in
+this app is not drawn: it is the real page, mounted a second time with its queries
+already answered and its ink taken away
+(`apps/web/src/components/ghost/GhostPage.tsx`). What is recorded is therefore not a
+layout but a set of API answers, one file per page, trimmed to 24 entries per array at
+any depth and kept under 8 kB gzip, which the script prints.
+
+Run it whenever a value a reader can see changes. That rule, and the other artefact it
+covers, are in
+[CONTRIBUTING.md](../.github/CONTRIBUTING.md#copies-of-what-the-app-shows).
+
+**Why it raises its own instance instead of reading yours.** The rule is only bearable if
+the diff holds the change and nothing else, and read off whatever instance was up these
+files held far more: the demonstration account re-anchors itself to today once a day
+(`apps/api/src/demo/demo-seed.service.ts`), so a single day between two runs moved 728
+lines of prices and dates nobody had touched. So the instance is the script's own: a
+postgres container, a database that has never been seeded, and the compiled API booted
+with `Date` frozen on the `CLOCK` constant at the top of the script. The last thing still
+moving was the random tail of the cuid primary keys, which `stableIds` replaces with a
+counter. Two runs a month apart then write byte-identical files, and moving `CLOCK` is
+the one deliberate way to make all five change.
+
+It compiles `@badlen/shared` and `@badlen/api` first, because these have to be the
+answers of the code in the tree rather than of a `dist/` from last week.
+
+| Variable   | Default    | What it is                                  |
+| ---------- | ---------- | ------------------------------------------- |
+| `PG_PORT`  | a free one | The host port for this run's own postgres.  |
+| `API_PORT` | a free one | The port this run's own API listens on.     |
+| `KEEP`     | unset      | `1` leaves the container up to look inside. |
 
 ## `contrast.mjs`: every page on all twenty-four palettes
 
