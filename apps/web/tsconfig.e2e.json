@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    // The browser lib is here for the callbacks handed to `page.evaluate`, which are
+    // written in this directory but run in the page.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    // Playwright's types, not vite's and not vitest's, and the difference is the
+    // globals. Playwright hands out `test` and `expect` through an import, so all this
+    // directory needs ambiently is Node: `process.env`, `node:fs`, `import.meta.url`.
+    // Adding "vitest/globals" would declare a `test` and an `expect` of its own, with
+    // other signatures; a spec that lost its `@playwright/test` import would then still
+    // typecheck, against the wrong ones, and only fail when it ran. "vite/client"
+    // describes `import.meta.env` and asset imports that nothing here is built through.
+    "types": ["node"]
+  },
+  // The runner's own configuration is in no other project either, so it is typed here.
+  "include": ["e2e", "playwright.config.ts"]
+}

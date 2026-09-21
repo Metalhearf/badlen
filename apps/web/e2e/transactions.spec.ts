@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hasDevCredentials, login, pagesFr } from './helpers';
+import { fromLocale, hasDevCredentials, login, pagesFr } from './helpers';
 
 /**
  * The three one-line gestures on the transactions page, driven through the real forms:
@@ -35,13 +35,17 @@ async function enterOperation(
   page: Page,
   { label, amount, date }: { label: string; amount: string; date: string },
 ): Promise<void> {
-  await page.getByRole('button', { name: pagesFr['transactions.new']!, exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: pagesFr['transactions.form.createTitle']! });
+  await page
+    .getByRole('button', { name: fromLocale(pagesFr, 'transactions.new'), exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', {
+    name: fromLocale(pagesFr, 'transactions.form.createTitle'),
+  });
   await expect(dialog).toBeVisible();
   await dialog.locator('#tx-date').fill(date);
   await dialog.locator('#tx-amount').fill(amount);
   await dialog.locator('#tx-label').fill(label);
-  await dialog.getByRole('button', { name: pagesFr['transactions.form.save']! }).click();
+  await dialog.getByRole('button', { name: fromLocale(pagesFr, 'transactions.form.save') }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -51,11 +55,17 @@ async function deleteOperation(page: Page, label: string): Promise<void> {
   // the same name, and either one is the right one to remove.
   await row(page, label)
     .first()
-    .getByRole('button', { name: pagesFr['transactions.deleteOf']!.replace('{{label}}', label) })
+    .getByRole('button', {
+      name: fromLocale(pagesFr, 'transactions.deleteOf').replace('{{label}}', label),
+    })
     .click();
-  const dialog = page.getByRole('dialog', { name: pagesFr['transactions.deleteDialog.title']! });
+  const dialog = page.getByRole('dialog', {
+    name: fromLocale(pagesFr, 'transactions.deleteDialog.title'),
+  });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: pagesFr['transactions.deleteDialog.confirm']! }).click();
+  await dialog
+    .getByRole('button', { name: fromLocale(pagesFr, 'transactions.deleteDialog.confirm') })
+    .click();
   await expect(dialog).toBeHidden();
 }
 
@@ -111,15 +121,21 @@ test.describe('saisir, modifier et supprimer une opération', () => {
     await enterOperation(page, { label, amount: '-20.00', date: '22/07/2026' });
 
     await row(page, label)
-      .getByRole('button', { name: pagesFr['transactions.editOf']!.replace('{{label}}', label) })
+      .getByRole('button', {
+        name: fromLocale(pagesFr, 'transactions.editOf').replace('{{label}}', label),
+      })
       .click();
-    const dialog = page.getByRole('dialog', { name: pagesFr['transactions.form.editTitle']! });
+    const dialog = page.getByRole('dialog', {
+      name: fromLocale(pagesFr, 'transactions.form.editTitle'),
+    });
     await expect(dialog).toBeVisible();
     await dialog.locator('#tx-date').fill('19/07/2026');
     await dialog.locator('#tx-amount').fill('-21.50');
     await dialog.locator('#tx-label').fill(renamed);
     await dialog.locator('#tx-fee').fill('1.25');
-    await dialog.getByRole('button', { name: pagesFr['transactions.form.save']! }).click();
+    await dialog
+      .getByRole('button', { name: fromLocale(pagesFr, 'transactions.form.save') })
+      .click();
     await expect(dialog).toBeHidden();
 
     const edited = row(page, renamed);

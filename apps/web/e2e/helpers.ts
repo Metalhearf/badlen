@@ -98,6 +98,21 @@ export const QUARANTINE = {
 } as const;
 
 /**
+ * One entry of a locale bundle, by key, or a failure naming the key that went missing.
+ *
+ * The bundles are records, so indexing one yields `T | undefined`. Handing that
+ * `undefined` to a locator is not an error Playwright reports: `getByRole('heading',
+ * { name: undefined })` matches every heading on the page, so a key renamed out of the
+ * locale turns an assertion into a tautology that keeps passing. Asking through here
+ * fails on the key instead.
+ */
+export function fromLocale<T>(bundle: Record<string, T>, key: string): T {
+  const entry = bundle[key];
+  if (entry === undefined) throw new Error(`missing locale key: ${key}`);
+  return entry;
+}
+
+/**
  * The progression strings, read from the locale file the app itself renders. Tier
  * names and row labels are wording, and wording gets rewritten: a test that copies
  * them in becomes a second, silent source of truth that fails the day the first one

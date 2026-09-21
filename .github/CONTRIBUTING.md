@@ -166,7 +166,13 @@ throwaway value for this run when there are none, which is what a fork always se
 optional and the run is green without them.
 
 End-to-end tests (Playwright) are not part of the gate, because they need a running instance with
-data. They drive a local dev server against the seeded demonstration account:
+data. Their sources are: `apps/web/e2e` is linted by `pnpm -r lint` and typed by `pnpm -r typecheck`
+like any other directory, the latter through `apps/web/tsconfig.e2e.json`, which is a project of its
+own because this runner's ambient types are not vite's or vitest's -- the reason is written in the
+file. Whether the suite passes is a nightly question; whether it is still sound is answered on every
+push.
+
+They drive a local dev server against the seeded demonstration account:
 
 ```bash
 pnpm --filter @badlen/web test:e2e

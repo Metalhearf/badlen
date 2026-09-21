@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { loginDemo, progressFr, TIER_KEYS } from './helpers';
+import { test, expect } from '@playwright/test';
+import { fromLocale, loginDemo, progressFr, TIER_KEYS } from './helpers';
 
 // Everything here only reads, so it runs on the seeded demo account: no secret
 // needed and the dataset is the same on any machine.
@@ -202,7 +202,7 @@ test('the progression page lists the four tiers', async ({ page }) => {
   await page.goto('/progression');
   for (const key of TIER_KEYS) {
     await expect(
-      page.getByRole('heading', { name: progressFr.tiers[key].name, exact: true }),
+      page.getByRole('heading', { name: fromLocale(progressFr.tiers, key).name, exact: true }),
     ).toBeVisible();
   }
 
@@ -210,7 +210,7 @@ test('the progression page lists the four tiers', async ({ page }) => {
   // the old "Récompense" promise, so it is what gets asserted. Which tier starts
   // open depends on where the account stands, hence the aria-expanded check rather
   // than a blind click that could fold it back.
-  const first = progressFr.tiers['1'];
+  const first = fromLocale(progressFr.tiers, '1');
   const header = page
     .getByRole('button')
     .filter({ has: page.getByRole('heading', { name: first.name, exact: true }) });
@@ -219,7 +219,7 @@ test('the progression page lists the four tiers', async ({ page }) => {
 
   await expect(page.getByText(progressFr.capability).first()).toBeVisible();
   await expect(page.getByText(first.capability)).toBeVisible();
-  await expect(page.getByText(progressFr.items.account_created.label)).toBeVisible();
+  await expect(page.getByText(fromLocale(progressFr.items, 'account_created').label)).toBeVisible();
 });
 
 test('the sidebar shows the tier being worked on', async ({ page }) => {
@@ -235,7 +235,7 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
   // It names the tier being worked on, or the last one once everything is earned.
   // The fraction came off (the ring around the mark already draws it); the ring and
   // the name stayed.
-  const names = TIER_KEYS.map((key) => progressFr.tiers[key].name);
+  const names = TIER_KEYS.map((key) => fromLocale(progressFr.tiers, key).name);
   await expect(chip).toHaveAccessibleName(new RegExp(names.join('|')));
 
   await chip.click();

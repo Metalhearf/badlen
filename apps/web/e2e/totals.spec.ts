@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { accountCategoryOf, categoryLabel } from '@badlen/shared';
-import { commonFr, hasDevCredentials, login, wealthFr } from './helpers';
+import { commonFr, fromLocale, hasDevCredentials, login, wealthFr } from './helpers';
 
 /**
  * Money journeys: an amount is entered through the real forms, then every total
@@ -134,7 +134,9 @@ async function addManualAccount(
   // The wealth entry, which is what the sidebar carries: the three it replaced --
   // Comptes, Positions, Immobilier -- are a screen, two of its tabs and one of its
   // categories now.
-  await page.getByRole('link', { name: commonFr['nav.section.wealth'], exact: true }).click();
+  await page
+    .getByRole('link', { name: fromLocale(commonFr, 'nav.section.wealth'), exact: true })
+    .click();
   await page
     .getByRole('link', { name: wealthFr.accounts.complete, exact: true })
     .or(page.getByRole('link', { name: wealthFr.accounts.blank.action, exact: true }))
@@ -142,7 +144,10 @@ async function addManualAccount(
   await expect(page.getByRole('heading', { name: wealthFr.add.title })).toBeVisible();
   // Scoped to the page: a tile of this hub and a category entry of the sidebar carry the
   // same name, the categories hanging off the wealth entry since 2026-09-06.
-  await page.getByRole('main').getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: fromLocale(wealthFr.add.tiles, tile).title })
+    .click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill(balance);
   await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
@@ -158,7 +163,9 @@ async function deleteAccount(page: Page, type: string, name: string): Promise<vo
   await row.getByRole('link').first().click();
   // The danger zone is at the end of the account's Réglages tab, not at mid-page under
   // its figures: all three gestures act on the envelope rather than on the money in it.
-  await page.getByRole('tab', { name: wealthFr.accounts.tab.settings, exact: true }).click();
+  await page
+    .getByRole('tab', { name: fromLocale(wealthFr.accounts.tab, 'settings'), exact: true })
+    .click();
   const manage = wealthFr.accounts.manage;
   await page.getByRole('button', { name: manage.delete, exact: true }).click();
   const dialog = page.getByRole('dialog');

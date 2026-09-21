@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { commonFr, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
+import { commonFr, fromLocale, hasDevCredentials, login, loginDemo, settingsFr } from './helpers';
 
 test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
@@ -58,11 +58,11 @@ test.describe('authentication', () => {
     // The card that holds the account's name, taken by its own heading: `Card` is a
     // plain box with no role of its own, so the heading is what names it on screen.
     const profile = page
-      .getByRole('heading', { name: settingsFr['profile.title'] })
+      .getByRole('heading', { name: fromLocale(settingsFr, 'profile.title') })
       .locator('xpath=..');
 
     // The refusal, in words, on the card whose controls it refuses.
-    await expect(profile.getByText(commonFr['demoLock.note'])).toBeVisible();
+    await expect(profile.getByText(fromLocale(commonFr, 'demoLock.note'))).toBeVisible();
     // The control is still drawn rather than taken away -- a settings screen with its
     // controls removed is an argument against installing the thing -- and it still
     // carries the name the demonstration was seeded with. Nothing is asserted about the
