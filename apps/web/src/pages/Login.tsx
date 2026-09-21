@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useCallback, useEffect, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
@@ -27,6 +27,12 @@ export function Login() {
   const [canRegister, setCanRegister] = useState(true);
   // Whether a read-only demo account is seeded; shows a one-click "try the demo" button.
   const [demoAvailable, setDemoAvailable] = useState(false);
+  // The two flags above never got their answer. They then hold their closed value and
+  // the screen quietly offers less than the instance does: no register link, no demo
+  // button, and not a word saying why -- which is a reader clicking on nothing and
+  // concluding the page is broken. So the failure is said out loud and can be retried.
+  const [configFailed, setConfigFailed] = useState(false);
+  const [configRetrying, setConfigRetrying] = useState(false);
   // The other language is a chunk to fetch, so the switch above the form can fail.
   const [langError, setLangError] = useState(false);
   // Sign-up only, and only so the note under the password field can say "« ada » se
@@ -35,15 +41,29 @@ export function Login() {
   const [typed, setTyped] = useState({ email: '', username: '', password: '' });
   const noteOn = (field: 'email' | 'username' | 'password') => (e: { target: { value: string } }) =>
     setTyped((was) => ({ ...was, [field]: e.target.value }));
-  useEffect(() => {
-    api
-      .get<{ registrationEnabled: boolean; demoAvailable: boolean }>('/auth/config')
-      .then((c) => {
-        setCanRegister(c.registrationEnabled);
-        setDemoAvailable(c.demoAvailable);
-      })
-      .catch(() => setCanRegister(false));
+  const loadConfig = useCallback(async () => {
+    setConfigRetrying(true);
+    try {
+      const c = await api.get<{ registrationEnabled: boolean; demoAvailable: boolean }>(
+        '/auth/config',
+      );
+      setCanRegister(c.registrationEnabled);
+      setDemoAvailable(c.demoAvailable);
+      setConfigFailed(false);
+    } catch {
+      // Still closed rather than open: a register form the instance refuses, or a demo
+      // button for an account nobody seeded, both end on a refusal the reader can do
+      // nothing about. What the notice below adds is saying so.
+      setCanRegister(false);
+      setDemoAvailable(false);
+      setConfigFailed(true);
+    } finally {
+      setConfigRetrying(false);
+    }
   }, []);
+  useEffect(() => {
+    void loadConfig();
+  }, [loadConfig]);
 
   async function onDemo() {
     setError(null);
@@ -223,6 +243,31 @@ export function Login() {
             >
               <p className="text-sm font-medium text-ink">{t('sessionExpired.title')}</p>
               <p className="mt-1 text-sm text-ink-soft">{t('sessionExpired.message')}</p>
+            </div>
+          )}
+
+          {/* The query that failed is the one deciding whether sign-up and the demo are
+              offered, so swallowing it left a screen quietly missing two of its three
+              ways in, with nothing to read and nothing to try. Above the form rather
+              than in its error slot, for the same reason as the notice above: it is the
+              state the server is in, not something the reader just did wrong. And
+              signing in stays offered -- credentials that work are still worth a try,
+              which this screen has no way of ruling out. */}
+          {configFailed && (
+            <div
+              role="status"
+              className="mb-6 rounded-[var(--radius-sm)] border border-line-strong bg-surface-2 px-4 py-3"
+            >
+              <p className="text-sm font-medium text-ink">{t('configFailed.title')}</p>
+              <p className="mt-1 text-sm text-ink-soft">{t('configFailed.message')}</p>
+              <button
+                type="button"
+                onClick={() => void loadConfig()}
+                disabled={configRetrying}
+                className="mt-2 text-sm text-brand hover:underline disabled:opacity-60"
+              >
+                {t('configFailed.retry')}
+              </button>
             </div>
           )}
 

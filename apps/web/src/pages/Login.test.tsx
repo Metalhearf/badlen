@@ -147,3 +147,59 @@ describe('a refused sign-in', () => {
     expect(alert.textContent).toBe(i18n.t('auth:error.generic'));
   });
 });
+
+describe('the configuration query failing', () => {
+  beforeEach(async () => {
+    login.mockReset();
+    get.mockReset();
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  /**
+   * `GET /auth/config` is what tells this screen whether sign-up is open and whether a
+   * demo account exists, and its failure used to be swallowed by a bare `.catch()`: the
+   * register link and the demo button both vanished, and nothing said why. A reader met
+   * a screen that had silently lost two of its three ways in.
+   */
+  it('says so, instead of quietly dropping the demo button and the register link', async () => {
+    get.mockRejectedValue(new Error('net::ERR_NETWORK_CHANGED'));
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    );
+
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toContain(i18n.t('auth:configFailed.title'));
+    expect(notice.textContent).toContain(i18n.t('auth:configFailed.message'));
+
+    // The two ways in it cannot vouch for are gone, as before; what is new is the
+    // sentence above saying it. Signing in stays offered: credentials that are valid
+    // are still worth a try, and this screen has no way of knowing they are not.
+    expect(screen.queryByText(i18n.t('auth:demo.cta'))).toBeNull();
+    expect(screen.queryByText(i18n.t('auth:switch.toRegisterAction'))).toBeNull();
+    expect(screen.getByLabelText(i18n.t('auth:field.identifier'))).toBeTruthy();
+  });
+
+  it('offers a retry that asks again, and takes the notice back down', async () => {
+    get.mockRejectedValueOnce(new Error('net::ERR_NETWORK_CHANGED'));
+    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: true });
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    );
+
+    const retry = await screen.findByText(i18n.t('auth:configFailed.retry'));
+    await act(async () => {
+      retry.click();
+    });
+
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(get).toHaveBeenCalledTimes(2);
+    // And the answer that finally landed is acted on: the demo is offered again.
+    expect(screen.getByText(i18n.t('auth:demo.cta'))).toBeTruthy();
+  });
+});

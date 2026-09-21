@@ -36,8 +36,9 @@
  * outside the card, cut mid-figure: the reader sees "285 0". Amounts are measured where they
  * are actually painted, with a `Range`.
  *
- * It does not sign in at every width, which the rate limiter refuses on the eighth demo
- * login: it signs in once and replays that storage state. Nor does it choose its sign-in path
+ * It does not sign in at every width: it signs in once and replays that storage state.
+ * (Not because of the rate limiter, which this line used to blame; `signInOnce` in
+ * `lib/badlen-page.mjs` holds why that was never it.) Nor does it choose its sign-in path
  * with `if (await demo.count())` right after `networkidle`, because the demo button only
  * exists once `GET /auth/config` has answered: a count of 0 means no click, every route
  * measured as the login form, and a report shaped exactly like a good one. Signing in is a
@@ -364,10 +365,11 @@ try {
       const label = (route || 'dashboard').replace(/\//g, '-');
       try {
         await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-        // The session can go while a run is in flight (a rate limiter, an expired cookie, an
-        // API restart), and the app answers that by routing to the sign-in screen. Measuring
-        // it would file the login form under this route's name and report no defect, so the
-        // run stops here loudly instead of quietly measuring the wrong page.
+        // The session can go while a run is in flight (an expired cookie, an API restart:
+        // not the rate limiter, whose 429 the app never reads as a sign-out), and the app
+        // answers that by routing to the sign-in screen. Measuring it would file the login
+        // form under this route's name and report no defect, so the run stops here loudly
+        // instead of quietly measuring the wrong page.
         if (new URL(page.url()).pathname.startsWith('/connexion')) {
           throw new SessionLost(
             `/${route} @ ${vp.w}px sent the browser to /connexion: the session is gone. ` +
