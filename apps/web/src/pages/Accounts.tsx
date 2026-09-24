@@ -36,24 +36,29 @@ import {
  * The wealth screen, built around categories, at /patrimoine.
  *
  * Seven views behind one component, told apart by the URL:
- *   /patrimoine                                    the wealth curve, then the categories
- *   /patrimoine/operations                         every operation at once, filtered and paged
- *   /patrimoine/lignes                             every held line at once, and its gains
- *   /patrimoine/:category                          one category, on its first tab
- *   /patrimoine/:category/mouvements               one category, on its second tab
- *   /patrimoine/:category/compte/:accountId        the same as below, on its first tab
- *   /patrimoine/:category/compte/:accountId/:tab   one account, on one of its own tabs
+ *   /patrimoine                          the wealth curve, then the categories
+ *   /operations                          every operation at once, filtered and paged
+ *   /lignes                              every held line at once, and its gains
+ *   /:category                           one category, on its first tab
+ *   /:category/mouvements                one category, on its second tab
+ *   /:category/compte/:accountId         the same as below, on its first tab
+ *   /:category/compte/:accountId/:tab    one account, on one of its own tabs
+ *
+ * Only the home carries the name of the section; every other page sits at the root under
+ * its own word. `:category` is not a parameter of the route table but one route per
+ * category, so the category arrives as a prop: a parameter at the root would take every
+ * address the app does not know (see `ACCOUNTS_SECTIONS`).
  *
  * The real-estate category is the one exception and it is not here: it is the only one
- * whose body is not a table of accounts, so `/patrimoine/immobilier` and its tab are
- * routed to `RealEstate` instead. The address is the same shape as every other
- * category's, and its own accounts stay under this screen like every other's.
+ * whose body is not a table of accounts, so `/immobilier` and its tab are routed to
+ * `RealEstate` instead. The address is the same shape as every other category's, and its
+ * own accounts stay under this screen like every other's.
  *
  * The two shapes naming no tab are one segment short on purpose: a category's first tab
- * writes no segment, so `/patrimoine/investissement` is that category on its Comptes tab
- * rather than a hop towards `/patrimoine/investissement/comptes`, which says the same
- * word twice. Only the short form is ever written, so one address names that screen; the
- * long form is still answered here, with `replace`.
+ * writes no segment, so `/investissement` is that category on its Comptes tab rather than
+ * a hop towards `/investissement/comptes`, which says the same thing twice. Only the
+ * short form is ever written, so one address names that screen; the long form is still
+ * answered here, with `replace`.
  *
  * A slug this screen does not recognise is sent to the first tab rather than drawing a
  * panel with nothing in it. That is also what answers a tab an account does not offer:
@@ -63,7 +68,7 @@ import {
  * The category, the account and the tab are in the address rather than in state, so a
  * reader can be sent a tab of one account, reload on it, and walk back out of it with
  * the browser as well as with the links the screen itself carries. `compte` is what
- * keeps the fourth segment from being an account id and a tab slug at once.
+ * keeps the third segment from being an account id and a tab slug at once.
  *
  * The categories are not framed by a rail beside this panel any more: they are nested
  * under Patrimoine in the sidebar, which is one navigation instead of two. What that
@@ -71,9 +76,15 @@ import {
  * before the first figure at 390. What is left here is the bar of the three readings
  * that cross the envelopes.
  */
-export function Accounts() {
+export function Accounts({
+  category,
+}: {
+  /** The first segment of the address, when it is not the home: a category key, or one of
+      the two readings crossing the envelopes. */
+  category?: string;
+} = {}) {
   const { t } = useTranslation('wealth');
-  const { category, accountId, tab } = useParams();
+  const { accountId, tab } = useParams();
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs

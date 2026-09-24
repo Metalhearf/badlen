@@ -6,6 +6,7 @@
  * form under forty route names and reports nothing wrong. So this is written once.
  */
 import { createRequire } from 'node:module';
+import { ACCOUNT_CATEGORIES } from '../../packages/shared/dist/index.js';
 
 // Playwright belongs to the web workspace (`@playwright/test`, the same import
 // apps/web/scripts/screenshots.mjs uses). Resolved from there rather than from here so
@@ -183,15 +184,15 @@ export async function signInOnce(browser, base) {
  * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
  * it is reached rather than skipped.
  *
- * `/patrimoine/immobilier` is not written here either, for the same reason and although it
- * is a static path: it is one of those categories, and it is reached by following the link
- * the sidebar draws to it. `/immobilier`, where it used to live, is now a redirect.
+ * `/immobilier` is not written here either, for the same reason and although it is a
+ * static path: it is one of those categories, and it is reached by following the link the
+ * sidebar draws to it.
  *
  * `/comptes`, `/comptes-v2`, `/positions` and `/transactions` were four addresses of this
- * section and none of them exists any more: what they held is under `/patrimoine`, and the
- * two lists that had pages of their own are its `lignes` and `operations` tabs. They are
- * reached the way every other address under `/patrimoine` is, by following the links (see
- * `discoverRoutes`), which is also what keeps this list from naming a screen twice.
+ * section and none of them exists any more: the two lists that had pages of their own are
+ * its `/lignes` and `/operations` tabs. They are reached the way every other page of the
+ * section is, by following the links (see `discoverRoutes`), which is also what keeps this
+ * list from naming a screen twice.
  */
 export const STATIC_ROUTES = [
   '',
@@ -245,19 +246,29 @@ export const STATIC_ROUTES = [
  */
 export const PUBLIC_ROUTES = ['connexion', 'mot-de-passe-oublie', 'reinitialiser?token=sweep'];
 
-/** The links a page offers under /patrimoine, once it has really rendered. */
+/**
+ * The first segments of the wealth section's pages other than its home, which sits at
+ * /patrimoine while each of its pages sits at the root under its own word: every category,
+ * and the two readings crossing the envelopes. The categories are the shared package's own
+ * list, as `ACCOUNTS_SECTIONS` in the web app reads them, so a category added there is
+ * walked without this file being edited.
+ */
+const SECTION_WORDS = [...ACCOUNT_CATEGORIES, 'operations', 'lignes'];
+
+/** The links a page offers into the wealth section, once it has really rendered. */
 async function linksUnderAccounts(page, base, from, timeout) {
   await page.goto(`${base}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   const { ready } = await waitForContent(page, timeout);
   if (!ready) return [];
-  return page.evaluate(() =>
-    [...document.querySelectorAll('a[href^="/patrimoine/"]')].map((a) => a.getAttribute('href')),
+  const hrefs = await page.evaluate(() =>
+    [...document.querySelectorAll('a[href^="/"]')].map((a) => a.getAttribute('href')),
   );
+  return hrefs.filter((href) => SECTION_WORDS.includes(href.split(/[/?#]/)[1] ?? ''));
 }
 
 /**
- * The addresses under /patrimoine that only the seeded data knows: every category, the
- * tabs of the first one, and the first account of each.
+ * The addresses of the wealth section that only the seeded data knows: every category,
+ * the tabs of the first one, and the first account of each.
  *
  * Followed rather than written down because they carry account ids. One account per
  * category on purpose: walking breadth-first from the landing page comes back with three

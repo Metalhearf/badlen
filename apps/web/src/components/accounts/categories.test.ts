@@ -88,24 +88,22 @@ describe('the tabs an account offers', () => {
 
 describe('the first tab writes no segment', () => {
   it('leaves it off for a category, whichever of its two names that tab carries', () => {
-    expect(categoryTabPath('investissement', 'comptes')).toBe('/patrimoine/investissement');
-    expect(categoryTabPath('immobilier', 'biens')).toBe('/patrimoine/immobilier');
+    expect(categoryTabPath('investissement', 'comptes')).toBe('/investissement');
+    expect(categoryTabPath('immobilier', 'biens')).toBe('/immobilier');
     expect(isDefaultCategoryTab('comptes')).toBe(true);
     expect(isDefaultCategoryTab('biens')).toBe(true);
     expect(isDefaultCategoryTab('mouvements')).toBe(false);
   });
 
   it('writes it for every other tab', () => {
-    expect(categoryTabPath('investissement', 'mouvements')).toBe(
-      '/patrimoine/investissement/mouvements',
-    );
+    expect(categoryTabPath('investissement', 'mouvements')).toBe('/investissement/mouvements');
   });
 
   /* An account is not a category: its id sits exactly where a tab slug would, so the
      segment that tells them apart is always written. */
   it('keeps the segment that tells an account from a tab', () => {
     expect(accountTabPath('investissement', 'acc-1', 'lignes')).toBe(
-      '/patrimoine/investissement/compte/acc-1/lignes',
+      '/investissement/compte/acc-1/lignes',
     );
   });
 });

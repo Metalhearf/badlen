@@ -173,7 +173,7 @@ const PAGE_SHOTS = [
     // the cash of an envelope live now. The id is minted by the seed and differs
     // between two instances, so the sheet is reached by clicking the first row of a
     // category rather than by an address that would only hold on one database.
-    route: '/patrimoine/investissement',
+    route: '/investissement',
     prepare: async (page) => {
       await page.locator('a[href*="/compte/"]').first().click();
       await page.waitForURL(/\/compte\//, { timeout: 30_000 });
@@ -182,13 +182,13 @@ const PAGE_SHOTS = [
   },
   // Every line the reader holds, whichever account holds it: the tab that took over
   // from /positions when that page went.
-  { name: 'positions', route: '/patrimoine/lignes' },
+  { name: 'positions', route: '/lignes' },
   { name: 'performance', route: '/performance' },
   { name: 'evolution', route: '/evolution' },
   { name: 'budget', route: '/budget' },
   // The first property comes expanded, which is the sheet the caption promises
   // (amortization, equity, repayment). Clicking another one scrolls the page.
-  { name: 'real-estate', route: '/patrimoine/immobilier' },
+  { name: 'real-estate', route: '/immobilier' },
   { name: 'projections', route: '/projections' },
   {
     name: 'milestones',
@@ -208,7 +208,7 @@ const PAGE_SHOTS = [
   { name: 'add-hub', route: '/ajouter' },
   // The ledger of operations, at the tab that holds it now: /transactions was a page
   // of its own and is not an address any more.
-  { name: 'transactions', route: '/patrimoine/operations' },
+  { name: 'transactions', route: '/operations' },
   // /categories is a redirect: its donut is on the dashboard, and the tree and the
   // rules that are left of it are a settings tab, which is the address to shoot.
   { name: 'categories', route: '/reglages/categories' },

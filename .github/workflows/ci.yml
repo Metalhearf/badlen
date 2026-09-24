@@ -710,7 +710,7 @@ jobs:
         # on a checkout living under a dot-directory.
         run: |
           curl -fsS "$APP_URL/" | grep -q 'id="root"'
-          curl -fsS "$APP_URL/patrimoine/positions" | grep -q 'id="root"'
+          curl -fsS "$APP_URL/investissement/mouvements" | grep -q 'id="root"'
           # The API's own 404 still belongs to the API, not to the app shell.
           test "$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/pas-une-route")" = 404
           # And which version it says it is. This is the whole chain the version file

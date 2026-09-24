@@ -203,9 +203,9 @@ function renderTab(accounts: AccountRow[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/patrimoine/courant/mouvements']}>
+      <MemoryRouter initialEntries={['/courant/mouvements']}>
         <Routes>
-          <Route path="/patrimoine/:category/:tab" element={<MovementsTab accounts={accounts} />} />
+          <Route path="/:category/:tab" element={<MovementsTab accounts={accounts} />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -636,7 +636,7 @@ describe('la sortie vers le registre des operations', () => {
     await settle();
 
     const out = screen.getByRole('link', { name: 'Toutes les opérations de ce compte' });
-    expect(out.getAttribute('href')).toBe('/patrimoine/operations?compte=acc-2');
+    expect(out.getAttribute('href')).toBe('/operations?compte=acc-2');
   });
 
   /* A category is several accounts and that list filters on one, so there is no address to

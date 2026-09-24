@@ -31,10 +31,10 @@ test.describe('routing', () => {
     // of its own: the reload has to come back on that tab and not on the section's home.
     // The heading is the tab's, not the section's -- each of the three cross-cutting
     // readings leads with its own, which is what says which one is on screen.
-    await page.goto('/patrimoine/lignes');
+    await page.goto('/lignes');
     await expect(page.getByRole('heading', { name: 'Vos lignes', level: 1 })).toBeVisible();
     await page.reload();
-    await expect(page).toHaveURL('/patrimoine/lignes');
+    await expect(page).toHaveURL('/lignes');
     await expect(page.getByRole('heading', { name: 'Vos lignes', level: 1 })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Vos lignes' })).toHaveAttribute(
       'aria-selected',
@@ -70,6 +70,34 @@ test.describe('routing', () => {
     await expect(page).toHaveURL('/');
   });
 
+  /**
+   * The pages of the wealth section sit at the root, and what they used to sit under is
+   * not answered: the home of the section stays /patrimoine, and a category or a reading
+   * written under it is an address nobody links to any more, so it is the 404 page and
+   * not a redirect kept for a bookmark nobody holds.
+   */
+  test('the wealth pages answer at the root', async ({ page }) => {
+    // Four pages, one of them the ledger of every operation, which takes longer than the
+    // default expectation to draw its first page of rows on a dev server.
+    test.slow();
+    await loginDemo(page);
+    for (const address of ['/investissement', '/immobilier', '/lignes', '/operations']) {
+      await page.goto(address);
+      await expect(page).toHaveURL(address);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText('Page introuvable')).toHaveCount(0);
+    }
+  });
+
+  test('what the wealth pages sat under is the not-found page', async ({ page }) => {
+    await loginDemo(page);
+    for (const address of ['/patrimoine/investissement', '/patrimoine/operations']) {
+      await page.goto(address);
+      await expect(page).toHaveURL(address);
+      await expect(page.getByText('Page introuvable')).toBeVisible();
+    }
+  });
+
   // Out of quarantine, 2026-09-07: it was `test.fixme` under
   // `QUARANTINE.positionsRetired` because one pair of its table named a retired
   // address. The table holds the redirects that are alive, and no others.
@@ -78,10 +106,10 @@ test.describe('routing', () => {
     for (const [from, to] of [
       // The first tab of a category writes no segment of its own, so the long form of
       // that address is answered and rewritten onto the short one.
-      ['/patrimoine/investissement/comptes', '/patrimoine/investissement'],
-      // The real-estate category sits under /patrimoine with the others, and its first
-      // tab writes no segment either.
-      ['/patrimoine/immobilier/biens', '/patrimoine/immobilier'],
+      ['/investissement/comptes', '/investissement'],
+      // The real-estate category is addressed like the others, and its first tab writes
+      // no segment either.
+      ['/immobilier/biens', '/immobilier'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/apprendre/cours', '/apprendre'],
       // The categories page is a redirect: its donut is on the dashboard and its tree
@@ -176,7 +204,7 @@ test.describe('routing', () => {
   /**
    * A category's own address is that category on its first tab.
    *
-   * `/patrimoine/investissement/comptes` carried the same word twice, because the first
+   * `/investissement/comptes` said the same thing twice, because the first
    * tab's slug is `comptes` and the address was built as category then tab. The
    * default tab writes no segment now. What is held here is the whole of the bargain:
    * the long form still works, only the short one is ever written, and neither the hop
@@ -193,24 +221,24 @@ test.describe('routing', () => {
     // The categories are nested under the sidebar entry that opens this screen, so they
     // are links in that list and no longer a rail of tabs beside the panel.
     const category = page.getByRole('link', { name: 'Actions & Fonds', exact: true });
-    await expect(category).toHaveAttribute('href', '/patrimoine/investissement');
+    await expect(category).toHaveAttribute('href', '/investissement');
     await category.click();
-    await expect(page).toHaveURL('/patrimoine/investissement');
+    await expect(page).toHaveURL('/investissement');
     await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
 
     // A bookmark on the long form: same screen, canonical address.
-    await page.goto('/patrimoine/investissement/comptes');
-    await expect(page).toHaveURL('/patrimoine/investissement');
+    await page.goto('/investissement/comptes');
+    await expect(page).toHaveURL('/investissement');
     await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
 
     // One tab lit and not two, though the first tab's address is a prefix of this one's.
     await page.getByRole('tab', { name: 'Mouvements' }).click();
-    await expect(page).toHaveURL('/patrimoine/investissement/mouvements');
+    await expect(page).toHaveURL('/investissement/mouvements');
     await expect(page.getByRole('tab', { selected: true })).toHaveText(['Mouvements']);
 
     // And back, over the redirect: the long form left no entry of its own behind.
     await page.goBack();
-    await expect(page).toHaveURL('/patrimoine/investissement');
+    await expect(page).toHaveURL('/investissement');
   });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {

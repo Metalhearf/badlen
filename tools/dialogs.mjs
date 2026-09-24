@@ -221,7 +221,7 @@ async function measureRoute(page, route, tried) {
     // refused to close is still on top of everything, so that route starts again; one that
     // closed leaves the page as it was, and only the marks need writing again, since a
     // React re-render can have replaced the nodes they were on. The difference is eleven
-    // reloads of a two-hundred-row page on /patrimoine/operations alone.
+    // reloads of a two-hundred-row page on /operations alone.
     if (measured.closedBy) {
       opened = await page
         .evaluate(
@@ -282,7 +282,7 @@ try {
       () => [],
     );
     routes = [...STATIC_ROUTES, ...discovered];
-    console.log(`${discovered.length} address(es) discovered under /patrimoine:`);
+    console.log(`${discovered.length} address(es) discovered in the wealth section:`);
     for (const r of discovered) console.log(`  /${r}`);
     if (!discovered.length) {
       console.log('  NONE: no category, no tab and no account is in this run.');

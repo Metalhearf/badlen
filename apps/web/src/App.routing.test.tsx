@@ -7,14 +7,13 @@ import { installMatchMedia } from './test/matchMedia';
 import { achievementsFixture } from './test/achievements';
 
 /**
- * The addresses this application used to answer on, entered the way a bookmark enters:
- * from the URL, through the real route table.
+ * The addresses of the wealth section, entered the way a link typed or sent enters: from
+ * the URL, through the real route table.
  *
- * The real-estate category was the one that read under a shape of address no other
- * category used -- `/immobilier`, while the nine others hung off `/patrimoine`. Moving it
- * cost nothing to write and everything to a reader who had put one of those addresses
- * aside, so what is pinned here is the promise rather than the move: every old address
- * still lands on the page it named, with the tab it named and the query it carried.
+ * The section's home is /patrimoine and every page under it sits at the root, under its
+ * own word: `/investissement`, `/immobilier`, `/operations`. The old addresses under
+ * /patrimoine are not answered any more, on purpose -- the app is in development, nobody
+ * holds a bookmark to them, and a redirect kept for nobody is one more route to read.
  *
  * `App` and not a hand-written `<Routes>`, because a copy of the route table would answer
  * these cases while the application answered none of them.
@@ -83,13 +82,48 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('l adresse de la categorie immobiliere', () => {
-  /* Elle est une adresse, pas une redirection. */
-  it('laisse la nouvelle adresse ou elle est', async () => {
-    expect(await enterAt('/patrimoine/immobilier')).toBe('/patrimoine/immobilier');
-    cleanup();
-    expect(await enterAt('/patrimoine/immobilier/mouvements')).toBe(
-      '/patrimoine/immobilier/mouvements',
-    );
+/** What the router settled on and whether the page it drew is the 404. */
+async function landing(address: string) {
+  const at = await enterAt(address);
+  const missing = document.body.textContent?.includes('Page introuvable') ?? false;
+  cleanup();
+  return { at, missing };
+}
+
+describe('les adresses de la section patrimoine', () => {
+  /* Chacune est une adresse, pas une redirection, et aucune n est la page introuvable. */
+  it.each([
+    '/patrimoine',
+    '/investissement',
+    '/investissement/mouvements',
+    '/courant/compte/acc-1',
+    '/immobilier',
+    '/immobilier/mouvements',
+    '/operations',
+  ])('sert %s a sa place', async (address) => {
+    expect(await landing(address)).toEqual({ at: address, missing: false });
+  });
+
+  /* Les anciennes ne renvoient nulle part: personne ne les tient en favori. */
+  it.each(['/patrimoine/investissement', '/patrimoine/immobilier', '/patrimoine/operations'])(
+    'ne sert plus %s',
+    async (address) => {
+      expect(await landing(address)).toEqual({ at: address, missing: true });
+    },
+  );
+
+  /**
+   * Une adresse inconnue reste la page introuvable.
+   *
+   * Les categories sont une route chacune et pas un parametre a la racine: un
+   * `:category` la aurait pris `/budgte` pour une categorie et l aurait renvoye vers
+   * l accueil du patrimoine au lieu de dire que la page n existe pas.
+   */
+  it('laisse une adresse inconnue a la page introuvable', async () => {
+    expect(await landing('/budgte')).toEqual({ at: '/budgte', missing: true });
+    expect(await landing('/budgte/mouvements')).toEqual({
+      at: '/budgte/mouvements',
+      missing: true,
+    });
   });
 });

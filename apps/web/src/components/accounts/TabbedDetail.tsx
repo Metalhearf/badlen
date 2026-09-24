@@ -59,7 +59,7 @@ export function TabbedDetail({
     to: string;
     /**
      * Set on a tab whose address is a prefix of its sibling's, which is the category's
-     * first tab: it writes no segment of its own, so `/patrimoine/investissement` would
+     * first tab: it writes no segment of its own, so `/investissement` would
      * otherwise stay matched from the Mouvements tab hanging off it and the bar would
      * show two selected tabs at once.
      */

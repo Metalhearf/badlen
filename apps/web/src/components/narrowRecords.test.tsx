@@ -160,7 +160,7 @@ function asset(over: Partial<AssetRow> = {}): AssetRow {
     ytdPct: null,
     ytdBase: null,
     spark: null,
-    to: '/patrimoine/immobilier/compte/acc-1',
+    to: '/immobilier/compte/acc-1',
     toLabel: null,
     archived: false,
     ...over,

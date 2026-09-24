@@ -985,7 +985,7 @@ try {
 
   let routes = ROUTES_OVERRIDE;
   if (!routes && SIGNED_OUT) {
-    // Nothing to discover without a session: every address under /patrimoine answers with
+    // Nothing to discover without a session: every page of the wealth section answers with
     // the sign-in form, and walking for them would report it three more times.
     routes = PUBLIC_ROUTES;
   } else if (!routes) {
@@ -993,7 +993,7 @@ try {
       () => [],
     );
     routes = [...STATIC_ROUTES, ...discovered];
-    console.log(`${discovered.length} address(es) discovered under /patrimoine:`);
+    console.log(`${discovered.length} address(es) discovered in the wealth section:`);
     for (const route of discovered) console.log(`  /${route}`);
     if (!discovered.length) {
       console.log('  NONE: no category, no tab and no account is in this run.');

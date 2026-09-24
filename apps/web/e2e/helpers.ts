@@ -221,9 +221,9 @@ export const APP_ROUTES = [
   // entry is what walks the tab bar and the account list, which the list of cards
   // never renders.
   '/patrimoine',
-  '/patrimoine/investissement',
+  '/investissement',
   // The one category with a page of its own, at the same shape of address as the rest.
-  '/patrimoine/immobilier',
+  '/immobilier',
   '/ajouter',
   '/ajouter/courant',
   '/ajouter/titres',
@@ -231,8 +231,8 @@ export const APP_ROUTES = [
   // The two readings that cross the envelopes, each a tab of that screen: every held
   // line at once, and every operation at once. They were two pages of their own, at
   // /positions and /transactions, and neither address exists any more.
-  '/patrimoine/lignes',
-  '/patrimoine/operations',
+  '/lignes',
+  '/operations',
   '/categories',
   '/budget',
   '/evolution',

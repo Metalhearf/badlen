@@ -1012,8 +1012,8 @@ body {
  * averages 0.44 to 0.49 em a character, so a count expressed in `ch` delivers a
  * quarter to a third more characters than it names.
  *
- *   /patrimoine/lignes, the page's own lead, 14 px .... 84 (571 px wide)
- *   /patrimoine/passif, the note under the curve, 12 px  91 (490 px)
+ *   /lignes, the page's own lead, 14 px ............... 84 (571 px wide)
+ *   /passif, the note under the curve, 12 px .......... 91 (490 px)
  *   an account's Transactions, the order note, 12 px  88, 91 (490 px)
  *   a livret's four notes, 12 px ................... 90, 91, 92, 93 (490 px)
  *

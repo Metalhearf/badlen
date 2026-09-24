@@ -31,18 +31,18 @@ test('opens an account, archives it, reopens it, then deletes it', async ({ page
 
   // Its category, in the sidebar under Patrimoine, then the account inside it.
   await page.getByRole('link', { name: 'Comptes courants', exact: true }).click();
-  await expect(page).toHaveURL('/patrimoine/courant');
+  await expect(page).toHaveURL('/courant');
   const row = page.getByRole('link', { name: new RegExp(name) });
   await expect(row).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: name })).toContainText('4 242,00');
 
   await row.click();
-  await expect(page).toHaveURL(/\/patrimoine\/courant\/compte\/[^/]+\/details$/);
+  await expect(page).toHaveURL(/\/courant\/compte\/[^/]+\/details$/);
 
   // The three gestures on the envelope itself are on its Réglages tab, at the end, and
   // not at mid-page under the figures: a danger zone reads as the end of a screen.
   await page.getByRole('tab', { name: 'Réglages', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/courant\/compte\/[^/]+\/reglages$/);
+  await expect(page).toHaveURL(/\/courant\/compte\/[^/]+\/reglages$/);
 
   // Closed, and the button says so by offering the other direction.
   await page.getByRole('button', { name: manage.archive, exact: true }).click();
@@ -59,6 +59,6 @@ test('opens an account, archives it, reopens it, then deletes it', async ({ page
 
   // The account is gone, and the screen has sent the reader back up to the category
   // rather than left them on the page of something that no longer exists.
-  await expect(page).toHaveURL(/\/patrimoine\/courant$/);
+  await expect(page).toHaveURL(/\/courant$/);
   await expect(page.getByText(name)).toHaveCount(0);
 });

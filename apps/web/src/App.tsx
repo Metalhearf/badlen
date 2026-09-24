@@ -1,8 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
+import { ACCOUNT_CATEGORIES } from '@badlen/shared';
+import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './components/accounts/categories';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload once when a
@@ -102,26 +104,48 @@ export function App() {
                     <Route path="frais" element={<Fees />} />
                     {/* What the reader owns, by category. The category and the tab are
                       segments and not state: a tab has to survive a reload and be
-                      sendable. */}
+                      sendable. The home is the one page of the section under
+                      /patrimoine; every other one sits at the root, under its own word. */}
                     <Route path="patrimoine" element={<Accounts />} />
                     {/* The one category with a page of its own: its body is a card of
-                        walls and not a table of accounts. Its two static segments outrank
-                        the `:category` ones below, so it answers first; its own accounts
-                        stay on the four-segment routes like every other category's. This
-                        page answers on the two tabs a category has, the first writing no
-                        segment of its own. */}
-                    <Route path="patrimoine/immobilier" element={<RealEstate />} />
-                    <Route path="patrimoine/immobilier/:tab" element={<RealEstate />} />
-                    <Route path="patrimoine/:category" element={<Accounts />} />
-                    <Route path="patrimoine/:category/:tab" element={<Accounts />} />
-                    {/* One account of that category, on its own tabs. The `compte`
-                      segment is what tells the fourth segment apart from a tab slug,
-                      and it is French for the same reason the rest of the path is. */}
-                    <Route path="patrimoine/:category/compte/:accountId" element={<Accounts />} />
+                        walls and not a table of accounts. Its own accounts stay on the
+                        `compte` routes like every other category's. This page answers on
+                        the two tabs a category has, the first writing no segment of its
+                        own. */}
+                    <Route path="immobilier" element={<RealEstate />} />
+                    <Route path="immobilier/:tab" element={<RealEstate />} />
+                    {/* The two readings crossing the envelopes, the tabs of the home. */}
                     <Route
-                      path="patrimoine/:category/compte/:accountId/:tab"
-                      element={<Accounts />}
+                      path={ACCOUNTS_OPERATIONS_KEY}
+                      element={<Accounts category={ACCOUNTS_OPERATIONS_KEY} />}
                     />
+                    <Route
+                      path={ACCOUNTS_LINES_KEY}
+                      element={<Accounts category={ACCOUNTS_LINES_KEY} />}
+                    />
+                    {/* One set of routes per category, and not a `:category` segment at
+                        the root, which would take every address the app does not know
+                        away from the 404 below (see `ACCOUNTS_SECTIONS`). The `compte`
+                        segment is what tells the third segment apart from a tab slug,
+                        and it is French for the same reason the rest of the path is. */}
+                    {ACCOUNT_CATEGORIES.map((key) => (
+                      <Fragment key={key}>
+                        {key !== 'immobilier' && (
+                          <Route path={key} element={<Accounts category={key} />} />
+                        )}
+                        {key !== 'immobilier' && (
+                          <Route path={`${key}/:tab`} element={<Accounts category={key} />} />
+                        )}
+                        <Route
+                          path={`${key}/compte/:accountId`}
+                          element={<Accounts category={key} />}
+                        />
+                        <Route
+                          path={`${key}/compte/:accountId/:tab`}
+                          element={<Accounts category={key} />}
+                        />
+                      </Fragment>
+                    ))}
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />
                     {/* /categories was a page of three unrelated blocks: its donut is

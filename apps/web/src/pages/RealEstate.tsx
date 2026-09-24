@@ -30,7 +30,7 @@ import {
  * The real-estate category, at its own short address.
  *
  * Its properties had two screens until 2026-09-05: this one, with the surface, the
- * address and the loan, and `/patrimoine/immobilier`, with the generic table of accounts --
+ * address and the loan, and the category's page, with the generic table of accounts --
  * the same asset shown twice, once badly.
  *
  * So this page is the category: the standard header at the top -- its value, its
@@ -39,9 +39,8 @@ import {
  * shape the other categories keep too: they have a table where this one has property
  * cards, and nothing about them has to move.
  *
- * The address is `/patrimoine/immobilier`, under the category it is: it had a path of its
- * own at the root while every other category hung off /patrimoine, so the same screen read
- * under two shapes of address depending on which category it showed.
+ * The address is `/immobilier`, the same shape as every other category's: `/<category>`,
+ * at the root, the home of the section being the one page under `/patrimoine`.
  */
 export function RealEstate() {
   const { t } = useTranslation('realEstate');
@@ -85,7 +84,7 @@ export function RealEstate() {
 
   /* A slug this category does not answer comes out on its short address, which is what
      every other category does one level up (`Accounts`): the long form of the first tab,
-     `/patrimoine/immobilier/biens`, and any slug nobody minted. */
+     `/immobilier/biens`, and any slug nobody minted. */
   const tabs = categoryTabs('immobilier');
   if (tabSlug && tabSlug !== tabs[1]!.slug) {
     return <Navigate to={categoryTabPath('immobilier', tabs[0]!.slug)} replace />;

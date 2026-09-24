@@ -32,7 +32,7 @@ const i18n = (await import('../../i18n')).default;
  * raison qu'ils sont vérifiés ici.
  *
  * Les deux endroits qui listent une ligne sont tenus tous les deux : l'onglet Lignes d'un
- * compte, et /patrimoine/lignes qui les croise. Ce qui disparaît d'ici disparaît là-bas, et un
+ * compte, et /lignes qui les croise. Ce qui disparaît d'ici disparaît là-bas, et un
  * crayon posé sur une seule des deux listes serait une capacité perdue sur l'autre.
  */
 beforeAll(async () => {

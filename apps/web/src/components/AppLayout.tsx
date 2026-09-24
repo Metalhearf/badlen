@@ -36,6 +36,7 @@ import {
   ACCOUNTS_PATH,
   categoryTabPath,
   categoryTabs,
+  isAccountsAddress,
   splitAccountsByCategory,
 } from './accounts/categories';
 
@@ -121,12 +122,17 @@ function NavList({
   // divider, so it read as finished rather than as cut.
   const { ref: navRef, fade } = useScrollFade();
   // Nothing here unlocks: achievements nudge, they never hide an entry.
+  /* The wealth entry answers for pages that are not under its address: the home of the
+     section is /patrimoine and each of its pages sits at the root under its own word, so a
+     prefix would leave the entry unmarked, and its categories folded, inside a PEA. */
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
       ? pathname === '/'
-      : end
-        ? pathname === to
-        : pathname === to || pathname.startsWith(`${to}/`);
+      : to === ACCOUNTS_PATH
+        ? isAccountsAddress(pathname)
+        : end
+          ? pathname === to
+          : pathname === to || pathname.startsWith(`${to}/`);
 
   return (
     <nav
@@ -224,7 +230,7 @@ function NavList({
                         // wide as their contents. Without it the target, and the pill
                         // the active entry is painted in, shrink to the 18px icon.
                         collapsed && 'w-full justify-center px-0',
-                        isActive
+                        isActive || (to === ACCOUNTS_PATH && itemActive(to))
                           ? 'bg-brand-soft font-medium text-brand'
                           : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                       )

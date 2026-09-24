@@ -75,7 +75,7 @@ interface CategoryChoice {
  * drawn, so a list of four columns keeps its table down to where a list of eight cannot.
  *
  * **What this is not.** It is not the ledger of operations, which is `OperationsOverview`
- * at /patrimoine/operations: that one reads cash flows only, over every account at once, and
+ * at /operations: that one reads cash flows only, over every account at once, and
  * carries the search, the six filters, the category box on every row, the note written in
  * place and automatic categorisation. This one reads the three natures of one perimeter and
  * carries the two gestures that correct the other two. Measured on the seeded account: a

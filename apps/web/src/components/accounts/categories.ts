@@ -135,7 +135,7 @@ export const LISTS_LINES: ListedThing = {
  * between two stated balances. The body of the tab has always said so -- "Aucun
  * mouvement sur ce périmètre", "{{shown}} mouvements affichés" -- and only its own name
  * said otherwise. "Opération" is one of the three and stays that: it is what the rail's
- * ledger at /patrimoine/operations reads, and it reads nothing else.
+ * ledger at /operations reads, and it reads nothing else.
  *
  * The slug is `mouvements`, the word the tab reads: an address that says one thing while
  * the screen it opens says another is a small lie the reader has no way to check. The key
@@ -261,13 +261,18 @@ export function accountTabs(
 }
 
 /**
- * Where this screen lives. The segment is French: it is user-visible URL.
+ * Where this screen's home lives. The segment is French: it is user-visible URL.
  *
  * `/patrimoine` and not `/comptes`, because the screen is called Patrimoine: it is the
  * name of the sidebar entry that opens it and of the heading it opens on, and an address
  * saying one word while the screen says another is a small lie the reader cannot check.
  * The name is not new either -- it is the one this app minted before the hub of that name
  * was folded into this screen.
+ *
+ * Only the home: every page under it sits at the root, `/investissement` and not
+ * `/patrimoine/investissement`. The section has few pages and each is named by a word no
+ * other page of the app uses, so the prefix made every address longer and told nothing
+ * apart. See `ACCOUNTS_SECTIONS` for the words that are this section's.
  */
 export const ACCOUNTS_PATH = '/patrimoine';
 
@@ -287,29 +292,28 @@ export function isDefaultCategoryTab(tabSlug: string): boolean {
 /**
  * One tab of one category, as an address. The routes in `App.tsx` mirror this shape.
  *
- * The first tab writes no segment: `/patrimoine/investissement` is that category on its
- * Comptes tab, and `/patrimoine/investissement/patrimoine` would carry the same word twice
- * for no reader's benefit. Only the short form is ever written, so one address names
- * that screen; the long one is still a valid
- * address and `Accounts` redirects it here, because it is in bookmarks.
+ * The first tab writes no segment: `/investissement` is that category on its Comptes
+ * tab, and `/investissement/comptes` would say twice what the screen is for no reader's
+ * benefit. Only the short form is ever written, so one address names that screen; the
+ * long one is still a valid address and `Accounts` rewrites it onto this one.
  */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
-  const category = `${ACCOUNTS_PATH}/${categoryKey}`;
+  const category = `/${categoryKey}`;
   return isDefaultCategoryTab(tabSlug) ? category : `${category}/${tabSlug}`;
 }
 
 /**
  * The segment that tells one account's view apart from a tab of its category.
  *
- * It has to be there: without it `/patrimoine/investissement/<id>` would be an
- * account id sitting exactly where a tab slug sits, and the screen would have to
- * guess which of the two it was handed. French, like the rest of these paths.
+ * It has to be there: without it `/investissement/<id>` would be an account id sitting
+ * exactly where a tab slug sits, and the screen would have to guess which of the two it
+ * was handed. French, like the rest of these paths.
  */
 const ACCOUNT_SEGMENT = 'compte';
 
 /** One tab of one account, as an address, under the category it is filed in. */
 export function accountTabPath(categoryKey: string, accountId: string, tabSlug: string): string {
-  return `${ACCOUNTS_PATH}/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
+  return `/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
 }
 
 /** The accounts of one category, and what the category is worth. */
@@ -348,29 +352,55 @@ export const ACCOUNTS_HOME_KEY = 'apercu';
  * The key of the second entry, the one crossing the envelopes: every held line at once.
  *
  * Under the same rule as the home key, and against the same list: it is a word
- * `ACCOUNT_CATEGORIES` does not hold, so `/patrimoine/lignes` can never be an address a
- * category also answers to. French, like every other user-visible segment here, and it is
- * where `/positions` now lands: that page held one table of every line, and a bookmark on
- * it has to come out on the screen that took it over rather than on a list of categories.
+ * `ACCOUNT_CATEGORIES` does not hold, so `/lignes` can never be an address a category also
+ * answers to. French, like every other user-visible segment here. It took over what
+ * `/positions` held, one table of every line.
  */
 export const ACCOUNTS_LINES_KEY = 'lignes';
 
 /** The overview of every held line, as an address. */
-export const ACCOUNTS_LINES_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_LINES_KEY}`;
+export const ACCOUNTS_LINES_PATH = `/${ACCOUNTS_LINES_KEY}`;
 
 /**
  * The key of the entry crossing the envelopes the other way: every operation at once.
  *
- * Under the same rule as the two keys above and against the same list, so
- * `/patrimoine/operations` can never be an address a category also answers to. It is where
- * `/transactions` now lands: that page was the reader's one ledger of operations, it sat
- * in the sidebar beside things this section already holds, and a bookmark on it has to
- * come out on the screen that took it over rather than on a list of categories.
+ * Under the same rule as the two keys above and against the same list, so `/operations`
+ * can never be an address a category also answers to. It took over what `/transactions`
+ * was: the reader's one ledger of operations, which sat in the sidebar beside things this
+ * section already holds.
  */
 export const ACCOUNTS_OPERATIONS_KEY = 'operations';
 
 /** The ledger of every operation, as an address. */
-export const ACCOUNTS_OPERATIONS_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_OPERATIONS_KEY}`;
+export const ACCOUNTS_OPERATIONS_PATH = `/${ACCOUNTS_OPERATIONS_KEY}`;
+
+/**
+ * The first segments of every page of this section other than its home.
+ *
+ * `App.tsx` declares the same words, one set of routes each, rather than a `:category`
+ * segment at the root: a parameter there would take every address the app does not know,
+ * `/budgte` included, and hand it to this screen instead of the page that says it does not
+ * exist. Derived from `ACCOUNT_CATEGORIES` on both sides, so a category added in the
+ * shared package gains its address without either file being edited.
+ */
+const ACCOUNTS_SECTIONS: readonly string[] = [
+  ...ACCOUNT_CATEGORIES,
+  ACCOUNTS_OPERATIONS_KEY,
+  ACCOUNTS_LINES_KEY,
+];
+
+/**
+ * Whether an address is one of this section's pages, its home included.
+ *
+ * The sidebar needs it: its Patrimoine entry is `/patrimoine`, and the pages it holds are
+ * no longer under that prefix, so matching the prefix alone would leave the section
+ * unmarked and its categories folded on every page of it but the home.
+ */
+export function isAccountsAddress(pathname: string): boolean {
+  if (pathname === ACCOUNTS_PATH) return true;
+  const first = pathname.split('/')[1] ?? '';
+  return ACCOUNTS_SECTIONS.includes(first);
+}
 
 /** Whether this reader holds a line at all, which is what the Lignes tab depends on. */
 export function holdsAnyLine(accounts: AccountRow[]): boolean {

@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 // these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). PATRIMOINE is
 // one entry now and no longer a header over three: Comptes, Positions and
 // Transactions were three addresses of one section, and what they held is under
-// /patrimoine as its categories and its two cross-cutting tabs. Progression has no
+// the Patrimoine entry as its categories and its two cross-cutting tabs. Progression has no
 // entry: the progress block covers it, see below. Catégories has none either: the
 // page was taken apart, its donut went to the dashboard and its tree to a settings
 // tab, so what is left of /categories is a redirect, asserted with the other ones
@@ -66,9 +66,9 @@ test('the categories are nested under Patrimoine, real estate included', async (
   await expect(page.getByRole('heading', { name: 'Patrimoine', level: 1 })).toBeVisible();
 
   const property = page.getByRole('link', { name: 'Immobilier', exact: true });
-  await expect(property).toHaveAttribute('href', '/patrimoine/immobilier');
+  await expect(property).toHaveAttribute('href', '/immobilier');
   await property.click();
-  await expect(page).toHaveURL(/\/patrimoine\/immobilier$/);
+  await expect(page).toHaveURL(/\/immobilier$/);
 });
 
 // Every held line at once, and every operation at once: two readings that cross the
@@ -77,11 +77,11 @@ test('the two cross-cutting readings are tabs of the wealth screen', async ({ pa
   await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
 
   await page.getByRole('tab', { name: 'Vos lignes', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/lignes$/);
+  await expect(page).toHaveURL(/\/lignes$/);
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Vos opérations', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/operations$/);
+  await expect(page).toHaveURL(/\/operations$/);
 });
 
 // The accounts screen opens on its categories, and a category opens on the accounts
@@ -92,7 +92,7 @@ test('the two cross-cutting readings are tabs of the wealth screen', async ({ pa
 // both are rewritten and its name says the section rather than a vanished entry.
 test('a category opens on the accounts it holds', async ({ page }) => {
   await page.getByRole('link', { name: 'Actions & Fonds', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/investissement$/);
+  await expect(page).toHaveURL(/\/investissement$/);
   await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Comptes', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -247,7 +247,7 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
 test('an account links to its add-a-line form', async ({ page }) => {
   // The category is a sidebar entry of its own now, so the walk starts one step lower.
   await page.getByRole('link', { name: 'Crypto', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/crypto$/);
+  await expect(page).toHaveURL(/\/crypto$/);
   await page.getByRole('link', { name: /Portefeuille crypto/ }).click();
   await page.getByRole('link', { name: 'Ajouter une ligne' }).click();
   await expect(page).toHaveURL(/\/ajouter\/crypto\?account=/);

@@ -80,7 +80,7 @@ describe('API paths', () => {
 
 describe('the SPA fallback', () => {
   it('answers a client route with index.html', async () => {
-    const res = await fetch(`${base}/patrimoine/123`);
+    const res = await fetch(`${base}/investissement/compte/123`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(await res.text()).toContain('Badlen');

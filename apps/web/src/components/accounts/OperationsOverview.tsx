@@ -62,7 +62,7 @@ interface TransactionPage {
 /** Every operation the reader owns, whichever account it moved through: read,
  * categorized, entered, edited and deleted.
  *
- * It sits under /patrimoine, at `/patrimoine/operations`, and it used to be `/transactions` in
+ * It sits in the Patrimoine section, at `/operations`, and it used to be `/transactions` in
  * the sidebar. An operation is a movement on an account, so it belongs in the section
  * that holds the accounts, beside the other reading that crosses the envelopes -- every
  * held line at once, `HeldLinesOverview` -- and for the same reason: a rail entry costs no
@@ -273,8 +273,8 @@ export function OperationsOverview() {
   return (
     <div className="flex flex-col gap-6">
       {/* The `h1` of this address, and the same 30 px as the rail's other destinations. It was demoted to a 20 px `h2` when this stopped being a page of its own
-        and became a panel: nothing else names the screen, so `/patrimoine/operations` and
-        `/patrimoine/lignes` were the two entries out of ten with no main heading at all --
+        and became a panel: nothing else names the screen, so `/operations` and
+        `/lignes` were the two entries out of ten with no main heading at all --
         "go to the main heading" landed nowhere, and the two arrived visibly smaller than
         their eight neighbours, as if the reader had gone down a level without asking. The
         rail's ten destinations are of one rank and read as one. It also puts 12 px between

@@ -21,7 +21,7 @@ import { fromLocale, hasDevCredentials, login, pagesFr } from './helpers';
 async function openLedger(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await page.getByRole('tab', { name: 'Vos opérations', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/operations$/);
+  await expect(page).toHaveURL(/\/operations$/);
 }
 
 /** The row of the operations table carrying that label. */

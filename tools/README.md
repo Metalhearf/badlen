@@ -296,7 +296,7 @@ one walk, so that the two of them open the same things the same way.
 Three things about it are worth knowing before reading its report:
 
 - **The panel is measured, not the page under it.** `collect` is scoped to the open
-  overlay, so the six hundred rows of `/patrimoine/operations` behind a dialog are not
+  overlay, so the six hundred rows of `/operations` behind a dialog are not
   measured again under its name. Only what is _found_ is narrowed: the surface each
   target is
   measured against is still composited from the document root down, which is where the
@@ -415,7 +415,7 @@ what they mean in the sweep above. Four more belong to the overlay run below:
 (80 controls pressed per route) and `TRIES_PER_SIGNATURE` (2 routes before a control that
 has opened nothing is dropped). That run writes `a11y-overlays.json` rather than
 `a11y.json`, and takes about a quarter of an hour for the 54 routes, a third of it on
-`/patrimoine/operations`.
+`/operations`.
 
 ### Reading the report
 
@@ -466,7 +466,7 @@ this app are in this run and in no line of the sweep at rest.
 Inside a panel, the collection is bounded to it. Every element under the overlay is marked
 `data-a11y-in`, and the marks are what tell the panel apart from the accessibility tree of
 the whole document, which is what `getFullAXTree` answers whatever is open: without the
-bound, the two hundred rows of `/patrimoine/operations` would be measured again under the
+bound, the two hundred rows of `/operations` would be measured again under the
 name of each dialog drawn in front of them. A panel whose signature has already been
 measured on
 another route is opened, counted as a repeat, and closed.
@@ -562,7 +562,7 @@ mark reads 46 everywhere else. The second pass **centres** each target the first
 overlay mode does for every target, and for the same reason. It used to take whatever scroll
 position the walk happened to end on, and that made a reading depend on the height of the
 page _above_ the target: measured on 2026-08-19, the "Grouper par type" switch of
-`/patrimoine/<catégorie>` at 820 × 1180 has a 46 × 45 tap square and came back 45 × 41 and
+`/<catégorie>` at 820 × 1180 has a 46 × 45 tap square and came back 45 × 41 and
 a defect, on a page whose rows had been shortened somewhere above it. An element taller
 than a
 screen still has no pass that can give it the margin, and its reading is a floor on the truth
@@ -640,7 +640,7 @@ asked of the whole document: what takes a tap at a point is whatever is painted 
 **A panel is not walked down in screenfuls, because a panel is not the page.** A fixed
 dialog does not move when the document scrolls, and a dialog that locks the body's scroll
 answers no scroll at all: the screenful walk left 61 of the 82 targets of the panels of
-`/patrimoine/lignes` never fully in view, and a target measured on its box alone reads short
+`/lignes` never fully in view, and a target measured on its box alone reads short
 wherever a pseudo-element gives it its tap square. So each target is centred with
 `scrollIntoView`, which scrolls whatever really scrolls around it — the panel's own
 `overflow-y-auto`, or the document when the panel rides with it. What neither can bring into

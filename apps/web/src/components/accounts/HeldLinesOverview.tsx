@@ -23,7 +23,7 @@ import { linesAsAssets } from './assets';
 /**
  * Every held line at once, whichever account holds it.
  *
- * It sits under /patrimoine rather than beside it because a line is held in an account, and
+ * It sits in the Patrimoine section rather than beside it because a line is held in an account, and
  * this section is the only reading of them that crosses the envelopes. The account's own
  * Lignes tab answers the same question inside one perimeter, from the same route and
  * through the same table; what is here and cannot be there is the account column, the

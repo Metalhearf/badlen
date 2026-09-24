@@ -6,6 +6,7 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
+import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 
 /**
  * The categories, nested under the one entry that opens the wealth screen.
@@ -151,10 +152,8 @@ describe('les categories sous l entree Patrimoine', () => {
     const container = await mount('/');
 
     expect(navLink(container, 'Patrimoine').getAttribute('href')).toBe('/patrimoine');
-    expect(navLink(container, 'Actions & Fonds').getAttribute('href')).toBe(
-      '/patrimoine/investissement',
-    );
-    expect(navLink(container, 'Comptes courants').getAttribute('href')).toBe('/patrimoine/courant');
+    expect(navLink(container, 'Actions & Fonds').getAttribute('href')).toBe('/investissement');
+    expect(navLink(container, 'Comptes courants').getAttribute('href')).toBe('/courant');
   });
 
   /**
@@ -169,17 +168,17 @@ describe('les categories sous l entree Patrimoine', () => {
     const container = await mount('/');
 
     const link = navLink(container, 'Comptes courants');
-    expect(link.getAttribute('href')).toBe('/patrimoine/courant');
+    expect(link.getAttribute('href')).toBe('/courant');
     expect(link.getAttribute('href')).not.toContain('/compte/');
   });
 
   /** L immobilier a un ecran a lui -- c est la seule categorie dont le corps n est pas
-      une table de comptes -- mais plus d adresse a lui: une categorie du patrimoine se
-      lit sous /patrimoine, quelle qu elle soit. */
-  it('range l immobilier sous /patrimoine comme les autres', async () => {
+      une table de comptes -- mais pas une forme d adresse a lui: une categorie du
+      patrimoine se lit a la racine, sous son propre mot, quelle qu elle soit. */
+  it('adresse l immobilier comme les autres categories', async () => {
     const container = await mount('/');
 
-    expect(navLink(container, 'Immobilier').getAttribute('href')).toBe('/patrimoine/immobilier');
+    expect(navLink(container, 'Immobilier').getAttribute('href')).toBe('/immobilier');
   });
 
   /**
@@ -195,9 +194,9 @@ describe('les categories sous l entree Patrimoine', () => {
     const container = await mount('/');
     const aside = container.querySelector('aside.group') as HTMLElement;
 
-    const drawn = [...aside.querySelectorAll('a[href^="/patrimoine/"]')].map(
-      (a) => a.textContent?.trim() ?? '',
-    );
+    const drawn = [...aside.querySelectorAll('a')]
+      .filter((a) => ACCOUNT_CATEGORIES.includes(a.getAttribute('href')?.slice(1) ?? ''))
+      .map((a) => a.textContent?.trim() ?? '');
     expect(drawn).toEqual(['Comptes courants', 'Actions & Fonds', 'Immobilier']);
   });
 
@@ -237,15 +236,29 @@ describe('le pliage de cette liste', () => {
    */
   it('rouvre la liste sur une route de la section, quel que soit le pli garde', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
-    const container = await mount('/patrimoine/investissement');
+    const container = await mount('/investissement');
 
     expect(navLink(container, 'Actions & Fonds')).toBeTruthy();
+  });
+
+  /**
+   * Et l entree Patrimoine se sait ouverte sur une page qui n est pas sous son adresse.
+   *
+   * La section a son accueil a /patrimoine et chacune de ses pages a la racine: un prefixe
+   * ne suffit plus a dire qu on y est, et un lecteur dans son PEA voyait l entree eteinte.
+   */
+  it('marque l entree Patrimoine sur une page de la section', async () => {
+    const container = await mount('/investissement/compte/acc-1');
+
+    expect(navLink(container, 'Patrimoine').className).toContain('bg-brand-soft');
+    cleanup();
+    expect(navLink(await mount('/budget'), 'Patrimoine').className).not.toContain('bg-brand-soft');
   });
 
   /** Et sur l immobilier, qui a un ecran a lui sans avoir d adresse a lui. */
   it('la rouvre aussi sur la categorie immobiliere', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
-    const container = await mount('/patrimoine/immobilier');
+    const container = await mount('/immobilier');
 
     expect(navLink(container, 'Immobilier')).toBeTruthy();
   });
@@ -262,7 +275,7 @@ describe('le pliage de cette liste', () => {
     cleanup();
     expect(foldHandle(await mount('/patrimoine'))).toBeNull();
     cleanup();
-    expect(foldHandle(await mount('/patrimoine/immobilier'))).toBeNull();
+    expect(foldHandle(await mount('/immobilier'))).toBeNull();
   });
 });
 
