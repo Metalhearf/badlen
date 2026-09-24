@@ -30,7 +30,7 @@
  * loads `CLOCK_SHIM` before anything else. Every date, every price derived from one and
  * even `createdAt` then come out of the seeding identical from one run to the next. The
  * one thing left moving was the random half of the cuid primary keys, which `stableIds`
- * settles. Two runs, days apart, on two empty databases, produce the same five files.
+ * settles. Two runs, days apart, on two empty databases, produce the same six files.
  *
  * ## Why the answers are trimmed, and by how much
  *
@@ -64,7 +64,7 @@ const OUT = join(ROOT, 'apps', 'web', 'src', 'components', 'ghost', 'fixtures');
 /**
  * The day these files are written on, and the only reason they can be written twice.
  *
- * Moving it rewrites all five, since the whole portfolio is modelled from it: sixteen
+ * Moving it rewrites all six, since the whole portfolio is modelled from it: sixteen
  * years of history end here, the loans are this old, and `window=1y` cuts here. That is
  * a deliberate act and not a side effect of running this script, which is exactly the
  * property wanted -- a regeneration a month from now still produces this same day.
@@ -180,6 +180,22 @@ const PAGES = {
     ['accounts', '/accounts'],
   ],
   performance: [['analytics/performance', '/analytics/performance?lang=fr']],
+  // The wealth screen, its categories and its accounts: the accounts and the
+  // curve at its head, then what a category's and an account's first tab ask for once
+  // they are up. One category and one account stand for all of them -- the securities
+  // ones, which draw the most -- because a block's skeleton is that block at its size and
+  // not the reader's own figures. The account is found in the accounts answer, which is
+  // why a path can be a function of what this page has already been answered.
+  wealth: [
+    ['accounts', '/accounts'],
+    ['dashboard', '/dashboard?window=1y&category=all'],
+    ['accountVariations', '/accounts/variations?window=ytd'],
+    ['scopeAnalysis', '/analysis/category/investissement'],
+    [
+      'accountPerformance',
+      (got) => `/accounts/${got.accounts.find((a) => a.type === 'pea').id}/performance?window=1y`,
+    ],
+  ],
   // Two answers, because the page reads two routes: the curve and the drift come from
   // /analytics, and the three summary tiles above them are the wealth screen's own
   // figures over the whole history (see `SummaryRow` in `pages/Evolution.tsx`).
@@ -267,14 +283,16 @@ async function get(api, path, cookie) {
   return res.json();
 }
 
-/** Signs in, fetches every page's answers, and writes the five files. */
+/** Signs in, fetches every page's answers, and writes the six files. */
 async function harvest(api) {
   const cookie = await signIn(api);
   mkdirSync(OUT, { recursive: true });
   for (const [page, entries] of Object.entries(PAGES)) {
     const fixture = {};
+    const got = {};
     for (const [key, path, after] of entries) {
-      const trimmed = thin(await get(api, path, cookie));
+      got[key] = await get(api, typeof path === 'function' ? path(got) : path, cookie);
+      const trimmed = thin(got[key]);
       fixture[key] = after ? after(trimmed) : trimmed;
     }
     // Through prettier and under the repo's own config, because `pnpm format:check` reads

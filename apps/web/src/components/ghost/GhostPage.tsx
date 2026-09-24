@@ -1,5 +1,14 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import {
+  Component,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useDelayedFlag } from '../../lib/useDelayedFlag';
 
 /**
@@ -22,14 +31,37 @@ import { useDelayedFlag } from '../../lib/useDelayedFlag';
  * the server's DTOs and by `@badlen/shared`, which is the half of the problem this repo
  * already knows how to hold still.
  *
- * ## What it asks of the rest of the app: nothing
+ * ## What it asks of the rest of the app: almost nothing
  *
- * No component knows it is inside a skeleton, and none was changed to make this work.
- * Every network call of the product goes through `lib/api.ts` and every one of its fifty
+ * No component knows it is inside a skeleton, and none was changed to make a page's
+ * skeleton work. Every network call of the product goes through `lib/api.ts` and every one of its fifty
  * `queryFn` goes through the `api` object, so a `QueryClientProvider` whose cache is
  * already full is enough to make the whole subtree render as if the answers had arrived.
  * The one exception is `ChartFrame`, which asks `useInGhost()` so that recharts is not
- * mounted at all; that is a cost decision, measured, and it encodes no layout.
+ * mounted at all; that is a cost decision, measured, and it encodes no layout. The cards
+ * that draw themselves as a `GhostBlock` (below) ask `useGhostBlock()` for the same
+ * reason a page asks for its data: to know which of their two renderings to return.
+ *
+ * ## The reader's own answers first, the sample ones after
+ *
+ * A sample answer is the demonstration's, and the demonstration is not the reader: its
+ * first-run card is half done, it holds eight categories and seventeen years. Drawn from
+ * that alone, the skeleton of a reader who finished the first-run card long ago carries a
+ * 240px card the page will not have, and everything under it jumps up the moment the page
+ * lands. So before the fixture is looked at, each query is looked up in the app's own
+ * cache under its exact key: the sidebar has usually asked for the accounts and the
+ * progression already, and what it got is this reader's shape, their categories, their
+ * card or its absence. Nothing is stored for that; it is only what is already in memory,
+ * drawn with its ink taken away like the rest.
+ *
+ * ## A block, not only a page
+ *
+ * A page is not complete when its first answer is: the dashboard's spending ring and its
+ * tiles ask for their own answers once the page is up, and a card drawn as one line of
+ * "Chargement…" that becomes a 500px card is the same jump in a smaller place. So a page
+ * that holds a fixture hands it down (`GhostFixtureProvider`), and a card still waiting
+ * on its own answer renders itself as a skeleton from it (`GhostBlock`), at its own size,
+ * inside a page that is otherwise real.
  *
  * ## A missing answer degrades, it does not break
  *
@@ -66,8 +98,8 @@ export function useInGhost(): boolean {
  * long"), and it settles two measured cases at once with no per-page judgement: a route
  * whose answer is already in the cache draws nothing at all and the page the reader is
  * leaving simply stays up until the new one is complete, and `/frais`, whose whole wait
- * is 76 ms on a local network, stops flashing. Under Slow 3G every one of the five pages
- * this is used on waits 2,0 to 2,9 s, so the skeleton is drawn every time it matters.
+ * is 76 ms on a local network, stops flashing. Under Slow 3G every one of the five pages it
+ * was first measured on waits 2,0 to 2,9 s, so the skeleton is drawn every time it matters.
  *
  * Lower than `useDelayedFlag`'s own 600 ms default, which was set from the one page that
  * draws a placeholder *inside* an already-complete page: this one replaces the page, so
@@ -94,7 +126,8 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
 }
 
 /**
- * A query client that answers from the fixture and waits for ever for anything else.
+ * A query client that answers from what the app already holds, then from the fixture,
+ * and waits for ever for anything else.
  *
  * `defaultOptions.queryFn` is not enough and that is the whole reason this replaces a
  * method: every `useQuery` of the app passes its own `queryFn`, which is the one that
@@ -107,7 +140,7 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
  * Every retry, refetch and expiry is off besides: this cache is written once and read for
  * the lifetime of the skeleton.
  */
-function ghostClient(fixture: GhostFixture): QueryClient {
+function ghostClient(fixture: GhostFixture, known: QueryClient): QueryClient {
   const client = new QueryClient({
     defaultOptions: {
       queries: {
@@ -125,18 +158,36 @@ function ghostClient(fixture: GhostFixture): QueryClient {
   // in none of them, since all it does is put one field back after the resolution.
   client.defaultQueryOptions = ((options: Parameters<typeof inherited>[0]) => {
     const resolved = inherited(options);
+    const answer = answerFor(resolved.queryKey, fixture, known);
     return {
       ...resolved,
-      queryFn: () => {
-        for (const k of fixtureKey(resolved.queryKey))
-          if (k in fixture) return Promise.resolve(fixture[k]);
-        // Never rejects: a rejection would put the block's error state on screen, which
-        // claims a failure that did not happen. Waiting shows its loading state.
-        return new Promise<never>(() => {});
-      },
+      // Served as `initialData` as well, so the block has its answer on its very first
+      // render: resolved through `queryFn` alone, it spends one frame on its own loading
+      // state, and a block laid out a line tall then 500px is the jump this is here to
+      // remove. Not for a query its hook left idle, which has no data in the real page
+      // either and would otherwise change what the drawing branches on.
+      ...(answer !== undefined && resolved.enabled !== false ? { initialData: answer } : {}),
+      // Never rejects: a rejection would put the block's error state on screen, which
+      // claims a failure that did not happen. Waiting shows its loading state.
+      queryFn: () =>
+        answer !== undefined ? Promise.resolve(answer) : new Promise<never>(() => {}),
     };
   }) as typeof client.defaultQueryOptions;
   return client;
+}
+
+/**
+ * The answer a skeleton gets for one query key, or `undefined` when it has none.
+ *
+ * The exact key in the app's own cache first, and nothing looser: a reader's answer to
+ * another question (another window, another category) is not this one, and the fixture
+ * is there for that.
+ */
+function answerFor(key: readonly unknown[], fixture: GhostFixture, known: QueryClient): unknown {
+  const own = known.getQueryData(key);
+  if (own !== undefined) return own;
+  for (const k of fixtureKey(key)) if (k in fixture) return fixture[k];
+  return undefined;
 }
 
 /**
@@ -200,6 +251,103 @@ function placeWave(root: HTMLElement): void {
 }
 
 /**
+ * Keeps every word of the subtree under `root` wrapped, for as long as it is mounted.
+ *
+ * Suspended children, recharts measuring itself, a card that re-renders on a resize: the
+ * subtree keeps growing after it is first painted, and text that arrives later would
+ * arrive legible. Re-running the walk is cheap because it only ever sees the text it has
+ * not wrapped yet, and `takeRecords` drops the walk's own edits so the observer does not
+ * answer itself. `key` is what re-runs it when the root itself is mounted late.
+ */
+function usePaintedWords(root: RefObject<HTMLDivElement | null>, key: unknown): void {
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const withOffsets = needsOffsetFallback();
+    if (withOffsets) node.dataset.ghostWave = 'offset';
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        paintWords(node, withOffsets);
+        observer.takeRecords();
+      });
+    });
+    paintWords(node, withOffsets);
+    observer.observe(node, { childList: true, subtree: true, characterData: true });
+    const onResize = withOffsets ? () => placeWave(node) : null;
+    if (onResize) window.addEventListener('resize', onResize);
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      if (onResize) window.removeEventListener('resize', onResize);
+    };
+  }, [root, key]);
+}
+
+/**
+ * A picture that fails to draw draws nothing.
+ *
+ * The reader's own answers and the sample ones meet in the same subtree, and a component
+ * that joins two of them by id was written for two answers of one account. Whatever it
+ * makes of a mixed pair, a skeleton is not allowed to take the page down with it: the
+ * route's error boundary would say "Une erreur est survenue" about a failure that
+ * happened only in a drawing.
+ */
+class GhostBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** The fields that date a price, which every freshness mark reads against today. */
+const PRICE_STAMPS = new Set(['asOf', 'priceAsOf', 'asOfByKind', 'priceAsOfByKind']);
+
+/**
+ * The same fixture with every price dated today.
+ *
+ * A fixture is taken on a frozen day (`CLOCK` in `tools/ghost-fixtures.mjs`) and read on
+ * every day after it, so its prices age while nobody touches it: ten days on, every
+ * wealth curve drawn from it carried the "prices not refreshed" note, a line the reader's
+ * own page, refreshed that morning, does not have. A price stamp means "as fresh as the
+ * sample", which is today; nothing else in the fixture is moved, since every other date
+ * in it is a history whose shape is the point.
+ */
+function withFreshPrices(value: unknown, today: string, stamp = false): unknown {
+  if (Array.isArray(value)) return value.map((v) => withFreshPrices(v, today, stamp));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        withFreshPrices(v, today, stamp || PRICE_STAMPS.has(k)),
+      ]),
+    );
+  return stamp && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? today : value;
+}
+
+/** The subtree of a skeleton: its own query client, and the flag that stops recursion. */
+function GhostTree({ fixture, children }: { fixture: GhostFixture; children: ReactNode }) {
+  const known = useQueryClient();
+  const client = useMemo(() => {
+    // In UTC, the way `ageDays` counts the age it is compared with.
+    const today = new Date().toISOString().slice(0, 10);
+    return ghostClient(withFreshPrices(fixture, today) as GhostFixture, known);
+  }, [fixture, known]);
+  return (
+    <GhostBoundary>
+      <GhostContext.Provider value={true}>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </GhostContext.Provider>
+    </GhostBoundary>
+  );
+}
+
+/**
  * The real page, rendered without its data, under a sentence a screen reader can hear.
  *
  * The sentence is said from the first frame, before the drawing appears, because a reader
@@ -218,38 +366,8 @@ export function GhostPage({
 }) {
   const nested = useInGhost();
   const show = useDelayedFlag(true, GHOST_DELAY_MS);
-  const client = useMemo(() => ghostClient(fixture), [fixture]);
   const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const node = root.current;
-    if (!node) return;
-    const withOffsets = needsOffsetFallback();
-    if (withOffsets) node.dataset.ghostWave = 'offset';
-    let frame = 0;
-    // Suspended children, recharts measuring itself, a card that re-renders on a resize:
-    // the subtree keeps growing after it is first painted, and text that arrives later
-    // would arrive legible. Re-running the walk is cheap because it only ever sees the
-    // text it has not wrapped yet, and `takeRecords` drops the walk's own edits so the
-    // observer does not answer itself.
-    const observer = new MutationObserver(() => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        paintWords(node, withOffsets);
-        observer.takeRecords();
-      });
-    });
-    paintWords(node, withOffsets);
-    observer.observe(node, { childList: true, subtree: true, characterData: true });
-    const onResize = withOffsets ? () => placeWave(node) : null;
-    if (onResize) window.addEventListener('resize', onResize);
-    return () => {
-      observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      if (onResize) window.removeEventListener('resize', onResize);
-    };
-  }, [show]);
+  usePaintedWords(root, show);
 
   // A block that would open a second skeleton inside this one gets nothing: the page
   // renders itself in here, so without this the fixture going one key short would be a
@@ -263,11 +381,77 @@ export function GhostPage({
       </span>
       {show && (
         <div ref={root} className="ghost" aria-hidden inert>
-          <GhostContext.Provider value={true}>
-            <QueryClientProvider client={client}>{children}</QueryClientProvider>
-          </GhostContext.Provider>
+          <GhostTree fixture={fixture}>{children}</GhostTree>
         </div>
       )}
+    </>
+  );
+}
+
+/** The fixture of the page a block sits in, for the blocks that answer after it. */
+const FixtureContext = createContext<GhostFixture | null>(null);
+
+/**
+ * Hands a page's fixture down to the blocks of the real page that answer after it.
+ *
+ * Written around what the page renders once its own answer is in, not around its
+ * skeleton: inside the skeleton every block is already drawn from the fixture.
+ */
+export function GhostFixtureProvider({
+  fixture,
+  children,
+}: {
+  fixture: GhostFixture;
+  children: ReactNode;
+}) {
+  return <FixtureContext.Provider value={fixture}>{children}</FixtureContext.Provider>;
+}
+
+/**
+ * Whether a block still waiting on its answer should draw itself as a `GhostBlock`.
+ *
+ * Only on a page that handed a fixture down, and never inside a skeleton: there the block
+ * falls back on its own loading state, which is the quiet degradation `GhostPage` relies
+ * on. Everywhere else the block keeps the placeholder it always had.
+ */
+export function useGhostBlock(pending: boolean): boolean {
+  const fixture = useContext(FixtureContext);
+  const nested = useInGhost();
+  return pending && fixture !== null && !nested;
+}
+
+/**
+ * One block of an otherwise complete page, drawn as its own skeleton while its answer is
+ * on the wire.
+ *
+ * Unlike a page, a block holds its place from the first frame. `GhostPage` can afford to
+ * draw nothing for 200 ms, because it replaces the whole page and nothing sits under it;
+ * a block has neighbours, and drawing nothing would let them move up and then back down.
+ * So the block is laid out at once and only made visible after the delay: a fast answer
+ * is met by the answer, without a flash of grey and without a jump.
+ *
+ * `display: contents`, so the card it draws is the grid item or flex item the real card
+ * would have been, spans and heights included.
+ */
+export function GhostBlock({ label, children }: { label: string; children: ReactNode }) {
+  const fixture = useContext(FixtureContext) ?? {};
+  const show = useDelayedFlag(true, GHOST_DELAY_MS);
+  const root = useRef<HTMLDivElement>(null);
+  usePaintedWords(root, null);
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      <div
+        ref={root}
+        className="ghost contents"
+        aria-hidden
+        inert
+        style={show ? undefined : { visibility: 'hidden' }}
+      >
+        <GhostTree fixture={fixture}>{children}</GhostTree>
+      </div>
     </>
   );
 }

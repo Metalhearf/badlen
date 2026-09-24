@@ -13,7 +13,7 @@ are the four to read first, because none of them is a measurement: the first is 
 of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
 reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
 has drifted, the third asks the npm registry one question on a schedule and is silent
-until the answer changes, and the fourth rewrites five files this repository ships, which
+until the answer changes, and the fourth rewrites six files this repository ships, which
 is why it raises the instance it reads rather than trusting whichever one is up. Then
 come the four sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
@@ -158,7 +158,7 @@ offline and fast on purpose.
 pnpm ghost-fixtures     # needs docker; about twenty seconds
 ```
 
-Rewrites the five files under `apps/web/src/components/ghost/fixtures/`. A skeleton in
+Rewrites the six files under `apps/web/src/components/ghost/fixtures/`. A skeleton in
 this app is not drawn: it is the real page, mounted a second time with its queries
 already answered and its ink taken away
 (`apps/web/src/components/ghost/GhostPage.tsx`). What is recorded is therefore not a
@@ -178,7 +178,7 @@ postgres container, a database that has never been seeded, and the compiled API 
 with `Date` frozen on the `CLOCK` constant at the top of the script. The last thing still
 moving was the random tail of the cuid primary keys, which `stableIds` replaces with a
 counter. Two runs a month apart then write byte-identical files, and moving `CLOCK` is
-the one deliberate way to make all five change.
+the one deliberate way to make all six change.
 
 It compiles `@badlen/shared` and `@badlen/api` first, because these have to be the
 answers of the code in the tree rather than of a `dist/` from last week.

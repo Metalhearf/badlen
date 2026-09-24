@@ -1,7 +1,13 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GHOST_DELAY_MS, GhostPage } from './GhostPage';
+import {
+  GHOST_DELAY_MS,
+  GhostBlock,
+  GhostFixtureProvider,
+  GhostPage,
+  useGhostBlock,
+} from './GhostPage';
 import { ChartFrame } from '../ChartFrame';
 
 /**
@@ -202,5 +208,179 @@ describe('GhostPage', () => {
 
     expect(drewAGhost()).toBe(false);
     expect(container.textContent).toContain('Aucune ligne');
+  });
+
+  /**
+   * The demonstration is not the reader. An answer the app already holds under the exact
+   * key -- the sidebar asked for the accounts and the progression before this page's code
+   * was even in -- is this reader's shape, and it wins over the sample one.
+   */
+  it("draws the reader's own answers where the app already holds them", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['badge'], { label: 'Mes trois comptes' });
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <PageWithBadge />
+      </QueryClientProvider>,
+    );
+    await settle();
+
+    const ghost = container.querySelector('.ghost')!;
+    expect(ghost.textContent).toContain('Mes trois comptes');
+    expect(ghost.textContent).not.toContain('Treize comptes');
+    expect(ghost.textContent).toContain('Patrimoine net');
+  });
+
+  /**
+   * A fixture is taken on a frozen day and read on every day after it. Its prices are
+   * dated today when it is drawn, or every skeleton would grow the "prices not
+   * refreshed" note the reader's own page does not have. Its history is left alone.
+   */
+  it('dates the sample prices today and leaves the sample history alone', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <GhostPage
+          fixture={{
+            quote: { asOfByKind: { etf: '2026-09-15' }, series: [{ date: '2026-09-15' }] },
+          }}
+          label="Chargement de la page"
+        >
+          <Quote />
+        </GhostPage>
+      </QueryClientProvider>,
+    );
+    await settle();
+
+    expect(container.querySelector('.ghost')!.textContent).toBe(`${today} 2026-09-15`);
+  });
+
+  /** A drawing that throws draws nothing, and the page around it stays up. */
+  it('keeps a skeleton that fails to draw from taking the page down', async () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <p>Autour</p>
+        <GhostPage fixture={FIXTURE} label="Chargement de la page">
+          <Throws />
+        </GhostPage>
+      </QueryClientProvider>,
+    );
+    await settle();
+
+    expect(container.textContent).toContain('Autour');
+    expect(container.querySelector('.ghost')!.textContent).toBe('');
+  });
+});
+
+/** Prints the one price stamp and the one history date it is answered. */
+function Quote() {
+  const { data } = useQuery<{ asOfByKind: { etf: string }; series: { date: string }[] }>({
+    queryKey: ['quote'],
+    queryFn: () => new Promise<never>(() => {}),
+  });
+  return <p>{data ? `${data.asOfByKind.etf} ${data.series[0]!.date}` : ''}</p>;
+}
+
+/** Throws on render, whatever it is given. */
+function Throws(): never {
+  throw new Error('a drawing that cannot be drawn');
+}
+
+/** A page with a second query, which the app may already have answered. */
+function PageWithBadge() {
+  const { data } = useQuery<{ title: string }>({
+    queryKey: ['thing'],
+    queryFn: () => new Promise<never>(() => {}),
+  });
+  const { data: badge } = useQuery<{ label: string }>({
+    queryKey: ['badge'],
+    queryFn: () => new Promise<never>(() => {}),
+  });
+  if (!data)
+    return (
+      <GhostPage
+        fixture={{ ...FIXTURE, badge: { label: 'Treize comptes' } }}
+        label="Chargement de la page"
+      >
+        <PageWithBadge />
+      </GhostPage>
+    );
+  return (
+    <section>
+      <h1>{data.title}</h1>
+      <p>{badge?.label}</p>
+    </section>
+  );
+}
+
+/**
+ * A card of a page that is already up, waiting on an answer of its own: the shape the
+ * dashboard's spending ring and the wealth screen's curve are in.
+ */
+function Card({ answer }: { answer?: { title: string } }) {
+  const { data, isLoading } = useQuery<{ title: string }>({
+    queryKey: ['card'],
+    queryFn: () => (answer ? Promise.resolve(answer) : new Promise<never>(() => {})),
+  });
+  const asGhost = useGhostBlock(isLoading);
+  if (asGhost)
+    return (
+      <GhostBlock label="Chargement de la carte">
+        <Card answer={answer} />
+      </GhostBlock>
+    );
+  if (!data) return <p>Chargement de la carte…</p>;
+  return <h2>{data.title}</h2>;
+}
+
+function mountCard(withFixture: boolean) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const card = (
+    <>
+      <Card />
+      <p>En dessous</p>
+    </>
+  );
+  return render(
+    <QueryClientProvider client={client}>
+      {withFixture ? (
+        <GhostFixtureProvider fixture={{ card: { title: 'Dépenses' } }}>
+          {card}
+        </GhostFixtureProvider>
+      ) : (
+        card
+      )}
+    </QueryClientProvider>,
+  );
+}
+
+describe('GhostBlock', () => {
+  /**
+   * A block has neighbours. It is laid out from the very first render, with the sample
+   * answer already in it, and only its visibility waits for the delay: drawing nothing
+   * first would let the paragraph under it move up, then back down.
+   */
+  it('holds its place from the first frame and shows itself after the delay', async () => {
+    const { container } = mountCard(true);
+
+    const ghost = container.querySelector<HTMLElement>('.ghost')!;
+    expect(ghost).not.toBeNull();
+    expect(ghost.textContent).toContain('Dépenses');
+    expect(ghost.style.visibility).toBe('hidden');
+    expect(ghost.className).toContain('contents');
+    expect(screen.getByRole('status').textContent).toBe('Chargement de la carte');
+
+    await settle();
+    expect(ghost.style.visibility).toBe('');
+    expect(ghost.hasAttribute('inert')).toBe(true);
+    expect(container.textContent).toContain('En dessous');
+  });
+
+  /** On a page that handed no fixture down, a block keeps the placeholder it always had. */
+  it('leaves a block alone on a page that holds no fixture', () => {
+    const { container } = mountCard(false);
+
+    expect(container.querySelector('.ghost')).toBeNull();
+    expect(container.textContent).toContain('Chargement de la carte…');
   });
 });

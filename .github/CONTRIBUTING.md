@@ -467,7 +467,7 @@ file is exactly twice that, so check any change to it at 880 px rather than at f
 
 A skeleton here is the real page mounted a second time with its queries already answered and its
 ink taken away (`apps/web/src/components/ghost/GhostPage.tsx`), so what is recorded is a set of API
-answers rather than a layout: five files under `apps/web/src/components/ghost/fixtures/`, one per
+answers rather than a layout: six files under `apps/web/src/components/ghost/fixtures/`, one per
 page, written by `pnpm ghost-fixtures`. They ship inside the route chunk of the page they belong
 to, so each stays under 8 kB gzip and the script prints both sizes. It needs docker and about
 twenty seconds; [tools/README.md](../tools/README.md#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)

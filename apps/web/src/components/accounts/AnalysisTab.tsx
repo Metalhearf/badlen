@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Loading } from '../ui';
+import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
 import { InfoDot } from '../HoverCard';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
 import { formatEur, formatPercent } from '../../lib/format';
@@ -79,7 +80,16 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useScopeAnalysis(scope);
   const level = scope.kind === 'category' ? 'category' : 'account';
+  const asGhost = useGhostBlock(isLoading || !data);
 
+  // The costs and the composition drawn from the screen's sample answer, at the height
+  // they will have: the card below is one line tall and the one it stands for is 450px.
+  if (asGhost)
+    return (
+      <GhostBlock label={t('loading')}>
+        <AnalysisTab scope={scope} />
+      </GhostBlock>
+    );
   if (isLoading || !data) {
     return (
       <Card>

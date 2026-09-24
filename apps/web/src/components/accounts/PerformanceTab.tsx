@@ -8,6 +8,7 @@ import {
   type TimeWindow,
 } from '@badlen/shared';
 import { Card, Loading } from '../ui';
+import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
 import { InfoDot } from '../HoverCard';
 import { WindowChips } from '../WindowChips';
 import {
@@ -144,6 +145,17 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
       : isLiabilityAccount(scope.accountType)
         ? 'debt'
         : 'stated';
+
+  // The figure, its note and its curve drawn from the screen's sample answer while this
+  // perimeter's own is on the wire: the card keeps its height either way, but a ring alone
+  // in a box that fills with a figure and a chart is still the page changing shape.
+  const asGhost = useGhostBlock(isLoading || !data);
+  if (asGhost)
+    return (
+      <GhostBlock label={t('loading')}>
+        <PerformanceTab scope={scope} />
+      </GhostBlock>
+    );
 
   return (
     // A column, so the chart below can be told to spend whatever height the row hands

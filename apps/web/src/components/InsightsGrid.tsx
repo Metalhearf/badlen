@@ -10,6 +10,7 @@ import { useUiLocale } from '../lib/useUiLocale';
 import { usePreference } from '../lib/preferences';
 import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
+import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 import { formatEur, formatNumber, formatPercent } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
@@ -155,25 +156,32 @@ function cushionPrompt(coverage: CushionCoverage | null): string {
 
 // Builds the investor-profile tiles (risk, emergency fund, debt) so they live in
 // the same personalizable grid as the headline figures.
-function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean } {
+function useProfileItems(): {
+  items: Item[];
+  complete: boolean;
+  loaded: boolean;
+  /** Still waiting on one of its three answers, as opposed to having given up on one. */
+  pending: boolean;
+} {
   const { t } = useTranslation('profile');
   const pf = usePrivacyFormat();
-  const { data } = useQuery({
+  const { data, isLoading: profileLoading } = useQuery({
     queryKey: ['profile'],
     queryFn: () => api.get<ProfileData>('/profile'),
   });
   // The cushion and the accounts funding it, under the same keys /objectifs reads, so
   // saving a cushion there refreshes this tile with it and the emergency-fund figure
   // below is the very one that page shows.
-  const { data: goals } = useQuery({
+  const { data: goals, isLoading: goalsLoading } = useQuery({
     queryKey: ['goals'],
     queryFn: () => api.get<GoalsResponse>('/goals'),
   });
-  const { data: accounts } = useQuery({
+  const { data: accounts, isLoading: accountsLoading } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  if (!data || !goals || !accounts) return { items: [], complete: true, loaded: false };
+  const pending = profileLoading || goalsLoading || accountsLoading;
+  if (!data || !goals || !accounts) return { items: [], complete: true, loaded: false, pending };
 
   const sit = data.situation ?? {};
   const band = riskBand(data.risk.score);
@@ -314,7 +322,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     });
   }
 
-  return { items, complete: d.complete, loaded: true };
+  return { items, complete: d.complete, loaded: true, pending: false };
 }
 
 /**
@@ -356,9 +364,20 @@ export function InsightsGrid({ title }: { title?: string }) {
     queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
   });
   const profile = useProfileItems();
+  // The profile's three tiles are part of the grid too: drawn without them, the grid
+  // grows a row the moment they land.
+  const asGhost = useGhostBlock(isLoading || profile.pending);
 
   if (isError && !data)
     return <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />;
+  // The tiles drawn from the page's sample answer while this grid's own is on the wire:
+  // the line below is 20px, the grid it stands for is several hundred.
+  if (asGhost)
+    return (
+      <GhostBlock label={t('loading')}>
+        <InsightsGrid title={title} />
+      </GhostBlock>
+    );
   if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
   // Insight figures mapped onto the shared tile shape.

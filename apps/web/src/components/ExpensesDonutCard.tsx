@@ -12,6 +12,7 @@ import { Money } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { windowLabelsLong } from '../lib/windows';
 import { ChartFrame } from './ChartFrame';
+import { GhostBlock, useGhostBlock } from './ghost/GhostPage';
 
 interface SummaryRow {
   categoryId: string | null;
@@ -74,6 +75,7 @@ export function ExpensesDonutCard({
   });
 
   const rows = data ?? [];
+  const asGhost = useGhostBlock(isLoading);
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.total), 0), [rows]);
   const operations = useMemo(() => rows.reduce((s, r) => s + r.count, 0), [rows]);
 
@@ -93,6 +95,16 @@ export function ExpensesDonutCard({
       },
     ];
   }, [rows, t]);
+
+  // The ring, its legend and its heading drawn from the page's sample answer, at the
+  // height they will have, rather than one line of "Chargement…" that becomes a 500px
+  // card under a page that is otherwise already there.
+  if (asGhost)
+    return (
+      <GhostBlock label={t('expenses.loading')}>
+        <ExpensesDonutCard window={window} className={className} />
+      </GhostBlock>
+    );
 
   return (
     <Card className={`@container animate-rise ${className ?? ''}`}>

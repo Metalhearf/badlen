@@ -8,6 +8,14 @@ import type { AccountRow } from '../lib/accounts';
 import type { PositionsData } from '../lib/positions';
 import { hasFiscalEstimate } from '../components/accounts/FiscalEstimate';
 import { Button, Card, EmptyState, Loading, TabsBar } from '../components/ui';
+import {
+  GhostBlock,
+  GhostFixtureProvider,
+  GhostPage,
+  useGhostBlock,
+  useInGhost,
+} from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/wealth.json';
 import { readDefaultWindow } from '../lib/prefs';
 import { IconPlus } from '../components/icons';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
@@ -93,7 +101,9 @@ export function Accounts({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  const { data: dashboard, isLoading: dashboardLoading } = useDashboardData(window);
+  // Asked here and not only by the curve that draws it, so it is already on the wire while
+  // the accounts are: the curve is only mounted once they are in.
+  useDashboardData(window);
   /* Which tabs an account answers on depends on whether it has a latent tax to
      estimate, and that is read off its lines. Asked for only on the address that opens
      one account, and under the key every other view of that account already uses, so it
@@ -105,8 +115,22 @@ export function Accounts({
   });
 
   const split = useMemo(() => splitAccountsByCategory(accounts ?? []), [accounts]);
+  const inGhost = useInGhost();
+  /* A redirect is an effect, and a skeleton is a picture: drawn against the sample
+     accounts, an address naming the reader's own account finds nothing and would send
+     the real page somewhere the reader never asked to go. Inside the skeleton that
+     screen is simply not drawn. */
+  const redirect = (to: string) => (inGhost ? null : <Navigate to={to} replace />);
 
-  if (accountsLoading || !accounts) return <Loading label={t('loading')} />;
+  // The screen itself, rendered against the accounts the app already holds when the
+  // sidebar has asked for them, and against the demonstration's otherwise. Nothing is
+  // drawn for the first 200 ms, and the nested copy cannot ask for a skeleton of its own.
+  if (accountsLoading || !accounts)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <Accounts category={category} />
+      </GhostPage>
+    );
 
   /* Before the first account there are no categories to list, and a curve of nothing
      over a heading reading "Actifs" over nothing says less than one card that names what
@@ -152,22 +176,26 @@ export function Accounts({
   ];
   const frame = (selected: string, panel: ReactNode) => {
     const cross = crossTabs.some((it) => it.key === selected);
+    // The fixture goes down with the panel: its curve, its performance card and its
+    // analysis each answer after the accounts do, and draw themselves from it meanwhile.
     return (
-      <div className="flex flex-col gap-6">
-        {cross && (
-          <TabsBar
-            items={crossTabs.map((it) => ({
-              key: it.key as never,
-              label: it.label,
-              to: it.to,
-              end: it.end,
-            }))}
-          />
-        )}
-        <div role="tabpanel" aria-label={t('accounts.railLabel')} className="min-w-0">
-          {panel}
+      <GhostFixtureProvider fixture={ghostFixture}>
+        <div className="flex flex-col gap-6">
+          {cross && (
+            <TabsBar
+              items={crossTabs.map((it) => ({
+                key: it.key as never,
+                label: it.label,
+                to: it.to,
+                end: it.end,
+              }))}
+            />
+          )}
+          <div role="tabpanel" aria-label={t('accounts.railLabel')} className="min-w-0">
+            {panel}
+          </div>
         </div>
-      </div>
+      </GhostFixtureProvider>
     );
   };
 
@@ -185,7 +213,7 @@ export function Accounts({
      such tab, so the address goes back to the list rather than drawing a table of nothing
      -- the same answer an empty category gets below. */
   if (category === ACCOUNTS_LINES_KEY) {
-    if (!holdsAnyLine(accounts)) return <Navigate to={ACCOUNTS_PATH} replace />;
+    if (!holdsAnyLine(accounts)) return redirect(ACCOUNTS_PATH);
     return frame(ACCOUNTS_LINES_KEY, <HeldLinesOverview />);
   }
 
@@ -193,7 +221,7 @@ export function Accounts({
     const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);
     // A category nobody has an account in has no card, so this address can only be
     // reached by hand. Back to the list rather than a page explaining a typo.
-    if (!group) return <Navigate to={ACCOUNTS_PATH} replace />;
+    if (!group) return redirect(ACCOUNTS_PATH);
 
     const tabs = categoryTabs(category);
 
@@ -202,7 +230,7 @@ export function Accounts({
       // an id borrowed from another category lands on the category it was asked under
       // instead of drawing a compte under a heading it does not belong to.
       const account = group.accounts.find((a) => a.id === accountId);
-      if (!account) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+      if (!account) return redirect(categoryTabPath(group.key, tabs[0]!.slug));
       const taxable = hasFiscalEstimate(
         (positions?.positions ?? []).filter((p) => p.accountId === account.id),
         account.type,
@@ -221,7 +249,7 @@ export function Accounts({
       // A tab this account can never answer is not drawn, so its address is not one
       // either: it lands on the first tab, like a slug nobody ever minted.
       if (!known || (!onTab && positions))
-        return <Navigate to={accountTabPath(group.key, account.id, own[0]!.slug)} replace />;
+        return redirect(accountTabPath(group.key, account.id, own[0]!.slug));
       return frame(
         group.key,
         <AccountDetail group={group} account={account} tab={(onTab ?? known).key} />,
@@ -238,7 +266,7 @@ export function Accounts({
     // tab's own slug, which is every bookmark taken before the segment was dropped.
     const known = tabs.find((it) => it.slug === tab);
     if (!known || isDefaultCategoryTab(known.slug))
-      return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+      return redirect(categoryTabPath(group.key, tabs[0]!.slug));
     return frame(group.key, <CategoryDetail group={group} tab={known.key} />);
   }
 
@@ -283,18 +311,7 @@ export function Accounts({
       {/* The same block the dashboard leads with, from the same component and the same
           answer: two curves of one wealth, drawn twice, would part company the day one
           of them was corrected. */}
-      {dashboardLoading || !dashboard ? (
-        <Card className="h-96 animate-rise">
-          <Loading label={t('loading')} />
-        </Card>
-      ) : (
-        <NetWorthOverviewCard
-          data={dashboard}
-          window={window}
-          onWindowChange={setWindow}
-          chartHeightClass="h-64 sm:h-72"
-        />
-      )}
+      <WealthCurve window={window} onWindowChange={setWindow} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
@@ -325,5 +342,45 @@ export function Accounts({
         </section>
       )}
     </div>,
+  );
+}
+
+/**
+ * The wealth curve at the head of the screen, from the one answer the dashboard reads.
+ *
+ * A component of its own for one reason: while that answer is on the wire it draws itself
+ * as a skeleton from the screen's sample answer, which a block can only do by rendering
+ * itself again inside one. The same curve, the same height, and nothing below it moves
+ * when the figure lands.
+ */
+function WealthCurve({
+  window,
+  onWindowChange,
+}: {
+  window: TimeWindow;
+  onWindowChange: (w: TimeWindow) => void;
+}) {
+  const { t } = useTranslation('wealth');
+  const { data, isLoading } = useDashboardData(window);
+  const asGhost = useGhostBlock(isLoading || !data);
+  if (asGhost)
+    return (
+      <GhostBlock label={t('loading')}>
+        <WealthCurve window={window} onWindowChange={onWindowChange} />
+      </GhostBlock>
+    );
+  if (!data)
+    return (
+      <Card className="h-96 animate-rise">
+        <Loading label={t('loading')} />
+      </Card>
+    );
+  return (
+    <NetWorthOverviewCard
+      data={data}
+      window={window}
+      onWindowChange={onWindowChange}
+      chartHeightClass="h-64 sm:h-72"
+    />
   );
 }

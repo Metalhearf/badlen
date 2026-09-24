@@ -9,7 +9,6 @@ import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
-import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
 import { UpdateNotice } from './UpdateNotice';
@@ -779,20 +778,19 @@ export function AppLayout() {
               and a thrown render alike. */}
           <ServerOutageBanner />
           <RouteErrorBoundary resetKey={location.pathname}>
+            {/* Nothing drawn while a page's code is on the wire, and that is a decision.
+                This used to be a heading and three cards, the same four blocks for every
+                route, and no page of the app opens like that: every cold load showed a
+                layout that the page, then its skeleton, then its data each replaced with
+                another. What is known before the code arrives is not the page's shape, so
+                nothing claims one; the page's own skeleton (`ghost/GhostPage.tsx`) takes
+                over as soon as its code is in, and a screen reader is told from the first
+                frame that something is coming. */}
             <Suspense
               fallback={
-                <div className="mx-auto flex max-w-5xl flex-col gap-6">
-                  <div>
-                    <Skeleton className="h-7 w-48" />
-                    <Skeleton className="mt-2 h-3 w-72" />
-                  </div>
-                  <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-                    <CardSkeleton />
-                    <CardSkeleton />
-                    <CardSkeleton />
-                  </div>
-                  <CardSkeleton lines={6} />
-                </div>
+                <span role="status" className="sr-only">
+                  {t('loading')}
+                </span>
               }
             >
               <Outlet />
