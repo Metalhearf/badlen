@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
-import { categoryTabPath, categoryTabs } from './components/accounts/categories';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload once when a
@@ -61,26 +60,6 @@ function GlossaryMoved() {
   return <Navigate to={`/apprendre/concepts${search}`} replace />;
 }
 
-/**
- * `/immobilier` and `/immobilier/<tab>`, under `/patrimoine` with the other categories.
- *
- * The real-estate category had a path of its own at the root while every other category
- * hung off `/patrimoine`, so one screen read under two shapes of address depending on
- * which category it showed. Both old addresses are in bookmarks, so they are answered
- * here rather than dropped, and what they carry travels: the tab as a segment, the query
- * as it stands -- `?add=1` is the deep link that opens the create sheet.
- *
- * The destination is `categoryTabPath`, the one place that knows a category's first tab
- * writes no segment, so `/immobilier/biens` lands on `/patrimoine/immobilier` rather than
- * on an address carrying the same word twice.
- */
-function RealEstateMoved() {
-  const { tab } = useParams();
-  const { search } = useLocation();
-  const slug = tab ?? categoryTabs('immobilier')[0]!.slug;
-  return <Navigate to={`${categoryTabPath('immobilier', slug)}${search}`} replace />;
-}
-
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -120,10 +99,6 @@ export function App() {
                         the tab bar the page draws. */}
                     <Route path="objectifs" element={<Goals />} />
                     <Route path="objectifs/matelas" element={<Goals />} />
-                    {/* Where the real-estate category used to live, before every
-                        category read under one shape of address. See `RealEstateMoved`. */}
-                    <Route path="immobilier" element={<RealEstateMoved />} />
-                    <Route path="immobilier/:tab" element={<RealEstateMoved />} />
                     <Route path="frais" element={<Fees />} />
                     {/* What the reader owns, by category. The category and the tab are
                       segments and not state: a tab has to survive a reload and be

@@ -142,7 +142,7 @@ async function renderPage() {
   get.mockImplementation((path: string) => Promise.resolve(path === '/accounts' ? [] : RESPONSE));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
-    <MemoryRouter initialEntries={['/immobilier']}>
+    <MemoryRouter initialEntries={['/patrimoine/immobilier']}>
       <QueryClientProvider client={client}>
         <RealEstate />
       </QueryClientProvider>

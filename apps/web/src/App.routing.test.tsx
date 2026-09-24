@@ -83,33 +83,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('les anciennes adresses de la categorie immobiliere', () => {
-  it('mene l adresse nue sous /patrimoine', async () => {
-    expect(await enterAt('/immobilier')).toBe('/patrimoine/immobilier');
-  });
-
-  it('y porte l onglet nomme', async () => {
-    expect(await enterAt('/immobilier/mouvements')).toBe('/patrimoine/immobilier/mouvements');
-  });
-
-  /* Le premier onglet n ecrit pas de segment, ici comme partout ailleurs: une categorie
-     seule EST son premier onglet. */
-  it('rend le premier onglet a son adresse courte', async () => {
-    expect(await enterAt('/immobilier/biens')).toBe('/patrimoine/immobilier');
-  });
-
-  /**
-   * La question qui accompagne l adresse voyage avec elle.
-   *
-   * `?add=1` est le lien profond que la carte "completez votre patrimoine" ouvre pour
-   * creer un bien: une redirection qui laisse tomber la requete mene le lecteur sur la
-   * page sans faire le geste qu il a demande.
-   */
-  it('emporte la requete que l adresse portait', async () => {
-    expect(await enterAt('/immobilier?add=1')).toBe('/patrimoine/immobilier?add=1');
-  });
-
-  /* Et la nouvelle adresse est une adresse, pas une redirection de plus. */
+describe('l adresse de la categorie immobiliere', () => {
+  /* Elle est une adresse, pas une redirection. */
   it('laisse la nouvelle adresse ou elle est', async () => {
     expect(await enterAt('/patrimoine/immobilier')).toBe('/patrimoine/immobilier');
     cleanup();

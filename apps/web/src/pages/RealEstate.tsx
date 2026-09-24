@@ -41,9 +41,7 @@ import {
  *
  * The address is `/patrimoine/immobilier`, under the category it is: it had a path of its
  * own at the root while every other category hung off /patrimoine, so the same screen read
- * under two shapes of address depending on which category it showed. `/immobilier` is in
- * bookmarks and still answers -- `RealEstateMoved` in `App` sends it here with its tab and
- * its query.
+ * under two shapes of address depending on which category it showed.
  */
 export function RealEstate() {
   const { t } = useTranslation('realEstate');
