@@ -39,11 +39,11 @@ export function TabbedDetail({
   /**
    * The immediate parent, named: an account goes back to its category.
    *
-   * Optional because a category carries none. The rail beside this frame lists the
-   * categories with the section's home at its head, so from a category the home is one
-   * click away already, and a second link to it directly above the tabs would be a
-   * second control for a reader to weigh. The account keeps its own, which is
-   * the step the rail names but does not make: back to *this* category by name.
+   * Optional because a category carries none. The sidebar leads to the section's home
+   * from every page, so from a category the home is one click away already, and a second
+   * link to it above the heading cost a row of height for a control already in reach.
+   * The account keeps its own, which is the step the sidebar names but does not make:
+   * back to *this* category by name.
    */
   back?: { to: string; label: string };
   title: string;

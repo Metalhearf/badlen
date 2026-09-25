@@ -71,7 +71,6 @@
     "railLabel": "Your account categories",
     "railHome": "Overview",
     "backToCategory": "Back to {{category}}",
-    "backToWealth": "Back to wealth",
     "empty": "No account yet.",
     "categoryEmpty": "No account in this category.",
     "tab": {

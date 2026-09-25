@@ -698,25 +698,15 @@ describe('La page Comptes', () => {
     },
   );
 
-  /**
-   * The way out of a category: its own link above the heading.
-   *
-   * What such a link would promise is held here instead: the accounts home is reachable
-   * from inside a category without the browser's own button. The rail is drawn at every
-   * width -- a column from `xl` up and a row of chips below it -- so there is no size at
-   * which this stops being the answer.
-   */
-  /* The rail that used to lead back here is gone -- its categories are in the sidebar --
-     so the way out of a category is a link of its own, and it is the only one: on a phone
-     the sidebar is a drawer, and leaving a category must not mean opening it. */
-  it('ramene au patrimoine par son propre lien, sans bouton du navigateur', async () => {
+  /* The sidebar leads back to the accounts home from every page, drawer included, so a
+     category draws no link of its own above its heading: it cost a row of height at the
+     top of every category for a door that was already there. */
+  it('ne dessine pas de lien de retour au patrimoine au-dessus d une categorie', async () => {
     renderAt('/investissement');
     await settle();
 
-    await click(screen.getByRole('link', { name: 'Retour au patrimoine' }));
-
-    expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Livrets/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Retour au patrimoine' })).toBeNull();
   });
 
   it('renvoie a la liste plutot que de rendre une categorie ou rien n est range', async () => {
@@ -1039,17 +1029,13 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByLabelText('Date')).toBeTruthy();
   });
 
-  it('remonte du compte a sa categorie, puis de la aux categories', async () => {
+  it('remonte du compte a sa categorie', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
-    // One step at a time and up the path the reader came down: the account names its
-    // category, and the category names the section.
+    // Up the path the reader came down: the account names its category.
     await click(screen.getByRole('link', { name: 'Retour à Actions & Fonds' }));
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
-
-    await click(screen.getByRole('link', { name: 'Retour au patrimoine' }));
-    expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
   });
 
   it('renvoie a la categorie un compte qui n est pas dans celle qu on demande', async () => {

@@ -183,14 +183,16 @@ function NavList({
                 // declaration is the one that was already there, untouched.
                 /* `justify-between` and a full width, so this caret sits in the same
                    column as the one on the Patrimoine entry below it: one fold gesture,
-                   one drawing, one column. */
-                className="flex w-full items-center justify-between gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
+                   one drawing, one column. That column is 4px in from the right edge,
+                   which is `pr-1` here and the handle's own `pr-1` there; the label
+                   keeps the entries' `pl-3`. */
+                className="flex w-full items-center justify-between gap-1 pl-3 pr-1 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
                 <IconCaretUp
                   width={12}
                   height={12}
-                  className={clsx('mr-2 transition-transform', !isOpen && 'rotate-180')}
+                  className={clsx('transition-transform', !isOpen && 'rotate-180')}
                 />
               </button>
             ) : (
@@ -284,8 +286,12 @@ function NavList({
                              caret: one fold gesture, drawn once. What tells the two apart
                              is what they are attached to — an uppercase label is a
                              section, a link with its own mark is an entry — and not a
-                             second kind of handle. */
-                            className="shrink-0 rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                             second kind of handle.
+
+                             `justify-end` is what holds the column: the coarse-pointer
+                             floor widens this box to 44px, and left to itself the caret
+                             stayed at the box's left, 24px away from the headers' one. */
+                            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                           >
                             <IconCaretUp
                               width={12}

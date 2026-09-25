@@ -71,7 +71,6 @@
     "railLabel": "Vos catégories de comptes",
     "railHome": "Vue d'ensemble",
     "backToCategory": "Retour à {{category}}",
-    "backToWealth": "Retour au patrimoine",
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "tab": {

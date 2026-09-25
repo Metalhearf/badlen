@@ -13,7 +13,6 @@ import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
-  ACCOUNTS_PATH,
   categoryRows,
   categoryTabPath,
   categoryTabs,
@@ -26,11 +25,9 @@ import {
 /**
  * One category, opened: what it is worth, and the tabs it answers on.
  *
- * A link back to the section's home above the heading, and it is new: the way out used
- * to be the rail this panel sat beside, which led with that home and was on screen at
- * every width. The rail is gone -- its categories are in the sidebar now -- and on a
- * phone that sidebar is a drawer, so without this link leaving a category meant opening
- * the drawer first.
+ * No link back to the section's home above the heading: the sidebar leads there from
+ * every page, and the row such a link took at the top of every category was height spent
+ * on a door already in reach.
  *
  * Two tabs, at every category: what it holds, and what has moved through it. The three
  * that used to sit between them are the rows of the first one now (`DetailRows`), and
@@ -51,7 +48,6 @@ export function CategoryDetail({
 
   return (
     <TabbedDetail
-      back={{ to: ACCOUNTS_PATH, label: t('accounts.backToWealth') }}
       title={group.label}
       subtitle={t('accounts.accountCount', { count: group.accounts.length })}
       amount={group.total}
