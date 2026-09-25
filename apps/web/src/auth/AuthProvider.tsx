@@ -137,7 +137,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const me = await api.get<User>('/auth/me');
               if (!cancelled) setUser(me);
             } catch {
-              /* refresh failed: genuinely logged out */
+              // Refused, and a refusal is an answer: the cookies were looked at and
+              // nothing stands behind them, whether the token expired or the account
+              // it names is gone from a rebuilt database. Not a silence, so the
+              // unreachable claim an earlier attempt may have made is withdrawn here
+              // rather than left standing over a sign-in screen, and nothing cached
+              // under that session outlives it.
+              if (!cancelled) setUnreachable(false);
+              queryClient.clear();
             }
             // Nothing to clear here. The state starts at null, so the only thing this
             // branch could ever do is undo a sign-in that happened while the silent

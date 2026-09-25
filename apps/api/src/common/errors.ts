@@ -53,6 +53,10 @@ const FR = {
   // the codes still standing are kept, so a spent code leaves nothing to recognise it by.
   'auth.recoveryCodeSpent': 'Code de récupération inconnu ou déjà utilisé',
   'auth.sessionNotFound': 'Session introuvable',
+  // The token is well signed but the row it names is gone: a restored backup, a
+  // rebuilt database. That is a session that is over, not a failure, so the sentence
+  // says the only thing the reader can do about it.
+  'auth.sessionUserGone': 'Votre session ne correspond à aucun compte : reconnectez-vous.',
 
   // What the sign-up and password forms refuse, and why. These are the only
   // shape checks a reader meets before they own an account, and the browser
@@ -420,6 +424,7 @@ const EN: Record<keyof typeof FR, string> = {
     'The stored two-factor secret is unreadable: it was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on. No code can be checked any more; enter your password to turn two-factor authentication off.',
   'auth.recoveryCodeSpent': 'Unknown or already-used recovery code',
   'auth.sessionNotFound': 'Session not found',
+  'auth.sessionUserGone': 'Your session matches no account: sign in again.',
 
   'auth.emailInvalid': 'Invalid email address',
   'auth.usernameFormat': 'The username takes letters, digits, dot, underscore and dash only',

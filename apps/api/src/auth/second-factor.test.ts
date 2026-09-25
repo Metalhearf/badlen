@@ -112,7 +112,7 @@ function makeWorld(user: Partial<Row> = {}) {
 
   const prisma = {
     user: {
-      findUniqueOrThrow: () => Promise.resolve(row),
+      findUnique: () => Promise.resolve(row),
       update: ({ data }: { data: Partial<Row> }) => {
         if (data.recoveryCodes) row.recoveryCodes = data.recoveryCodes;
         if ('investorProfile' in data) row.investorProfile = null;

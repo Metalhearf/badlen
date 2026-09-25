@@ -101,7 +101,7 @@ export class WipeService {
     password: string,
     proof: SecondFactorProof = {},
   ): Promise<WipeReport> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.auth.requireUser(userId);
     // ReadOnlyGuard already refuses every mutation from the demonstration account, so
     // this line is the second lock rather than the first: it keeps the refusal true
     // when the service is reached from anywhere the guard does not sit.

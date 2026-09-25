@@ -19,6 +19,7 @@ import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
 import { msg } from '../common/errors';
+import { SESSION_401 } from './jwt-auth.guard';
 
 export interface TokenPair {
   accessToken: string;
@@ -264,7 +265,7 @@ export class AuthService {
 
   /** Generate a fresh secret, store it encrypted as PENDING (not yet enabled), return the setup. */
   async setupTotp(userId: string): Promise<TotpSetup> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     const secret = generateTotpSecret();
     const enc = this.secrets.encrypt(secret);
     await this.prisma.user.update({
@@ -281,7 +282,7 @@ export class AuthService {
    * Also mints the initial set of recovery codes, returned once in clear.
    */
   async enableTotp(userId: string, code: string): Promise<{ recoveryCodes: string[] }> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     if (!user.totpSecret) throw new BadRequestException(msg('auth.totpNoPendingSetup'));
     if (!(await this.checkUserTotp(user, code))) {
@@ -331,7 +332,7 @@ export class AuthService {
    * wrong, and a broken invariant is not a reason to hand out a way around 2FA.
    */
   async disableTotp(userId: string, proof: TotpDisableProof): Promise<void> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
 
     if (this.totpSecretIsLost(user)) {
@@ -356,7 +357,7 @@ export class AuthService {
   }
 
   async totpStatus(userId: string): Promise<TotpStatus> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     return {
       enabled: user.totpEnabled,
       recoveryCodesLeft: user.recoveryCodes.length,
@@ -369,7 +370,7 @@ export class AuthService {
 
   /** Mint a fresh set of recovery codes for an enabled account, invalidating the old set. */
   async regenerateRecoveryCodes(userId: string): Promise<{ recoveryCodes: string[] }> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
@@ -384,7 +385,7 @@ export class AuthService {
    * (one-time use) and return true. Returns false when no code matches.
    */
   async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     const target = hashRecoveryCode(code);
     const remaining = user.recoveryCodes.filter((h) => h !== target);
     if (remaining.length === user.recoveryCodes.length) return false;
@@ -509,8 +510,27 @@ export class AuthService {
     return this.readTotpSecret(user.totpSecret) === null;
   }
 
+  /**
+   * The row the access token names, or a refused session.
+   *
+   * A token this instance signed itself can outlive the account it names: a restored
+   * backup, a database rebuilt under a running browser. `findUniqueOrThrow` made that a
+   * raw Prisma failure, so the API answered 500, and the web client, which knows a single
+   * cause for a failing `/auth/me`, told the reader the server was unreachable and kept
+   * retrying against a server that was perfectly well. It is a session matching nothing,
+   * which is a 401, and it carries the guard's own marker so the client reads it exactly
+   * as it reads an expired token.
+   *
+   * Every method here takes its `userId` from the token, so they all share this default.
+   */
+  async requireUser(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw sessionUserGone();
+    return user;
+  }
+
   async me(userId: string): Promise<PublicUser> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     return this.toPublic(user);
   }
 
@@ -558,10 +578,11 @@ export class AuthService {
    * convention the promotion at boot already follows.
    */
   async accountDeletion(userId: string): Promise<AccountDeletion> {
-    const user = await this.prisma.user.findUniqueOrThrow({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { role: true, isDemo: true },
     });
+    if (!user) throw sessionUserGone();
     if (user.isDemo) return { allowed: false, blockedBy: 'demo', lastRealUser: false };
     const others = await this.prisma.user.count({ where: { isDemo: false, id: { not: userId } } });
     if (others === 0) return { allowed: true, lastRealUser: true };
@@ -585,7 +606,7 @@ export class AuthService {
     password: string,
     proof: SecondFactorProof = {},
   ): Promise<void> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     // Refused before the password is even looked at: asking someone to type their
     // password and only then telling them no is an insult to the decision.
     const deletion = await this.accountDeletion(userId);
@@ -608,7 +629,7 @@ export class AuthService {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
     // After the current password is proved, never before: this is the expensive check on
@@ -720,7 +741,7 @@ export class AuthService {
    * with the method that promises it, whatever calls it and however the body arrived.
    */
   async updatePreferences(userId: string, patch: UserPreferences): Promise<PublicUser> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const user = await this.requireUser(userId);
     const current = (user.preferences as UserPreferences | null) ?? {};
     const sent = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     const merged = { ...current, ...sent };
@@ -730,6 +751,11 @@ export class AuthService {
     });
     return this.toPublic(updated);
   }
+}
+
+/** See `AuthService.requireUser`: a session whose account is gone is over, not broken. */
+function sessionUserGone(): UnauthorizedException {
+  return new UnauthorizedException({ message: msg('auth.sessionUserGone'), code: SESSION_401 });
 }
 
 function hashToken(token: string): string {

@@ -82,7 +82,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     let stored: string | null = null;
     const prisma = {
       user: {
-        findUniqueOrThrow: async () => ({ id: 'u-1', username: 'ada' }),
+        findUnique: async () => ({ id: 'u-1', username: 'ada' }),
         update: async ({ data }: { data: { totpSecret: string } }) => {
           stored = data.totpSecret;
           return { id: 'u-1' };

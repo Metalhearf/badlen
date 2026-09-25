@@ -41,11 +41,8 @@ function makeService(rows: Row[]) {
   const deleted: string[] = [];
   const prisma = {
     user: {
-      findUniqueOrThrow: ({ where }: { where: { id: string } }) => {
-        const u = rows.find((r) => r.id === where.id);
-        if (!u) throw new Error(`no user ${where.id}`);
-        return Promise.resolve(u);
-      },
+      findUnique: ({ where }: { where: { id: string } }) =>
+        Promise.resolve(rows.find((r) => r.id === where.id) ?? null),
       count: ({ where }: { where: Record<string, unknown> }) =>
         Promise.resolve(rows.filter((r) => matches(r, where)).length),
       delete: ({ where }: { where: { id: string } }) => {

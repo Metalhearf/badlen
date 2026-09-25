@@ -34,7 +34,7 @@ function serviceOver(stored: UserPreferences) {
   let preferences: unknown = stored;
   const prisma = {
     user: {
-      findUniqueOrThrow: () => Promise.resolve({ id: 'u-1', preferences }),
+      findUnique: () => Promise.resolve({ id: 'u-1', preferences }),
       update: ({ data }: { data: { preferences: unknown } }) => {
         preferences = JSON.parse(JSON.stringify(data.preferences));
         return Promise.resolve({

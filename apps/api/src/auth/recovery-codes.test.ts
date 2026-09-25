@@ -10,7 +10,7 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 function makeService(user: { recoveryCodes: string[]; totpEnabled: boolean }): AuthService {
   const prisma = {
     user: {
-      findUniqueOrThrow: async () => user,
+      findUnique: async () => user,
       update: async ({ data }: { data: { recoveryCodes?: string[] } }) => {
         if (data.recoveryCodes) user.recoveryCodes = data.recoveryCodes;
         return user;
