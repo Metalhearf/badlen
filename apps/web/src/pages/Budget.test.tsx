@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -195,5 +195,86 @@ describe('Budget : les depenses recurrentes', () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Aucune dépense récurrente détectée.');
+  });
+});
+
+/**
+ * The trend axis, in the notation the reader chose.
+ *
+ * Every other monthly axis in the app goes through `useMonthTick`, which reads the date
+ * format preference; this one built its own `Intl.DateTimeFormat` and so answered "janv.
+ * 26" to a reader who had asked for ISO everywhere else.
+ */
+describe('Budget : les mois du bloc Tendances', () => {
+  // jsdom lays nothing out, so recharts' responsive container measures a box of zero
+  // and draws no axis at all. Both halves are needed, and both are put back after: the
+  // observer it builds on mount, and the size it reads before observing.
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  const realRect = Element.prototype.getBoundingClientRect;
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= ResizeObserverStub as never;
+  });
+  beforeEach(() => {
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 640,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 640,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = realRect;
+    localStorage.removeItem('badlen:pref:date');
+  });
+
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const DMY = /^\d{2}\/\d{2}\/\d{4}$/;
+  // The month and the year are two tspans, so the separator survives as nothing at all.
+  const SHORT_MONTH = /^[a-zéû.]+\s*\d{2}$/;
+
+  /**
+   * Every axis label the charts really painted, both axes at once: recharts keeps the
+   * tick text in sibling groups rather than under `.recharts-xAxis`, and jsdom lays out
+   * nothing, so there is no position to tell the two axes apart by. The amounts and the
+   * percentages match none of the three date shapes above, which is enough.
+   */
+  async function drawnTicks(): Promise<string[]> {
+    return waitFor(() => {
+      const found = [...document.querySelectorAll('.recharts-cartesian-axis-tick-value')].map(
+        (n) => n.textContent ?? '',
+      );
+      expect(found.length, 'nothing painted under the trend charts').toBeGreaterThan(0);
+      return found;
+    });
+  }
+
+  it('suit le format de date du lecteur', async () => {
+    localStorage.setItem('badlen:pref:date', '"iso"');
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Tendances');
+
+    const drawn = await drawnTicks();
+    expect(drawn.filter((l) => ISO.test(l)).length).toBeGreaterThan(0);
+    expect(drawn.filter((l) => SHORT_MONTH.test(l))).toEqual([]);
+  });
+
+  it('garde la forme courte quand le lecteur n a rien demande', async () => {
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Tendances');
+
+    const drawn = await drawnTicks();
+    expect(drawn.filter((l) => SHORT_MONTH.test(l)).length).toBeGreaterThan(0);
+    expect(drawn.filter((l) => ISO.test(l) || DMY.test(l))).toEqual([]);
   });
 });

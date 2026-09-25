@@ -22,10 +22,10 @@ import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
-import { dateLocale } from '../lib/prefs';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
+import { useMonthTick } from '../components/analytics/chartKit';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
 // '6m' is budget-only, so it is not in the shared TimeWindow label map.
@@ -361,14 +361,7 @@ function TrendsCard({
 }) {
   const { t } = useTranslation('pages');
   const pf = usePrivacyFormat();
-  const tick = (m: string) => {
-    const [y, mo] = m.split('-').map(Number);
-    return y && mo
-      ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
-          new Date(y, mo - 1, 1),
-        )
-      : m;
-  };
+  const tick = useMonthTick();
   return (
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
