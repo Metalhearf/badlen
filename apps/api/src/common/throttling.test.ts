@@ -26,6 +26,14 @@ import { AuthController } from '../auth/auth.controller';
 import { AppModule } from '../app.module';
 import { PublicApiController } from '../api-keys/public-api.controller';
 
+/** The port `listen(0)` settled on, which is how these cases reach the app over HTTP. */
+function listeningPort(app: NestExpressApplication): number {
+  const address = app.getHttpServer().address();
+  if (address === null || typeof address === 'string')
+    throw new Error('the app is not on a TCP port');
+  return address.port;
+}
+
 /**
  * The limits are exercised against a running server rather than asserted from
  * metadata: what matters is that the (N+1)th attempt is actually refused, that the
@@ -88,7 +96,7 @@ beforeAll(async () => {
   app.use(localeContext());
   app.setGlobalPrefix('api');
   await app.listen(0);
-  base = `http://127.0.0.1:${app.getHttpServer().address().port}`;
+  base = `http://127.0.0.1:${listeningPort(app)}`;
 });
 
 afterAll(async () => {
@@ -303,7 +311,9 @@ describe('the /v1 bearer surface is metered, and only by the global tier', () =>
   it('gives every /v1 route the global budget and no override of its own', () => {
     expect(v1Handlers.length).toBeGreaterThan(0);
     for (const name of v1Handlers) {
-      const handler = (PublicApiController.prototype as Record<string, unknown>)[name] as object;
+      const handler = (PublicApiController.prototype as unknown as Record<string, unknown>)[
+        name
+      ] as object;
       // No per-route Throttle: the count these routes are measured against is the
       // generous 300 a minute per route per address, not a stricter tier.
       expect(Reflect.getMetadata(LIMIT_KEY, handler)).toBeUndefined();
@@ -439,7 +449,7 @@ describe('behind a declared reverse proxy', () => {
     proxied.use(localeContext());
     proxied.setGlobalPrefix('api');
     await proxied.listen(0);
-    proxiedBase = `http://127.0.0.1:${proxied.getHttpServer().address().port}`;
+    proxiedBase = `http://127.0.0.1:${listeningPort(proxied)}`;
   });
 
   afterAll(async () => {

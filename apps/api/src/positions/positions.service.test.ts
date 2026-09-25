@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
+/** Only `compositionForAsset` reaches the ETF composition service, and nothing here calls it. */
+const unusedComposition = null as never;
+
 /**
  * Minimal fake PrismaService: the summary reads holding.findMany,
  * priceHistory.findMany and trade.findMany. Amounts are Decimal like in Prisma.
@@ -30,7 +33,7 @@ function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?
       groupBy: vi.fn().mockResolvedValue([]),
     },
   };
-  return { svc: new PositionsService(prisma as never), prisma };
+  return { svc: new PositionsService(prisma as never, unusedComposition), prisma };
 }
 
 describe('PositionsService.computeForUser', () => {
@@ -194,7 +197,9 @@ describe('PositionsService.computeForUser', () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // 1500 + 1000 = 2500 -> 60% / 40%.
-    const total = res.positions.reduce((s, p) => s + p.weight, 0);
+    // A valued book weighs every line: a null here is the defect, not a zero.
+    for (const p of res.positions) expect(p.weight, p.id).not.toBeNull();
+    const total = res.positions.reduce((s, p) => s + p.weight!, 0);
     expect(total).toBeCloseTo(100, 6);
     expect(res.positions.find((p) => p.id === 'h-etf')!.weight).toBeCloseTo(60, 6);
     expect(res.positions.find((p) => p.id === 'h-btc')!.weight).toBeCloseTo(40, 6);

@@ -12,6 +12,9 @@ import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { fakePriceHistory } from '../common/fake-prices';
 
+/** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
+const unusedPerformance = null as never;
+
 /**
  * The freshness a stored point recorded is read back before its figure is drawn.
  *
@@ -143,7 +146,7 @@ function makeDashboard(snapshots: unknown[]) {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
     trade: { findMany: vi.fn().mockResolvedValue([]) },
   };
-  return new DashboardService(valuation as never, prisma as never);
+  return new DashboardService(valuation as never, prisma as never, unusedPerformance);
 }
 
 describe('the dashboard curve says which of its points were understated', () => {

@@ -721,7 +721,12 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
 
     it('supprimer un lecteur ne laisse aucune de ses lignes derriere lui', async () => {
       const w = await world();
-      const admin = new AdminService(prisma as unknown as PrismaService);
+      const admin = new AdminService(
+        prisma as unknown as PrismaService,
+        unreachable,
+        unreachable,
+        unreachable,
+      );
       const root = await prisma.user.create({
         data: {
           email: `iso-root${seq}@example.test`,

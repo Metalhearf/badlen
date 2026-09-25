@@ -170,84 +170,10 @@ export const pagesFr = JSON.parse(
 ) as Record<string, string>;
 
 /**
- * The pages of the app two suites walk, as one list.
+ * The pages of the app two suites walk, as one list, derived by `routes.ts`.
  *
  * Those suites walk all of them and would otherwise each keep their own copy: the
  * content-security-policy walk and the accessibility audit. A route added to one
- * copy and not the other is a page nobody checks, so the inventory lives here.
+ * copy and not the other is a page nobody checks, so the inventory lives there.
  */
-/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const TOOL_SLUGS = [
-  'simulateur-patrimoine',
-  'interets-composes',
-  'objectif-epargne',
-  'pret-immobilier',
-  'budget-mensuel',
-  'erosion-monetaire',
-  'regle-72',
-];
-
-/** The course chapters, read from the content the app renders rather than listed. */
-/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const COURSE_CHAPTERS = (
-  JSON.parse(
-    readFileSync(new URL('../src/i18n/locales/fr/course.json', import.meta.url), 'utf8'),
-  ) as { chapters: Record<string, { slug: string }> }
-).chapters;
-
-/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((c) => c.slug);
-
-/**
- * The settings tabs, one route each, French on purpose: they are user-visible URL.
- * The landing tab is /reglages itself and so carries no segment.
- */
-/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const SETTINGS_TABS = ['', 'apparence', 'securite', 'donnees', 'apropos'];
-
-/** Reachable without a session. The reset route needs a token to render its form. */
-export const PUBLIC_ROUTES = [
-  '/connexion',
-  '/mot-de-passe-oublie',
-  '/reinitialiser?token=deadbeef',
-];
-
-/** Everything behind the sign-in, ending on the route that renders the 404 page. */
-export const APP_ROUTES = [
-  '/',
-  '/conseils',
-  '/frais',
-  // The wealth screen: its home, and one category opened on its first tab. The second
-  // entry is what walks the tab bar and the account list, which the list of cards
-  // never renders.
-  '/patrimoine',
-  '/investissement',
-  // The one category with a page of its own, at the same shape of address as the rest.
-  '/immobilier',
-  '/ajouter',
-  '/ajouter/courant',
-  '/ajouter/titres',
-  '/ajouter/crypto',
-  // The two readings that cross the envelopes, each a tab of that screen: every held
-  // line at once, and every operation at once. They were two pages of their own, at
-  // /positions and /transactions, and neither address exists any more.
-  '/lignes',
-  '/operations',
-  '/categories',
-  '/budget',
-  '/evolution',
-  '/performance',
-  '/projections',
-  ...TOOL_SLUGS.map((s) => `/outils/${s}`),
-  '/apprendre',
-  '/apprendre/concepts',
-  // The vocabulary of one card, opened by the query a cross reference carries: the
-  // definitions are collapsed until something asks for them, so walking the cards alone
-  // would audit sixteen closed disclosures and none of the sixty rows behind them.
-  '/apprendre/concepts?terme=taux-de-retrait',
-  '/apprendre/pyramide',
-  ...CHAPTER_SLUGS.map((s) => `/apprendre/cours/${s}`),
-  '/progression',
-  ...SETTINGS_TABS.map((t) => (t ? `/reglages/${t}` : '/reglages')),
-  '/pas-une-route',
-];
+export { APP_ROUTES, PUBLIC_ROUTES } from './routes';

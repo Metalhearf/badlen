@@ -71,9 +71,14 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
           return rows.map((r) => ({ id: r.id, label: r.label, amount: new Decimal(r.amount) }));
         },
       ),
-      updateMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => ({
-        count: where.id.in.length,
-      })),
+      updateMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { id: { in: string[] } };
+          data: { categoryId: string | null };
+        }) => ({ count: where.id.in.length }),
+      ),
     },
     category: {
       findMany: vi.fn(async ({ where }: { where: { id?: { in: string[] }; userId?: string } }) => {

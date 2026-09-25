@@ -13,12 +13,13 @@ const USER = 'user-1';
  * has to hand back exactly what was written to it.
  */
 function makeService() {
-  let row: { userId: string; read: unknown; quiz: unknown } | null = null;
+  type Row = { userId: string; read: unknown; quiz: unknown };
+  let row: Row | null = null;
   const prisma = {
     courseProgress: {
       findUnique: async () => row,
       upsert: async ({ create, update }: { create: object; update: object }) => {
-        row = row ? { ...row, ...update } : { userId: USER, ...(create as typeof row) }!;
+        row = row ? { ...row, ...update } : { ...(create as Row), userId: USER };
         return row;
       },
       deleteMany: async () => {

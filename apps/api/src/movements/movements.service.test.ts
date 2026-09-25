@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { FakePrisma } from '../common/fake-prisma';
-import { MovementsService } from './movements.service';
+import { MovementsService, type MovementRow } from './movements.service';
 import { MAX_PERIMETER_ACCOUNTS, perimeterIds } from './dto';
+
+/**
+ * A row read as the kind the case is about. A row of another kind stops here rather
+ * than reading a field that shape does not have as `undefined`.
+ */
+function asKind<K extends MovementRow['kind']>(
+  row: MovementRow,
+  kind: K,
+): Extract<MovementRow, { kind: K }> {
+  if (row.kind !== kind) throw new Error(`expected a ${kind} row, got ${row.kind}`);
+  return row as Extract<MovementRow, { kind: K }>;
+}
+
+/** The name a row shows. A balance step has none, and reads as null. */
+const labelOf = (row: MovementRow) => (row.kind === 'balance' ? null : row.label);
 
 /**
  * Les mouvements d'un périmètre, mois par mois.
@@ -205,10 +220,9 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
 
     const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
 
-    expect(answer.months.flatMap((m) => m.movements).map((m) => m.changeKind)).toEqual([
-      'transfer',
-      'earnings',
-    ]);
+    expect(
+      answer.months.flatMap((m) => m.movements).map((m) => asKind(m, 'balance').changeKind),
+    ).toEqual(['transfer', 'earnings']);
   });
 
   it("une valeur que ce build ne connaît pas n'est l'affirmation de personne", async () => {
@@ -221,7 +235,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
 
     const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
 
-    expect(answer.months[0]!.movements[0]!.changeKind).toBe(null);
+    expect(asKind(answer.months[0]!.movements[0]!, 'balance').changeKind).toBe(null);
   });
 
   it("l'écart d'un autre lecteur ne remonte pas", async () => {
@@ -311,7 +325,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
     expect(answer.months).toHaveLength(1);
     expect(answer.months[0]!.month).toBe('2026-02');
     // Newest first inside the month, whichever table the row came from.
-    expect(answer.months[0]!.movements.map((m) => [m.kind, m.label])).toEqual([
+    expect(answer.months[0]!.movements.map((m) => [m.kind, labelOf(m)])).toEqual([
       ['transaction', 'Virement salaire'],
       ['lot', 'MSCI World'],
     ]);
@@ -385,7 +399,7 @@ describe('le cloisonnement entre lecteurs tient sur les deux tables', () => {
 
     const answer = await service.list('u1', { accountIds: ['checking', 'theirs'], limit: 60 });
 
-    expect(answer.months[0]!.movements.map((m) => m.label)).toEqual(['À moi']);
+    expect(answer.months[0]!.movements.map(labelOf)).toEqual(['À moi']);
     expect(answer.total).toBe(1);
   });
 });
@@ -526,7 +540,7 @@ describe('chaque ligne dit où elle se corrige', () => {
 
     expect(row!.kind === 'lot' && row!.holdingId).toBeNull();
     // Named by what the file carried, since no security answers for it.
-    expect(row!.label).toBe('Titre disparu');
+    expect(labelOf(row!)).toBe('Titre disparu');
   });
 
   it("un flux porte tout ce que son formulaire d'édition relit", async () => {

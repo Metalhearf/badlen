@@ -12,6 +12,9 @@ import type { EtfCompositionService } from '../integrations/etf-composition.serv
 import type { PriceService } from '../integrations/price.service';
 import type { EtfPriceService } from '../integrations/etf-price.service';
 
+/** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
+const unusedPerformance = null as never;
+
 /**
  * What the heavy pages cost, measured against a real PostgreSQL rather than guessed.
  *
@@ -163,7 +166,11 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
 
   it('the dashboard reads a fixed number of statements', async () => {
     const valuation = new ValuationService(prisma as unknown as PrismaService);
-    const dashboard = new DashboardService(valuation, prisma as unknown as PrismaService);
+    const dashboard = new DashboardService(
+      valuation,
+      prisma as unknown as PrismaService,
+      unusedPerformance,
+    );
     const out = await measure('GET /dashboard', () => dashboard.build(userId, '1y', null));
     expect(out.accounts).toHaveLength(SHAPE.accounts);
     const last = measures.at(-1)!;

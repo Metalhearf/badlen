@@ -19,17 +19,17 @@ function scopesOf(method: keyof PublicApiController): string[] {
 
 /** `method` is the key @Get/@Post write on the handler; GET is 0 and POST is 1. */
 function verbOf(method: string): RequestMethod | undefined {
-  const handler = (PublicApiController.prototype as Record<string, unknown>)[method];
+  const handler = (PublicApiController.prototype as unknown as Record<string, unknown>)[method];
   return typeof handler === 'function'
     ? (Reflect.getMetadata('method', handler) as RequestMethod | undefined)
     : undefined;
 }
 
 /** Every handler of the controller, read off the prototype rather than off a list. */
-function handlers(): string[] {
+function handlers(): (keyof PublicApiController)[] {
   return Object.getOwnPropertyNames(PublicApiController.prototype).filter(
     (name) => name !== 'constructor' && verbOf(name) !== undefined,
-  );
+  ) as (keyof PublicApiController)[];
 }
 
 function makeController() {
@@ -51,6 +51,8 @@ function makeController() {
     {} as never,
     positions as never,
     analytics as never,
+    {} as never,
+    {} as never,
     {} as never,
   );
   return { ctrl, calls };

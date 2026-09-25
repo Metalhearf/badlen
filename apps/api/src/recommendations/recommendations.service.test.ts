@@ -148,7 +148,7 @@ describe('RecommendationsService.build', () => {
     // alone: the 500 of the PEA line, not the 80 the coin carries. A card that summed both
     // would put a crypto fee in the cost of the invested book.
     expect(byId['fees']).toBeDefined();
-    expect(byId['fees']!.metric.replace(/\s/g, ' ')).toBe('500,00 €');
+    expect(byId['fees']!.metric?.replace(/\s/g, ' ')).toBe('500,00 €');
 
     // Worst-first ordering: the first card is the warning.
     expect(res.recommendations[0]!.severity).toBe('warning');

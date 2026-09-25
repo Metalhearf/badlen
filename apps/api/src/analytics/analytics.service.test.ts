@@ -204,7 +204,8 @@ describe('AnalyticsService.build', () => {
     // Peak 55000 at 2025-04, trough 45000 at 2025-05 -> -18.18%.
     const trough = res.drawdown.series.find((p) => p.date === '2025-05-31')!;
     expect(trough.dd).toBeCloseTo(-18.18, 1);
-    expect(res.drawdown.max).toBe(Math.min(...res.drawdown.series.map((p) => p.dd)));
+    const measured = res.drawdown.series.flatMap((p) => (p.dd === null ? [] : [p.dd]));
+    expect(res.drawdown.max).toBe(Math.min(...measured));
     expect(res.drawdown.max).toBeCloseTo(-18.18, 1);
 
     // Current is the last point: 58000 vs peak 60000 -> -3.33%.
@@ -899,7 +900,7 @@ describe('AnalyticsService.performance', () => {
         sp500: { '2025-01': 50, '2025-02': 47, '2025-03': 61 },
         eurostoxx50: { '2025-01': 4000, '2025-02': 4200, '2025-03': 4100 },
       };
-      const answers = [];
+      const answers: Awaited<ReturnType<AnalyticsService['performance']>>[] = [];
       for (const [key, closes] of Object.entries(perIndex)) {
         const svc = makePerfService(snapshots, trades, [], onePeaLine, closesOf(closes), {
           benchmark: key,

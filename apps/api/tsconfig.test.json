@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Vitest loads these files as modules, which is what `import.meta` in a test reads
+    // against. The build's NodeNext/CommonJS is the runtime of `dist`, not of a spec.
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node", "vitest/globals"]
+  },
+  // The specs only: the sources they import come in with them, typed by the project
+  // above, so nothing here is checked twice.
+  "include": ["src/**/*.test.ts"],
+  "exclude": ["dist", "node_modules"]
+}

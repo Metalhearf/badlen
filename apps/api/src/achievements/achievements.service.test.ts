@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AchievementsService } from './achievements.service';
+import { AchievementsService, type AchievementsResponse } from './achievements.service';
 import { ACHIEVEMENTS, SIGNAL_KEYS } from './registry';
 
 const DAY_MS = 86_400_000;
@@ -90,7 +90,7 @@ function makeService(opts: {
   };
 }
 
-const find = (res: { tiers: { achievements: { key: string }[] }[] }, key: string) =>
+const find = (res: AchievementsResponse, key: string) =>
   res.tiers.flatMap((t) => t.achievements).find((a) => a.key === key)!;
 
 describe('AchievementsService', () => {

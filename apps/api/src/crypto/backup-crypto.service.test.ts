@@ -63,7 +63,7 @@ describe('BackupCryptoService.open, what the refusal is able to say', () => {
     const noPassphrase = await refusal(sealed, undefined);
     const emptyPassphrase = await refusal(sealed, '');
     const otherCipher = await refusal(
-      { ...sealed, cipher: 'aes-128-gcm' } as EncryptedBackup,
+      { ...sealed, cipher: 'aes-128-gcm' } as unknown as EncryptedBackup,
       PASSPHRASE,
     );
     const otherKdf = await refusal(

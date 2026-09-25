@@ -36,10 +36,17 @@ type Carries =
   /** Rests on prices, does not say so yet, with the reason it is not done here. */
   | 'gap';
 
+/** A handler this test can call: one that answers from the authenticated user alone. */
+type ReadHandler = {
+  [K in keyof PublicApiController]: PublicApiController[K] extends (user: never) => unknown
+    ? K
+    : never;
+}[keyof PublicApiController];
+
 interface RouteDecision {
   route: string;
   /** Controller method, when this test calls it to check the answer. */
-  handler?: keyof PublicApiController;
+  handler?: ReadHandler;
   carries: Carries;
   why: string;
 }

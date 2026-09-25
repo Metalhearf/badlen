@@ -9,6 +9,9 @@ import { SnapshotsService } from './snapshots.service';
 import type { PriceService } from '../integrations/price.service';
 import type { EtfPriceService } from '../integrations/etf-price.service';
 
+/** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
+const unusedPerformance = null as never;
+
 /**
  * The bound on the rebuilt history, measured on the case section 23 measured.
  *
@@ -127,7 +130,11 @@ describe.skipIf(!LIVE_DB_URL)('the rebuilt history of a line with no dated lot',
     }
 
     const valuation = new ValuationService(prisma as unknown as PrismaService);
-    dashboard = new DashboardService(valuation, prisma as unknown as PrismaService);
+    dashboard = new DashboardService(
+      valuation,
+      prisma as unknown as PrismaService,
+      unusedPerformance,
+    );
     snapshots = new SnapshotsService(
       prisma as unknown as PrismaService,
       valuation,

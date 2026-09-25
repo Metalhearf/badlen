@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AchievementsService } from './achievements.service';
+import { AchievementsService, type AchievementsResponse } from './achievements.service';
 import { SIGNAL_KEYS } from './registry';
 
 /**
@@ -79,10 +79,8 @@ function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
   return { service: new AchievementsService(prisma as never), rows };
 }
 
-const stateOf = (
-  res: { tiers: { achievements: { key: string; done: boolean }[] }[] },
-  key: string,
-) => res.tiers.flatMap((t) => t.achievements).find((a) => a.key === key)!;
+const stateOf = (res: AchievementsResponse, key: string) =>
+  res.tiers.flatMap((t) => t.achievements).find((a) => a.key === key)!;
 
 describe('un signal sur un compte neuf, du rapport a la celebration', () => {
   for (const key of [...SIGNAL_KEYS].sort()) {

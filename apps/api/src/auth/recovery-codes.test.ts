@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { JwtService } from '@nestjs/jwt';
 import type { ConfigService } from '@nestjs/config';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
+import type { AppConfig } from '../config/configuration';
 
 // Minimal in-memory Prisma double: only the User row methods the recovery-code
 // paths touch. update() mutates the shared row so successive calls observe it.
@@ -20,7 +21,7 @@ function makeService(user: { recoveryCodes: string[]; totpEnabled: boolean }): A
   return new AuthService(
     prisma,
     {} as unknown as JwtService,
-    {} as unknown as ConfigService,
+    {} as unknown as ConfigService<AppConfig, true>,
     {} as unknown as SecretCryptoService,
   );
 }

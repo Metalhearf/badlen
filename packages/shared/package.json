@@ -17,7 +17,7 @@
   "scripts": {
     "build": "node node_modules/@typescript/native/bin/tsc -p tsconfig.json",
     "dev": "node node_modules/@typescript/native/bin/tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "node node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
+    "typecheck": "node node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit && node node_modules/@typescript/native/bin/tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint src"
@@ -27,8 +27,9 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "vitest": "^4.1.10",
+    "@types/node": "^26.1.2",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "^4.1.10"
   }
 }

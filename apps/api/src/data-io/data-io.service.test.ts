@@ -863,7 +863,7 @@ describe('DataIoController.export', () => {
         outcome instanceof BadRequestException
           ? 'refused'
           : `a ${(outcome as DataExport).scope} export, carrying ` +
-            DERIVED_KEYS.filter((key) => key in outcome).join(', ');
+            DERIVED_KEYS.filter((key) => key in (outcome as DataExport)).join(', ');
       expect(served, scope).toBe('refused');
       expect(exported, scope).not.toHaveBeenCalled();
       // It names what is accepted, from the list the POST's own decorator is built from.

@@ -89,7 +89,7 @@ describe('la part des opérations catégorisées, à 79,6 %', () => {
     expect(badge.current).toBe(79);
     expect(badge.target).toBe(80);
     expect(badge.done).toBe(false);
-    expect(Number(card!.value.replace(/\D/g, ''))).toBeLessThan(badge.target);
+    expect(Number(card!.value.replace(/\D/g, ''))).toBeLessThan(badge.target!);
   });
 
   /**

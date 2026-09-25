@@ -6,6 +6,9 @@ import { SnapshotsService } from '../accounts/snapshots.service';
 import { PositionsService } from '../positions/positions.service';
 import { fakePriceHistory } from './fake-prices';
 
+/** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
+const unusedPerformance = null as never;
+
 /**
  * The guard for the cost of the three heavy pages, and of the rewrite a correction
  * triggers: their statement count is a property of the work, not of how much the reader
@@ -67,37 +70,44 @@ function portfolio(size: Size) {
       return fn(...args);
     };
 
-  const accounts = [];
-  const holdings = [];
+  const holdingRow = (i: number) => ({
+    id: `holding-${i}`,
+    accountId: `acc-${i}`,
+    assetId: `asset-${i}`,
+    quantity: new Decimal('10'),
+    costBasis: new Decimal('1000'),
+    feesTotal: new Decimal('1.5'),
+    entryDate: null,
+    createdAt: day('2020-01-01'),
+    asset: { name: `Titre ${i}`, ticker: `T${i}`, isin: null, kind: 'etf', ter: null },
+  });
+  const accountRow = (i: number) => ({
+    id: `acc-${i}`,
+    name: `Compte ${i}`,
+    type: 'pea',
+    institution: null,
+    costBasis: null,
+    archivedAt: null,
+    openedAt: null,
+    realEstateKind: null,
+    areaSqm: null,
+    address: null,
+    builtYear: null,
+    createdAt: day('2020-01-01'),
+    manualBalances: [{ balance: new Decimal('100'), date: day('2026-07-01') }],
+  });
+
+  const accounts: (ReturnType<typeof accountRow> & {
+    holdings: ReturnType<typeof holdingRow>[];
+  })[] = [];
+  const holdings: (ReturnType<typeof holdingRow> & {
+    account: ReturnType<typeof accountRow>;
+  })[] = [];
   const prices = [];
   for (let i = 0; i < size.accounts; i++) {
     const assetId = `asset-${i}`;
-    const holding = {
-      id: `holding-${i}`,
-      assetId,
-      accountId: `acc-${i}`,
-      quantity: new Decimal('10'),
-      costBasis: new Decimal('1000'),
-      feesTotal: new Decimal('1.5'),
-      entryDate: null,
-      createdAt: day('2020-01-01'),
-      asset: { name: `Titre ${i}`, ticker: `T${i}`, isin: null, kind: 'etf', ter: null },
-    };
-    const account = {
-      id: `acc-${i}`,
-      name: `Compte ${i}`,
-      type: 'pea',
-      institution: null,
-      costBasis: null,
-      archivedAt: null,
-      openedAt: null,
-      realEstateKind: null,
-      areaSqm: null,
-      address: null,
-      builtYear: null,
-      createdAt: day('2020-01-01'),
-      manualBalances: [{ balance: new Decimal('100'), date: day('2026-07-01') }],
-    };
+    const holding = holdingRow(i);
+    const account = accountRow(i);
     accounts.push({ ...account, holdings: [holding] });
     holdings.push({ ...holding, account });
     for (let p = 0; p < size.pricesPerAsset; p++) {
@@ -116,7 +126,12 @@ function portfolio(size: Size) {
     balance: new Decimal('100'),
     account: { type: a.type },
   }));
-  let snapshots = [];
+  let snapshots: {
+    date: Date;
+    net: Decimal;
+    gross: Decimal;
+    breakdown: { byCat: Record<string, string> };
+  }[] = [];
   for (let s = 0; s < size.snapshots; s++) {
     snapshots.push({
       date: new Date(day('2026-01-01').getTime() + s * 86_400_000),
@@ -194,7 +209,11 @@ describe('the heavy pages send a fixed number of statements', () => {
   it('le tableau de bord ne lit pas une ligne par compte', async () => {
     const cost = await bothSizes(async (prisma) => {
       const valuation = new ValuationService(prisma as never);
-      await new DashboardService(valuation, prisma as never).build('u1', '1y', null);
+      await new DashboardService(valuation, prisma as never, unusedPerformance).build(
+        'u1',
+        '1y',
+        null,
+      );
     });
     expect(cost.small).toBe(STATEMENTS.dashboard);
     expect(cost.large).toBe(cost.small);

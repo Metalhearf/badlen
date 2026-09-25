@@ -371,7 +371,8 @@ describe('labels', () => {
   it('file un compte par son type seul pour l historique stocke', () => {
     for (const type of ACCOUNT_TYPES) {
       for (const realEstateKind of [null, ...REAL_ESTATE_KINDS]) {
-        expect(storedCategoryOf({ type, realEstateKind }), type).toBe(storedCategoryOf({ type }));
+        const account = { type, realEstateKind };
+        expect(storedCategoryOf(account), type).toBe(storedCategoryOf({ type }));
       }
       expect(STORED_CATEGORIES, type).toContain(storedCategoryOf({ type }));
     }

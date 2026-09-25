@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
+/** Only `compositionForAsset` reaches the ETF composition service, and nothing here calls it. */
+const unusedComposition = null as never;
+
 /**
  * What a line's share of the book is, and what it is not.
  *
@@ -20,7 +23,7 @@ function makeService(holdings: unknown[], prices: unknown[]) {
     priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
     trade: { findMany: vi.fn().mockResolvedValue([]), groupBy: vi.fn().mockResolvedValue([]) },
   };
-  return new PositionsService(prisma as never);
+  return new PositionsService(prisma as never, unusedComposition);
 }
 
 /** One line worth `value`, priced at a euro a unit so the quantity is the value. */

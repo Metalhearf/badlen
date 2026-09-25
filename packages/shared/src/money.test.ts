@@ -110,7 +110,7 @@ describe('money: cas limites', () => {
 
   it('drops the sign on a plain number and a percentage that round away to zero', () => {
     expect(plain(formatNumber('-0.004', { decimals: 2 }))).toBe('0,00');
-    expect(plain(formatPct('-0.004'))).toBe('0,0 %');
+    expect(plain(formatPct(-0.004))).toBe('0,0 %');
     expect(plain(formatPct(-0, { sign: true }))).toBe('0,0 %');
   });
 

@@ -18,6 +18,7 @@ import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { ReadOnlyGuard } from './read-only.guard';
 import { localeContext } from '../common/request-locale';
+import type { AppConfig } from '../config/configuration';
 
 /**
  * Turning the second factor off, over HTTP, on both sides of a lost encryption key.
@@ -114,7 +115,7 @@ function fakeConfig(encryptionKey: string) {
       if (v === undefined) throw new Error(`missing config ${key}`);
       return v;
     },
-  } as unknown as ConfigService;
+  } as unknown as ConfigService<AppConfig, true>;
 }
 
 /**

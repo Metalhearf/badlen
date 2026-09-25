@@ -91,8 +91,6 @@ function controller(db: FakePrisma) {
     unreachable,
     unreachable,
     unreachable,
-    unreachable,
-    unreachable,
   );
   const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn(), rewriteFrom: vi.fn() };
   return new AccountsController(service, unreachable, unreachable, snapshots as never);

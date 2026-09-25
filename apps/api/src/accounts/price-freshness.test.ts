@@ -6,6 +6,9 @@ import { PositionsService } from '../positions/positions.service';
 import { FeesService } from '../fees/fees.service';
 import { fakePriceHistory } from '../common/fake-prices';
 
+/** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
+const unusedPerformance = null as never;
+
 /**
  * The second half of "what happens when the three external sources fall over":
  * once a source is down, no price is written (proven in integrations/outage.test.ts)
@@ -347,7 +350,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
       netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
       trade: { findMany: vi.fn().mockResolvedValue([]) },
     };
-    return new DashboardService(valuation as never, prisma as never);
+    return new DashboardService(valuation as never, prisma as never, unusedPerformance);
   }
 
   it('sans filtre, la fraicheur est celle du patrimoine entier', async () => {
