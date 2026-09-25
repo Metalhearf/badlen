@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
@@ -1123,5 +1123,58 @@ describe("la page d'une première visite", () => {
     // would count a page still assembling itself.
     await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
     expect(screen.getAllByRole('button', { name: 'Nouvelle opération' })).toHaveLength(1);
+  });
+});
+
+/**
+ * What an edit made here expires elsewhere.
+ *
+ * The insight cards are the same transactions summed a third way, and they are read with
+ * a 30-second `staleTime`: filing an operation under a category left the card that counts
+ * uncategorized operations showing the figure the edit had just made wrong, for half a
+ * minute, on the screen the reader was looking at. So the assertion is not that a key was
+ * passed to `invalidateQueries` but that a mounted reader of the insights really read
+ * again.
+ */
+describe('editing an operation', () => {
+  /** A reader of the insights, mounted beside the list, counting its own fetches. */
+  function InsightsProbe({ onFetch }: { onFetch: () => number }) {
+    const { data } = useQuery({
+      queryKey: ['insights', 'fr'],
+      queryFn: () => Promise.resolve(onFetch()),
+      staleTime: 30_000,
+    });
+    return <span data-testid="insights">{data ?? ''}</span>;
+  }
+
+  it('makes the insight cards read again', async () => {
+    answer(1);
+    let reads = 0;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    patch.mockResolvedValue({});
+    render(
+      <MemoryRouter initialEntries={['/operations']}>
+        <QueryClientProvider client={client}>
+          <Routes>
+            <Route path="/operations" element={<OperationsOverview />} />
+          </Routes>
+          <InsightsProbe onFetch={() => ++reads} />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole('table');
+    await waitFor(() => expect(screen.getByTestId('insights').textContent).toBe('1'));
+
+    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
+    act(() => {
+      fireEvent.focus(picker);
+    });
+    await act(async () => {
+      fireEvent.change(picker, { target: { value: 'c-food' } });
+    });
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+
+    // Stale by itself would leave the figure on screen until something else woke it.
+    await waitFor(() => expect(screen.getByTestId('insights').textContent).toBe('2'));
   });
 });

@@ -190,8 +190,10 @@ export function OperationsOverview() {
 
   /**
    * Everything an operation moves: the list itself, the category totals, and the money
-   * pages that sum transactions (budget, dashboard). Entering, editing and deleting all
-   * change an amount, so all three go through here.
+   * pages that sum transactions (budget, dashboard, insights). Entering, editing and
+   * deleting all change an amount, so all three go through here. The insight cards read
+   * the same transactions with a 30-second `staleTime`, which is how long a corrected
+   * figure went on being shown as the old one.
    *
    * `movements` is the same rows read a second way: the month-by-month list of a compte and
    * of a category holds this very operation, so a correction made here has to expire it or
@@ -205,6 +207,7 @@ export function OperationsOverview() {
       ['categories', 'summary'],
       ['budget'],
       ['dashboard'],
+      ['insights'],
     ]) {
       void qc.invalidateQueries({ queryKey: key });
     }
