@@ -100,9 +100,14 @@ globalThis.Date = Frozen;
 /** How many entries any one array keeps. Enough for a shape, not a year of days. */
 const KEEP = 24;
 
-/** Ports and a container name that belong to the running instance, and never to this. */
+/**
+ * Ports and container names that belong to the running instances, and never to this
+ * script. No compose service pins a `container_name` any more, so a database
+ * container answers to `<project>-db-1`: `badlen-dev` for the development stack and
+ * `badlen` for the self-hosted one.
+ */
 const FORBIDDEN_PORTS = new Set(['5432', '5173', '3001']);
-const FORBIDDEN_NAMES = new Set(['badlen-db-dev']);
+const FORBIDDEN_NAMES = new Set(['badlen-dev-db-1', 'badlen-db-1']);
 
 const KEEP_CONTAINER = process.env.KEEP === '1';
 
