@@ -239,7 +239,7 @@ export function Login() {
           {sessionExpired && !pending && (
             <div
               role="status"
-              className="mb-6 rounded-[var(--radius-sm)] border border-line-strong bg-surface-2 px-4 py-3"
+              className="mb-6 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3"
             >
               <p className="text-sm font-medium text-ink">{t('sessionExpired.title')}</p>
               <p className="mt-1 text-sm text-ink-soft">{t('sessionExpired.message')}</p>
@@ -256,7 +256,7 @@ export function Login() {
           {configFailed && (
             <div
               role="status"
-              className="mb-6 rounded-[var(--radius-sm)] border border-line-strong bg-surface-2 px-4 py-3"
+              className="mb-6 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3"
             >
               <p className="text-sm font-medium text-ink">{t('configFailed.title')}</p>
               <p className="mt-1 text-sm text-ink-soft">{t('configFailed.message')}</p>

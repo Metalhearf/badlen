@@ -14,7 +14,7 @@ import { chartNumber, formatEur } from './format';
  * `text-xs` is the 12 px the object carried.
  */
 export const TOOLTIP_CARD =
-  'rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]';
+  'rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]';
 
 /** Every axis label in the app: faint ink at 11 px. */
 export const AXIS_TICK = { fill: 'var(--ink-faint)', fontSize: 11 };

@@ -662,7 +662,7 @@ export function AppLayout() {
           // hit it, and it is the same query the reveal above already turns on. The
           // offset moves with the size so the circle stays centred on the sidebar
           // edge, and the chevron inside keeps its 14px.
-          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:opacity-100"
+          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:opacity-100"
         >
           <IconChevronLeft
             width={14}

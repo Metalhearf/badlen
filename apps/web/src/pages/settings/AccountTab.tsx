@@ -610,7 +610,7 @@ export function DataCard() {
       {/* The label is the target here, the file input being hidden, and an inline
           label's box is its line: 20px, whatever the padded span inside it draws.
           `inline-flex` gives it the span's box, and the floor goes on the span. */}
-      <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
+      <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
         {importMut.isPending ? t('data.importing') : t('data.import')}
       </span>
       <input type="file" accept=".json" onChange={onFile} className="hidden" />

@@ -277,7 +277,7 @@ function DangerConfirm({
       {action.offersBackup && (
         <button
           onClick={downloadBackup}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm text-ink-soft hover:bg-surface hover:text-ink pointer-coarse:min-h-11"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm text-ink-soft hover:bg-surface hover:text-ink pointer-coarse:min-h-11"
         >
           {backedUp ? t('danger.backedUp') : t('danger.backup')}
         </button>
@@ -510,7 +510,7 @@ export function DangerZoneCard() {
   }
 
   return (
-    <Card className="animate-rise border-negative/40">
+    <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
       {/* The sentence this card printed here — "Le compte de démonstration ne peut rien

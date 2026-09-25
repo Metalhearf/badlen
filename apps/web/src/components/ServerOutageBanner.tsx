@@ -87,7 +87,7 @@ export function ServerOutageBanner() {
       // reading. It appears on every page, so interrupting would mean interrupting at
       // every click for as long as the outage lasts.
       role="status"
-      className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[var(--radius-sm)] border border-line-strong bg-surface-2 px-4 py-3"
+      className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3"
     >
       <p className="text-sm text-ink">
         <span className="font-medium">{t('outage.title')}</span>{' '}
@@ -101,7 +101,7 @@ export function ServerOutageBanner() {
         // the one the reader has since navigated away from, and leaving it errored is
         // what keeps this banner up over an app that is answering again.
         onClick={() => void client.refetchQueries({ type: 'all' })}
-        className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-11"
+        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-11"
       >
         {t('outage.retry')}
       </button>

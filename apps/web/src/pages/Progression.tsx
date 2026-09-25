@@ -95,7 +95,7 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
   const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
 
   return (
-    <Card className={clsx('animate-rise flex flex-col gap-4', tier.complete && 'border-brand/40')}>
+    <Card className="animate-rise flex flex-col gap-4">
       <button
         type="button"
         onClick={onToggle}

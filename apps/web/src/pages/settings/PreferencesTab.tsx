@@ -94,7 +94,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
               }}
               // `min-w-0` beside the width: a form control's automatic minimum is
               // its intrinsic size, which no `max-w-full` can talk it out of.
-              className="w-[210px] min-w-0 max-w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink pointer-coarse:min-h-11"
+              className="w-[210px] min-w-0 max-w-full rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink pointer-coarse:min-h-11"
             >
               {SKINS.map((s) => (
                 // `label` is a proper noun the app never translates, in either locale, so

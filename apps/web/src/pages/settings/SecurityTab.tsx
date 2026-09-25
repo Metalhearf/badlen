@@ -132,7 +132,7 @@ export function SecurityTab() {
       <button
         onClick={() => revokeOthers.mutate()}
         disabled={revokeOthers.isPending}
-        className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+        className="shrink-0 rounded-[var(--radius-sm)] border px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
       >
         {t('sessions.revokeOthers', { count: others })}
       </button>
@@ -509,7 +509,7 @@ function TwoFactorCard() {
           {secretLost && (
             <p
               role="status"
-              className="measure mb-4 rounded-[var(--radius-sm)] border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative"
+              className="measure mb-4 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3 text-sm text-negative"
             >
               {t('twoFactor.secretLostDisable')}
             </p>
@@ -563,7 +563,7 @@ function TwoFactorCard() {
       {confirmed && (
         <div
           role="status"
-          className="mt-5 flex items-start gap-3 rounded-[var(--radius-sm)] border border-brand bg-brand-soft px-4 py-3"
+          className="mt-5 flex items-start gap-3 rounded-[var(--radius-sm)] border bg-brand-soft px-4 py-3"
         >
           <span aria-hidden className="text-lg leading-6">
             ✅
@@ -659,7 +659,7 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
   }
 
   return (
-    <div className="mt-5 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
+    <div className="mt-5 rounded-[var(--radius-sm)] border bg-brand-soft p-4">
       <p className="text-sm font-medium text-brand">{t('recoveryBox.keepSafe')}</p>
       <p className="mt-1 text-xs text-ink-soft">{t('recoveryBox.oncePerCode')}</p>
       <ul className="mt-3 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
@@ -680,7 +680,7 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
           {t('recoveryBox.download')}
         </Button>
       </div>
-      <div className="mt-4 border-t border-brand/30 pt-4">
+      <div className="mt-4 border-t pt-4">
         <label className="flex cursor-pointer items-start gap-2 text-sm">
           <input
             type="checkbox"

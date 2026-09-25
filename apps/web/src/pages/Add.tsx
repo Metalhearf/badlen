@@ -231,7 +231,7 @@ export function Add() {
                 <Link
                   key={id}
                   to={`/ajouter/${slug!}`}
-                  className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}
+                  className={`${cls} transition-colors hover:bg-surface-2`}
                 >
                   {inner}
                 </Link>

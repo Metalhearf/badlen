@@ -563,7 +563,7 @@ export function Projections() {
                   max={1000}
                   step={0.5}
                   onChange={(e) => setRate(Number(e.target.value))}
-                  className="no-spinner w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+                  className="no-spinner w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
                 />
                 <span>{t('projections.perYear')}</span>
               </label>
@@ -676,11 +676,7 @@ export function Projections() {
                         />
                         <span
                           className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
-                            reached
-                              ? 'bg-positive border-surface'
-                              : isNext
-                                ? 'bg-surface border-brand'
-                                : 'bg-line border-surface'
+                            reached ? 'bg-positive' : isNext ? 'bg-surface' : 'bg-line'
                           }`}
                         />
                         <div
@@ -751,11 +747,7 @@ export function Projections() {
                   {milestones.map((m, i) => {
                     const isNext = i === nextIdx;
                     const reached = Boolean(m.reached);
-                    const dot = reached
-                      ? 'bg-positive border-surface'
-                      : isNext
-                        ? 'bg-surface border-brand'
-                        : 'bg-line border-surface';
+                    const dot = reached ? 'bg-positive' : isNext ? 'bg-surface' : 'bg-line';
                     return (
                       <Fragment key={m.threshold}>
                         {i > 0 &&
@@ -1004,7 +996,7 @@ function OwnMilestone({
             value={draft}
             placeholder={t('projections.own.placeholder')}
             onChange={(e) => setDraft(e.target.value)}
-            className="no-spinner w-40 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+            className="no-spinner w-40 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
           />
         </label>
         <Button type="submit" variant="outline">

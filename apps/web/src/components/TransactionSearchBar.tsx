@@ -23,7 +23,7 @@ export interface AccountChoice {
  * own label riding above the others and the row reads as three rows.
  */
 const CONTROL =
-  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink pointer-coarse:min-h-11';
+  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink pointer-coarse:min-h-11';
 
 /** How long a reader stops typing before the search leaves for the server. */
 const TYPING_PAUSE_MS = 300;
@@ -226,7 +226,7 @@ export function TransactionSearchBar({
                 set({ q: '' });
               }
             }}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-11"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-11"
           />
           {typed && (
             <button
@@ -287,7 +287,7 @@ export function TransactionSearchBar({
             <div
               role="group"
               aria-label={t('transactions.filters.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong bg-surface p-0.5"
+              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
             >
               {(['in', 'out'] as const).map((way) => (
                 <Chip
@@ -309,7 +309,7 @@ export function TransactionSearchBar({
               type="checkbox"
               checked={filters.uncategorized}
               onChange={(e) => set({ uncategorized: e.target.checked, categoryId: '' })}
-              className="size-4 rounded border-line-strong accent-[var(--brand)]"
+              className="size-4 rounded accent-[var(--brand)]"
             />
             {t('transactions.filters.uncategorized')}
           </label>

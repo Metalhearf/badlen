@@ -27,7 +27,7 @@ export function OnboardingCard() {
   const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
 
   return (
-    <Card className="animate-rise flex flex-col gap-4 border-brand/30">
+    <Card className="animate-rise flex flex-col gap-4">
       <div className="flex items-center gap-4">
         {/* The mark, not the fraction: the arc already carries the share done, and
             this is the very first place a newcomer meets it. */}

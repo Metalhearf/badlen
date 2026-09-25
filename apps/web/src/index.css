@@ -837,6 +837,21 @@ textarea,
 }
 
 /*
+ * The one edge of a folder tab that has to disappear: the chosen tab's bottom, so the
+ * tab opens onto the panel under it instead of being closed off by a line. It is written
+ * here and not as `sm:border-b-transparent` for the same reason as everything else in
+ * this block -- the unlayered rule above beats a layered utility -- and only from `sm`
+ * up, because below it the bar is a rail of pills with no folder and no seam to open.
+ * The transparency shows the tab's own `--surface` through it and hides the bar's line,
+ * which the tab's `-mb-px` has put directly underneath.
+ */
+@media (width >= 40rem) {
+  .tab-seam {
+    border-bottom-color: transparent;
+  }
+}
+
+/*
  * The ring a field draws when a keyboard lands on it.
  *
  * It has to live here for the same reason `--line-field` does, and the two halves of the

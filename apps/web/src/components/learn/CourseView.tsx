@@ -160,7 +160,7 @@ export function CourseIndex() {
               to={`/apprendre/cours/${c.slug}`}
               className="group rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              <Card className="animate-rise flex h-full flex-col gap-2.5 transition-colors group-hover:border-line-strong">
+              <Card className="animate-rise flex h-full flex-col gap-2.5 transition-colors">
                 <div className="flex items-center justify-between gap-2 font-mono text-xs tracking-wide text-ink-faint uppercase">
                   <span>{t('chapterLabel', { n: i + 1 })}</span>
                   {done === c.sections.length ? (
@@ -227,14 +227,10 @@ function Question({
               onClick={() => onPick(chosen ? null : i)}
               className={clsx(
                 'rounded-[var(--radius-sm)] border px-3 py-2 text-left text-sm transition-colors',
-                !answered &&
-                  'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',
-                answered && right && 'border-positive/60 bg-positive/10 text-ink',
-                answered && !right && chosen && 'border-negative/60 bg-negative/10 text-ink',
-                answered &&
-                  !right &&
-                  !chosen &&
-                  'border-line text-ink-faint hover:border-line-strong hover:text-ink-soft',
+                !answered && 'border-line text-ink-soft hover:bg-surface-2',
+                answered && right && 'bg-positive/10 text-ink',
+                answered && !right && chosen && 'bg-negative/10 text-ink',
+                answered && !right && !chosen && 'border-line text-ink-faint hover:text-ink-soft',
               )}
             >
               {opt}
@@ -319,8 +315,8 @@ function SectionAside({
         className={clsx(
           'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium transition-colors',
           read
-            ? 'border-brand/50 bg-brand-soft text-brand'
-            : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2 hover:text-ink',
+            ? 'bg-brand-soft text-brand'
+            : 'border-line text-ink-soft hover:bg-surface-2 hover:text-ink',
         )}
       >
         <IconCheck className="h-4 w-4" />
@@ -454,7 +450,7 @@ export function CourseChapterView() {
                 // Room above the anchored card so a section scrolled to does not sit
                 // flush under the sticky chapter bar.
                 'scroll-mt-24',
-                sectionRead && 'border-brand/40 bg-brand/[0.03]',
+                sectionRead && 'bg-brand/[0.03]',
               )}
             >
               {/* Wide reading column, with the quiz taking the room the text
@@ -510,7 +506,7 @@ export function CourseChapterView() {
         <button
           type="button"
           onClick={() => setChapterRead(chapter.slug, total, done < total)}
-          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-2"
+          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-2"
         >
           <IconCheck className="h-4 w-4" />
           {done < total ? t('markChapterRead') : t('markChapterUnread')}

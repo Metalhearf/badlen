@@ -81,7 +81,7 @@ export function UpdateNotice() {
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
       <div
         role="status"
-        className="animate-rise pointer-events-auto flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-line-strong bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
+        className="animate-rise pointer-events-auto flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
       >
         <p className="min-w-0 text-sm text-ink">
           <span className="font-medium">{t('update.title')}</span>{' '}
@@ -101,7 +101,7 @@ export function UpdateNotice() {
           <button
             type="button"
             onClick={() => void reloadToLatest()}
-            className="rounded-[var(--radius-sm)] border border-line-strong px-3 py-1.5 text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
+            className="rounded-[var(--radius-sm)] border px-3 py-1.5 text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
           >
             {t('update.reload')}
           </button>

@@ -105,7 +105,7 @@ export function AchievementToasts() {
       {shown.map(({ id, tier, keys }) => (
         <div
           key={id}
-          className="animate-rise pointer-events-auto flex items-start gap-3 rounded-card border border-brand/40 bg-surface p-3 shadow-[var(--shadow-card)]"
+          className="animate-rise pointer-events-auto flex items-start gap-3 rounded-card border bg-surface p-3 shadow-[var(--shadow-card)]"
         >
           <span className="text-xl leading-none" aria-hidden>
             {tierMedal(tier)}

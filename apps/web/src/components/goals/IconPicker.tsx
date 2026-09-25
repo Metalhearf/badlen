@@ -103,9 +103,7 @@ export function IconPicker({
           // floor. The square stays square: the minimum applies to both sides.
           'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-          chosen
-            ? 'border-brand bg-brand-soft text-brand'
-            : 'border-line-strong bg-surface text-ink-soft hover:bg-surface-2',
+          chosen ? 'bg-brand-soft text-brand' : 'bg-surface text-ink-soft hover:bg-surface-2',
         )}
       >
         <GoalGlyph icon={chosen ?? 'PiggyBank'} />
@@ -147,8 +145,8 @@ export function IconPicker({
                       'flex aspect-square cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors',
                       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand',
                       chosen === name
-                        ? 'border-brand bg-brand-soft text-brand'
-                        : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',
+                        ? 'bg-brand-soft text-brand'
+                        : 'border-line text-ink-soft hover:bg-surface-2',
                     )}
                   >
                     <input

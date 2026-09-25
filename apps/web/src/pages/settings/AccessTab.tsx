@@ -258,7 +258,7 @@ function ApiKeysCard() {
 
         {/* Freshly created key: shown exactly once. */}
         {fresh && (
-          <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
+          <div className="mt-4 rounded-[var(--radius-sm)] border bg-brand-soft p-4">
             <p className="text-sm font-medium text-brand">{t('apiKeys.copyNow')}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
@@ -369,7 +369,7 @@ function ApiKeysCard() {
                             className={clsx(
                               'rounded-full px-2 py-0.5 text-xs',
                               isWriteScope(s)
-                                ? 'border border-negative text-negative'
+                                ? 'border text-negative'
                                 : 'bg-surface-2 text-ink-soft',
                             )}
                           >

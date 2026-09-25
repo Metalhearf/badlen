@@ -231,7 +231,7 @@ export function BudgetSankey() {
       <div className="mt-5 flex justify-center">
         <button
           onClick={() => exportChart(chartRef.current)}
-          className="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+          className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
         >
           <IconDownload width={16} height={16} /> {t('budget.export')}
         </button>

@@ -148,7 +148,7 @@ export function CushionCard({
           ruled down one side: the tint is what says the app is speaking here, and it
           says it over the whole block instead of on one edge of it. */}
       {funding.state === 'under' && (
-        <div className="mt-3 rounded-[var(--radius-sm)] border border-brand/25 bg-brand/[0.06] px-3 py-2.5">
+        <div className="mt-3 rounded-[var(--radius-sm)] border bg-brand/[0.06] px-3 py-2.5">
           <p className="text-sm text-ink-soft">{t('cushion.filled.underMotivation')}</p>
           <LearnLink reference={CUSHION_RESERVE} className="mt-2.5" />
         </div>

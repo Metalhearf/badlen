@@ -1052,8 +1052,8 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
               // in ui.tsx for why, and `touchFloor.test.ts` for what holds it there.
               'rounded-full border px-2.5 py-1 pointer-coarse:min-h-11 text-xs whitespace-nowrap transition-colors disabled:opacity-40',
               on
-                ? 'border-brand bg-brand-soft font-medium text-brand'
-                : 'border-line text-ink-soft hover:border-ink-faint hover:text-ink',
+                ? 'bg-brand-soft font-medium text-brand'
+                : 'border-line text-ink-soft hover:text-ink',
             )}
           >
             {word}

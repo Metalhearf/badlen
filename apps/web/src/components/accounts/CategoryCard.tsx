@@ -52,7 +52,7 @@ export function CategoryCard({
   return (
     <Link
       to={categoryTabPath(group.key, categoryTabs(group.key)[0]!.slug)}
-      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-line-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <div className="flex items-start justify-between gap-2">
         {/* `min-w-0` on the text side and `shrink-0` on the arrow: without both, a long

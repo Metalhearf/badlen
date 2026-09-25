@@ -63,7 +63,7 @@ export function FilterChip({
       <span
         className={clsx(
           'inline-flex items-center rounded-full border text-xs font-medium pointer-coarse:min-h-11',
-          active ? 'border-brand bg-brand-soft text-brand' : 'border-dashed border-line-strong',
+          active ? 'bg-brand-soft text-brand' : 'border-dashed',
         )}
       >
         <button
@@ -151,7 +151,7 @@ export function AssetSearch({ value, onChange }: { value: string; onChange: (v: 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('accounts.assets.search')}
-        className="w-full rounded-full border border-line-strong bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11"
+        className="w-full rounded-full border bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11"
       />
     </div>
   );

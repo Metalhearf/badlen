@@ -93,3 +93,43 @@ describe('the settings rail under the keyboard', () => {
     expect(screen.getByRole('tab', { name: 'Vous' })).toHaveProperty('ariaSelected', 'false');
   });
 });
+
+/**
+ * The two places where a border colour is the whole point, and where a Tailwind utility
+ * could not carry it: `index.css` closes with an unlayered `* { border-color: var(--line) }`
+ * that beats every layered one. Both asked with a utility and got a plain `--line` box,
+ * so the spinner turned as a closed circle with nothing in it to see move, and the chosen
+ * tab stayed shut off from the panel it opens onto. `borderColour.test.ts` holds the rule
+ * itself; these two are what a reader would have noticed.
+ */
+describe('the borders that carry a meaning', () => {
+  it('leaves the spinning ring open at the top, in the current ink', async () => {
+    const { Spinner } = await import('./ui');
+    // `aria-hidden`, so it answers no role query: the spinner is a picture of waiting,
+    // and the control it sits in is what says so.
+    const { container } = render(<Spinner />);
+    const ring = container.firstElementChild as HTMLElement;
+    expect(ring.style.borderTopColor).toBe('transparent');
+    expect(ring.style.borderRightColor).toBe('currentcolor');
+    expect(ring.style.borderBottomColor).toBe('currentcolor');
+    expect(ring.style.borderLeftColor).toBe('currentcolor');
+    // Not a utility, which is what the unlayered rule would have overruled.
+    expect(ring.className).not.toMatch(/border-(current|t-transparent)/);
+  });
+
+  it('opens the chosen tab onto its panel from the folder width up', async () => {
+    const { TabsBar } = await import('./ui');
+    render(
+      <TabsBar
+        items={[
+          { key: 'a', label: 'Actifs' },
+          { key: 'b', label: 'Opérations' },
+        ]}
+        active="a"
+      />,
+    );
+    const chosen = screen.getByRole('tab', { name: 'Actifs' });
+    expect(chosen.className).toContain('tab-seam');
+    expect(screen.getByRole('tab', { name: 'Opérations' }).className).not.toContain('tab-seam');
+  });
+});

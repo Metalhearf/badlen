@@ -113,9 +113,7 @@ export function CategoriesTab() {
           role={toast.failed ? 'alert' : 'status'}
           className={clsx(
             'flex items-center justify-between rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm',
-            toast.failed
-              ? 'border-negative/40 bg-surface-2 text-negative'
-              : 'border-line bg-surface-2 text-ink-soft',
+            toast.failed ? 'bg-surface-2 text-negative' : 'border-line bg-surface-2 text-ink-soft',
           )}
         >
           <span>{toast.text}</span>

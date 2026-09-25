@@ -44,7 +44,7 @@ function ViewChips<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong bg-surface p-0.5"
+      className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
     >
       {views.map((view) => (
         <Chip

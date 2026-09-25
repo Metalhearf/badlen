@@ -53,7 +53,7 @@ export function NoTargetNotice({
           <Link
             key={l.to}
             to={l.to}
-            className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
+            className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconPlus width={15} height={15} />
             {l.label}

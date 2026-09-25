@@ -591,7 +591,7 @@ function PlatformField({
         aria-label={labelled ? undefined : label}
         aria-invalid={rejected || undefined}
         placeholder={t('platform.placeholder')}
-        className="w-16 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+        className="w-16 rounded-[var(--radius-sm)] border bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
       />
       {rejected && (
         <span role="alert" className="ml-2 text-xs text-negative">
@@ -718,7 +718,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
       inputMode="decimal"
       aria-label={narrow ? undefined : t('funds.terCol')}
       placeholder={t('funds.terPlaceholder')}
-      className="w-16 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+      className="w-16 rounded-[var(--radius-sm)] border bg-surface px-2 py-1 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
     />
   );
 

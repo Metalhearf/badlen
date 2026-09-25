@@ -37,7 +37,7 @@ export function NumberField({
       <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
         {label}
       </span>
-      <div className="flex items-center gap-2 border-b border-line-strong py-1 focus-within:border-brand">
+      <div className="flex items-center gap-2 border-b py-1">
         <input
           type="number"
           value={value}

@@ -60,7 +60,7 @@ export function Button({
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
-        variant === 'outline' && 'border border-line-strong text-ink hover:bg-surface-2',
+        variant === 'outline' && 'border text-ink hover:bg-surface-2',
         variant === 'ghost' && 'text-ink-soft hover:bg-surface-2 hover:text-ink',
         // What opens a gesture that cannot be undone: the ink of a refusal, and no fill,
         // so it never competes with the button the reader is meant to press. A variant
@@ -174,9 +174,10 @@ const barTab = (isActive: boolean) =>
   clsx(
     railTab(isActive),
     'sm:inline-flex sm:shrink-0 sm:justify-center sm:rounded-b-none sm:border sm:border-line sm:px-4 sm:font-medium sm:whitespace-nowrap',
-    isActive
-      ? 'sm:border-b-transparent sm:bg-surface sm:text-ink'
-      : 'sm:bg-surface-2 sm:hover:text-ink',
+    // `tab-seam` and not `sm:border-b-transparent`: the unlayered rule in index.css beats
+    // every border-colour utility, so the chosen tab kept a `--line` bottom edge and the
+    // folder never opened onto its panel.
+    isActive ? 'tab-seam sm:bg-surface sm:text-ink' : 'sm:bg-surface-2 sm:hover:text-ink',
   );
 export function TabsBar<T extends string>({
   items,
@@ -461,7 +462,7 @@ export function TextField({
           ref={ref}
           id={id}
           className={clsx(
-            'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
+            'w-full rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
             'pointer-coarse:min-h-11',
             'placeholder:text-ink-faint',
@@ -765,8 +766,13 @@ export function Spinner({ className }: { className?: string }) {
     <span
       role="status"
       aria-hidden
+      // The arc is set here and not by `border-current border-t-transparent`: index.css
+      // closes with an unlayered `* { border-color: var(--line) }`, which beats every
+      // layered utility, so both halves painted `--line` and the ring turned as a plain
+      // closed circle with nothing in it to see move.
+      style={{ borderColor: 'currentColor', borderTopColor: 'transparent' }}
       className={clsx(
-        'inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent',
+        'inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2',
         className,
       )}
     />
