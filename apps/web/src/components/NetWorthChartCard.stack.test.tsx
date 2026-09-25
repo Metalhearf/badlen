@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -91,12 +91,28 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
     expect(toggle()).toBeNull();
   });
 
-  it('ouvre sur la courbe, et le dit dans l etat du bouton', () => {
+  // The maintainer's call of 2026-09-24: the wealth opens taken apart, and the reading it
+  // opens on is the first button of the pair.
+  it('ouvre sur la composition, et le dit dans l etat du bouton', () => {
     render(card(['courant', 'investissement', 'immobilier']));
-    expect(
-      screen.getByRole('button', { name: 'Courbe du total' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(stackButton().getAttribute('aria-pressed')).toBe('false');
+    expect(pressed(stackButton())).toBe(true);
+    expect(pressed(lineButton())).toBe(false);
+    expect(screen.getByText('Immobilier')).toBeTruthy();
+  });
+
+  it('met la composition en premier bouton', () => {
+    render(card(['courant', 'investissement', 'immobilier']));
+    const buttons = within(toggle()!).getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Composition par catégorie',
+      'Courbe du total',
+    ]);
+  });
+
+  it('garde la courbe au lecteur qui l avait deja choisie', () => {
+    localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
+    render(card(['courant', 'investissement', 'immobilier']));
+    expect(pressed(lineButton())).toBe(true);
   });
 
   /**

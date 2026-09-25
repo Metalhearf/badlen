@@ -88,6 +88,38 @@ function stackOrder(bands: StackBand[], points: StackPoint[]): StackBand[] {
   return [...bands].sort((a, b) => (last[b.key] ?? 0) - (last[a.key] ?? 0));
 }
 
+/**
+ * The stretch of euros the drawing actually uses: from the lowest line on it to the highest.
+ *
+ * The lines are every band's top edge and the total drawn over them. The zero every stack
+ * rests on is deliberately not one of them. recharts counts it, so the axis ran from 0 and
+ * a wealth that moved from 221 k to 242 k over a year was drawn as a flat roof on a 400 k
+ * column -- the reader could not see the +9,49 % printed above it. Framing on the lines
+ * gives the movements the height, and costs the bottom band its honesty: its thickness no
+ * longer says what it is worth, only how it moved. The legend under the drawing still
+ * prints its amount, which is where that figure is read.
+ *
+ * Every edge and the total, never "the bottom band's top": on a net curve whose debts
+ * outweigh what is owned the total runs below every band, possibly below zero, and the
+ * frame has to reach it. A window where nothing moved returns a zero-height stretch, which
+ * the axis widens around the value rather than collapsing (see the `domain` below).
+ */
+export function stackSpan(points: StackPoint[], order: StackBand[]): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const point of points) {
+    let edge = 0;
+    lo = Math.min(lo, point.value);
+    hi = Math.max(hi, point.value);
+    for (const band of order) {
+      edge += point.parts[band.key] ?? 0;
+      lo = Math.min(lo, edge);
+      hi = Math.max(hi, edge);
+    }
+  }
+  return points.length ? [lo, hi] : [0, 0];
+}
+
 export function NetWorthStack({
   points,
   bands,
@@ -151,6 +183,7 @@ export function NetWorthStack({
     });
   }, [points, order]);
   const marked = hasOutagePoint(points);
+  const span = useMemo(() => stackSpan(points, order), [points, order]);
 
   return (
     <>
@@ -199,7 +232,20 @@ export function NetWorthStack({
             ))}
           </defs>
           <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-          <YAxis {...eurAxis(pf)} />
+          <YAxis
+            {...eurAxis(pf, 48, span)}
+            // The floor is the lowest line drawn (`stackSpan`), the ceiling recharts' own
+            // top of the stack. `'auto'` on one side is what keeps the rounded graduations
+            // of the plain curve: recharts widens the domain to its nice ticks, so the
+            // floor lands on a round figure a little under the data, and a flat window
+            // gets ticks around its value instead of an axis of no height.
+            //
+            // `allowDataOverflow` or none of it happens: without it recharts stretches any
+            // domain back over every value it stacked, the zero under the bottom band
+            // included. With it, the part of the bottom band under the floor is clipped.
+            domain={[span[0], 'auto']}
+            allowDataOverflow
+          />
           <Tooltip
             cursor={LINE_CURSOR}
             content={<StackTooltip order={order} net={net} totalLabel={totalLabel} />}

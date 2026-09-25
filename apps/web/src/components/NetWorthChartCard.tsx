@@ -156,7 +156,10 @@ export function NetWorthChartCard({
      to the old one stops applying rather than following it -- which is why the override
      is filed under the selection it answers, sorted so that the same two boxes ticked in
      either order are the same question. */
-  const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'line');
+  // The composition until the reader says otherwise: asked for on 2026-09-24, because the
+  // wealth taken apart is what this card is read for. The key is unchanged, so a reader who
+  // had already chosen the line keeps it.
+  const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'stack');
   const [override, setOverride] = usePersistentState<{
     selection: string;
     view: 'line' | 'stack';
@@ -241,7 +244,7 @@ export function NetWorthChartCard({
               this is the only control that changes what the drawing *is* rather than
               which stretch of it is on screen. Hidden outright when the curve cannot
               be taken apart: a control that would do nothing is worse than none. */}
-          {decomposable && <ViewToggle view={view} onChange={setView} />}
+          {decomposable && <ViewToggle view={view} onChange={setView} stackFirst />}
           {controls}
         </div>
       </div>
@@ -402,6 +405,7 @@ export function ViewToggle({
   onChange,
   lineLabel,
   stackLabel,
+  stackFirst = false,
 }: {
   view: 'line' | 'stack';
   onChange: (v: 'line' | 'stack') => void;
@@ -412,12 +416,23 @@ export function ViewToggle({
      therefore all come from one call site rather than from three. */
   lineLabel?: string;
   stackLabel?: string;
+  /* The default reading goes first. The wealth card opens on the composition, so its first
+     button is the one already pressed; a category page opens on the line and keeps it
+     first. */
+  stackFirst?: boolean;
 }) {
   const { t } = useTranslation('wealth');
-  const options = [
-    { value: 'line' as const, label: lineLabel ?? t('netWorth.view.line'), Icon: IconLineChart },
-    { value: 'stack' as const, label: stackLabel ?? t('netWorth.view.stack'), Icon: IconChartArea },
-  ];
+  const line = {
+    value: 'line' as const,
+    label: lineLabel ?? t('netWorth.view.line'),
+    Icon: IconLineChart,
+  };
+  const stack = {
+    value: 'stack' as const,
+    label: stackLabel ?? t('netWorth.view.stack'),
+    Icon: IconChartArea,
+  };
+  const options = stackFirst ? [stack, line] : [line, stack];
   return (
     <div
       className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
