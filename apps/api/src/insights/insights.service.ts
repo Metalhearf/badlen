@@ -5,7 +5,8 @@ import {
   formatEur,
   formatNumber,
   formatPct,
-  assetClassPhrase,
+  assetClassSubject,
+  type AssetClassSubject,
   type Locale,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
@@ -95,8 +96,8 @@ const MSG = {
       `Soit ${pct} %, l'équivalent de ${months} mois de SMIC net.`,
     investDetailFlat: (pct: string) => `${pct} % sur votre prix de revient.`,
     allocationTitle: 'Classe dominante',
-    allocationDetail: (cls: string, val: string) =>
-      `${cls} pèse le plus dans votre patrimoine (${val}).`,
+    allocationDetail: (cls: AssetClassSubject, val: string) =>
+      `${cls.text} ${cls.plural ? 'pèsent' : 'pèse'} le plus dans votre patrimoine (${val}).`,
     topExpenseTitle: 'Plus grosses dépenses',
     expenseCount: (n: number) => `\u00d7${n}`,
     expenseCountHint: (n: number) => `${n} opérations`,
@@ -120,8 +121,8 @@ const MSG = {
       `That is ${pct} %, about ${months} months of net minimum wage.`,
     investDetailFlat: (pct: string) => `${pct} % on your cost basis.`,
     allocationTitle: 'Dominant class',
-    allocationDetail: (cls: string, val: string) =>
-      `${cls} weighs the most in your wealth (${val}).`,
+    allocationDetail: (cls: AssetClassSubject, val: string) =>
+      `${cls.text} ${cls.plural ? 'weigh' : 'weighs'} the most in your wealth (${val}).`,
     topExpenseTitle: 'Biggest expenses',
     expenseCount: (n: number) => `\u00d7${n}`,
     expenseCountHint: (n: number) => `${n} transactions`,
@@ -385,8 +386,8 @@ export class InsightsService {
     }).format(new Date(iso));
   }
 
-  // Sentence form: French needs the article that English does not.
-  private classLabel(c: string, locale: Locale = 'fr'): string {
-    return assetClassPhrase(c, locale);
+  // Sentence form: the article English does not want, and the number the verb agrees with.
+  private classLabel(c: string, locale: Locale = 'fr'): AssetClassSubject {
+    return assetClassSubject(c, locale);
   }
 }

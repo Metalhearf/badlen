@@ -44,6 +44,7 @@ function makeService(
   pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
   expenses: Expense[] = [],
   snapshots: { date: Date; net: Decimal }[] = [],
+  topClass = 'equity',
 ) {
   const rows = expand(expenses);
   const prisma = {
@@ -61,7 +62,7 @@ function makeService(
     computeForUser: () =>
       Promise.resolve({
         netWorth: { gross: '10000.00', liabilities: '0.00', net: '10000.00' },
-        allocation: [{ assetClass: 'equity', valueEur: '8000.00', pct: 80 }],
+        allocation: [{ assetClass: topClass, valueEur: '8000.00', pct: 80 }],
         accounts: [
           { valueEur: '10000.00', gainAbs: '1000.00', gainPct: 11.1 },
           { valueEur: '0.00', gainAbs: null, gainPct: null },
@@ -203,5 +204,40 @@ describe('the year-change card and the history it really covers', () => {
 
   it('names the day in English too', async () => {
     expect((await yearCard(21, 'en'))?.title).toBe(`Change since ${written(21)}`);
+  });
+});
+
+/**
+ * The subject of this sentence is a whole phrase chosen at runtime, and half of those
+ * phrases are plural in one language or the other. A fixture whose dominant class happens
+ * to be singular proves nothing, so every case here is one whose verb has to move.
+ */
+describe('the dominant-class sentence', () => {
+  async function allocationDetail(topClass: string, locale: 'fr' | 'en') {
+    const { cards } = await makeService(PRICED, [], [], topClass).build('u1', locale);
+    return cards.find((c) => c.id === 'allocation')!.detail;
+  }
+
+  it('agrees with a plural subject', async () => {
+    expect(await allocationDetail('cash', 'fr')).toMatch(
+      /^Les liquidités pèsent le plus dans votre patrimoine \(/,
+    );
+    expect(await allocationDetail('collectible', 'fr')).toMatch(
+      /^Les objets & collections pèsent /,
+    );
+    expect(await allocationDetail('bonds', 'en')).toMatch(
+      /^Bonds weigh the most in your wealth \(/,
+    );
+  });
+
+  it('agrees with a singular subject', async () => {
+    expect(await allocationDetail('real_estate', 'fr')).toMatch(
+      /^L'immobilier pèse le plus dans votre patrimoine \(/,
+    );
+    expect(await allocationDetail('cash', 'en')).toMatch(/^Cash weighs the most in your wealth \(/);
+  });
+
+  it('keeps the singular verb for a class it does not know', async () => {
+    expect(await allocationDetail('equity', 'fr')).toMatch(/^equity pèse le plus /);
   });
 });

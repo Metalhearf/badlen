@@ -215,29 +215,37 @@ const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
   },
 };
 
+/** An asset class as a sentence subject, with the number the verb must agree with. */
+export type AssetClassSubject = { text: string; plural: boolean };
+
 /**
  * The same classes as they read inside a sentence. French needs the article
  * ("les liquidités dominent"), English does not, which is exactly why this cannot
  * be built by concatenation.
+ *
+ * `plural` travels with the words because the verb that follows has to agree with
+ * them, and the number is not the same in the two languages: "Les liquidités pèsent"
+ * against "Cash weighs". A caller that writes a sentence around one of these reads it
+ * through `assetClassSubject` and conjugates.
  */
-const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, string>> = {
+const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, AssetClassSubject>> = {
   fr: {
-    cash: 'Les liquidités',
-    bonds: 'Les obligations',
-    equities: 'Les actions / ETF',
-    crypto: 'La crypto',
-    real_estate: "L'immobilier",
-    collectible: 'Les objets & collections',
-    other: 'La catégorie « autre »',
+    cash: { text: 'Les liquidités', plural: true },
+    bonds: { text: 'Les obligations', plural: true },
+    equities: { text: 'Les actions / ETF', plural: true },
+    crypto: { text: 'La crypto', plural: false },
+    real_estate: { text: "L'immobilier", plural: false },
+    collectible: { text: 'Les objets & collections', plural: true },
+    other: { text: 'La catégorie « autre »', plural: false },
   },
   en: {
-    cash: 'Cash',
-    bonds: 'Bonds',
-    equities: 'Equities and ETFs',
-    crypto: 'Crypto',
-    real_estate: 'Real estate',
-    collectible: 'Objects and collections',
-    other: 'The "other" category',
+    cash: { text: 'Cash', plural: false },
+    bonds: { text: 'Bonds', plural: true },
+    equities: { text: 'Equities and ETFs', plural: true },
+    crypto: { text: 'Crypto', plural: false },
+    real_estate: { text: 'Real estate', plural: false },
+    collectible: { text: 'Objects and collections', plural: true },
+    other: { text: 'The "other" category', plural: false },
   },
 };
 
@@ -245,9 +253,17 @@ export function assetClassLabel(c: AssetClass | string, locale: Locale = DEFAULT
   return pick(ASSET_CLASS_LABELS, locale)[c as AssetClass] ?? c;
 }
 
+/** Sentence form with the grammatical number of the words it carries. */
+export function assetClassSubject(
+  c: AssetClass | string,
+  locale: Locale = DEFAULT_LOCALE,
+): AssetClassSubject {
+  return pick(ASSET_CLASS_PHRASES, locale)[c as AssetClass] ?? { text: c, plural: false };
+}
+
 /** Sentence form, for text the API composes. */
 export function assetClassPhrase(c: AssetClass | string, locale: Locale = DEFAULT_LOCALE): string {
-  return pick(ASSET_CLASS_PHRASES, locale)[c as AssetClass] ?? c;
+  return assetClassSubject(c, locale).text;
 }
 
 /** Default asset class for a whole account, used when it holds no line-item positions. */
