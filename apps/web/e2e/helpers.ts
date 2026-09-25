@@ -170,9 +170,9 @@ export const pagesFr = JSON.parse(
 ) as Record<string, string>;
 
 /**
- * Every page of the app, as one list.
+ * The pages of the app two suites walk, as one list.
  *
- * Two suites walk all of them and would otherwise each keep their own copy: the
+ * Those suites walk all of them and would otherwise each keep their own copy: the
  * content-security-policy walk and the accessibility audit. A route added to one
  * copy and not the other is a page nobody checks, so the inventory lives here.
  */

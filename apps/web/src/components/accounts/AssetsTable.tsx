@@ -70,9 +70,8 @@ import {
  * **Beside the name, and not in a column of its own.** A column is what every other list of
  * this app gives a row action, and it was written that way first: 4rem of it, added to the
  * sum above, took the account's own Lignes tab past its threshold at 1280px and turned the
- * table into a list of records on an ordinary laptop. Measured, not supposed -- that tab has
- * 750px of card beside the sidebar and the category rail, against 736 the six columns ask
- * for. So the pencil shares the cell of the name, which is the one column here that answers
+ * table into a list of records on an ordinary laptop. Measured when a category rail, since
+ * removed, left that tab 750px of card against the 736 the six columns ask for. So the pencil shares the cell of the name, which is the one column here that answers
  * a squeeze by wrapping rather than by clipping: a fund whose name runs long takes a second
  * line, and not one amount moves.
  */

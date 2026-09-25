@@ -820,8 +820,8 @@ export class TransactionsService {
    * What the refusal buys is not the same thing at the two storeys, and the difference is
    * written down here because it is not readable off the test:
    *
-   * - At the root, the row's own key answers for it — `NON_EXPENSE_MATCH` reads a key off
-   *   a row that hangs from nothing. Filing there takes those operations out of the donut,
+   * - At the root, the row's own key answers for it — `isNonExpense` reads a key off a
+   *   row that hangs from nothing. Filing there takes those operations out of the donut,
    *   the budget and everything built on `isNonExpense` immediately, and hangs this
    *   branch's child off another family's parent for good.
    * - Under a parent, none of that happens today: the row answers through its parent,
@@ -830,16 +830,13 @@ export class TransactionsService {
    *   offers at any time — from then on its own key answers, and everything filed there
    *   leaves the spending figures with nothing on screen to say why.
    *
-   * What that closes: renaming `Logement` to `Habitation` used to cut the link, and the
-   * next run made a second `Logement` beside it and filled it. It also closes the other
-   * half of the same defect, the one the create route already refused: the resolver used
-   * to write `Logement` next to an existing `logement`, because it looked up by exact
-   * name while `assertNameFree` compares folded. Nothing written here carries a name a
-   * sibling already holds, and the comparison is `foldName`, the same one the create
-   * route makes: `nameHeldBy` below is that route's rule, read rather than restated.
+   * So renaming `Logement` to `Habitation` keeps the link, and nothing written here carries
+   * a name a sibling already holds: the comparison is `foldName`, the one `assertNameFree`
+   * makes on the create route, and `nameHeldBy` below is that route's rule, read rather
+   * than restated.
    *
    * A child the key does not find is created under its parent, on every run and under
-   * every parent, which is what this did before the key existed and what it does again.
+   * every parent.
    * Nothing here asks whether the branch "already reached" this account: once a parent
    * carries part of the tree, that question can no longer tell a child the reader
    * deleted from a child that never existed here, so an account seeded from the ten
@@ -847,9 +844,7 @@ export class TransactionsService {
    * plain `Logement` on every run after. Two levels, always, is the only answer that
    * does not depend on when the reader imported what.
    *
-   * The consequence is stated rather than hidden: a child the reader deleted comes back
-   * on the next import. That is what the product did for months, it is not what this
-   * change is about, and it is being answered separately.
+   * The consequence: a child the reader deleted comes back on the next import.
    *
    * Two levels, never three. The lookup by key finds the category wherever it now sits,
    * and `patch` lets a top-level one move under another as long as it carries nothing,

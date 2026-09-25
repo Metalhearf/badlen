@@ -193,7 +193,7 @@ What a night costs, and why `check` and the live-database job sit the schedule o
 beside those jobs in `.github/workflows/ci.yml`, where you would go to change either. The figures
 are not repeated here.
 
-Some tests are quarantined with `test.fixme` rather than repaired. `QUARANTINE` in
+A test can be quarantined with `test.fixme` rather than repaired; none is today. `QUARANTINE` in
 `apps/web/e2e/helpers.ts` is the single place that holds the inventory, says entry by entry what
 each one costs, sets the bar for what may join it, and says how to lift one. Read it when you meet a
 `test.fixme`; never lift one by rewriting the assertion until it passes.

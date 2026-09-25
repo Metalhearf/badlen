@@ -276,8 +276,8 @@ const EN: Copy = {
     measured: (pct) => `Crypto stays under 5 % of your assets (${pct}): a sensible satellite bet.`,
   },
   tax: {
-    // PEA and assurance-vie are French wrappers; their names are not translated,
-    // only the sentence around them.
+    // PEA and assurance-vie are French wrappers: `wrapper` keeps their names in the
+    // sentence, while `matureTitle` translates assurance-vie.
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
     matureTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'} is tax-mature`,
     matureExempt: (wrapper, opened, years, at, social) =>

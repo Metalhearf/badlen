@@ -351,7 +351,7 @@ export class AccountPerformanceService {
    *
    * A snapshot files an account under `ACCOUNT_CATEGORY`, by its type alone, and the
    * application files it under `accountCategoryOf`, by its type and its kind. The two
-   * disagree about exactly the pair `storedHistoryKnowsCategory` names, and summing the
+   * disagree about exactly `papier` and `immobilier`, and summing the
    * stored breakdown for either of them does not round, it answers a different question:
    * `papier` is a key no stored point has ever carried, so it sums to a flat zero under a
    * heading that names a real holding, and `immobilier` sums to the walls plus the shares

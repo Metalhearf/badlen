@@ -62,13 +62,10 @@ interface TransactionPage {
 /** Every operation the reader owns, whichever account it moved through: read,
  * categorized, entered, edited and deleted.
  *
- * It sits in the Patrimoine section, at `/operations`, and it used to be `/transactions` in
- * the sidebar. An operation is a movement on an account, so it belongs in the section
- * that holds the accounts, beside the other reading that crosses the envelopes -- every
- * held line at once, `HeldLinesOverview` -- and for the same reason: a rail entry costs no
- * address of its own and the reader stops walking out of this section to answer a question
- * about what is in it. The old address is in bookmarks and redirects here with its query
- * string, which is where a filtered list is kept (see `transactionFilters.ts`).
+ * It sits in the Patrimoine section, at `/operations`. An operation is a movement on an
+ * account, so it belongs in the section that holds the accounts, beside the other reading
+ * that crosses the envelopes -- every held line at once, `HeldLinesOverview`. A filtered
+ * list is kept in the query string (see `transactionFilters.ts`).
  *
  * This is the one ledger of operations in the product, and it is not the same report as
  * the Mouvements tab of an account or of a category: that one is `MovementsTab`, a
@@ -105,7 +102,7 @@ interface TransactionPage {
  * the rest. */
 export function OperationsOverview() {
   const { t } = useTranslation('pages');
-  // The two strings naming this view live beside the rail entry that reaches it, in
+  // The two strings naming this view live beside the tab that reaches it, in
   // `wealth`, so the entry and the heading under it cannot come to say two things.
   const { t: tWealth } = useTranslation('wealth');
   const qc = useQueryClient();
@@ -193,12 +190,12 @@ export function OperationsOverview() {
 
   /**
    * Everything an operation moves: the list itself, the category totals, and the money
-   * pages that sum transactions (budget, dashboard, insights). Entering, editing and
-   * deleting all change an amount, so all three go through here.
+   * pages that sum transactions (budget, dashboard). Entering, editing and deleting all
+   * change an amount, so all three go through here.
    *
    * `movements` is the same rows read a second way: the month-by-month list of a compte and
-   * of a category on /patrimoine holds this very operation, so a correction made here has
-   * to expire it or that screen keeps showing the figure this one just changed.
+   * of a category holds this very operation, so a correction made here has to expire it or
+   * that screen keeps showing the figure this one just changed.
    */
   const invalidate = () => {
     for (const key of [

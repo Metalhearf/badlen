@@ -867,8 +867,7 @@ function WealthByAge() {
       </div>
       {/* Six bands, in as many columns as the card has room for, and never in more rows
           than that needs. What was here was three columns capped at 768px, which on a
-          1616px card put six bands in two rows that stopped a third of the way across:
-          the maintainer reported exactly that, "c'est dommage le retour ligne".
+          1616px card put six bands in two rows that stopped a third of the way across.
 
           The cap was there for a real reason and it is kept, in the only place it belongs:
           each row sets its label and its amount at opposite ends, so a row that stretches

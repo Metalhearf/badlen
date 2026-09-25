@@ -27,8 +27,8 @@ The gate these eight sit beside, and what it does and does not cover, is in
 
 ## The nine kept for the record
 
-The nine below each answered one question once, during the work that wrote them, and none
-has been run since; the date is the last day that work touched the script. Nothing was
+The nine below each answered one question during the work that wrote them, on the date shown.
+Nothing was
 deleted: the scripts are in `tools/`, every one still has its `package.json` entry, and
 each row links to the recipe it was documented with, in
 [ARCHIVE.md](./ARCHIVE.md). The day a question of the same shape comes back, there is

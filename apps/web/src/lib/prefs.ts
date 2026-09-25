@@ -1,6 +1,6 @@
 import { toLocale, BCP47, type Locale, type TimeWindow, TIME_WINDOWS } from '@badlen/shared';
 
-/** App preferences kept locally (no backend). */
+/** App preferences, as cached in localStorage; `preferences.ts` syncs them with the server. */
 export const PREF_WINDOW_KEY = 'badlen:pref:window';
 export const PREF_DATE_KEY = 'badlen:pref:date';
 export const PREF_LANG_KEY = 'badlen:pref:lang';

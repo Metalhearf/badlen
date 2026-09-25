@@ -92,8 +92,7 @@ export function RealEstate() {
 
   const hasContent = data && (data.properties.length > 0 || data.loans.length > 0);
   /* The walls, which is what this page can treat: the surface, the address, the loan and
-     its schedule. Paper real estate is a category of /patrimoine now -- it was listed here
-     under a heading of its own, in a card carrying none of the columns above.
+     its schedule. Paper real estate is a category of its own in the Patrimoine section.
 
      Asked of `accountCategoryOf`, the same owner the API's `totals.propertyValue` narrows
      itself with, and not of `kind !== 'scpi'` written again here: a paper kind added to

@@ -97,8 +97,7 @@ const PLATFORM_MIN_WIDTH = 34 * 16;
  *
  * A `w-full` table with one column of words and four of figures hands every pixel of
  * slack to the words: at 1912px the account column came out 757px wide around 134px of
- * name, so the reader met a name, then 460px of nothing, then "PAR AN". That is the void
- * the maintainer reported ("deux blocs qui utilisent pas toute la largeur"), and it is the
+ * name, so the reader met a name, then 460px of nothing, then "PAR AN". That is the
  * same defect as a paragraph held to a third of its card -- content laid out for a width
  * it was never asked to use.
  *

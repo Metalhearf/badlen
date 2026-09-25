@@ -3,17 +3,10 @@ import type { ReactNode } from 'react';
 /* ---------------------------------------------------------------------------------
  * The one width the rows of this screen change shape at: `45rem`, of the panel.
  *
- * Written twice below because Tailwind reads class names out of the source text and
- * cannot follow a variable, so the number is in two literals and this paragraph is what
- * keeps them one decision. Moving it means moving both.
- *
  * **Why a container query and not a breakpoint.** What decides whether blocks fit side by
- * side is the width of the panel, and the panel is not the viewport: it sits inside the
- * app's sidebar, which appears at 768 px, and beside this screen's own rail, which becomes
- * a 208 px column at `xl`. Measured in a browser on this worktree, a 1280 px window leaves
- * the panel 752 px and a 1024 px one leaves it 728 px -- twenty-four pixels apart across a
- * breakpoint that changes the page by 245 px. A viewport breakpoint tuned on one of those
- * is wrong on the other, and would be wrong again the day the rail moves.
+ * side is the width of the panel, and the panel is not the viewport: it sits beside the
+ * app's sidebar, which appears at 768 px. A viewport breakpoint tuned on one window width
+ * is wrong on another.
  *
  * **Why 45rem.** 720 px is what the top row's two blocks need together: the ring is 208 px
  * inside a card whose padding is 20 px a side, so its column cannot go under 272 px and
@@ -74,9 +67,7 @@ const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1
  * The first tab of a category and of an account: three rows, top to bottom.
  *
  * Performance and the ring on one band, then what the perimeter holds, then what it
- * costs and what it is made of. Those were four of the five tabs this screen opened on
- * until 2026-08-19; the reader had to visit four addresses to assemble one answer, and
- * three of the four were a single block of content. See `CategoryTabKey` for the trade.
+ * costs and what it is made of. See `CategoryTabKey` for why these are rows, not tabs.
  *
  * The order is the reader's order of interest and it is deliberate: the band answers
  * "how is this doing and what is it made of" in one glance, the list under it is what
@@ -84,10 +75,9 @@ const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1
  * a sector split are the two figures on this screen that move least often.
  *
  * **Every row disappears when it has nothing to show, and the rows under it move up.**
- * That is `categoryRows` and `accountRows` in categories.ts, one level up from here, and
- * it is the rule the tab bar used to apply to itself: a block over nothing promises an answer and hands
- * back an apology. A compte courant comes out as one curve over its own facts, which is
- * the whole of what a compte courant has to say. The band is a plain block rather than a
+ * That is `categoryRows` and `accountRows` in categories.ts, one level up from here: a
+ * block over nothing promises an answer and hands back an apology. A compte courant comes
+ * out as one curve over its own facts, which is the whole of what it has to say. The band is a plain block rather than a
  * one-column grid when it holds one child, so a lone Performance card is full width
  * instead of three quarters of it with a hole beside it.
  *

@@ -14,7 +14,7 @@ export function useMonthTick() {
       : formatDate(v, dateFmt);
 }
 
-// One decimal, French comma.
+// One decimal, in the reader's number format.
 export const oneDecimal = (n: number) => formatNumber(n, { decimals: 1 });
 
 /**

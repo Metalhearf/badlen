@@ -7,7 +7,7 @@ import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './components/accounts/categories';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
-// to lazy-load a route ("Chargement..." that never resolves). Reload once when a
+// to lazy-load a route ("Chargement..." that never resolves). Reload whenever a
 // dynamic import fails so the page recovers instead of hanging.
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', () => window.location.reload());

@@ -36,19 +36,15 @@ function accountCategory(account: AccountRow): { key: string; label: string } {
 }
 
 /**
- * The two questions this screen can be asked, in the order the bar draws them.
+ * The tabs this screen can open, in the order the bar draws them.
  *
  * The key is what the panel switches on and never changes; the slug and the label do,
  * because the first tab lists a different thing at each level and is named for what it
  * lists.
  *
- * It was five until 2026-08-19, and the three that went were not deleted: Performance,
- * Distribution and Analyse are now rows of the first tab, stacked in that order above
- * and below what it lists (see `DetailRows`). A reader opening a category had to visit
- * four addresses to learn what the one screen now says at a glance, and three of those
- * four were one block of content each -- a tab bar is for questions that do not fit
- * together, and those three fit. Which rows are drawn at all is `categoryRows` and
- * `accountRows` below, on the same rule that used to decide which tabs were: a block
+ * Performance, Distribution and Analyse are rows of the first tab, not tabs (see
+ * `DetailRows`): a tab bar is for questions that do not fit together, and those three
+ * fit. Which rows are drawn at all is `categoryRows` and `accountRows` below: a block
  * over nothing is worse than no block.
  */
 export type CategoryTabKey = 'assets' | 'transactions' | 'fiscal' | 'settings';
@@ -100,7 +96,7 @@ const CONTENTS_PROPERTIES: DetailTab = { key: 'assets', slug: 'biens', labelKey:
  *
  * The table drawing the list is the same component at all three places, and it used to
  * name what it counted itself: "3 actifs" under a category of three comptes, "2 actifs"
- * under two dettes, "5 actifs" on the rail entry called Vos lignes. A total that counts
+ * under two dettes, "5 actifs" on the tab called Vos lignes. A total that counts
  * something has to say what, and only its caller knows -- so the word travels with the
  * list, from here, beside the tab names that are made the same way and for the same
  * reason.
@@ -223,18 +219,14 @@ export function accountRows(account: AccountRow): RowsShown {
 }
 
 /**
- * The tabs a perimeter opens on. Two, at both levels and whatever it holds.
+ * The two tabs every perimeter opens on: what it lists and what has moved through it.
  *
- * They are not deduced from anything any more, and that is what folding three of the
- * five into the first one bought: what it lists and what has moved through it are two
- * questions every perimeter answers. `categoryTabs` and `accountTabs` stay separate
- * because the first tab is named for what it lists, and that is a different list at
- * each level.
+ * `categoryTabs` and `accountTabs` stay separate because the first tab is named for what
+ * it lists, and that is a different list at each level.
  */
 function detailTabs(contents: DetailTab): DetailTab[] {
-  /* The study proposed renaming this tab "Opérations". It is "Mouvements" since the
-     vocabulary pass of 2026-09-05 settled one word per object, and that decision is the
-     product's: nothing here renames it back. */
+  /* "Mouvements", not "Opérations": one word per object, and that decision is the
+     product's. */
   return [contents, TRANSACTIONS];
 }
 
@@ -279,11 +271,11 @@ export const ACCOUNTS_PATH = '/patrimoine';
 /**
  * Whether a category tab is the one its category's own address already opens on.
  *
- * `categoryTabs` always leads with `CONTENTS_ACCOUNTS`, so this is that tab and there
- * is only ever one of it. Three places need the answer and each for its own reason:
+ * `categoryTabs` leads with `CONTENTS_ACCOUNTS`, or `CONTENTS_PROPERTIES` for real
+ * estate, so this is either of them. Three places need the answer and each for its own reason:
  * `categoryTabPath` below leaves the segment off, `Accounts` redirects the long form
  * onto the short one, and the tab bar has to match this tab exactly -- its address is
- * a prefix of every sibling's, so without `end` it would light up on all five.
+ * a prefix of every sibling's, so without `end` it would light up on all of them.
  */
 export function isDefaultCategoryTab(tabSlug: string): boolean {
   return tabSlug === CONTENTS_ACCOUNTS.slug || tabSlug === CONTENTS_PROPERTIES.slug;

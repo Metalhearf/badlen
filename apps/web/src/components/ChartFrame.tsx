@@ -51,14 +51,13 @@ import { useInGhost } from './ghost/GhostPage';
  *
  * A skeleton (`ghost/GhostPage.tsx`) is the real page rendered a second time, so it pays
  * for that page a second time, and recharts is nearly all of the bill: rendering
- * `/positions` in skeleton form costs 152 ms against 5,5 ms for a drawn placeholder, and
+ * a page of charts in skeleton form costs 152 ms against 5,5 ms for a drawn placeholder, and
  * four times that on a modest phone, which would put the skeleton on screen after the
- * data on a fast network. Twenty-one files draw their charts through this box, so a
- * condition here is the whole of the fix, and the height still comes from the caller's
+ * data on a fast network. The app's charts draw through this box, so a condition here is
+ * the whole of the fix, and the height still comes from the caller's
  * class: the skeleton keeps the geometry of the chart and draws none of it.
  *
- * It encodes no layout, which is the line that matters. This is the only component of
- * the app that knows skeletons exist.
+ * It encodes no layout, which is the line that matters.
  */
 type ChartBox = ComponentProps<'div'> & { children: ReactElement };
 

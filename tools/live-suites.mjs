@@ -8,7 +8,7 @@
  * runs them lives in ci.yml, and reconstructing it by hand costs more than pushing and
  * waiting.
  *
- * So this is that arrangement, executable. It mirrors ci.yml step for step:
+ * So this is that arrangement, executable:
  *
  *   - one server, three databases, each created by the `prisma migrate deploy` pointed
  *     at it (cheaper than a container apiece, and it needs no client tool here);
@@ -23,7 +23,7 @@
  *
  *   PG_PORT=55613 pnpm live
  *
- * It starts a postgres container of its own, runs the ten files, and removes the
+ * It starts a postgres container of its own, runs the live files, and removes the
  * container afterwards. `KEEP=1` leaves it up to look at.
  *
  * A container of its own rather than a server you already have, and that is the one

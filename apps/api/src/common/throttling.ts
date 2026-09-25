@@ -101,8 +101,7 @@ export const CREDENTIAL_ROUTE = 'badlen:credential-route';
  * address written by a proxy the operator vouches for, never one written by the client:
  * `X-Forwarded-For: 9.9.9.9, 203.0.113.7` behind one proxy is read as 203.0.113.7, and
  * rotating that 9.9.9.9 on every request buys nothing at all. Reading the first entry
- * instead, which is the usual reflex and what auth.controller.ts does for the sessions
- * view, is precisely the reading a client controls.
+ * instead, which is the usual reflex, is precisely the reading a client controls.
  *
  * The chain can be shorter than the declaration: a proxy that does not add the header, a
  * count that is one too high, or something reaching the process directly. There is no

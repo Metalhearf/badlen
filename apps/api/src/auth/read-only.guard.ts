@@ -25,12 +25,6 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * is the one that carries the stored provider secrets: this account holds none and can
  * hold none, because every route that writes a `Credential` is refused right here.
  *
- * That button was a `GET` until 1 August 2026, when the passphrase moved into a body
- * (7d4bf81c). The demonstration lost its export in the same commit, unnoticed, and with
- * it the tier-4 milestone that names it: the visitor read "La démonstration est en
- * lecture seule" on a screen offering them a file, and `data_exported` stayed grey
- * whatever they did.
- *
  * An allow list rather than the exemption it replaced, which passed every path holding
  * `/auth/`. That was written to let a visitor sign out and it also opened `PATCH
  * /auth/me` (rename the shared account for everyone after you), `POST

@@ -1047,8 +1047,7 @@ body {
  * on a line of 110 characters. A subtitle under a heading has no sweep to
  * protect — it is one sentence, and nobody goes line to line on it. Held
  * to 68ch it does not read better; it reads as three ragged lines in a
- * card three times its width, which is the thing the maintainer reported
- * twice.
+ * card three times its width.
  *
  * So the two uses are two classes. 68ch stays exactly where it was and for
  * exactly the reasons written above it: nothing about a paragraph has
@@ -1116,10 +1115,8 @@ body {
  *   /frais, what the per-operation total is, 579 chars  7 lines -> 2
  *   /outils/monte-carlo, the 4 % note, 403 chars .... 4 lines -> 2
  *
- * The maintainer reported this five times in one day, on five screens, and
- * once before that: "le texte ne prend pas toute la largeur disponible".
- * Two long lines under a wide chart is the answer he asked for, and the
- * one the paragraph above refused — rightly, for a paragraph.
+ * A note takes the width it is given: two long lines under a wide chart,
+ * which the ceiling above rightly refuses a paragraph.
  *
  * ## Why 108rem, and why not in `ch`
  *

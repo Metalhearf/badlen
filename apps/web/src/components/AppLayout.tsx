@@ -171,15 +171,13 @@ function NavList({
                 // about reaching the control, so it asks what is doing the reaching
                 // (see `railTab` in ui.tsx); the type step is about reading it, and
                 // 10.4px on a tablet held at arm's length is not the 10.4px on a
-                // phone, so it stays a width. The text floor is the one the brief
-                // asked for, on the phone.
+                // phone, so it stays a width.
                 //
                 // The text floor is the `max-md:` variant and not a mobile-first
                 // pair, which is not a style choice: `text-xs` carries a line-height
                 // *ratio*, and `text-xs md:text-[0.65rem]` restores the desktop size
-                // while leaving that ratio behind it. Measured against the default
-                // branch, that took every section header from 19.61px to 17.88px and
-                // walked the whole column up with it. As a variant the desktop
+                // while leaving that ratio behind it, which takes every section header
+                // from 19.61px to 17.88px and walks the whole column up with it. As a variant the desktop
                 // declaration is the one that was already there, untouched.
                 /* `justify-between` and a full width, so this caret sits in the same
                    column as the one on the Patrimoine entry below it: one fold gesture,
@@ -323,7 +321,7 @@ function NavList({
 /**
  * The categories of the wealth section, nested one level in.
  *
- * Read off the reader's own accounts, exactly as `accountsRail` reads them, so a reader
+ * Read off the reader's own accounts through `splitAccountsByCategory`, so a reader
  * who buys their first bitcoin gains the entry on the same render. Only the categories:
  * the accounts under them would be thirteen more rows in a column that already scrolls.
  */

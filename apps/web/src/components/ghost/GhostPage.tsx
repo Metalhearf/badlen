@@ -33,13 +33,12 @@ import { useDelayedFlag } from '../../lib/useDelayedFlag';
  *
  * ## What it asks of the rest of the app: almost nothing
  *
- * No component knows it is inside a skeleton, and none was changed to make a page's
- * skeleton work. Every network call of the product goes through `lib/api.ts` and every one of its fifty
- * `queryFn` goes through the `api` object, so a `QueryClientProvider` whose cache is
- * already full is enough to make the whole subtree render as if the answers had arrived.
- * The one exception is `ChartFrame`, which asks `useInGhost()` so that recharts is not
- * mounted at all; that is a cost decision, measured, and it encodes no layout. The cards
- * that draw themselves as a `GhostBlock` (below) ask `useGhostBlock()` for the same
+ * Every network call of the product goes through `lib/api.ts` and every `queryFn` goes
+ * through the `api` object, so a `QueryClientProvider` whose cache is already full is
+ * enough to make the whole subtree render as if the answers had arrived. Two components
+ * ask `useInGhost()`: `ChartFrame`, so that recharts is not mounted at all (a cost
+ * decision that encodes no layout), and `Accounts`, so that it follows no redirect. The
+ * cards that draw themselves as a `GhostBlock` (below) ask `useGhostBlock()` for the same
  * reason a page asks for its data: to know which of their two renderings to return.
  *
  * ## The reader's own answers first, the sample ones after
@@ -85,7 +84,7 @@ const GhostContext = createContext(false);
 
 /**
  * True inside a skeleton. For the very few places that must not do their real work
- * there, which today is `ChartFrame` and nothing else.
+ * there.
  */
 export function useInGhost(): boolean {
   return useContext(GhostContext);

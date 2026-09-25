@@ -70,8 +70,8 @@ export function CategoryDetail({
  *
  * A `switch` returning `ReactElement` rather than a chain of ternaries ending on a
  * fallback: with every tab built, a fallback would be a branch nothing can reach, and
- * the day a third key is added to `CategoryTabKey` it would silently draw the second
- * one's panel under the new name. Here the compiler refuses the file until the new key
+ * the day a key is added to `CategoryTabKey` it would silently draw another key's
+ * panel under the new name. Here the compiler refuses the file until the new key
  * has an answer, which is the same bargain the route inventories in the API make.
  */
 function CategoryPanel({

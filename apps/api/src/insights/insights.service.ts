@@ -25,10 +25,6 @@ import { categorizedShare, countCategorized } from '../transactions/categorized-
  * and `smic-freshness.test.ts` turns red once that date is far enough behind to be a
  * problem.
  *
- * The figure that was here before carried a comment reading "(2026)" and was in fact the
- * one that took effect on 1 November 2024: 1 426 euros. Nothing in the repository could
- * say so, which is the whole of this finding. A comment naming a year is not a date.
- *
  * ## What is fixed by law here, and what is not
  *
  * Worth stating, because the two are not the same kind of number and this one goes into
@@ -56,18 +52,10 @@ import { categorizedShare, countCategorized } from '../transactions/categorized-
  * The net is what the card wants: "the equivalent of N months of net SMIC" only means
  * something against the figure a reader recognises from the bottom of a payslip.
  *
- * ## Controlled by hand, on a date
+ * ## Controlled by hand
  *
  * No compiler and no test can say whether the texts above exist or whether the net below
- * matches them; the only possible check is somebody opening them. That check happened: on
- * 6 September 2026 the amount was verified against sources independent of the one it first
- * came from, among them info.gouv.fr, an official government source, which confirms 12.31
- * EUR gross an hour, 1 867.02 EUR gross a month and 1 477.93 EUR net from 1 June 2026
- * after a 2.41 % rise -- alongside the arrete and the service-public entry cited above.
- * What that check covered, precisely: the Legifrance identifier itself, JORFTEXT000054126589,
- * which is indeed the arrete of 22 May 2026 published in the Journal officiel of 24 May
- * 2026, and the amount/date pair below. Written here so the next reader knows the figure
- * was controlled rather than copied across, knows when, and knows what was controlled.
+ * matches them; the only check is somebody opening them.
  *
  * `amount` is euros a month for the legal 35-hour week (151.67 hours), net of social
  * contributions and before withholding tax.
@@ -94,8 +82,7 @@ type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
 // Card titles and detail sentences, per locale. Kept here (server side) rather
 // than as i18n keys so the /v1 public API and the privacy euro-masking both keep
-// working on a plain, ready-to-render string. Asset-class names stay in French by
-// design (they are domain labels shared with the rest of the app).
+// working on a plain, ready-to-render string.
 const MSG = {
   fr: {
     netWorthTitle: 'Patrimoine net',
@@ -398,8 +385,7 @@ export class InsightsService {
     }).format(new Date(iso));
   }
 
-  // Sentence form: the card reads "Les liquidités pèsent le plus", so French
-  // needs the article that English does not.
+  // Sentence form: French needs the article that English does not.
   private classLabel(c: string, locale: Locale = 'fr'): string {
     return assetClassPhrase(c, locale);
   }

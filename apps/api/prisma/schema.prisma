@@ -225,10 +225,8 @@ model Account {
   bic           String?
   syncMode      String   @default("manual") // manual|connector
   // The chain and address of a crypto wallet, in the clear, written by
-  // AccountsService.create and read by the sync on every run. There was a `connectorId`
-  // beside it until 15 August 2026, a nullable surrogate pointing at a Credential row,
-  // which nothing ever wrote and nothing ever read: a wallet needs no credential of its
-  // own, and the provider keys the sync does need are named by provider, not by id.
+  // AccountsService.create and read by the sync on every run. A wallet needs no
+  // credential of its own: the provider keys the sync needs are named by provider.
   connectorMeta Json?
   archivedAt    DateTime? // closed/archived account: greyed in UI, still counts for history
   openedAt      DateTime? // account opening / first payment date (drives PEA 5y & AV 8y tax maturity); loan start date

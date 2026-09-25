@@ -108,8 +108,8 @@ export const IconBudget = make(PiggyBank);
 /**
  * "More actions", which is what the account button at the foot of the sidebar opens: the
  * address, the theme, the settings, the amount masking, the administration, the sign-out.
- * It carried a caret until 2026-09-05, which
- * is the drawing of a fold, and the sidebar now has four folds in the same column.
+ * No caret: a caret is the drawing of a fold, and the sidebar's folds draw theirs in
+ * the same column.
  * Not the cog: Réglages is one of the five entries, and promising settings while also
  * handing back a sign-out would be a lie about the gesture.
  */

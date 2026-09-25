@@ -301,10 +301,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   course_first_section: '/apprendre',
   pyramid_visited: '/apprendre/pyramide',
   three_accounts: '/ajouter',
-  // The three categorisation criteria are met on the ledger of operations, which left
-  // /transactions for a rail entry under /patrimoine. The old address only redirects there,
-  // and a nudge is a link the reader clicks: pointing it at a redirect would cost them a
-  // hop for nothing.
+  // The three categorisation criteria are met on the ledger of operations.
   categorized_10: ACCOUNTS_OPERATIONS_PATH,
   concept_read: '/apprendre/concepts',
   tool_used: '/outils',

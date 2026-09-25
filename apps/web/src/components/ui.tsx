@@ -237,16 +237,12 @@ type RailLayout = 'grid' | 'wrap';
  * or a calculator (the simulators hub), where 208px off the content costs nothing at
  * 640px.
  *
- * `wrap` is for a rail whose panel holds a table of figures, which is the accounts
- * screen. Two facts decide it, both measured in a browser rather than reasoned from
- * breakpoints. The app's own sidebar is 248px from `lg` up and a 72px rail from `md`
- * to `lg`, so a second column costs the content 232px on top of that: at 1024px the
- * accounts panel is 728px wide and would drop to 496px, which is where the assets
- * table starts losing its columns, and at 800px it drops from 680px to 448px. And a
- * two-column grid of eight categories is four rows, some 190px of navigation pushed
- * above the content on every one of those widths. So below `xl` this rail is a row of
- * chips that wraps: every entry visible, nothing scrolled sideways, and two rows
- * rather than four because a chip is as wide as its own name.
+ * `wrap` is for a rail whose panel holds a table of figures; no screen asks for it today.
+ * The app's own sidebar is 248px from `lg` up and a 72px rail from `md` to `lg`, so a
+ * second column costs such a panel 232px on top of that, which is where a table of
+ * figures starts losing its columns. So below `xl` this rail is a row of chips that
+ * wraps: every entry visible, nothing scrolled sideways, and fewer rows than a grid
+ * because a chip is as wide as its own name.
  */
 const RAIL_LAYOUTS: Record<RailLayout, string> = {
   grid: 'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-52 sm:flex-col sm:gap-0.5',

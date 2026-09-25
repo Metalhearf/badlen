@@ -10,10 +10,6 @@
  * module reaches for those rather than for the JSON directly — see that file for why.
  * Adding a namespace is still just dropping a JSON file.
  *
- * This is the same shape as `courseBundles.ts` next door, and deliberately so: one
- * way to fetch a language's text, used by the backend in `index.ts` for the interface
- * and by `registerCourse` for the course. Two mechanisms for one job would drift.
- *
  * Nothing here touches the i18next store: it only fetches and remembers. The store is
  * `index.ts`'s business, so this module has no import cycle with it.
  */

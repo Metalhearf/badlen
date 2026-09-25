@@ -608,15 +608,11 @@ jobs:
         # 8s against a 30s budget. What one worker takes is the suite figure in the cost
         # block above; four workers were never timed, so nothing is claimed for them.
         #
-        # Fourteen tests report as skipped here, and not one of them is counted as
-        # passing. Three are the content-security-policy ones: they need the app served
-        # with the policy, which the dev server does not send, so the image job below
-        # runs them against the container that does. The other eleven are quarantined
-        # with `test.fixme` -- four in navigation.spec.ts, three in routing.spec.ts, one
-        # in accounts.spec.ts and three through `test.describe.fixme` in
-        # transactions.spec.ts -- and unlike the first three they run nowhere at all,
-        # until they are rewritten. `QUARANTINE` in apps/web/e2e/helpers.ts holds that
-        # inventory; it is not copied here.
+        # The three content-security-policy tests report as skipped here: they need the
+        # app served with the policy, which the dev server does not send, so the image job
+        # below runs them against the container that does. A test quarantined with
+        # `test.fixme` runs nowhere at all; `QUARANTINE` in apps/web/e2e/helpers.ts holds
+        # that inventory.
         run: pnpm --filter @badlen/web test:e2e --workers=1
 
       - name: The API's log, when something failed

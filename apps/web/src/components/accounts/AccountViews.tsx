@@ -12,16 +12,14 @@ import { formatEur, formatPercent } from '../../lib/format';
 /**
  * The card that holds more than one reading of one question, behind a selector.
  *
- * The rule the maintainer settled on 2026-09-05: **a tab serves another QUESTION, a selector
- * serves another VIEW of the same one.** The blocks of this screen were sorted by it:
+ * The rule: **a tab serves another QUESTION, a selector serves another VIEW of the same
+ * one.** The blocks of this screen were sorted by it:
  *
  *  - "what is it made of" — the ring over the lines, and the sector split of those same
  *    lines. One card, two views, which is this file;
  *  - "how did it do" — the performance curve. Its own block;
  *  - "what would leaving it cost" — the tax estimate. Another question, so a tab of its
- *    own (`AccountDetail`). It was a view of the performance card for one day; the maintainer
- *    looked at it and refused it there, in as many words: "je n'aime pas le sélecteur
- *    Fiscalité sur le graph de Performance, pour moi ça ne devrait pas être là";
+ *    own (`AccountDetail`), never a view of the performance card;
  *  - "what does holding it cost" — the fee scanner. Another question again, and the only
  *    block left on the bottom row.
  *
@@ -101,10 +99,8 @@ export function CategorySplit({ group }: { group: AccountCategoryGroup }) {
  * One card, two readings of "how is it split", and no jump between them.
  *
  * Both views are mounted and laid on one grid cell, so the card is as tall as the taller
- * of the two whichever is on top. Switching then moves nothing under the reader's cursor
- * — the maintainer's own report on 2026-09-05: "ça saute entre Par ligne et Par secteur".
- * Measured on his PEA: 460 px against 622, so 162 px of page moved under the pointer at
- * every press. Height reserved rather than remembered: a `min-height` learnt from the
+ * of the two whichever is on top. Switching then moves nothing under the reader's cursor.
+ * Height reserved rather than remembered: a `min-height` learnt from the
  * previous render is still a jump the first time.
  *
  * The hidden one is `inert` and `aria-hidden`, so it is neither a tab stop nor a second
@@ -179,20 +175,16 @@ function SplitViews({
 /**
  * The sector split of what this account holds, as the product's own ring.
  *
- * It was a stack of bars until the maintainer asked, on 2026-09-05: "en Exposition
- * sectorielle, pourquoi pas un camembert ?" — and the selector was the argument for it,
- * since it promises two readings of one question and was answering one in a ring and the
- * other in bars.
+ * A ring and not bars: the selector promises two readings of one question, so both are
+ * drawn the same way.
  *
- * Folded to three named sectors and one "others", which is what the bars did and for the
- * reason written where they were: three is the number a reader holds, and the fourth
+ * Folded to three named sectors and one "others": three is the number a reader holds, and the fourth
  * onward is what a fund is diversified into rather than what it is made of. The ring's
  * own fold is eight, and eight sectors of a world ETF are one smear of colour.
  *
  * The shares are sent as amounts rather than percentages because that is what the card
  * divides, and the amounts are of `sectorCoverageValue` — the part of the account a
- * source can break down. The note under the ring says how much of it that is, exactly as
- * it did under the bars: shares adding to 100 % of two thirds of a portfolio are honest
+ * source can break down. The note under the ring says how much of it that is: shares adding to 100 % of two thirds of a portfolio are honest
  * only next to the two thirds.
  */
 function SectorRing({
