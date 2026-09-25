@@ -318,6 +318,7 @@ export function NetWorthStack({
         order={order}
         points={points}
         latestGross={latestGross}
+        totalLabel={totalLabel}
         marked={marked}
         onFocus={setFocus}
       />
@@ -359,17 +360,20 @@ function StackLegend({
   order,
   points,
   latestGross,
+  totalLabel,
   marked,
   onFocus,
 }: {
   order: StackBand[];
   points: StackPoint[];
   latestGross: number;
+  totalLabel: string;
   marked: boolean;
   onFocus: (key: string | null) => void;
 }) {
   const { t } = useTranslation('wealth');
-  const last = points[points.length - 1]?.parts ?? {};
+  const latest = points[points.length - 1];
+  const last = latest?.parts ?? {};
   const stale = order.filter((band) => band.staleFrom);
   return (
     <>
@@ -412,6 +416,24 @@ function StackLegend({
             </li>
           );
         })}
+        {/* The curve drawn over the bands, named by the words the header names it with.
+            On the gross side it rides the top of the stack and passes for its outline;
+            on the net side it runs below it, and a line the legend never mentions is a
+            series the reader cannot account for. The mark is a stroke and not a dot,
+            because the thing drawn is a line and not a surface. No share: it is not a
+            part of the whole the shares are taken of. */}
+        {latest && (
+          <li className="flex items-center gap-2">
+            <span
+              className="h-0.5 w-2.5 shrink-0 rounded-full"
+              style={{ background: 'var(--ink)' }}
+            />
+            <span className="min-w-0 flex-1 truncate text-ink-soft">{totalLabel}</span>
+            <span className="tnum shrink-0 text-ink">
+              <Money>{formatEur(latest.value, { decimals: 0 })}</Money>
+            </span>
+          </li>
+        )}
       </ul>
       {/* One sentence per band that has something to confess, naming it. The dashed
           stretch on the chart says where; only words can say why, and a reader who

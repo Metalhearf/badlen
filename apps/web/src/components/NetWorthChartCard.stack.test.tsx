@@ -43,10 +43,14 @@ const POINTS = [
  * or null for the whole wealth. Null is the default here, so every test written before
  * the selection had a say still describes a curve nothing is deciding for.
  */
-function card(stackCategories: string[] | null, selectedCategories: string[] | null = null) {
+function card(
+  stackCategories: string[] | null,
+  selectedCategories: string[] | null = null,
+  mode: 'net' | 'gross' = 'net',
+) {
   return (
     <NetWorthChartCard
-      mode="net"
+      mode={mode}
       onModeChange={() => {}}
       netWorthValue="218669.67"
       changeAbs={13069.43}
@@ -129,6 +133,24 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
     expect(screen.getByText('81,6 %')).toBeTruthy();
     expect(screen.getByText('Comptes courants')).toBeTruthy();
     expect(screen.getByText('0,7 %')).toBeTruthy();
+  });
+
+  /**
+   * The curve drawn over the bands is the one the header is set to. On the gross side it
+   * rides the top of the stack; on the net side it runs below it by the debts, and the
+   * maintainer saw it there as a line the legend never mentioned. So it is named, in both
+   * readings, with the header's own words, beside the figure it ends on.
+   */
+  it.each([
+    ['net', 'Patrimoine net'],
+    ['gross', 'Patrimoine brut'],
+  ] as const)('nomme la courbe tracee sur les bandes, en lecture %s', (mode, label) => {
+    render(card(THREE, null, mode));
+    fireEvent.click(stackButton());
+
+    const entry = screen.getAllByRole('listitem').find((li) => li.textContent?.startsWith(label));
+    expect(entry).toBeTruthy();
+    expect(entry!.textContent).toMatch(/218\s670\s€/);
   });
 
   // The window chips beside it survive a reload; a reading of the chart that forgets

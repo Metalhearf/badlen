@@ -208,6 +208,22 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(screen.getByText('PEL · Banque du Martinet')).toBeTruthy();
   });
 
+  // The same drawing as on the dashboard, and the same entry for its line -- named with
+  // the category's own word for its curve, because here the line and the bands are one
+  // quantity read twice and calling it a net worth would name the wrong thing.
+  it('nomme la courbe tracee sur les bandes par la valeur, jamais par un patrimoine net', async () => {
+    mount();
+    await settled();
+    fireEvent.click(stackButton());
+
+    const entry = screen
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.startsWith('Valeur'));
+    expect(entry).toBeTruthy();
+    expect(entry!.textContent).toMatch(/26\s479\s€/);
+    expect(screen.queryByText(/Patrimoine net/)).toBeNull();
+  });
+
   it('imprime le montant et la part de chaque bande au dernier point dessine', async () => {
     mount();
     await settled();
