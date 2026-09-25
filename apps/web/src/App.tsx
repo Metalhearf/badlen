@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
+import { shouldReloadAfterPreloadError } from './lib/preloadRecovery';
 import { TOOLS } from './components/tools/registry';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './components/accounts/categories';
@@ -10,7 +11,9 @@ import { ACCOUNTS_LINES_KEY, ACCOUNTS_OPERATIONS_KEY } from './components/accoun
 // to lazy-load a route ("Chargement..." that never resolves). Reload whenever a
 // dynamic import fails so the page recovers instead of hanging.
 if (typeof window !== 'undefined') {
-  window.addEventListener('vite:preloadError', () => window.location.reload());
+  window.addEventListener('vite:preloadError', () => {
+    if (shouldReloadAfterPreloadError()) window.location.reload();
+  });
 }
 import { ThemeProvider } from './theme/ThemeProvider';
 import { PrivacyProvider } from './lib/privacy';
