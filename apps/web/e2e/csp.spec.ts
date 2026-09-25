@@ -97,6 +97,36 @@ test.describe('content security policy', () => {
     expect(violations, violations.join('\n')).toEqual([]);
   });
 
+  /**
+   * The rescue screen is the only screen in the app that has to work with nothing
+   * loaded, and its button was an `onclick` attribute, which this policy drops. Pressed
+   * under a test policy that allows inline script it looked fine; here it is pressed
+   * under the one the reader gets.
+   */
+  test('reloads from the rescue screen, whose button is all the reader has', async ({ page }) => {
+    test.skip(!served, 'no policy on this origin: run against the API serving the built app');
+    const violations = await collectViolations(page);
+
+    // Each language is one chunk named after its directory. Refusing both is the state
+    // the rescue screen exists for: the app cannot translate a single word.
+    let refuse = true;
+    await page.route(/\/assets\/(fr|en)-[^/]*\.js(\?|$)/, (route) =>
+      refuse ? route.abort() : route.continue(),
+    );
+
+    await page.goto('/connexion', { waitUntil: 'domcontentloaded' });
+    const reload = page.getByRole('button', { name: 'Recharger / Reload' });
+    await expect(reload).toBeVisible();
+
+    refuse = false;
+    await reload.click();
+    // The app comes back, which only happens if the button really acted.
+    await expect(page.getByRole('button', { name: 'Recharger / Reload' })).toHaveCount(0);
+    await expect(page.locator('#root form').first()).toBeVisible();
+
+    expect(violations, violations.join('\n')).toEqual([]);
+  });
+
   test('decodes a data: image, which the 2FA QR code and the chart export are', async ({
     page,
   }) => {

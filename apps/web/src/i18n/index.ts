@@ -2,6 +2,7 @@ import i18n, { type BackendModule, type ReadCallback } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { readLangPref } from '../lib/prefs';
 import { loadLocale, peekLocale, type LocaleBundle } from './localeBundles';
+import { renderBootFailureScreen } from './bootFailureScreen';
 
 // Locale files live in locales/<lng>/<namespace>.json and are auto-registered by the
 // glob in locales/<lng>/index.ts, so adding a namespace is still just dropping a JSON
@@ -68,20 +69,8 @@ let initialBundle: LocaleBundle;
 try {
   [initialLng, initialBundle] = await fetchInitialLanguage();
 } catch (err) {
-  // The one place in the app that cannot use a translation: there is none loaded.
-  // Both languages, one sentence each, and a way out.
   const root = typeof document !== 'undefined' ? document.getElementById('root') : null;
-  if (root) {
-    root.innerHTML =
-      '<div style="display:grid;min-height:100vh;place-items:center;padding:1rem;' +
-      'text-align:center;font-family:system-ui,sans-serif;line-height:1.6">' +
-      '<div><p>Les textes de l’interface n’ont pas pu être chargés. ' +
-      'Vérifiez votre connexion, puis rechargez la page.</p>' +
-      '<p>The interface text could not be loaded. Check your connection, then reload.</p>' +
-      '<button type="button" onclick="location.reload()" ' +
-      'style="margin-top:1rem;padding:.5rem 1rem;cursor:pointer">Recharger / Reload</button>' +
-      '</div></div>';
-  }
+  if (root) renderBootFailureScreen(root, () => location.reload());
   throw err;
 }
 
