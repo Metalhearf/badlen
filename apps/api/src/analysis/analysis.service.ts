@@ -136,16 +136,14 @@ export class AnalysisService {
     return {
       heldLines: lines.length,
       investedLines: invested.length,
-      investedValue: round2(investedValue.toNumber()),
-      ratedValue: round2(ratedValue.toNumber()),
+      investedValue: round2(investedValue),
+      ratedValue: round2(ratedValue),
       avgTer,
       projected,
       costCurve,
       sectors,
-      sectorCoverageValue: round2(coverage.toNumber()),
-      sectorCoverage: investedValue.gt(0)
-        ? round2(coverage.div(investedValue).mul(100).toNumber())
-        : 0,
+      sectorCoverageValue: round2(coverage),
+      sectorCoverage: investedValue.gt(0) ? round2(coverage.div(investedValue).mul(100)) : 0,
       sectorsAsOf: asOf,
     };
   }
@@ -220,7 +218,7 @@ export class AnalysisService {
     if (!coverage.gt(0)) return { sectors: [], coverage: new Decimal(0), asOf: null };
 
     const sectors = [...weights.entries()]
-      .map(([key, eur]) => ({ key, pct: round2(eur.div(coverage).mul(100).toNumber()) }))
+      .map(([key, eur]) => ({ key, pct: round2(eur.div(coverage).mul(100)) }))
       .filter((s) => s.pct > 0)
       .sort((a, b) => b.pct - a.pct);
     return { sectors, coverage, asOf };

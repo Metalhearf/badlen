@@ -278,7 +278,7 @@ export class FeesService {
           accountName: p.accountName,
           ter: p.ter,
           value: p.value,
-          annualCost: annualCost ? round2(annualCost.toNumber()) : null,
+          annualCost: annualCost ? round2(annualCost) : null,
         });
       }
     }
@@ -355,13 +355,11 @@ export class FeesService {
     const platform = await this.declaredPlatformFees(userId, accounts, categoryOf, projected.years);
 
     return {
-      totalPaid: round2(totalPaid.toNumber()),
-      holdingsFees: round2(holdingsFees.toNumber()),
-      transactionFees: round2(transactionFees.toNumber()),
-      investedValue: round2(investedValue.toNumber()),
-      pctOfInvested: investedValue.gt(0)
-        ? round2(totalPaid.div(investedValue).mul(100).toNumber())
-        : null,
+      totalPaid: round2(totalPaid),
+      holdingsFees: round2(holdingsFees),
+      transactionFees: round2(transactionFees),
+      investedValue: round2(investedValue),
+      pctOfInvested: investedValue.gt(0) ? round2(totalPaid.div(investedValue).mul(100)) : null,
       avgTer: avgTer != null ? round2(avgTer) : null,
       // The funds' projection and the declared platform fees over the same horizon, kept
       // apart in the shape and added up once, here. The tile prints `amount`; the two
@@ -371,18 +369,18 @@ export class FeesService {
         ...projected,
         terAmount: projected.amount,
         platformAmount: platform.projected,
-        amount: round2(new Decimal(projected.amount).plus(platform.projected).toNumber()),
+        amount: round2(new Decimal(projected.amount).plus(platform.projected)),
       },
       byAccount: [...byAccount.entries()]
         .map(([accountId, v]) => ({
           accountId,
           name: v.name,
           category: v.category,
-          fees: round2(v.fees.toNumber()),
+          fees: round2(v.fees),
         }))
         .sort((a, b) => b.fees - a.fees),
       byYear: [...byYear.entries()]
-        .map(([year, v]) => ({ year, fees: round2(v.toNumber()) }))
+        .map(([year, v]) => ({ year, fees: round2(v) }))
         .sort((a, b) => a.year - b.year),
       // Biggest lines first; the ones we cannot value sit at the end.
       funds: funds.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)),
@@ -486,10 +484,10 @@ export class FeesService {
         name: a.name,
         category: categoryOf.get(a.id) ?? 'autre',
         archived,
-        annual: declaredAnnual !== null ? round2(declaredAnnual.toNumber()) : null,
-        perOperation: declaredPerOp !== null ? round2(declaredPerOp.toNumber()) : null,
+        annual: declaredAnnual !== null ? round2(declaredAnnual) : null,
+        perOperation: declaredPerOp !== null ? round2(declaredPerOp) : null,
         operations: accountOperations,
-        perOperationToDate: toDate !== null ? round2(toDate.toNumber()) : null,
+        perOperationToDate: toDate !== null ? round2(toDate) : null,
       });
     }
 
@@ -498,14 +496,13 @@ export class FeesService {
         accounts: rows,
         undeclared,
         openAccounts,
-        annual: annual !== null ? round2(annual.toNumber()) : null,
-        perOperationToDate:
-          perOperationToDate !== null ? round2(perOperationToDate.toNumber()) : null,
+        annual: annual !== null ? round2(annual) : null,
+        perOperationToDate: perOperationToDate !== null ? round2(perOperationToDate) : null,
         operations,
       },
       // Zero and not null: this is a term of a sum, and the sentence about what it is
       // missing is carried by `undeclared` rather than by a hole in an amount.
-      projected: annual !== null ? round2(annual.mul(years).toNumber()) : 0,
+      projected: annual !== null ? round2(annual.mul(years)) : 0,
     };
   }
 

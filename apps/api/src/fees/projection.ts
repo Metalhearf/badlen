@@ -111,11 +111,11 @@ export function projectOngoingCharges(lines: RatedLine[]): OngoingCharges {
     projected: {
       years: PROJECTION_YEARS,
       ter: round2(rate),
-      amount: round2(annual.mul(PROJECTION_YEARS).toNumber()),
+      amount: round2(annual.mul(PROJECTION_YEARS)),
     },
     costCurve: Array.from({ length: PROJECTION_YEARS + 1 }, (_, year) => ({
       year,
-      cost: round2(annual.mul(year).toNumber()),
+      cost: round2(annual.mul(year)),
     })),
   };
 }

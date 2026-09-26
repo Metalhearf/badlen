@@ -1,4 +1,5 @@
 import { loanInstalment, type BalanceChangeKind } from '@badlen/shared';
+import { round2 } from '../common/num';
 
 /**
  * The numbers behind the demonstration account.
@@ -637,7 +638,6 @@ export function buildDemoModel(now: Date): DemoModel {
   const scpiAt = rampTo(SCPI_NOW, SCPI_AGE);
 
   // --- the days an account nobody prices was written down on ----------------
-  const cents = (v: number) => Math.round(v * 100) / 100;
   const today = dayDate(0);
   /** The first of the month `age` months back, which is a day the history has a point for. */
   const monthFirst = (age: number) =>
@@ -688,7 +688,7 @@ export function buildDemoModel(now: Date): DemoModel {
       const date = monthFirst(age);
       if (date.getTime() >= today.getTime()) continue;
       const daysAgo = (today.getTime() - date.getTime()) / MS_PER_DAY;
-      const balance = cents(value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age));
+      const balance = round2(value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age));
       // An account worth nothing is an account that did not exist yet: the two ramps open
       // at zero on the month they start from, and nobody writes a nought down on the day
       // they open an SCPI. The run starts on the first reading there was something to read.
@@ -696,7 +696,7 @@ export function buildDemoModel(now: Date): DemoModel {
       run.push({ date, balance, changeKind: null });
     }
     // Today closes the run on the figure every other screen shows, so no total moves.
-    run.push({ date: today, balance: cents(value(0)), changeKind: null });
+    run.push({ date: today, balance: round2(value(0)), changeKind: null });
     return run;
   };
 

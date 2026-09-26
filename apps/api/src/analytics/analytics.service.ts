@@ -835,7 +835,7 @@ export class AnalyticsService {
       if (close !== undefined) indexValue = close.div(baseClose).mul(100);
       series.push({
         date: ymd(era[k]!.date),
-        index: round2(indexValue.toNumber()),
+        index: round2(indexValue),
         portfolio: round2(portfolioIndex),
       });
     }
@@ -848,7 +848,7 @@ export class AnalyticsService {
       proxyTicker: index.ticker,
       baseMonth,
       series,
-      indexReturnPct: round2(indexValue.minus(100).toNumber()),
+      indexReturnPct: round2(indexValue.minus(100)),
       portfolioReturnPct: round2(portfolioIndex - 100),
     };
   }

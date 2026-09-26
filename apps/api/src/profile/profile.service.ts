@@ -146,7 +146,7 @@ export class ProfileService {
 
     return {
       risk: { score: round2(score), byClass },
-      monthlyExpenses: round2(monthly.toNumber()),
+      monthlyExpenses: round2(monthly),
       loanMonthly: round2(loanMonthly),
       situation,
     };

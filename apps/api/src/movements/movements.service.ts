@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { lotSign, readLots } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
+import { round2 } from '../common/num';
 
 /**
  * What happened inside a perimeter, month by month.
@@ -500,9 +501,4 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     bucket.earned = earned.length ? sumAmounts(earned) : null;
   }
   return months;
-}
-
-/** A percentage to two places, which is the precision this list prints one at. */
-function round2(pct: number): number {
-  return Number(new Decimal(pct).toFixed(2));
 }

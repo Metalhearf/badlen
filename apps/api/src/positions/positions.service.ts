@@ -19,6 +19,7 @@ import {
   signedQuantity,
 } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
+import { round2 } from '../common/num';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -727,11 +728,6 @@ export class PositionsService {
     });
     return { history, lots };
   }
-}
-
-/** Round a Decimal to 2 places and return a plain number for JSON. */
-function round2(d: Decimal): number {
-  return Number(d.toFixed(2));
 }
 
 /**
