@@ -44,24 +44,18 @@ export function windowLabelLong(w: TimeWindow, locale: Locale = DEFAULT_LOCALE):
 }
 
 /**
- * `months` before `now`, with the day of the month clamped to the length of the
- * target month: a month before 31 March is 28 February, not 3 March.
+ * `months` before `now`, with the day of the month clamped to the length of the target
+ * month: a month before 31 March is 28 February, not 3 March.
  *
- * `setUTCMonth(m - 1)` on a 31st asks for a "31 February", which JavaScript rolls
- * forward into the next month. Unclamped, that pushes the start of the window 1 to 3
- * days late, so a window labelled one month covers 28 days, on nine days of an ordinary
- * year and eight of a leap one. Not on every 31st, which is the natural guess and is
- * wrong in both directions: 31 January steps back to a 31 December and 31 August to
- * a 31 July, so neither overflows at all, while 29 and 30 March overflow for `1m`
- * without being a 31st at all. A leap year has fewer of them rather than more, since
- * a 29 February exists for 29 March (`1m`) and 29 May (`3m`) to land on, and the one
- * day it adds is 29 February itself, which has no counterpart a year back. The days
- * are named one by one in perf.test.ts rather than counted here. Clamping is the
- * convention a reader expects (date-fns `subMonths`, Temporal `constrain`).
+ * `setUTCMonth(m - 1)` on a 31st asks for a "31 February", which JavaScript rolls forward
+ * into the next month, pushing the start of a window one to three days late so that a
+ * window labelled one month covers 28 days. Which days overflow is not guessable, and
+ * perf.test.ts names them one by one. Clamping is the convention a reader expects
+ * (date-fns `subMonths`, Temporal `constrain`).
  *
- * This is the repository's one answer to "N months before D": the API's `subMonths`
- * and `addMonths` (apps/api/src/common/date-utc.ts) are UTC-named aliases of it, and
- * a negative `months` walks forward under the same clamping rule.
+ * The repository's one answer to "N months before D": the API's `subMonths` and
+ * `addMonths` are UTC-named aliases of it, and a negative `months` walks forward under
+ * the same rule.
  */
 export function monthsBefore(now: Date, months: number): Date {
   const year = now.getUTCFullYear();
@@ -114,12 +108,11 @@ export interface SeriesPoint {
 }
 
 /**
- * Money the reader themselves moved across the boundary of what the series values,
- * on the day it moved. Positive is money in, negative money out, and the sign is
- * the only difference between a deposit and a withdrawal anywhere below.
+ * Money the reader themselves moved across the boundary of what the series values, on the
+ * day it moved. Positive is money in, and the sign is the only difference between a
+ * deposit and a withdrawal anywhere below.
  *
  * Never a market move: a price that doubles is not a flow, and a flow is not a gain.
- * Telling the two apart is the whole subject of this file's `computeWindowChange`.
  */
 export interface PeriodFlow {
   date: string | Date;
@@ -130,14 +123,12 @@ export interface WindowChange {
   startValue: string;
   endValue: string;
   /**
-   * The day the figures are really measured from, when the series does not reach back
-   * to the start of the window asked for; null when the window is covered.
+   * The day the figures are really measured from, when the series does not reach back to
+   * the start of the window asked for; null when the window is covered.
    *
-   * Named rather than dropped, because the euros and the ratio are right about the days
-   * they do cover: a reader who presses "1 an" over a three-week history is told those
-   * three weeks, not nothing. What may not stand is the label beside them -- "over the
-   * period" without saying which period turns a three-week move into a year's return
-   * for every new reader, whose history is always younger than the chips above it.
+   * Named rather than dropped: the figures are right about the days they cover, and it is
+   * the label beside them that cannot stand, since every new reader's history is younger
+   * than the chips above it.
    */
   from: string | null;
   /** Net of the flows counted inside the period. '0' when none were handed in. */
@@ -148,49 +139,38 @@ export interface WindowChange {
    * The capital that was really at work: `V_start + SUM(w_i * C_i)`, the denominator
    * `pct` divides `abs` by.
    *
-   * It is handed back rather than kept private because it is the only thing that lets
-   * two of these add up. Modified Dietz is additive over its two halves and over nothing
-   * else: the return of a group of accounts is the sum of their gains over the sum of
-   * their invested capital, never the average of their percentages, which would give a
-   * hundred-euro line the same say as a hundred-thousand-euro one. A caller totalling a
-   * column of returns sums `abs` and sums this.
+   * Handed back because it is the only thing that lets two of these add up. Modified
+   * Dietz is additive over its two halves and nothing else: a group's return is the sum
+   * of the gains over the sum of the invested capital, never the average of the
+   * percentages, which would give a hundred-euro line the same say as a hundred-thousand
+   * one.
    */
   invested: string;
   pct: number;
 }
 
 /**
- * Compute the change of a value series over a window, net of the reader's own flows.
+ * The change of a value series over a window, net of the reader's own flows. The baseline
+ * is the last point at or before the window start, which handles sparse daily snapshots.
  *
- * The baseline is the last point at or before the window start (or the first point if none),
- * which correctly handles sparse daily snapshots.
- *
- * `flows` are the deposits and withdrawals that landed inside the period. Their net is
- * subtracted from the euro figure, because a reader who transfers 10 000 in has not
- * gained 10 000: without this the number reads as a performance and is the one thing it
- * is not. Handing in no flow leaves both figures exactly what they were, which is what
- * a series nothing was paid into deserves.
+ * `flows` are the deposits and withdrawals that landed inside the period; their net is
+ * subtracted, because a reader who transfers 10 000 in has not gained 10 000.
  *
  * The ratio is Modified Dietz, the industry form:
  *
  *     R = (V_end - V_start - C) / (V_start + SUM(w_i * C_i)),  w_i = (T - t_i) / T
  *
- * i.e. the gain over the capital that was really at work, each contribution weighted by
- * the share of the period it was there for: one paid in on the first day counts whole,
- * one paid in on the last day counts for nothing. Dividing by the opening value alone
- * would credit a December deposit with a whole year of return, and dividing by opening
- * plus the full contributions would charge it a whole year of it; this sits between the
- * two on purpose, so the same portfolio does not read better or worse for when its owner
- * happened to buy. The three answers differ, and perf.test.ts pins the difference.
+ * the gain over the capital that was really at work, each contribution weighted by the
+ * share of the period it was there for. Dividing by the opening value alone would credit
+ * a December deposit with a whole year of return, and dividing by opening plus the full
+ * contributions would charge it one; perf.test.ts pins the difference between the three.
  *
- * `T` runs from the baseline point to the last point, not from the window's nominal
- * start: `V_start` is what the baseline point was worth, so the period the weights
- * describe has to be the one the two values were measured over. Flows on the baseline
- * day itself are already inside `V_start` and are left out for that reason.
+ * `T` runs from the baseline point to the last point and not from the window's nominal
+ * start, because `V_start` is what the baseline point was worth. Flows on the baseline
+ * day are already inside `V_start`.
  *
- * The denominator's sign is dropped (`pctChange` divides by `|base|`), so the ratio
- * always agrees in sign with the euros beside it: a net worth in the red climbing
- * towards zero reads as the gain it is.
+ * The denominator's sign is dropped (`pctChange` divides by `|base|`), so a net worth in
+ * the red climbing towards zero reads as the gain it is.
  */
 export function computeWindowChange(
   points: SeriesPoint[],

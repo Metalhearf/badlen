@@ -1,21 +1,14 @@
 /**
- * Scopes for programmatic API keys: seven reads, and two writes that exist for the
- * MCP import path.
+ * Scopes for programmatic API keys, shared so the API validates against the same list the
+ * web UI offers.
  *
- * `transactions:write` and `accounts:write` exist so Claude Code or Claude Desktop can
- * push the operations it extracted from a statement, which means a leaked key is not
- * merely a leaked view of the figures: it can create an account and write operations
- * into one. No scope here deletes anything, so the damage a stolen key can do stays
- * additive and visible, but calling this surface read-only would tell the reader the
- * wrong thing about what revoking a key is for.
+ * The two writes exist for the MCP import path, so a leaked key is not merely a leaked
+ * view of the figures: it can create an account and write operations into one. No scope
+ * deletes anything, which keeps the damage additive and visible.
  *
- * The rule that holds whatever is added here: never a credentials scope. The three
- * provider keys the settings screen stores (Moralis, CoinGecko, OpenFIGI) stay off the
- * programmatic surface entirely, because a key that can read the other keys turns one
- * leak into all of them. No Claude key is among them: the reading is done by the client
- * that calls these scopes rather than by anything holding a key here.
- *
- * Shared so the API validates against the same list the web UI offers.
+ * The rule for whatever is added here: never a credentials scope. The provider keys the
+ * settings screen stores stay off this surface, because a key that can read the other
+ * keys turns one leak into all of them.
  */
 export const API_KEY_SCOPES = [
   'accounts:read',
@@ -30,7 +23,7 @@ export const API_KEY_SCOPES = [
 ] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
-/** French labels + help text for each scope, used by the settings UI. */
+/** Labels and help text for each scope, as the settings UI shows them. */
 export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, { label: string; help: string }> = {
   'accounts:read': {
     label: 'Comptes',

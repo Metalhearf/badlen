@@ -19,17 +19,11 @@ export interface NetWorth {
 }
 
 /**
- * The single rule that decides what counts as an asset, everywhere in the app.
- *
- * A position is an asset when it is not flagged as a debt AND holds a strictly
- * positive value. An account in the red owes money whatever its type: an
- * overdrawn current account is a debt, not an asset worth minus something.
- *
- * Counting it inside gross assets is what divorces three totals on the
- * dashboard: with a checking account at -1200, `gross` reads 238 800, the ring
- * draws 240 000 and the allocation returns `real_estate 100.5 %` next to
- * `cash -0.5 %`, a share no ring can draw. Net worth is unchanged by this rule
- * (the euro is subtracted either way), only the split moves.
+ * The single rule that decides what counts as an asset, everywhere in the app: not
+ * flagged as a debt, and strictly positive. An overdrawn current account owes money; it
+ * is not an asset worth minus something, and counting it inside gross assets returns
+ * shares like `cash -0.5 %`, which no ring can draw. Net worth is unchanged either way,
+ * only the split moves.
  */
 function isAssetPosition(position: { valueEur: Decimal.Value; liability?: boolean }): boolean {
   return !position.liability && new Decimal(position.valueEur).gt(0);
@@ -73,28 +67,21 @@ export interface AllocationSplit {
   /** Drawable shares, descending by value. Sum to 100 % unless there is nothing. */
   assets: AllocationShare[];
   /**
-   * Non-loan positions in the red, kept out of the ring (a negative arc cannot be
-   * drawn) but not dropped: each keeps its real negative amount and its negative
-   * share of gross assets, so an overdraft stays on screen instead of vanishing.
-   * Loans are absent by design: they never were part of the ring, and the card
-   * names the whole gap with net worth once, under the legend.
+   * Non-loan positions in the red, kept out of the ring because a negative arc cannot be
+   * drawn, but not dropped: each keeps its amount and its negative share, so an overdraft
+   * stays on screen. Loans are absent by design, and the card names the whole gap with
+   * net worth once, under the legend.
    */
   overdrawn: AllocationShare[];
 }
 
 /**
- * Groups positions over one denominator: gross assets.
+ * Groups positions over one denominator: gross assets. The only allocation implementation
+ * in the codebase, and the owner of "what share of the wealth is this".
  *
- * The only allocation implementation in the codebase, and the owner of the question
- * "quelle part du patrimoine cette somme représente". The API calls it to build the
- * allocation it serves (by asset class); the dashboard card calls it to draw the ring by
- * account, by category or by asset class. Same denominator, same treatment of negatives,
- * whichever projection is displayed.
- *
- * Callers do not divide. Each share leaves here already answered, in `pct`, and the code
- * that needs one class out of a published allocation reads it back through
- * `shareOfWealth` -- which is what keeps a second denominator from growing somewhere
- * else, as `netWorth` twice did.
+ * Callers do not divide. Each share leaves here already answered, in `pct`, and code
+ * needing one class out of a published allocation reads it back through `shareOfWealth`,
+ * which is what keeps a second denominator from growing elsewhere.
  */
 export function splitAllocation(items: AllocationItem[]): AllocationSplit {
   const assets = new Map<string, Decimal>();
@@ -129,29 +116,18 @@ export function splitAllocation(items: AllocationItem[]): AllocationSplit {
 }
 
 /**
- * Shares rounded for display, so the column of them adds up to what it claims.
+ * Shares rounded for display, so the column of them adds up to what it claims. Rounding
+ * each share on its own is not the same as rounding the total, and a legend of four
+ * shares under a ring that is the whole wealth adds up to a hundred and one tenth as
+ * readily as to a hundred.
  *
- * `splitAllocation` divides exactly and leaves the rounding to whoever shows the
- * figures, which is right: a share is stored at full precision and rounded once, at
- * the last moment. But rounding each one on its own is not the same as rounding the
- * total, and a legend of four shares is a column a reader can add. Rounded one by one,
- * that legend adds up to a hundred and one tenth as readily as to a hundred, under a
- * ring that is the whole of the wealth by construction. Four shares at one decimal is
- * enough for that: each is off by up to half a tenth, and the errors do not cancel.
+ * The largest-remainder rule: every share takes the figure below it, and the leftover
+ * tenths go to the shares cut by the most, one tenth each, so no figure lands further
+ * from the truth than plain rounding would have put it.
  *
- * The largest-remainder rule (Hamilton's, the one an assembly apportions seats by):
- * every share takes the figure below it, and the tenths left over go to the shares
- * that were cut by the most. Exactly one share moves per leftover tenth, and it moves
- * by one tenth, so no figure is ever further from the truth than the plain rounding
- * would have put it; what changes is which side of it they land on.
- *
- * The target is the rounded sum rather than a flat 100, so a subset of shares (a ring
- * filtered to one category, a tail folded into one arc) adds up to its own total and
- * not to a hundred it is not.
- *
- * Left alone when it cannot help: an empty list, a share that is not a finite number,
- * or a negative one. A negative share is a balance in the red, which is not part of
- * the hundred and must not be given a tenth of it.
+ * The target is the rounded sum rather than a flat 100, so a subset of shares adds up to
+ * its own total. Left alone on an empty list or a share that is not finite or is
+ * negative, a negative share being a balance in the red and no part of the hundred.
  */
 export function apportionPercents(pcts: number[], decimals = 1): number[] {
   const unit = 10 ** decimals;
@@ -189,8 +165,7 @@ export interface AllocationSlice {
   valueEur: string;
   /**
    * What share of the wealth this class is, in percent, over the one denominator
-   * `splitAllocation` divides by. The app's answer to "quelle part du patrimoine",
-   * published here and read back through `shareOfWealth` -- never divided a second time.
+   * `splitAllocation` divides by. Read back through `shareOfWealth`, never divided again.
    */
   pct: number;
 }
@@ -208,26 +183,16 @@ export function computeAllocation(positions: ValuedPosition[]): AllocationSlice[
 }
 
 /**
- * What share of the wealth one asset class holds: the reading side of `splitAllocation`.
+ * What share of the wealth one asset class holds: the reading side of `splitAllocation`,
+ * where the question is answered once, over the one denominator this app has. Code handed
+ * a published allocation asks here, and nothing it holds is a denominator of its own.
  *
- * `splitAllocation` is where "quelle part du patrimoine" is answered, once, over the one
- * denominator this app has. Code that is handed the allocation it published and needs one
- * class out of it asks here, and nothing it holds is a denominator.
+ * Dividing a class's euros by a net-worth total is wrong even when two callers agree on
+ * which total: `netWorth` adds account amounts already rounded to the cent, the
+ * allocation adds holdings, and the two sums differ.
  *
- * Three callers used to answer the question themselves instead, and none of them could:
- * `/profile` and one rule of `/recommendations` divided the class's euros by
- * `netWorth.gross`, a second rule of that same file by `netWorth.net`. On a book with
- * 400 000 EUR of assets, 180 000 of debt and 20 000 in cash, the ring on `/patrimoine`
- * drew liquidities at 5,0 % while the card on `/conseils` wrote 9,1 % of the same euros,
- * in the same second, to the same reader -- and the "Part de liquidités élevée" warning
- * reads a threshold off that figure, so it fired on a book the ring showed at 8 %. Even
- * the agreeing pair was wrong: `netWorth` adds account amounts already rounded to the
- * cent, the allocation adds holdings, and dividing the second by the first is the very
- * mismatch `ValuationService` names above its own net-worth sum (396 850,34 against
- * 396 850,35 on the demonstration account).
- *
- * A class the book does not hold is 0 %: the allocation carries a slice only for what is
- * there, and "none of it" is a share rather than a missing answer.
+ * A class the book does not hold is 0 %: "none of it" is a share rather than a missing
+ * answer.
  */
 export function shareOfWealth(
   allocation: readonly Pick<AllocationSlice, 'assetClass' | 'pct'>[],

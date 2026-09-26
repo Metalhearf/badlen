@@ -7,49 +7,37 @@ import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
  */
 
 /**
- * An amount held in a JS number, written out as the decimal that number really is.
+ * An amount held in a JS number, written out as the decimal that number really is. It
+ * never restores what the wire lost; it stops the loss from growing. `String(1e-7)` is
+ * `"1e-7"`, which no decimal column accepts, and handing the raw number to Prisma leaves
+ * the rounding to whoever runs the query.
  *
- * A JSON number has already been through a double by the time anything reads it, so
- * this never restores what the wire lost; what it does is stop the loss from growing.
- * `String(1e-7)` is `"1e-7"`, which no decimal column and no decimal pattern accepts,
- * and handing the raw number to Prisma leaves the rounding to whoever runs the query.
- * Here the value is spelled out in full, without an exponent, quantized to the number
- * of decimals the column keeps, so what gets stored is decided in one visible place.
- *
- * The rounding matches PostgreSQL's own on a `numeric(p,s)` column: nearest, and away
- * from zero when equidistant, so a value that travels through this helper lands where
- * it would have landed anyway.
+ * The rounding matches PostgreSQL's own on a `numeric(p,s)` column, so a value travelling
+ * through here lands where it would have landed anyway.
  */
 export function toDecimalString(value: number, decimals: number): string {
   return new Decimal(value).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed();
 }
 
 /**
- * A quantity times a unit value, in cents, without a float in the middle.
- *
- * The browser does this one multiplication on money (a count of objects times what
- * one is worth) before posting the result as a balance. `3 * 0.1` is
- * `0.30000000000000004` in JS, and the reader who typed 3 and 0,10 has no way to see
- * where the extra digits came from.
+ * A quantity times a unit value, in cents, without a float in the middle: the browser
+ * multiplies a count of objects by what one is worth before posting a balance, and
+ * `3 * 0.1` is `0.30000000000000004` in JS.
  */
 export function multiplyToCents(quantity: Decimal.Value, unitValue: Decimal.Value): string {
   return new Decimal(quantity).mul(unitValue).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed();
 }
 
 /**
- * The same amount, restated for a different quantity, so the unit cost is untouched.
+ * The same amount, restated for a different quantity, so the unit cost is untouched: a
+ * quantity divided by ten otherwise multiplies the price paid per share by ten, and the
+ * latent gain turns into a loss that never happened. The correction form offers this
+ * rather than applying it, because the reverse mistake exists too and there the reader's
+ * own figure has to survive.
  *
- * Correcting a quantity without correcting what it cost moves the cost basis per unit
- * by the whole ratio: a quantity divided by ten multiplies the price paid per share by
- * ten, and the latent gain at the top of the positions page turns into a loss that
- * never happened. This is the figure that keeps it still, and the correction form
- * offers it rather than applying it: the reverse mistake exists too, a right amount
- * beside a wrong quantity, and there the reader's own figure has to survive.
- *
- * Both quantities are decimal strings straight from a field or a column, never floats:
- * eighteen decimals of a coin quantity do not survive one, and the ratio is where that
- * would show. Null when the quantity on file is zero or absent, which is a ratio with
- * nothing to take it over.
+ * Both quantities are decimal strings, never floats: eighteen decimals of a coin quantity
+ * do not survive one. Null on a quantity of zero, which is a ratio with nothing to take
+ * it over.
  */
 export function proportionalAmount(
   amount: Decimal.Value,
@@ -65,12 +53,7 @@ export function proportionalAmount(
 
 /**
  * Amounts added up without a float in the middle, as the amount a column would hold.
- *
- * The browser needs this the moment it puts a total in front of a reader: the funding
- * of a goal is the sum of what its accounts hold, and `Number(a) + Number(b)` on two
- * balances is the defect this whole codebase is written against. Here rather than in
- * the web app because this package is where Decimal already lives and where the rule
- * "money never floats" is stated.
+ * Here rather than in the web app because this package is where Decimal already lives.
  */
 export function sumAmounts(values: readonly Decimal.Value[]): string {
   return values
@@ -153,30 +136,24 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 }
 
 /**
- * Which way an amount moved, decided at the precision it will be written in.
+ * Which way an amount moved, decided at the precision it will be written in. The 0 is the
+ * point: a move of four tenths of a cent is a rise, but written with two decimals it is
+ * `0,00 €`, and the sign a reader sees has to come from the figure a reader sees.
  *
- * -1, 0 or 1, and the 0 is the whole point: a move of four tenths of a cent is a rise,
- * but written with two decimals it is `0,00 €`, and a screen that takes its sign and its
- * colour from the raw value puts a green plus in front of a figure that says nothing
- * happened. The sign a reader sees has to come from the figure a reader sees.
- *
- * `withoutPhantomSign` just below answers the same question for the formatter's own
- * purposes; this is it asked out loud, for the callers that colour and sign a figure
- * around that formatter rather than inside it.
+ * `withoutPhantomSign` below answers the same question inside the formatter; this is it
+ * asked out loud, for callers that colour and sign a figure around one.
  */
 export function signAtPrecision(value: Decimal.Value, decimals: number): -1 | 0 | 1 {
   return new Decimal(value).toDecimalPlaces(decimals).comparedTo(0) as -1 | 0 | 1;
 }
 
 /**
- * A value that rounds away to nothing at the precision being displayed must not
- * keep its sign. `round2(-0.004)` is JS negative zero, which Intl writes as
- * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card puts a
- * plus in front of that minus and renders `+-0,00 €`. Collapsing to positive zero
- * makes a sub-cent move read exactly like the flat period it is.
+ * A value that rounds away to nothing at the precision being displayed must not keep its
+ * sign. JS negative zero is written `-0,00 €` by Intl, and since `-0 >= 0` is true a
+ * variation card puts a plus in front of it and renders `+-0,00 €`.
  *
- * The precision is passed in because it differs per call: cents in a table, one
- * decimal in compact notation, whole euros in prose.
+ * The precision is passed in because it differs per call: cents in a table, one decimal
+ * in compact notation, whole euros in prose.
  */
 function withoutPhantomSign(value: Decimal.Value, digits: number): number {
   const d = new Decimal(value);
@@ -184,24 +161,18 @@ function withoutPhantomSign(value: Decimal.Value, digits: number): number {
 }
 
 /**
- * The `Intl.NumberFormat` for one set of options, built once and then kept.
+ * The `Intl.NumberFormat` for one set of options, built once and then kept. Such a
+ * formatter is expensive to build and free to reuse, and the helpers below run once per
+ * amount a screen shows, which on a full operations table is thousands per render.
  *
- * Such a formatter is expensive to build and free to reuse, and the helpers below are
- * called once per amount a screen shows: the operations table formats one per row, and
- * every axis tick and every tooltip goes through here too. Measured in chromium on the
- * 5 200 amounts that table can hold, building one per call costs 176 ms against 5 ms for
- * a kept one, and those 176 ms come back on every re-render.
+ * The key is the whole request rather than the fields that matter today: a key spelling
+ * them out would answer with a stale formatter the day an option is added beside them,
+ * and this is money, so the failure would be a wrong figure rather than a slow one. An
+ * undefined property is absent from the key as it is from the argument, which is what
+ * lets Intl fall back to the currency's own default.
  *
- * The key is the whole request rather than a list of the fields that matter today: a
- * key spelling out the tag, the notation and the two digit bounds would keep answering
- * with a stale formatter the day an option is added beside them, and this is money, so
- * the failure would be a wrong figure rather than a slow one. A property left
- * undefined is absent from the key exactly as it is absent from the argument, which is
- * what lets Intl fall back to the currency's own default.
- *
- * The map never needs eviction: every option below comes from this file or from a
- * literal at a call site, never from anything a reader types, and the whole product
- * fits in ten formatters.
+ * No eviction: every option comes from this file or from a literal at a call site, never
+ * from anything a reader types.
  */
 const formatters = new Map<string, Intl.NumberFormat>();
 
@@ -215,13 +186,12 @@ function numberFormat(tag: string, options: Intl.NumberFormatOptions): Intl.Numb
 }
 
 /**
- * Shared EUR formatting, single source for the web and the API. EUR currency
- * style, optional compact notation, 1 decimal in compact and 2 otherwise. The
- * locale drives the separators and where the euro sign sits, so an English reader
- * gets their own punctuation rather than French punctuation.
+ * Shared EUR formatting, single source for the web and the API: one decimal in compact
+ * notation and two otherwise, with the locale driving the separators and the side the
+ * euro sign sits on.
  *
- * `decimals` overrides that default, which prose needs: an amount named inside a
- * sentence reads as whole euros, while the same amount in a table keeps its cents.
+ * `decimals` overrides that default, which prose needs: an amount named inside a sentence
+ * reads as whole euros, while the same amount in a table keeps its cents.
  */
 export function formatEur(
   value: Decimal.Value,
@@ -265,11 +235,8 @@ export function formatPct(
 }
 
 /**
- * The dots that stand in for the digits of a masked amount.
- *
- * Four, matching what the reader already sees where a whole amount is replaced, and
- * a fixed count on purpose: a mask as long as the number it hides would still say
- * how big that number is, which is half of what the mode is asked to keep.
+ * The dots that stand in for the digits of a masked amount. A fixed count on purpose: a
+ * mask as long as the number it hides would still say how big that number is.
  */
 const MASK_DIGITS = '••••';
 
@@ -291,12 +258,9 @@ function separatorPattern(value: string): string {
 }
 
 /**
- * Every compact suffix the locale actually produces, longest first.
- *
- * Asked of the formatter rather than listed here, because the list is not guessable:
- * French says `k M Md Bn` and English `k m bn tn`, and the hand-written list this
- * replaced had `Md` and `bn` from two different languages sitting side by side.
- * Longest first so `Md` is tried before `M`.
+ * Every compact suffix the locale actually produces, longest first so `Md` is tried
+ * before `M`. Asked of the formatter because the list is not guessable: French says
+ * `k M Md Bn` and English `k m bn tn`.
  */
 function compactSuffixes(tag: string): string[] {
   const compact = numberFormat(tag, {
@@ -325,29 +289,23 @@ const shapes = new Map<Locale, EurShape>();
 /**
  * What an amount looks like in one language, read off the formatter that writes it.
  *
- * Privacy mode has to find amounts inside prose — a sentence composed by the API, a
- * label built by a translation — where the amount arrives already formatted, inside a
- * single string, with no seam left to hang a component on. So a recognition in text is
- * unavoidable; what is avoidable is describing the amount a second time.
+ * Privacy mode has to find amounts inside prose, where they arrive already formatted in
+ * one string with no seam to hang a component on, so recognising them in text is
+ * unavoidable. What is avoidable is describing the amount a second time: a hand-written
+ * pattern expecting the digits before the sign misses `€18,900.00` and leaves an English
+ * reader's amounts on screen.
  *
- * A hand-written pattern is that second description, and it drifted the moment a
- * second language arrived: it expected the digits then the sign, so `€18,900.00` did
- * not match and an English reader's amounts stayed on screen with the mode on. Here
- * the pattern is composed from `Intl.NumberFormat.formatToParts` of the very formatter
- * `formatEur` calls: the currency sign, its side of the number, the group and decimal
- * separators and the compact suffixes are all whatever that formatter says they are.
- * A new language, a new currency or a changed notation moves both at once.
- *
- * The probe is a negative, grouped, fractional amount, which is the one value that
- * exercises every part a standard amount can carry.
+ * So the pattern is composed from `formatToParts` of the very formatter `formatEur`
+ * calls, and a new language, currency or notation moves both at once. The probe is a
+ * negative, grouped, fractional amount, the one value exercising every part.
  */
 function eurShape(locale: Locale): EurShape {
   const kept = shapes.get(locale);
   if (kept) return kept;
 
   const tag = BCP47[locale];
-  // The options `formatEur` itself passes for an ordinary amount, so this reuses the
-  // formatter it already keeps rather than building an eleventh one.
+  // The options `formatEur` passes for an ordinary amount, so this reuses the formatter
+  // it already keeps rather than building another.
   const standard = numberFormat(tag, {
     style: 'currency',
     currency: 'EUR',
