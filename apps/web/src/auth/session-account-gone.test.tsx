@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import i18n from '../i18n';
@@ -22,28 +22,7 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-const get = vi.fn();
-const post = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-  },
-  ApiError: FakeApiError,
-  onSessionExpired: () => () => undefined,
-}));
-
+const { get, post, ApiError } = await import('../test/doubles/api');
 const { AuthProvider, useAuth } = await import('./AuthProvider');
 const { ProtectedRoute } = await import('../components/ProtectedRoute');
 const { Login } = await import('../pages/Login');
@@ -80,7 +59,7 @@ const unreachableNotice = () => screen.queryByText(i18n.t('unreachable'));
 const unreachableFlag = () => screen.getByTestId('unreachable-flag').textContent;
 
 /** The account behind a well-signed token is gone: every auth call is refused. */
-const refused = () => Promise.reject(new FakeApiError(401, 'unauthorized'));
+const refused = () => Promise.reject(new ApiError(401, 'unauthorized'));
 
 beforeEach(async () => {
   get.mockReset();
@@ -112,7 +91,7 @@ describe('a session whose account no longer exists', () => {
     get.mockImplementation((path: string) => {
       if (path !== '/auth/me') return Promise.resolve({ registrationEnabled: true });
       calls += 1;
-      return calls === 1 ? Promise.reject(new FakeApiError(502, 'Bad Gateway')) : refused();
+      return calls === 1 ? Promise.reject(new ApiError(502, 'Bad Gateway')) : refused();
     });
     post.mockImplementation(refused);
 

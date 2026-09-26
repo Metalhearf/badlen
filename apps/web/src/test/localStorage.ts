@@ -1,3 +1,5 @@
+import { afterAll } from 'vitest';
+
 /**
  * An in-memory Storage for tests.
  *
@@ -34,7 +36,11 @@ export function installLocalStorage(): Storage {
  * are replaced, because a module may reach for either.
  */
 export function refuseStorage(): void {
-  for (const name of ['localStorage', 'sessionStorage']) {
+  const names = ['localStorage', 'sessionStorage'];
+  const before = names.map(
+    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  );
+  for (const name of names) {
     Object.defineProperty(globalThis, name, {
       get() {
         throw new DOMException('Access is denied for this document.', 'SecurityError');
@@ -42,4 +48,13 @@ export function refuseStorage(): void {
       configurable: true,
     });
   }
+  // Put back at the end of the file. The environment is shared with the files that run
+  // after this one, and a store that throws on the property itself is not a browser any
+  // of them asked for: a file reading a preference as it loads would die on the import.
+  afterAll(() => {
+    for (const [name, descriptor] of before) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete (globalThis as Record<string, unknown>)[name];
+    }
+  });
 }

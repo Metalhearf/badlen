@@ -89,6 +89,11 @@ afterEach(async () => {
     // `document.querySelector` finds a neighbour's before its own.
     document.body.replaceChildren();
   }
-  if (typeof globalThis.localStorage !== 'undefined') localStorage.clear();
+  try {
+    localStorage?.clear();
+  } catch {
+    // A browser refusing site data throws on the property itself, which one suite makes
+    // it do on purpose. There is nothing stored to clear there.
+  }
   await inFrench();
 });

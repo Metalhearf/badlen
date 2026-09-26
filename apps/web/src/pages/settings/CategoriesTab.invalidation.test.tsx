@@ -6,23 +6,9 @@ import { qk } from '../../lib/queryKeys';
 
 installLocalStorage();
 
-const get = vi.fn();
-const post = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: vi.fn(),
-    del: vi.fn(),
-  },
-  ApiError: class extends Error {},
-}));
-
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo: false } }),
-}));
-
+const { get, post } = await import('../../test/doubles/api');
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', isDemo: false } }));
 const { CategoriesTab } = await import('./CategoriesTab');
 const i18n = (await import('../../i18n')).default;
 
