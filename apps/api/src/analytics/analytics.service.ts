@@ -56,7 +56,7 @@ import {
 
 // Exact for the invested portfolio: every account filed under 'investissement', whole.
 // Crypto has dated lots too but its value lives in its own category, so its flows would
-// sit without matching value in `titres`.
+// sit without matching value in `invested`.
 const PERF_NOTE: Record<Locale, string> = {
   fr: 'Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
   en: 'Performance of the invested portfolio (Stocks & Funds: PEA, life insurance and securities account, real dated lots). Crypto is excluded from this calculation (separate category).',
@@ -127,13 +127,13 @@ export class AnalyticsService {
       const date = ymd(s.date);
       const byCat = readByCat(s.breakdown);
       const total = Number(s.net.toString());
-      const titres = sumCats(byCat, INVESTED_CATEGORIES);
-      const liquidites = sumCats(byCat, CASH_CATEGORIES);
+      const invested = sumCats(byCat, INVESTED_CATEGORIES);
+      const cash = sumCats(byCat, CASH_CATEGORIES);
       series.push({
         date,
         total: round2(total),
-        titres: round2(titres),
-        liquidites: round2(liquidites),
+        titres: round2(invested),
+        liquidites: round2(cash),
         // The gap between the stacked assets and the net line, named so the reader
         // is not left to guess why the two do not meet.
         dettes: round2(Math.abs(Number(s.liabilities?.toString() ?? 0))),
@@ -258,7 +258,7 @@ export class AnalyticsService {
 
     const totalValue =
       snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
-    const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
+    const investedValue = months.length > 0 ? months[months.length - 1]!.invested : 0;
     // The value the book has today less the money that went into it, the same arithmetic
     // on both paths.
     //
@@ -536,7 +536,7 @@ interface PerfMonth {
   date: Date;
   monthKey: string;
   net: number;
-  titres: number;
+  invested: number;
   contrib: number;
   weightedContrib: number;
 }
@@ -578,7 +578,7 @@ function feesPaidOn(lines: PerfHolding[], books: Map<string, LotBook>): number {
 }
 
 /**
- * What the dated flows rest on. A line with no lot contributes its value to `titres`
+ * What the dated flows rest on. A line with no lot contributes its value to `invested`
  * and nothing to the contributions, so a return computed over it books every euro
  * deposited as a market gain. Everything chronological needs every invested line to
  * carry lots.
@@ -651,7 +651,7 @@ function monthGrid(monthlySnaps: SnapshotRow[], flows: DatedFlows): PerfMonth[] 
       // The invested bucket of the breakdown, and nothing else: crypto and crowdlending
       // each have a bucket of their own, which is the scoping the contributions use, so
       // flows and value always describe the same accounts.
-      titres: byCat.investissement ?? 0,
+      invested: byCat.investissement ?? 0,
       contrib: flows.byMonth.get(key) ?? 0,
       weightedContrib: flows.weightedByMonth.get(key) ?? 0,
     };
@@ -672,9 +672,9 @@ function dietzReturns(months: PerfMonth[], firstContribIdx: number): (number | n
   return months.map((m, i) => {
     if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
     const prev = months[i - 1]!;
-    const denom = prev.titres + m.weightedContrib;
+    const denom = prev.invested + m.weightedContrib;
     if (denom <= 0) return null;
-    return (m.titres - prev.titres - m.contrib) / denom;
+    return (m.invested - prev.invested - m.contrib) / denom;
   });
 }
 
@@ -824,28 +824,28 @@ function annualTable(
 ): AnnualPerfRow[] {
   const yearEndNet = new Map<number, number>();
   const yearFirstNet = new Map<number, number>();
-  const yearEndTit = new Map<number, number>();
-  const yearFirstTit = new Map<number, number>();
+  const yearEndInvested = new Map<number, number>();
+  const yearFirstInvested = new Map<number, number>();
   for (const m of months) {
     const year = m.date.getUTCFullYear();
     yearEndNet.set(year, m.net);
-    yearEndTit.set(year, m.titres);
+    yearEndInvested.set(year, m.invested);
     if (!yearFirstNet.has(year)) yearFirstNet.set(year, m.net);
-    if (!yearFirstTit.has(year)) yearFirstTit.set(year, m.titres);
+    if (!yearFirstInvested.has(year)) yearFirstInvested.set(year, m.invested);
   }
   return [...yearEndNet.keys()]
     .sort((a, b) => a - b)
     .map((year) => {
       const endNet = yearEndNet.get(year)!;
       const startNet = yearEndNet.get(year - 1) ?? yearFirstNet.get(year)!;
-      const endTit = yearEndTit.get(year)!;
-      const startTit = yearEndTit.get(year - 1) ?? yearFirstTit.get(year)!;
+      const endInvested = yearEndInvested.get(year)!;
+      const startInvested = yearEndInvested.get(year - 1) ?? yearFirstInvested.get(year)!;
       const contributions = contribByYear.get(year) ?? 0;
       // Without the lots there is no way to tell a market gain from money paid in:
       // the whole rise of the invested value would be booked as gain and the
       // household savings column would fall to zero.
-      const gainEur = flowsKnown ? endTit - startTit - contributions : null;
-      const apports = gainEur === null ? null : endNet - startNet - gainEur;
+      const gainEur = flowsKnown ? endInvested - startInvested - contributions : null;
+      const householdFlow = gainEur === null ? null : endNet - startNet - gainEur;
       const perfPct = gainEur !== null && startNet > 0 ? round2((gainEur / startNet) * 100) : null;
       return {
         year,
@@ -853,7 +853,7 @@ function annualTable(
         end: round2(endNet),
         perfPct,
         gainEur: gainEur === null ? null : round2(gainEur),
-        apports: apports === null ? null : round2(apports),
+        apports: householdFlow === null ? null : round2(householdFlow),
       };
     });
 }
