@@ -4,19 +4,16 @@ import { round2 } from '../common/num';
 /**
  * The numbers behind the demonstration account.
  *
- * Kept apart from the persistence code for two reasons. It is a model, so it is
- * worth testing on its own (the portfolio has to stay coherent: today's holdings,
- * the history that leads to them and the loans against the properties all derive
- * from the same schedule). And it is anchored to a date passed in, so the same
- * model can be rebuilt later to keep the demo current without editing anything.
+ * Kept apart from the persistence code because it is a model worth testing on its own
+ * (today's holdings, the history leading to them and the loans against the properties all
+ * derive from one schedule), and because it is anchored to a date passed in, so the same
+ * model can be rebuilt later to keep the demo current.
  *
- * The portfolio is deliberately modest: a household with a home, a small rental
- * studio, ten years of standing orders on a share-savings plan, a life-insurance
- * contract fed beside it and a token amount of crypto. A demo that shows half a
- * million euros teaches nothing to the person reading it -- and a demo whose
- * invested lines are worth a few thousand euros teaches nothing either, because
- * every percentage taken on them rounds to a coin. What is invested here is what a
- * saver of this age really holds after ten years of putting money aside.
+ * The portfolio is deliberately modest: a household with a home, a small rental studio,
+ * ten years of standing orders on a share-savings plan, a life-insurance contract fed
+ * beside it and a token amount of crypto. A demo showing half a million euros teaches
+ * nothing, and one whose invested lines are worth a few thousand teaches nothing either,
+ * because every percentage taken on them rounds to a coin.
  */
 
 /** Months of history to synthesize (16 years). */
@@ -68,12 +65,9 @@ const CROWD_NOW = 5_300;
 /**
  * What waits on the PEA's compte espèces, and since when.
  *
- * A PEA is two accounts, and showing only one of them leaves five lines of securities
- * and not a euro of the cash every one of those lines was bought with, so a visitor sees
- * the screen where cash is stated without ever seeing what it is for. This is an
- * ordinary, modest amount -- a transfer made and not yet placed, which
- * is exactly the state the pocket exists to hold -- dated a few days back rather than
- * today, so its age reads as a real statement made on a real day.
+ * A PEA is two accounts, and showing only one leaves the securities without a euro of the
+ * cash they were bought with. An ordinary amount, a transfer made and not yet placed,
+ * dated a few days back so its age reads as a statement made on a real day.
  */
 export const PEA_CASH_NOW = 312.4;
 export const PEA_CASH_DAYS = 11;
@@ -83,27 +77,24 @@ export const SCPI_COST = 950;
 /**
  * How far back the two accounts nobody prices and nobody decomposes are read.
  *
- * The checking account and the crowdlending wallet, and them alone. Each is the only
- * account of its category, so no screen ever takes their category apart into bands, and
- * the depth of their run is answerable to one question only: is it a movement list a
- * reader can still read. Three years is that, and it is why they are the two runs that
- * do not go back to the day the account opened.
+ * The checking account and the crowdlending wallet. Each is the only account of its
+ * category, so no screen takes their category apart into bands and the depth of their run
+ * answers one question: is it a movement list a reader can still read.
  *
  * Every other account valued by hand is read back to its own beginning, because its
- * category is drawn as a stack of its accounts and a band that starts late is a band
- * that claims the reader owned nothing. See `STATED_EVERY_MONTHS`.
+ * category is drawn as a stack of its accounts and a band starting late claims the reader
+ * owned nothing. See `STATED_EVERY_MONTHS`.
  */
 export const BALANCE_YEARS = 3;
 /**
  * The day of the month the standing order lands on the two livrets, as the checking
- * account shows it: `Virement Livret A` and `Virement LDDS` leaving on that very day.
+ * account shows it leaving.
  *
- * It is the checking account's day and no longer the livret's. The livrets used to answer
- * it with a step of the same amount on the same date; they now carry a monthly reading of
+ * The checking account's day and not the livret's: the livrets carry a monthly reading of
  * what they were worth, on the first of the month, for the reason `STATED_EVERY_MONTHS`
- * gives. So the two screens no longer corroborate one transfer, and neither contradicts
- * the other either: a livret used as a buffer takes money back out, and what a household
- * did with the difference is exactly the thing nobody wrote down.
+ * gives. The two screens neither corroborate nor contradict one transfer, because a livret
+ * used as a buffer takes money back out and nobody wrote down what the household did with
+ * the difference.
  */
 export const BALANCE_DAY = 24;
 /** What that standing order takes off the checking account for each livret every month. */
@@ -114,55 +105,34 @@ export const LDDS_DEPOSIT = 100;
  * How often a reader writes down the balance of an account nobody prices for them, in
  * months.
  *
- * Two cadences, because "what is it worth today" is not a question asked at the same rate
- * of every holding, and the split is between a figure somebody publishes and an estimate
- * somebody makes. A current account, a crowdlending wallet, a livret and the capital still
- * owed on a loan are all restated every month by whoever holds them, so they are read every
- * month. A flat, a studio and an SCPI are an estimate the household makes, and an estimate
- * re-read every month would be four readings of one number with three steps of nothing
- * between each pair that says something, so those are read every quarter.
+ * Two cadences, split between a figure somebody publishes and an estimate somebody makes.
+ * A current account, a crowdlending wallet, a livret and the capital still owed on a loan
+ * are restated every month by whoever holds them. A flat, a studio and an SCPI are an
+ * estimate, and one re-read every month would be several readings of one number with
+ * steps of nothing between the pairs that say something.
  *
- * Neither is a sampling rate of a curve, and that is what makes them safe. Each reading is
- * that account's own category on that day, the very figure the stored history holds, so the
- * account's Performance tab and the category above it are one curve read at two grains and
- * cannot drift apart.
+ * Neither is a sampling rate of a curve, which is what makes them safe: each reading is
+ * that account's own value on that day, the very figure the stored history holds, so the
+ * account's Performance tab and the category above it are one curve read at two grains.
  *
- * **The two livrets used to be the exception, and are not any more.** Their run was a
- * running total of a standing order, re-anchored onto the savings curve every quarter, and
- * it bought the movement list a shape a reader recognises: a deposit on the day the checking
- * account shows it leaving, January's interest at a rate, a withdrawal that brings the
- * balance back to what the household really holds. It cost the category page its
- * decomposition, and the price is not a matter of how often the run is re-anchored:
+ * The livrets follow the same rule rather than carrying a running total of their standing
+ * order. Such a run buys the movement list a shape a reader recognises and costs the
+ * category page its decomposition: a stack whose bands miss the curve they decompose by
+ * more than one percent says so in words (`mismatchOf`, in the dashboard service), and an
+ * order large enough for a household to set is larger than that, because every lump sum
+ * elsewhere in this portfolio is funded out of those same savings.
  *
- *  - the two orders put 300 EUR a month onto 18 000 EUR of savings, which is 1.7 % of the
- *    holding, while a stack whose bands miss the curve they decompose by more than 1 % of
- *    the largest figure on screen says so in words (`mismatchOf`, in the dashboard service).
- *    So a run carrying one unspent order already speaks, and re-anchoring every month rather
- *    than every quarter would only shorten the part of each month it speaks for;
- *  - and the savings curve climbs about 82 EUR a month against those 300, because every lump
- *    sum elsewhere in this portfolio is funded out of it. A run that tracks the curve to
- *    within 1 % therefore cannot also step up by an order a household would really set.
- *
- * Measured on the seeded demonstration, by `DashboardService.build(..., composition)` on the
- * seven windows the screen offers: the savings category spoke at all seven, from 654 EUR on
- * 1 of the 2 points of 24h to 14 983 EUR on 288 of the 309 points of the whole history. The
- * two livrets now read their share of the savings curve like the seven other accounts, and
- * it is silent at all seven. What that costs is written where it is paid: the demonstration
- * no longer pre-fills a single `BALANCE_CHANGE_KINDS` answer, so no screen of it shows a step
- * a reader has qualified. Nothing else in the model answered one either -- see
- * `statedBalances` for why a house and a current account are left unanswered -- so the
- * feature is now demonstrated by no seeded row at all.
+ * What that costs is that the demonstration pre-fills no `BALANCE_CHANGE_KINDS` answer at
+ * all, so no screen of it shows a step a reader has qualified.
  */
 export const STATED_EVERY_MONTHS = 1;
 export const REVALUED_EVERY_MONTHS = 3;
 
-// Invested contributions, which is what a saver actually decides. The lump sums
-// are small because each one is taken out of the savings modelled below: an
-// opening deposit larger than the savings of the time would make invested capital
-// appear from nowhere on that month. The monthly instalments come out of income,
-// not out of the savings stock, so they need no such counterpart, and neither do
-// the occasional buys listed beside them, which are the same income saved up over
-// a year rather than a draw on the stock.
+// Invested contributions, which is what a saver actually decides. The lump sums are
+// small because each is taken out of the savings modelled below, and an opening deposit
+// larger than the savings of the time would make invested capital appear from nowhere.
+// The monthly instalments and the occasional buys come out of income rather than out of
+// the savings stock, so they need no such counterpart.
 const PEA_LUMP = 5_000;
 /**
  * What the standing order on the PEA moves today. The very figure the checking account
@@ -173,17 +143,13 @@ export const PEA_MONTHLY = 250;
  * months are the same number for a different reason, and the name says which. */
 const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
 /**
- * The three amounts that standing order has been set to, oldest step first: from what age
- * in months it applied, and what it moved from then on.
+ * The amounts that standing order has been set to, oldest step first: from what age in
+ * months it applied, and what it moved from then on.
  *
  * A saver does not put the same amount aside for ten years, and a demonstration that says
- * they do has nothing to show on a page that reads by year: every bar came out the same
- * height, which is the one shape a real portfolio never has. This is the household's:
- * a small order to begin with, raised once the pay rise landed, brought back down when the
- * second child arrived. The figures are illustrative like every other one here, and the
- * order they are in is what the fees page reads: 150 euros is under the broker's minimum
- * ticket and the two others are over it, so one visitor meets both billing cases without
- * having to look at the coins.
+ * they do draws every bar the same height on a page that reads by year, which is the one
+ * shape a real portfolio never has. The smallest step is under the broker's minimum ticket
+ * and the others are over it, so one visitor meets both billing cases.
  */
 export const PEA_ORDER_STEPS: [number, number][] = [
   [PEA_AGE, 150],
@@ -194,14 +160,13 @@ export const PEA_ORDER_STEPS: [number, number][] = [
  * What the household placed on top of the standing order, and when: a month before the
  * anchor date, and the amount bought that month.
  *
- * A bonus, a tax refund, a current account that ended the year fuller than usual. This is
- * what makes one year differ from the next rather than the standing order, which by
- * definition does not, and each amount pays its own brokerage above the minimum ticket.
+ * A bonus, a tax refund, a fuller year. This is what makes one year differ from the next
+ * rather than the standing order, which by definition does not, and each amount pays its
+ * own brokerage above the minimum ticket.
  *
- * It comes out of income, like the instalments and unlike the opening lump sums, so it
- * needs no counterpart in the savings curve below. All of them are older than the
- * operations the checking account carries, so no month of that ledger has to answer for
- * one.
+ * It comes out of income, so it needs no counterpart in the savings curve. All of them
+ * are older than the operations the checking account carries, so no month of that ledger
+ * has to answer for one.
  */
 export const PEA_EXTRA_BUYS: [number, number][] = [
   [110, 400],
@@ -217,12 +182,10 @@ export const AV_DEPOSIT = 5_800;
  * as `PEA_EXTRA_BUYS`.
  *
  * The contract is the expensive line of this portfolio, at `FUND_TER` a year against the
- * index fund's `ETF_TER`, and a contract holding one deposit made seven years ago is too
- * small for that rate to say anything: the whole argument of the fees page is that a
- * point of ongoing charge on a real balance is a number nobody expects, and a balance of
- * six thousand euros makes it a coin. Fed as a French saver really feeds an
- * assurance-vie, it becomes the line that costs the most while being far from the
- * largest, which is the one thing that page has to be able to show.
+ * index fund's `ETF_TER`, and one holding a single old deposit is too small for that rate
+ * to say anything. Fed as a French saver really feeds an assurance-vie, it becomes the
+ * line that costs the most while being far from the largest, which is what the fees page
+ * has to be able to show.
  */
 export const AV_TOP_UPS: [number, number][] = [
   [76, 1_200],
@@ -249,21 +212,14 @@ export const CTO_TOP_UPS: [number, number][] = [
 /**
  * The ongoing charges the two fund lines declare, as a percentage per year.
  *
- * Only two of the five lines carry one, and that is the reading. A share and a coin have
- * no ongoing charge at all -- nobody takes an annual percentage for holding Air Solide
- * or a bitcoin -- so they declare none rather than a zero, which is also what the fees
- * rule expects: a zero would drag the portfolio's average charge under what it really
- * pays. Without these two rates the fees screen had nothing to weigh, fell back to its
- * own default and told the visitor that no ongoing charge was entered, on the very page
- * that exists to show what a portfolio costs to hold.
+ * Only the funds carry one. A share and a coin have no ongoing charge at all, so they
+ * declare none rather than a zero, which is what the fees rule expects: a zero would drag
+ * the portfolio's average charge under what it really pays.
  *
- * The index fund's is what a large world-tracking ETF really charges for a year, and the
- * multi-support one is illustrative like every other figure in this model: an order of
- * magnitude for the prudent unit-linked fund of a French life-insurance contract. The pair
- * is what makes the screen worth opening, and the demonstration's own figures say it
- * better than any copy could: the life insurance is worth well under half of the index
- * fund and costs more than twice as much every year, which is why `AV_TOP_UPS` exists --
- * a contract too small for its own rate makes that reading a coin instead of a lesson.
+ * The index fund's is what a large world-tracking ETF really charges; the multi-support
+ * one is illustrative, an order of magnitude for the prudent unit-linked fund of a French
+ * contract. The pair is what makes the fees screen worth opening: the life insurance is
+ * worth well under half the index fund and costs more than twice as much every year.
  */
 export const ETF_TER = 0.2;
 export const FUND_TER = 1.6;
@@ -272,16 +228,13 @@ export const FUND_TER = 1.6;
  * The brokerage each dated order pays: a share of what it moves, never under a floor.
  *
  * A percentage with a minimum ticket is the shape every French broker, contract and
- * exchange really bills in, and the floor is what the demonstration would otherwise
- * miss: the coin buys move a few dozen euros each, so a rate alone would bill them in
- * cents and the visitor would never meet the case where the minimum is the whole bill.
- * Both figures are illustrative, like every other one in this model.
+ * exchange really bills in, and the floor is what the demonstration would otherwise miss,
+ * since the coin buys move a few dozen euros each and a rate alone would bill them in
+ * cents. Both figures are illustrative.
  *
- * It is stated per order and not as a total typed on the line, and that is the whole
- * point rather than a detail of shape. A line carrying dated orders is read off those
- * orders and the typed column is ignored, so 205 euros typed there would be shown on no
- * screen at all: the fees page opens on "0,00 EUR paid" while the database holds an
- * answer nobody can reach.
+ * Stated per order and not as a total typed on the line: a line carrying dated orders is
+ * read off those orders and the typed column is ignored, so a total typed there would be
+ * shown on no screen at all.
  */
 export const ORDER_FEE_PCT = 0.5;
 export const ORDER_FEE_MIN = 1;
@@ -322,11 +275,10 @@ export type PriceKey = 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
 /**
  * One day somebody typed a livret's balance on, and what the step ending there was.
  *
- * `changeKind` is the reader's own answer about that step and nothing derives it, which is
- * why the demonstration carries it already given wherever the schedule below knows what the
- * money did: a visitor meets a January of interest and a run of deposits rather than forty
- * rows all reading "balance change". The newest step is left unanswered on purpose -- see
- * `typedBalances` -- because that state is what the two words of the movement list are for.
+ * `changeKind` is the reader's own answer about that step and nothing derives it, so the
+ * demonstration carries it given wherever the schedule below knows what the money did.
+ * The newest step is left unanswered on purpose: that state is what the two words of the
+ * movement list are for.
  */
 interface TypedBalance {
   date: Date;
@@ -368,15 +320,13 @@ export interface DemoModel {
   snapshots: SnapshotPoint[];
   /**
    * The days each account valued by hand had its balance typed on, oldest first, every run
-   * ending on today's figure -- the one every other screen shows, so nothing moves.
+   * ending on today's figure, so nothing moves on the other screens.
    *
-   * Every account whose value is a figure somebody states is in here, and that is the
-   * point: one reading is a value and not a history, so an account carrying today's alone
-   * had a Performance tab with nothing to draw and a movement list with nothing to list.
-   * All nine are their own category's curve read at the cadence and the depth that holding
-   * is really read at (`statedBalances`); the two livrets were the exception until the
-   * category page began drawing a category as a stack of its accounts, and
-   * `STATED_EVERY_MONTHS` carries what that exception cost and why it went.
+   * Every account whose value is a figure somebody states is in here, because one reading
+   * is a value and not a history: an account carrying today's alone has a Performance tab
+   * with nothing to draw and a movement list with nothing to list. Each is its own
+   * category's curve read at the cadence and depth that holding is really read at
+   * (`statedBalances`, `STATED_EVERY_MONTHS`).
    */
   typedBalances: Record<DemoBalanceKey, TypedBalance[]>;
   /**
@@ -389,11 +339,8 @@ export interface DemoModel {
 
 /**
  * What the PEA's standing order moved on the month `age` months before the anchor date.
- *
  * The steps are read oldest first and the last one the month has reached wins, so a month
- * older than the first step keeps the first amount: the loop that calls this never goes
- * back further than the account's opening, and a step list that did not cover a month
- * would otherwise silently buy nothing on it.
+ * older than the first step keeps the first amount rather than silently buying nothing.
  */
 export function peaOrderAt(age: number): number {
   let amount = PEA_ORDER_STEPS[0]![1];
@@ -652,28 +599,22 @@ export function buildDemoModel(now: Date): DemoModel {
   /**
    * The days one account nobody prices was written down on, and what it was worth on each.
    *
-   * The run every account valued by hand carries, the two livrets included since their
-   * running total was withdrawn. Here each reading is `value` on that very day -- the same
-   * function the stored history is written with, so the account's own Performance tab and
-   * the category above it are one curve read at two grains and can never drift apart, and
-   * the bands of a category page add up to the curve they decompose. That is
-   * why nothing is derived from a step here and why no step is qualified: `changeKind` is
-   * the reader's answer about what moved the money, and a demonstration that answered it
-   * for a house or a current account would be inventing the answer. Absent is the third
-   * state and the honest one -- see `BALANCE_CHANGE_KINDS`.
+   * Each reading is `value` on that very day, the same function the stored history is
+   * written with, so the account's Performance tab and the category above it are one curve
+   * read at two grains and the bands of a category page add up to the curve they
+   * decompose. Nothing is derived from a step and no step is qualified: `changeKind` is
+   * the reader's answer about what moved the money, and answering it for a house or a
+   * current account would be inventing it (see `BALANCE_CHANGE_KINDS`).
    *
-   * One reading is not a history, which is the state this whole run exists to leave: a
-   * current account, an SCPI, two flats and two loans each carried today's figure alone, so
-   * their Performance tab said "no history over this period" and their movement list said
-   * there had never been a movement, on a portfolio sixteen years old. `every` and `oldest`
-   * are the cadence and the depth that kind of holding is really read at; see
-   * `STATED_EVERY_MONTHS` for which is which and why.
+   * One reading is not a history, which is the state this run exists to leave: an account
+   * carrying today's figure alone has a Performance tab saying there is nothing over the
+   * period and a movement list saying nothing ever moved. `every` and `oldest` are the
+   * cadence and the depth that kind of holding is really read at.
    *
-   * Every reading falls on the first of a month, which is a day the stored history has a
-   * point for, and is taken at the very age that point was written with -- an integer
-   * number of months out where the history is monthly, and the fractional age the daily
-   * window is sampled at inside it. Both grains of one function on one day, so the two
-   * curves agree to the cent and not merely in shape.
+   * Every reading falls on the first of a month, a day the stored history has a point for,
+   * and is taken at the very age that point was written with: an integer number of months
+   * where the history is monthly, and the fractional age inside the daily window. Both
+   * grains of one function on one day, so the two curves agree to the cent.
    */
   const statedBalances = (
     value: (age: number) => number,

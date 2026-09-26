@@ -17,29 +17,18 @@ export class DataIoController {
   ) {}
 
   /**
-   * The default is `full`, and the restricted scope has to be asked for by name.
+   * The default is `full`, and the restricted scope has to be asked for by name: a scope
+   * nobody typed is a scope nobody chose, and defaulting the other way round sends a
+   * reader away without the history they call their backup.
    *
-   * Defaulting the other way round, so that anything the caller does not spell as `full`
-   * silently produces a `personal` file, sends a reader taking what they call their
-   * backup away without their daily snapshots, their price history and their
-   * achievement dates. A backup has to be a backup, and a scope nobody typed is a
-   * scope nobody chose.
+   * A scope somebody did type and this route cannot honour is refused rather than widened
+   * to `full`. This is the one door the reader's whole financial history leaves the
+   * application by, and a misspelt `personal` is indistinguishable, in the file that comes
+   * back, from a deliberate `full`, since the file states its own scope and nothing else
+   * does. What the caller lets out of the application is not this route's to widen.
    *
-   * A scope somebody did type and this route cannot honour is refused, and that is a
-   * change: it used to land on `full` too, on the argument that of the two ways to be
-   * wrong, carrying too much loses nothing. Nothing is lost, but something is given.
-   * This route is the one door the reader's whole financial history leaves the
-   * application by, and a request for a part of it that is answered with all of it --
-   * over a typo, or over a scope renamed one day -- hands out more than was asked for
-   * and says nothing about having done so. `personal` misspelt as `personel` is
-   * indistinguishable, in the file that comes back, from a deliberate `full`: the file
-   * states its own scope, so it says `full`, and it is the only thing that says so.
-   * What the caller decides to let out of the application is not this route's to widen.
-   *
-   * So the refusal is not there to protect the file, it is there so a caller who asked
-   * for something is answered it or told why not. Absent stays the documented default
-   * and an empty `?scope=` is read as absent, exactly as `GET /dashboard` reads an empty
-   * parameter: only a value that was typed and cannot be honoured is refused.
+   * Absent stays the documented default and an empty `?scope=` reads as absent: only a
+   * value that was typed and cannot be honoured is refused.
    */
   @Get('export')
   async export(@CurrentUser() user: AuthUser, @Query('scope') scope?: string) {
@@ -53,17 +42,12 @@ export class DataIoController {
   /**
    * The same export, asked for with a body, which is the only reason this route exists
    * beside the GET above: a passphrase in a query string is a passphrase in the access
-   * log, in the browser history and in every proxy on the way. Without a passphrase this
-   * answers exactly what the GET answers, and it defaults the same way round: `full`
-   * unless `personal` is asked for by name, an absent scope and a `null` one included.
+   * log, in the browser history and in every proxy on the way. Without a passphrase it
+   * answers what the GET answers and defaults the same way round.
    *
-   * The two routes no longer part on the misspelt scope, and this one is why. `scope`
-   * goes through ExportRequestDto, whose `@IsIn(EXPORT_SCOPES)` answers 400 and names the
-   * property, and the argument for it -- with somebody on the other end who can be told,
-   * told beats guessed -- was never about there being a schema here. There is somebody on
-   * the other end of the GET too. So the GET refuses in the same words off the same list,
-   * and `dto.scope` is read for what it is: a scope this pipe has already accepted, or
-   * none.
+   * `scope` goes through ExportRequestDto, whose `@IsIn(EXPORT_SCOPES)` answers 400 and
+   * names the property. The GET refuses in the same words off the same list, so `dto.scope`
+   * is read for what it is: a scope this pipe has already accepted, or none.
    */
   @Post('export')
   async exportWithPassphrase(@CurrentUser() user: AuthUser, @Body() dto: ExportRequestDto) {
@@ -79,17 +63,16 @@ export class DataIoController {
    * checked first, and an unknown one is a 400 rather than a partial restore.
    *
    * Both shapes are accepted, a plain export and a sealed envelope, and the answer says
-   * which one arrived. A sealed one needs `passphrase` beside it in the request; that
-   * key belongs to the request and never to the file.
+   * which arrived. A sealed one needs `passphrase` beside it in the request; that key
+   * belongs to the request and never to the file.
    *
-   * The answer is the report, not an acknowledgement: it names every table it wrote and
+   * The answer is the report and not an acknowledgement: it names every table it wrote and
    * everything it declined to write, with the reason.
    *
    * It writes everything a point of the curve is made of, so it takes one: a `personal`
-   * file carries no history by construction, and its reader used to read a correct net
-   * worth over an empty chart until the nightly job ran. Restored, never rewritten: a
-   * `full` file carries the points as they were taken, and recomputing them here would
-   * replace the backup's own history with this machine's reading of it.
+   * file carries no history and its reader would otherwise read a correct net worth over
+   * an empty chart until the nightly job ran. A `full` file's points are restored and
+   * never rewritten, or this machine's reading would replace the backup's own history.
    */
   @Post('import')
   async import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
@@ -99,17 +82,13 @@ export class DataIoController {
   }
 
   /**
-   * Erase the reader's financial data and leave the reader.
+   * Erase the reader's financial data and leave the reader: the middle option between
+   * resetting the course progress and deleting the account, so a botched import does not
+   * cost somebody their email, their second factor and their API keys.
    *
-   * The third thing this tab can do, between resetting the course progress and
-   * deleting the account, and it exists because those two were the only options: a
-   * botched import or a set of test figures cost a reader their email, their second
-   * factor and their API keys, because nothing smaller was on offer.
-   *
-   * A DELETE with a body, like `DELETE /auth/me`: the password proves the person in
-   * front of the browser, and a password does not belong in a URL. The answer is the
-   * count of what went, table by table, for the same reason the restore answers with
-   * what it wrote.
+   * A DELETE with a body, like `DELETE /auth/me`: the password proves the person in front
+   * of the browser, and a password does not belong in a URL. The answer is the count of
+   * what went, table by table.
    */
   @Delete('financial')
   wipeFinancial(
@@ -127,11 +106,9 @@ export class DataIoController {
  * The scope the GET was asked for: `full` when none was named, the named one when it is
  * one of the two, and a refusal otherwise.
  *
- * The sentence is `backup.scopeUnknown`, which is the one the POST's `@IsIn` renders, and
- * the accepted set is `EXPORT_SCOPES`, which is the one that decorator is built from. Two
- * doors onto one export, one list and one sentence between them: a scope added or renamed
- * tomorrow cannot be accepted by one door and refused by the other, and cannot be
- * described differently by the two refusals.
+ * The sentence and the accepted set are the ones the POST's `@IsIn` renders and is built
+ * from, so a scope added or renamed cannot be accepted by one door and refused by the
+ * other, or described differently by the two refusals.
  */
 function scopeAsked(scope: string | undefined): ExportScope {
   if (!scope) return 'full';

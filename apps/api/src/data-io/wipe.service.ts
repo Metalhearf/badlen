@@ -6,13 +6,9 @@ import { AuthService, type SecondFactorProof } from '../auth/auth.service';
 import { msg } from '../common/errors';
 
 /**
- * How many rows each table lost. The keys are the report, not a debug aid: an erasure
- * that says nothing is indistinguishable from one that half-ran, and the reader who
- * just destroyed years of figures is the one person entitled to see the count.
- *
- * `prices` is here for the same reason it hurts: a year of daily quotes per line is
- * the largest number on this list and the only one that has to be re-downloaded rather
- * than re-typed.
+ * How many rows each table lost. The keys are the report and not a debug aid: an erasure
+ * that says nothing is indistinguishable from one that half-ran, and the reader who just
+ * destroyed years of figures is entitled to the count.
  */
 export interface WipeReport {
   deleted: {
@@ -36,44 +32,33 @@ export interface WipeReport {
 }
 
 /**
- * Erasing a reader's financial data without touching who they are.
+ * Erasing a reader's financial data without touching who they are: the middle ground
+ * between resetting the course progress, which touches no figure, and deleting the
+ * account, which takes the email, the password, the second factor and the API keys.
  *
- * The application had two extremes and nothing in between: reset the course progress,
- * which touches no figure, or delete the account, which takes the email, the password,
- * the second factor and the API keys with it. So a reader who botched an import, or typed
- * test figures before the real ones, or simply wants to stop keeping their money here, had
- * to destroy their identity and build it again.
- *
- * The line this service draws, and each side of it is a decision rather than a
- * convenience:
+ * The line this service draws, each side of it a decision:
  *
  * Gone. Every account and everything hanging off one, every security and its price
- * history, the categories and their rules, the daily net-worth points. `Credential` too, and that one is the whole
- * point: those rows are the encrypted provider API keys, the most sensitive lines in
- * this database, and an erasure that leaves an API key behind is not an erasure. A
- * wallet address is not one of them and needs no separate mention: it rides in the clear
- * on `Account.connectorMeta` and goes when the account does. `DeletedTransaction` too, for the mirror reason: it is the
- * tombstone table of import deduplication, so leaving it leaves a register of what the
- * reader used to hold.
+ * history, the categories and their rules, the daily net-worth points. `Credential` too,
+ * because those rows are the encrypted provider API keys and an erasure that leaves one
+ * behind is not an erasure; a wallet address needs no separate mention, since it rides in
+ * the clear on `Account.connectorMeta` and goes when the account does. `DeletedTransaction`
+ * too, for the mirror reason: it is the tombstone table of import deduplication, so
+ * leaving it leaves a register of what the reader held.
  *
  * Kept. The `User` row itself, which is the difference between this and deleting the
- * account: email, password, second factor, recovery codes. The display preferences,
- * `RefreshToken` so the reader is not signed out of the browser they are holding,
- * `ApiKey` because those keys are theirs and they issued them by hand, and
- * `CourseProgress` and `UserAchievement`, which are not financial data.
+ * account. The display preferences, `RefreshToken` so the reader is not signed out of the
+ * browser they are holding, `ApiKey` because those keys are theirs and they issued them by
+ * hand, and `CourseProgress` and `UserAchievement`, which are not financial data.
  *
- * Achievements staying is the one that looks odd: a badge saying "you tracked ten
- * accounts" over zero accounts. It is deliberate, and it follows a decision this
- * project already made elsewhere: an achievement once earned is never lost, which is
- * what makes progression a story rather than a state. A reader who dislikes the
- * mismatch has the button right above this card.
+ * Achievements staying looks odd, a badge over zero accounts, and follows a decision made
+ * elsewhere: an achievement once earned is never lost, which is what makes progression a
+ * story rather than a state.
  *
- * `investorProfile` goes, and it is the one item the schema does not sort for us. It
- * is a column of `User`, so a rule reading "the User row stays" would keep it, and
- * what it holds is the salary, the fixed expenses and the tax rate: the most personal
- * financial figures in the account, typed by hand, and named first when this was
- * asked for. Only the questionnaire is cleared; the columns beside it that say who the
- * reader is are not touched.
+ * `investorProfile` goes, and it is the one item the schema does not sort: it is a column
+ * of `User`, so a rule reading "the User row stays" would keep the salary, the fixed
+ * expenses and the tax rate. Only the questionnaire is cleared; the columns beside it that
+ * say who the reader is are not touched.
  */
 @Injectable()
 export class WipeService {

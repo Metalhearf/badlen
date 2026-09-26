@@ -63,25 +63,21 @@ export interface DataExport {
     name: string;
     parentName: string | null;
     /**
-     * Which category of the shipped tree this is, when it is one of them, so the
-     * identity travels with the backup instead of being guessed again on arrival.
+     * Which category of the shipped tree this is, when it is one of them, so the identity
+     * travels with the backup instead of being guessed again on arrival.
      *
-     * The reader's name is the only other thing in this list, and a name is exactly what
-     * a rename takes away: a `Mouvements internes` they called `Transferts` is still the
-     * family whose euros are moves and not spending, and everything reading
-     * `isNonExpense` — the donut, the budget, the recurring charges, the insights, the
-     * recommendations, the profile — answers off this column and not off the name.
+     * The only other thing in the list is the reader's name, and a name is what a rename
+     * takes away: a family of internal transfers called something else is still the family
+     * whose euros are moves and not spending, and everything reading `isNonExpense`
+     * answers off this column.
      *
      * The catch-up on the way in re-derives a key from the shape under a parent, so a
-     * renamed family that still carries its own children needs no help. Where there is no
-     * shape left to read it has nothing to work from, and that is what this field is for:
-     * a parent whose children were renamed too, and `Frais professionnels`, which the tree
-     * gives no children at all. Without it a restore turned the reader's own transfers
-     * back into spending, in silence.
+     * renamed family that still carries its own children needs no help. This field is for
+     * the cases with no shape left to read: a parent whose children were renamed too, and
+     * a family the tree gives no children at all.
      *
-     * Optional, and absent is not a value: a file written before this key existed
-     * restores exactly as it did, through that same catch-up. The format's version does
-     * not move, because nothing that reads an older file has to know about this.
+     * Optional, and absent is not a value: a file written before this key existed restores
+     * through that same catch-up, so the format's version does not move.
      */
     seedKey?: string | null;
   }>;
@@ -106,16 +102,14 @@ export interface DataExport {
    */
   courseProgress: { read: unknown; quiz: unknown } | null;
   /**
-   * What the reader is saving toward, the safety cushion included. Hand-stated, derived
-   * from nothing, and lost with the database if a backup does not carry it.
+   * What the reader is saving toward, the safety cushion included. Hand-stated and derived
+   * from nothing, so it is lost with the database if a backup does not carry it.
    *
-   * The accounts funding each goal travel by name, the way the loan-to-property link
-   * does, because an export names accounts and never ids. A name a restore cannot match
-   * is dropped from the list rather than refused: the goal is worth putting back with
-   * one account short, and a dangling id would be worse than a missing one.
+   * The accounts funding each goal travel by name, like the loan-to-property link, because
+   * an export names accounts and never ids. A name a restore cannot match is dropped
+   * rather than refused: the goal is worth putting back one account short.
    *
-   * Absent from a file written before this key existed, and absent means "no goals",
-   * never "delete the ones already there".
+   * Absent means "no goals", never "delete the ones already there".
    */
   goals?: Array<{
     kind: string;
@@ -137,12 +131,10 @@ export interface DataExport {
     /**
      * The account's IBAN and its bank's BIC, both null when the reader stated neither.
      *
-     * They travel in the plain file rather than in the sealed `secrets` block, and the
-     * paragraph above that block says why in full: what a passphrase protects here is
-     * what a leak would let somebody *do*, and neither of these opens anything. A
-     * crypto wallet's address already travels in the clear a few keys above for the
-     * same reason. What that means for the reader is worth saying plainly all the same:
-     * a plain export of a bank account carries the IBAN of that bank account.
+     * They travel in the plain file rather than in the sealed `secrets` block: what a
+     * passphrase protects is what a leak would let somebody do, and neither of these opens
+     * anything, which is the same reason a wallet address travels in the clear. Worth
+     * saying plainly all the same: a plain export of a bank account carries its IBAN.
      */
     iban: string | null;
     bic: string | null;
@@ -163,24 +155,18 @@ export interface DataExport {
     contributionsStatedAt: string | null;
     /**
      * What the reader declared their platform takes for holding this account: a flat
-     * amount per year, and a flat amount per operation. Stated by a person and derivable
-     * from nothing in this file -- no operation and no order in it is an account fee, and
-     * no bareme is shipped to fall back on -- so a restore that dropped them would put the
-     * account back with the fees page saying it was never told. Absent from a file written
-     * before the keys existed, and absent means "leave the column alone", never "this
-     * platform charges nothing".
+     * amount per year, and one per operation. Stated by a person and derivable from
+     * nothing in this file, since no operation in it is an account fee and no schedule of
+     * charges is shipped to fall back on. Absent means "leave the column alone", never
+     * "this platform charges nothing".
      */
     platformFeeAnnual: string | null;
     platformFeePerOperation: string | null;
     /**
      * What the reader said this account's gains are taxed at, when the ordinary case is
-     * not theirs: the social levies, the income tax before this envelope's threshold, and
-     * the income tax left once it is behind. Percentages.
-     *
-     * Stated by a person and derivable from nothing in this file. A restore that dropped
-     * them would put the account back estimated at the shipped defaults, which is exactly
-     * the case the reader corrected. Absent from a file written before the keys existed,
-     * and absent means "leave the column alone", never "the ordinary case applies".
+     * not theirs. Percentages, stated by a person and derivable from nothing in this file:
+     * dropping them would put the account back estimated at the shipped defaults, which is
+     * the case the reader corrected. Absent means "leave the column alone".
      */
     taxSocialPct: string | null;
     taxIncomePct: string | null;
@@ -202,22 +188,18 @@ export interface DataExport {
       /** Cumulative fees paid on the line, typed in by hand and recomputed by nothing. */
       feesTotal: string | null;
       /**
-       * When the reader declared the line worth nothing, as a full ISO instant, null
-       * when they never did. Declared by a person and derivable from nothing: a
-       * restore that dropped it would put a dead share back at its last quote before
-       * it died, which is the figure the declaration exists to replace. The whole
-       * instant and not the day the screen shows, so a backup comes back byte for
-       * byte rather than rounded to midnight. Absent from a file written before this
-       * key existed, and absent means "leave the column alone", never "it is alive".
+       * When the reader declared the line worth nothing, as a full ISO instant, null when
+       * they never did. Dropping it would put a dead share back at its last quote before
+       * it died, which is the figure the declaration exists to replace. The whole instant
+       * and not the day the screen shows, so a backup comes back byte for byte. Absent
+       * means "leave the column alone", never "it is alive".
        */
       worthlessAt: string | null;
       /**
        * The day the reader says the line entered the portfolio, as a full ISO instant,
-       * null when they stated nothing. Stated by a person and derivable from nothing:
-       * it is where the rebuilt history of the line is allowed to begin, so a restore
-       * that dropped it would give a portfolio held since 2015 back a curve that starts
-       * on the day of the restore. Absent from a file written before this key existed,
-       * and absent means "leave the column alone", never "entered today".
+       * null when they stated nothing. It is where the rebuilt history of the line may
+       * begin, so dropping it would give a long-held portfolio a curve starting on the day
+       * of the restore. Absent means "leave the column alone", never "entered today".
        */
       entryDate: string | null;
     }>;
@@ -245,12 +227,9 @@ export interface DataExport {
       tax: string | null;
       categoryName: string | null;
       /**
-       * The reader's own annotation on the line, and the one thing on an operation that
-       * nothing anywhere can put back: a label comes from the statement, a category can be
-       * inferred again by the rules, an amount is on the bank's own record. This was typed
-       * by a person who remembered something, and a restore that dropped it would lose it
-       * for good. Absent from a file written before this key existed, and absent means
-       * "no note".
+       * The reader's own annotation, and the one thing on an operation nothing can put
+       * back: a label comes from the statement, a category is inferred again by the rules,
+       * an amount is on the bank's record. Absent means "no note".
        */
       note: string | null;
       source: string | null;
@@ -314,22 +293,17 @@ export interface DataExport {
  * The `Credential` rows, decrypted out of their columns so they depend on the passphrase
  * alone and never on `SECRET_ENCRYPTION_KEY`.
  *
- * **This is provider API keys, and not wallet addresses.** Do not let that sentence grow
- * to cover both, and above all not on the export screen: a plain file does contain the
- * reader's addresses. `AccountsService.create` writes `connectorMeta` in
- * the clear (accounts.service.ts), `secret-crypto.service.ts` lists an address out of
- * what it encrypts because an address is public by construction, and `export()` copies
- * the column into `accounts` for both shapes of file. Nothing here adds an address to a
- * backup; the passphrase adds this block on top of one that already had them.
+ * This is provider API keys and not wallet addresses. Do not let that sentence grow to
+ * cover both, and above all not on the export screen: a wallet address rides in
+ * `accounts.connectorMeta`, in the clear, in every file, because an address is public by
+ * construction. The passphrase adds this block on top of one that already had them.
  *
- * `provider` is whatever the file says, so a foreign name a restore once wrote can travel
- * back out. What this build itself puts in the table is `CREDENTIAL_PROVIDERS`, today
- * moralis, coingecko and openfigi.
+ * `provider` is whatever the file says, so a name this build does not know can travel back
+ * out. What this build puts in the table is `CREDENTIAL_PROVIDERS`.
  *
- * The values are plaintext here. That is the point and not an oversight: they are inside
- * a payload that is encrypted before it leaves the process, and a ciphertext copied
- * across from the database would only be readable by the instance that wrote it, which
- * is the trap this whole design exists to avoid.
+ * The values are plaintext here, and that is the point: they sit inside a payload
+ * encrypted before it leaves the process, where a ciphertext copied across from the
+ * database would only be readable by the instance that wrote it.
  */
 export interface ExportedSecrets {
   credentials: Array<{
@@ -351,22 +325,15 @@ export interface ExportedSecrets {
 type ExportedAccount = DataExport['accounts'][number];
 
 /**
- * What the restore reads.
+ * What the restore reads. `READABLE_VERSIONS` below is the authority on which files are
+ * one of these: a version 4 file, which is what the export writes today, and the
+ * version 1, version 2 and version 3 files still sitting in readers' backup folders.
  *
- * Three shapes are one of these, and `READABLE_VERSIONS` below is the authority on
- * which: a version 4 file, which is what the export writes today, and the version 1,
- * version 2 and version 3 files still sitting in readers' backup folders. An older file
- * is this shape minus the keys added since, which is why everything past the version is
- * optional here: a version 1 file carries neither `investorProfile` nor `preferences`, a
- * version 2 one neither `categoryRules` nor `courseProgress`, and a version 3 one no
- * `assets` list, because in that shape an asset travels only inside the lines that hold it.
- *
- * That optionality only covers the gaps that sit at this level, and most of what
- * version 3 added does not: the TER of an asset, `feesTotal` on a holding, `fee`, `tax`
- * and `dedupHash` on an operation are all missing keys inside `accounts` rather than
- * next to it. Which is the same point as the last sentence, one level down. Nothing
- * validates a file beyond its version, so this type says what may be in it, never what
- * is.
+ * An older file is this shape minus the keys added since, which is why everything past
+ * the version is optional here. That optionality covers only the gaps at this level; most
+ * of what a later version added is a missing key inside `accounts` rather than next to
+ * it. Nothing validates a file beyond its version, so this type says what may be in it
+ * and never what is.
  */
 export interface ImportableExport {
   schemaVersion?: unknown;
@@ -480,17 +447,12 @@ function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | 
 }
 
 /**
- * A stored instant, written as short as it can be written without losing anything.
+ * A stored instant, written as short as it can be without losing anything.
  *
- * The columns below are days in the product: an operation happens on the 3rd, a balance
- * is the balance of the 3rd. So the file says `2024-03-03`, which is what makes it
- * readable and hand-editable, and `new Date` reads it back to the same instant.
- *
- * But nothing in the schema forces those columns to midnight, and a real database has
- * rows that are not: lots carrying noon, written there by an importer. Cutting such an
- * instant to ten characters moves the lot back twelve hours on every restore, without a
- * word. So the day form is used only when the instant is
- * exactly midnight UTC, and anything else is written whole.
+ * The columns below are days in the product, so the file says `2024-03-03`, which is what
+ * makes it readable and hand-editable. But nothing in the schema forces those columns to
+ * midnight, and cutting an instant that is not to ten characters moves the row on every
+ * restore, without a word. So the day form is used only at exactly midnight UTC.
  */
 function dayOrInstant(d: Date): string {
   const iso = d.toISOString();
@@ -525,14 +487,13 @@ function readVersion(file: ImportableExport): number {
  * carry it, then the keys on them.
  *
  * This route takes no DTO. `ImportBody` is an interface, so the global pipe has no
- * decorator metadata to run and nothing here is validated beyond the version: the
- * `string` in the type above says what an export writes, never what a hand-edited file
- * holds. Every other route that takes an amount refuses a JSON number outright
- * (common/decimal-input.ts); without this list, the one door left open would
- * be the widest of them, since a restore writes to fourteen Decimal columns at once.
+ * decorator metadata to run and nothing is validated beyond the version: the `string` in
+ * the type above says what an export writes and never what a hand-edited file holds.
+ * Every other route refuses a JSON amount outright (common/decimal-input.ts), and without
+ * this list the door left open would be the widest of them.
  *
- * Held to the schema by `data-io.service.test.ts`, which reads schema.prisma and fails
- * on a Decimal column that is exported and missing here.
+ * Held to the schema by `data-io.service.test.ts`, which reads schema.prisma and fails on
+ * a Decimal column that is exported and missing here.
  */
 const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
   [['goals'], ['targetAmount', 'monthlyExpenses', 'contributionAmount']],
@@ -583,11 +544,9 @@ function reach(node: unknown, path: readonly string[]): Record<string, unknown>[
 /**
  * Refuse the whole file over one amount written as a JSON number.
  *
- * Whole, and not "that row skipped with a note": a number in the file is a figure that
- * has already been through a double, so what would be restored is not what was exported,
- * and a report saying one operation was dropped would let the other nine hundred land
- * rounded. The field is named because a hand-edited file is the only way to get here and
- * the writer needs to know where to put the quotes back.
+ * Whole, and not that row skipped with a note: a number in the file has already been
+ * through a double, so a report naming one dropped operation would let every other one
+ * land rounded. The field is named because a hand-edited file is the only way to get here.
  */
 function refuseJsonNumbers(file: ImportableExport): void {
   for (const [path, keys] of DECIMAL_PATHS) {
@@ -985,26 +944,20 @@ export class DataIoService {
   }
 
   /**
-   * Merge an export back into the user's data.
+   * Merge an export back into the user's data, on two rules.
    *
-   * Two rules the whole method is built around.
-   *
-   * Nothing is dropped in silence. Every table the export writes is either restored
-   * here or named in the report's `skipped` list with the reason it was not, so a
-   * restore that came back short says so in its answer. The version is read first and
+   * Nothing is dropped in silence: every table the export writes is either restored here
+   * or named in the report's `skipped` list with the reason. The version is read first and
    * an unknown one is refused whole rather than half-read.
    *
-   * Restoring twice changes nothing. Every table is matched on a natural key before it
-   * is written: the unique indexes for balances, snapshots, achievements, prices and
-   * transactions, and, for the trades, which carry no unique index at all, a count of
-   * how many rows of each fingerprint the account already holds.
+   * Restoring twice changes nothing: every table is matched on a natural key before it is
+   * written, the unique indexes where there are any and, for the trades, a count of how
+   * many rows of each fingerprint the account already holds.
    *
-   * The three derived tables (snapshots, price history, achievements) are restored
-   * rather than skipped. They are said to recompute, and only partly do: a daily point
-   * dated two years ago depends on balances and prices as they were then, an unlock
-   * date is not re-derivable from criteria that merely re-evaluate to true, and a
-   * refetch of a price series depends on a provider still serving it. They are
-   * idempotent, cheap and absent from a `personal` file anyway.
+   * The three derived tables are restored rather than skipped. They are said to
+   * recompute and only partly do: a daily point dated two years ago depends on balances
+   * and prices as they were then, an unlock date is not re-derivable from criteria that
+   * merely re-evaluate to true, and a refetch depends on a provider still serving it.
    */
   async import(userId: string, body: ImportBody): Promise<ImportReport> {
     // The two shapes, told apart before anything is read. A sealed file is opened
@@ -1117,20 +1070,16 @@ export class DataIoService {
   }
 
   /**
-   * The provider API keys a sealed file carries, and only those: a wallet address rides
-   * in `accounts.connectorMeta`, in the clear, in every file.
+   * The provider API keys a sealed file carries, and only those: a wallet address rides in
+   * `accounts.connectorMeta`, in the clear, in every file.
    *
    * They come out of the file in the clear and go back into their columns encrypted with
-   * *this* instance's `SECRET_ENCRYPTION_KEY`, which is what makes a backup restorable on
-   * a machine that never saw the old key. That round trip is the whole reason the file
-   * carries plaintext rather than the ciphertext it was stored as.
+   * this instance's `SECRET_ENCRYPTION_KEY`, which is what makes a backup restorable on a
+   * machine that never saw the old key.
    *
-   * Idempotent on (user, provider), like everything else here: a second restore of the
-   * same file overwrites the same row and reports nothing new.
-   *
-   * The provider is written as the file names it, including a provider this build no
-   * longer offers. A restore is not the place to decide a reader's stored key is no
-   * longer interesting; dropping it would lose the only copy that existed.
+   * Idempotent on (user, provider). The provider is written as the file names it, even one
+   * this build does not offer: a restore is not the place to decide a reader's stored key
+   * is no longer interesting.
    */
   private async restoreSecrets(
     userId: string,
@@ -1254,17 +1203,15 @@ export class DataIoService {
   }
 
   /**
-   * Goals, the safety cushion included, with the accounts that fund them resolved by
-   * name the way the loan-to-property link is.
+   * Goals, the safety cushion included, with the accounts that fund them resolved by name
+   * the way the loan-to-property link is.
    *
-   * Idempotent on (kind, name) rather than on a fingerprint of every column: a second
-   * restore of the same file finds the goal already there and leaves it alone, and a
-   * reader who has since raised their target keeps the figure they raised it to. The
-   * cushion has one name of its own so the pair is unique for it too.
+   * Idempotent on (kind, name) rather than on a fingerprint of every column, so a reader
+   * who has since raised their target keeps the figure they raised it to. The cushion has
+   * one name of its own so the pair is unique for it too.
    *
-   * A named account that is in neither the file nor the database is dropped from the
-   * list and counted: putting the goal back one account short is worth more than
-   * refusing it, and a stored id pointing at nothing would be worse than either.
+   * A named account in neither the file nor the database is dropped and counted: putting
+   * the goal back one account short is worth more than refusing it.
    */
   private async restoreGoals(
     userId: string,
@@ -1361,24 +1308,19 @@ export class DataIoService {
       if (idByKey.has(k)) continue;
       // The key the file carries, when the tree carries it too.
       //
-      // Checked, where the rest of this file is taken as it comes, because a key is not
-      // like the rest of it: a wrong name or a wrong amount is on screen and the reader
-      // can repair it, while a key is the product's own identity for a row, no screen
-      // shows one, and nothing ever re-judges a row that has one — `adoptSeedKeys` only
-      // writes onto a row whose key is null. A key this build never handed out, from a
-      // file edited by hand or from a backup older than a taxonomy migration, would sit
-      // there for good and hold the row out of every lookup, while the real key stayed
-      // unclaimed and the catch-up built a second `Logement` beside the reader's: the
-      // duplicate this column exists to remove, reintroduced by a restore.
+      // Checked, where the rest of this file is taken as it comes, because a key is the
+      // product's own identity for a row: no screen shows one, and nothing re-judges a row
+      // that has one, since `adoptSeedKeys` only writes onto a null key. A key this build
+      // never handed out would sit there for good, hold the row out of every lookup, and
+      // leave the catch-up to build a second copy of it beside the reader's.
       //
-      // Nothing is refused. An unknown key falls back to null, which is exactly how a
-      // backup taken before the key travelled is restored, and `adoptSeedKeys` below
-      // gives the row the right key back off its name or its shape.
+      // Nothing is refused. An unknown key falls back to null, which is how a backup taken
+      // before the key travelled is restored, and `adoptSeedKeys` gives the row the right
+      // key back off its name or its shape.
       //
       // Same fallback where the account already holds a row with that key:
       // `@@unique([userId, seedKey])` binds one key to one row, and two backups merged
-      // into one account will name the same one. There the row arrives without a key
-      // rather than the restore answering a 500 over it.
+      // into one account will name the same one.
       //
       // And the same question again about the level, because a key names a place in the
       // tree and not just a row: `mouvements-internes/cheque` on a root, or under a
