@@ -1,5 +1,4 @@
-import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -23,25 +22,15 @@ import {
   IconMoon,
   IconMenu,
   IconClose,
+  IconEye,
+  IconEyeOff,
+  IconShieldCheck,
 } from './icons';
 import { HoverCard, RailTip } from './HoverCard';
 import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
-import { api } from '../lib/api';
-import { qk } from '../lib/queryKeys';
-import type { AccountRow } from '../lib/accounts';
-import { CATEGORY_ICON } from './icons';
-import {
-  ACCOUNTS_PATH,
-  categoryTabPath,
-  categoryTabs,
-  isAccountsAddress,
-  splitAccountsByCategory,
-} from './accounts/categories';
-
-/** The key the wealth entry's fold is remembered under, beside the section headers'. */
-const WEALTH_FOLD = 'nav.entry.wealth';
+import type { NavEntry } from './navigation';
 
 /** Demo marker, as a chip right-aligned in the account button.
  *
@@ -91,22 +80,17 @@ function NavList({
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  // Per-section open/closed state, persisted. Only affects the expanded sidebar.
+  // Per-section open/closed state, persisted. Only affects the expanded sidebar. The
+  // fold of a nested entry is written into the same map, under its own key.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
   // The list hides its scrollbar and ends on a section divider, so on a short window it
   // reads as finished rather than as cut. The fade is what says it is cut.
   const { ref: navRef, fade } = useScrollFade();
-  // The wealth entry answers for pages that are not under its address: each of its pages
-  // sits at the root under its own word, so a prefix match would leave the entry unmarked,
-  // and its categories folded, while the reader is inside a PEA.
-  const itemActive = (to: string, end?: boolean) =>
-    to === '/'
-      ? pathname === '/'
-      : to === ACCOUNTS_PATH
-        ? isAccountsAddress(pathname)
-        : end
-          ? pathname === to
-          : pathname === to || pathname.startsWith(`${to}/`);
+  const itemActive = (item: NavEntry) => {
+    if (item.matches) return item.matches(pathname);
+    if (item.end) return pathname === item.to;
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  };
 
   return (
     <nav
@@ -118,7 +102,7 @@ function NavList({
       )}
     >
       {SECTIONS.map((section) => {
-        const hasActive = section.items.some((it) => itemActive(it.to, it.end));
+        const hasActive = section.items.some(itemActive);
         // Collapsible only when the sidebar is expanded. A section holding the
         // active route is always shown so the current page never hides.
         const foldable = Boolean(section.collapsible) && !collapsed && Boolean(section.titleKey);
@@ -146,11 +130,7 @@ function NavList({
                 className="flex w-full items-center justify-between gap-1 pl-3 pr-1 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
-                <IconCaretUp
-                  width={12}
-                  height={12}
-                  className={clsx('transition-transform', !isOpen && 'rotate-180')}
-                />
+                <FoldCaret folded={!isOpen} />
               </button>
             ) : (
               <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint max-md:text-xs">
@@ -158,87 +138,17 @@ function NavList({
               </span>
             )}
             {isOpen &&
-              section.items.map(({ to, labelKey, label, icon: Icon, end }) => {
-                const text = labelKey ? t(labelKey) : (label ?? '');
-                const link = (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={end}
-                    onClick={onNavigate}
-                    // Folded, the icon is the whole of the entry and lucide hides it
-                    // from the accessibility tree, so without this the link has no name
-                    // at all. `RailTip` only draws that name; it does not carry it.
-                    aria-label={collapsed ? text : undefined}
-                    className={({ isActive }) =>
-                      clsx(
-                        'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-                        'pointer-coarse:min-h-11',
-                        // Folded, the entry sits inside `RailTip`'s wrapper, which lays
-                        // its child out in a row; without `w-full` the target and the
-                        // active pill shrink to the width of the 18px icon.
-                        collapsed && 'w-full justify-center px-0',
-                        isActive || (to === ACCOUNTS_PATH && itemActive(to))
-                          ? 'bg-brand-soft font-medium text-brand'
-                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                      )
-                    }
-                  >
-                    <Icon />
-                    {!collapsed && <span className="flex-1">{text}</span>}
-                  </NavLink>
-                );
-                // Only folded: open, the entry spells its own name out, and a card
-                // repeating a label the reader is already looking at is noise.
-                if (to === ACCOUNTS_PATH && !collapsed) {
-                  /* `chosen` is what the reader decided and what persists; `inside` is an
-                     override drawn on top while the route is in this section, so a reader
-                     who folded the categories still sees where they are inside one.
-
-                     The override must not become the choice, which is why no handle is
-                     drawn while it holds: pressing it would write "folded" and move
-                     nothing on screen, and the group would then shut by itself on the way
-                     out, reading as a fold nobody asked for. */
-                  const chosen = open[WEALTH_FOLD] ?? false;
-                  const inside = itemActive(to);
-                  const shut = chosen && !inside;
-                  return (
-                    <div key={to} className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-1">
-                        <div className="min-w-0 flex-1">{link}</div>
-                        {!inside && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOpen((p) => ({ ...p, [WEALTH_FOLD]: !p[WEALTH_FOLD] }))
-                            }
-                            aria-expanded={!shut}
-                            aria-label={t(shut ? 'menu.expandWealth' : 'menu.collapseWealth')}
-                            /* `justify-end` because the coarse-pointer floor widens this
-                               box to 44px, and left to itself the caret sat at its left
-                               edge rather than against the sidebar's. */
-                            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                          >
-                            <IconCaretUp
-                              width={12}
-                              height={12}
-                              className={clsx('transition-transform', shut && 'rotate-180')}
-                            />
-                          </button>
-                        )}
-                      </div>
-                      {!shut && <NestedCategories onNavigate={onNavigate} />}
-                    </div>
-                  );
-                }
-                return collapsed ? (
-                  <RailTip key={to} label={text}>
-                    {link}
-                  </RailTip>
-                ) : (
-                  link
-                );
-              })}
+              section.items.map((item) => (
+                <NavItem
+                  key={item.to}
+                  item={item}
+                  active={itemActive(item)}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                  folded={open}
+                  setFolded={setOpen}
+                />
+              ))}
           </div>
         );
       })}
@@ -247,54 +157,105 @@ function NavList({
 }
 
 /**
- * The categories of the wealth section, nested one level in. Only the categories: the
- * accounts under them would be a dozen more rows in a column that already scrolls.
+ * The one drawing a fold has in this sidebar, on a section header and on a nested entry
+ * alike. Both sit 4px in from the right edge of the list -- the `pr-1` of the header, the
+ * `justify-end` plus `p-1` of the handle -- and measured at 1280px the two carets end on
+ * the same pixel under a fine pointer and under a coarse one, where the 44px floor widens
+ * the handle's box without moving its caret.
  */
-function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
-  const { data: accounts } = useQuery({
-    queryKey: qk.accounts(),
-    queryFn: () => api.get<AccountRow[]>('/accounts'),
-  });
-  /* `Array.isArray` and not `?? []`: this list is part of the shell, so an answer that is
-     not the array expected here must leave the reader their navigation rather than take
-     the whole app down with it. */
-  const split = useMemo(
-    () => splitAccountsByCategory(Array.isArray(accounts) ? accounts : []),
-    [accounts],
-  );
-  const groups = [...split.assets, ...split.liabilities];
-  if (groups.length === 0) return null;
-
+function FoldCaret({ folded }: { folded: boolean }) {
   return (
-    <div className="ml-3 flex flex-col gap-0.5 border-l border-line pl-2">
-      {groups.map((group) => {
-        const Icon = CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!;
-        /* Always the category, never the one account inside it, even when a category
-           holds only one: a destination that changes shape with the data is one the
-           reader cannot learn. */
-        /* Every category under the one address shape, real estate included: it has a
-           screen of its own (see `RealEstate`) but not a path of its own. */
-        const href = categoryTabPath(group.key, categoryTabs(group.key)[0]!.slug);
-        const link = (
-          <NavLink
-            key={group.key}
-            to={href}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              clsx(
-                'flex items-center gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.8rem] transition-colors pointer-coarse:min-h-11',
-                isActive
-                  ? 'bg-brand-soft font-medium text-brand'
-                  : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-              )
-            }
+    <IconCaretUp
+      width={12}
+      height={12}
+      className={clsx('transition-transform', folded && 'rotate-180')}
+    />
+  );
+}
+
+/**
+ * One entry of the list, in the one shape every entry takes. An entry that opens a level
+ * of its own says so in its own data (`nested`) rather than by being recognised here.
+ *
+ * `folded` is what the reader decided and what persists; `active` is an override drawn on
+ * top while the route is in this section, so a reader who folded the list still sees where
+ * they are inside it. The override must not become the choice, which is why no handle is
+ * drawn while it holds: pressing it would write "folded" and move nothing on screen, and
+ * the list would then shut by itself on the way out.
+ */
+function NavItem({
+  item,
+  active,
+  collapsed,
+  onNavigate,
+  folded,
+  setFolded,
+}: {
+  item: NavEntry;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  folded: Record<string, boolean>;
+  setFolded: (next: (previous: Record<string, boolean>) => Record<string, boolean>) => void;
+}) {
+  const { t } = useTranslation();
+  const { icon: Icon, nested } = item;
+  const text = item.labelKey ? t(item.labelKey) : (item.label ?? '');
+  const link = (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      onClick={onNavigate}
+      // Folded, the icon is the whole of the entry and lucide hides it from the
+      // accessibility tree, so without this the link has no name at all. `RailTip` only
+      // draws that name; it does not carry it.
+      aria-label={collapsed ? text : undefined}
+      // The render prop with its argument ignored: `active` is the one answer, and a
+      // plain string would have NavLink append its own `active` class beside it.
+      className={() =>
+        clsx(
+          'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+          'pointer-coarse:min-h-11',
+          // Folded, the entry sits inside `RailTip`'s wrapper, which lays its child out
+          // in a row; without `w-full` the target and the active pill shrink to the width
+          // of the 18px icon.
+          collapsed && 'w-full justify-center px-0',
+          active
+            ? 'bg-brand-soft font-medium text-brand'
+            : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+        )
+      }
+    >
+      <Icon />
+      {!collapsed && <span className="flex-1">{text}</span>}
+    </NavLink>
+  );
+  // Only folded: open, the entry spells its own name out, and a card repeating a label
+  // the reader is already looking at is noise.
+  if (collapsed) return <RailTip label={text}>{link}</RailTip>;
+  if (!nested) return link;
+
+  const shut = (folded[nested.foldKey] ?? false) && !active;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">{link}</div>
+        {!active && (
+          <button
+            type="button"
+            onClick={() => setFolded((p) => ({ ...p, [nested.foldKey]: !p[nested.foldKey] }))}
+            aria-expanded={!shut}
+            aria-label={t(shut ? nested.expandLabelKey : nested.collapseLabelKey)}
+            /* `justify-end` because the coarse-pointer floor widens this box to 44px, and
+               left to itself the caret sat at its left edge rather than against the
+               sidebar's. */
+            className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
-            <Icon width={15} height={15} className="shrink-0" />
-            <span className="flex-1 truncate">{group.label}</span>
-          </NavLink>
-        );
-        return link;
-      })}
+            <FoldCaret folded={shut} />
+          </button>
+        )}
+      </div>
+      {!shut && <nested.List onNavigate={onNavigate} />}
     </div>
   );
 }
@@ -385,29 +346,11 @@ function UserMenu({
               onClick={togglePrivacy}
               className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
             >
-              <svg
-                width={16}
-                height={16}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                {amountsHidden ? (
-                  <>
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M9.9 4.24A9 9 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a9 9 0 0 0 3.4-.66" />
-                    <path d="m2 2 20 20" />
-                  </>
-                )}
-              </svg>
+              {amountsHidden ? (
+                <IconEye width={16} height={16} />
+              ) : (
+                <IconEyeOff width={16} height={16} />
+              )}
               {privacyLabel}
             </button>
             <div className="my-1 border-t border-line" />
@@ -421,19 +364,7 @@ function UserMenu({
                 }}
                 className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
               >
-                <svg
-                  width={16}
-                  height={16}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-                </svg>
+                <IconShieldCheck width={16} height={16} />
                 {t('menu.admin')}
               </NavLink>
             )}

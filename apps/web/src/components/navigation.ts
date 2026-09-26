@@ -12,15 +12,30 @@ import {
   IconBook,
   IconTelescope,
 } from './icons';
-import { ACCOUNTS_PATH } from './accounts/categories';
+import { ACCOUNTS_PATH, isAccountsAddress } from './accounts/categories';
+import { WealthCategories } from './WealthCategories';
 
-/** One line of the sidebar. Not exported: the sections below are what callers read. */
-interface NavEntry {
+/**
+ * An entry that opens a level of its own: the list drawn under it, and the keys naming
+ * the handle that folds it. The fold is remembered in the map the section headers use.
+ */
+interface NavNesting {
+  foldKey: string;
+  expandLabelKey: string;
+  collapseLabelKey: string;
+  List: ComponentType<{ onNavigate?: () => void }>;
+}
+
+/** One line of the sidebar. */
+export interface NavEntry {
   to: string;
   labelKey?: string; // i18n key for fixed nav entries
   label?: string; // literal label (tools, from the registry)
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   end?: boolean;
+  /** Whether a route belongs to this entry, when its pages do not all sit under `to`. */
+  matches?: (pathname: string) => boolean;
+  nested?: NavNesting;
 }
 export interface NavSection {
   titleKey?: string; // section header label; omit for a headerless (divided) group
@@ -63,7 +78,22 @@ export const SECTIONS: NavSection[] = [
    */
   {
     separator: true,
-    items: [{ to: ACCOUNTS_PATH, labelKey: 'nav.section.wealth', icon: IconLayers }],
+    items: [
+      {
+        to: ACCOUNTS_PATH,
+        labelKey: 'nav.section.wealth',
+        icon: IconLayers,
+        /* Each page of this section sits at the root under its own word, so a prefix
+           match would leave the entry unmarked, and its categories folded, inside a PEA. */
+        matches: isAccountsAddress,
+        nested: {
+          foldKey: 'nav.entry.wealth',
+          expandLabelKey: 'menu.expandWealth',
+          collapseLabelKey: 'menu.collapseWealth',
+          List: WealthCategories,
+        },
+      },
+    ],
   },
   {
     titleKey: 'nav.section.analysis',
