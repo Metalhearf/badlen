@@ -23,13 +23,9 @@ vi.mock('../lib/api', () => import('../test/doubles/api'));
  * than left clicking a button that does nothing.
  */
 const switchLanguage = vi.fn<(lng: string, onLoaded?: () => void) => Promise<boolean>>();
-vi.mock('../i18n', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../i18n')>();
-  return {
-    ...actual,
-    switchLanguage: (lng: string, onLoaded?: () => void) => switchLanguage(lng, onLoaded),
-  };
-});
+vi.mock('../i18n', () => import('../test/doubles/i18n'));
+const { stubSwitchLanguage } = await import('../test/doubles/i18n');
+stubSwitchLanguage((lng, onLoaded) => switchLanguage(lng, onLoaded));
 
 // Imported after the mocks so the component picks them up.
 const { Login } = await import('./Login');

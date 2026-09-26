@@ -18,12 +18,8 @@ import { APP_VERSION } from '../lib/version';
  * does about the worker's precache belongs to lib/version.ts.
  */
 
-const { reloaded } = vi.hoisted(() => ({ reloaded: vi.fn() }));
-vi.mock('../lib/version', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/version')>()),
-  reloadToLatest: reloaded,
-}));
-
+vi.mock('../lib/version', () => import('../test/doubles/version'));
+const { reloadToLatest: reloaded } = await import('../test/doubles/version');
 const { UpdateNotice } = await import('./UpdateNotice');
 
 /** What the server answers, or a refusal. */

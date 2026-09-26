@@ -10,8 +10,7 @@ installLocalStorage();
 vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, post, del } = await import('../../test/doubles/api');
 
-vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
-
+vi.mock('../../lib/clipboard', () => import('../../test/doubles/clipboard'));
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
 let isDemo = false;

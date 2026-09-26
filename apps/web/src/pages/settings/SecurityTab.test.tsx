@@ -16,9 +16,8 @@ let isDemo = false;
 vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo } }));
-vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
-vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
-
+vi.mock('../../lib/clipboard', () => import('../../test/doubles/clipboard'));
+vi.mock('../../lib/download', () => import('../../test/doubles/download'));
 // Imported after the mocks so the component picks them up.
 const { SecurityTab } = await import('./SecurityTab');
 

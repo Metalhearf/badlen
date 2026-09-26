@@ -31,8 +31,7 @@ const logout = vi.fn();
 vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, del } = await import('../../test/doubles/api');
 
-vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
-
+vi.mock('../../lib/download', () => import('../../test/doubles/download'));
 /** Flipped by the suite that reads the card as the demonstration visitor. */
 let demo = false;
 

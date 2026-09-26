@@ -15,7 +15,6 @@ import { Progression } from '../Progression';
 installLocalStorage();
 
 const refresh = vi.fn();
-const downloaded = vi.fn();
 
 // Only the transport is replaced: `ApiError` stays the real class, so a refusal
 // raised here is shaped exactly like one the card would meet.
@@ -24,10 +23,8 @@ const { get, post, patch, del } = await import('../../test/doubles/api');
 
 // The download itself is the browser's business; what this file is about is the
 // request that produced it.
-vi.mock('../../lib/download', () => ({
-  downloadBlob: (filename: string, content: string) => downloaded(filename, content),
-}));
-
+vi.mock('../../lib/download', () => import('../../test/doubles/download'));
+const { downloadBlob: downloaded } = await import('../../test/doubles/download');
 /** Flipped by the one suite that signs in as the demonstration visitor. */
 let demo = false;
 

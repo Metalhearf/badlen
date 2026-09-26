@@ -18,12 +18,9 @@ beforeEach(() => {
 
 let payload: AchievementsData = achievementsFixture();
 
-vi.mock('../../lib/achievements', async () => {
-  const actual =
-    await vi.importActual<typeof import('../../lib/achievements')>('../../lib/achievements');
-  return { ...actual, useAchievements: () => ({ data: payload, isLoading: false }) };
-});
-
+vi.mock('../../lib/achievements', () => import('../../test/doubles/achievements'));
+const { stubAchievements } = await import('../../test/doubles/achievements');
+stubAchievements(() => ({ data: payload, isLoading: false }));
 /** The payload an account gets right after earning `keys`, none of them seen yet. */
 const withUnseen = (keys: readonly string[], done: readonly string[] = keys) => {
   const data = achievementsFixture(done);

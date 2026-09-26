@@ -11,11 +11,9 @@ installLocalStorage();
 
 let payload: AchievementsData = achievementsFixture();
 
-vi.mock('../lib/achievements', async () => {
-  const actual = await vi.importActual<typeof import('../lib/achievements')>('../lib/achievements');
-  return { ...actual, useAchievements: () => ({ data: payload, isLoading: false }) };
-});
-
+vi.mock('../lib/achievements', () => import('../test/doubles/achievements'));
+const { stubAchievements } = await import('../test/doubles/achievements');
+stubAchievements(() => ({ data: payload, isLoading: false }));
 /** The ten criteria of the demo account: tiers at 4/7, 3/7, 1/6 and 2/4. */
 const DEMO_KEYS = [
   'account_created',
