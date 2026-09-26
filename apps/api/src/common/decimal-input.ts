@@ -4,30 +4,20 @@ import { msg, msgWith, type ParameterizedKey } from './errors';
 /**
  * The shapes an amount is allowed to take on the way in, one per column shape.
  *
- * Money never floats in this application, and the wire is where that promise is
- * either kept or lost: once a value has been through `JSON.parse` as a number it
- * is a double, and no amount of Decimal downstream puts back the digits it
- * dropped. So every route that writes to a Decimal column takes the amount as a
- * decimal string, the string travels to the column untouched, and a JSON number
- * is refused rather than spelled out into the decimal that double really is.
+ * The wire is where "money never floats" is kept or lost: once a value has been through
+ * `JSON.parse` as a number it is a double, and no Decimal downstream puts back the digits
+ * it dropped. So every route writing to a Decimal column takes a decimal string, and a
+ * JSON number is refused rather than quantized, since a decorator that rounds keeps an
+ * old caller working at the price of writing a rounded figure nobody can see is rounded.
  *
- * Refused and not quantized: a decorator that rounds an incoming number to the
- * column's decimals keeps an old caller working at the price of writing a rounded
- * figure nobody can see is rounded.
- *
- * The digit counts are the columns' own (see schema.prisma). A value wider than
- * its column reaches PostgreSQL and comes back as a numeric overflow, which is a
- * 500 for what is plainly a bad request; bounding the pattern answers 400.
+ * The digit counts are the columns' own (see schema.prisma): a wider value reaches
+ * PostgreSQL and comes back a numeric overflow, which is a 500 for a bad request.
  */
 
 /**
- * One accepted shape: the pattern a field is held to, the sentence that says so,
- * and the figures that sentence quotes.
- *
- * `quoted` exists so the sentence cannot drift from the pattern. Both are built
- * below out of the same two constants, so a column that grows a decimal changes
- * the regex and the message in the same edit, and a message quoting a count the
- * pattern no longer enforces is not a thing anyone can write by accident.
+ * One accepted shape: the pattern a field is held to, the sentence that says so, and the
+ * figures that sentence quotes. `quoted` and the pattern are built from the same
+ * constants, so a column that grows a decimal changes both in one edit.
  */
 export interface DecimalShape {
   readonly pattern: RegExp;
@@ -36,9 +26,8 @@ export interface DecimalShape {
 }
 
 /**
- * A plain decimal shape: so many digits before the point, so many after, signed
- * or not. The pattern is generated rather than spelled so that `quoted` and the
- * regex can never disagree.
+ * A plain decimal shape: so many digits before the point, so many after, signed or not.
+ * Generated rather than spelled so `quoted` and the regex cannot disagree.
  */
 function decimalShape(
   key: ParameterizedKey,
@@ -62,9 +51,7 @@ export const QUANTITY = decimalShape('decimal.quantity', { integerDigits: 20, de
 
 /**
  * A dated lot's quantity or unit price: the two Decimal(38,8) columns of the lot table,
- * which keep ten decimals fewer than the held quantity above. A share count typed to
- * eighteen decimals would reach PostgreSQL and come back a numeric overflow, so the
- * pattern is the column's own and answers 400.
+ * which keep ten decimals fewer than the held quantity above.
  */
 export const LOT_DECIMAL = decimalShape('decimal.lotDecimal', {
   integerDigits: 30,
@@ -108,25 +95,18 @@ export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * A money or quantity field. One decorator, so a route cannot half-apply the rule.
  *
- * The pattern only ever matches a string, so a JSON number fails it like any other
- * wrong shape would. What the message option adds is the reason: told "wrong format"
- * about `12.34`, a caller reads it as a quarrel over the separator and sends `12,34`
- * next. Told the value has to travel as text, they send `"12.34"`, which is the one
- * form that reaches the column with the digits it was typed with.
+ * The pattern only matches a string, so a JSON number fails it like any wrong shape. What
+ * the message adds is the reason: told "wrong format" about `12.34`, a caller reads a
+ * quarrel over the separator and sends `12,34` next.
  */
 export function DecimalString(shape: DecimalShape): PropertyDecorator {
   return Matches(shape.pattern, saysDecimal(shape));
 }
 
 /**
- * The same field, on a column an empty string is allowed to empty again.
- *
- * A figure the reader states about themselves rather than about a market -- what they
- * have paid into a capped envelope -- can be wrong, and taking it back has to be possible
- * or the first typo is permanent. Every optional text field on the accounts route already
- * clears on an empty string, so this is that contract reaching the money columns rather
- * than a second convention: the caller sends `""`, the column goes back to null, and the
- * screens go back to saying they do not know.
+ * The same field, on a column an empty string is allowed to empty again: a figure the
+ * reader states about themselves can be wrong, and taking it back has to be possible or
+ * the first typo is permanent. The same contract the optional text fields already have.
  *
  * A field whose value comes from a source keeps `DecimalString` and no way to blank it.
  */

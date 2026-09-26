@@ -223,8 +223,8 @@ export class AuthService {
       data: { revokedAt: new Date() },
     });
     // Somebody else's session, an already-revoked one and one that never existed all
-    // answered a success; the security page then showed a device as signed out that
-    // was not. They now answer the same 404, which is the truthful one.
+    // answer the same 404, so the security page cannot show a device as signed out
+    // that is not.
     if (res.count === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
   }
 
@@ -299,46 +299,29 @@ export class AuthService {
   /**
    * Verify the code, then clear the secret and turn 2FA off.
    *
-   * One exception, and it exists because of a door that could otherwise never be
-   * opened again. The stored secret is encrypted with `SECRET_ENCRYPTION_KEY`; an
-   * instance restored under another key holds a secret it cannot read, so the
-   * authenticator that was paired with the account produces codes nothing here can
-   * check, and no code a reader can obtain will ever be accepted. Asked for a code
-   * in that state, this refused for ever: the account stayed on a second factor with
-   * nothing left but recovery codes, one spent per sign-in, and no way out.
+   * One exception, because of a door that could otherwise never be opened again: an
+   * instance restored under another `SECRET_ENCRYPTION_KEY` holds a secret it cannot
+   * read, so the paired authenticator produces codes nothing here can check and the
+   * account is stuck on a second factor with nothing but recovery codes.
    *
-   * So when, and only when, the stored secret does not decrypt, the password takes
-   * the code's place. Three things make that a narrow door rather than a bypass:
+   * So when, and only when, the stored secret does not decrypt, the password takes the
+   * code's place. Three things keep that narrow: the server decides, through
+   * `totpSecretIsLost` on the row, and nothing a request carries reaches that decision;
+   * the password is still verified, in the holder's own session behind the JWT guard,
+   * which is strictly more than the recovery code that already gets such an account in;
+   * and the unreadable secret and the recovery codes are erased with the flag, so nothing
+   * is left half-standing.
    *
-   * **The server decides, not the caller.** The degraded path is opened by
-   * `totpSecretIsLost` returning true on the row, a fact of the database and of the
-   * key this process was started with. No field, no flag and no parameter of the
-   * request reaches that decision, so nobody can ask for it. A caller who sends a
-   * password to an account whose secret is perfectly readable is answered exactly
-   * what they were answered before: the code is what is missing.
-   *
-   * **The password is still verified, in the holder's own session.** The route is
-   * behind the JWT guard and acts on `@CurrentUser`, so this is the account holder
-   * proving the password again, which is what the sign-in screen would have asked
-   * for anyway. It is strictly more than a recovery code, which is what already gets
-   * such an account through the sign-in screen today.
-   *
-   * **What is erased is erased whole.** The unreadable secret and the recovery codes
-   * go with the flag, so nothing is left behind to make a later read believe there
-   * is still a second factor half-standing.
-   *
-   * A `totpEnabled` account whose secret is null keeps the old refusal on purpose:
-   * nothing in this build writes that state, so meeting it means something else is
-   * wrong, and a broken invariant is not a reason to hand out a way around 2FA.
+   * A `totpEnabled` account whose secret is null keeps the refusal: nothing in this build
+   * writes that state, and a broken invariant is not a reason to hand out a way around
+   * 2FA.
    */
   async disableTotp(userId: string, proof: TotpDisableProof): Promise<void> {
     const user = await this.requireUser(userId);
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
 
     if (this.totpSecretIsLost(user)) {
-      // Says which of the two it is missing rather than judging a code it cannot check:
-      // answering "invalid code" to a code that is right is the lie this path exists to
-      // stop telling.
+      // Says which of the two is missing rather than judging a code it cannot check.
       if (!proof.password) {
         throw new BadRequestException(msg('auth.totpSecretUnreadable'));
       }
@@ -397,37 +380,23 @@ export class AuthService {
   }
 
   /**
-   * Refuse unless the account's second factor is satisfied, and ask nothing at all of an
-   * account that has none. Consumes the recovery code when one is what proved it.
+   * Refuse unless the account's second factor is satisfied, and ask nothing of an account
+   * that has none. Consumes the recovery code when one is what proved it.
    *
-   * A password proves somebody knew a secret once. It may have been read over a shoulder,
-   * reused on a site since breached, or sitting in a dump for months. A second factor
-   * proves somebody is here now, which is the only thing worth proving in front of an act
-   * that cannot be undone: the loss has no recourse, so the check has to be about the
-   * present rather than about the past. That is what this guards, and why it guards the
-   * erasure and the account deletion and not, say, a rename.
+   * A password proves somebody knew a secret once; a second factor proves somebody is
+   * here now, which is what matters in front of an act that cannot be undone. That is why
+   * it guards the erasure and the account deletion and not a rename.
    *
-   * Three decisions, each of which could reasonably have gone the other way.
+   * Nothing is asked of an account without 2FA: a self-hosted instance often holds one
+   * person who never turned it on, and refusing them the erasure of their own data would
+   * be a defect wearing the costume of a precaution.
    *
-   * **Nothing is asked of an account without 2FA.** A self-hosted instance often holds one
-   * person who never turned the second factor on, and refusing them the erasure of their
-   * own data would be a defect wearing the costume of a precaution. So this returns
-   * silently when `totpEnabled` is false and those readers meet exactly the password they
-   * met before. The protection is worth what the reader chose to make it worth.
+   * Recovery codes count, through `consumeRecoveryCode`, so there is one story about what
+   * a recovery code is. A lost phone must not lock somebody out of their own data.
    *
-   * **Recovery codes count.** A lost phone must not lock somebody out of their own data,
-   * and the alternative is a reader who cannot erase an account they no longer want. It is
-   * `consumeRecoveryCode`, the sign-in screen's own path, so there is one story about what
-   * a recovery code is and not two.
-   *
-   * **The refusals are told apart, and here is where this departs from the sign-in
-   * screen.** `validateUser` answers a missing and an invalid code identically on purpose:
-   * there, whoever is typing may hold a stolen password and nothing else, and every
-   * distinction handed back is one they can search. Here they already hold a valid session
-   * and have already been told the password was right, so a single "failed" buys no
-   * secrecy and costs the honest reader the ability to know what to retype. Wrong
-   * password, wrong code and a recovery code that no longer exists therefore say three
-   * different things.
+   * The refusals are told apart, unlike `validateUser`'s: whoever reaches here already
+   * holds a valid session and has been told the password was right, so a single "failed"
+   * buys no secrecy and costs the honest reader the ability to know what to retype.
    */
   async requireSecondFactor(
     user: {
@@ -447,9 +416,8 @@ export class AuthService {
 
     if (proof.recoveryCode) {
       if (await this.consumeRecoveryCode(user.id, proof.recoveryCode)) return;
-      // Spent and never-issued get the same sentence, and honestly so: only the hashes of
-      // the codes still standing are kept, so a used one leaves nothing behind to be
-      // recognised by. The message says both rather than picking one and being wrong.
+      // Spent and never-issued get the same sentence, honestly: only the hashes of the
+      // codes still standing are kept, so a used one leaves nothing to recognise.
       throw new UnauthorizedException(msg('auth.recoveryCodeSpent'));
     }
 
@@ -566,16 +534,14 @@ export class AuthService {
   /**
    * Whether this account may delete itself, and what the reader should be told.
    *
-   * The last administrator is refused while other real people still use the
-   * instance, because the loss falls on *their* access and not on the one
-   * clicking: they would be left with no administration at all until someone
-   * restarted the API, and then with an administrator promoted behind their back.
-   * A warning is the honest answer only when the person deciding is the only one
-   * harmed, which is exactly the case of the sole real account: nobody is left
-   * behind and emptying one's own instance is one's own business.
+   * The last administrator is refused while other real people still use the instance,
+   * because the loss falls on their access: they would be left with no administration
+   * until somebody restarted the API, and then with an administrator promoted behind
+   * their back. A warning is honest only when the person deciding is the only one harmed,
+   * which is the case of the sole real account.
    *
-   * The demonstration account is not a real user anywhere in this count, the same
-   * convention the promotion at boot already follows.
+   * The demonstration account is not a real user in this count, the same convention the
+   * promotion at boot follows.
    */
   async accountDeletion(userId: string): Promise<AccountDeletion> {
     const user = await this.prisma.user.findUnique({
@@ -632,9 +598,8 @@ export class AuthService {
     const user = await this.requireUser(userId);
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
-    // After the current password is proved, never before: this is the expensive check on
-    // the page, and whoever has not proved they are the account cannot be allowed to
-    // spend it.
+    // After the current password is proved, never before: this is the expensive check,
+    // and whoever has not proved they are the account cannot be allowed to spend it.
     assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
@@ -676,11 +641,9 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
     });
-    // 410 and not 400, so that the screen can tell the two refusals apart. With both at
-    // 400 the reset form shows the same sentence for either, and a password refused for
-    // its length or its weakness tells the reader their link has expired and to ask for
-    // another one, which sends them to fix the one thing that was working. The status is
-    // the only signal that survives translation.
+    // 410 and not 400, so the screen can tell the two refusals apart: at 400 a password
+    // refused for its weakness reads as an expired link, and the status is the only
+    // signal that survives translation.
     if (!user) throw new GoneException(msg('auth.resetLinkInvalid'));
     // Same order as above, and for the same reason: the token is what proves the asker is
     // the account, so it is checked before the expensive estimate runs.
@@ -727,18 +690,14 @@ export class AuthService {
   }
 
   /**
-   * Merge preferences into whatever is stored, rather than replacing: the client sends
-   * the one key that changed, and a second tab that changed another key must not have its
-   * choice dropped on the next write.
+   * Merge preferences into whatever is stored rather than replacing: the client sends the
+   * one key that changed, and a second tab that changed another must not lose it.
    *
-   * The keys the caller did not send are dropped before merging, and that is the whole
-   * point: the global pipe runs with `transform: true`, so the body goes through
-   * `plainToInstance`, which materialises every optional field the DTO declares as a
-   * property holding `undefined`. Those properties are present, so a plain spread
-   * overwrites the stored value with nothing, and the JSON column then loses the key
-   * altogether since `JSON.stringify` drops it: unfiltered, `{ themeMode: 'dark' }` wipes
-   * every other preference. Filtering here rather than at the pipe keeps the guarantee
-   * with the method that promises it, whatever calls it and however the body arrived.
+   * The keys the caller did not send are dropped before merging, because the global pipe
+   * runs with `transform: true` and `plainToInstance` materialises every optional field
+   * as a property holding `undefined`. A plain spread would overwrite the stored value
+   * with nothing, and `JSON.stringify` then drops the key altogether. Filtering here keeps
+   * the guarantee with the method that promises it.
    */
   async updatePreferences(userId: string, patch: UserPreferences): Promise<PublicUser> {
     const user = await this.requireUser(userId);

@@ -4,20 +4,14 @@ import { msg, msgWith, type MessageKey, type ParameterizedKey } from './errors';
 /**
  * A schema refusal in the reader's language.
  *
- * class-validator renders its own message in English, and a schema refusal is the
- * first thing a form shows: it lands verbatim in the red banner above the fields.
- * So every validating decorator in this application carries one of the two options
- * below, and the sentence itself lives in `errors.ts` beside every other sentence
- * the API says, in both languages.
+ * class-validator renders its own message in English, and a schema refusal lands
+ * verbatim in the banner above the fields, so every validating decorator here carries one
+ * of the options below and the sentence lives in `errors.ts` with every other sentence
+ * the API says.
  *
- * Both take a function rather than a string, because class-validator calls it while
- * the request is being served and `msg()` then reads the locale the middleware
- * resolved. A plain string would be frozen at import time, in whatever language the
- * file happened to be written in.
- *
- * This started on the authentication DTOs, which were translated first and alone;
- * it moved here unchanged when the other 200-odd refusals followed, so there is one
- * mechanism and not two.
+ * They take a function rather than a string because class-validator calls it while the
+ * request is being served, and `msg()` then reads the locale the middleware resolved. A
+ * plain string would be frozen at import time.
  */
 
 /** Options a decorator may need beside the message. `each` applies it per array item. */
@@ -31,17 +25,12 @@ export function says(key: MessageKey, extra?: Extra): ValidationOptions {
 }
 
 /**
- * A sentence that quotes the threshold, taken from the decorator that refused.
+ * A sentence that quotes the threshold, taken from the decorator that refused, so a
+ * `@MaxLength(80)` grown to 120 cannot keep a sentence saying eighty. A message quoting a
+ * bound nobody enforces is worse than an English one, because a reader who obeys it is
+ * still refused.
  *
- * This is the whole defence against the one failure this surface invites: a
- * `@MaxLength(80)` whose column grows to 120 while its sentence still says eighty.
- * A message confidently quoting a bound nobody enforces is worse than an English
- * one, because a reader who obeys it is still refused. `constraints` is what the
- * decorator was handed, so the two cannot come apart: the sentence quotes 120 the
- * moment the decorator does, without anybody remembering to look.
- *
- * `@IsIn` lands here too, its constraint being the accepted set rather than a
- * bound: naming what is accepted is the only useful thing that refusal can say.
+ * `@IsIn` lands here too, its constraint being the accepted set rather than a bound.
  */
 export function saysLimit(key: ParameterizedKey, extra?: Extra): ValidationOptions {
   return {
@@ -51,14 +40,10 @@ export function saysLimit(key: ParameterizedKey, extra?: Extra): ValidationOptio
 }
 
 /**
- * A sentence quoting a figure the decorator cannot hand over.
- *
- * `@Matches` is the one decorator whose constraint is a pattern rather than a bound, so
- * a sentence saying how many digits a code carries has nowhere to read it from. The
- * caller passes it instead, and the rule that keeps `saysLimit`'s guarantee is that
- * what it passes is the named constant the pattern was built from, never a literal.
- * Nothing here can check that, so `dto-message.test.ts` does: a figure typed inside one
- * of these calls fails the suite.
+ * A sentence quoting a figure the decorator cannot hand over: `@Matches` carries a
+ * pattern rather than a bound, so the caller passes the figure. To keep `saysLimit`'s
+ * guarantee, what it passes must be the named constant the pattern was built from and
+ * never a literal; `dto-message.test.ts` fails the suite on a typed figure.
  */
 export function saysAbout(
   key: ParameterizedKey,

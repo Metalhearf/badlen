@@ -1123,11 +1123,8 @@ describe('a docblock and the declaration it opens', () => {
         orphans.push(`${file.slice(file.lastIndexOf('/src/') + 1)}  ${under}`);
       }
     }
-    // One stacked pair is deliberate and stays: `throttling.ts` heads the (window, limit)
-    // pair with a one-line summary of the tier, then documents the window alone just above
-    // it, and the limit on the next line inherits the summary. Named rather than pattern-
-    // exempted, so a second pair claiming the same excuse still has to be looked at, and so
-    // this list goes red the day somebody tidies that one away.
-    expect(orphans).toEqual(['src/common/throttling.ts  export const GLOBAL_TTL_MS = 60_000;']);
+    // No pair is exempt. A stacked block is one whose declaration walked away from
+    // underneath it, and naming an exception here is how one gets to stay.
+    expect(orphans).toEqual([]);
   });
 });

@@ -4,64 +4,44 @@ import type { Prisma } from '../generated/prisma/client';
 /**
  * What a held line is really made of, when two accounts of it exist side by side.
  *
- * A reader states a quantity and an amount invested when they add a line. They record
- * dated lots when they want that line's history back. Both are hand-typed, neither is
- * derived from the other, and the moment both exist the same security carries two
- * quantities and two costs. The rule is that the lots decide, and it is not about the
- * quantity alone: everything a purchase history can produce comes from the lots as soon
- * as there is one, and what was typed by hand stops being read.
+ * A reader states a quantity and an amount invested when they add a line, and records
+ * dated lots when they want that line's history back. Both are hand-typed and neither is
+ * derived from the other, so the moment both exist one security carries two quantities
+ * and two costs. The rule is that the lots decide, and about everything at once:
  *
- * - a line carrying no lot keeps the quantity, the amount and the fees that were stated, so
- *   nothing changes for anybody who never wanted to type a lot;
+ * - a line carrying no lot keeps the quantity, the amount and the fees that were stated;
  * - a line carrying at least one is held in the signed sum of its lots, cost what the
- *   average-cost walk of those lots says its remaining units cost, and has paid what those
- *   lots say in brokerage;
- * - nothing here writes to any stated column, so deleting the last lot hands the line
- *   back to all three, exactly as they were typed.
+ *   average-cost walk says its remaining units cost, and has paid what those lots say in
+ *   brokerage;
+ * - nothing here writes to a stated column, so deleting the last lot hands the line back
+ *   to all three exactly as they were typed.
  *
- * The fees are the same decision one step out, and they were the last figure still read off
- * the form while a lot table sat above it: a lot carries the fee paid on that one order,
- * the sum of them was printed over the lot table, and the cost-of-ownership page went on
- * adding up a separate hand-typed column. Two totals of the reader's fees, on two screens,
- * with nothing saying which one counted.
+ * The realized gain comes from that same book, and has to: a cost basis walked one way
+ * and a realized gain walked another would put two answers on one screen again.
  *
- * That single book is also where the realized gain comes from, and it has to be: a cost
- * basis walked one way and a realized gain walked another would put two answers on one
- * screen again, one step further down.
- *
- * A quantity is never answered negative. A file restored with more sells than buys on one
- * line would otherwise give it a negative quantity, and a negative quantity is a negative
- * value in every total that reads it; the write path refuses such a lot, and this is the
- * same promise made where a restore cannot be asked for one. Zero is a real answer and not
- * a missing one: the lots say the line was sold out.
+ * A quantity is never answered negative, because a negative quantity is a negative value
+ * in every total that reads it and a restore can carry more sells than buys. Zero is a
+ * real answer: the lots say the line was sold out.
  */
 
 /**
- * The line a lot belongs to: one account and one security.
- *
- * Not the security alone. The same ETF held on a PEA and on a securities account is two
- * lines with two lot histories, and a book keyed on the asset would credit each of them
- * with the other's lots: double the quantity on both, and a sale on one matched against
- * purchases made on the other.
+ * The line a lot belongs to: one account and one security, not the security alone. The
+ * same ETF held on a PEA and on a securities account is two lines, and a book keyed on
+ * the asset would credit each with the other's lots.
  */
 export const lotKey = (accountId: string, assetId: string): string => `${accountId} ${assetId}`;
 
 /**
- * The order every read of the lot table asks the database for, and the reason it has three
- * keys instead of two.
+ * The order every read of the lot table asks the database for, and why it has three keys.
  *
- * An average cost depends on what came before it, so the walks below answer a different
- * figure for a different order of the same lots. `date` alone leaves every same-day lot
- * free, and `date, createdAt` still leaves the ones written in one statement free: a
- * restore, an import and a seed all stamp their rows with a single `createdAt`. A real
- * portfolio has such a day -- two sells and a buy of one coin, same date, same millisecond
- * -- and there the database returns whichever order its scan happens to produce, so the
- * cost basis, the realized gain and the unrealized gain of that line each had two possible
- * values with nothing in the product choosing between them.
+ * An average cost depends on what came before it, so a different order of the same lots
+ * answers a different figure. `date` alone leaves every same-day lot free, and
+ * `date, createdAt` still leaves free the ones a restore, an import or a seed wrote in one
+ * statement with a single `createdAt`; there the scan decides, so one line's cost basis,
+ * realized gain and unrealized gain each had two possible values.
  *
- * `id` closes it. Not because a cuid means anything about when an order was passed, but
- * because an arbitrary tie has to be broken the same way on every read: two screens reading
- * one line have to describe one history, and the same screen twice has to as well.
+ * `id` closes it, not because a cuid says when an order was passed but because an
+ * arbitrary tie has to be broken the same way on every read.
  *
  * No caller names this constant. Every read of the lot table goes through `readLots`
  * below, which is where the choice between the two orders and the choice to ask for
@@ -168,9 +148,8 @@ export interface LotRow {
   /** Null on a lot that never resolved to a security, which a restored file can carry. */
   assetId: string | null;
   /**
-   * What such a lot still names its security by. Selected only by the read that answers the
-   * realized gain (see `bookKey`); everywhere else it is absent and an unresolved lot is
-   * simply skipped, which is what a quantity has to do with it.
+   * What such a lot still names its security by. Selected only by the read that answers
+   * the realized gain (see `bookKey`); everywhere else an unresolved lot is skipped.
    */
   isin?: string | null;
   date: Date;
@@ -180,39 +159,35 @@ export interface LotRow {
    * What the order really cost or really brought in, and the only column a cost basis is
    * built from.
    *
-   * Not the same thing as the quantity times the unit price, and the difference is not
-   * theoretical: thirty-one crypto buys of a real portfolio carry an amount 8.70 above
-   * that product in total, up to 2.16 on one order, because the exchange booked what left
-   * the account while the unit price it also recorded was the market's. The write path
-   * derives the amount from the pair, so a lot typed in the product always agrees with
-   * itself; a lot that arrived by restore or by import need not, and there the amount is
-   * the money and the unit price is the quote.
+   * Not the quantity times the unit price: an exchange books what left the account while
+   * recording the market's unit price, so the two differ on a real statement. The write
+   * path derives the amount from the pair, so a lot typed here agrees with itself; a lot
+   * that arrived by restore or import need not, and there the amount is the money and the
+   * unit price is the quote.
    */
   amount: { toString(): string };
   /**
    * What that one order cost in brokerage, null when the reader stated nothing. Outside
-   * `amount`, which is quantity times unit price: a fee is not part of what the units cost,
-   * and the cost basis below leaves it out for that reason.
+   * `amount`, because a fee is not part of what the units cost.
    */
   fee?: { toString(): string } | null;
 }
 
 /**
  * The signed lots of each line, in the order they were given: `+quantity` for a buy,
- * `-quantity` for a sell, keyed by line.
+ * `-quantity` for a sell, keyed by line. The series inherits the caller's date order,
+ * because the walk below depends on it.
  *
- * The caller reads its rows `orderBy: { date: 'asc' }`, and the series inherits that order
- * because the walk below depends on it. A line absent from the map carries no lot at all,
- * which is the state where the stated figures stand; an entry summing to zero means the
- * lots say nothing is held, a different fact entirely.
+ * A line absent from the map carries no lot, which is where the stated figures stand; an
+ * entry summing to zero means the lots say nothing is held, a different fact.
  */
 export function lotSeries(
   lots: Array<Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'quantity'>>,
 ): Map<string, Array<[number, Decimal]>> {
   const out = new Map<string, Array<[number, Decimal]>>();
   for (const lot of lots) {
-    // A lot naming no security is on no line: it cannot be added to a quantity, and
-    // skipping it here is what keeps it out of some other line's.
+    // A lot naming no security is on no line, and skipping it here keeps it out of
+    // another line's quantity.
     if (!lot.assetId) continue;
     const key = lotKey(lot.accountId, lot.assetId);
     const arr = out.get(key) ?? [];
@@ -233,9 +208,8 @@ export interface LotBook {
   realized: Decimal;
   /**
    * Brokerage paid on the line's orders, buys and sells alike: cumulative, so a sale that
-   * emptied the line keeps the fee it cost. Null while no lot has stated one, which is not
-   * a zero: it says the orders on file are silent about their fees, and a line whose fees
-   * were never typed anywhere has to keep reading as unknown rather than as free.
+   * emptied the line keeps the fee it cost. Null and not zero while no lot states one,
+   * because a line whose fees were never typed reads as unknown rather than as free.
    */
   fees: Decimal | null;
 }
@@ -243,20 +217,16 @@ export interface LotBook {
 /**
  * The book a lot is walked into, or null when it belongs to none.
  *
- * A held line is an account and a security, and that is the key of every book a holding can
- * be looked up in. A lot that never resolved to a security has no such key, and for a
- * quantity that is the end of it: there is no line to add units to, and `lotSeries` skips
- * it for that reason.
+ * A held line is an account and a security, and a lot that never resolved to one has no
+ * such key: for a quantity that is the end of it.
  *
- * A realized gain is not a quantity. A round trip whose security was never matched to an
- * `Asset` row -- an import that found no isin, a security sold out years ago -- is money the
- * reader really made or really lost, and skipping it books a page total that is short by
- * exactly that. Such lots are walked in a book of their own, keyed on the account and the
- * isin they still carry, in a namespace no `assetId` can collide with. No holding can look
- * that book up, so it reaches the realized total and nothing else: not a quantity, not a
- * cost basis, not a line's fees.
+ * A realized gain is not a quantity. A round trip on a security never matched to an
+ * `Asset` row is money the reader really made or lost, so those lots get a book of their
+ * own, keyed on the account and the isin they still carry, in a namespace no `assetId`
+ * collides with. No holding can look it up, so it reaches the realized total and nothing
+ * else.
  *
- * A lot naming neither is on no book at all: nothing left says what it was a lot of.
+ * A lot naming neither is on no book: nothing left says what it was a lot of.
  */
 function bookKey(lot: LotRow): string | null {
   if (lot.assetId) return lotKey(lot.accountId, lot.assetId);
@@ -267,15 +237,12 @@ function bookKey(lot: LotRow): string | null {
  * The average-cost book of every line, walked once in date order.
  *
  * A buy adds its quantity and its gross cost. A sale books `proceeds - avgCost x sold`,
- * where `avgCost` is the running cost over the running quantity before the sale, then
- * takes the same proportion out of both. A sale with nothing held before it contributes
- * nothing rather than a gain out of thin air, and a sale larger than what is held is
- * capped at what is held with its proceeds prorated, which is the defence against a
- * restored file whose lots do not add up.
+ * then takes the same proportion out of both. A sale with nothing held before it
+ * contributes nothing rather than a gain out of thin air, and one larger than what is
+ * held is capped with its proceeds prorated, which is the defence against a restored file
+ * whose lots do not add up.
  *
- * `lots` must arrive in `LOT_ORDER`: an average cost depends on what came before it, so a
- * walk over shuffled rows would book a different gain for the same portfolio, and two lots
- * of one day left in whatever order a scan produced are shuffled rows.
+ * `lots` must arrive in `LOT_ORDER`, or the same portfolio books a different gain.
  */
 export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
   const books = new Map<string, LotBook>();
@@ -291,8 +258,8 @@ export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
         fees: null,
       } satisfies LotBook);
     books.set(key, book);
-    // Before every early exit below: a fee is paid whether or not the order it was paid on
-    // adds up. A sale a bad restore left nothing to sell against still cost its brokerage.
+    // Before every early exit below: a fee is paid whether or not the order adds up. A
+    // sale a bad restore left nothing to sell against still cost its brokerage.
     if (lot.fee != null) {
       book.fees = (book.fees ?? new Decimal(0)).plus(new Decimal(lot.fee.toString()));
     }
@@ -332,39 +299,27 @@ export interface HeldPosition {
   /** True when the lots answered, so the screen can say the figures are no longer typed. */
   fromLots: boolean;
   /**
-   * The same thing for the fees alone, and it is not always `fromLots`.
-   *
-   * A lot always states a quantity and an amount and only sometimes states a fee, so a line
-   * whose lots decide what it holds can still owe its fees to the column the reader typed.
-   * The screens that stop offering a field once the lots answer need this one to know
-   * whether the fee is such a field: told `fromLots`, they lock a box over a figure the
-   * lots never gave, and the reader can no longer correct the only fee anybody stated.
+   * The same for the fees alone, which is not always `fromLots`: a lot always states a
+   * quantity and an amount and only sometimes a fee, so a line whose lots decide what it
+   * holds can still owe its fees to the typed column. Without this, a screen locks the box
+   * over a figure the lots never gave and the reader cannot correct it.
    */
   feesFromLots: boolean;
 }
 
 /**
  * The brokerage one line has paid: the fees its lots state as soon as one of them states
- * any, the amount typed on the line otherwise.
+ * any, the amount typed on the line otherwise. Its own function so a caller wanting
+ * nothing else from the line need not select a quantity and a cost basis to ask for a fee.
  *
- * Its own function because the two callers that want nothing else from the line would
- * otherwise have to select a quantity and a cost basis to ask for a fee.
+ * The condition is that a lot states a fee, not that a lot exists. A quantity and a cost
+ * basis are on every lot; a fee is a nullable column an import fills only when its file
+ * had one, and broker statements routinely carry the order without its brokerage, so the
+ * reader types what the orders cost onto the line. Reading "this line has lots" as "the
+ * lots answered about fees" turns that figure into nothing.
  *
- * The condition is that a lot *states* a fee, not that a lot exists, and the two are not
- * the same line of portfolios. A quantity or a cost basis is on every lot ever recorded,
- * so a line carrying lots always has a lot answer for those. A fee is a nullable column
- * an import fills only when its file had one: broker statements and platform exports
- * routinely carry the order without its brokerage, and the reader then types what the
- * orders cost onto the line, which is the only place left to put it. Reading "this line
- * has lots" as "the lots answered about fees" turns that typed figure into nothing, on a
- * page whose whole subject is what the portfolio has cost. It is the case a real imported
- * portfolio is normally in, and the case the demonstration seed is in on every one of its
- * lines.
- *
- * What the rule protects against is two sources naming the same euros: as soon as one lot
- * states a fee, the lots answer alone and the typed column stops being read, exactly as it
- * does for the quantity and the cost basis. A lot stating `0` is stating a fee, and is
- * therefore an answer: an order that cost nothing is a fact about the order, not silence.
+ * What the rule protects against is two sources naming the same euros. A lot stating `0`
+ * is stating a fee: an order that cost nothing is a fact, not silence.
  */
 export function heldFees(
   holding: { accountId: string; assetId: string; feesTotal?: { toString(): string } | null },
@@ -403,20 +358,14 @@ export function heldPosition(
 
 /**
  * One line's quantity as the dates advance: the lots up to `t`, added as they are passed.
+ * The position only moves forward, so a walk over D dates costs one pass over the lots;
+ * it must be called with non-decreasing `t`.
  *
- * The position in the series only moves forward, so a walk over D dates costs one pass
- * over the lots instead of one scan per date. It must be called with non-decreasing `t`,
- * which is what every caller does.
- *
- * The quantity is floored at zero as the lots are passed, and not once at the answer.
- * The distinction only shows on a line whose lots do not add up -- a restore, or an
- * order typed twice -- and there it is the whole difference between two figures of one
- * holding. Selling fifteen units of a line holding ten sells the ten there are, exactly
- * as `lotBooks` above sells them, so a later purchase of five leaves five held on both
- * walks. Carrying the missing five forward instead would have that purchase pay off a
- * debt of units that never existed, and the line would read as five on the accounts
- * screen, which values it through `lotBooks`, and as nothing on its own curve, which
- * values it through here. The two walks are one line's quantity and have to answer once.
+ * The quantity is floored at zero as the lots are passed and not once at the answer. On a
+ * line whose lots do not add up, selling fifteen units of a line holding ten sells the ten
+ * there are, exactly as `lotBooks` does, so a later purchase of five leaves five held on
+ * both walks. Carrying the missing five forward would have that purchase pay off a debt of
+ * units that never existed, and the two walks are one line's quantity.
  */
 export function lotAccumulator(series: Array<[number, Decimal]>): (t: number) => Decimal {
   let i = 0;

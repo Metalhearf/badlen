@@ -5,7 +5,7 @@ import { TRANSACTION_TYPES } from './domain.js';
 /**
  * Canonical import schema: the shape a batch of transactions has to be in before the API
  * takes it, and the whole of what an MCP client or a script has to target. Turning a raw
- * bank or broker file into it is the caller's work; there is no parser behind the routes.
+ * CSV or broker file into it is the caller's work; there is no parser behind the routes.
  *
  * The only module of the package that pulls in zod, and it belongs to the server:
  * importing it from the web app would carry zod into the browser bundle, where it probes

@@ -8,64 +8,45 @@ import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
 /**
- * Rate limiting, in three tiers.
+ * Rate limiting, in three tiers. @nestjs/throttler keys its counters on the handler plus
+ * the caller's address, so every budget below is per route per address.
  *
- * The global tier stays deliberately generous, because a self-hosted instance is a
- * handful of people and a cold dashboard load fires a lot of requests at once. It is
- * a per-route budget: @nestjs/throttler keys its counters on the handler plus the
- * caller's address, so 300/min is 300 per route per IP, not 300 across the app.
+ * The global tier stays generous, because a self-hosted instance is a handful of people
+ * and a cold dashboard load fires a lot of requests at once.
  *
- * The second tier is for the interactive routes that check a secret. Those are the
- * ones worth guessing at, and nobody types their password fifty times a minute, so
- * they get 10 per minute, thirty times tighter than the global budget. Without it,
- * the generous tier lets a single address try 300 passwords a minute, over 400 000 a
- * day. Thirty times is a shorter step down than a rate limit against a plaintext
- * store would need; it is enough here because the wall behind it is argon2id, and the
- * numbers on CREDENTIAL_LIMIT below say what each of the two rates actually buys.
+ * The second tier covers the interactive routes that check a secret, which are the ones
+ * worth guessing at. Nobody types their password fifty times a minute, and the wall
+ * behind the tier is argon2id.
  *
- * The third tier is for the routes that make or reset an account rather than let
- * somebody in: sign-up, and both ends of a password reset. It keeps the same count of
- * 10 and stretches the window to a quarter of an hour, which by rate makes it the
- * tightest of the three, 450 times under the global budget. What it stops is bulk
- * rather than guessing: accounts created in a loop, and reset tokens minted over and
- * over on somebody else's account. The completing end of a reset does check a secret,
- * the 32 random bytes issued by requestPasswordReset, and it sits in this tier rather
- * than the second one because 10 per fifteen minutes is the stricter ceiling anyway.
+ * The third covers the routes that make or reset an account. It stops bulk rather than
+ * guessing: accounts created in a loop, reset tokens minted on somebody else's account.
+ * The completing end of a reset checks a secret and still sits here, because its ceiling
+ * is the stricter of the two anyway.
  *
- * What is NOT here, on purpose: per-account lockout. Counting failures per username
- * and freezing the account hands an attacker a denial of service, since he only needs
- * to know the owner's login to keep him out of his own instance, and a self-hoster
- * locked out on his LAN has no support desk to call. Per-IP throttling already drops
- * the guessing rate below what argon2id makes worthwhile, and it fails in the safe
- * direction: the worst case is one address waiting out a window, a minute on the two
- * one-minute tiers and a quarter of an hour on sign-up and reset, never an account
- * frozen by somebody else's traffic.
+ * Deliberately absent: per-account lockout. Freezing an account on failures hands an
+ * attacker a denial of service against an owner who has no support desk to call. Per-IP
+ * throttling fails in the safe direction, one address waiting out a window.
  *
- * The counters live in memory, so a restart clears them. That is the right trade for
- * one process: no Redis to run, and a restart is not something an attacker triggers.
- *
- * Every one of those budgets is spent by an address, and which address that is behind a
- * reverse proxy is the question TRUSTED_PROXY_HOPS answers, further down this file.
+ * The counters live in memory, so a restart clears them: no Redis to run, and a restart
+ * is not something an attacker triggers. Which address spends a budget behind a reverse
+ * proxy is what TRUSTED_PROXY_HOPS answers, further down.
  */
 
 /** Generous global budget: ordinary reads must never hit a wall. */
-/** The global window. The credential tier is a minute too; the account tier is not. */
 export const GLOBAL_TTL_MS = 60_000;
 export const GLOBAL_LIMIT = 300;
 
 /**
- * Interactive secret checks (password, 2FA code, recovery code): 10 per minute.
- * A person who mistypes has plenty of room, three wrong tries then a correct one
- * costs four; a script drops from 432 000 guesses a day to 14 400, which against an
- * argon2id hash is no longer a way in.
+ * Interactive secret checks (password, 2FA code, recovery code). A person who mistypes
+ * has room for several tries; a script is left with a rate that argon2id makes pointless.
  */
 export const CREDENTIAL_TTL_MS = 60_000;
 export const CREDENTIAL_LIMIT = 10;
 
 /**
  * Account-level requests nobody repeats quickly: sign-up, and both ends of a password
- * reset. 10 per quarter of an hour, which covers setting up accounts for a family or
- * fumbling the sign-up form, and stops bulk account creation and reset-link farming.
+ * reset. Wide enough to set up accounts for a family or fumble the sign-up form, tight
+ * enough to stop bulk account creation and reset-link farming.
  */
 export const ACCOUNT_TTL_MS = 900_000;
 export const ACCOUNT_LIMIT = 10;
@@ -77,38 +58,23 @@ export const ACCOUNT_LIMIT = 10;
 export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 
 /**
- * Who spends a budget, behind a reverse proxy.
+ * Who spends a budget, behind a reverse proxy. Without this, every request comes from the
+ * proxy and one person mistyping their password locks out everybody reading through the
+ * same nginx.
  *
- * The counters are keyed on the address the request comes from, and behind a proxy every
- * request comes from the proxy. The ten-a-minute tier then becomes ten a minute for the
- * whole household: one person mistyping their password twice locks everybody else out
- * of an instance they are all reading through the same nginx. That is the defect
- * TRUSTED_PROXY_HOPS exists for.
+ * Deliberately not "read `X-Forwarded-For` when it is there": anyone who can reach this
+ * process directly writes whatever they like in it, and an attacker rotating the value
+ * would get a fresh budget per request on exactly the routes the strict tiers protect. So
+ * the trust comes from the operator, who alone knows the topology; unset, nothing changes.
  *
- * It is deliberately not "read `X-Forwarded-For` when it is there". That header is a
- * header, so anyone who can reach this process directly writes whatever they like in
- * it, and reading it unconditionally would hand an attacker a fresh budget per request:
- * an unlimited rate on exactly the routes the strict tiers protect, which is worse than
- * the shared one. So the trust comes from the operator, who is the only party that knows
- * the topology: a positive TRUSTED_PROXY_HOPS is them stating "this many proxies of mine
- * are in front of you, and this process is not reachable around them". With the variable
- * unset, nothing here changes.
+ * Each hop appends the address it received the request from, so reading from the right by
+ * as many hops as were declared reads an address a vouched-for proxy wrote, never one the
+ * client wrote. Reading the first entry, which is the usual reflex, is precisely the
+ * reading a client controls.
  *
- * Which address of the chain, then. Each hop appends the address it received the request
- * from, so a request that crossed one proxy arrives with that proxy's own observation as
- * the *last* entry, and anything the client sent under this header's name pushed to the
- * left of it. Reading from the right by as many hops as were declared therefore reads an
- * address written by a proxy the operator vouches for, never one written by the client:
- * `X-Forwarded-For: 9.9.9.9, 203.0.113.7` behind one proxy is read as 203.0.113.7, and
- * rotating that 9.9.9.9 on every request buys nothing at all. Reading the first entry
- * instead, which is the usual reflex, is precisely the reading a client controls.
- *
- * The chain can be shorter than the declaration: a proxy that does not add the header, a
- * count that is one too high, or something reaching the process directly. There is no
- * address to trust then, so the counter falls back to the connecting address, which is
- * the behaviour of an instance that declared nothing, and says so in the log. Falling
- * back is safe; falling back invisibly would leave a household sharing one budget with
- * nothing anywhere to explain why.
+ * A chain shorter than the declaration leaves no address to trust, so the counter falls
+ * back to the connecting address and says so in the log: falling back is safe, falling
+ * back invisibly leaves a household sharing one budget with nothing to explain why.
  */
 
 /**
@@ -125,15 +91,10 @@ export function trustedForwardedIp(
 }
 
 /**
- * The same answer for a whole request, which is what a caller outside this file wants.
- *
- * It exists so that the header's own name stays in this file. The rate limiter is not
- * the only thing that needs to know who a request came from: auth.controller.ts records
- * an address on every session it creates, and the list under Settings then Security
- * shows it to a reader looking for a sign-in that is not theirs. That reading was once
- * its own, and took the first hop, so anybody signing in named the address that screen
- * displayed. One judgement of who to trust, in one place, is what stops the pair drifting
- * apart again; `session-ip.test.ts` fails if a second reader of the header appears.
+ * The same answer for a whole request, which is what a caller outside this file wants: it
+ * keeps the header's own name in one place. The sessions list under Settings shows the
+ * address a sign-in came from, and a second reader of the header would be a second
+ * judgement of who to trust; `session-ip.test.ts` fails when one appears.
  */
 export function trustedRequestIp(
   headers: IncomingHttpHeaders | undefined,
@@ -154,9 +115,9 @@ function forwardedChain(header: string | string[] | undefined): string[] {
 }
 
 /**
- * How often the fallback above is allowed to say so. Once immediately, then at most
- * once a minute with a count of what it covers: a misconfiguration that lasts stays
- * visible in `docker compose logs app` without becoming the log.
+ * How often the fallback above is allowed to say so: once immediately, then at most once
+ * a minute with a count of what it covers, so a lasting misconfiguration stays visible
+ * without becoming the log.
  */
 const FORWARDED_WARNING_INTERVAL_MS = 60_000;
 
@@ -182,18 +143,17 @@ export function ThrottleAccountRequests(): MethodDecorator & ClassDecorator {
 }
 
 /**
- * The stock guard answers a blocked request with "ThrottlerException: Too Many
- * Requests", which tells the reader nothing they can act on. This one says what
- * happened and how long the wait is, in the language of the request. It also decides
- * which address the count is charged to, per the section above.
+ * The stock guard answers a blocked request with "ThrottlerException: Too Many Requests",
+ * which tells the reader nothing they can act on. This one says what happened and how
+ * long the wait is, in the language of the request, and decides which address the count
+ * is charged to.
  */
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
   /**
-   * Optional, and injected on the property rather than through a constructor this class
-   * would otherwise only be redeclaring. Optional because a guard wired into a testing
-   * module without a ConfigModule has to keep working, and because the value a missing
-   * config stands in for is the honest one: no proxy declared, count the connection.
+   * On the property rather than through a constructor this class would only be
+   * redeclaring, and optional so a guard wired into a testing module without a
+   * ConfigModule keeps working: a missing config means no proxy declared.
    */
   @Optional()
   @Inject(ConfigService)
@@ -204,15 +164,11 @@ export class AppThrottlerGuard extends ThrottlerGuard {
   private lastForwardedWarningAt = 0;
   private unforwardedSinceWarning = 0;
 
-  /**
-   * The address this request's budget is spent from. Reads
-   * `Record<string, unknown>` because that is the shape the base guard hands over.
-   */
+  /** The address this request's budget is spent from. */
   protected override async getTracker(req: Record<string, unknown>): Promise<string> {
     const hops = this.appConfig?.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0;
-    // Nothing declared: the connecting address, counted exactly as the stock guard
-    // counts it. Delegating rather than re-reading `req.ip` is what makes that a
-    // statement about this line rather than a copy that could drift from it.
+    // Nothing declared: delegate rather than re-read `req.ip`, so this cannot drift
+    // from how the stock guard counts.
     if (hops < 1) return super.getTracker(req);
 
     const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];

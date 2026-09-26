@@ -5,9 +5,6 @@ import { monthsBefore } from '@badlen/shared';
 // here: the API reads its UTC date helpers from this one file.
 export { ymd, monthKey } from '@badlen/shared';
 
-// UTC date functions, factored out from budget/accounts/snapshots.
-// Same semantics as the original implementations (UTC midnight, day bounds, etc.).
-
 /** Today, aligned to UTC midnight. */
 export function utcToday(): Date {
   const d = new Date();
@@ -41,11 +38,10 @@ export function addMonths(d: Date, n: number): Date {
 
 /**
  * Goes back `n` months keeping the UTC time, with the day of the month clamped to the
- * length of the target month: a month before 31 January is 28 February, not 3 March.
+ * length of the target month: a month before 31 March is 28 February, not 3 March.
  *
- * The rule, and the fifteen lines defending it, live in `monthsBefore`
- * (packages/shared/src/perf.ts). These two are UTC-named aliases so the budget module
- * reads like the rest of this file; they are not a second answer to the question.
+ * The rule lives in `monthsBefore` (packages/shared/src/perf.ts). These two are UTC-named
+ * aliases so the budget module reads like the rest of this file, not a second answer.
  */
 export function subMonths(d: Date, n: number): Date {
   return monthsBefore(d, n);
