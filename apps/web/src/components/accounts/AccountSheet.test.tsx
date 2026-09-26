@@ -70,8 +70,8 @@ afterEach(() => {
   patch.mockReset();
 });
 
-describe('La fiche du compte', () => {
-  it('nomme la banque, la devise et le type, et marque ce qui n est pas renseigne', () => {
+describe('the account sheet', () => {
+  it('names the bank, the currency and the type, and marks what is not stated', () => {
     const { container } = renderSheet();
     const read = text(container);
     expect(read).toContain('Banque du Toucan');
@@ -85,7 +85,7 @@ describe('La fiche du compte', () => {
     expect(read.match(/—/g)).toHaveLength(2);
   });
 
-  it('masque l IBAN, et ne le montre en entier que sur demande', async () => {
+  it('masks the IBAN, and shows it whole only on request', async () => {
     const { container } = renderSheet({ iban: IBAN });
     expect(text(container)).toContain('FR76 •••• •••• •••• •••• •••• 134');
     expect(text(container)).not.toContain('0000 0000');
@@ -106,7 +106,7 @@ describe('La fiche du compte', () => {
     expect(text(container)).not.toContain('0000 0000');
   });
 
-  it('refuse un IBAN dont la cle ne tombe pas juste, sans rien envoyer', async () => {
+  it('refuses an IBAN whose checksum is wrong, without sending anything', async () => {
     renderSheet();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
@@ -123,7 +123,7 @@ describe('La fiche du compte', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it('enregistre les trois champs modifiables, et rien d autre', async () => {
+  it('saves the three editable fields, and nothing else', async () => {
     patch.mockResolvedValue({});
     renderSheet();
     await act(async () => {
@@ -149,7 +149,7 @@ describe('La fiche du compte', () => {
     });
   });
 
-  it('efface un IBAN sur un champ vide', async () => {
+  it('clears an IBAN on an emptied field', async () => {
     patch.mockResolvedValue({});
     renderSheet({ iban: IBAN, bic: 'TOUCFR0PXXX' });
     await act(async () => {
@@ -166,7 +166,7 @@ describe('La fiche du compte', () => {
     );
   });
 
-  it('n offre pas de modifier un compte archive', () => {
+  it('offers no edit on an archived account', () => {
     renderSheet({ archived: true, iban: IBAN });
     expect(screen.queryByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') })).toBeNull();
     // Read all the same, mask and reveal included: archiving closes an account, it does

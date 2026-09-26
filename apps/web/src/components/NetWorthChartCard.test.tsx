@@ -51,13 +51,13 @@ function card(changeContributions: number) {
  * what came out of it: a figure that changes without saying why is a figure that
  * stops being believed.
  */
-describe('NetWorthChartCard: la phrase sous la variation', () => {
+describe('NetWorthChartCard: the sentence under the variation', () => {
   beforeAll(async () => {
     await speak('fr');
   });
   afterEach(cleanup);
 
-  it('nomme le montant des versements exclus, en vouvoyant', () => {
+  it('names the amount of the contributions it excluded', () => {
     render(card(10010.12));
     // Whole euros: the amount is named inside a sentence, where cents are noise.
     // Intl separates the thousands with a narrow no-break space.
@@ -66,18 +66,18 @@ describe('NetWorthChartCard: la phrase sous la variation', () => {
     );
   });
 
-  it('parle de retraits quand le lecteur a repris de l argent', () => {
+  it('speaks of withdrawals when the reader took money back out', () => {
     render(card(-4000));
     const note = screen.getByText(/Hors vos retraits de/);
     expect(note.textContent).toMatch(/Hors vos retraits de 4\s000\s€\./);
   });
 
-  it('ne dit rien sur une periode sans mouvement', () => {
+  it('says nothing about a period with no movement', () => {
     render(card(0));
     expect(screen.queryByText(/Hors vos/)).toBeNull();
   });
 
-  it('le dit en anglais', async () => {
+  it('says it in English', async () => {
     await speak('en');
     try {
       render(card(10010.12));
@@ -89,7 +89,7 @@ describe('NetWorthChartCard: la phrase sous la variation', () => {
     }
   });
 
-  it('parle dans l encre douce, pas dans celle de l alerte', () => {
+  it('speaks in the quiet ink, and not in the alarm one', () => {
     render(card(10010.12));
     const note = screen.getByText(/Hors vos versements de/);
     expect(note.className).toContain('text-ink-soft');

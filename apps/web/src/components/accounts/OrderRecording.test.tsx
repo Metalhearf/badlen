@@ -197,8 +197,8 @@ function fillOrder() {
   fireEvent.change(orderField('unit-price'), { target: { value: '190' } });
 }
 
-describe('la porte d enregistrement vit sur l onglet Transactions', () => {
-  it('est offerte sur un compte qui porte des lignes', async () => {
+describe('the door that records an order lives on the movements tab', () => {
+  it('is offered on an account that carries lines', async () => {
     serve({ lines: () => [line()] });
     renderTab([account()]);
     await settle();
@@ -206,7 +206,7 @@ describe('la porte d enregistrement vit sur l onglet Transactions', () => {
     expect(screen.getByRole('button', { name: 'Enregistrer un ordre' })).toBeTruthy();
   });
 
-  it('n est pas offerte sur un livret, qui ne porte aucun ordre', async () => {
+  it('is not offered on a passbook, which carries no order', async () => {
     serve({ lines: () => [] });
     renderTab([account({ type: 'savings' })]);
     await settle();
@@ -216,7 +216,7 @@ describe('la porte d enregistrement vit sur l onglet Transactions', () => {
     expect(get.mock.calls.flat()).not.toContain('/positions');
   });
 
-  it('partage sa rangee avec la sortie vers le registre des operations', async () => {
+  it('shares its row with the way out to the ledger of operations', async () => {
     // Les deux contrôles de l'en-tête de cet onglet, et ils ne se disputent pas la place :
     // la sortie à gauche, l'enregistrement à droite. Sur un compte les deux existent, et le
     // rebasage qui les a réunis est ce que cette assertion tient.
@@ -228,7 +228,7 @@ describe('la porte d enregistrement vit sur l onglet Transactions', () => {
     expect(row.querySelector('a')?.textContent).toContain('Toutes les opérations');
   });
 
-  it('est offerte alors que le compte n a encore aucun mouvement', async () => {
+  it('is offered while the account has no movement yet', async () => {
     // Le cas qui compte le plus : une ligne saisie à la main, aucun ordre, donc l'onglet
     // est vide. C'est là que le premier ordre attend, et une porte écrite à l'intérieur de
     // la liste aurait manqué à cet écran-là.
@@ -240,8 +240,8 @@ describe('la porte d enregistrement vit sur l onglet Transactions', () => {
   });
 });
 
-describe('enregistrer un ordre depuis cet onglet', () => {
-  it('ecrit sur la route des lots de la ligne choisie, valeurs telles que tapees', async () => {
+describe('recording an order from that tab', () => {
+  it("writes to the chosen line's lots route, values exactly as typed", async () => {
     serve({ lines: () => [line()] });
     post.mockResolvedValue({});
     await openDialog();
@@ -259,7 +259,7 @@ describe('enregistrer un ordre depuis cet onglet', () => {
     expect(screen.getByRole('status').textContent).toContain('Ordre enregistré');
   });
 
-  it('choisit la ligne parmi celles du compte, et ecrit sur celle-la', async () => {
+  it('picks the line among the ones the account holds, and writes to that one', async () => {
     serve({
       lines: () => [line(), line({ id: 'h2', name: 'Mappemonde Tech', ticker: 'MPTQ' })],
     });
@@ -278,7 +278,7 @@ describe('enregistrer un ordre depuis cet onglet', () => {
     expect(post.mock.calls[0]![0]).toBe('/positions/h2/lots');
   });
 
-  it('nomme le compte dans la liste quand le perimetre en porte plusieurs', async () => {
+  it('names the account in the list when the perimeter carries several', async () => {
     // Sur une catégorie, deux lignes du même fonds ne se distinguent que par leur compte.
     serve({
       lines: () => [
@@ -301,7 +301,7 @@ describe('enregistrer un ordre depuis cet onglet', () => {
     );
   });
 
-  it('refuse une date incomplete sans rien envoyer, la ou le lecteur regarde', async () => {
+  it('refuses an incomplete date without sending anything, where the reader is looking', async () => {
     serve({ lines: () => [line()] });
     await openDialog();
 
@@ -321,8 +321,8 @@ describe('enregistrer un ordre depuis cet onglet', () => {
  * perdre : le fil des lots donnait les trois chiffres gratuitement en se tenant au-dessus
  * d'eux.
  */
-describe('ce que porte la ligne est a l ecran, avant et apres', () => {
-  it('montre la quantite, l investi et les frais de la ligne choisie', async () => {
+describe('what the line carries is on screen, before and after', () => {
+  it('shows the quantity, the invested amount and the fees of the chosen line', async () => {
     serve({ lines: () => [line({ feesTotal: 24 })] });
     const dialog = await openDialog();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -333,7 +333,7 @@ describe('ce que porte la ligne est a l ecran, avant et apres', () => {
     expect(said).toContain('24,00 €');
   });
 
-  it('relit la quantite de la ligne apres l ecriture', async () => {
+  it("reads the line's quantity again after the write", async () => {
     // La réponse de /positions change dès que l'ordre est parti, comme le serveur le fera :
     // 100 parts saisies à la main, puis 12 parts décidées par le seul ordre daté.
     let recorded = false;
@@ -356,8 +356,8 @@ describe('ce que porte la ligne est a l ecran, avant et apres', () => {
   });
 });
 
-describe('la bascule du premier lot est annoncee ici aussi', () => {
-  it('previent, tant que la quantite de la ligne est celle qui a ete saisie', async () => {
+describe('the switch of the first lot is announced here too', () => {
+  it("warns for as long as the line's quantity is the typed one", async () => {
     serve({ lines: () => [line()] });
     const dialog = await openDialog();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -367,7 +367,7 @@ describe('la bascule du premier lot est annoncee ici aussi', () => {
     expect(said).toContain('(100)');
   });
 
-  it('ne previent plus quand les lots decident deja de la quantite', async () => {
+  it('stops warning once the lots already decide the quantity', async () => {
     serve({ lines: () => [line({ quantity: 12, quantityFromLots: true })] });
     const dialog = await openDialog();
 
@@ -375,8 +375,8 @@ describe('la bascule du premier lot est annoncee ici aussi', () => {
   });
 });
 
-describe('un perimetre sans aucune ligne', () => {
-  it('ne dit pas qu il n y en a aucune tant que la reponse est sur le fil', async () => {
+describe('a perimeter with no line at all', () => {
+  it('does not say there is none while the answer is on the wire', async () => {
     // Les deux phrases sont opposées : « ce compte ne porte aucune ligne » sur un compte qui
     // en porte douze est une phrase sur laquelle le lecteur agirait.
     get.mockImplementation((path: string) => {
@@ -394,7 +394,7 @@ describe('un perimetre sans aucune ligne', () => {
     expect(within(dialog).queryByRole('link')).toBeNull();
   });
 
-  it('dit pourquoi il n y a rien a choisir, et mene la ou une ligne se cree', async () => {
+  it('says why there is nothing to pick, and leads where a line is created', async () => {
     serve({ lines: () => [], months: { total: 0, months: [] } });
     const dialog = await openDialog();
 

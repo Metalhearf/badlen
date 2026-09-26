@@ -293,7 +293,7 @@ afterEach(() => {
  * zero pixel entre la fin de la date et le debut du libelle, sur deux cents rangees, ce
  * qui se lisait « 2026-09-26Cinéma ».
  */
-describe('la date d une operation', () => {
+describe("an operation's date", () => {
   const firstRow = () => document.querySelector('tbody tr')!;
   const dateCell = () => firstRow().children[0]!;
 
@@ -301,7 +301,7 @@ describe('la date d une operation', () => {
     localStorage.removeItem('badlen:pref:date');
   });
 
-  it('suit le reglage de format, et n ecrit pas d ISO par defaut', async () => {
+  it('follows the format setting, and writes no ISO by default', async () => {
     answer(3);
     await renderPage();
 
@@ -310,7 +310,7 @@ describe('la date d une operation', () => {
     expect(dateCell().textContent).toBe('01 juil. 2026');
   });
 
-  it('ecrit l ISO quand c est l ISO que le lecteur a choisi', async () => {
+  it('writes ISO when ISO is what the reader chose', async () => {
     localStorage.setItem('badlen:pref:date', 'iso');
     answer(3);
     await renderPage();
@@ -318,7 +318,7 @@ describe('la date d une operation', () => {
     expect(dateCell().textContent).toBe('2026-07-01');
   });
 
-  it('ecrit le jour/mois/annee quand c est celui-la', async () => {
+  it('writes day/month/year when that is the one', async () => {
     localStorage.setItem('badlen:pref:date', 'dmy');
     answer(3);
     await renderPage();
@@ -326,7 +326,7 @@ describe('la date d une operation', () => {
     expect(dateCell().textContent).toBe('01/07/2026');
   });
 
-  it('separe la date du libelle par la gouttiere des autres colonnes', async () => {
+  it('separates the date from the label by the gutter the other columns use', async () => {
     answer(3);
     await renderPage();
 
@@ -349,8 +349,8 @@ describe('la date d une operation', () => {
  * table). The geometry is unchanged, measured in a browser: 982 x 10599 with 53px rows,
  * before and after.
  */
-describe('les entetes du tableau', () => {
-  it('nomme les cinq colonnes, et le tableau lui-meme, sans rien dessiner', async () => {
+describe('the table headers', () => {
+  it('names the five columns, and the table itself, without drawing anything', async () => {
     answer(3);
     await renderPage();
 
@@ -364,7 +364,7 @@ describe('les entetes du tableau', () => {
     ]);
   });
 
-  it('en pose autant qu une ligne porte de cellules', async () => {
+  it('lays down as many of them as a row carries cells', async () => {
     answer(3);
     await renderPage();
 
@@ -386,15 +386,15 @@ describe('les entetes du tableau', () => {
  * The list is read a page at a time, deliberately. So the page has to say which of the two
  * numbers it is showing, and the reader has to be able to ask for the rest.
  */
-describe('le compte des operations', () => {
-  it('nomme ce qu il compte, plutot que de poser un nombre nu', async () => {
+describe('the count of operations', () => {
+  it('names what it counts, rather than laying down a bare number', async () => {
     answer(3);
     await renderPage();
 
     expect(count()).toBe('3 chargées');
   });
 
-  it('distingue ce qui est charge de ce qui existe', async () => {
+  it('tells what is loaded apart from what exists', async () => {
     answer(60);
     await renderPage();
 
@@ -402,7 +402,7 @@ describe('le compte des operations', () => {
     expect(rowCount()).toBe(PAGE);
   });
 
-  it('ne propose pas de suite quand la liste est entiere', async () => {
+  it('offers no continuation when the list is whole', async () => {
     answer(PAGE - 1);
     await renderPage();
 
@@ -410,8 +410,8 @@ describe('le compte des operations', () => {
   });
 });
 
-describe('le chargement progressif', () => {
-  it('propose la suite en disant combien il en reste', async () => {
+describe('the progressive loading', () => {
+  it('offers the continuation while saying how many are left', async () => {
     answer(60);
     await renderPage();
 
@@ -425,7 +425,7 @@ describe('le chargement progressif', () => {
     expect(loadMore()).toBe(button);
   });
 
-  it('ajoute la page suivante sous celles deja lues, sans les rejouer', async () => {
+  it('adds the next page under the ones already read, without replaying them', async () => {
     answer(60);
     await renderPage();
 
@@ -442,7 +442,7 @@ describe('le chargement progressif', () => {
    * The point of the whole exercise: a reader can reach every operation they own, and once
    * they have, the page says so with one number instead of two and stops offering more.
    */
-  it('descend jusqu a la derniere operation, puis se tait', async () => {
+  it('walks down to the last operation, then goes quiet', async () => {
     answer(60);
     await renderPage();
 
@@ -459,10 +459,10 @@ describe('le chargement progressif', () => {
  * supplies, and the whole point of it is that it costs nothing when there is none: no empty
  * box, no placeholder line, nothing added to the rows that carry no note.
  */
-describe('la note libre', () => {
+describe('the free-text note', () => {
   const noted = () => screen.getByText('Diner avec Camille');
 
-  it("n'occupe rien du tout sur les lignes qui n'en portent pas", async () => {
+  it('takes up nothing at all on the rows that carry none', async () => {
     answer(5);
     await renderPage();
 
@@ -473,7 +473,7 @@ describe('la note libre', () => {
     expect(screen.getAllByRole('button', { name: /^Ajouter une note à/ })).toHaveLength(5);
   });
 
-  it('se lit dans la ligne quand elle existe', async () => {
+  it('is read inside the row when it exists', async () => {
     answer(5, { 2: 'Diner avec Camille' });
     await renderPage();
 
@@ -483,7 +483,7 @@ describe('la note libre', () => {
     expect(screen.getAllByRole('button', { name: /^Modifier la note de/ })).toHaveLength(1);
   });
 
-  it("s'ecrit sans quitter la page, et repart vers la bonne operation", async () => {
+  it('is written without leaving the page, and lands back on the right operation', async () => {
     answer(5);
     patch.mockResolvedValue({});
     await renderPage();
@@ -503,7 +503,7 @@ describe('la note libre', () => {
     expect(patch).toHaveBeenCalledWith('/transactions/t1', { note: 'Facture 2026-114' });
   });
 
-  it('se ferme sur Echap sans rien ecrire', async () => {
+  it('closes on Escape without writing anything', async () => {
     answer(5);
     await renderPage();
 
@@ -519,7 +519,7 @@ describe('la note libre', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it('enregistre sur Entree, et va a la ligne sur Maj+Entree', async () => {
+  it('saves on Enter, and breaks the line on Shift+Enter', async () => {
     answer(5);
     patch.mockResolvedValue({});
     await renderPage();
@@ -548,8 +548,8 @@ describe('la note libre', () => {
  * because this table is one of the three places `categoryOptions` feeds and the only one
  * that repeats the control once per operation.
  */
-describe('le selecteur de categorie de la ligne', () => {
-  it('nomme chaque enfant par son parent, et laisse les parents seuls', async () => {
+describe("the row's category picker", () => {
+  it('names every child by its parent, and leaves the parents alone', async () => {
     answer(1);
     await renderPage();
 
@@ -582,7 +582,7 @@ describe('le selecteur de categorie de la ligne', () => {
  * — it says it looked. The fake route above narrows the set itself, which is what lets the
  * first test below mean anything at all.
  */
-describe('la barre de recherche', () => {
+describe('the search bar', () => {
   /** Types into the box and waits for the request the pause sends. */
   async function search(term: string) {
     const { fireEvent } = await import('@testing-library/react');
@@ -598,7 +598,7 @@ describe('la barre de recherche', () => {
    * The whole point, stated as a test. `Plombier Duchemin` is the 300th of 400 operations
    * and the page holds 25 of them, so nothing in the browser knows it exists.
    */
-  it('trouve une operation que la page n a jamais chargee', async () => {
+  it('finds an operation the page never loaded', async () => {
     const all = rows(400);
     all[300]!.label = 'Plombier Duchemin';
     install(all);
@@ -611,7 +611,7 @@ describe('la barre de recherche', () => {
     expect(rowCount()).toBe(1);
   });
 
-  it('cherche aussi dans la note que le lecteur a ecrite', async () => {
+  it('searches the note the reader wrote as well', async () => {
     const all = rows(400, { 312: 'Facture 2026-114, Camille me rembourse' });
     install(all);
     await renderPage();
@@ -626,7 +626,7 @@ describe('la barre de recherche', () => {
    * The count has to say how many operations match, not how many came back, for the same
    * reason it had to stop saying 200 to a reader holding 5304.
    */
-  it('compte les resultats existants, pas ceux qui sont affiches', async () => {
+  it('counts the results that exist, and not the ones on screen', async () => {
     install(rows(400));
     await renderPage();
 
@@ -637,7 +637,7 @@ describe('la barre de recherche', () => {
     expect(rowCount()).toBe(25);
   });
 
-  it('continue de charger les suivantes a l interieur d une recherche', async () => {
+  it('goes on loading the next ones inside a search', async () => {
     install(rows(400));
     await renderPage();
     await search('Opération 1');
@@ -651,7 +651,7 @@ describe('la barre de recherche', () => {
     expect(get).toHaveBeenCalledWith('/transactions?q=Op%C3%A9ration+1&after=t113');
   });
 
-  it('accorde le compte au singulier quand il ne reste qu une operation', async () => {
+  it('agrees the count in the singular when one operation is left', async () => {
     const all = rows(400);
     all[300]!.label = 'Plombier Duchemin';
     install(all);
@@ -666,7 +666,7 @@ describe('la barre de recherche', () => {
    * The two empty lists are two different sentences. Saying "vous n'avez aucune opération"
    * to somebody who mistyped a word makes them doubt their data rather than their search.
    */
-  it('dit qu une recherche ne trouve rien, sans dire que la liste est vide', async () => {
+  it('says a search found nothing, without saying the list is empty', async () => {
     install(rows(60));
     await renderPage();
 
@@ -677,7 +677,7 @@ describe('la barre de recherche', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('laisse la barre en place quand la recherche ne trouve rien, et de quoi en sortir', async () => {
+  it('leaves the bar in place when a search finds nothing, and a way out of it', async () => {
     install(rows(60));
     await renderPage();
     await search('notaire');
@@ -696,7 +696,7 @@ describe('la barre de recherche', () => {
  * The filters beside the search, and the two things they owe the reader: they combine, and
  * what is on is readable at a glance and comes off in one gesture.
  */
-describe('les filtres', () => {
+describe('the filters', () => {
   /**
    * Opens a themed dropdown and picks the entry named.
    *
@@ -720,7 +720,7 @@ describe('les filtres', () => {
    * well, so a `Logement` that matched only its own id would show one line out of three
    * and hide exactly what the reader opened it to see.
    */
-  it('sur une categorie parente, rapporte aussi ses sous-categories', async () => {
+  it('brings back the sub-categories of a parent category too', async () => {
     statement();
     await renderPage();
 
@@ -730,7 +730,7 @@ describe('les filtres', () => {
     await waitFor(() => expect(results()).toBe('3 résultats'));
   });
 
-  it('le dit a l ecran plutot que de le laisser deviner', async () => {
+  it('says so on screen rather than leaving it to be guessed', async () => {
     statement();
     await renderPage();
 
@@ -740,7 +740,7 @@ describe('les filtres', () => {
     expect(screen.getByText('Catégorie : Logement et ses sous-catégories')).toBeTruthy();
   });
 
-  it('sur une sous-categorie, ne rapporte que celle-la', async () => {
+  it('brings back that one alone on a sub-category', async () => {
     statement();
     await renderPage();
 
@@ -750,7 +750,7 @@ describe('les filtres', () => {
     expect(screen.getByText('Catégorie : Logement > Eau')).toBeTruthy();
   });
 
-  it('retrouve les operations que rien ne classe', async () => {
+  it('finds the operations nothing files', async () => {
     statement();
     await renderPage();
 
@@ -763,7 +763,7 @@ describe('les filtres', () => {
   });
 
   /** The route refuses the pair, so the screen never builds it. */
-  it('ne coche jamais "sans categorie" en meme temps qu une categorie', async () => {
+  it('never ticks the uncategorised box at the same time as a category', async () => {
     statement();
     await renderPage();
     await pick('Catégorie', 'Logement');
@@ -777,7 +777,7 @@ describe('les filtres', () => {
     expect(screen.queryByText(/^Catégorie : /)).toBeNull();
   });
 
-  it('separe les entrees des sorties', async () => {
+  it('tells money in apart from money out', async () => {
     statement();
     await renderPage();
 
@@ -789,7 +789,7 @@ describe('les filtres', () => {
     await waitFor(() => expect(results()).toBe('3 résultats'));
   });
 
-  it('combine plusieurs filtres plutot que de les remplacer', async () => {
+  it('combines several filters rather than replacing them', async () => {
     statement();
     await renderPage();
 
@@ -805,7 +805,7 @@ describe('les filtres', () => {
     expect(screen.getByText('Sens : Sorties')).toBeTruthy();
   });
 
-  it('efface tout d un seul geste', async () => {
+  it('clears everything in one gesture', async () => {
     statement();
     await renderPage();
     await pick('Compte', 'Livret A');
@@ -823,7 +823,7 @@ describe('les filtres', () => {
     expect(count()).toBe('12 chargées');
   });
 
-  it('retire un filtre sans toucher aux autres', async () => {
+  it('removes one filter without touching the others', async () => {
     statement();
     await renderPage();
     await pick('Compte', 'Livret A');
@@ -855,8 +855,8 @@ describe('les filtres', () => {
  * the names the API takes: the address is a sentence the account's owner reads, the query
  * string is a wire format.
  */
-describe("l'etat de la recherche dans l'adresse", () => {
-  it('ecrit la recherche et les filtres en francais dans l adresse', async () => {
+describe('the state of the search in the address', () => {
+  it('writes the search and the filters into the address in French', async () => {
     statement();
     await renderPage();
     const { fireEvent } = await import('@testing-library/react');
@@ -872,7 +872,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
     expect(address()).toBe('/operations?recherche=plombier&sens=sorties');
   });
 
-  it('retire de l adresse le filtre que le lecteur enleve', async () => {
+  it('takes the filter the reader removes out of the address', async () => {
     statement();
     await renderPage('/operations?compte=a1&sens=sorties');
 
@@ -893,7 +893,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
    * A reload, a bookmark, a pasted link: all three arrive here, as an address and nothing
    * else. What the page asks the route for has to come from it alone.
    */
-  it('repart d une adresse et redemande exactement ce qu elle decrit', async () => {
+  it('starts from an address and asks for exactly what it describes', async () => {
     statement();
 
     await renderPage('/operations?recherche=Op%C3%A9ration&compte=a1&sens=sorties');
@@ -903,7 +903,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
     );
   });
 
-  it('redessine la barre a partir de l adresse, filtres actifs compris', async () => {
+  it('redraws the bar from the address, active filters included', async () => {
     statement();
 
     renderAt('/operations?recherche=plombier&compte=a2&categorie=c-home&du=2026-07-01');
@@ -917,7 +917,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
     expect(searchBox()).toHaveProperty('value', 'plombier');
   });
 
-  it('lit la case a cocher dans l adresse', async () => {
+  it('reads the checkbox out of the address', async () => {
     statement();
 
     await renderPage('/operations?sans-categorie=1');
@@ -933,7 +933,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
    * An address is typed, truncated and pasted. Anything this app did not write is read as
    * absent rather than sent on, so the page never asks the route a question it refuses.
    */
-  it('ignore ce qu une adresse bricolee raconte, plutot que de le transmettre', async () => {
+  it('ignores what a hand-edited address claims, rather than passing it on', async () => {
     statement();
 
     await renderPage('/operations?sens=n%27importe+quoi&du=hier&au=2026-13-45');
@@ -942,7 +942,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
     expect(screen.queryByText('Filtres actifs')).toBeNull();
   });
 
-  it('ne transmet jamais une categorie et "sans categorie" ensemble', async () => {
+  it('never sends a category and the uncategorised flag together', async () => {
     statement();
 
     await renderPage('/operations?categorie=c-home&sans-categorie=1');
@@ -955,7 +955,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
    * The page says so and asks nothing, rather than leaving the previous answer standing
    * under the impossible dates.
    */
-  it('refuse une periode dont la fin precede le debut, sans rien demander', async () => {
+  it('refuses a period whose end precedes its start, without asking anything', async () => {
     statement();
     renderAt('/operations?du=2026-08-01&au=2026-07-01');
 
@@ -979,7 +979,7 @@ describe("l'etat de la recherche dans l'adresse", () => {
  * commencer." over a database holding four hundred of them is worse than a blank screen:
  * a blank screen puzzles a reader, and this one tells them their money is gone.
  */
-describe("quand la liste n'arrive pas", () => {
+describe('when the list does not arrive', () => {
   const refuse = () =>
     get.mockImplementation((path: string) => {
       if (path.startsWith('/transactions')) return Promise.reject(new FakeApiError(502, '502'));
@@ -988,7 +988,7 @@ describe("quand la liste n'arrive pas", () => {
       return Promise.resolve([]);
     });
 
-  it('ne dit jamais que le compte est vide', async () => {
+  it('never says the account is empty', async () => {
     refuse();
     renderAt('/operations');
 
@@ -997,7 +997,7 @@ describe("quand la liste n'arrive pas", () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('dit ce qui se passe, et propose de redemander', async () => {
+  it('says what is happening, and offers to ask again', async () => {
     refuse();
     renderAt('/operations');
 
@@ -1017,7 +1017,7 @@ describe("quand la liste n'arrive pas", () => {
     );
   });
 
-  it("garde les opérations déjà à l'écran quand une requête échoue", async () => {
+  it('keeps the operations already on screen when a request fails', async () => {
     answer(12);
     await renderPage('/operations');
     expect(rowCount()).toBe(12);
@@ -1054,7 +1054,7 @@ describe("quand la liste n'arrive pas", () => {
  * to a reader who cannot see the screen, no verdict on a search either, and the account
  * that really is empty still told so at once.
  */
-describe('pendant que la liste arrive', () => {
+describe('while the list is arriving', () => {
   /** A route that never answers, so what is on screen is the wait and nothing else. */
   const hold = () =>
     get.mockImplementation((path: string) => {
@@ -1070,7 +1070,7 @@ describe('pendant que la liste arrive', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-  it("ne dit pas que le compte est vide avant d'avoir la reponse", async () => {
+  it('does not say the account is empty before it has the answer', async () => {
     hold();
     renderAt('/operations');
     await settle();
@@ -1079,7 +1079,7 @@ describe('pendant que la liste arrive', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it("dit qu'elle charge a qui ne voit pas l'ecran", async () => {
+  it('says it is loading to whoever cannot see the screen', async () => {
     hold();
     renderAt('/operations');
     await settle();
@@ -1087,7 +1087,7 @@ describe('pendant que la liste arrive', () => {
     expect(screen.getByRole('status').textContent).toBe('Chargement de vos opérations…');
   });
 
-  it("ne juge pas non plus la recherche avant de l'avoir posee", async () => {
+  it('does not judge the search either before it has been asked', async () => {
     hold();
     renderAt('/operations?recherche=carburant');
     await settle();
@@ -1095,7 +1095,7 @@ describe('pendant que la liste arrive', () => {
     expect(screen.queryByText('Aucune opération ne correspond')).toBeNull();
   });
 
-  it('laisse son etat vide au compte qui est vraiment vide', async () => {
+  it('leaves its empty state to the account that really is empty', async () => {
     answer(0);
     renderAt('/operations');
 
@@ -1112,7 +1112,7 @@ describe('pendant que la liste arrive', () => {
  * Two primary buttons doing the same thing, with nothing between them but the sentence
  * explaining the page, is a reader asking which of the two is the real one.
  */
-describe("la page d'une première visite", () => {
+describe('the page on a first visit', () => {
   it("n'offre qu'un seul bouton de saisie", async () => {
     answer(0);
     renderAt('/operations');

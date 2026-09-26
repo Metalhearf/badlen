@@ -42,13 +42,13 @@ afterEach(() => {
 describe('SavingsGoal : l epargne mensuelle requise', () => {
   const required = () => screen.getByText(/Épargne mensuelle requise/).parentElement!.textContent;
 
-  it('capitalise le taux saisi comme un taux annuel effectif', () => {
+  it('compounds the typed rate as an effective annual rate', () => {
     render(<SavingsGoal />);
     // 100 000 EUR vises, 5 000 EUR de depart, 10 ans, 7,1 % effectifs.
     expect((required() ?? '').replace(/\s/g, ' ')).toContain('523,87 €');
   });
 
-  it('suit le taux que le lecteur a tape', () => {
+  it('follows the rate the reader typed', () => {
     render(<SavingsGoal />);
     const rateField = screen.getByLabelText(/Taux annuel/) as HTMLInputElement;
     fireEvent.change(rateField, { target: { value: '0' } });

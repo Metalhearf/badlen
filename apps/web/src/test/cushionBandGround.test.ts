@@ -8,21 +8,14 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
 /**
  * The ground under the cushion dialog's band message, and why it carries no tint.
  *
- * The dialog behind "Modifier mon matelas de sécurité" ends on a block that says which
- * band the slider is in: exposed, serene or ample. Painted at 10% of the band's own
- * colour over `--surface-2`, it puts the label at 3.80:1 and the sentence under it at
- * 3.86:1, on thirteen of the twenty-four palettes.
+ * `--tint-max` is the answer everywhere else in the app and cannot be the answer here:
+ * two of the three bands write their own accent on the ground that accent tints, and the
+ * accents sit at their exact floor against `--surface-2`. A tint of a colour is a step
+ * towards the middle of the luminance scale, which is where that colour holds least, so
+ * the arithmetic below leaves a share that is no colour at all.
  *
- * `--tint-max` is the answer everywhere else in the app, and it cannot be the answer here.
- * Two of the three bands write their own accent on the ground that accent tints, and the
- * accents sit at their exact floor against `--surface-2`, as the inks do: a tint of a
- * colour is a step towards the middle of the luminance scale, which is where that colour
- * holds least. The arithmetic below says what is left, and it is 0.2%
- * of colour on the worst palettes, which is no colour at all.
- *
- * So the block is `--surface-2`, flat, and the band's colour is carried by the dot in
- * front of its label, which is what the component's own comment already said the colour
- * was for.
+ * The block is therefore flat `--surface-2`, and the band's colour is carried by the dot
+ * in front of its label.
  */
 const TEXT_MIN = 4.5;
 /** Under this share, a tint is a number in a stylesheet and not a colour on a screen. */
@@ -47,8 +40,8 @@ const LABEL_INK: Record<string, string> = {
   ample: '--ink',
 };
 
-describe('le fond du message de bande du matelas', () => {
-  it('lit bien les trois couleurs de bande du composant', () => {
+describe("the ground under the cushion's band message", () => {
+  it("reads the component's own three band colours", () => {
     expect(BANDS.map((b) => b.band)).toEqual(['exposed', 'serene', 'ample']);
     for (const { band } of BANDS) {
       expect(LABEL_INK[band], `l'encre du libelle de ${band}`).toBeDefined();
@@ -60,7 +53,7 @@ describe('le fond du message de bande du matelas', () => {
     }
   });
 
-  it('ne teinte aucun fond dans cette fenetre', () => {
+  it('tints no ground in this dialog', () => {
     // The whole finding was one `color-mix` in a `background`. Refused by name rather
     // than by ratio: a share small enough to clear the floor is a share nobody sees, so
     // there is no legal amount of it to allow.
@@ -68,7 +61,7 @@ describe('le fond du message de bande du matelas', () => {
     expect(SOURCE).toContain('bg-surface-2 px-3 py-2.5');
   });
 
-  it('tient 4.5:1 pour les deux textes du bloc sur --surface-2', () => {
+  it("holds 4.5:1 for both of the block's texts on --surface-2", () => {
     for (const palette of PALETTES) {
       const ground = palette.tokens['--surface-2']!;
       for (const { band } of BANDS) {
@@ -83,7 +76,7 @@ describe('le fond du message de bande du matelas', () => {
     }
   });
 
-  it('enregistre pourquoi aucune teinte ne convient: la plus forte qui passe est invisible', () => {
+  it('records why no tint will do: the strongest one that passes is invisible', () => {
     // The measurement that decided it, kept so that a future palette move is read against
     // it rather than against a memory. If this ever goes green the other way, the band's
     // tint becomes a question worth reopening; today it is arithmetic.

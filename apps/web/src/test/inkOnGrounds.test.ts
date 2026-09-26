@@ -6,35 +6,25 @@ import { contrast, PALETTES } from './paletteContrast';
 /**
  * The three inks against the three grounds, on the twenty-four palettes.
  *
- * This is the floor a whole app rests on and nothing held it. `--ink`, `--ink-soft` and
- * `--ink-faint` are what every word on every screen is painted in, and `--surface`,
- * `--surface-2` and `--paper` are the only three things they are painted on. Nine pairs
- * per palette, two hundred and sixteen in all, and a sweep of the running app found
- * fifty-five components under 4.5:1 whose cause was here rather than in any component.
+ * This is the floor a whole app rests on. `--ink`, `--ink-soft` and `--ink-faint` are
+ * what every word on every screen is painted in, and `--surface`, `--surface-2` and
+ * `--paper` are the only three things they are painted on: nine pairs per palette.
  *
- * `--surface-2` is where it went wrong, every time. Against `--surface` and `--paper`
- * only one of the seventy-two pairs missed the floor; against `--surface-2`, thirty of
- * them did: `--ink-faint` on twenty-two palettes (3.27:1 at worst, dracula dark),
- * `--ink-soft` on seven, and `--ink` itself on both solarized appearances. The 3.94:1
- * that started this was solarized dark's own `--ink` on its own `--surface-2`, found by
- * accident while two buttons were being restyled.
- *
- * The correction was the smallest one that reaches the floor: each of those thirty-one
- * values kept its hue and its chroma, and only its OKLCH lightness moved, by the least
- * that gets to 4.5:1. Twenty-five of the thirty-one moved by under 0.04 of lightness.
- * No palette lost its character and none of the other tokens was touched.
+ * `--surface-2` is the ground that decides. Against `--surface` and `--paper` the pairs
+ * almost all clear the floor; against `--surface-2` a large share of them do not, which
+ * is where a component's contrast failure usually comes from.
  *
  * The floor is 4.5:1 and not 3:1 because these are the ordinary-text inks: `--ink-faint`
- * draws 10px and 12px labels all over this app, and large text has its own tokens in no
- * palette. A token that only ever drew headings could take 3:1; none of these does.
+ * draws 10px and 12px labels all over this app, and no palette has separate tokens for
+ * large text.
  */
 const TEXT_MIN = 4.5;
 
 const INKS = ['--ink', '--ink-soft', '--ink-faint'] as const;
 const GROUNDS = ['--surface', '--surface-2', '--paper'] as const;
 
-describe('les encres sur leurs fonds', () => {
-  it('lit bien les vingt-quatre palettes', () => {
+describe('the inks on their grounds', () => {
+  it('reads all twenty-four palettes', () => {
     expect(PALETTES).toHaveLength(24);
     for (const palette of PALETTES) {
       for (const token of [...INKS, ...GROUNDS]) {
@@ -43,7 +33,7 @@ describe('les encres sur leurs fonds', () => {
     }
   });
 
-  it('tient 4.5:1 pour les trois encres sur les trois fonds', () => {
+  it('holds 4.5:1 for the three inks on the three grounds', () => {
     for (const palette of PALETTES) {
       for (const ink of INKS) {
         for (const ground of GROUNDS) {
@@ -57,7 +47,7 @@ describe('les encres sur leurs fonds', () => {
     }
   });
 
-  it("n'a plus aucune marge sur --surface-2, qui est le fond qui decide", () => {
+  it('leaves no slack on --surface-2, which is the ground that decides', () => {
     // Le plancher n'est pas confortable, il est atteint: trente et une valeurs ont ete
     // poussees jusqu'a lui et pas au-dela. Le dire ici est ce qui empeche de croire
     // qu'il reste de la place, et la prochaine palette qui vise « a peu pres 4,5 »
@@ -79,7 +69,7 @@ describe('les encres sur leurs fonds', () => {
     expect(worst[1]).toBeLessThan(4.55);
   });
 
-  it('tient 4.5:1 pour les trois encres sur --brand-soft, le quatrieme fond', () => {
+  it('holds 4.5:1 for the three inks on --brand-soft, the fourth ground', () => {
     // --brand-soft est le surlignage de la ligne choisie, et vingt-huit endroits de `src`
     // ecrivent des mots dessus: la ligne selectionnee du tableau de Monte Carlo, la carte
     // d'un objectif atteint, l'entree active de la navigation. Aucun test ne l'avait

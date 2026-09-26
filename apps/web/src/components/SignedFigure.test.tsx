@@ -33,22 +33,22 @@ const NBSP = '\u202f';
 /** And it separates the amount from its currency with an ordinary no-break space. */
 const EUR = '\u00a0\u20ac';
 
-describe('un montant signe', () => {
-  it('ecrit le signe, en toutes lettres et non par un chevron seul', () => {
+describe('a signed amount', () => {
+  it('writes the sign out, rather than leaving a caret to carry it', () => {
     expect(signedEurText(1234.5)).toBe(`+1${NBSP}234,50${EUR}`);
     expect(signedEurText(-1234.5)).toBe(`-1${NBSP}234,50${EUR}`);
     expect(signedPctText(12.345)).toBe('+12,35 %');
     expect(signedPctText(-12.345)).toBe('-12,35 %');
   });
 
-  it('laisse le zero neutre et sans signe: une periode plate n est pas un gain', () => {
+  it('leaves zero neutral and unsigned: a flat period is not a gain', () => {
     expect(signedEurText(0)).toBe(`0,00${EUR}`);
     expect(signedEurClass(0)).toBe(NEUTRAL);
     expect(signedPctText(0)).toBe('0,00 %');
     expect(signedPctClass(0)).toBe(NEUTRAL);
   });
 
-  it('decide ce zero a la precision affichee, et non sur la valeur brute', () => {
+  it('decides that zero at the precision shown, and not on the raw value', () => {
     // Four tenths of a cent is a rise, and it prints `0,00 €`. A figure written as a
     // nothing may not be coloured and signed as a something.
     expect(signedEurText(0.004)).toBe(`0,00${EUR}`);
@@ -62,7 +62,7 @@ describe('un montant signe', () => {
     expect(signedPctClass(0.004)).toBe(NEUTRAL);
   });
 
-  it('ne confond pas le vide avec le zero', () => {
+  it('never confuses absent with zero', () => {
     // "Nobody knows" and "it did not move" are two different sentences. The dash carries
     // the neutral ink, because the two coloured ones are claims about a direction.
     expect(signedEurText(null)).toBe('—');
@@ -70,27 +70,27 @@ describe('un montant signe', () => {
     expect(signedPctText(null)).toBe('—');
   });
 
-  it('ne dessine aucune pastille quand il n y a pas de taux a annoncer', () => {
+  it('draws no pill when there is no rate to announce', () => {
     const { container } = render(<SignedPct value={null} />);
     // Not an empty pill: a drawn box saying nothing is a claim of its own.
     expect(container.textContent).toBe('');
     expect(container.querySelector('span')).toBeNull();
   });
 
-  it('colore chaque figure par son propre signe', () => {
+  it('colours every figure by its own sign', () => {
     expect(signedEurClass(12)).toBe(POSITIVE);
     expect(signedEurClass(-12)).toBe(NEGATIVE);
     expect(signedPctClass(12)).toBe(POSITIVE);
     expect(signedPctClass(-12)).toBe(NEGATIVE);
   });
 
-  it('ecrit deux decimales des deux cotes', () => {
+  it('writes two decimals on both halves', () => {
     expect(signedEurText('1000')).toBe(`+1${NBSP}000,00${EUR}`);
     expect(signedPctText(15)).toBe('+15,00 %');
     expect(signedPctText(4.761)).toBe('+4,76 %');
   });
 
-  it('prend le montant tel qu il est arrive du fil, sans Number() sur le chemin', () => {
+  it('takes the amount as it came off the wire, with no Number() on the way', () => {
     // Amounts travel as decimal strings, and the sign is decided on the string in
     // Decimal (`signAtPrecision`): a sub-cent string is flat, and a cent is a rise.
     // `Number()` on an amount is the defect this codebase is written against
@@ -102,7 +102,7 @@ describe('un montant signe', () => {
     expect(signedEurText('-2500.5')).toBe(`-2${NBSP}500,50${EUR}`);
   });
 
-  it('porte le chevron comme une forme, en plus de la couleur, et jamais sur un plat', () => {
+  it('carries the caret as a shape beside the colour, and never on a flat figure', () => {
     const { container: up } = render(<SignedPct value={5} />);
     expect(up.querySelector('svg')).toBeTruthy();
     expect(up.querySelector('svg')?.getAttribute('class')).not.toContain('rotate-180');
@@ -117,7 +117,7 @@ describe('un montant signe', () => {
     expect(flat.querySelector('svg')).toBeNull();
   });
 
-  it('pose la pastille sur un fond neutre, jamais sur une teinte de son encre', () => {
+  it('lays the pill on a neutral ground, never on a tint of its own ink', () => {
     // The whole family this app measured away: an accent sits at its own floor against
     // `--surface-2`, so a wash of itself has nothing left to spend. See
     // `selfTintedGrounds.test.ts`, which holds the arithmetic and now names this file.
@@ -127,7 +127,7 @@ describe('un montant signe', () => {
     expect(pill.className).toContain(POSITIVE);
   });
 
-  it('affiche le tiret plutot que rien quand les euros sont absents', () => {
+  it('shows a dash rather than nothing when the euros are absent', () => {
     render(<SignedEur value={null} />);
     expect(screen.getByText('—')).toBeTruthy();
   });

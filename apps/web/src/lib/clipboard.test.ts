@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe('copyText', () => {
-  it('passe par navigator.clipboard quand il existe', async () => {
+  it('goes through navigator.clipboard when it exists', async () => {
     const writeText = vi.fn(async () => undefined);
     setClipboard({ writeText });
     const exec = vi.fn(() => true);
@@ -31,7 +31,7 @@ describe('copyText', () => {
     expect(exec).not.toHaveBeenCalled();
   });
 
-  it('retombe sur la selection quand navigator.clipboard est absent', async () => {
+  it('falls back on a selection when navigator.clipboard is absent', async () => {
     setClipboard(undefined);
     let copie: string | null = null;
     document.execCommand = vi.fn(() => {
@@ -45,7 +45,7 @@ describe('copyText', () => {
     expect(copie).toBe('un-deux-trois');
   });
 
-  it('retombe aussi quand navigator.clipboard refuse', async () => {
+  it('falls back as well when navigator.clipboard refuses', async () => {
     setClipboard({ writeText: vi.fn(async () => Promise.reject(new Error('refuse'))) });
     document.execCommand = vi.fn(() => true);
 
@@ -53,7 +53,7 @@ describe('copyText', () => {
     expect(document.execCommand).toHaveBeenCalledWith('copy');
   });
 
-  it('ne laisse aucune zone de texte derriere elle, meme en echec', async () => {
+  it('leaves no textarea behind it, even on failure', async () => {
     setClipboard(undefined);
     document.execCommand = vi.fn(() => {
       throw new Error('indisponible');

@@ -26,10 +26,10 @@ const data = (over: Partial<ProfileData> = {}): ProfileData => ({
 
 const sit = (over: Partial<Situation> = {}): Situation => ({ pro: 'cdi', ...over });
 
-describe('deriveProfile : la cible derivee', () => {
+describe('deriveProfile: the derived target', () => {
   // Le bareme part de trois mois sur la situation la plus stable, qui est le plancher
   // voulu : trois mois est le point ou le cours dit couvert plutot qu expose.
-  it('part du bareme de la profession', () => {
+  it('starts from the scale of the profession', () => {
     expect(deriveProfile(data(), sit({ pro: 'cdi' })).targetMonths).toBe(3);
     // Six mois pour un contrat court, la valeur que retient le conseil financier
     // francais, et non le cinq qu un decalage mecanique du bareme y avait laisse.
@@ -41,7 +41,7 @@ describe('deriveProfile : la cible derivee', () => {
     expect(deriveProfile(data(), sit({ pro: 'astronaute' })).targetMonths).toBe(4);
   });
 
-  it('ajoute un mois au proprietaire, un demi par personne a charge, un a 55 ans', () => {
+  it('adds a month for an owner, half per dependent, one past the age threshold', () => {
     expect(deriveProfile(data(), sit({ owner: true })).targetMonths).toBe(4);
     // 3 + 2 x 0,5 = 4
     expect(deriveProfile(data(), sit({ dependents: 2 })).targetMonths).toBe(4);
@@ -56,7 +56,7 @@ describe('deriveProfile : la cible derivee', () => {
    * constante et un an avant, donc un seuil deplace dans un seul des deux endroits
    * rougit ici au lieu de laisser la tuile crediter un age qui n ajoute plus rien.
    */
-  it('produit et explique le mois de l age au meme seuil', () => {
+  it('produces and explains the age month at the same threshold', () => {
     const annee = new Date().getUTCFullYear();
     const nee = (age: number) => `${annee - age}-01-01`;
     const dit = (key: string, params?: Record<string, unknown>) =>
@@ -76,7 +76,7 @@ describe('deriveProfile : la cible derivee', () => {
   });
 
   /** La phrase nomme l age, donc elle le recoit : aucune locale ne le recopie. */
-  it('donne son age a la phrase plutot que de le laisser l ecrire', () => {
+  it('hands the sentence its age rather than letting it write one', () => {
     const recu: Array<Record<string, unknown> | undefined> = [];
     const dit = (key: string, params?: Record<string, unknown>) => {
       if (key === 'emergencyFund.whyAge') recu.push(params);
@@ -90,13 +90,13 @@ describe('deriveProfile : la cible derivee', () => {
     expect(recu).toEqual([{ age: AGE_BUMP_FROM }]);
   });
 
-  it('n annonce pas une cible personnalisee quand elle est derivee', () => {
+  it('does not announce a custom target when the target is derived', () => {
     expect(deriveProfile(data(), sit()).targetIsCustom).toBe(false);
   });
 });
 
-describe('deriveProfile : la cible fixee par le lecteur', () => {
-  it('remplace la cible derivee au lieu de la corriger', () => {
+describe('deriveProfile: the target the reader set', () => {
+  it('replaces the derived target rather than correcting it', () => {
     const derivee = deriveProfile(data(), sit({ pro: 'cdi', owner: true }));
     expect(derivee.targetMonths).toBe(4);
 
@@ -110,7 +110,7 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
    * la valeur derivee doit survivre a l arrivee de celle du lecteur. C est le meme calcul
    * qui produit les deux : rien d autre dans l application ne redit ce bareme.
    */
-  it('garde la valeur derivee a cote de celle du lecteur', () => {
+  it("keeps the derived value beside the reader's own", () => {
     const forcee = deriveProfile(data(), sit({ pro: 'cdi', owner: true, targetMonthsOverride: 9 }));
     expect(forcee.derivedMonths).toBe(4);
     expect(forcee.targetMonths).toBe(9);
@@ -120,12 +120,12 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
     expect(derivee.targetMonths).toBe(4);
   });
 
-  it('arrondit une valeur fractionnaire comme le fait la cible derivee', () => {
+  it('rounds a fractional value the way the derived target does', () => {
     expect(deriveProfile(data(), sit({ targetMonthsOverride: 6.4 })).targetMonths).toBe(6);
     expect(deriveProfile(data(), sit({ targetMonthsOverride: 6.5 })).targetMonths).toBe(7);
   });
 
-  it('ignore une valeur nulle ou negative et revient a la cible derivee', () => {
+  it('ignores a null or negative value and falls back to the derived target', () => {
     // Le curseur du matelas descend jusqu a zero, et GET /profile ne transmet pas ce
     // zero-la : la fonction ne depend pas de cette garde pour autant, car zero
     // signifierait « aucun matelas n'est necessaire », ce que rien ne doit affirmer.
@@ -136,7 +136,7 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
     }
   });
 
-  it('laisse le reste du profil intact', () => {
+  it('leaves the rest of the profile alone', () => {
     const p = deriveProfile(
       data({ loanMonthly: 500 }),
       sit({ salary: 3_000, fixedExpenses: 1_500, targetMonthsOverride: 3 }),
@@ -163,17 +163,17 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
  * `index.css`, et une valeur recopiée ici cesserait d'être la vraie au premier
  * changement de thème.
  */
-describe('les couleurs des bandes de risque', () => {
+describe('the colours of the risk bands', () => {
   const BANDS = [10, 40, 60, 90].map(riskBand);
 
-  it('ne portent aucun jugement', () => {
+  it('carry no verdict', () => {
     for (const band of BANDS) {
       expect(band.color).not.toContain('--positive');
       expect(band.color).not.toContain('--negative');
     }
   });
 
-  it('suivent la rampe d exposition, des liquidites a la crypto', () => {
+  it('follow the exposure ramp, from cash to crypto', () => {
     expect(BANDS.map((b) => b.key)).toEqual(['cautious', 'balanced', 'dynamic', 'aggressive']);
     expect(BANDS.map((b) => b.color)).toEqual([
       'var(--c-cash)',

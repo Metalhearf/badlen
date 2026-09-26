@@ -108,8 +108,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('les noms de la barre laterale repliee', () => {
-  it("n'expose plus une seule infobulle native", async () => {
+describe('the names of the folded sidebar', () => {
+  it('exposes no native tooltip at all', async () => {
     const aside = await mount(true);
     const native = [...aside.querySelectorAll('[title]')].map(
       (el) => `${el.tagName.toLowerCase()}[title="${el.getAttribute('title')}"]`,
@@ -117,7 +117,7 @@ describe('les noms de la barre laterale repliee', () => {
     expect(native).toEqual([]);
   });
 
-  it('garde le nom de chaque entree, du bloc de progression et du compte', async () => {
+  it('keeps the name of every entry, of the progress block and of the account', async () => {
     const aside = await mount(true);
     const scope = within(aside);
     // One query per shape rather than per entry: the point is that a name exists at
@@ -133,7 +133,7 @@ describe('les noms de la barre laterale repliee', () => {
     expect(unnamed).toEqual([]);
   });
 
-  it('ouvre la carte au clavier seul, et la referme en quittant', async () => {
+  it('opens the card from the keyboard alone, and closes it on leaving', async () => {
     const aside = await mount(true);
     const first = aside.querySelector('nav a') as HTMLAnchorElement;
     expect(card()).toBeNull();
@@ -149,7 +149,7 @@ describe('les noms de la barre laterale repliee', () => {
     expect(card()).toBeNull();
   });
 
-  it("sort la carte du defileur de la barre, qui l'aurait rognee", async () => {
+  it('takes the card out of the sidebar scroller, which would have clipped it', async () => {
     const aside = await mount(true);
     await act(async () => {
       (aside.querySelector('nav a') as HTMLAnchorElement).focus();
@@ -159,7 +159,7 @@ describe('les noms de la barre laterale repliee', () => {
     expect(tip.closest('aside')).toBeNull();
   });
 
-  it("depliee, la barre ne dit rien de plus: le nom est ecrit, et il n'y a pas de carte", async () => {
+  it('says nothing more when unfolded: the name is written and there is no card', async () => {
     const aside = await mount(false);
     expect([...aside.querySelectorAll('[title]')]).toEqual([]);
     const labelled = [...aside.querySelectorAll('nav a[aria-label]')].map((a) =>

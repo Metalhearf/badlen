@@ -88,13 +88,13 @@ async function click(el: HTMLElement) {
   });
 }
 
-describe('Les gestes qui portent sur le compte lui-meme', () => {
+describe('the gestures that act on the account itself', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
 
-  it('archive un compte ouvert', async () => {
+  it('archives an open account', async () => {
     patch.mockResolvedValue({});
     renderActions();
 
@@ -105,7 +105,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
   });
 
   /** One button that flips: the label is where the reader reads the account's state. */
-  it('propose de reactiver un compte archive, et pas de l archiver deux fois', async () => {
+  it('offers to reopen an archived account, and not to archive it twice', async () => {
     patch.mockResolvedValue({});
     renderActions({ archived: true });
 
@@ -115,7 +115,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { archived: false });
   });
 
-  it('ne supprime rien avant que le lecteur ait confirme', async () => {
+  it('deletes nothing before the reader has confirmed', async () => {
     renderActions();
 
     await click(screen.getByRole('button', { name: label('delete') }));
@@ -127,7 +127,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
     expect(dialog.textContent).toContain(label('deleteBody'));
   });
 
-  it('supprime le compte une fois la confirmation donnee', async () => {
+  it('deletes the account once the confirmation is given', async () => {
     del.mockResolvedValue({});
     renderActions();
 
@@ -139,7 +139,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it('renonce sans rien effacer', async () => {
+  it('backs out without erasing anything', async () => {
     renderActions();
 
     await click(screen.getByRole('button', { name: label('delete') }));
@@ -154,7 +154,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
    * else the same route only re-prices lines somebody typed, and the button that does
    * that sits on the line it qualifies.
    */
-  it('n offre la synchronisation que sur un portefeuille lu sur une chaine', () => {
+  it('offers the sync only on a wallet read off a chain', () => {
     renderActions();
     expect(screen.queryByRole('button', { name: label('sync') })).toBeNull();
 
@@ -163,7 +163,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
     expect(screen.getByRole('button', { name: label('sync') })).toBeTruthy();
   });
 
-  it('synchronise le portefeuille', async () => {
+  it('syncs the wallet', async () => {
     post.mockResolvedValue({});
     renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
 
@@ -178,7 +178,7 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
    * nothing look exactly like one that worked, on a screen whose whole job is to say
    * how current a figure is.
    */
-  it('dit pourquoi une synchronisation a echoue, a voix haute', async () => {
+  it('says out loud why a sync failed', async () => {
     post.mockRejectedValue(new FakeApiError(503, 'Explorateur indisponible.'));
     renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
 

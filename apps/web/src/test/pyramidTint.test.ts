@@ -8,18 +8,14 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
 /**
  * The investment pyramid's tiers, and the ink written on top of them.
  *
- * Each tier of `/apprendre` is a polygon filled with its asset class's chart hue and
- * carries its own name in `--ink`. The strength was a flat `55%` when a tier is selected
- * and `15%` when it is not, and on the twenty-four palettes that put the selected tier's
- * label at 2.04:1: the same failure as the returns calendar, in the same shape, with a
- * different family of tokens underneath.
+ * Each tier is a polygon filled with its asset class's chart hue and carries its own name
+ * in `--ink`, so a flat share of that hue is the same failure as the returns calendar with
+ * a different family of tokens underneath.
  *
- * It takes the same answer, `--tint-max`, with one difference that matters. That token is
- * calibrated on `--positive` and `--negative`, and the nine `--c-*` hues are more vivid
- * than the accents are: on rose-pine dark `--ink` holds 36% of the worst pyramid hue
- * where `--tint-max` says 48%. So the component asks for a share *of* the ceiling rather
- * than the ceiling itself, and this file is what says the share is small enough, on every
- * palette and on every hue the pyramid actually paints.
+ * It takes the same answer, `--tint-max`, with one difference: that token is calibrated on
+ * the accents, and the `--c-*` hues are more vivid, so the component asks for a share *of*
+ * the ceiling rather than the ceiling itself. This file says the share is small enough, on
+ * every palette and on every hue the pyramid actually paints.
  *
  * The shares are read out of the component rather than repeated here: a copy of a number
  * has no way of noticing that the original moved.
@@ -47,15 +43,15 @@ function ceiling(palette: (typeof PALETTES)[number]): number {
   return parseInt(raw!, 10) / 100;
 }
 
-describe('les etages teintes de la pyramide', () => {
-  it('lit bien les six teintes du composant et ses deux forces', () => {
+describe("the pyramid's tinted tiers", () => {
+  it("reads the component's six hues and its two strengths", () => {
     expect(HUES).toHaveLength(6);
     expect(new Set(HUES).size).toBe(6);
     expect(share('ACTIVE_SHARE')).toBeGreaterThan(share('RESTING_SHARE'));
     expect(share('ACTIVE_SHARE')).toBeLessThanOrEqual(1);
   });
 
-  it('tient 4.5:1 pour --ink sur chaque etage, selectionne ou non', () => {
+  it('holds 4.5:1 for --ink on every tier, selected or not', () => {
     for (const palette of PALETTES) {
       for (const hue of HUES) {
         for (const state of ['ACTIVE_SHARE', 'RESTING_SHARE'] as const) {
@@ -76,7 +72,7 @@ describe('les etages teintes de la pyramide', () => {
     }
   });
 
-  it("ne laisse pas de marge inutile: c'est rose-pine sombre qui decide de la force", () => {
+  it('leaves no needless slack: one palette is what decides the strength', () => {
     // La part est le plus grand nombre qui passe partout, et la palette qui la fixe est
     // celle dont l'encre a le moins de place au-dessus d'une teinte vive. Le dire ici est
     // ce qui empeche de baisser la pyramide plus qu'il ne faut, et ce qui fera rougir la

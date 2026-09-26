@@ -172,8 +172,8 @@ function field(id: string) {
   return document.querySelector(`#${id}`) as HTMLInputElement;
 }
 
-describe("les taux d'imposition d'un compte", () => {
-  it('montre les taux en vigueur tant que le lecteur ne corrige rien', async () => {
+describe('the tax rates of an account', () => {
+  it('shows the shipped rates while the reader corrects nothing', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -204,7 +204,7 @@ describe("les taux d'imposition d'un compte", () => {
    * à quelques centimètres au-dessus. Sur l'assurance-vie mûre du compte de référence,
    * c'est 12,8 % contre 7,5 %.
    */
-  it('date le taux davant le seuil sur une enveloppe qui la deja passe', async () => {
+  it('dates the pre-threshold rate on an account that has already passed it', async () => {
     const { container } = renderTab({
       type: 'pea',
       name: 'PEA Parquet Direct',
@@ -230,7 +230,7 @@ describe("les taux d'imposition d'un compte", () => {
     );
   });
 
-  it('dit que les taux affichés sont ceux du lecteur des qu il en a saisi un', async () => {
+  it("says the rates shown are the reader's as soon as they have stated one", async () => {
     const { container } = renderTab({ taxMaturedIncomePct: '0' });
     await settle();
 
@@ -257,7 +257,7 @@ describe("les taux d'imposition d'un compte", () => {
    * les taux se règlent, la carte des taux est bien sur cet onglet-là, et les chiffres que
    * la phrase promet sont dessinés.
    */
-  it('nomme l onglet ou elle se regle, depuis la carte qu elle regle', async () => {
+  it('names the tab it is set on, from the card it sets', async () => {
     const { container } = renderTab({});
     await settle();
     const settings = text(container);
@@ -291,7 +291,7 @@ describe("les taux d'imposition d'un compte", () => {
    * absente. Elle reste en place — un taux qu'on ne pourrait régler qu'une fois en
    * plus-value serait un taux qu'on ne peut pas régler avant d'acheter.
    */
-  it("n'annonce aucune estimation quand il n'y en a pas, et se regle quand meme", async () => {
+  it('announces no estimate when there is none, and is still settable', async () => {
     positions([{ ...LINE, costBasis: 30000, costBasisUnit: 300, gainAbs: -10000, gainPct: -33.3 }]);
     const { container } = renderTab({});
     await settle();
@@ -321,7 +321,7 @@ describe("les taux d'imposition d'un compte", () => {
    * opposer le barème d'une autre enveloppe. Ce qui reste vrai partout est le foyer fiscal,
    * qui décide bien entre forfait et barème progressif.
    */
-  it('ne cite les inconnues d une assurance-vie que sur une assurance-vie', async () => {
+  it('cites the unknowns of a life-insurance contract only on one', async () => {
     const life = renderTab({});
     await settle();
 
@@ -356,7 +356,7 @@ describe("les taux d'imposition d'un compte", () => {
    * où la réserve EST servie : c'est le seul où un retour de la phrase sur la seconde carte
    * ferait deux occurrences plutôt qu'une, et donc le seul où ce test peut échouer.
    */
-  it('ne dit labattement que sur la carte des montants, et une seule fois', async () => {
+  it('names the allowance on the amounts card alone, and only once', async () => {
     const { container } = renderTab({});
     await settle();
     // Rien sur l'onglet des réglages: la réserve porte sur un montant, et aucun montant
@@ -378,7 +378,7 @@ describe("les taux d'imposition d'un compte", () => {
     expect(drawn).toContain("Aucun abattement n'en est déduit");
   });
 
-  it('ne dessine rien sur un compte dont la valeur est un solde saisi', async () => {
+  it('draws nothing on an account whose value is a stated balance', async () => {
     const { container } = renderTab({ type: 'savings', name: 'Livret A', cashEur: null });
     await settle();
 
@@ -394,7 +394,7 @@ describe("les taux d'imposition d'un compte", () => {
    * suivante déplacerait `tax.ts` pendant que cette ligne continuerait de citer l'ancien
    * taux sous la phrase « les taux que vous avez saisis ».
    */
-  it('nenvoie que le taux que le lecteur a bouge', async () => {
+  it('sends only the rate the reader moved', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -426,7 +426,7 @@ describe("les taux d'imposition d'un compte", () => {
    * 2026 ». Le formulaire reste ouvert avec sa réponse dedans : un lecteur à qui on ne dit
    * rien se demande si c'est passé.
    */
-  it('nenregistre rien et ne lannonce pas quand le lecteur na rien bouge', async () => {
+  it('saves nothing and announces nothing when the reader moved nothing', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -451,7 +451,7 @@ describe("les taux d'imposition d'un compte", () => {
    * Retaper la valeur déjà appliquée est le même non-événement, et doit donner la même
    * réponse : c'est la comparaison qui décide, pas le fait d'avoir touché au clavier.
    */
-  it('nenregistre rien quand le lecteur retape la valeur appliquee', async () => {
+  it('saves nothing when the reader retypes the value already applied', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -473,7 +473,7 @@ describe("les taux d'imposition d'un compte", () => {
    * de cette carte ne doit y proposer une correction. Ce qui reste — le taux appliqué et ce
    * que Badlen ne sait pas — est vrai d'un compte clos.
    */
-  it('ninvite pas a corriger sur un compte archive', async () => {
+  it('invites no correction on an archived account', async () => {
     const { container } = renderTab({ archived: true });
     await settle();
 
@@ -487,7 +487,7 @@ describe("les taux d'imposition d'un compte", () => {
     ).toBeUndefined();
   });
 
-  it('refuse un taux qui n en est pas un, sans rien envoyer', async () => {
+  it('refuses what is not a rate, without sending anything', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -510,7 +510,7 @@ describe("les taux d'imposition d'un compte", () => {
    * « 17,3 % » sous une estimation calculée à 30,05 %, et le chiffre montré cesserait
    * d'être le chiffre appliqué.
    */
-  it("refuse une decimale que l'affichage ne saurait pas rendre", async () => {
+  it('refuses a decimal the display could not render', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -545,7 +545,7 @@ describe("les taux d'imposition d'un compte", () => {
    * trop sur un chiffre que l'application a tapé pour lui, et ne pourrait plus rien
    * enregistrer sans le retaper.
    */
-  it('ouvre le champ sur une valeur que son propre controle accepte', async () => {
+  it('opens the field on a value its own check accepts', async () => {
     const { container } = renderTab({ taxSocialPct: '17.25' });
     await settle();
 
@@ -570,7 +570,7 @@ describe("les taux d'imposition d'un compte", () => {
    * d'impôt : `tax.ts` pose que les deux figures y sont le même nombre. Un champ non
    * dessiné ne doit pas envoyer une valeur que le lecteur n'a ni vue ni choisie.
    */
-  it('ne laisse pas un champ non dessine envoyer un taux divergent', async () => {
+  it('does not let an undrawn field send a diverging rate', async () => {
     const { container } = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });
     await settle();
 
@@ -599,7 +599,7 @@ describe("les taux d'imposition d'un compte", () => {
     });
   });
 
-  it('vide les colonnes plutot que de les mettre a zero quand on revient aux taux en vigueur', async () => {
+  it('clears the columns rather than zeroing them on a return to the shipped rates', async () => {
     const { container } = renderTab({ taxSocialPct: '15.5' });
     await settle();
 

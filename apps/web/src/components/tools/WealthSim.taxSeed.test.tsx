@@ -37,8 +37,8 @@ function field(label: string): number {
   return Number(box.querySelector('input')!.value);
 }
 
-describe('les taux de depart du simulateur', () => {
-  it('ouvre ses deux champs sur le bareme partage, jamais sur un chiffre recopie', () => {
+describe("the simulator's opening rates", () => {
+  it('opens both of its fields on the shared table, and never on a copied figure', () => {
     render(
       <MemoryRouter>
         <WealthSim />

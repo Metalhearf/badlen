@@ -153,8 +153,8 @@ async function openPanel() {
   return screen.getByRole('dialog');
 }
 
-describe('le nom de la ligne ouvre une lecture de la ligne', () => {
-  it('nomme le titre, sa courbe et sa composition', async () => {
+describe('the name of the line opens a reading of the line', () => {
+  it('names the security, its curve and its composition', async () => {
     serve();
     const panel = await openPanel();
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -166,7 +166,7 @@ describe('le nom de la ligne ouvre une lecture de la ligne', () => {
     expect(get.mock.calls.flat()).toContain('/positions/h1/composition');
   });
 
-  it('ne porte aucun formulaire : ni ordre, ni reparation de la ligne', async () => {
+  it('carries no form at all: neither an order nor a repair of the line', async () => {
     serve();
     const panel = await openPanel();
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -186,7 +186,7 @@ describe('le nom de la ligne ouvre une lecture de la ligne', () => {
     expect(del).not.toHaveBeenCalled();
   });
 
-  it('se ferme, et rend la rangee a sa place', async () => {
+  it('closes, and hands the row back where it was', async () => {
     serve();
     await openPanel();
 

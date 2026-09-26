@@ -36,21 +36,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('le magasin de preferences : le cache synchrone', () => {
-  it('est deja peuple a l import, sans attendre le serveur', async () => {
+describe('the preferences store: the synchronous cache', () => {
+  it('is already filled at import time, without waiting for the server', async () => {
     // Quoted, as an older build left it: the store has to keep reading that shape.
     const store = await freshStore({ 'badlen:pref:lang': '"en"' });
     // No await between import and read: this is what keeps the first paint correct.
     expect(store.getPreferences().lang).toBe('en');
   });
 
-  it('lit les deux cles ecrites en chaine nue par les anciennes versions', async () => {
+  it('reads the two keys older builds wrote as bare strings', async () => {
     const store = await freshStore({ 'badlen-skin': 'dracula', 'badlen-theme-mode': 'dark' });
     expect(store.getPreferences().skin).toBe('dracula');
     expect(store.getPreferences().themeMode).toBe('dark');
   });
 
-  it('lit la barre laterale, qui tenait un mot et non un booleen', async () => {
+  it('reads the sidebar key, which held a word and not a boolean', async () => {
     expect((await freshStore({ 'badlen-sidebar': 'collapsed' })).getPreferences()).toMatchObject({
       sidebarCollapsed: true,
     });
@@ -59,27 +59,27 @@ describe('le magasin de preferences : le cache synchrone', () => {
     });
   });
 
-  it('ignore une valeur illisible au lieu de lever', async () => {
+  it('ignores an unreadable value instead of throwing', async () => {
     // hiddenTiles is the one stored as JSON, so it is where a broken value can appear.
     const store = await freshStore({ 'badlen:insights:hidden': '{pas du json' });
     expect(store.getPreferences().hiddenTiles).toBeUndefined();
   });
 
-  it('lit une fenetre laissee en JSON par une version anterieure', async () => {
+  it('reads a window an older build left JSON-encoded', async () => {
     // The shape that made readDefaultWindow fall back to 1y for everyone who set it.
     const store = await freshStore({ 'badlen:pref:window': '"3m"' });
     expect(store.getPreferences().window).toBe('3m');
   });
 
-  it('ne lit pas badlen-theme, l ancienne cle que ThemeProvider migre lui-meme', async () => {
+  it('does not read badlen-theme, the older key ThemeProvider migrates itself', async () => {
     // Reading it here would resurrect a light/dark choice the reader has since replaced.
     const store = await freshStore({ 'badlen-theme': 'light' });
     expect(store.getPreferences().themeMode).toBeUndefined();
   });
 });
 
-describe('le magasin de preferences : ce que dit le serveur', () => {
-  it('adopte les valeurs du serveur et les met en cache', async () => {
+describe('the preferences store: what the server says', () => {
+  it('adopts the server values and caches them', async () => {
     const store = await freshStore();
     store.adoptServerPreferences({ skin: 'nord', window: '3m' });
     expect(store.getPreferences()).toMatchObject({ skin: 'nord', window: '3m' });
@@ -88,7 +88,7 @@ describe('le magasin de preferences : ce que dit le serveur', () => {
     expect(localStorage.getItem('badlen:pref:window')).toBe('3m');
   });
 
-  it('n efface pas un choix local que le serveur ne connait pas', async () => {
+  it('does not erase a local choice the server does not know about', async () => {
     // The reader picked a palette before this ever synced; the server has only their
     // language. An adopt that overwrote everything would lose the palette.
     const store = await freshStore({ 'badlen-skin': 'gruvbox' });
@@ -96,13 +96,13 @@ describe('le magasin de preferences : ce que dit le serveur', () => {
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', lang: 'en' });
   });
 
-  it('ne fait rien quand le serveur n a pas de preferences du tout', async () => {
+  it('does nothing when the server holds no preferences at all', async () => {
     const store = await freshStore({ 'badlen-skin': 'ayu' });
     store.adoptServerPreferences(undefined);
     expect(store.getPreferences().skin).toBe('ayu');
   });
 
-  it('previent ses abonnes a chaque adoption', async () => {
+  it('tells its subscribers on every adoption', async () => {
     const store = await freshStore();
     const vu = vi.fn();
     const stop = store.subscribeToPreferences(vu);
@@ -114,8 +114,8 @@ describe('le magasin de preferences : ce que dit le serveur', () => {
   });
 });
 
-describe('le magasin de preferences : ecrire', () => {
-  it('applique la valeur, la met en cache, puis avertit le serveur', async () => {
+describe('the preferences store: writing', () => {
+  it('applies the value, caches it, then tells the server', async () => {
     const store = await freshStore();
     store.setPreference('window', '7d');
     expect(store.getPreferences().window).toBe('7d');
@@ -123,14 +123,14 @@ describe('le magasin de preferences : ecrire', () => {
     expect(api.patch).toHaveBeenCalledWith('/auth/me/preferences', { window: '7d' });
   });
 
-  it('n envoie que la cle changee, le serveur fusionnant le reste', async () => {
+  it('sends only the key that changed, the server merging the rest', async () => {
     const store = await freshStore();
     store.setPreference('lang', 'en');
     store.setPreference('skin', 'nord');
     expect(api.patch).toHaveBeenLastCalledWith('/auth/me/preferences', { skin: 'nord' });
   });
 
-  it('garde la valeur meme si le serveur refuse', async () => {
+  it('keeps the value even when the server refuses', async () => {
     const store = await freshStore();
     api.patch.mockRejectedValueOnce(new Error('hors ligne'));
     store.setPreference('dateFormat', 'iso');
@@ -140,14 +140,14 @@ describe('le magasin de preferences : ecrire', () => {
     expect(localStorage.getItem('badlen:pref:date')).toBe('iso');
   });
 
-  it('oublie tout a la deconnexion', async () => {
+  it('forgets everything on sign-out', async () => {
     const store = await freshStore({ 'badlen-skin': 'nord' });
     expect(store.getPreferences().skin).toBe('nord');
     store.clearPreferences();
     expect(store.getPreferences()).toEqual({});
   });
 
-  it('efface aussi le cache, sinon le lecteur suivant relit celui du precedent', async () => {
+  it('clears the cache too, or the next reader reads the previous one back', async () => {
     // The store alone is not enough: the seed at import time is what the next reader on
     // this browser gets, and it reads localStorage.
     const store = await freshStore({
@@ -171,7 +171,7 @@ describe('le magasin de preferences : ecrire', () => {
     expect((await import('./preferences')).getPreferences()).toEqual({});
   });
 
-  it('n oublie aucune cle : ce qu il efface est ce que le module ecrit', async () => {
+  it('forgets no key: what it clears is what the module writes', async () => {
     // The guard against drift. Every preference is written through the module's own setter,
     // so a key added to Preferences and to CACHE_KEY without being cleared fails here
     // rather than leaking to the next reader unnoticed.
@@ -190,7 +190,7 @@ describe('le magasin de preferences : ecrire', () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it('n a rien a effacer quand le stockage refuse, et ne leve pas', async () => {
+  it('has nothing to clear when storage refuses, and does not throw', async () => {
     const store = await freshStore({ 'badlen-skin': 'nord' });
     vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
       throw new Error('stockage indisponible');

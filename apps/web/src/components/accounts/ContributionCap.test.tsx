@@ -130,8 +130,8 @@ function saveContributions() {
   return within(form).getByText('Enregistrer');
 }
 
-describe('le plafond de versements du PEA', () => {
-  it('dit qu il ne sait pas tant que rien n est saisi', async () => {
+describe("the PEA's payment ceiling", () => {
+  it('says it does not know while nothing has been stated', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -143,7 +143,7 @@ describe('le plafond de versements du PEA', () => {
     expect(said).not.toContain('Il vous reste');
   });
 
-  it('lit le montant saisi et ce qu il en reste sur les 150 000', async () => {
+  it('reads the stated amount and what is left of the ceiling', async () => {
     const { container } = renderTab({
       contributionsEur: '42000.00',
       contributionsStatedAt: '2026-08-14',
@@ -157,7 +157,7 @@ describe('le plafond de versements du PEA', () => {
     expect(said).toContain('Mettre à jour');
   });
 
-  it('ne prend jamais la valeur du compte pour ce qui y a été versé', async () => {
+  it('never takes the value of the account for what was paid into it', async () => {
     // The trap of this whole card. This PEA is worth 300 000 EUR and has been paid
     // 40 000: it has overrun nothing, and the 300 000 must appear nowhere near the
     // ceiling. Gains and reinvested dividends consume no part of it.
@@ -174,7 +174,7 @@ describe('le plafond de versements du PEA', () => {
     expect(said).not.toContain('dépassent le plafond');
   });
 
-  it('annonce un dépassement calmement, comme une information', async () => {
+  it('announces an overrun calmly, as information', async () => {
     const { container } = renderTab({
       contributionsEur: '153200.00',
       contributionsStatedAt: '2026-08-14',
@@ -195,7 +195,7 @@ describe('le plafond de versements du PEA', () => {
     expect(card.querySelector('.text-negative')).toBe(null);
   });
 
-  it('explique que le plafond porte sur les versements et non sur la valeur', async () => {
+  it('explains that the ceiling is on the payments and not on the value', async () => {
     const { container } = renderTab({ contributionsEur: '42000.00' });
     await settle();
 
@@ -213,7 +213,7 @@ describe('le plafond de versements du PEA', () => {
     );
   });
 
-  it("propose la somme des achats en disant que c'est une estimation", async () => {
+  it('offers the sum of the orders while saying that it is an estimate', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -230,7 +230,7 @@ describe('le plafond de versements du PEA', () => {
     expect(amountField().value).toBe('');
   });
 
-  it('donne au champ un libellé qui le désigne', async () => {
+  it('gives the field a label that names it', async () => {
     // What the queries above buy their way out of, proved once here: the field the tests
     // reach by id is the one the label names, so a reader on a screen reader is asked for
     // the same thing the tests type into.
@@ -243,7 +243,7 @@ describe('le plafond de versements du PEA', () => {
     expect(label?.textContent).toContain('Total versé');
   });
 
-  it('remplit le champ avec l estimation seulement quand on la demande', async () => {
+  it('fills the field with the estimate only when it is asked for', async () => {
     renderTab({});
     await settle();
     fireEvent.click(screen.getByText('Renseigner mes versements'));
@@ -253,7 +253,7 @@ describe('le plafond de versements du PEA', () => {
     expect(amountField().value).toBe('37450.00');
   });
 
-  it('écrit le montant saisi sur la route du compte', async () => {
+  it("writes the stated amount to the account's own route", async () => {
     renderTab({});
     await settle();
     fireEvent.click(screen.getByText('Renseigner mes versements'));
@@ -268,7 +268,7 @@ describe('le plafond de versements du PEA', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '42000.50' });
   });
 
-  it('accepte le montant groupé comme le lecteur le lit', async () => {
+  it('accepts a grouped amount the way the reader reads it', async () => {
     // Found by typing into the real screen: the estimate right above the field reads
     // "43 104,00 €", so a reader states their own total the same way. Six figures get
     // grouped, and refusing the grouping refuses the way the amount is written.
@@ -284,7 +284,7 @@ describe('le plafond de versements du PEA', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '41200.00' });
   });
 
-  it('efface le montant pour revenir à ne pas savoir', async () => {
+  it('clears the amount to go back to not knowing', async () => {
     renderTab({ contributionsEur: '42000.00', contributionsStatedAt: '2026-08-14' });
     await settle();
     fireEvent.click(screen.getByText('Mettre à jour'));
@@ -296,7 +296,7 @@ describe('le plafond de versements du PEA', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '' });
   });
 
-  it("ne demande l'estimation qu'une fois le formulaire ouvert", async () => {
+  it('asks for the estimate only once the form is open', async () => {
     renderTab({});
     await settle();
     expect(get.mock.calls.flat()).not.toContain('/accounts/acc-1/contributions/estimate');
@@ -306,7 +306,7 @@ describe('le plafond de versements du PEA', () => {
     expect(get.mock.calls.flat()).toContain('/accounts/acc-1/contributions/estimate');
   });
 
-  it('n a rien à proposer quand le compte ne porte aucun ordre', async () => {
+  it('has nothing to offer when the account carries no order', async () => {
     get.mockImplementation((path: string) => {
       if (path === '/positions') return Promise.resolve({ positions: [] });
       if (path.endsWith('/contributions/estimate')) {
@@ -329,8 +329,8 @@ describe('le plafond de versements du PEA', () => {
   });
 });
 
-describe('les comptes sans plafond de versements', () => {
-  it("ne dessine aucun plafond sur une assurance-vie, qui n'en a pas", async () => {
+describe('the accounts with no payment ceiling', () => {
+  it('draws no ceiling on a life-insurance contract, which has none', async () => {
     // An assurance-vie takes what it is paid. A ceiling drawn on one would be a legal
     // statement about the wrong product, on the screen a reader acts from.
     const { container } = renderTab({ type: 'av', name: 'Sérénix Horizon 2', cashEur: null });
@@ -339,7 +339,7 @@ describe('les comptes sans plafond de versements', () => {
     expect(text(container)).not.toContain('Plafond de versements');
   });
 
-  it('ne dessine rien sur un livret non plus', async () => {
+  it('draws nothing on a passbook either', async () => {
     const { container } = renderTab({ type: 'savings', name: 'Livret A', cashEur: null });
     await settle();
 

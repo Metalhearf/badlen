@@ -9,29 +9,18 @@ import { PALETTES } from './paletteContrast';
  * Two colour tokens are allowed to hold one value. Two colour tokens drawn in one view,
  * meaning two things, are not.
  *
- * The census, measured over the twenty-four palette-and-appearance combinations: nine
- * pairs of semantic tokens collapse somewhere, and the widest is `--positive` with
- * `--c-equities` in nine of the twenty-four, then `--gold` with `--c-bonds` in seven.
- * That looks alarming and mostly is not. `--gold` and `--c-bonds` are never drawn in the same
- * view anywhere in the application, so nothing about that pair is visible to anybody. It
- * is the reason this file measures views and not palettes: a palette repaint would have
- * spent an owner's arbitration on eleven pairs to fix the two or three that a component
- * had put next to each other.
+ * Several pairs of semantic tokens collapse on some palette, and most of them are never
+ * drawn in the same view anywhere in the application, so nothing about them is visible to
+ * anybody. That is why this file measures views and not palettes: a palette repaint would
+ * spend an owner's arbitration on every pair to fix the two or three a component put next
+ * to each other.
  *
- * `--positive` next to `--c-equities` is the pair worth the trouble, and it is real: the
- * risk tile's band and the cushion tile's verdict sit in adjacent tiles of one grid and
- * come out the same green in half the palettes. Both are bars though, each under its own
- * label and its own number, on two different scales — nobody reads them as one legend.
- * What was worth fixing, and is fixed, is the two flow diagrams below, where the shapes
- * really are one legend and really did say the same thing twice.
+ * The rule it holds: within one flow diagram, no two colours the component names may
+ * resolve to one value in any palette the product ships, and no named colour may be one
+ * the rotation underneath can also hand out.
  *
- * The rule this file holds: within one such diagram, no two colours the component names
- * may resolve to one value in any palette the product ships, and no named colour may be
- * one the rotation underneath can also hand out.
- *
- * The colours are read out of the components rather than listed here. A copy has no way
- * to stay in step with what it copied, and a test measuring colours a component stopped
- * drawing with passes while the screen regresses.
+ * The colours are read out of the components rather than listed here: a test measuring
+ * colours a component stopped drawing with passes while the screen regresses.
  */
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
@@ -80,8 +69,8 @@ function collisions(colours: string[]): string[] {
   return out;
 }
 
-describe('les couleurs nommees des diagrammes de flux', () => {
-  it('sont bien lues dans les composants qui les dessinent', () => {
+describe('the named colours of the flow diagrams', () => {
+  it('reads them out of the components that draw them', () => {
     // Sans ces quatre-la, un composant refondu ferait passer ce fichier a vide.
     expect(PALETTE, 'const PALETTE dans lib/assetClasses.ts').toHaveLength(10);
     expect(BUDGET_NAMED, 'const KIND_COLOR dans pages/Budget.tsx').toHaveLength(3);
@@ -89,20 +78,20 @@ describe('les couleurs nommees des diagrammes de flux', () => {
     expect(PALETTES).toHaveLength(24);
   });
 
-  it('ne se confondent jamais entre elles, page Budget', () => {
+  it('never collapses two of them together, on the Budget page', () => {
     // Trois etaient deux: `available` valait `--c-equities` et `budget` valait `--brand`,
     // egaux dans badlen et gruvbox sombre; et `--brand` vaut `--c-cash` dans quatre
     // palettes, ce qui reunissait au contraire `budget` et `income`.
     expect(collisions(BUDGET_NAMED)).toEqual([]);
   });
 
-  it('ne se confondent jamais entre elles, simulateur de budget', () => {
+  it('never collapses two of them together, in the budget simulator', () => {
     // Deux des quatre etaient litteralement le meme jeton, `--brand`, dans les
     // vingt-quatre palettes: le tronc et le reste disponible.
     expect(collisions(SIM_NAMED)).toEqual([]);
   });
 
-  it('restent hors de la rotation qui colore les depenses', () => {
+  it('keeps them out of the rotation that colours the expenses', () => {
     // La ou ce fichier gagne le plus. `available` etait `PALETTE[0]`, donc le noeud
     // « Disponible » portait la couleur de la premiere categorie de depense dans les
     // vingt-quatre palettes, et sur le compte de demonstration « Disponible » et
@@ -122,7 +111,7 @@ describe('les couleurs nommees des diagrammes de flux', () => {
     }
   });
 
-  it('chiffre le recouvrement des jetons, qui lui ne bouge pas', () => {
+  it('counts the token overlap, which does not move on its own', () => {
     // Le recensement que ce fichier existe pour relativiser. Il porte sur les treize
     // jetons semantiques et il est pinne pour qu'une palette repeinte le fasse bouger
     // ici, la ou la prose en tete de fichier le cite.

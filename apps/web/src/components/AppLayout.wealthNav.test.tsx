@@ -147,8 +147,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('les categories sous l entree Patrimoine', () => {
-  it('les niche sous cette entree, chacune vers sa propre categorie', async () => {
+describe('the categories under the Patrimoine entry', () => {
+  it('nests them under that entry, each leading to its own category', async () => {
     const container = await mount('/');
 
     expect(navLink(container, 'Patrimoine').getAttribute('href')).toBe('/patrimoine');
@@ -164,7 +164,7 @@ describe('les categories sous l entree Patrimoine', () => {
    * courant", et laquelle des deux destinations s ouvrait dependait du nombre de comptes
    * du lecteur. Une destination qui change de forme avec les donnees ne s apprend pas.
    */
-  it('mene a la categorie meme quand elle ne tient qu un compte', async () => {
+  it('leads to the category even when it holds a single account', async () => {
     const container = await mount('/');
 
     const link = navLink(container, 'Comptes courants');
@@ -175,7 +175,7 @@ describe('les categories sous l entree Patrimoine', () => {
   /** L immobilier a un ecran a lui -- c est la seule categorie dont le corps n est pas
       une table de comptes -- mais pas une forme d adresse a lui: une categorie du
       patrimoine se lit a la racine, sous son propre mot, quelle qu elle soit. */
-  it('adresse l immobilier comme les autres categories', async () => {
+  it('addresses real estate like every other category', async () => {
     const container = await mount('/');
 
     expect(navLink(container, 'Immobilier').getAttribute('href')).toBe('/immobilier');
@@ -190,7 +190,7 @@ describe('les categories sous l entree Patrimoine', () => {
    * `ACCOUNT_CATEGORIES` -- du plus courant au plus rare, le meme sur toutes les surfaces
    * qui les listent.
    */
-  it('les liste du plus courant au plus rare, et non par leur poids', async () => {
+  it('lists them from the commonest to the rarest, and not by their weight', async () => {
     const container = await mount('/');
     const aside = container.querySelector('aside.group') as HTMLElement;
 
@@ -200,7 +200,7 @@ describe('les categories sous l entree Patrimoine', () => {
     expect(drawn).toEqual(['Comptes courants', 'Actions & Fonds', 'Immobilier']);
   });
 
-  it('n a plus d entree Comptes, Positions ni Transactions', async () => {
+  it('carries no Comptes, Positions or Transactions entry', async () => {
     const container = await mount('/');
     const aside = container.querySelector('aside.group') as HTMLElement;
 
@@ -210,8 +210,8 @@ describe('les categories sous l entree Patrimoine', () => {
   });
 });
 
-describe('le pliage de cette liste', () => {
-  it('replie les categories quand le lecteur le demande, et s en souvient', async () => {
+describe('the fold of that list', () => {
+  it('folds the categories when the reader asks, and remembers it', async () => {
     const container = await mount('/');
     expect(navLink(container, 'Actions & Fonds')).toBeTruthy();
 
@@ -234,7 +234,7 @@ describe('le pliage de cette liste', () => {
    * dont l entree de menu ne montrait rien: la page ou il se trouve n a plus de place dans
    * la barre.
    */
-  it('rouvre la liste sur une route de la section, quel que soit le pli garde', async () => {
+  it('reopens the list on a route of the section, whatever fold is stored', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
     const container = await mount('/investissement');
 
@@ -247,7 +247,7 @@ describe('le pliage de cette liste', () => {
    * La section a son accueil a /patrimoine et chacune de ses pages a la racine: un prefixe
    * ne suffit plus a dire qu on y est, et un lecteur dans son PEA voyait l entree eteinte.
    */
-  it('marque l entree Patrimoine sur une page de la section', async () => {
+  it('marks the Patrimoine entry on a page of the section', async () => {
     const container = await mount('/investissement/compte/acc-1');
 
     expect(navLink(container, 'Patrimoine').className).toContain('bg-brand-soft');
@@ -256,7 +256,7 @@ describe('le pliage de cette liste', () => {
   });
 
   /** Et sur l immobilier, qui a un ecran a lui sans avoir d adresse a lui. */
-  it('la rouvre aussi sur la categorie immobiliere', async () => {
+  it('reopens it on the real-estate category too', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
     const container = await mount('/immobilier');
 
@@ -270,7 +270,7 @@ describe('le pliage de cette liste', () => {
    * groupe se refermait alors tout seul des que le lecteur quittait la section, ce qui se
    * lit comme un pli que personne n a demande.
    */
-  it('ne dessine pas la poignee tant que la route force l ouverture', async () => {
+  it('draws no handle while the route forces the list open', async () => {
     expect(foldHandle(await mount('/'))).toBeTruthy();
     cleanup();
     expect(foldHandle(await mount('/patrimoine'))).toBeNull();
@@ -279,7 +279,7 @@ describe('le pliage de cette liste', () => {
   });
 });
 
-describe('le menu du compte, en bas de la barre', () => {
+describe('the account menu, at the foot of the sidebar', () => {
   /**
    * Trois points, et non un chevron.
    *
@@ -288,7 +288,7 @@ describe('le menu du compte, en bas de la barre', () => {
    * Pas l engrenage non plus -- promettre les reglages pour rendre aussi la deconnexion
    * serait mentir sur le geste.
    */
-  it('ne porte pas le dessin d un pliage', async () => {
+  it('carries no drawing of a fold', async () => {
     const container = await mount('/');
     const aside = container.querySelector('aside.group') as HTMLElement;
     const account = within(aside).getByRole('button', { name: /lecteur/ });

@@ -16,7 +16,7 @@ const { Switch } = await import('./ui');
 afterEach(cleanup);
 
 describe("l'interrupteur", () => {
-  it("s'annonce comme un interrupteur et dit son etat", () => {
+  it('announces itself as a switch and says its state', () => {
     render(<Switch checked={false} onChange={() => {}} label="Inscriptions" />);
     const sw = screen.getByRole('switch', { name: 'Inscriptions' });
     expect(sw).toHaveProperty('ariaChecked', 'false');
@@ -29,7 +29,7 @@ describe("l'interrupteur", () => {
     );
   });
 
-  it('est un bouton, ce qui est ce qui lui donne espace et entree', () => {
+  it('is a button, which is what gives it Space and Enter', () => {
     // jsdom ne rejoue pas l'activation clavier native, donc le test tient l'element
     // plutot que la touche: c'est le navigateur qui declenche un `<button>` sur Espace
     // et sur Entree, et c'est justement pour cela que ce n'en est pas un `<div>`. Les
@@ -41,21 +41,21 @@ describe("l'interrupteur", () => {
     expect(sw).toHaveProperty('type', 'button');
   });
 
-  it("bascule vers l'autre etat, jamais vers le sien", () => {
+  it('toggles towards the other state, never towards its own', () => {
     const onChange = vi.fn();
     render(<Switch checked onChange={onChange} label="Inscriptions" />);
     act(() => screen.getByRole('switch').click());
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
-  it('ne bascule pas quand il est desactive', () => {
+  it('does not toggle while it is disabled', () => {
     const onChange = vi.fn();
     render(<Switch checked={false} onChange={onChange} disabled label="Inscriptions" />);
     act(() => screen.getByRole('switch').click());
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("peint l'anneau du rond lui-meme, faute de quoi la feuille le repeint", () => {
+  it('paints the knob ring itself, or the stylesheet repaints it', () => {
     // index.css se termine par un `* { border-color: var(--line) }` hors couche, et le
     // hors-couche bat tout le layered quelle que soit la specificite: `border-ink` ne
     // touchait jamais le rond, l'anneau sortait en --line et l'etat a l'arret tombait
@@ -66,7 +66,7 @@ describe("l'interrupteur", () => {
     expect(rond.style.borderColor).toBe('var(--ink)');
   });
 
-  it('reste sous le doigt du lecteur pendant que la requete part', () => {
+  it("stays under the reader's finger while the request goes out", () => {
     // Ces reglages s'enregistrent au basculement, donc les appelants ferment
     // l'interrupteur le temps de l'aller-retour. Avec l'attribut natif, le navigateur
     // deplace le focus sur <body> a la seconde ou il apparait: verifie dans Chromium,
@@ -85,7 +85,7 @@ describe("l'interrupteur", () => {
     expect(document.activeElement).toBe(sw);
   });
 
-  it("prend son nom du titre du reglage, et non du mot qui dit l'etat", () => {
+  it('takes its name from the title of the setting, and not from the state word', () => {
     // Le mot visible a cote ("Activees") est l'etat, pas le nom. S'il servait de nom,
     // un lecteur d'ecran entendrait l'etat deux fois et le reglage jamais.
     render(

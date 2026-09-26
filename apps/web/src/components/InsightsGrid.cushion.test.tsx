@@ -129,8 +129,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('La couverture du matelas, sur les deux écrans', () => {
-  it('annonce les mêmes mois dans la tuile Synthèse et sur /objectifs/matelas', async () => {
+describe('the cushion coverage, on both screens', () => {
+  it('announces the same months on the Synthèse tile and on the cushion page', async () => {
     serve({ cushion: CUSHION, goals: [] });
 
     mount(<InsightsGrid />);
@@ -146,7 +146,7 @@ describe('La couverture du matelas, sur les deux écrans', () => {
     expect(screen.getByText('Matelas de sécurité, 66,2 mois sur 3 couverts')).toBeTruthy();
   });
 
-  it('invite à renseigner le matelas plutôt que de compter les liquidités', async () => {
+  it('invites the reader to state the cushion rather than counting every liquid euro', async () => {
     serve({ cushion: null, goals: [] });
 
     mount(<InsightsGrid />);
@@ -160,7 +160,7 @@ describe('La couverture du matelas, sur les deux écrans', () => {
     expect(screen.queryByText(/mois de charges couverts/)).toBeNull();
   });
 
-  it('dit qu un compte lié a disparu au lieu de compter zéro mois', async () => {
+  it('says a linked account is gone rather than counting zero months', async () => {
     serve({ cushion: { ...CUSHION, accountIds: ['acc-efface'] }, goals: [] });
 
     mount(<InsightsGrid />);
@@ -178,7 +178,7 @@ describe('La couverture du matelas, sur les deux écrans', () => {
     expect(screen.queryByText(/mois sur 3 couverts/)).toBeNull();
   });
 
-  it('reste muette sur la couverture tant que le matelas ne nomme aucun compte', async () => {
+  it('stays quiet about the coverage while the cushion names no account', async () => {
     serve({ cushion: { ...CUSHION, accountIds: [] }, goals: [] });
 
     mount(<InsightsGrid />);

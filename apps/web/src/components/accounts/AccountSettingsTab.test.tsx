@@ -212,12 +212,12 @@ async function save(type = 'av') {
   await settle();
 }
 
-describe("la date d'ouverture d'une enveloppe", () => {
+describe('the opening date of an account', () => {
   /* 2019 sur un compte cree aujourd'hui, et c'est delibere: une date anterieure a la
      fiche est le cas courant et non une faute -- une assurance-vie ouverte en 2019 et
      saisie en 2026 est exactement le lecteur pour qui le seuil des huit ans existe. Seul
      le futur est refuse, plus bas. */
-  it('envoie la date saisie sur la route du compte', async () => {
+  it("sends the typed date to the account's own route", async () => {
     renderTab();
     await settle();
 
@@ -240,7 +240,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * impossible a lire le vide sous les doigts du lecteur. C'est le comportement de ce
    * composant partage, sur toutes ses pages, et il n'appartient pas a cette carte.
    */
-  it('refuse une date vide au lieu de l effacer en silence', async () => {
+  it('refuses an empty date rather than erasing it in silence', async () => {
     renderTab({ openedAt: '2019-07-12' });
     await settle();
 
@@ -259,7 +259,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
      phrases visibles en meme temps dans la meme carte, l'une envoyant vers un bouton que
      l'autre declare impossible, est ce qui fait douter le lecteur de tout l'ecran. Ici
      c'est un compte qui ne porte aucune date: il n'y a rien a retirer. */
-  it('ne renvoie pas vers un bouton que la carte ne dessine pas', async () => {
+  it('does not point at a button the card does not draw', async () => {
     renderTab({ type: 'loan', openedAt: null });
     await settle();
 
@@ -272,7 +272,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
     expect(shown).not.toContain('Retirer la date');
   });
 
-  it('refuse un jour qui n existe pas au calendrier', async () => {
+  it('refuses a day the calendar does not have', async () => {
     renderTab();
     await settle();
 
@@ -284,7 +284,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
     expect(within(card() as HTMLElement).getByRole('alert').textContent).toContain("n'existe pas");
   });
 
-  it('refuse une date a venir, dont aucune maturite ne peut se compter', async () => {
+  it('refuses a date in the future, which no maturity can be counted from', async () => {
     renderTab();
     await settle();
 
@@ -306,7 +306,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * deja -- la carte le refusait, donc les deux portes disaient deux choses de la meme
    * colonne.
    */
-  it('accepte une premiere echeance a venir et refuse ailleurs un jour a venir', async () => {
+  it('accepts a first instalment in the future and refuses a future day elsewhere', async () => {
     const ahead = new Date(Date.now() + 30 * 86_400_000);
     const dd = String(ahead.getDate()).padStart(2, '0');
     const mm = String(ahead.getMonth() + 1).padStart(2, '0');
@@ -346,7 +346,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
   /* Refuser le vide sans laisser d autre porte rendrait la premiere faute de frappe
      definitive. Le geste existe, il est nomme, et il n est offert que quand il y a
      quelque chose a reprendre. */
-  it('retire la date par un geste qui le dit, et seulement s il y en a une', async () => {
+  it('removes the date through a gesture that says so, and only when there is one', async () => {
     const { unmount } = renderTab();
     await settle();
     expect(
@@ -378,7 +378,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * effaces sous « Date d'ouverture retirée. » La carte disait une chose et en montrait
    * une autre.
    */
-  it('vide le champ quand le retrait est accepte, meme apres un effacement commence', async () => {
+  it('empties the field once the removal is accepted, even mid-erasure', async () => {
     renderTab({ openedAt: '2015-01-15' });
     await settle();
     // La notation est celle que le lecteur a choisie, ici celle par defaut.
@@ -401,7 +401,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
 
   /* Un compte archive se lit et ne s ecrit plus, ce que la carte du plafond juste
      au-dessus applique deja. La date reste lisible: la lire n est pas l ecrire. */
-  it('n offre pas le champ sur un compte archive, mais montre ce qu il porte', async () => {
+  it('offers no field on an archived account, but shows what it carries', async () => {
     renderTab({ archived: true, openedAt: '2019-07-12' });
     await settle();
 
@@ -422,7 +422,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * prend un type pour exemple redevient fausse a la carte suivante qui gagne ou perd sa
    * garde, ce qui est deja arrive une fois sur cette branche.
    */
-  it('ne promet pas sur un livret les cartes qu un livret ne porte pas', async () => {
+  it('promises a passbook none of the cards a passbook does not carry', async () => {
     renderTab({ type: 'savings', name: 'Livret A' });
     await settle();
 
@@ -463,7 +463,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * regles ne tomberait pas: la carte lit le predicat que l'assertion lirait, donc il se
    * donnerait raison a lui-meme sur un type dont la regle serait devenue fausse.
    */
-  it('offre la carte la ou la date sert et n est ecrite nulle part ailleurs', async () => {
+  it('offers the card where the date is useful and written nowhere else', async () => {
     const offeredOn = async (over: Record<string, unknown>) => {
       const { unmount } = renderTab(over);
       await settle();
@@ -501,7 +501,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * chiffre a proteger, et ni le refus ni la phrase qui expliquait l'absence du bouton
    * n'ont plus de raison d'etre.
    */
-  it('offre le retrait sur un pret immobilier comme sur tout le reste', async () => {
+  it('offers the removal on a mortgage as on everything else', async () => {
     renderTab({ type: 'loan', openedAt: '2015-01-15' });
     await settle();
     const shown = card('loan') as HTMLElement;
@@ -525,7 +525,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * chaines soit reecrite ici. Recopier une table de mots dans la carte les ferait
    * diverger et ce test tomberait -- c'est exactement la condition sous test.
    */
-  it('nomme la date comme l ecran qui l a fait saisir, et jusque dans ses phrases', async () => {
+  it('names the date as the screen that first asked for it does, down to its sentences', async () => {
     // Ce que l'ecran de creation affiche pour un objet.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -567,7 +567,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * clause fiscale n'est donc servie que la ou `taxMaturityYears` repond, et ce qui reste
    * est la phrase vraie des quatre.
    */
-  it('ne promet une maturite fiscale que la ou il y en a une', async () => {
+  it('promises a tax maturity only where there is one', async () => {
     renderTab({ type: 'av' });
     await settle();
     expect(card()!.textContent).toContain('maturité fiscale');
@@ -586,7 +586,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
 
   /* Le retrait de la date le dit de la meme facon: la consequence fiscale n'est annoncee
      qu au compte qui en a une. */
-  it('n annonce la consequence fiscale du retrait que sur une enveloppe a seuil', async () => {
+  it('announces the tax consequence of a removal only on an account with a threshold', async () => {
     renderTab({ type: 'av', openedAt: '2019-07-12' });
     await settle();
     fireEvent.click(within(card() as HTMLElement).getByRole('button', { name: 'Retirer la date' }));
@@ -621,7 +621,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
    * meme carte va rechercher. La chaine n'est pas reecrite par le test: c'est celle-la, ou
    * rien.
    */
-  it('date le seuil de la carte Fiscalite avec la date qui vient d etre saisie', async () => {
+  it("dates the Fiscalité card's threshold with the date just typed", async () => {
     // Une assurance-vie ouverte il y a trois ans: son seuil de huit ans est devant, quel
     // que soit le jour ou ce test tourne.
     const opened = new Date();
@@ -654,7 +654,7 @@ describe("la date d'ouverture d'une enveloppe", () => {
 
   /* Une ecriture qui echoue sans rien dire se lit comme une ecriture qui a marche: le
      champ montre ce qui a ete tape dans les deux cas. */
-  it('dit ce que la route a refuse', async () => {
+  it('says what the route refused', async () => {
     const { ApiError } = await import('../../lib/api');
     patch.mockRejectedValue(new ApiError(400, 'La date est invalide.'));
     renderTab();

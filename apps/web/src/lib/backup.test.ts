@@ -23,19 +23,19 @@ describe('backupFileName', () => {
 
   // Without an accent, like the recovery codes file the app already writes, because an
   // accent in a file name travels badly as an attachment and through some tools.
-  it('ecrit chiffre sans accent', () => {
+  it('writes the sealed marker without an accent', () => {
     expect(backupFileName({ encrypted: true })).not.toContain('é');
   });
 
   // Last, so the import file picker keeps filtering on it and an editor still knows the
   // format: the marker is a middle segment, never the extension.
-  it('garde .json en dernier sur les deux formes', () => {
+  it('keeps .json last on both forms', () => {
     for (const name of [backupFileName(), backupFileName({ encrypted: true })]) {
       expect(name.endsWith('.json')).toBe(true);
     }
   });
 
-  it('ne collisionne pas avec une sauvegarde du meme jour', () => {
+  it('does not collide with a backup taken the same day', () => {
     // The stamp carries hours, minutes and seconds, so two backups on one day are two
     // files rather than one overwriting the other.
     expect(backupFileName()).toMatch(/_\d{2}-\d{2}-\d{2}/);

@@ -22,19 +22,19 @@ afterEach(() => {
 });
 
 describe('readDefaultWindow', () => {
-  it('lit la valeur ecrite en chaine nue', () => {
+  it('reads the value written as a bare string', () => {
     localStorage.setItem(PREF_WINDOW_KEY, '3m');
     expect(readDefaultWindow()).toBe('3m');
   });
 
-  it('lit aussi la valeur encodee en JSON par une version anterieure', () => {
+  it('reads a JSON-encoded value an older build left behind', () => {
     // The form that shipped before the preferences store wrote this shape, and this is the
     // case that silently fell back to 1y.
     localStorage.setItem(PREF_WINDOW_KEY, '"3m"');
     expect(readDefaultWindow()).toBe('3m');
   });
 
-  it('retombe sur 1y sans valeur, ou sur une valeur inconnue', () => {
+  it('falls back to 1y with no value, or with an unknown one', () => {
     expect(readDefaultWindow()).toBe('1y');
     localStorage.setItem(PREF_WINDOW_KEY, '"un siecle"');
     expect(readDefaultWindow()).toBe('1y');
@@ -42,17 +42,17 @@ describe('readDefaultWindow', () => {
 });
 
 describe('readDateFormat', () => {
-  it('lit la valeur ecrite en chaine nue', () => {
+  it('reads the value written as a bare string', () => {
     localStorage.setItem(PREF_DATE_KEY, 'iso');
     expect(readDateFormat()).toBe('iso');
   });
 
-  it('lit aussi la valeur encodee en JSON par une version anterieure', () => {
+  it('reads a JSON-encoded value an older build left behind', () => {
     localStorage.setItem(PREF_DATE_KEY, '"dmy"');
     expect(readDateFormat()).toBe('dmy');
   });
 
-  it('retombe sur locale sans valeur, ou sur une valeur inconnue', () => {
+  it('falls back to the locale with no value, or with an unknown one', () => {
     expect(readDateFormat()).toBe('locale');
     localStorage.setItem(PREF_DATE_KEY, '"babylonien"');
     expect(readDateFormat()).toBe('locale');

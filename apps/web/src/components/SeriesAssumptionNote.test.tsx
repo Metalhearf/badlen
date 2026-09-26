@@ -17,12 +17,12 @@ describe('SeriesAssumptionNote', () => {
   });
   afterEach(cleanup);
 
-  it('reste muet quand la courbe a vraiment ete detenue', () => {
+  it('stays quiet when the curve was really held', () => {
     render(<SeriesAssumptionNote assumption={null} />);
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('reste muet sur un compte de zero point reconstitue', () => {
+  it('stays quiet on a book with no rebuilt point at all', () => {
     render(
       <SeriesAssumptionNote
         assumption={{ assumedPoints: 0, firstDate: '2025-01-31', lastDate: '2025-01-31' }}
@@ -31,7 +31,7 @@ describe('SeriesAssumptionNote', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('nomme le point unique et sa date au singulier', () => {
+  it('names the single point and its date in the singular', () => {
     render(
       <SeriesAssumptionNote
         assumption={{ assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }}
@@ -44,7 +44,7 @@ describe('SeriesAssumptionNote', () => {
     expect(note.textContent).toContain('faute de lot daté');
   });
 
-  it('accorde le pluriel et borne la periode', () => {
+  it('agrees in the plural and bounds the period', () => {
     render(
       <SeriesAssumptionNote
         assumption={{ assumedPoints: 48, firstDate: '2019-01-31', lastDate: '2022-12-31' }}
@@ -56,7 +56,7 @@ describe('SeriesAssumptionNote', () => {
     expect(note.textContent).toContain('31 déc. 2022');
   });
 
-  it('le dit en anglais', async () => {
+  it('says it in English', async () => {
     await i18n.changeLanguage('en');
     render(
       <SeriesAssumptionNote
@@ -69,7 +69,7 @@ describe('SeriesAssumptionNote', () => {
     await i18n.changeLanguage('fr');
   });
 
-  it('parle dans l encre douce, pas dans celle de l alerte', () => {
+  it('speaks in the quiet ink, and not in the alarm one', () => {
     // A reservation about days already past can never be acted upon and will never
     // go away: in the alarm ink it would be a permanent alarm, which is the surest
     // way to teach the reader to stop reading it.

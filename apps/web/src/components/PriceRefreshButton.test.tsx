@@ -61,7 +61,7 @@ describe('PriceRefreshButton', () => {
     cleanup();
   });
 
-  it('rafraichit la ligne sans doubler ce que la ligne dit deja', async () => {
+  it('refreshes the line without repeating what the line already says', async () => {
     post.mockResolvedValue({
       price: 512.4,
       priceDate: '2026-08-01',
@@ -80,7 +80,7 @@ describe('PriceRefreshButton', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('perime la courbe et la pastille, pas seulement la ligne', async () => {
+  it('expires the curve and the pill, and not only the line', async () => {
     post.mockResolvedValue({
       price: 110,
       priceDate: '2026-08-01',
@@ -102,7 +102,7 @@ describe('PriceRefreshButton', () => {
     expect(expired).toContainEqual(['positions']);
   });
 
-  it('ne perime rien quand le clic est refuse', async () => {
+  it('expires nothing when the click is refused', async () => {
     post.mockRejectedValue(new FakeApiError(429, 'Trop tot', { retryAfterSeconds: 90 }));
     const { expired } = wrap();
 
@@ -113,7 +113,7 @@ describe('PriceRefreshButton', () => {
     expect(expired).toEqual([]);
   });
 
-  it('montre le temps restant au lieu d avaler le clic suivant', async () => {
+  it('shows the time left instead of swallowing the next click', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     post.mockResolvedValue({
       price: 512.4,
@@ -147,7 +147,7 @@ describe('PriceRefreshButton', () => {
     expect(button().getAttribute('aria-label')).toBe('Rafraîchir ce cours');
   });
 
-  it('rend la phrase du serveur et reprend le decompte la ou il en etait', async () => {
+  it("shows the server's sentence and picks the countdown back up where it was", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     post.mockRejectedValue(
       new FakeApiError(429, "Ce cours vient d'être rafraîchi. Réessayez dans 2 minutes.", {
@@ -168,7 +168,7 @@ describe('PriceRefreshButton', () => {
     expect(button().getAttribute('aria-label')).toContain('47 secondes');
   });
 
-  it('ne pretend pas que la ligne a ete revalorisee quand le cours vient en devise', async () => {
+  it('does not claim the line was revalued when the price came in another currency', async () => {
     post.mockResolvedValue({
       price: 480,
       priceDate: '2026-07-20',

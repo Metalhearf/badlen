@@ -55,30 +55,30 @@ const goal = (patch: Partial<Goal> = {}): Goal => ({
   ...patch,
 });
 
-describe('ce qu un objectif a vraiment', () => {
+describe('what a goal really holds', () => {
   const accounts = [account('livret', '20000.00'), account('courant', '1500.00')];
 
-  it('additionne les comptes liés, et se tait sur les autres', () => {
+  it('sums the linked accounts and says nothing about the others', () => {
     const f = fundingOf(goal({ accountIds: ['livret'] }), accounts);
     expect(f.funded).toBe('20000.00');
     expect(f.state).toBe('over');
     expect(f.gap).toBe('17000.00');
   });
 
-  it('atteint sa cible pile sans la dépasser', () => {
+  it('reaches its target exactly without overshooting it', () => {
     const f = fundingOf(goal({ targetAmount: '20000.00', accountIds: ['livret'] }), accounts);
     expect(f.state).toBe('met');
     expect(f.gap).toBe('0.00');
   });
 
-  it('reste sous-financé quand il manque quelque chose', () => {
+  it('stays underfunded when something is missing', () => {
     const f = fundingOf(goal({ targetAmount: '20000.00', accountIds: ['courant'] }), accounts);
     expect(f.state).toBe('under');
     expect(f.gap).toBe('-18500.00');
     expect(f.ratio).toBeCloseTo(0.075);
   });
 
-  it('compte les comptes liés qui ont disparu plutôt que de les ignorer', () => {
+  it('counts the linked accounts that are gone rather than ignoring them', () => {
     const f = fundingOf(goal({ accountIds: ['livret', 'ferme'] }), accounts);
     expect(f.accounts.map((a) => a.id)).toEqual(['livret']);
     expect(f.missing).toBe(1);
@@ -92,10 +92,10 @@ describe('ce qu un objectif a vraiment', () => {
  * This is the assertion that says so: whatever the shape of the goals, the total they
  * claim is the value of the accounts involved and never twice it.
  */
-describe('un compte lié deux fois ne compte pas deux fois', () => {
+describe('an account linked twice does not count twice', () => {
   const accounts = [account('livret', '20000.00')];
 
-  it('le même compte sous deux objectifs ne fait pas quarante mille euros', () => {
+  it('one account under two goals does not double its money', () => {
     const vacances = goal({ id: 'g1', targetAmount: '3000.00', accountIds: ['livret'] });
     const voiture = goal({ id: 'g2', targetAmount: '12000.00', accountIds: ['livret'] });
 
@@ -108,7 +108,7 @@ describe('un compte lié deux fois ne compte pas deux fois', () => {
     expect(sumFunded([vacances, voiture], accounts)).toBe('20000.00');
   });
 
-  it('ne dépasse jamais ce que le lecteur possède vraiment', () => {
+  it('never exceeds what the reader really owns', () => {
     const owned = accounts.reduce((s, a) => s + Number(a.valueEur), 0);
     const many = [
       goal({ id: 'a', accountIds: ['livret'] }),
@@ -118,7 +118,7 @@ describe('un compte lié deux fois ne compte pas deux fois', () => {
     expect(Number(sumFunded(many, accounts))).toBeLessThanOrEqual(owned);
   });
 
-  it('additionne bien deux comptes distincts', () => {
+  it('does sum two distinct accounts', () => {
     const two = [account('livret', '20000.00'), account('courant', '1500.00')];
     const a = goal({ id: 'a', accountIds: ['livret'] });
     const b = goal({ id: 'b', accountIds: ['courant'] });
@@ -132,7 +132,7 @@ describe('un compte lié deux fois ne compte pas deux fois', () => {
  * l'endroit unique qui remplace les deux divisions qui répondaient 66,2 et 99 à la même
  * question, l'une sur le compte lié, l'autre sur toutes les liquidités du lecteur.
  */
-describe('les mois que le matelas couvre', () => {
+describe('the months the cushion covers', () => {
   const cushion = (patch: Partial<Goal> = {}): Goal =>
     goal({
       kind: 'cushion',
@@ -146,7 +146,7 @@ describe('les mois que le matelas couvre', () => {
   // Les deux comptes liquides du propriétaire, dont un seul finance le matelas.
   const accounts = [account('courant', '49638.00'), account('livret', '24979.22')];
 
-  it('divise par le compte lié, et par lui seul', () => {
+  it('divides by the linked account, and by it alone', () => {
     const c = cushionCoverage(cushion(), accounts);
     expect(c.covered).toBe(66.2);
     expect(c.funding.funded).toBe('49638.00');
@@ -155,85 +155,85 @@ describe('les mois que le matelas couvre', () => {
     expect(c.covered).not.toBe(99.5);
   });
 
-  it('ne compte pas zéro mois quand le compte lié a disparu', () => {
+  it('does not count zero months when the linked account is gone', () => {
     const c = cushionCoverage(cushion({ accountIds: ['compte-efface'] }), accounts);
     // Zéro mois est une affirmation sur l argent du lecteur ; un lien rompu n en est pas une.
     expect(c.covered).toBeNull();
     expect(c.funding.missing).toBe(1);
   });
 
-  it('ne compte rien non plus sans compte lié, ni sans mois à diviser', () => {
+  it('counts nothing either with no linked account or no month to divide', () => {
     expect(cushionCoverage(cushion({ accountIds: [] }), accounts).covered).toBeNull();
     expect(cushionCoverage(cushion({ monthlyExpenses: '0.00' }), accounts).covered).toBeNull();
   });
 
-  it('compte un compte archivé, qui détient toujours ce qu il détient', () => {
+  it('counts an archived account, which still holds what it holds', () => {
     const archived = [{ ...accounts[0]!, archived: true }, accounts[1]!];
     expect(cushionCoverage(cushion(), archived).covered).toBe(66.2);
   });
 });
 
-describe('l horizon, mensuel puis annuel', () => {
-  it('donne un mois par cran jusqu à deux ans', () => {
+describe('the horizon, monthly then annual', () => {
+  it('gives one month per step up to two years', () => {
     expect(horizonMonthsAt(0)).toBe(1);
     expect(horizonMonthsAt(9)).toBe(10);
     expect(horizonMonthsAt(23)).toBe(24);
   });
 
-  it('passe à l année au-delà, et va jusqu à trente ans', () => {
+  it('moves to years past that, and runs to thirty', () => {
     expect(horizonMonthsAt(24)).toBe(36);
     expect(horizonMonthsAt(HORIZON_STEPS - 1)).toBe(360);
   });
 
-  it('retrouve la position d une valeur stockée, des deux côtés', () => {
+  it('finds the position of a stored value back, on both halves', () => {
     for (const position of [0, 9, 23, 24, 30, HORIZON_STEPS - 1]) {
       expect(horizonPositionOf(horizonMonthsAt(position))).toBe(position);
     }
   });
 
-  it('signale une échéance stockée que l échelle ne sait pas dire', () => {
-    // Ce que tient un objectif daté sous l ancienne échelle de cinquante ans: le curseur
-    // se pose sur trente, la valeur stockée en dit quarante, et l écart doit se voir.
+  it('flags a stored horizon the scale has no position for', () => {
+    // What a goal dated under the older, longer scale holds: the handle clamps to the
+    // ceiling, the stored value says more, and the gap has to be visible.
     expect(horizonIsOffScale(480)).toBe(true);
     expect(horizonMonthsAt(horizonPositionOf(480))).toBe(360);
-    // Et une valeur qui n est sur aucun cran, comme trente mois entre deux et trois ans.
+    // And a value on no step at all, such as thirty months between two and three years.
     expect(horizonIsOffScale(30)).toBe(true);
   });
 
-  it('ne signale rien pour une échéance que l échelle porte', () => {
+  it('flags nothing for a horizon the scale does carry', () => {
     for (const months of [1, 10, 24, 36, 168, 360]) {
       expect(horizonIsOffScale(months)).toBe(false);
     }
   });
 });
 
-describe('ce que projette un versement régulier', () => {
+describe('what a regular contribution projects', () => {
   const accounts = [account('livret', '1000.00')];
 
-  it('divise ce qui manque par un mois de versements, sans rendement', () => {
+  it('divides what is missing by a month of contributions, with no return', () => {
     const g = goal({
       targetAmount: '3000.00',
       accountIds: ['livret'],
       contributionAmount: '200.00',
       contributionFrequency: 'month',
     });
-    // 2 000 € manquants à 200 € par mois: dix mois, et pas neuf grâce aux intérêts.
+    // Ten months of contributions and not nine: there is no return in this projection.
     expect(monthsToReach(g, fundingOf(g, accounts))).toBe(10);
   });
 
-  it('compte une semaine comme 52/12 de mois et non comme un quart', () => {
+  it('counts a week as 52/12 of a month and not as a quarter', () => {
     const g = goal({
       targetAmount: '3000.00',
       accountIds: ['livret'],
       contributionAmount: '100.00',
       contributionFrequency: 'week',
     });
-    // 2 000 € à 433,33 € par mois: cinq mois, ce que quatre semaines par mois aurait
-    // arrondi à cinq aussi mais pour la mauvaise raison; la borne est vérifiée ici.
+    // Five months, which four weeks to a month would also have rounded to five but for
+    // the wrong reason; the bound is what is checked here.
     expect(monthsToReach(g, fundingOf(g, accounts))).toBe(5);
   });
 
-  it('ne projette rien sans versement, ni sur un objectif déjà atteint', () => {
+  it('projects nothing with no contribution, nor on a goal already reached', () => {
     const bare = goal({ accountIds: ['livret'] });
     expect(monthsToReach(bare, fundingOf(bare, accounts))).toBeNull();
 
@@ -247,32 +247,32 @@ describe('ce que projette un versement régulier', () => {
   });
 });
 
-describe('où en est un objectif', () => {
+describe('where a goal stands', () => {
   const accounts = [account('livret', '20000.00')];
   const today = new Date('2026-08-06T00:00:00.000Z');
 
-  it('court quand sa date est devant lui', () => {
+  it('is running while its date is ahead of it', () => {
     const g = goal({ horizonMonths: 24, accountIds: [] });
     expect(standingOf(g, fundingOf(g, accounts), today)).toBe('running');
   });
 
-  it('est en retard quand sa date est passée sans qu il soit atteint', () => {
+  it('is overdue when its date has passed without it being reached', () => {
     const g = goal({ horizonMonths: 3, accountIds: [] });
     expect(standingOf(g, fundingOf(g, accounts), today)).toBe('overdue');
   });
 
-  it('est atteint, et le reste même une fois la date passée', () => {
+  it('is reached, and stays reached once the date has passed', () => {
     const g = goal({ horizonMonths: 3, accountIds: ['livret'] });
     expect(standingOf(g, fundingOf(g, accounts), today)).toBe('reached');
   });
 
-  it('n a pas de date quand le lecteur n en a pas donné', () => {
+  it('has no date when the reader gave it none', () => {
     const g = goal({ horizonMonths: null, accountIds: [] });
     expect(standingOf(g, fundingOf(g, accounts), today)).toBe('undated');
     expect(dueDate(g)).toBeNull();
   });
 
-  it('compte son échéance depuis le jour où il a été créé', () => {
+  it('counts its horizon from the day it was created', () => {
     expect(
       dueDate(goal({ horizonMonths: 10 }))
         ?.toISOString()

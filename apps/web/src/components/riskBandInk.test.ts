@@ -56,8 +56,8 @@ const RISK_SOURCE = /id: 'profile:risk'[\s\S]*?\n {2}\}\);/.exec(TILE)?.[0] ?? '
 
 const BANDS = [10, 40, 60, 90].map(riskBand);
 
-describe("l'encre de la bande de risque", () => {
-  it('mesure bien la tuile qui la dessine', () => {
+describe('the ink of the risk band', () => {
+  it('measures the tile that actually draws it', () => {
     expect(RISK_SOURCE, "bloc id: 'profile:risk' introuvable").not.toBe('');
     // Les quatre bandes et le fond contre lequel tout ce fichier mesure.
     expect(BANDS).toHaveLength(4);
@@ -69,7 +69,7 @@ describe("l'encre de la bande de risque", () => {
     }
   });
 
-  it("ne peint aucun libelle avec la couleur d'une bande", () => {
+  it("paints no label in a band's colour", () => {
     // `band.color` a sa place sur la barre et nulle part ailleurs dans cette tuile. La
     // regle porte sur `color:`, la propriete du texte, et laisse passer le `color=` que
     // la barre recoit en attribut.
@@ -77,7 +77,7 @@ describe("l'encre de la bande de risque", () => {
     expect(RISK_SOURCE).not.toMatch(/color:\s*band\.color/);
   });
 
-  it('garde le libelle lisible dans les vingt-quatre palettes', () => {
+  it('keeps the label legible on all twenty-four palettes', () => {
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens['--surface']!), p.name).toBeGreaterThanOrEqual(
         TEXT_MIN,
@@ -85,7 +85,7 @@ describe("l'encre de la bande de risque", () => {
     }
   });
 
-  it('a pour pire encre solarized sombre a 5.61', () => {
+  it('has its worst ink at 5.61', () => {
     // 4.86 jusqu'a ce que `--ink` de solarized soit poussee au plancher du texte contre
     // `--surface-2`, ou elle valait 3.94 (voir `test/inkOnGrounds.test.ts`): le meme
     // jeton dessine sur les trois fonds, donc la corriger sur le pire les remonte tous.
@@ -100,7 +100,7 @@ describe("l'encre de la bande de risque", () => {
     expect(Number(pire[1].toFixed(2))).toBe(5.61);
   });
 
-  it('chiffre ce que la rampe donnait comme encre: 43 combinaisons sur 96 sous 4.5', () => {
+  it('counts what the ramp gives as ink, and how many combinations fall under 4.5', () => {
     // La mesure qui a decide du changement, gardee ici parce qu'elle est la raison du
     // fichier. Elle porte sur les jetons de la rampe, que `riskBand` continue de
     // renvoyer pour la barre: si une palette repeint l'un d'eux, ce nombre bouge et le

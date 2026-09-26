@@ -152,10 +152,10 @@ const THREE_ACCOUNTS = [
   account({ id: 'acc-3', name: 'Compte-titres', type: 'cto', valueEur: '10000.00' }),
 ];
 
-describe("La distribution d'une categorie", () => {
+describe('the distribution of a category', () => {
   const THREE = THREE_ACCOUNTS;
 
-  it('donne une part a chaque compte, et le total dont ces parts sont des parts', () => {
+  it('gives every account a share, and the total those shares are shares of', () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
     );
@@ -172,7 +172,7 @@ describe("La distribution d'une categorie", () => {
     expect(text(container)).toContain('20 k €');
   });
 
-  it('peint les parts dans la couleur de la categorie, en nuances', () => {
+  it("paints the shares in the category's colour, as shades", () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
     );
@@ -200,7 +200,7 @@ describe("La distribution d'une categorie", () => {
    * qu un compte ouvert dans cette categorie, et il le voit dans la meme forme qu il
    * lit ailleurs plutot qu en lisant un paragraphe.
    */
-  it('dessine le disque plein d un seul compte plutot que d ecrire une phrase', () => {
+  it('draws the full disc of a single account rather than writing a sentence', () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf([account({})], 'investissement')} />,
     );
@@ -222,7 +222,7 @@ describe("La distribution d'une categorie", () => {
    * elle n annoncait rien du tout. Mesure par `tools/a11y.mjs` sur les 47 pages, ou c est
    * le seul graphique dans ce cas.
    */
-  it('ne met aucun morceau de l anneau cache dans l ordre de tabulation', () => {
+  it('puts no part of a hidden ring in the tab order', () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
     );
@@ -236,7 +236,7 @@ describe("La distribution d'une categorie", () => {
     );
   });
 
-  it('ne dessine rien quand aucun compte de la categorie ne pese', () => {
+  it('draws nothing when no account of the category weighs anything', () => {
     const { container } = renderCard(
       <CategoryDistribution
         group={groupOf(
@@ -250,7 +250,7 @@ describe("La distribution d'une categorie", () => {
     expect(container.querySelector('svg')).toBeNull();
   });
 
-  it('garde un compte a decouvert hors du cercle, nomme et avec son vrai montant', () => {
+  it('keeps an overdrawn account out of the circle, named and with its real amount', () => {
     const { container } = renderCard(
       <CategoryDistribution
         group={groupOf(
@@ -273,7 +273,7 @@ describe("La distribution d'une categorie", () => {
   });
 });
 
-describe('La distribution des passifs', () => {
+describe('the distribution of the liabilities', () => {
   const DEBTS = [
     account({
       id: 'l1',
@@ -291,7 +291,7 @@ describe('La distribution des passifs', () => {
     }),
   ];
 
-  it('rapporte chaque dette au total du, et dit que ce ne sont pas des parts d actifs', () => {
+  it('measures every debt against what is owed, and says these are not shares of assets', () => {
     const { container } = renderCard(<CategoryDistribution group={groupOf(DEBTS, 'passif')} />);
 
     expect(arcs(container)).toHaveLength(2);
@@ -302,7 +302,7 @@ describe('La distribution des passifs', () => {
     expect(text(container)).toContain('150 k €');
   });
 
-  it('emprunte la teinte que la carte Passifs porte deja', () => {
+  it('borrows the hue the liabilities card already carries', () => {
     const { container } = renderCard(<CategoryDistribution group={groupOf(DEBTS, 'passif')} />);
 
     expect(arcs(container).map((a) => a.fill)).toEqual([
@@ -312,9 +312,9 @@ describe('La distribution des passifs', () => {
   });
 });
 
-describe("La distribution d'un compte", () => {
+describe('the distribution of one account', () => {
   /** La meme reponse un niveau plus bas: une seule ligne se dessine, elle aussi. */
-  it('dessine le disque plein d une seule ligne', async () => {
+  it('draws the full disc of a single line', async () => {
     get.mockResolvedValue(positions([line({})]));
     const { container } = renderCard(<AccountDistribution account={account({})} />);
     await settle();
@@ -324,7 +324,7 @@ describe("La distribution d'un compte", () => {
     expect(text(container)).toContain('Mappemonde Actions');
   });
 
-  it('ne repartit que les lignes de ce compte-la', async () => {
+  it('divides only the lines of that one account', async () => {
     get.mockResolvedValue(
       positions([
         line({}),
@@ -343,7 +343,7 @@ describe("La distribution d'un compte", () => {
     expect(arcs(container)[0]!.fill).toBe('var(--c-equities)');
   });
 
-  it('nomme une ligne sans cours au lieu de la faire disparaitre du total', async () => {
+  it('names a line with no price rather than dropping it out of the total', async () => {
     get.mockResolvedValue(
       positions([
         line({}),
@@ -363,7 +363,7 @@ describe("La distribution d'un compte", () => {
   // Les especes sont une part comme une autre depuis qu elles sont dans l anneau: la
   // somme des arcs fait le montant que le titre annonce, ce que la note d omission
   // disait justement ne pas etre le cas.
-  it('donne aux especes du PEA leur part dans l anneau, et ne previent plus de rien', async () => {
+  it("gives the account's cash its share of the ring, and warns about nothing", async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
@@ -380,7 +380,7 @@ describe("La distribution d'un compte", () => {
 
   // Une poche vide n a pas de part: un arc de zero degre est un arc que personne ne voit
   // et une entree de legende que personne ne peut lire.
-  it('ne dessine aucune part pour une poche vide', async () => {
+  it('draws no share for an empty pocket', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
@@ -395,7 +395,7 @@ describe("La distribution d'un compte", () => {
 
   // La meme phrase sur une enveloppe qui n a pas de poche: le solde d une assurance-vie
   // est un solde saisi et rien d autre, et l appeler especes serait une invention.
-  it('parle de solde saisi la ou le compte ne porte pas de poche d especes', async () => {
+  it('speaks of a stated balance where the account carries no cash pocket', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
     );
@@ -407,7 +407,7 @@ describe("La distribution d'un compte", () => {
     expect(text(container)).toContain('un solde saisi à la main');
   });
 
-  it('replie la queue du classement plutot que de peindre vingt nuances', async () => {
+  it('folds the tail of the ranking rather than painting twenty shades', async () => {
     get.mockResolvedValue(
       positions(
         Array.from({ length: 12 }, (_, i) =>
@@ -441,8 +441,8 @@ describe("La distribution d'un compte", () => {
  * pas de voisin sur sa ligne, et que le plancher de la colonne de l'anneau est reste
  * celui d'avant. Une regression casserait l'une ou l'autre.
  */
-describe("Le nom d'une part et la bande qui la porte", () => {
-  it('donne au nom une ligne pour lui seul, sans le pourcentage ni le montant a cote', () => {
+describe('the name of a share and the band that carries it', () => {
+  it('gives the name a line of its own, with neither the share nor the amount beside it', () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf(THREE_ACCOUNTS, 'investissement')} />,
     );
@@ -458,7 +458,7 @@ describe("Le nom d'une part et la bande qui la porte", () => {
     expect(name.className).not.toContain('flex-1');
   });
 
-  it("laisse la colonne de l'anneau au plancher qu'elle avait", () => {
+  it("leaves the ring's column at the floor it had", () => {
     // `import.meta.url` est une url http sous jsdom, que readFileSync refuse: le meme
     // detour que CodeField.test.tsx, qui lit index.css depuis la racine de l'app.
     const source = readFileSync(

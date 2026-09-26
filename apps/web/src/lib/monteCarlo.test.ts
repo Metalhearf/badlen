@@ -250,14 +250,10 @@ describe('the same market, lived in two orders', () => {
 });
 
 /**
- * The growth factors a replay computes, counted through the one exponential all of them
- * go through.
- *
- * `factorOf` is the only caller of `Math.exp` in `monteCarlo.ts`, and it is called once
- * per scenario-year a replay actually walks, which is what the module says the cost of a
- * replay mostly is. So this counts the work itself rather than the time some machine
- * took to do it: the same number on a shared box under load as on an idle laptop, moving
- * only when the module changes what it computes.
+ * The growth factors a replay computes, counted through the one exponential all of them go
+ * through: `factorOf` is the only caller of `Math.exp` in `monteCarlo.ts`, and it is
+ * called once per scenario-year a replay walks. So this counts the work itself rather than
+ * the time some machine took to do it.
  */
 function factorsComputed(replay: () => void): number {
   const exp = Math.exp;
@@ -295,22 +291,17 @@ describe('what the page costs to redraw', () => {
   });
 
   /**
-   * The budget the brief set: the scenarios must not freeze the browser.
+   * The budget: the scenarios must not freeze the browser.
    *
-   * A whole screen is the fan, the six calibration rows and the ordering pair, and no
-   * control the reader can move costs more than that, since the shocks are drawn once
-   * for the page and never again. That screen is counted here in growth factors, the
-   * unit the work is actually made of: three thousand scenarios walked over the fifty
-   * years drawn, once by the fan and once by the table, is three hundred thousand of
-   * them, and the ordering pair adds its one scenario on top.
+   * A whole screen is the fan, the calibration rows and the ordering pair, and no control
+   * the reader can move costs more than that, the shocks being drawn once for the page.
+   * It is counted in growth factors, the unit the work is actually made of.
    *
-   * A wall clock cannot hold this ceiling from either side. It fails on a machine that
-   * is merely busy, which says nothing about the code. And it passes the very regression
-   * it would be watching: with `SCENARIOS` raised to ten thousand, the count
-   * `monteCarlo.ts` records at 13 to 19 frames a second, a screen measures 29 ms here
-   * against a budget of 150, and it takes fifty thousand scenarios to redden it. Counting
-   * the work makes the ceiling exact instead: raising `SCENARIOS` or `MAX_YEARS` fails
-   * here rather than on a reader's screen, on any machine, under any load.
+   * A wall clock cannot hold this ceiling from either side: it fails on a machine that is
+   * merely busy, which says nothing about the code, and it passes the very regression it
+   * would be watching, since a count that drops the frame rate into the teens still
+   * measures well inside a millisecond budget here. Counting the work makes the ceiling
+   * exact on any machine, under any load.
    */
   it('replays a whole screen within its count of growth factors', () => {
     const inputs = { ...BASE, years: MAX_YEARS };

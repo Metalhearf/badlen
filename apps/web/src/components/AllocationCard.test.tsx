@@ -186,17 +186,17 @@ describe('AllocationCard', () => {
  * The sizes below are the inner box, the block minus its gutter, which is what
  * `TreeCell` hands over.
  */
-describe('le libelle ecrit dans un bloc', () => {
+describe('the label written inside a block', () => {
   const figures = '240 k € · 100 %';
 
-  it('ecrit la categorie en premier, puis le montant et la part', () => {
+  it('writes the category first, then the amount and the share', () => {
     expect(cellLabel({ width: 200, height: 60 }, 'Immobilier', figures)).toEqual({
       name: 'Immobilier',
       figures,
     });
   });
 
-  it('garde la categorie seule quand le bloc est trop court pour deux lignes', () => {
+  it('keeps the category alone when the block is too short for two lines', () => {
     expect(cellLabel({ width: 200, height: 25 }, 'Immobilier', figures)).toEqual({
       name: 'Immobilier',
       figures: null,
@@ -205,14 +205,14 @@ describe('le libelle ecrit dans un bloc', () => {
 
   // Coupe plutot que deborder, et jamais sur les chiffres: un montant tronque est un
   // montant faux, la ou un nom tronque reste un nom.
-  it('coupe un nom trop long et laisse tomber les chiffres qui ne tiennent pas', () => {
+  it('cuts a name that is too long and drops the figures that do not fit', () => {
     expect(cellLabel({ width: 70, height: 60 }, 'Crowdlending', figures)).toEqual({
       name: 'Crowdle…',
       figures: null,
     });
   });
 
-  it('ne laisse pas la coupe tomber sur un separateur', () => {
+  it('never lets the cut fall on a separator', () => {
     expect(cellLabel({ width: 76, height: 25 }, 'Actions / ETF', figures)).toEqual({
       name: 'Actions…',
       figures: null,
@@ -220,12 +220,12 @@ describe('le libelle ecrit dans un bloc', () => {
   });
 
   // La racine de l'arbre passe par le meme dessin que les blocs, sans nom ni part.
-  it("n'ecrit rien pour un noeud sans nom", () => {
+  it('writes nothing for a node with no name', () => {
     expect(cellLabel({ width: 200, height: 60 }, undefined, null)).toBeNull();
     expect(cellLabel({ width: 200, height: 60 }, '', figures)).toBeNull();
   });
 
-  it("n'ecrit rien du tout quand il ne reste pas un nom a lire", () => {
+  it('writes nothing at all when not even a name is left to read', () => {
     expect(cellLabel({ width: 40, height: 60 }, 'Crowdlending', figures)).toBeNull();
     expect(cellLabel({ width: 200, height: 18 }, 'Immobilier', figures)).toBeNull();
   });

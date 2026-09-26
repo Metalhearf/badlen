@@ -123,21 +123,21 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe('quelle barre laterale le lecteur obtient', () => {
-  it('donne le rail entre md et lg quand le lecteur n a jamais choisi', async () => {
+describe('which sidebar the reader gets', () => {
+  it('gives the rail between md and lg when the reader has never chosen', async () => {
     expect(sidebar(await mount(true))).toBe('rail');
   });
 
-  it('laisse la barre large a lg et au-dela, comme avant', async () => {
+  it('leaves the wide sidebar at lg and above', async () => {
     expect(sidebar(await mount(false))).toBe('wide');
   });
 
-  it('garde la barre large entre md et lg quand le lecteur l a ouverte', async () => {
+  it('keeps the wide sidebar between md and lg when the reader opened it', async () => {
     localStorage.setItem(CACHE_KEY, 'expanded');
     expect(sidebar(await mount(true))).toBe('wide');
   });
 
-  it('garde le rail a lg et au-dela quand le lecteur l a replie', async () => {
+  it('keeps the rail at lg and above when the reader folded it', async () => {
     localStorage.setItem(CACHE_KEY, 'collapsed');
     expect(sidebar(await mount(false))).toBe('rail');
   });
@@ -147,7 +147,7 @@ describe('quelle barre laterale le lecteur obtient', () => {
    * labels back. One tap has to turn the default into a choice, or the next mount would
    * consult the viewport again and fold what they just opened.
    */
-  it('transforme le defaut en choix des le premier appui', async () => {
+  it('turns the default into a choice on the first press', async () => {
     const container = await mount(true);
     expect(sidebar(container)).toBe('rail');
 

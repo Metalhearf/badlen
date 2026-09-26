@@ -98,8 +98,8 @@ afterEach(() => {
  * conseille pas. Une phrase qui hiérarchiserait les bandes rentrerait donc en conflit
  * avec l'avertissement du produit lui-même, ce que rien d'autre ne surveille.
  */
-describe('la marque dinformation du profil de risque', () => {
-  it('dit le calcul, ses poids et ses quatre bandes', async () => {
+describe('the information mark of the risk profile', () => {
+  it('states the computation, its weights and its four bands', async () => {
     mount();
     await settled();
 
@@ -121,7 +121,7 @@ describe('la marque dinformation du profil de risque', () => {
     expect(card.textContent).toContain('75 et plus');
   });
 
-  it('ne hierarchise aucune bande et ne conseille pas', async () => {
+  it('ranks no band and gives no advice', async () => {
     mount();
     await settled();
 
@@ -137,7 +137,7 @@ describe('la marque dinformation du profil de risque', () => {
     expect(text).not.toMatch(/meilleur|idéal|recommand|conseillé|préférable|à éviter/i);
   });
 
-  it('dit la meme chose en anglais', async () => {
+  it('says the same thing in English', async () => {
     await act(() => i18n.changeLanguage('en'));
     mount();
     await settled();

@@ -28,7 +28,7 @@ describe('PriceFreshnessNote', () => {
     cleanup();
   });
 
-  it('reste muet quand tout est cote et frais', () => {
+  it('stays quiet when everything is quoted and current', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-07-31' }}
@@ -37,7 +37,7 @@ describe('PriceFreshnessNote', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('ne crie pas pour un cours de vendredi lu le lundi', () => {
+  it('does not cry out over a Friday price read on a Monday', () => {
     // 2026-07-29 is three days back: a normal market close, not a fault. A note
     // here would be a permanent one, and a permanent note stops being read.
     render(
@@ -48,7 +48,7 @@ describe('PriceFreshnessNote', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('dit combien de lignes manquent au total', () => {
+  it('says how many lines are missing in all', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-07-31' }}
@@ -59,7 +59,7 @@ describe('PriceFreshnessNote', () => {
     expect(note.textContent).toContain('ne sont pas comptées dans ce total');
   });
 
-  it('accorde la phrase au singulier', () => {
+  it('agrees the sentence in the singular', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 3, unpricedHoldings: 1, asOf: '2026-07-31' }}
@@ -68,7 +68,7 @@ describe('PriceFreshnessNote', () => {
     expect(screen.getByRole('status').textContent).toContain("1 ligne sans cours connu n'est pas");
   });
 
-  it('date le plus ancien cours retenu quand il a vieilli', () => {
+  it('dates the oldest price it kept once that price has aged', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 3, unpricedHoldings: 0, asOf: '2026-03-02' }}
@@ -80,7 +80,7 @@ describe('PriceFreshnessNote', () => {
     expect(note.textContent).toContain('152 jours');
   });
 
-  it('cumule les deux faits en une seule phrase', () => {
+  it('gathers both facts into one sentence', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 3, unpricedHoldings: 1, asOf: '2026-03-02' }}
@@ -91,12 +91,12 @@ describe('PriceFreshnessNote', () => {
     expect(note.textContent).toContain('02 mars 2026');
   });
 
-  it('rien a dire tant que la reponse n est pas la', () => {
+  it('has nothing to say while the answer is not in', () => {
     render(<PriceFreshnessNote pricing={undefined} />);
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('nomme la devise quand la ligne manquante est cotee ailleurs', () => {
+  it('names the currency when the missing line is quoted in another one', () => {
     // "Sans cours" alone sends the reader back to the refresh button forever: the
     // quote exists, and no refresh will ever make it readable here.
     render(
@@ -115,7 +115,7 @@ describe('PriceFreshnessNote', () => {
     expect(note.textContent).toContain("aucune conversion de devise n'est faite ici");
   });
 
-  it('enumere les devises et accorde au pluriel', () => {
+  it('lists the currencies and agrees in the plural', () => {
     render(
       <PriceFreshnessNote
         pricing={{
@@ -129,7 +129,7 @@ describe('PriceFreshnessNote', () => {
     expect(screen.getByRole('status').textContent).toContain('2 lignes cotées en GBp, USD');
   });
 
-  it('ne dit rien de la devise quand aucune ligne n est cotee ailleurs', () => {
+  it('says nothing about a currency when no line is quoted in another one', () => {
     render(
       <PriceFreshnessNote
         pricing={{
@@ -144,22 +144,22 @@ describe('PriceFreshnessNote', () => {
   });
 });
 
-describe('les seuils de fraicheur', () => {
-  it('le seuil des titres laisse passer un long week-end', () => {
+describe('the freshness thresholds', () => {
+  it('lets a long weekend pass on the threshold for shares', () => {
     // Four days would fire every Tuesday after a Monday bank holiday, and a
     // caveat that fires for nothing is one the reader stops seeing.
     expect(PRICE_STALE_AFTER_DAYS.etf).toBeGreaterThan(4);
     expect(PRICE_STALE_AFTER_DAYS.stock).toBeGreaterThan(4);
   });
 
-  it('la crypto est tenue plus court que les titres, et le fonds plus long', () => {
+  it('holds crypto to less than shares, and a fund to more', () => {
     // The whole point of the table: a coin quotes around the clock, a fund
     // publishes one net asset value per business day and often a day late.
     expect(PRICE_STALE_AFTER_DAYS.crypto).toBeLessThan(PRICE_STALE_AFTER_DAYS.etf);
     expect(PRICE_STALE_AFTER_DAYS.fund).toBeGreaterThan(PRICE_STALE_AFTER_DAYS.etf);
   });
 
-  it('une classe inconnue retombe sur le seuil par defaut', () => {
+  it('falls back to the default threshold for an unknown class', () => {
     expect(staleAfterDays('crypto')).toBe(PRICE_STALE_AFTER_DAYS.crypto);
     expect(staleAfterDays('scpi')).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
     expect(staleAfterDays(null)).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
@@ -169,7 +169,7 @@ describe('les seuils de fraicheur', () => {
 });
 
 describe('aggregatePricing', () => {
-  it('retient le cours le plus ancien et non le plus recent', () => {
+  it('keeps the oldest price and not the newest', () => {
     // A portfolio refreshed this morning except for one line stuck in March is a
     // portfolio whose total is, in part, from March. Taking the newest date would
     // make the whole table claim a freshness one of its rows does not have.
@@ -187,7 +187,7 @@ describe('aggregatePricing', () => {
     });
   });
 
-  it('additionne les lignes cotees et celles qui ne le sont pas', () => {
+  it('sums the quoted lines and the unquoted ones', () => {
     expect(
       aggregatePricing([
         { priceAsOf: '2026-07-31', unpricedHoldings: 2, pricedHoldings: 3 },
@@ -202,7 +202,7 @@ describe('aggregatePricing', () => {
     });
   });
 
-  it('rend une date nulle quand aucune ligne n est cotee', () => {
+  it('answers a null date when no line is quoted at all', () => {
     expect(aggregatePricing([{ priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 }])).toEqual(
       {
         pricedHoldings: 0,
@@ -214,7 +214,7 @@ describe('aggregatePricing', () => {
     );
   });
 
-  it('reunit les devises des comptes sans les repeter, et les trie', () => {
+  it('gathers the currencies of the accounts without repeating them, and sorts them', () => {
     expect(
       aggregatePricing([
         { priceAsOf: null, unpricedHoldings: 2, pricedHoldings: 0, foreignCurrency: ['USD'] },
@@ -229,7 +229,7 @@ describe('aggregatePricing', () => {
     ).toEqual(['GBp', 'USD']);
   });
 
-  it('n invente rien sur une liste vide', () => {
+  it('invents nothing on an empty list', () => {
     expect(aggregatePricing([])).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
@@ -253,7 +253,7 @@ describe('PriceFreshnessMark', () => {
     cleanup();
   });
 
-  it('reste muet a cote d une valeur complete et fraiche', () => {
+  it('stays quiet beside a value that is complete and current', () => {
     const { container } = render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-07-31' }}
@@ -262,7 +262,7 @@ describe('PriceFreshnessMark', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('marque une valeur a laquelle il manque une ligne', () => {
+  it('marks a value that is missing a line', () => {
     const { container } = render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 1, asOf: '2026-07-31' }}
@@ -279,7 +279,7 @@ describe('PriceFreshnessMark', () => {
     expect(container.querySelector('[aria-label]')).toBeNull();
   });
 
-  it('accorde le pluriel de la valeur incomplete', () => {
+  it('agrees in the plural for the incomplete value', () => {
     render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 3, asOf: '2026-07-31' }}
@@ -288,7 +288,7 @@ describe('PriceFreshnessMark', () => {
     expect(screen.getByText('Valeur incomplète : 3 lignes sans cours connu.')).toBeTruthy();
   });
 
-  it('porte la date quand le cours a vieilli, en encre douce', () => {
+  it('carries the date in the quiet ink once the price has aged', () => {
     render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-03-02' }}
@@ -299,7 +299,7 @@ describe('PriceFreshnessMark', () => {
     expect(mark.className).toContain('text-ink-faint');
   });
 
-  it('la ligne manquante l emporte sur la date, une seule voix a la fois', () => {
+  it('lets the missing line win over the date, one voice at a time', () => {
     render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 1, asOf: '2026-03-02' }}
@@ -309,7 +309,7 @@ describe('PriceFreshnessMark', () => {
     expect(screen.queryByText('Cours du 02 mars 2026')).toBeNull();
   });
 
-  it('ne crie pas pour un cours de vendredi lu le lundi', () => {
+  it('does not cry out over a Friday price read on a Monday', () => {
     const { container } = render(
       <PriceFreshnessMark
         pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-07-29' }}
@@ -318,13 +318,13 @@ describe('PriceFreshnessMark', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('rien a dire tant que la reponse n est pas la', () => {
+  it('has nothing to say while the answer is not in', () => {
     const { container } = render(<PriceFreshnessMark pricing={undefined} />);
     expect(container.textContent).toBe('');
   });
 });
 
-describe('PriceFreshnessNote en anglais', () => {
+describe('PriceFreshnessNote in English', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('en');
   });
@@ -340,7 +340,7 @@ describe('PriceFreshnessNote en anglais', () => {
     cleanup();
   });
 
-  it('dit la meme chose dans l autre langue', () => {
+  it('says the same thing in the other language', () => {
     render(
       <PriceFreshnessNote
         pricing={{ pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-03-02' }}
@@ -351,7 +351,7 @@ describe('PriceFreshnessNote en anglais', () => {
     expect(note.textContent).toContain('152 days ago');
   });
 
-  it('nomme la devise dans l autre langue aussi', () => {
+  it('names the currency in the other language too', () => {
     render(
       <PriceFreshnessNote
         pricing={{
@@ -374,12 +374,12 @@ describe('SeriesGapNote', () => {
   });
   afterEach(cleanup);
 
-  it('reste muet quand aucun point dessine n est incomplet', () => {
+  it('stays quiet when no drawn point is incomplete', () => {
     render(<SeriesGapNote gap={null} />);
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('dit combien de points ont ete releves sans cours, et sur quelle plage', () => {
+  it('says how many points were taken with no price, and over what span', () => {
     render(
       <SeriesGapNote
         gap={{ incompletePoints: 3, firstDate: '2026-03-02', lastDate: '2026-03-06' }}
@@ -393,7 +393,7 @@ describe('SeriesGapNote', () => {
     expect(note.textContent).toContain("peut n'avoir jamais eu lieu");
   });
 
-  it('accorde la phrase au singulier et ne nomme alors qu une date', () => {
+  it('agrees the sentence in the singular and names only one date', () => {
     render(
       <SeriesGapNote
         gap={{ incompletePoints: 1, firstDate: '2026-03-02', lastDate: '2026-03-02' }}
@@ -405,7 +405,7 @@ describe('SeriesGapNote', () => {
     expect(note.textContent).not.toContain('au 02 mars 2026');
   });
 
-  it('parle la langue du lecteur', async () => {
+  it("speaks the reader's language", async () => {
     await i18n.changeLanguage('en');
     render(
       <SeriesGapNote
@@ -428,7 +428,7 @@ describe('SeriesGapNote', () => {
 describe('stalestQuote', () => {
   const base = { pricedHoldings: 2, unpricedHoldings: 0, asOf: null as string | null };
 
-  it('signale une crypto de trois jours, que le seuil unique laissait passer', () => {
+  it('flags a three-day-old coin, which a single threshold let through', () => {
     const stale = stalestQuote(
       { ...base, asOf: '2026-07-29', asOfByKind: { crypto: '2026-07-29' } },
       TODAY,
@@ -436,13 +436,13 @@ describe('stalestQuote', () => {
     expect(stale).toEqual({ kind: 'crypto', date: '2026-07-29', ageDays: 3, threshold: 2 });
   });
 
-  it('se tait sur un fonds de six jours, que le seuil unique faisait crier', () => {
+  it('stays quiet about a six-day-old fund, which a single threshold cried out over', () => {
     expect(
       stalestQuote({ ...base, asOf: '2026-07-26', asOfByKind: { fund: '2026-07-26' } }, TODAY),
     ).toBeNull();
   });
 
-  it('ignore la classe la plus ancienne quand elle suit sa propre cadence', () => {
+  it('ignores the oldest class when it is following its own cadence', () => {
     // The fund is the older date (6 days vs 3) and the coin is the fault (1 day
     // late against its 2, where the fund is 2 days early against its 8). Naming
     // the oldest would point the reader at the line that is behaving.
@@ -454,7 +454,7 @@ describe('stalestQuote', () => {
     expect(stale?.date).toBe('2026-07-29');
   });
 
-  it('entre deux classes en retard, nomme la plus en retard et non la plus ancienne', () => {
+  it('names the latest of two late classes, and not the oldest', () => {
     // Both are overdue, so both are candidates and the ranking is what decides.
     // The ETF is the older date (7 days) but only 2 days past its 5; the coin is
     // 5 days old and 3 days past its 2. The reader must be sent to the coin.
@@ -465,7 +465,7 @@ describe('stalestQuote', () => {
     expect(stale).toEqual({ kind: 'crypto', date: '2026-07-27', ageDays: 5, threshold: 2 });
   });
 
-  it('a egalite de retard, retient la date la plus ancienne', () => {
+  it('keeps the older date when two are equally late', () => {
     // etf 6 days against 5, fund 9 days against 8: both one day late. Without a
     // tie-break the sentence would flip between the two from one render to the next.
     const stale = stalestQuote(
@@ -475,7 +475,7 @@ describe('stalestQuote', () => {
     expect(stale?.kind).toBe('fund');
   });
 
-  it('sans ventilation, juge la date unique au seuil par defaut', () => {
+  it('judges the single date against the default threshold with no breakdown', () => {
     // An aggregate rolled up from account rows, or a response from a build that
     // predates the breakdown: it must keep behaving exactly as it used to.
     expect(stalestQuote({ ...base, asOf: '2026-07-29' }, TODAY)).toBeNull();
@@ -487,18 +487,18 @@ describe('stalestQuote', () => {
     });
   });
 
-  it('une ventilation vide ne retombe pas sur la date unique', () => {
+  it('does not fall back on the single date for an empty breakdown', () => {
     // Empty means "nothing is priced", and `asOf` is then null anyway; an empty
     // object must not be read as "no breakdown came".
     expect(stalestQuote({ ...base, asOf: null, asOfByKind: {} }, TODAY)).toBeNull();
   });
 
-  it('se tait quand rien n est cote du tout', () => {
+  it('stays quiet when nothing is quoted at all', () => {
     expect(stalestQuote({ ...base, asOf: null }, TODAY)).toBeNull();
   });
 });
 
-describe('PriceFreshnessNote: la phrase nomme la classe en retard', () => {
+describe('PriceFreshnessNote: the sentence names the late class', () => {
   beforeAll(async () => {
     await i18n.changeLanguage('fr');
   });
@@ -511,7 +511,7 @@ describe('PriceFreshnessNote: la phrase nomme la classe en retard', () => {
     cleanup();
   });
 
-  it('dit quelle classe et quel seuil, pour une regle qui ne se devine pas', () => {
+  it('says which class and which threshold, for a rule nobody can guess', () => {
     render(
       <PriceFreshnessNote
         pricing={{
@@ -529,7 +529,7 @@ describe('PriceFreshnessNote: la phrase nomme la classe en retard', () => {
     expect(note.textContent).toContain('2 jours admis');
   });
 
-  it('reste muet sur un fonds qui suit sa cadence normale', () => {
+  it('stays quiet about a fund following its normal cadence', () => {
     render(
       <PriceFreshnessNote
         pricing={{
@@ -543,7 +543,7 @@ describe('PriceFreshnessNote: la phrase nomme la classe en retard', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('parle la langue du lecteur', async () => {
+  it("speaks the reader's language", async () => {
     await i18n.changeLanguage('en');
     render(
       <PriceFreshnessNote

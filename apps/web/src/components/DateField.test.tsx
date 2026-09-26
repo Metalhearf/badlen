@@ -102,7 +102,7 @@ describe('the date pattern a field spells out', () => {
  * d'une boite qui ne montrait rien. Le geste teste ici est le vrai: des retours arriere
  * successifs, et non une substitution que seul tout-selectionner-puis-supprimer produit.
  */
-describe('un champ de date pendant la frappe', () => {
+describe('a date field while it is being typed in', () => {
   afterEach(cleanup);
   // Day first, so what the box shows is what was typed: this is about the cursor and not
   // about the notation, which the two describes below take on.
@@ -113,7 +113,7 @@ describe('un champ de date pendant la frappe', () => {
     await reader('locale', 'fr');
   });
 
-  it('garde ce qui est sous le curseur, et rend le vide quand il est vide', () => {
+  it('keeps what is under the cursor, and answers empty when it is empty', () => {
     const seen: string[] = [];
     render(<Controlled initial="2015-01-15" seen={seen} />);
     expect(field().value).toBe('15/01/2015');
@@ -129,7 +129,7 @@ describe('un champ de date pendant la frappe', () => {
 
   /* Et ce qui vient d'ailleurs continue d'arriver: un formulaire charge, une periode
      choisie, une ligne reinitialisee remplacent bien ce qui est affiche. */
-  it('suit toujours une valeur qui change depuis l ecran', () => {
+  it('still follows a value that changes from the screen', () => {
     function Outside() {
       const [iso, setIso] = useState('');
       return (

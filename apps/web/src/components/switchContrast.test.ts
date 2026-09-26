@@ -40,7 +40,7 @@ function knobAgainst(tokens: Record<string, string>, track: string): number {
 }
 
 describe("l'interrupteur", () => {
-  it('lit bien les douze palettes dans leurs deux apparences', () => {
+  it('reads the twelve palettes in both of their appearances', () => {
     expect(PALETTES).toHaveLength(24);
     for (const p of PALETTES) {
       for (const token of ['--surface', '--ink', '--line-strong', '--brand']) {
@@ -49,19 +49,19 @@ describe("l'interrupteur", () => {
     }
   });
 
-  it("laisse voir la position du rond a l'arret, partout", () => {
+  it('leaves the knob position visible when it is off, everywhere', () => {
     for (const p of PALETTES) {
       expect(knobAgainst(p.tokens, '--line-strong'), p.name).toBeGreaterThanOrEqual(NON_TEXT_MIN);
     }
   });
 
-  it('laisse voir la position du rond en marche, partout', () => {
+  it('leaves the knob position visible when it is on, everywhere', () => {
     for (const p of PALETTES) {
       expect(knobAgainst(p.tokens, '--brand'), p.name).toBeGreaterThanOrEqual(NON_TEXT_MIN);
     }
   });
 
-  it('a pour pires cas solarized clair a 3.64 et ayu clair a 5.14', () => {
+  it('has 3.64 and 5.14 for its two worst cases', () => {
     // Le commentaire du composant cite ces deux chiffres. Sans cette assertion, seul le
     // plancher de 3 est tenu, et la prose vieillirait sans que rien ne rougisse.
     const pire = (track: string) =>
@@ -83,7 +83,7 @@ describe("l'interrupteur", () => {
     expect(Number(marche[1].toFixed(2))).toBe(5.14);
   });
 
-  it('a besoin de ses deux bords: ni le disque ni son anneau ne suffit seul', () => {
+  it('needs both of its edges: neither the knob nor its ring is enough alone', () => {
     // La raison d'etre du rond a deux couleurs. Chacune tombe sous le plancher dans une
     // palette, et pas la meme, donc retirer l'une ou l'autre casse l'etat a l'arret.
     const disqueSeul = PALETTES.map((p) =>
@@ -96,7 +96,7 @@ describe("l'interrupteur", () => {
     expect(Math.min(...anneauSeul)).toBeLessThan(NON_TEXT_MIN);
   });
 
-  it('ne fait pas reposer la marche sur la seule teinte de la piste', () => {
+  it('does not rest the on state on the track colour alone', () => {
     // La piste en marche doit deja se detacher de la carte qui la porte, sinon un
     // interrupteur allume ressemble a un trou dans la carte.
     for (const p of PALETTES) {

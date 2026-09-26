@@ -66,13 +66,13 @@ function said(container: HTMLElement) {
   return container.textContent?.replace(/\s+/g, ' ') ?? '';
 }
 
-describe("l'impot latent d'un compte", () => {
-  it('ne dessine rien quand aucune ligne du compte nest en plus-value', () => {
+describe('the latent tax of an account', () => {
+  it('draws nothing when no line of the account shows a gain', () => {
     const { container } = draw({ gains: [null, -400, 0] });
     expect(container.innerHTML).toBe('');
   });
 
-  it('applique le taux plein sur un PEA qui na pas atteint ses cinq ans', () => {
+  it('applies the full rate to a PEA that has not reached its threshold', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01', gains: [10000] });
 
     // 12,8 % d'impôt plus 18,6 % de prélèvements sociaux.
@@ -83,7 +83,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).toContain('Le seuil des 5 ans est atteint le 01 janv. 2029');
   });
 
-  it('sen tient aux prelevements sociaux sur un PEA deja mur, et le dit', () => {
+  it('keeps to the social levies on a matured PEA, and says so', () => {
     const { container } = draw({ type: 'pea', openedAt: '2018-03-04', gains: [10000] });
 
     expect(said(container)).toContain('1 860,00');
@@ -98,7 +98,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).not.toContain('Économie en attendant');
   });
 
-  it("garde son propre taux social a l'assurance-vie, et son seuil de huit ans", () => {
+  it('keeps a life-insurance contract its own social rate and its own threshold', () => {
     const { container } = draw({ type: 'av', openedAt: '2025-06-30', gains: [10000] });
 
     // 12,8 % + 17,2 % avant le cap.
@@ -116,7 +116,7 @@ describe("l'impot latent d'un compte", () => {
    * le remplacent, et rien d'autre. Un foyer dont l'abattement couvre toute la plus-value
    * met l'impôt à zéro et garde ses prélèvements sociaux.
    */
-  it('applique les taux que le lecteur a corriges sur ce compte', () => {
+  it('applies the rates the reader corrected on that account', () => {
     const { container } = draw({
       type: 'av',
       openedAt: '2015-01-01',
@@ -136,7 +136,7 @@ describe("l'impot latent d'un compte", () => {
    * cap des huit ans ne fait plus rien gagner. La carte doit cesser de dessiner une
    * économie de zéro en vert sous « c'est ce que la patience vous fait gagner ».
    */
-  it('ne dessine aucune economie quand le taux dapres le seuil nest pas plus bas', () => {
+  it('draws no saving when the rate past the threshold is no lower', () => {
     const { container } = draw({
       type: 'av',
       openedAt: '2025-06-30',
@@ -159,7 +159,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).not.toContain('abattement');
   });
 
-  it('ne promet rien non plus quand le taux dapres le seuil est plus haut', () => {
+  it('promises nothing either when the rate past the threshold is higher', () => {
     const { container } = draw({
       type: 'av',
       openedAt: '2025-06-30',
@@ -179,7 +179,7 @@ describe("l'impot latent d'un compte", () => {
    * Le même constat une fois le cap passé : la carte affirmait « le taux réduit
    * s'applique déjà », ce qui suppose un taux réduit. Deux taux égaux n'en font pas un.
    */
-  it('ne parle pas de taux reduit sur une enveloppe mure dont le taux na pas baisse', () => {
+  it('speaks of no reduced rate on a matured account whose rate did not fall', () => {
     const { container } = draw({
       type: 'av',
       openedAt: '2015-01-01',
@@ -197,7 +197,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).not.toContain('taux réduit');
   });
 
-  it('dit la meme chose en anglais sur une enveloppe mure dont le taux na pas baisse', async () => {
+  it('says the same thing in English on a matured account whose rate did not fall', async () => {
     await i18n.changeLanguage('en');
     const { container } = draw({
       type: 'av',
@@ -212,7 +212,7 @@ describe("l'impot latent d'un compte", () => {
     await i18n.changeLanguage('fr');
   });
 
-  it('ne touche a que ce que le lecteur a corrige', () => {
+  it('touches only what the reader corrected', () => {
     const { container } = draw({
       type: 'cto',
       gains: [10000],
@@ -227,7 +227,7 @@ describe("l'impot latent d'un compte", () => {
    * La carte dit sur quoi elle repose. Une estimation qui applique un barème en silence
    * demande qu'on lui fasse confiance ; celle-ci nomme ses taux et dit qu'ils se règlent.
    */
-  it('ecrit son hypothese sous les chiffres', () => {
+  it('writes its assumption under the figures', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });
 
     expect(said(container)).toContain(
@@ -247,7 +247,7 @@ describe("l'impot latent d'un compte", () => {
    * `stillToWaitFor` est faux et il n'y a plus qu'un chiffre, celui du jour, calculé à
    * 24,7 % — c'est donc lui que la réserve qualifie, et une seule fois.
    */
-  it('sert la reserve sur labattement a un contrat mur qui porte encore de limpot', () => {
+  it('serves the allowance caveat to a matured contract that still bears income tax', () => {
     const { container } = draw({ type: 'av', openedAt: '2015-01-01' });
 
     expect(said(container)).toContain("Aucun abattement n'en est déduit");
@@ -274,7 +274,7 @@ describe("l'impot latent d'un compte", () => {
    * phrase doit dire « peut être plus bas », comme sa sœur du contrat mûr dit « s'il vous en
    * reste un », et non annoncer l'allègement comme acquis.
    */
-  it('reserve labattement sur les chiffres dapres le cap dun contrat jeune', () => {
+  it('holds the allowance back on the figures past the threshold of a young contract', () => {
     const { container } = draw({ type: 'av', openedAt: '2025-06-30' });
 
     expect(said(container)).toContain('Hypothèse : 30,0 % sur la TOTALITÉ de la plus-value');
@@ -300,7 +300,7 @@ describe("l'impot latent d'un compte", () => {
    * ne désigne plus rien : il porte sur l'impôt, pas sur les prélèvements sociaux, qui
    * restent dus sur la totalité de la plus-value.
    */
-  it('ne promet aucun abattement quand limpot sur le revenu saisi est nul', () => {
+  it('promises no allowance when the stated income tax is nil', () => {
     const { container } = draw({
       type: 'av',
       openedAt: '2015-01-01',
@@ -312,7 +312,7 @@ describe("l'impot latent d'un compte", () => {
   });
 
   /** Aucune des trois autres enveloppes ne porte d'abattement, à aucun âge. */
-  it('reserve l abattement a l enveloppe qui en porte un', () => {
+  it('keeps the allowance to the account that carries one', () => {
     const flat = draw({ type: 'cto' });
     expect(said(flat.container)).toContain('Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value');
     expect(said(flat.container)).not.toContain('abattement');
@@ -333,7 +333,7 @@ describe("l'impot latent d'un compte", () => {
    * Ce qui reste est ce qui est vrai d'un compte clos comme d'un compte ouvert : le taux
    * appliqué et l'assiette sur laquelle il l'est.
    */
-  it('ne promet pas un reglage inatteignable sur un compte archive', () => {
+  it('promises no unreachable setting on an archived account', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01', archived: true });
 
     expect(said(container)).toContain(
@@ -350,7 +350,7 @@ describe("l'impot latent d'un compte", () => {
    * la porte n'existe pas. Le constat — pourquoi le seuil n'est pas daté — reste écrit,
    * l'invitation part, dans les deux états et pas seulement sur un compte clos.
    */
-  it('ne renvoie plus vers une fiche qui n existe pas', () => {
+  it('points at no card that does not exist', () => {
     const open = draw({ type: 'pea', openedAt: null });
     expect(said(open.container)).toContain("Badlen ne connaît pas la date d'ouverture");
     expect(said(open.container)).not.toContain('Renseignez-la');
@@ -362,7 +362,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(closed.container)).not.toContain('Renseignez-la');
   });
 
-  it('ne propose aucune maturite sur une enveloppe qui nen a pas', () => {
+  it('offers no maturity on an account that has none', () => {
     const { container } = draw({ type: 'cto', gains: [10000] });
 
     expect(said(container)).toContain('3 140,00');
@@ -372,7 +372,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).toContain("Cette enveloppe n'a aucun seuil de durée");
   });
 
-  it('dit quil manque la date douverture plutot que de dater le seuil au hasard', () => {
+  it('says the opening date is missing rather than dating the threshold at random', () => {
     const { container } = draw({ type: 'pea', openedAt: null, gains: [10000] });
 
     // Le taux plein s'applique, ce qui est le chiffre prudent, et la raison est dite.
@@ -380,7 +380,7 @@ describe("l'impot latent d'un compte", () => {
     expect(said(container)).toContain("Badlen ne connaît pas la date d'ouverture");
   });
 
-  it('ne compte que les plus-values positives du compte', () => {
+  it('counts only the positive gains of the account', () => {
     const { container } = draw({ type: 'cto', gains: [10000, -50000, null] });
 
     // Une moins-value ne rembourse pas l'impôt d'une autre ligne dans cette estimation.
@@ -401,7 +401,7 @@ describe("l'impot latent d'un compte", () => {
    * servie à la seule assurance-vie mûre qui porte encore de l'impôt, et le PEA rendu ici
    * ne la reçoit pas — les cas plus haut le prouvent dans les deux sens.
    */
-  it('n ecrit qu une fois les taux du chiffre d aujourd hui', () => {
+  it("writes the rates behind today's figure only once", () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });
 
     // La ligne visible dit les trois taux et l'assiette, sans rien à ouvrir : c'est celle
@@ -419,7 +419,7 @@ describe("l'impot latent d'un compte", () => {
     expect(screen.getByRole('img', { name: /passé le seuil des 5 ans/ })).toBeTruthy();
   });
 
-  it('dit la meme chose en anglais', async () => {
+  it('says the same thing in English', async () => {
     await i18n.changeLanguage('en');
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });
 

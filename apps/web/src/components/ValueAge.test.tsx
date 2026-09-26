@@ -19,12 +19,12 @@ describe('ValueAgeMark', () => {
     cleanup();
   });
 
-  it('dit l age en clair, dans l unite qui se lit', () => {
+  it('says the age in plain words, in the unit that reads', () => {
     render(<ValueAgeMark date="2021-04-18" />);
     expect(screen.getByText('il y a 5 ans')).toBeTruthy();
   });
 
-  it('parle aussi d une valeur ecrite ce matin, parce que le fait vaut dans les deux sens', () => {
+  it('speaks about a value written this morning too, the fact holding either way', () => {
     // No threshold anywhere: an age is shown because it is true, not because it
     // has become worth worrying about. Staying silent under some bound would be a
     // threshold with no name, and the reader could not tell a value typed today
@@ -33,7 +33,7 @@ describe('ValueAgeMark', () => {
     expect(screen.getByText("aujourd'hui")).toBeTruthy();
   });
 
-  it('dit la date entiere a qui ecoute la page', () => {
+  it('says the whole date to whoever is listening to the page', () => {
     render(<ValueAgeMark date="2021-04-18" />);
     // The token on its own is a stray duration once it leaves the column that
     // gives it meaning, which is exactly what a screen reader gets.
@@ -42,12 +42,12 @@ describe('ValueAgeMark', () => {
     expect(spoken.textContent).toContain('2021');
   });
 
-  it('ne rend rien sans date', () => {
+  it('renders nothing with no date', () => {
     const { container } = render(<ValueAgeMark date={null} />);
     expect(container.textContent).toBe('');
   });
 
-  it('ne porte ni pastille ni couleur d alerte', () => {
+  it('carries neither a badge nor an alarm colour', () => {
     // The whole decision: a stated value getting old is a fact, not a fault. A
     // property has no refresh cadence to be late against, so a warning here would
     // be permanent, and a permanent warning teaches the reader to skip the ones

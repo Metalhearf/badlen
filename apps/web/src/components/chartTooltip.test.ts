@@ -105,14 +105,14 @@ const worst = (pair: (t: Record<string, string>) => number) =>
 
 const GROUND = '--surface';
 
-describe("l'infobulle d'un graphique", () => {
-  it('est bien cherchee la ou elle est dessinee', () => {
+describe('the hover bubble of a chart', () => {
+  it('is looked for where it is actually drawn', () => {
     // Sans cette garde, un scanner qui ne trouve plus rien rend tout le fichier vert.
     expect(WITH_TOOLTIPS.length).toBeGreaterThanOrEqual(10);
     expect(WITH_TOOLTIPS.map(([path]) => path)).toContain('pages/Fees.tsx');
   });
 
-  it("ne laisse aucun graphique au rendu d'element de recharts", () => {
+  it("leaves no chart to recharts' own item renderer", () => {
     // Le cœur de la mesure, et la seule forme qui porte sur la regle : un futur
     // graphique qui poserait un `<Tooltip>` nu reprendrait la couleur de sa serie
     // pour ecrire son montant, et c'est cette assertion qui le dirait.
@@ -123,7 +123,7 @@ describe("l'infobulle d'un graphique", () => {
     }
   });
 
-  it('ne styles plus aucune bulle par contentStyle ni par itemStyle', () => {
+  it('styles no bubble through contentStyle or itemStyle', () => {
     // Les deux props par lesquelles on repare une couleur au lieu de la deplacer.
     // `contentStyle` ne peut d'ailleurs pas la reparer : elle habille l'enveloppe, et
     // la couleur qui cache le montant est un style en ligne sur l'item a l'interieur.
@@ -134,11 +134,11 @@ describe("l'infobulle d'un graphique", () => {
   });
 });
 
-describe('ChartTooltip, le proprietaire du dessin', () => {
+describe('ChartTooltip, the owner of the drawing', () => {
   const CODE = readFileSync(`${SRC}components/ChartTooltip.tsx`, 'utf8');
   const KIT = readFileSync(`${SRC}components/analytics/chartKit.tsx`, 'utf8');
 
-  it('ne depense la couleur de la serie que sur la pastille, et sur aucun mot', () => {
+  it('spends the series colour on the dot alone, and on no word', () => {
     // Sur le code seul : le bloc de commentaire au-dessus explique justement d ou
     // recharts tire cette couleur, et le compter serait compter la prose.
     const spent = CODE.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -148,7 +148,7 @@ describe('ChartTooltip, le proprietaire du dessin', () => {
     expect(spent[0]!.trim()).toMatch(/^color=\{entry\.color/);
   });
 
-  it('emprunte la carte et la rangee de la maison, sans classes a lui', () => {
+  it('borrows the house card and row, with no classes of its own', () => {
     // Une treizieme variante serait une bulle de plus a tenir en phase. Aucune classe
     // ici : tout le dessin est `TooltipShell` et `Row`, celui que l'application
     // dessinait deja a la main dans ses propres bulles (les blocs de l'allocation, la
@@ -157,7 +157,7 @@ describe('ChartTooltip, le proprietaire du dessin', () => {
     expect(CODE).not.toMatch(/className=/);
   });
 
-  it("laisse la rangee peindre la couleur en fond d'une forme et l'encre en mots", () => {
+  it('lets the row paint the colour as a shape and the ink as words', () => {
     // Jusqu a ce que chartKit.tsx exporte ensuite : la liste de parametres de Row se
     // ferme sur un `}` en premiere colonne, donc cette accolade n est pas la fin.
     const body = /export function Row\(([\s\S]*?)(?:\n\/\*\*|\nexport |$)/.exec(KIT);
@@ -174,8 +174,8 @@ describe('ChartTooltip, le proprietaire du dessin', () => {
   });
 });
 
-describe('les vingt-quatre palettes', () => {
-  it('tiennent 4.5:1 sur le montant et sur le nom de la serie', () => {
+describe('the twenty-four palettes', () => {
+  it('hold 4.5:1 on the amount and on the name of the series', () => {
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens[GROUND]!), p.name).toBeGreaterThanOrEqual(
         TEXT_MIN,
@@ -186,7 +186,7 @@ describe('les vingt-quatre palettes', () => {
     }
   });
 
-  it('ont pour pires cas 5.61 sur le montant et 5.14 sur le nom', () => {
+  it('have 5.61 on the amount and 5.14 on the name for their worst cases', () => {
     // Les deux chiffres que le composant cite. Sans cette assertion, seul le plancher
     // de 4.5 est tenu et la prose vieillirait en silence.
     const montant = worst((t) => contrast(t['--ink']!, t[GROUND]!));
@@ -198,7 +198,7 @@ describe('les vingt-quatre palettes', () => {
     expect(Number(nom[1].toFixed(2))).toBe(5.14);
   });
 
-  it('disent pourquoi #000 etait illisible, et sur combien d apparences', () => {
+  it('say why #000 was illegible, and on how many appearances', () => {
     // Le defaut du mainteneur, chiffre : recharts ecrit `#000` des que la serie ne
     // declare pas de couleur, ce que font quatre graphiques (barres colorees par
     // `<Cell>`, camembert de `<Cell>`s).
@@ -209,7 +209,7 @@ describe('les vingt-quatre palettes', () => {
     expect(Number(pire[1].toFixed(2))).toBe(1.08);
   });
 
-  it("disent pourquoi une couleur de serie n'est pas une encre, clair compris", () => {
+  it('say why a series colour is not an ink, light appearances included', () => {
     // `index.css` l'ecrit : les `--c-*` sont des aplats et des traits, pas de l'encre.
     // Deux d'entre eux etaient l'encre d'un montant, et le pire des deux echoue en
     // clair, pas en sombre : ce n'est pas un defaut d'apparence sombre.
@@ -223,7 +223,7 @@ describe('les vingt-quatre palettes', () => {
     expect(Number(cash[1].toFixed(2))).toBe(2.72);
   });
 
-  it('disent pourquoi le defaut etait invisible sur les treize autres graphiques', () => {
+  it('say why the default was invisible on the other charts', () => {
     // Les quatre autres encres que recharts prenait tenaient le plancher partout, et
     // pas par chance : `--brand` est l'identite, `--ink-faint` est de l'encre, et les
     // deux polarites sont tenues au-dessus de 4.5:1 contre `--surface` par

@@ -74,8 +74,8 @@ afterEach(() => {
  * nothing at all, and occasionally one purchase filling the ring, and neither may be
  * shown as a description of the reader's spending.
  */
-describe('la carte des depenses, sur la fenetre de la page', () => {
-  it('demande un instant, pas un jour, pour que 24h veuille dire 24 heures', async () => {
+describe("the expenses card, on the page's own window", () => {
+  it('asks for an instant and not a day, so that 24h means twenty-four hours', async () => {
     await renderCard('24h');
 
     const asked = get.mock.calls[0]![0] as string;
@@ -87,13 +87,13 @@ describe('la carte des depenses, sur la fenetre de la page', () => {
     expect(Math.round(hours)).toBe(24);
   });
 
-  it('ne demande aucune borne basse sur « Tout »', async () => {
+  it('asks for no lower bound on the whole history', async () => {
     await renderCard('all');
 
     expect(get.mock.calls[0]![0]).toBe('/categories/summary');
   });
 
-  it('dit qu’il ne s’est rien passe, plutot que de dessiner un anneau vide', async () => {
+  it('says nothing happened rather than drawing an empty ring', async () => {
     await renderCard('7d');
 
     expect(screen.getByText(/aucune dépense sur cette période/i)).toBeTruthy();
@@ -101,7 +101,7 @@ describe('la carte des depenses, sur la fenetre de la page', () => {
     expect(screen.getByText('7 jours')).toBeTruthy();
   });
 
-  it('refuse de laisser une seule operation passer pour une habitude', async () => {
+  it('refuses to let one operation pass for a habit', async () => {
     await renderCard('24h', [{ categoryId: 'home', name: 'Logement', total: '900.00', count: 1 }]);
 
     // The ring does say 100 %, because that is the arithmetic of the window. What
@@ -110,7 +110,7 @@ describe('la carte des depenses, sur la fenetre de la page', () => {
     expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
   });
 
-  it('se tait sur les habitudes des que la fenetre en porte assez', async () => {
+  it('stops qualifying as soon as the window carries enough operations', async () => {
     await renderCard('1y', [
       { categoryId: 'home', name: 'Logement', total: '900.00', count: 4 },
       { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 22 },
@@ -127,13 +127,13 @@ describe('la carte des depenses, sur la fenetre de la page', () => {
  * they share. That the arcs answer the same state, and that pointing at an arc lights
  * its row, is a thing a browser proves, not a renderer with no layout.
  */
-describe('l’anneau des depenses et sa legende, lies dans les deux sens', () => {
+describe('the expenses ring and its legend, linked in both directions', () => {
   const rows = [
     { categoryId: 'home', name: 'Logement', total: '900.00', count: 12 },
     { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 22 },
   ];
 
-  it('n’efface rien tant que personne ne pointe la carte', async () => {
+  it('dims nothing while nobody is pointing at the card', async () => {
     await renderCard('1y', rows);
 
     // The resting card is the one that was there before the highlight existed: no
@@ -144,7 +144,7 @@ describe('l’anneau des depenses et sa legende, lies dans les deux sens', () =>
     }
   });
 
-  it('eclaire une ligne survolee et fait reculer les autres', async () => {
+  it('lights the hovered row and steps the others back', async () => {
     await renderCard('1y', rows);
 
     fireEvent.mouseEnter(legendRow('Logement'));
@@ -154,7 +154,7 @@ describe('l’anneau des depenses et sa legende, lies dans les deux sens', () =>
     expect(legendRow('Vie quotidienne').style.opacity).toBe('0.3');
   });
 
-  it('rend la carte a son etat de repos des que le pointeur sort', async () => {
+  it('returns the card to its resting state as soon as the pointer leaves', async () => {
     await renderCard('1y', rows);
 
     fireEvent.mouseEnter(legendRow('Logement'));

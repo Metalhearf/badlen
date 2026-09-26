@@ -14,7 +14,7 @@ describe('LotCoverageNote', () => {
   });
   afterEach(cleanup);
 
-  it('reste muet quand chaque ligne investie porte ses lots', () => {
+  it('stays quiet when every invested line carries its lots', () => {
     render(
       <LotCoverageNote
         coverage={{ investedLines: 3, linesWithLots: 3, linesWithoutLots: 0, linesWithoutPrice: 0 }}
@@ -23,12 +23,12 @@ describe('LotCoverageNote', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('reste muet sans bloc de couverture', () => {
+  it('stays quiet with no coverage block at all', () => {
     render(<LotCoverageNote coverage={null} />);
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('compte les lignes decouvertes et le dit au singulier', async () => {
+  it('counts the uncovered lines and says so in the singular', async () => {
     render(
       <LotCoverageNote
         coverage={{ investedLines: 3, linesWithLots: 2, linesWithoutLots: 1, linesWithoutPrice: 0 }}
@@ -39,7 +39,7 @@ describe('LotCoverageNote', () => {
     expect(note.textContent).toContain('inconnu et non nul');
   });
 
-  it('accorde le pluriel quand plusieurs lignes manquent', () => {
+  it('agrees in the plural when several lines are missing', () => {
     render(
       <LotCoverageNote
         coverage={{ investedLines: 3, linesWithLots: 0, linesWithoutLots: 3, linesWithoutPrice: 0 }}
@@ -50,7 +50,7 @@ describe('LotCoverageNote', () => {
     );
   });
 
-  it('dit pourquoi la plus-value affichee ne couvre pas tout le livre', () => {
+  it('says why the gain on screen does not cover the whole book', () => {
     // The audit's sequence: two ETFs, one of them quoted by nothing. The tile above shows
     // +2 000 and it is right -- about one of the two lines, which is what this says.
     render(
@@ -72,7 +72,7 @@ describe('LotCoverageNote', () => {
     expect(note.textContent).not.toContain('lot daté');
   });
 
-  it('dit pourquoi le chiffre se tait quand rien n est cote', () => {
+  it('says why the figure goes quiet when nothing is quoted', () => {
     render(
       <LotCoverageNote
         coverage={{
@@ -89,7 +89,7 @@ describe('LotCoverageNote', () => {
     expect(note.textContent).toContain('restent vides');
   });
 
-  it('accorde le pluriel des lignes non cotees', () => {
+  it('agrees in the plural for the unquoted lines', () => {
     render(
       <LotCoverageNote
         coverage={{
@@ -105,7 +105,7 @@ describe('LotCoverageNote', () => {
     );
   });
 
-  it('dit les deux absences quand elles sont la toutes les deux', () => {
+  it('names both absences when both of them are there', () => {
     render(
       <LotCoverageNote
         coverage={{
@@ -123,7 +123,7 @@ describe('LotCoverageNote', () => {
     expect(note.textContent).toMatch(/cotée par aucune source[\s\S]*ne porte aucun lot/);
   });
 
-  it('dit la meme chose en anglais', async () => {
+  it('says the same thing in English', async () => {
     await i18n.changeLanguage('en');
     render(
       <LotCoverageNote

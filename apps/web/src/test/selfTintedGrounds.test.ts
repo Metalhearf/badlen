@@ -8,27 +8,18 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
 /**
  * A colour never writes on a wash of itself.
  *
- * The shape is everywhere in this app: a rounded pill saying `+5,26 %` in `--positive` on
- * ten percent of `--positive`, a red hover under red words, a badge saying VENTE. It reads
- * as one idea, and it is the last family the contrast sweep still found once the inks, the
- * accents, `--gold` and the tint ceiling had all been pushed to their floors: 3.87:1 on
- * thirteen palettes for the pill of `AssetsTable`, 4.24:1 on four for the score chip of
- * `Advice`, 4.34:1 on two for the pill of `NetWorthChartCard`.
+ * The shape is everywhere in this app: a pill saying a gain in `--positive` on ten percent
+ * of `--positive`, a red hover under red words, a badge on a tint of its own ink.
  *
  * There is no share that saves it, and that is what the arithmetic below records. Every
- * accent was pushed to the exact minimum that clears 4.5:1 against the worst of `--surface`,
- * `--surface-2` and `--paper`, so it has no margin left on any of them; a wash of the accent
- * moves its own ground towards it, and the first tenth of a percent already spends what is
- * not there. On `--surface-2` the largest share that still clears the floor is under three
- * percent on every palette, which is a number in a stylesheet and not a colour on a screen.
+ * accent sits at the exact minimum that clears 4.5:1 against the worst of its grounds, so
+ * it has no margin left on any of them; a wash of the accent moves its own ground towards
+ * it, and the first tenth of a percent already spends what is not there.
  *
- * So the repair is the ground, not the share: `bg-surface-2` under the coloured word, which
- * every accent is measured against by `accentsAsInk.test.ts`, or `bg-brand-soft` when the
- * colour is `--brand`, which is a token of the palette and not a tint of the ink on it. The
- * word keeps its colour in both; only the wash behind it stops being that colour too.
- *
- * `CushionDialog` settled the same question one family earlier, and its own test records
- * the same arithmetic against the band colours: see `cushionBandGround.test.ts`.
+ * So the repair is the ground and not the share: `bg-surface-2` under the coloured word,
+ * which every accent is measured against by `accentsAsInk.test.ts`, or `bg-brand-soft`
+ * when the colour is `--brand`, which is a token of the palette and not a tint of the ink
+ * on it. See `cushionBandGround.test.ts` for the same arithmetic one family earlier.
  */
 const TEXT_MIN = 4.5;
 /** Under this share, a tint is a number in a stylesheet and not a colour on a screen. */
@@ -50,12 +41,9 @@ const walk = (dir: string) => {
 walk(root);
 
 /**
- * Every quoted run of class names in the sources, which is the unit the rule is read on.
- *
- * A class list is written as one string even when a ternary picks between two of them, so a
+ * Every quoted run of class names in the sources, which is the unit the rule is read on: a
  * pill that washes itself has its `bg-` and its `text-` in the same quotes. Asking the
- * question of the file instead would fail a file that legally holds `text-brand` in one
- * component and `bg-brand/[0.06]` under `--ink` in another.
+ * question of the file instead would fail one that legally holds the two in two components.
  */
 const CLASS_STRINGS = sources.flatMap(({ file, text }) =>
   [...text.matchAll(/(['"`])([^'"`\n]*?)\1/g)]
@@ -63,8 +51,8 @@ const CLASS_STRINGS = sources.flatMap(({ file, text }) =>
     .filter((s) => /(?:^|\s|:)(?:bg|text|border)-/.test(s.value)),
 );
 
-describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
-  it('lit bien les listes de classes des sources', () => {
+describe('the ground under a word is never a tint of that word', () => {
+  it('reads the class lists out of the sources', () => {
     // A rule that reads nothing passes for the same reason a rule that reads everything
     // does, so the reader is checked before it is trusted.
     expect(sources.length).toBeGreaterThan(100);
@@ -72,7 +60,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     expect(CLASS_STRINGS.some((s) => s.value.includes('bg-surface-2'))).toBe(true);
   });
 
-  it('aucune liste de classes ne pose un accent sur une teinte de lui-meme', () => {
+  it('leaves no class list putting an accent on a tint of itself', () => {
     const offenders = CLASS_STRINGS.flatMap(({ file, value }) =>
       ACCENTS.filter((token) => {
         const name = token.slice(2);
@@ -85,7 +73,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     expect(offenders).toEqual([]);
   });
 
-  it('aucun style en ligne ne peint un fond avec la couleur de son propre texte', () => {
+  it('leaves no inline style painting a ground in the colour of its own text', () => {
     // A chip writing its band colour twice, once as `color` and once as a twelve percent
     // `background`, is invisible to the class-list rule above.
     const offenders = sources.flatMap(({ file, text }) =>
@@ -101,7 +89,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     expect(offenders).toEqual([]);
   });
 
-  it('les trois pastilles que le balayage a trouvees portent un fond neutre', () => {
+  it('gives the three pills the sweep found a neutral ground', () => {
     // Two of the three were the pill of `AssetsTable` and the pill of
     // `NetWorthChartCard`, found separately because they were written separately. They are
     // one drawing now -- `SignedFigure`, which every signed figure of the app goes through
@@ -119,7 +107,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     }
   });
 
-  it('enregistre pourquoi aucune part ne convient: la plus forte qui passe est invisible', () => {
+  it('records why no share will do: the strongest one that passes is invisible', () => {
     // The measurement that decides the rule, kept so that a future palette move is read
     // against it rather than against a memory.
     const worst = PALETTES.flatMap((palette) =>
@@ -140,7 +128,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     );
   });
 
-  it('la puce de demonstration melange vers --surface et non vers transparent', () => {
+  it('mixes the demonstration chip towards --surface rather than towards transparent', () => {
     // The same law seen from the other side: `--ink` is at its own floor against
     // `--surface-2`, so a wash of any colour over that ground eats a margin that is not
     // there. The chip's ground is not its
@@ -157,7 +145,7 @@ describe("le fond d'un mot n'est jamais une teinte de ce mot", () => {
     }
   });
 
-  it('le fond neutre, lui, tient le seuil pour les quatre accents', () => {
+  it('holds the floor on that neutral ground for all four accents', () => {
     // Which is the whole reason `bg-surface-2` is the repair: `accentsAsInk.test.ts` holds
     // these same pairs, and this reads them once more from the side of the pill.
     for (const palette of PALETTES) {

@@ -198,8 +198,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe('les deux commandes du mode prive', () => {
-  it('depuis le gros chiffre, met le menu de la barre laterale dans le meme etat', async () => {
+describe('the two controls of privacy mode', () => {
+  it('puts the sidebar menu in the same state when driven from the headline figure', async () => {
     await mountBoth();
     // The menu is shut, so the only control offering to hide is the figure's.
     const toHide = named('Masquer les montants');
@@ -217,7 +217,7 @@ describe('les deux commandes du mode prive', () => {
     expect(named('Masquer les montants')).toHaveLength(0);
   });
 
-  it('depuis le menu, met la commande du gros chiffre dans le meme etat', async () => {
+  it('puts the headline control in the same state when driven from the menu', async () => {
     await mountBoth();
     // By role here and by text in `menuTrigger`, which is where this file's claim on the
     // sidebar's door rests: this is the test that goes through it, so this is where a
@@ -235,7 +235,7 @@ describe('les deux commandes du mode prive', () => {
     expect(named('Masquer les montants')).toHaveLength(0);
   });
 
-  it('masque le chiffre sans changer la largeur de sa ligne', async () => {
+  it('masks the figure without changing the width of its line', async () => {
     await mountBoth();
     const figure = screen.getAllByText('123 456,78 €')[0]!.closest('p')!;
     const stack = figure.firstElementChild!;
@@ -249,7 +249,7 @@ describe('les deux commandes du mode prive', () => {
     expect(plain(stack.querySelector('[aria-hidden]')?.textContent ?? null)).toBe('123 456,78 €');
   });
 
-  it('rapporte le succes depuis le gros chiffre comme depuis le menu', async () => {
+  it('reports the achievement from the headline figure as from the menu', async () => {
     await mountBoth();
 
     await click(screen.getByRole('button', { name: 'Masquer les montants' }));

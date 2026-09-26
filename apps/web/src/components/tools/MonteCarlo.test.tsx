@@ -136,7 +136,7 @@ describe('MonteCarlo', () => {
    * work together, and the reader can see the rate move under their finger. Three
    * percent has to be visibly safer than five, on the same drawn markets.
    */
-  it('fait bouger le taux de réussite quand on déplace le taux de retrait', async () => {
+  it('moves the success rate when the withdrawal rate is dragged', async () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
@@ -157,7 +157,7 @@ describe('MonteCarlo', () => {
   });
 
   /** Reproducible: two mounts of the same net worth draw the same picture. */
-  it('affiche le même tirage à chaque ouverture', async () => {
+  it('shows the same draw on every opening', async () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
@@ -173,7 +173,7 @@ describe('MonteCarlo', () => {
   });
 
   /** The fan starts from the reader's own money, not from a textbook million. */
-  it('part du patrimoine du lecteur', async () => {
+  it("starts from the reader's own net worth", async () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
@@ -187,7 +187,7 @@ describe('MonteCarlo', () => {
    * An account with nothing in it gets a sentence and a way out. An empty pair of
    * axes would be worse than useless: it would look like a forecast of nothing.
    */
-  it('propose une phrase, pas un graphique vide, quand il n’y a rien', async () => {
+  it('offers a sentence and not an empty chart when there is nothing', async () => {
     renderPage('0.00');
     await drawn("Rien à faire tourner pour l'instant");
     expect(screen.queryByText('Le faisceau des trajectoires')).toBeNull();
@@ -198,7 +198,7 @@ describe('MonteCarlo', () => {
    * The honesty requirements, which matter more than the charts: the assumptions and
    * the omissions are on screen, and the success rate is never sold as a promise.
    */
-  it('affiche ses hypothèses, ses oublis, et refuse de promettre', async () => {
+  it('shows its assumptions and its omissions, and refuses to promise', async () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
@@ -220,7 +220,7 @@ describe('MonteCarlo', () => {
    * give?", which the calibration table answers at once. The two orders are the deeper
    * point about sequence and land after that practical comparison.
    */
-  it('place la table de calibrage avant les deux ordres', async () => {
+  it('puts the calibration table before the two orderings', async () => {
     renderPage('220000.00');
     await drawn('Le faisceau des trajectoires');
     await settle();
@@ -234,7 +234,7 @@ describe('MonteCarlo', () => {
    * The five limits are an array in the locale files, which the parity sweep treats as
    * one leaf: it cannot see one language carrying four of them and the other five.
    */
-  it('énumère les mêmes limites dans les deux langues', async () => {
+  it('lists the same limits in both languages', async () => {
     const fr = toolsFr.monteCarlo.limits.list;
     const en = toolsEn.monteCarlo.limits.list;
     expect(fr).toHaveLength(5);

@@ -81,8 +81,8 @@ const worst = (pair: (t: Record<string, string>) => number) =>
     cur[1] < low[1] ? cur : low,
   );
 
-describe('la puce de vue', () => {
-  it('nomme le choix par une boite --ink et par aucun aplat', () => {
+describe('the view chip', () => {
+  it('names the choice with an --ink box and with no fill', () => {
     expect(CHOSEN).toContain('text-ink');
     expect(CHOSEN).toContain('shadow-[inset_0_0_0_1px_var(--ink)]');
     expect(RESTING).toContain('text-ink-soft');
@@ -92,7 +92,7 @@ describe('la puce de vue', () => {
     expect(RESTING).not.toMatch(/\bbg-/);
   });
 
-  it('tient 4.5:1 sur le libelle choisi, dans les vingt-quatre palettes', () => {
+  it('holds 4.5:1 on the chosen label, on all twenty-four palettes', () => {
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens[GROUND]!), p.name).toBeGreaterThanOrEqual(
         TEXT_MIN,
@@ -100,7 +100,7 @@ describe('la puce de vue', () => {
     }
   });
 
-  it('tient 4.5:1 sur le libelle au repos, dans les vingt-quatre palettes', () => {
+  it('holds 4.5:1 on the resting label, on all twenty-four palettes', () => {
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink-soft']!, p.tokens[GROUND]!), p.name).toBeGreaterThanOrEqual(
         TEXT_MIN,
@@ -108,7 +108,7 @@ describe('la puce de vue', () => {
     }
   });
 
-  it('laisse voir la boite elle-meme, qui est ce qui reste sans la couleur', () => {
+  it('leaves the box itself visible, which is what is left without the colour', () => {
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens[GROUND]!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,
@@ -116,7 +116,7 @@ describe('la puce de vue', () => {
     }
   });
 
-  it('a pour pires cas 5.61 sur le choisi et 5.14 sur le repos', () => {
+  it('has 5.61 on the chosen one and 5.14 at rest for its worst cases', () => {
     // Les deux chiffres que le composant cite. Sans cette assertion, seul le plancher de
     // 4.5 est tenu et la prose vieillirait en silence. Elle a d'ailleurs vieilli une fois :
     // 4.86 en solarized sombre et 4.60 sur le repos etaient les valeurs d'avant que la
@@ -130,7 +130,7 @@ describe('la puce de vue', () => {
     expect(Number(repos[1].toFixed(2))).toBe(5.14);
   });
 
-  it("ne refuse plus l'aplat --surface-2 sur la lisibilite, et dit de combien il passe", () => {
+  it('does not refuse the --surface-2 fill on legibility, and says by how much it passes', () => {
     // L'ancien dessin de la carte Allocation, et la moitie perdue de l'argument : cet
     // aplat tombait a 3.94:1 en solarized sombre. La nuit du 16 aout a corrige ce fond
     // pour toutes les encres de l'application, donc il tient desormais le plancher du
@@ -141,7 +141,7 @@ describe('la puce de vue', () => {
     expect(ancien[1]).toBeGreaterThanOrEqual(TEXT_MIN);
   });
 
-  it('a ecarte les deux autres aplats parce qu ils ne se voient pas', () => {
+  it('ruled the two other fills out because they cannot be seen', () => {
     // --surface et --paper sont les deux seuls fonds qui gardent --ink au-dessus de 4.5.
     // Aucun des deux ne se distingue de la carte : un aplat qui ne se voit pas ne dit
     // rien, et c'est ce qui a fait passer la distinction sur une boite.
@@ -151,7 +151,7 @@ describe('la puce de vue', () => {
     );
   });
 
-  it('a ecarte le survol en aplat pour la meme raison', () => {
+  it('ruled the filled hover out for the same reason', () => {
     // `hover` deplace l'encre et jamais le fond, et pour la raison ci-dessus : le seul
     // aplat qu'un survol pourrait peindre ne se voit pas contre la carte. Sa lisibilite,
     // elle, tient tout juste depuis la nuit du 16 aout, a trois millemes du plancher en
@@ -170,26 +170,26 @@ describe('la puce de vue', () => {
  * the group carries the ground itself, and the figures above are only true of that pair
  * while it does. This is the whole reason the sign-in switch is checked here at all.
  */
-describe('la paire de langues de la page de connexion', () => {
-  it('pose ses puces sur le fond que les vingt-quatre mesures decrivent', () => {
+describe('the language pair on the sign-in page', () => {
+  it('lays its chips on the ground the twenty-four measurements describe', () => {
     expect(LOGIN_GROUP.className).toContain('bg-surface');
     // `bg-surface-2` contient `bg-surface` : la mesure ci-dessus vaut pour le premier
     // et pour lui seul, et l'aplat recessif est justement celui qui echoue a 3.94.
     expect(LOGIN_GROUP.className).not.toMatch(/\bbg-surface-2\b/);
   });
 
-  it('est le meme cadre que les autres groupes de puces', () => {
+  it('is the same frame as every other chip group', () => {
     for (const utility of ['rounded-[var(--radius-sm)]', 'border', 'border-line', 'p-0.5']) {
       expect(LOGIN_GROUP.className.split(/\s+/), utility).toContain(utility);
     }
   });
 
-  it('reste un groupe nomme, et non deux boutons cote a cote', () => {
+  it('stays a named group, and not two buttons side by side', () => {
     expect(LOGIN_GROUP.tag).toBe('div');
     expect(LOGIN_GROUP.attrs).toContain('role="group"');
   });
 
-  it('dessine ses deux langues avec Chip, et non avec une copie de ses classes', () => {
+  it('draws its two languages with Chip, and not with a copy of its classes', () => {
     // Une copie ne suit pas ce qu'elle a copie : les mesures ci-dessus lisent `ui.tsx`,
     // et une paire recopiee garderait son ancien dessin en les laissant vertes. Un seul
     // `<Chip` parce que les deux langues sont un `map` sur `['fr', 'en']`.

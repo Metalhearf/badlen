@@ -35,19 +35,19 @@ function contrast(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-describe("l'etiquette DPE", () => {
-  it('couvre les sept grades', () => {
+describe('the DPE label', () => {
+  it('covers all seven grades', () => {
     expect(Object.keys(DPE_COLOR)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
   });
 
-  it('porte un texte lisible sur chaque grade', () => {
+  it('carries legible text on every grade', () => {
     for (const [grade, fond] of Object.entries(DPE_COLOR)) {
       const ratio = contrast(DPE_INK, fond);
       expect(ratio, `grade ${grade} (${fond})`).toBeGreaterThanOrEqual(AA_NORMAL);
     }
   });
 
-  it('a bien le grade G pour pire cas, a 5.21', () => {
+  it('has grade G for its worst case, at 5.21', () => {
     // Le docblock de DPE_COLOR cite ce chiffre et ce grade, et renvoie ici pour les
     // epingler. Sans cette assertion, seul le plancher de 4.5 est tenu : une teinte
     // eclaircie ferait rougir la prose sans faire rougir la suite.
@@ -59,7 +59,7 @@ describe("l'etiquette DPE", () => {
     expect(Number(pire[1].toFixed(2))).toBe(5.21);
   });
 
-  it("n'emprunte aucune couleur a la palette", () => {
+  it('borrows no colour from the palette', () => {
     // A `var(--token)` here would make the badge follow the reader's palette, which is
     // what broke the contrast: the same token is light in one palette and dark in
     // another, so no fixed text colour works. Grades are a convention, not a theme.
@@ -69,7 +69,7 @@ describe("l'etiquette DPE", () => {
     expect(DPE_INK).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it('descend du vert au rouge, sans plateau invisible', () => {
+  it('runs from green to red, with no invisible plateau', () => {
     // Each grade has to be distinguishable from the next, or the scale stops informing.
     const grades = Object.entries(DPE_COLOR);
     for (let i = 1; i < grades.length; i++) {

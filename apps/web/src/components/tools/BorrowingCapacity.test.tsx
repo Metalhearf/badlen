@@ -29,17 +29,17 @@ afterEach(() => {
  * champ juste au-dessus d elle : le taux d endettement est un champ que le lecteur
  * modifie (`min=1 max=100`), et la phrase disait 35 quoi qu il ait tape.
  */
-describe('BorrowingCapacity : la note et le champ disent le meme taux', () => {
+describe('BorrowingCapacity: the note and the field say the same rate', () => {
   const note = () => (screen.getByText(/Règle HCSF/).textContent ?? '').replace(/\s/g, ' ');
   const ratioField = () => screen.getByLabelText(/Taux d'endettement max/) as HTMLInputElement;
 
-  it('ouvre sur le plafond HCSF, pas sur un litteral', () => {
+  it('opens on the shared regulatory ceiling, and not on a literal', () => {
     render(<BorrowingCapacity />);
     expect(ratioField().value).toBe(String(HCSF_MAX_DEBT_RATIO_PCT));
     expect(note()).toContain(`${HCSF_MAX_DEBT_RATIO_PCT} % de vos revenus nets`);
   });
 
-  it('suit le taux que le lecteur a tape', () => {
+  it('follows the rate the reader typed', () => {
     render(<BorrowingCapacity />);
     fireEvent.change(ratioField(), { target: { value: '33' } });
 

@@ -105,8 +105,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe('theme_picked : choisir une palette', () => {
-  it('est rapporte au choix dans la liste, et pas au simple affichage', async () => {
+describe('theme_picked: choosing a palette', () => {
+  it('is reported on the choice in the list, and not on merely drawing it', async () => {
     const { PreferencesCard, ThemeProvider } = await freshModules();
     render(
       <ThemeProvider>
@@ -125,7 +125,7 @@ describe('theme_picked : choisir une palette', () => {
 
 type Mods = Awaited<ReturnType<typeof freshModules>>;
 
-describe('privacy_tried : essayer le mode prive', () => {
+describe('privacy_tried: trying privacy mode', () => {
   const mountLayout = ({ AppLayout, ThemeProvider, PrivacyProvider, queryClient }: Mods) =>
     render(
       <QueryClientProvider client={queryClient}>
@@ -148,7 +148,7 @@ describe('privacy_tried : essayer le mode prive', () => {
     });
   };
 
-  it('est rapporte quand les montants sont masques', async () => {
+  it('is reported when the amounts are masked', async () => {
     const mods = await freshModules();
     await act(async () => void mountLayout(mods));
     expect(signalled()).toEqual([]);
@@ -163,7 +163,7 @@ describe('privacy_tried : essayer le mode prive', () => {
   // The setting follows the account, so someone who masked their amounts before this
   // criterion existed arrives with it already on. Counting only the switching-on leaves
   // them owing a step they have plainly taken.
-  it('est rapporte aussi quand les montants etaient deja masques', async () => {
+  it('is reported as well when the amounts were already masked', async () => {
     localStorage.setItem('badlen:pref:hideAmounts', 'true');
     const mods = await freshModules();
     await act(async () => void mountLayout(mods));
@@ -176,7 +176,7 @@ describe('privacy_tried : essayer le mode prive', () => {
   });
 });
 
-describe('pyramid_visited et concept_read : les deux onglets de la page Apprendre', () => {
+describe('pyramid_visited and concept_read: the two tabs of the Learn page', () => {
   const mountLearn = (Learn: () => React.ReactElement, path: string) =>
     render(
       <MemoryRouter initialEntries={[path]}>
@@ -186,13 +186,13 @@ describe('pyramid_visited et concept_read : les deux onglets de la page Apprendr
       </MemoryRouter>,
     );
 
-  it('la pyramide rapporte pyramid_visited et rien d autre', async () => {
+  it('has the pyramid report pyramid_visited and nothing else', async () => {
     const { Learn } = await freshModules();
     await act(async () => void mountLearn(Learn, '/apprendre/pyramide'));
     expect(signalled()).toEqual(['pyramid_visited']);
   });
 
-  it('les fiches Concept rapportent concept_read et rien d autre', async () => {
+  it('has the concept cards report concept_read and nothing else', async () => {
     const { Learn } = await freshModules();
     await act(async () => void mountLearn(Learn, '/apprendre/concepts'));
     expect(signalled()).toEqual(['concept_read']);
@@ -204,14 +204,14 @@ describe('pyramid_visited et concept_read : les deux onglets de la page Apprendr
    * where an unknown `/apprendre/*` segment lands, `/apprendre/glossaire` included now
    * that the tab is gone and its address is a redirect the router resolves above this.
    */
-  it('l index du cours ne rapporte rien : aucun critere ne le nomme', async () => {
+  it('has the course index report nothing: no criterion names it', async () => {
     const { Learn } = await freshModules();
     await act(async () => void mountLearn(Learn, '/apprendre'));
     expect(signalled()).toEqual([]);
   });
 });
 
-describe('tool_used : utiliser un simulateur', () => {
+describe('tool_used: using a simulator', () => {
   /**
    * The panel is `lazy`, so rendering it starts an `import()` and suspends. That import
    * pulls in recharts, and it was reaching it for the first time from inside a
@@ -246,14 +246,14 @@ describe('tool_used : utiliser un simulateur', () => {
   // The nudge on the progression screen links to /outils, which redirects to the
   // first calculator. Reporting on render meant the criterion was earned by clicking
   // the very link that says this is where to go and earn it.
-  it('n est pas rapporte par l arrivee sur le simulateur', async () => {
+  it('is not reported by landing on the simulator', async () => {
     const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
     expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
     expect(signalled()).toEqual([]);
   });
 
-  it('est rapporte des qu un chiffre du simulateur est change', async () => {
+  it('is reported as soon as a figure of the simulator is changed', async () => {
     const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
     expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
@@ -266,7 +266,7 @@ describe('tool_used : utiliser un simulateur', () => {
 
   // The steppers beside each field are buttons: they change the figure without ever
   // firing a change event on the input.
-  it('est rapporte aussi par les fleches a cote du champ', async () => {
+  it('is reported by the arrows beside the field as well', async () => {
     const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
     const steppers = screen.getAllByRole('button');
@@ -277,7 +277,7 @@ describe('tool_used : utiliser un simulateur', () => {
   });
 });
 
-describe('les quatre criteres du cours', () => {
+describe('the four criteria of the course', () => {
   const mountCourse = (CourseIndex: () => React.ReactElement) =>
     render(
       <MemoryRouter>
@@ -294,7 +294,7 @@ describe('les quatre criteres du cours', () => {
     return list.map((c) => ({ slug: c.slug, total: c.sections.length }));
   };
 
-  it('une section lue rapporte course_first_section, et elle seule', async () => {
+  it('has one section read report course_first_section, and it alone', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
     act(() => course.toggleSectionRead(first!.slug, 0));
@@ -302,7 +302,7 @@ describe('les quatre criteres du cours', () => {
     expect(signalled()).toEqual(['course_first_section']);
   });
 
-  it('un chapitre entier rapporte aussi course_chapter_1', async () => {
+  it('has a whole chapter report course_chapter_1 as well', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
     act(() => course.setChapterRead(first!.slug, first!.total, true));
@@ -310,7 +310,7 @@ describe('les quatre criteres du cours', () => {
     expect(signalled().sort()).toEqual(['course_chapter_1', 'course_first_section']);
   });
 
-  it('quatre chapitres rapportent course_chapters_4, huit rapportent course_done', async () => {
+  it('has four chapters report course_chapters_4 and eight report course_done', async () => {
     const { CourseIndex, course } = await freshModules();
     const all = chapters();
     expect(all.length).toBeGreaterThanOrEqual(4);
@@ -336,7 +336,7 @@ describe('les quatre criteres du cours', () => {
    * in apps/api/src/achievements/achievements.service.ts keeps them out of what it says
    * goes to zero for good.
    */
-  it('rapporte les quatre criteres depuis la progression du serveur, sans une section a recocher', async () => {
+  it("reports all four from the server's progress, with no section to tick again", async () => {
     const all = chapters();
     storedCourse = {
       read: Object.fromEntries(
@@ -357,7 +357,7 @@ describe('les quatre criteres du cours', () => {
     ]);
   });
 
-  it('un chapitre a moitie lu ne rapporte pas de chapitre termine', async () => {
+  it('has a half-read chapter report no finished chapter', async () => {
     const { CourseIndex, course } = await freshModules();
     const [first] = chapters();
     act(() => course.setChapterRead(first!.slug, first!.total - 1, true));

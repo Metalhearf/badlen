@@ -9,26 +9,19 @@ import { contrast, PALETTES } from './paletteContrast';
 /**
  * The two lines written inside a block of the Blocs view of `AllocationCard`.
  *
- * They used to be `--paper` laid straight on the block's own hue. That hue is not this
- * file's to choose -- it is whichever `--c-*` the reader's allocation lands on -- and
- * measured on 2026-09-07 six of badlen light's nine hues and two of tokyo-night dark's
- * left the name under the 4.5:1 floor, the worst at **1,97:1** (`--paper` `#f6f4ef` on
- * `--c-bonds` `#eda100`) and **2,76:1** (`--paper` `#1a1b26` on `--c-other` `#565f89`).
- * The share, painted at 85% opacity, was lower again: 1,78:1 and 2,44:1.
+ * The block's hue is not this file's to choose — it is whichever `--c-*` the reader's
+ * allocation lands on — and no ink saves a label laid straight on it: a palette's hues
+ * span too much luminance for one ink to clear 4.5:1 against all of them, the two ends
+ * wanting opposite inks.
  *
- * No ink saves that drawing. A palette's nine hues span too much luminance for one ink
- * to clear 4.5:1 against all of them -- badlen light's run from 0.14 to 0.48, and the
- * two ends want opposite inks -- which is why the fix is not a new colour but a new
- * ground. `paint-order: stroke` paints the halo first and the glyph over it, so a
- * stroke wider than the stems is a ring of `--ink` around every letter: the label's
- * real background, and one the palette owns rather than the reader's allocation.
+ * So the fix is a ground rather than a colour. `paint-order: stroke` paints the halo first
+ * and the glyph over it, so a stroke wider than the stems is a ring of `--ink` around
+ * every letter: the label's real background, and one the palette owns.
  *
- * What has to hold is therefore `--paper` on `--ink`, on every palette. That is this
- * file, and it is deliberately the strictest reading available: the glyph is measured
- * against the halo it sits in, and the halo has to be the ground before the number
- * means anything -- which is what the second test is for. The sweep of the running app
- * cannot see any of this: `tools/contrast.mjs` composites a target's *ancestors*, and
- * the ground of a `<text>` in an `<svg>` is the `<rect>` drawn beside it.
+ * What has to hold is therefore `--paper` on `--ink`, on every palette, and the halo has
+ * to be the ground before that number means anything, which is what the second test is
+ * for. The sweep of the running app cannot see any of this: it composites a target's
+ * *ancestors*, and the ground of a `<text>` in an `<svg>` is the `<rect>` beside it.
  */
 const TEXT_MIN = 4.5;
 
@@ -37,8 +30,8 @@ const SOURCE = readFileSync(
   'utf8',
 );
 
-describe('le libelle ecrit dans un bloc de la vue Blocs', () => {
-  it('tient 4.5:1 entre son encre et son halo sur les vingt-quatre palettes', () => {
+describe('the label written inside a block of the Blocs view', () => {
+  it('holds 4.5:1 between its ink and its halo on all twenty-four palettes', () => {
     expect(PALETTES).toHaveLength(24);
     for (const palette of PALETTES) {
       const ratio = contrast(palette.tokens['--paper']!, palette.tokens['--ink']!);
@@ -56,7 +49,7 @@ describe('le libelle ecrit dans un bloc de la vue Blocs', () => {
    * first and still wide enough to be the ground. A component that goes back to writing
    * on the hue would leave the measurement green and the reader unable to read.
    */
-  it('est bien dessine avec cette paire, le halo pose en premier', () => {
+  it('is drawn with that pair, the halo laid down first', () => {
     const group = /<g\s+clipPath[^>]*?>/s.exec(SOURCE)?.[0] ?? '';
     expect(group).toContain('fill="var(--paper)"');
     expect(group).toContain('stroke="var(--ink)"');

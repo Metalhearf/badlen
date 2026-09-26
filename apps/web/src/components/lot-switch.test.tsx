@@ -95,8 +95,8 @@ function form(fromLots: boolean, feesFromLots = fromLots) {
  * ahead and the warning is the point, and after it, where the field is gone and the
  * question is where that number comes from and what became of the one that was typed.
  */
-describe('Avant le premier lot, l ecran annonce la bascule', () => {
-  it('previent que la quantite et le montant cesseront d etre saisis', () => {
+describe('before the first lot, the screen announces the switch', () => {
+  it('warns that the quantity and the amount will stop being typed', () => {
     // La phrase elle-même, et ses quatre clauses. Où elle est rendue est tenu ailleurs :
     // le formulaire qui enregistre un ordre la porte tant que les lots ne décident pas
     // encore de la ligne (`accounts/OrderRecording.test.tsx`), et cette moitié-ci existe
@@ -110,7 +110,7 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
     expect(said).toMatch(/si vous supprimez tous les lots/);
   });
 
-  it('et la quantite reste un champ que l on saisit', async () => {
+  it('and the quantity stays a field to type in', async () => {
     patch.mockResolvedValue({});
     form(false);
     const field = screen.getByLabelText(/quantité/i) as HTMLInputElement;
@@ -123,7 +123,7 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
     );
   });
 
-  it('et les frais aussi restent un champ, tant qu aucun lot n existe', async () => {
+  it('and the fees stay a field too, while no lot exists', async () => {
     // The third figure the lots take over. Without one, the amount typed on the line is
     // what every total reads, and it is corrected here as it always was.
     patch.mockResolvedValue({});
@@ -137,8 +137,8 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
   });
 });
 
-describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
-  it('montre les trois valeurs deduites au lieu d offrir des cases', () => {
+describe('once a lot exists, the screen says where the quantity comes from', () => {
+  it('shows the three derived values instead of offering boxes', () => {
     form(true);
     // No boxes: writing in any would land in a column nothing reads, and the API refuses
     // all three outright. A field over a value that has no effect is the trap this replaces.
@@ -153,7 +153,7 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     expect(screen.getByText(/somme des frais de chaque ordre/)).toBeTruthy();
   });
 
-  it('montre les valeurs saisies, conservees, et dit quand elles reviendront', () => {
+  it('shows the typed values, kept, and says when they will come back', () => {
     form(true);
     const keptQty = screen.getByText(/Votre quantité saisie/);
     expect(keptQty.textContent).toContain('10');
@@ -166,7 +166,7 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     expect(keptFees.textContent).toMatch(/aucun lot ne porte de frais/);
   });
 
-  it('n envoie plus ni quantite ni frais, et laisse corriger le reste de la ligne', async () => {
+  it('sends neither quantity nor fees, and leaves the rest of the line correctable', async () => {
     patch.mockResolvedValue({});
     form(true);
     await click(/enregistrer/i);
@@ -180,7 +180,7 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     expect(body.ter).toBeNull();
   });
 
-  it('ne refuse pas la sauvegarde a cause de la quantite qu il n affiche plus', async () => {
+  it('does not refuse the save over a quantity it no longer shows', async () => {
     // The client-side shape checks must not run whatever the state: on a line whose lots
     // decide those two figures the boxes are gone and there is nothing to check, so a
     // correction to the fees alone has to go through.
@@ -200,8 +200,8 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
  * field. Locked on the quantity's own switch, this form showed a dash where the reader had
  * typed the one number the fees page had to read, and offered no way of correcting it.
  */
-describe('Des lots muets sur les frais laissent le champ des frais', () => {
-  it('garde la case des frais alors que la quantite est deja deduite', () => {
+describe('lots that say nothing about fees leave the fees field', () => {
+  it('keeps the fees box while the quantity is already derived', () => {
     form(true, false);
     expect(screen.queryByLabelText(/quantité/i)).toBeNull();
     expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
@@ -211,7 +211,7 @@ describe('Des lots muets sur les frais laissent le champ des frais', () => {
     expect(screen.queryByText(/somme des frais de chaque ordre/)).toBeNull();
   });
 
-  it('envoie les frais corriges sans envoyer la quantite ni le montant', async () => {
+  it('sends the corrected fees without sending the quantity or the amount', async () => {
     patch.mockResolvedValue({});
     form(true, false);
     await click(/enregistrer/i);

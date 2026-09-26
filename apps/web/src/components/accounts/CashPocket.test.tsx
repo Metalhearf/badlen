@@ -96,8 +96,8 @@ function text(container: HTMLElement) {
   return container.textContent?.replace(/\s+/g, ' ') ?? '';
 }
 
-describe("les especes d'une enveloppe", () => {
-  it('nomme la poche et son montant comme une rangee du tableau des lignes', async () => {
+describe('the cash inside an account', () => {
+  it('names the pocket and its amount as a row of the lines table', async () => {
     const { container } = renderTab({});
     await settle();
 
@@ -114,7 +114,7 @@ describe("les especes d'une enveloppe", () => {
     expect(said).not.toContain('Saisir un solde espèces');
   });
 
-  it('ouvre le formulaire de saisie depuis le crayon de cette rangee', async () => {
+  it("opens the form from that row's own pencil", async () => {
     renderTab({});
     await settle();
 
@@ -127,7 +127,7 @@ describe("les especes d'une enveloppe", () => {
     expect(text(dialog)).toContain('Saisir un solde espèces');
   });
 
-  it('annonce la poche vide en une phrase, sans montant a lire', async () => {
+  it('announces an empty pocket in one sentence, with no amount to read', async () => {
     renderTab({ balanceAsOf: null, cashEur: '0.00', valueEur: '8000.00' });
     await settle();
 
@@ -141,7 +141,7 @@ describe("les especes d'une enveloppe", () => {
     expect(said).toContain('Saisir un solde espèces');
   });
 
-  it("laisse une assurance-vie parler de solde saisi, jamais d'especes", async () => {
+  it('lets a life-insurance contract speak of a stated balance and never of cash', async () => {
     const { container } = renderTab({ type: 'av', name: 'Sérénix Horizon 2', cashEur: null });
     await settle();
 
@@ -150,7 +150,7 @@ describe("les especes d'une enveloppe", () => {
     expect(said).not.toContain('Espèces');
   });
 
-  it("garde au livret le solde qui est son compte, et ne lui invente pas d'especes", async () => {
+  it('keeps a passbook the balance that is its account, and invents no cash for it', async () => {
     const { container } = renderTab({ type: 'savings', name: 'Livret A', cashEur: null });
     await settle();
 

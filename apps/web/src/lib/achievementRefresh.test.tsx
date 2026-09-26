@@ -177,8 +177,8 @@ const GESTURES: readonly { key: string; path: string; when: string }[] = [
   },
 ];
 
-describe('la table des gestes couvre tous les criteres derives', () => {
-  it('nomme chaque critere derive, ou le dispense pour une raison ecrite', () => {
+describe('the table of gestures covers every derived criterion', () => {
+  it('names every derived criterion, or excuses it for a written reason', () => {
     const signals = new Set<string>(SIGNAL_KEYS);
     const derived = ALL_KEYS.filter((k) => !signals.has(k));
     // Days of tracking, and the one criterion earned by being here.
@@ -190,7 +190,7 @@ describe('la table des gestes couvre tous les criteres derives', () => {
     expect(GESTURES.map((g) => g.key).filter((k) => !derived.includes(k))).toEqual([]);
   });
 
-  it('chaque geste ecrit sur une route qui redemande la reponse', async () => {
+  it('has every gesture write to a route that asks for the answer again', async () => {
     const { achievements } = await freshModules();
     for (const gesture of GESTURES) {
       expect(achievements.movesDerivedCriterion(gesture.path), gesture.key).toBe(true);
@@ -198,7 +198,7 @@ describe('la table des gestes couvre tous les criteres derives', () => {
     }
   });
 
-  it('les ecritures de la comptabilite des succes et de la session ne redemandent rien', async () => {
+  it('asks for nothing again after the achievements bookkeeping or a session write', async () => {
     const { achievements } = await freshModules();
     // Marking a celebration seen must not send the browser round for a list it has just
     // emptied, and the signal route asks for the answer itself.
@@ -214,7 +214,7 @@ describe('la table des gestes couvre tous les criteres derives', () => {
   });
 });
 
-describe('une ecriture acceptee fait redemander la reponse', () => {
+describe('an accepted write asks for the answer again', () => {
   /** The announcing card, mounted on the one query client a browser holds. */
   async function visit() {
     const mods = await freshModules();
@@ -230,7 +230,7 @@ describe('une ecriture acceptee fait redemander la reponse', () => {
     return mods;
   }
 
-  it('redemande apres chacune des routes de la table, et une seule fois', async () => {
+  it('asks again after each route of the table, and only once', async () => {
     const { api } = await visit();
     let expected = 1;
     for (const gesture of GESTURES) {
@@ -243,7 +243,7 @@ describe('une ecriture acceptee fait redemander la reponse', () => {
     }
   });
 
-  it('ne redemande rien apres une lecture, ni apres une ecriture refusee', async () => {
+  it('asks for nothing again after a read, nor after a refused write', async () => {
     const { api } = await visit();
     await act(async () => {
       await api.get('/accounts');
@@ -267,7 +267,7 @@ describe('une ecriture acceptee fait redemander la reponse', () => {
     expect(reads()).toBe(1);
   });
 
-  it('ne boucle pas sur la route qui marque les felicitations vues', async () => {
+  it('does not loop on the route that marks the celebrations seen', async () => {
     earn('first_account');
     const { api } = await visit();
     await act(async () => {
@@ -282,11 +282,11 @@ describe('une ecriture acceptee fait redemander la reponse', () => {
   });
 });
 
-describe('un geste qui gagne deux criteres du meme palier ne fait qu une carte', () => {
+describe('one gesture earning two criteria of one tier raises a single card', () => {
   /** The cards on screen, read off the region that holds them. */
   const cards = () => [...document.querySelectorAll('[aria-live="polite"] > div')];
 
-  it('fond le second critere dans la carte deja levee', async () => {
+  it('folds the second criterion into the card already up', async () => {
     const mods = await freshModules();
     render(
       <QueryClientProvider client={mods.queryClient}>
@@ -323,7 +323,7 @@ describe('un geste qui gagne deux criteres du meme palier ne fait qu une carte',
     );
   });
 
-  it('leve une carte par palier quand deux paliers avancent', async () => {
+  it('raises one card per tier when two tiers advance', async () => {
     const mods = await freshModules();
     render(
       <QueryClientProvider client={mods.queryClient}>

@@ -141,8 +141,8 @@ afterEach(() => {
  * it is that the work of filing one is kept. Three of us have filed his operations by
  * hand in SQL and none of that work was reusable.
  */
-describe("l'offre de retenir le commercant", () => {
-  it('propose un motif visible et modifiable quand on classe une operation sans categorie', async () => {
+describe('the offer to remember the merchant', () => {
+  it('offers a visible, editable pattern when an uncategorised operation is filed', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 3, existingRule: null });
     open(RELAY);
     // Nothing before a category is chosen: there is nothing to remember yet.
@@ -160,7 +160,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(field.readOnly).toBe(false);
   });
 
-  it('cree exactement une regle, avec le motif affiche, et rien de plus', async () => {
+  it('creates exactly one rule, with the pattern shown, and nothing more', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
     open(RELAY);
     await pickCategory('Loisirs et sorties > Restaurants et bars');
@@ -178,7 +178,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("la regle porte sur l'operation qui l'a produite", async () => {
+  it('the rule applies to the operation that produced it', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
     open(RELAY);
     await pickCategory('Loisirs et sorties > Restaurants et bars');
@@ -191,7 +191,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(RELAY.label.toUpperCase()).toContain(pattern);
   });
 
-  it('refuser ne laisse aucune regle et ne change rien d autre', async () => {
+  it('refusing leaves no rule behind and changes nothing else', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 3, existingRule: null });
     open(RELAY);
     await pickCategory('Loisirs et sorties > Restaurants et bars');
@@ -206,7 +206,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(categorizePosts()).toEqual([]);
   });
 
-  it('compte les autres operations sans categorie et ne classe qu elles, sur demande', async () => {
+  it('counts the other uncategorised operations and files only those, on request', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 3, existingRule: null });
     open(RELAY);
     await pickCategory('Loisirs et sorties > Restaurants et bars');
@@ -232,7 +232,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(categorizePosts()).toEqual([['/transactions/auto-categorize', { pattern: 'RELAY' }]]);
   });
 
-  it('sans autre correspondance, rien a classer et rien a proposer', async () => {
+  it('has nothing to file and nothing to offer with no other match', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
     open(RELAY);
     await pickCategory('Loisirs et sorties > Restaurants et bars');
@@ -245,7 +245,7 @@ describe("l'offre de retenir le commercant", () => {
     expect(screen.queryByRole('switch', { name: /Les classer aussi/ })).toBeNull();
   });
 
-  it('enregistre le motif corrige par le lecteur, pas celui propose', async () => {
+  it('saves the pattern the reader corrected, and not the one offered', async () => {
     answerWith({ pattern: 'BOULANGER', otherUncategorized: 0, existingRule: null });
     open({ ...RELAY, label: 'CARTE 03/01/25 BOULANGER CB*0000' });
     await pickCategory('Vie quotidienne');
@@ -270,8 +270,8 @@ describe("l'offre de retenir le commercant", () => {
  * Offering to remember it would be offering to re-decide it, and the offer's downstream
  * half writes to other rows, so the block simply never appears.
  */
-describe('une operation qui porte deja une categorie', () => {
-  it('ne recoit aucune offre, meme si on lui change de categorie', async () => {
+describe('an operation that already carries a category', () => {
+  it('receives no offer, even when its category is changed', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 3, existingRule: null });
     open({ ...RELAY, categoryId: 'c-resto' });
     await pickCategory('Vie quotidienne');
@@ -289,8 +289,8 @@ describe('une operation qui porte deja une categorie', () => {
  * within a week: the same shop reaches the statement under two shapes of label, and the
  * second one is filed by hand before the rule from the first has been re-run.
  */
-describe('un commercant deja retenu', () => {
-  it('dit ou il est classe et ne propose pas une seconde regle', async () => {
+describe('a merchant already remembered', () => {
+  it('says where it is filed and offers no second rule', async () => {
     answerWith({
       pattern: 'RELAY',
       otherUncategorized: 2,
@@ -324,8 +324,8 @@ describe('un commercant deja retenu', () => {
  * is the worse mistake of the two. So the save stands, the list is refreshed, and the
  * dialog stays open carrying the reason.
  */
-describe('une regle refusee apres un enregistrement reussi', () => {
-  it('dit que l operation est enregistree et pourquoi la regle ne l est pas', async () => {
+describe('a rule refused after a successful save', () => {
+  it('says the operation is saved and why the rule is not', async () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
     post.mockImplementation((path: string) => {
       if (path === '/categories/rules') {

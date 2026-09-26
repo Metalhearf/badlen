@@ -72,7 +72,7 @@ beforeAll(async () => {
  * the state where the quantity is a field at all. What the form does on a line whose lots
  * decide its quantity is the toggle, and it has its own file: lot-switch.test.tsx.
  */
-describe('Corriger une ligne detenue', () => {
+describe('repairing a held line', () => {
   const editable = {
     quantity: '0.123456789012345678',
     costBasis: '15000.00',
@@ -82,7 +82,7 @@ describe('Corriger une ligne detenue', () => {
     entryDate: null,
   };
 
-  it('part des valeurs stockees, pas des valeurs affichees', () => {
+  it('opens on the stored values, not on the displayed ones', () => {
     wrap(
       <HoldingRepairForm
         accountId="acc-1"
@@ -101,7 +101,7 @@ describe('Corriger une ligne detenue', () => {
     expect(field(/frais payés/i).value).toBe('');
   });
 
-  it('envoie la quantite telle qu elle a ete saisie, sans passer par un nombre', async () => {
+  it('sends the quantity exactly as it was typed, without going through a number', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -138,7 +138,7 @@ describe('Corriger une ligne detenue', () => {
    * more warning to read, so what follows is a value in the box and a sentence
    * explaining it.
    */
-  describe('le montant investi propose avec la quantite corrigee', () => {
+  describe('the invested amount offered with the corrected quantity', () => {
     const openForm = (over: { quantity?: string; costBasis?: string | null } = {}) =>
       wrap(
         <HoldingRepairForm
@@ -154,7 +154,7 @@ describe('Corriger une ligne detenue', () => {
         />,
       );
 
-    it('preremplit le montant au prorata et nomme le chiffre dont il vient', async () => {
+    it('prefills the amount pro rata and names the figure it came from', async () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       expect(screen.queryByText(/au prorata/)).toBeNull();
 
@@ -170,7 +170,7 @@ describe('Corriger une ligne detenue', () => {
       expect(note.getAttribute('role')).toBe(null);
     });
 
-    it('laisse le champ modifiable et envoie le montant propose tel quel', async () => {
+    it('leaves the field editable and sends the offered amount as it stands', async () => {
       patch.mockResolvedValue({});
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
@@ -180,7 +180,7 @@ describe('Corriger une ligne detenue', () => {
       expect(patch.mock.calls[0]![1]).toMatchObject({ quantity: '10', costBasis: '1500.00' });
     });
 
-    it('ne touche pas au montant quand la quantite reste celle qui est enregistree', async () => {
+    it('leaves the amount alone when the quantity is still the stored one', async () => {
       patch.mockResolvedValue({});
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/frais payés/i), '24');
@@ -195,7 +195,7 @@ describe('Corriger une ligne detenue', () => {
      * quantity. Once the reader has typed in the box it is theirs, and no later
      * keystroke on the quantity is allowed to take it back.
      */
-    it('respecte le montant reecrit et ne le recalcule plus derriere le lecteur', async () => {
+    it('respects a rewritten amount and stops recomputing it behind the reader', async () => {
       patch.mockResolvedValue({});
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
@@ -210,7 +210,7 @@ describe('Corriger une ligne detenue', () => {
       expect(patch.mock.calls[0]![1]).toMatchObject({ quantity: '5', costBasis: '15000.00' });
     });
 
-    it('remet le montant enregistre quand la quantite revient a sa valeur', async () => {
+    it('puts the stored amount back when the quantity returns to its value', async () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
       await type(field(/quantité/i), '100');
@@ -218,27 +218,27 @@ describe('Corriger une ligne detenue', () => {
       expect(screen.queryByText(/au prorata/)).toBeNull();
     });
 
-    it('ne bouge pas pendant qu une quantite est a moitie tapee', async () => {
+    it('does not move while a quantity is half typed', async () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '10');
       await type(field(/quantité/i), '10.');
       expect(field(/montant investi/i).value).toBe('1500.00');
     });
 
-    it('ne propose rien quand la ligne na jamais dit ce quelle a coute', async () => {
+    it('offers nothing when the line never said what it cost', async () => {
       openForm({ quantity: '100', costBasis: null });
       await type(field(/quantité/i), '10');
       expect(field(/montant investi/i).value).toBe('');
       expect(screen.queryByText(/au prorata/)).toBeNull();
     });
 
-    it('accepte la virgule sur la quantite pour calculer le prorata', async () => {
+    it('accepts a comma on the quantity when computing the pro rata', async () => {
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(field(/quantité/i), '2,5');
       expect(field(/montant investi/i).value).toBe('375.00');
     });
 
-    it('dit la meme chose en anglais', async () => {
+    it('says the same thing in English', async () => {
       await i18n.changeLanguage('en');
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(screen.getByLabelText(/quantity/i) as HTMLInputElement, '10');
@@ -249,7 +249,7 @@ describe('Corriger une ligne detenue', () => {
     });
   });
 
-  it('accepte la virgule du clavier francais et envoie un point', async () => {
+  it('accepts a French keyboard comma and sends a point', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -269,7 +269,7 @@ describe('Corriger une ligne detenue', () => {
     expect(patch.mock.calls[0]![1]).toMatchObject({ costBasis: '14999.50' });
   });
 
-  it('refuse une quantite nulle sans appeler l API', async () => {
+  it('refuses a quantity of zero without calling the API', async () => {
     wrap(
       <HoldingRepairForm
         accountId="acc-1"
@@ -289,7 +289,7 @@ describe('Corriger une ligne detenue', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('positive');
   });
 
-  it('vide un champ pour dire inconnu, et non pour dire zero', async () => {
+  it('empties a field to say unknown, and not to say zero', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -314,7 +314,7 @@ describe('Corriger une ligne detenue', () => {
    * reader can only express by leaving a box unticked. Sending it only when it is true
    * would make undeclaring a line impossible from the only form that can declare one.
    */
-  it('declare la ligne sans valeur, et la remet en vie quand on decoche', async () => {
+  it('declares the line worthless, and brings it back when the box is cleared', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -344,7 +344,7 @@ describe('Corriger une ligne detenue', () => {
     expect(patch.mock.calls[1]![1]).toMatchObject({ worthless: false });
   });
 
-  it('part cochee et datee quand la ligne a deja ete declaree', () => {
+  it('opens ticked and dated when the line has already been declared', () => {
     wrap(
       <HoldingRepairForm
         accountId="acc-1"
@@ -373,7 +373,7 @@ describe('Corriger une ligne detenue', () => {
    * day the line was created, and filled it begins on the day stated, which is how a
    * portfolio held since 2015 and typed in today gets its past back.
    */
-  it('renvoie la date d entree telle qu elle a ete saisie, au format ISO', async () => {
+  it('sends the entry date exactly as it was typed, in ISO form', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -393,7 +393,7 @@ describe('Corriger une ligne detenue', () => {
     expect(patch.mock.calls[0]![1]).toMatchObject({ entryDate: '2015-03-15' });
   });
 
-  it('part de la date deja enregistree et la rend au format du lecteur', () => {
+  it("opens on the stored date and writes it in the reader's own format", () => {
     wrap(
       <HoldingRepairForm
         accountId="acc-1"
@@ -411,7 +411,7 @@ describe('Corriger une ligne detenue', () => {
     expect(field(/date d'entrée/i).value).toBe('15 mars 2015');
   });
 
-  it('vide la case pour reprendre la declaration, et non pour dire aujourd hui', async () => {
+  it('empties the box to take the declaration back, and not to say today', async () => {
     patch.mockResolvedValue({});
     wrap(
       <HoldingRepairForm
@@ -436,7 +436,7 @@ describe('Corriger une ligne detenue', () => {
    * empty string, which is why this form keeps the raw text: sending null for the
    * first would drop what the reader typed without a word.
    */
-  it('refuse une date a moitie tapee au lieu de la prendre pour un effacement', async () => {
+  it('refuses a half-typed date rather than taking it for an erasure', async () => {
     wrap(
       <HoldingRepairForm
         accountId="acc-1"
@@ -457,7 +457,7 @@ describe('Corriger une ligne detenue', () => {
     expect((await screen.findByRole('alert')).textContent).toContain("n'a pas été comprise");
   });
 
-  it('demande confirmation avant de supprimer la ligne', async () => {
+  it('asks for confirmation before deleting the line', async () => {
     del.mockResolvedValue({ ok: true });
     const onDone = vi.fn();
     wrap(
@@ -483,7 +483,7 @@ describe('Corriger une ligne detenue', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
-  it('montre la phrase du serveur quand il refuse', async () => {
+  it("shows the server's own sentence when it refuses", async () => {
     patch.mockRejectedValue(
       new FakeApiError(400, 'Une quantité nulle ne se garde pas : supprimez la ligne'),
     );
@@ -507,20 +507,20 @@ describe('Corriger une ligne detenue', () => {
 });
 
 /** The dated balances of an account, and the repair of one of them. */
-describe('Corriger un solde manuel', () => {
+describe('repairing a manual balance', () => {
   const history = [
     { id: 'bal-2', date: '2026-02-28T00:00:00.000Z', balance: '12500.00', currency: 'EUR' },
     { id: 'bal-1', date: '2026-01-31T00:00:00.000Z', balance: '12000.00', currency: 'EUR' },
   ];
 
-  it('ne montre rien sur un compte sans solde saisi', async () => {
+  it('shows nothing on an account with no stated balance', async () => {
     get.mockResolvedValue([]);
     wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
     await act(async () => {});
     expect(screen.queryByText(/historique des soldes/i)).toBeNull();
   });
 
-  it('liste les soldes et corrige le montant de celui qu on choisit', async () => {
+  it('lists the balances and corrects the amount of the one picked', async () => {
     get.mockResolvedValue(history);
     patch.mockResolvedValue({});
     wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
@@ -536,7 +536,7 @@ describe('Corriger un solde manuel', () => {
     });
   });
 
-  it('montre le refus du serveur quand la date est deja prise', async () => {
+  it("shows the server's refusal when the date is already taken", async () => {
     get.mockResolvedValue(history);
     patch.mockRejectedValue(
       new FakeApiError(409, 'Un solde existe déjà à cette date sur ce compte'),
@@ -551,7 +551,7 @@ describe('Corriger un solde manuel', () => {
 
   // Two rows, two bins, and each one says which balance it would take: the icons carry
   // the date.
-  it('nomme la ligne dans chaque icone', async () => {
+  it('names the line in every icon', async () => {
     get.mockResolvedValue(history);
     wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
     const names = (await screen.findAllByRole('button')).map((b) => b.getAttribute('aria-label'));
@@ -560,7 +560,7 @@ describe('Corriger un solde manuel', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('supprime un solde apres confirmation et previent la page', async () => {
+  it('deletes a balance after confirmation and tells the page', async () => {
     get.mockResolvedValue(history);
     del.mockResolvedValue({ ok: true });
     const onChanged = vi.fn();

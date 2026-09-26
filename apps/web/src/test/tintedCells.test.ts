@@ -6,26 +6,18 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
 /**
  * `--tint-max`, the strongest a cell of the returns calendar is allowed to be.
  *
- * The monthly grid of `/performance` paints each cell in its own polarity, its strength
- * proportional to the month's move, and it draws the figure on top of it in `--ink`. The
- * strength as a number written in the component, a flat 50% of the accent for the biggest
- * move of the dataset, puts the month's label at 1.31:1 and its figure at 2.28:1 on the
- * twenty-four palettes: one component, one number, and thousands of readings under the
- * floor.
+ * The monthly grid paints each cell in its own polarity, its strength proportional to the
+ * month's move, and draws the figure on top of it in `--ink`. A strength written as a
+ * number in the component puts thousands of readings under the contrast floor.
  *
- * The number is a bound, not a taste. Mixing an accent into `--surface` walks the ground
- * towards the middle of the luminance scale, and the middle is exactly where an ink holds
- * least, whichever appearance it is. So the ceiling belongs to the palette: `--tint-max`
- * is per palette the largest share of the accent that still leaves `--ink` 4.5:1, and it
- * is never allowed above 50%, because a palette that is already legal has nothing to gain
- * from more colour. Ten of the twenty-four keep that 50%; solarized, whose ink has the
- * least room of all, comes down to 13%.
+ * The number is a bound, not a taste: mixing an accent into `--surface` walks the ground
+ * towards the middle of the luminance scale, which is exactly where an ink holds least. So
+ * the ceiling belongs to the palette — the largest share of the accent that still leaves
+ * `--ink` 4.5:1 — and it is never allowed above 50%, a palette that is already legal
+ * having nothing to gain from more colour.
  *
- * `--ink-soft` and `--ink-faint` are absent on purpose. They sit at exactly 4.5:1 against
- * `--surface-2`, their floor, so they have no room left for a tint of any strength:
- * `--ink-faint` would cap this at 3%, which is no tint at all. The calendar's month label
- * is the one place in the app that would put `--ink-faint` on a tinted ground, and it
- * uses `--ink`.
+ * `--ink-soft` and `--ink-faint` are absent on purpose: they sit at exactly 4.5:1 against
+ * `--surface-2`, so they have no room left for a tint of any strength.
  */
 const TEXT_MIN = 4.5;
 /** What the component drew before the ceiling became a token. */
@@ -51,8 +43,8 @@ function inkOnCell(
   );
 }
 
-describe('les cases teintees du calendrier de rendements', () => {
-  it('declare --tint-max sur les vingt-quatre palettes', () => {
+describe("the returns calendar's tinted cells", () => {
+  it('declares --tint-max on all twenty-four palettes', () => {
     expect(PALETTES).toHaveLength(24);
     for (const palette of PALETTES) {
       expect(ceiling(palette)).toBeGreaterThan(0);
@@ -60,7 +52,7 @@ describe('les cases teintees du calendrier de rendements', () => {
     }
   });
 
-  it('tient 4.5:1 pour --ink sur la case la plus forte des deux polarites', () => {
+  it('holds 4.5:1 for --ink on the strongest cell of either polarity', () => {
     for (const palette of PALETTES) {
       for (const accent of ACCENTS) {
         const ratio = inkOnCell(palette, accent, ceiling(palette) / 100);
@@ -72,7 +64,7 @@ describe('les cases teintees du calendrier de rendements', () => {
     }
   });
 
-  it('ne laisse pas de couleur sur la table: chaque plafond est le plus grand qui passe', () => {
+  it('leaves no colour on the table: every ceiling is the largest one that passes', () => {
     // Un plafond en dessous du maximum coûte de la teinte pour rien, et la teinte est ce
     // que ce composant raconte. Donc chaque palette est soit à 50 %, la valeur d'avant
     // qu'on ne dépasse pas, soit exactement au point où un pour cent de plus tomberait
@@ -87,7 +79,7 @@ describe('les cases teintees du calendrier de rendements', () => {
     }
   });
 
-  it('laisse dix palettes exactement comme elles etaient', () => {
+  it('leaves the palettes that were already legal exactly as they were', () => {
     // Le nombre est ici pour que la prochaine correction d'accent, qui déplace ces
     // plafonds sans le vouloir, dise combien de palettes elle repeint.
     const untouched = PALETTES.filter((p) => ceiling(p) === FORMER_CEILING);

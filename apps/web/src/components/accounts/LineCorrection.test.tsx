@@ -170,15 +170,15 @@ function repairQuantity(): HTMLInputElement {
   return screen.getByLabelText<HTMLInputElement>('Quantité', { selector: '#repair-quantity' });
 }
 
-describe('corriger une ligne depuis la rangee de la fiche du compte', () => {
-  it('ouvre la correction sur le crayon de la rangee, et nomme le titre quelle concerne', async () => {
+describe("correcting a line from the row of the account's own tab", () => {
+  it("opens the correction on the row's pencil, and names the security it is about", async () => {
     const dialog = await openCorrection();
 
     expect(dialog.textContent).toContain('Corriger cette ligne');
     expect(dialog.textContent).toContain('Mappemonde Actions');
   });
 
-  it('offre les sept gestes dont elle est la seule porte', async () => {
+  it('offers the seven gestures it is the only door onto', async () => {
     const dialog = await openCorrection();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
@@ -193,7 +193,7 @@ describe('corriger une ligne depuis la rangee de la fiche du compte', () => {
     expect(screen.getByRole('button', { name: /supprimer la ligne/i })).toBeTruthy();
   });
 
-  it('ecrit sur la route du compte, avec les valeurs stockees et non les affichees', async () => {
+  it("writes to the account's route, with the stored values and not the displayed ones", async () => {
     await openCorrection();
     const { fireEvent } = await import('@testing-library/react');
 
@@ -215,8 +215,8 @@ describe('corriger une ligne depuis la rangee de la fiche du compte', () => {
  * La deuxième liste qui montre une ligne, et l'autre porte du panneau : ce qui vaut sur
  * l'onglet d'un compte vaut ici, sur les lignes de tous les comptes à la fois.
  */
-describe('corriger une ligne depuis la vue de toutes les lignes', () => {
-  it('porte le meme crayon, nomme de la meme facon', async () => {
+describe('correcting a line from the view of every line', () => {
+  it('carries the same pencil, named the same way', async () => {
     const dialog = await openCorrection(<HeldLinesOverview />);
 
     expect(dialog.textContent).toContain('Corriger cette ligne');
@@ -224,7 +224,7 @@ describe('corriger une ligne depuis la vue de toutes les lignes', () => {
     expect(repairQuantity().value).toBe('100');
   });
 
-  it('ecrit sur la route du compte qui porte la ligne', async () => {
+  it('writes to the route of the account that holds the line', async () => {
     await openCorrection(<HeldLinesOverview />);
     const { fireEvent } = await import('@testing-library/react');
 

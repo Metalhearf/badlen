@@ -167,7 +167,7 @@ function asset(over: Partial<AssetRow> = {}): AssetRow {
   };
 }
 
-describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
+describe('the accounts on a screen too narrow for the table', () => {
   const table = () => (
     <AssetsTable
       rows={[asset(), asset({ id: 'acc-2', name: 'Studio locatif', value: '120000' })]}
@@ -178,7 +178,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
     />
   );
 
-  it('donne une liste d enregistrements, et non le tableau', async () => {
+  it('gives a list of records, and not the table', async () => {
     restore = layOut(PHONE);
     mount(table());
     await settle();
@@ -187,7 +187,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
     expect(screen.getByRole('list', { name: 'Vos comptes' })).toBeTruthy();
   });
 
-  it('garde le tableau des qu il tient', async () => {
+  it('keeps the table as soon as it fits', async () => {
     restore = layOut(DESKTOP);
     mount(table());
     await settle();
@@ -201,7 +201,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
    * assertion is on a node equal to it and not on a page that merely contains it: "285 0"
    * is a substring of "285 000,00 €", and a substring is exactly what the defect draws.
    */
-  it('ecrit le solde en entier, dans un seul noeud', async () => {
+  it('writes the balance whole, in a single node', async () => {
     restore = layOut(PHONE);
     mount(table());
     await settle();
@@ -212,7 +212,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   });
 
   /** The value carries the name of the column it left behind, for a reader who hears it. */
-  it('nomme le montant pour un lecteur d ecran', async () => {
+  it('names the amount for a screen reader', async () => {
     restore = layOut(PHONE);
     mount(table());
     await settle();
@@ -222,7 +222,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   });
 
   /** The order of the table, kept: sorting is the same state the headers drive. */
-  it('garde le tri quand la table devient une liste', async () => {
+  it('keeps the sort when the table becomes a list', async () => {
     restore = layOut(PHONE);
     mount(table());
     await settle();
@@ -237,7 +237,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   });
 });
 
-describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
+describe('the held lines on a screen too narrow for the table', () => {
   const POSITION = {
     id: 'p1',
     name: 'Mappemonde Actions',
@@ -276,7 +276,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
   const served = () =>
     get.mockImplementation((path: string) => Promise.resolve(path === '/positions' ? answer : []));
 
-  it('donne des enregistrements pour les lignes', async () => {
+  it('gives records for the held lines', async () => {
     served();
     restore = layOut(PHONE);
     mount(<HeldLinesOverview />);
@@ -286,7 +286,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
     expect(screen.getByRole('list', { name: 'Vos lignes' })).toBeTruthy();
   });
 
-  it('ecrit la valeur de la ligne en entier et la nomme', async () => {
+  it("writes the line's value whole and names it", async () => {
     served();
     restore = layOut(PHONE);
     mount(<HeldLinesOverview />);
@@ -304,7 +304,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
   });
 
   /** The name of the row is the button that opens the line's sheet, at either width. */
-  it('ouvre la fiche depuis un bouton portant le nom de la ligne', async () => {
+  it('opens the panel from a button carrying the name of the line', async () => {
     served();
     restore = layOut(PHONE);
     mount(<HeldLinesOverview />);
@@ -313,7 +313,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir la ligne Mappemonde Actions' })).toBeTruthy();
   });
 
-  it('garde le tableau des qu il tient', async () => {
+  it('keeps the table as soon as it fits', async () => {
     served();
     restore = layOut(DESKTOP);
     mount(<HeldLinesOverview />);
@@ -324,7 +324,7 @@ describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
   });
 });
 
-describe('Les operations sur un ecran trop etroit pour le tableau', () => {
+describe('the operations on a screen too narrow for the table', () => {
   const TX = {
     id: 't1',
     note: null,
@@ -351,7 +351,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
     return Promise.resolve({ rows: [TX], total: 1 });
   };
 
-  it('donne une liste d enregistrements, et non le tableau', async () => {
+  it('gives a list of records, and not the table', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
     mount(<OperationsOverview />);
@@ -365,7 +365,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
    * The worst of the three: this column sat 250px past the right edge of a phone, so a
    * reader scrolling their operations saw what they spent on and never how much.
    */
-  it('ecrit le montant en entier et le nomme', async () => {
+  it('writes the amount whole and names it', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
     mount(<OperationsOverview />);
@@ -379,7 +379,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
     expect(plain(record.textContent)).toContain('Compte Compte courant');
   });
 
-  it('garde la categorisation et les trois gestes de la ligne', async () => {
+  it('keeps the categorisation and the three gestures of the row', async () => {
     get.mockImplementation(route);
     restore = layOut(PHONE);
     mount(<OperationsOverview />);
@@ -391,7 +391,7 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
     expect(screen.getByRole('button', { name: 'Supprimer Cinéma' })).toBeTruthy();
   });
 
-  it('garde le tableau des qu il tient', async () => {
+  it('keeps the table as soon as it fits', async () => {
     get.mockImplementation(route);
     restore = layOut(DESKTOP);
     mount(<OperationsOverview />);
@@ -437,7 +437,7 @@ const PERFORMANCE = {
  * The monthly calendar is the worst of the four: twelve columns of compact euros ask
  * for 954px, so at 390px it hides 638 of them.
  */
-describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => {
+describe('the monthly calendar on a screen too narrow for the grid', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics/performance')
@@ -446,7 +446,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
     );
   });
 
-  it('donne une liste d annees, et non la grille', async () => {
+  it('gives a list of years, and not the grid', async () => {
     restore = layOut(PHONE);
     mount(<Performance />);
     await settle();
@@ -454,7 +454,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
     expect(screen.getByRole('list', { name: 'Performances mensuelles' })).toBeTruthy();
   });
 
-  it('garde la grille des qu elle tient', async () => {
+  it('keeps the grid as soon as it fits', async () => {
     restore = layOut(DESKTOP);
     mount(<Performance />);
     await settle();
@@ -468,7 +468,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
    * nothing, so the assertion is on a node equal to the amount and not on a page that
    * merely contains it.
    */
-  it('ecrit chaque mois en entier, dans un seul noeud', async () => {
+  it('writes every month whole, in a single node', async () => {
     restore = layOut(PHONE);
     mount(<Performance />);
     await settle();
@@ -479,7 +479,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
   });
 
   /** Twelve months, named on screen: a column of figures whose axis is only audible. */
-  it('nomme les douze mois et porte le total de l annee', async () => {
+  it('names the twelve months and carries the year total', async () => {
     restore = layOut(PHONE);
     mount(<Performance />);
     await settle();
@@ -493,7 +493,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
   });
 
   /** The two chips swap the scope, the unit and the method, and the list obeys them. */
-  it('garde le selecteur de perimetre', async () => {
+  it('keeps the perimeter selector', async () => {
     restore = layOut(PHONE);
     mount(<Performance />);
     await settle();
@@ -506,7 +506,7 @@ describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => 
   });
 });
 
-describe('Le bilan annuel sur un ecran trop etroit pour le tableau', () => {
+describe('the annual summary on a screen too narrow for the table', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics/performance')
@@ -515,7 +515,7 @@ describe('Le bilan annuel sur un ecran trop etroit pour le tableau', () => {
     );
   });
 
-  it('donne une liste d enregistrements, et nomme ses colonnes a l ecran', async () => {
+  it('gives a list of records, and names its columns on screen', async () => {
     restore = layOut(PHONE);
     mount(<Performance />);
     await settle();
@@ -532,7 +532,7 @@ describe('Le bilan annuel sur un ecran trop etroit pour le tableau', () => {
     expect(text).toContain('Épargne / apports');
   });
 
-  it('garde le tableau des qu il tient', async () => {
+  it('keeps the table as soon as it fits', async () => {
     restore = layOut(DESKTOP);
     mount(<Performance />);
     await settle();
@@ -541,12 +541,12 @@ describe('Le bilan annuel sur un ecran trop etroit pour le tableau', () => {
   });
 });
 
-describe('Le tableau de calibration sur un ecran trop etroit', () => {
+describe('the calibration table on a screen too narrow for it', () => {
   beforeAll(() => {
     get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
   });
 
-  it('donne une liste de taux, et non le tableau', async () => {
+  it('gives a list of rates, and not the table', async () => {
     restore = layOut(PHONE);
     mount(<MonteCarlo />);
     await settle();
@@ -563,7 +563,7 @@ describe('Le tableau de calibration sur un ecran trop etroit', () => {
     expect(text).toContain('Retrait annuel');
   });
 
-  it('garde le tableau des qu il tient', async () => {
+  it('keeps the table as soon as it fits', async () => {
     restore = layOut(DESKTOP);
     mount(<MonteCarlo />);
     await settle();
@@ -578,7 +578,7 @@ describe('Le tableau de calibration sur un ecran trop etroit', () => {
  * from fixed widths, so what it needs is arithmetic on how many milestones it holds.
  * Three of them fit a desktop card; eleven fit nothing this app ever draws.
  */
-describe('La frise des jalons quand la rangee ne tient pas', () => {
+describe('the milestone strip when the row does not fit', () => {
   const milestone = (threshold: number, reached: string | null, projected: string | null) => ({
     threshold,
     reached,
@@ -597,7 +597,7 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
     series: [{ date: '2026-08', total: 200000 }],
   });
 
-  it('dresse la frise quand ses jalons ne tiennent pas dans la carte', async () => {
+  it('stands the strip up when its milestones do not fit in the card', async () => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics?') ? Promise.resolve(answer(11)) : Promise.resolve(null),
     );
@@ -610,7 +610,7 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
     expect(document.querySelector('.min-w-max')).toBeNull();
   });
 
-  it('laisse la rangee couchee quand elle tient', async () => {
+  it('leaves the row on its side when it fits', async () => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics?') ? Promise.resolve(answer(3)) : Promise.resolve(null),
     );
@@ -632,7 +632,7 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
    * has no layout to measure that in, so what is held here is the one property that
    * produces it: the rules grow and the dots do not.
    */
-  it('etale les regles dans la place que la carte donne', async () => {
+  it('spreads the rules across the room the card gives', async () => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics?') ? Promise.resolve(answer(3)) : Promise.resolve(null),
     );
@@ -657,8 +657,8 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
  * unchanged: jsdom measures every box at zero, and reading zero as "narrower than
  * anything" would quietly put seventy test files in front of a record list.
  */
-describe('Quand rien ne mesure rien', () => {
-  it('laisse le tableau en place', async () => {
+describe('when nothing measures anything', () => {
+  it('leaves the table in place', async () => {
     get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
     mount(<MonteCarlo />);
     await settle();

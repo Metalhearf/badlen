@@ -273,8 +273,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('les mouvements arrivent separes en mois', () => {
-  it('nomme chaque mois dans la langue du lecteur, du plus recent au plus ancien', async () => {
+describe('the movements arrive separated into months', () => {
+  it("names every month in the reader's language, newest first", async () => {
     renderTab([account('acc-1'), account('acc-2')]);
     await settle();
 
@@ -282,7 +282,7 @@ describe('les mouvements arrivent separes en mois', () => {
     expect(months).toEqual(['Août 2026', 'Juillet 2026']);
   });
 
-  it('demande le perimetre entier en une fois, quel que soit son ordre', async () => {
+  it('asks for the whole perimeter in one request, whatever its order', async () => {
     renderTab([account('acc-2'), account('acc-1')]);
     await settle();
 
@@ -292,7 +292,7 @@ describe('les mouvements arrivent separes en mois', () => {
     expect(asked).toEqual(['/movements?accounts=acc-1%2Cacc-2&limit=60']);
   });
 
-  it('affiche les figures du mois telles que la reponse les donne', async () => {
+  it("shows the month's figures exactly as the answer gives them", async () => {
     renderTab([account('acc-1')]);
     await settle();
 
@@ -307,7 +307,7 @@ describe('les mouvements arrivent separes en mois', () => {
     expect(july.textContent).not.toContain('Investi');
   });
 
-  it('nomme le mois comme en-tete du groupe de lignes qu il ouvre', async () => {
+  it('names the month as the header of the group of rows it opens', async () => {
     renderTab([account('acc-1')]);
     await settle();
 
@@ -317,8 +317,8 @@ describe('les mouvements arrivent separes en mois', () => {
   });
 });
 
-describe('les colonnes sont celles que le perimetre peut remplir', () => {
-  it('un compte de tresorerie ne dessine ni quantite ni prix unitaire', async () => {
+describe('the columns are the ones the perimeter can fill', () => {
+  it('draws neither a quantity nor a unit price on a cash account', async () => {
     movementsAre(CASH_ONLY);
     renderTab([account('acc-1')]);
     await settle();
@@ -326,7 +326,7 @@ describe('les colonnes sont celles que le perimetre peut remplir', () => {
     expect(headers()).toEqual(['Date', 'Libellé', 'Montant', 'Actions']);
   });
 
-  it('un compte titres dessine la quantite, le prix unitaire et ce que l achat a fait depuis', async () => {
+  it('draws the quantity, the unit price and what the purchase has done since, on a securities account', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();
@@ -342,7 +342,7 @@ describe('les colonnes sont celles que le perimetre peut remplir', () => {
     ]);
   });
 
-  it('une categorie mixte porte toutes les colonnes, et laisse vide ce qu un flux ne dit pas', async () => {
+  it('carries every column on a mixed category, leaving empty what a cash flow does not say', async () => {
     renderTab([account('acc-1'), account('acc-2')]);
     await settle();
 
@@ -364,7 +364,7 @@ describe('les colonnes sont celles que le perimetre peut remplir', () => {
     expect(cells[6]).toBe('');
   });
 
-  it('ne nomme le compte que si le perimetre en porte plusieurs', async () => {
+  it('names the account only where the perimeter carries several', async () => {
     const { unmount } = renderTab([account('acc-1'), account('acc-2')]);
     await settle();
     expect(headers()).toContain('Compte');
@@ -376,8 +376,8 @@ describe('les colonnes sont celles que le perimetre peut remplir', () => {
   });
 });
 
-describe('chaque nature de mouvement dit ce qu elle est', () => {
-  it('un flux porte son libelle, sa date, sa categorie et son montant signe', async () => {
+describe('every nature of movement says what it is', () => {
+  it('has a cash flow carry its label, its date, its category and its signed amount', async () => {
     renderTab([account('acc-1')]);
     await settle();
 
@@ -389,7 +389,7 @@ describe('chaque nature de mouvement dit ce qu elle est', () => {
     expect(row.querySelector('.text-negative')).not.toBeNull();
   });
 
-  it('un ordre porte son sens, sa quantite, son prix unitaire et son montant brut', async () => {
+  it('has an order carry its side, its quantity, its unit price and its gross amount', async () => {
     renderTab([account('acc-2')]);
     await settle();
 
@@ -406,8 +406,8 @@ describe('chaque nature de mouvement dit ce qu elle est', () => {
   });
 });
 
-describe('la performance est celle d un achat et de rien d autre', () => {
-  it("porte le pourcentage sur l'achat et rien sur le flux a cote", async () => {
+describe("the performance is a purchase's and nothing else's", () => {
+  it('carries the percentage on the purchase and nothing on the cash flow beside it', async () => {
     renderTab([account('acc-1'), account('acc-2')]);
     await settle();
 
@@ -417,7 +417,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(flow!.textContent).not.toContain('%');
   });
 
-  it('ne porte rien sur une vente, et ne dessine alors pas la colonne', async () => {
+  it('carries nothing on a sale, and then draws no column at all', async () => {
     movementsAre({
       total: 1,
       months: [
@@ -438,7 +438,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(headers()).not.toContain('Depuis');
   });
 
-  it("explique le pourcentage une fois, et seulement s'il y a un ordre", async () => {
+  it('explains the percentage once, and only where there is an order', async () => {
     const { unmount } = renderTab([account('acc-2')]);
     await settle();
     expect(screen.getAllByText(/dernier cours connu/)).toHaveLength(1);
@@ -452,8 +452,8 @@ describe('la performance est celle d un achat et de rien d autre', () => {
   });
 });
 
-describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () => {
-  it("ouvre le formulaire de l'operation sur l'operation cliquee", async () => {
+describe('both natures are corrected here, and neither sends the reader elsewhere', () => {
+  it("opens the operation's form on the operation that was clicked", async () => {
     renderTab([account('acc-1')]);
     await settle();
 
@@ -466,7 +466,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(dialog.querySelector<HTMLInputElement>('input[value="Cinéma"]')).not.toBeNull();
   });
 
-  it('demande confirmation avant de supprimer une operation, en la nommant', async () => {
+  it('asks for confirmation before deleting an operation, naming it', async () => {
     renderTab([account('acc-1')]);
     await settle();
 
@@ -487,7 +487,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(del).toHaveBeenCalledWith('/transactions/tx-1');
   });
 
-  it('distingue deux operations de meme nom par leur date et leur montant', async () => {
+  it('tells two operations of one name apart by their date and their amount', async () => {
     // The case the figures are there for: a month holding four "Virement" names four rows
     // the same, and the reader who clicked one bin too far down would read on this screen
     // exactly what they meant to delete. The date and the amount are what differ.
@@ -524,7 +524,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(del).toHaveBeenCalledWith('/transactions/tx-b');
   });
 
-  it('corrige un ordre sur place, sans envoyer le lecteur sur une autre page', async () => {
+  it('corrects an order in place, without sending the reader to another page', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();
@@ -561,7 +561,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     });
   });
 
-  it('refuse une quantite nulle sans rien envoyer, et le dit a cote du formulaire', async () => {
+  it('refuses a quantity of zero without sending anything, and says so by the form', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();
@@ -579,7 +579,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(document.querySelector('[role=alert]')!.textContent).toContain('Quantité attendue');
   });
 
-  it('supprime un ordre depuis son formulaire, apres confirmation', async () => {
+  it('deletes an order from its own form, after confirmation', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();
@@ -595,7 +595,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(del).toHaveBeenCalledWith('/positions/line-1/lots/lot-1');
   });
 
-  it("dit qu'un ordre sur aucune ligne ne se corrige pas, plutot que d'offrir de le faire", async () => {
+  it('says an order on no line cannot be corrected, rather than offering to', async () => {
     movementsAre({
       total: 1,
       months: [
@@ -626,12 +626,12 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
  * parameter the ledger actually reads its filters with -- a link landing on an unfiltered
  * list would look identical from here and answer a different question.
  */
-describe('la sortie vers le registre des operations', () => {
+describe('the way out to the ledger of operations', () => {
   beforeEach(() => {
     movementsAre(ORDERS_ONLY);
   });
 
-  it('mene au registre filtre sur ce compte, depuis un compte', async () => {
+  it('leads from an account to the ledger filtered on that account', async () => {
     renderTab([account('acc-2')]);
     await settle();
 
@@ -642,7 +642,7 @@ describe('la sortie vers le registre des operations', () => {
   /* A category is several accounts and that list filters on one, so there is no address to
      send the reader to: no link at all rather than one promising this category and landing
      on every operation the reader owns. */
-  it('ne le dessine pas sur une categorie', async () => {
+  it('does not draw it on a category', async () => {
     renderTab([account('acc-2'), account('acc-3')]);
     await settle();
 
@@ -650,8 +650,8 @@ describe('la sortie vers le registre des operations', () => {
   });
 });
 
-describe('sur un ecran trop etroit pour le tableau', () => {
-  it('rend des enregistrements plutot qu un tableau qui deborde', async () => {
+describe('on a screen too narrow for the table', () => {
+  it('renders records rather than a table that overflows', async () => {
     restore?.();
     restore = layOut(PHONE);
     renderTab([account('acc-1'), account('acc-2')]);
@@ -663,7 +663,7 @@ describe('sur un ecran trop etroit pour le tableau', () => {
     expect(screen.getByRole('list', { name: monthHeading('2026-07') })).toBeTruthy();
   });
 
-  it('garde le montant entier et nomme ce que les colonnes disaient', async () => {
+  it('keeps the amount whole and names what the columns said', async () => {
     restore?.();
     restore = layOut(PHONE);
     movementsAre(ORDERS_ONLY);
@@ -677,7 +677,7 @@ describe('sur un ecran trop etroit pour le tableau', () => {
     expect(record).toContain('Depuis +12,3 %');
   });
 
-  it('corrige toujours un ordre sur place', async () => {
+  it('still corrects an order in place', async () => {
     restore?.();
     restore = layOut(PHONE);
     movementsAre(ORDERS_ONLY);
@@ -688,7 +688,7 @@ describe('sur un ecran trop etroit pour le tableau', () => {
     expect(document.querySelector('[role=dialog]')).not.toBeNull();
   });
 
-  it('porte les deux gestes sur la fiche, pas seulement dans le tableau', async () => {
+  it('carries both gestures on the record, and not only in the table', async () => {
     // The shape a phone actually gets: the record, not the row. A deletion offered on the
     // table alone would be a gesture the reader who has the narrowest screen cannot make.
     restore?.();
@@ -710,7 +710,7 @@ describe('sur un ecran trop etroit pour le tableau', () => {
     expect(dialog.textContent).toContain(formatDate('2026-08-26'));
   });
 
-  it('reprend le tableau des qu il tient', async () => {
+  it('takes the table back as soon as it fits', async () => {
     renderTab([account('acc-1'), account('acc-2')]);
     await settle();
 
@@ -719,8 +719,8 @@ describe('sur un ecran trop etroit pour le tableau', () => {
   });
 });
 
-describe('la liste dit quand elle est bornee', () => {
-  it('compte ce qui manque et va le chercher', async () => {
+describe('the list says when it is capped', () => {
+  it('counts what is missing and goes and fetches it', async () => {
     movementsAre({ ...BOTH, total: 412 });
     renderTab([account('acc-1')]);
     await settle();
@@ -732,14 +732,14 @@ describe('la liste dit quand elle est bornee', () => {
     expect(asked[asked.length - 1]).toBe('/movements?accounts=acc-1&limit=120');
   });
 
-  it('ne propose rien quand tout est la', async () => {
+  it('offers nothing when everything is in', async () => {
     renderTab([account('acc-1')]);
     await settle();
 
     expect(screen.queryByText('Afficher plus de mois')).toBeNull();
   });
 
-  it('un perimetre sans mouvement le dit plutot que de rester vide', async () => {
+  it('has a perimeter with no movement say so rather than staying blank', async () => {
     movementsAre({ total: 0, months: [] });
     renderTab([account('acc-1')]);
     await settle();
@@ -760,8 +760,8 @@ describe('la liste dit quand elle est bornee', () => {
  *    back when pressed again;
  *  - the answer travels to the balance it ends on, through the route that repairs one.
  */
-describe('une variation entre deux soldes saisis', () => {
-  it('porte sa date, son montant signe, et les deux figures dont il est la difference', async () => {
+describe('a step between two stated balances', () => {
+  it('carries its date, its signed amount, and the two figures it is the difference of', async () => {
     movementsAre(STEPS_ONLY);
     renderTab([account('acc-3')]);
     await settle();
@@ -780,7 +780,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(rows()[0]!.querySelectorAll('td')[2]!.className).toContain('positive');
   });
 
-  it("ne dit pas ce qu'il ne sait pas, tant que personne ne l'a dit", async () => {
+  it('says nothing about what it does not know, while nobody has said it', async () => {
     movementsAre(STEPS_ONLY);
     renderTab([account('acc-3')]);
     await settle();
@@ -791,7 +791,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(plain(document.body.textContent)).toContain('Variation du solde');
   });
 
-  it('ecrit ce que le lecteur dit sur le solde qui ferme l ecart', async () => {
+  it('writes what the reader says onto the balance that closes the step', async () => {
     movementsAre(STEPS_ONLY);
     patch.mockResolvedValue({ ok: true });
     renderTab([account('acc-3')]);
@@ -804,7 +804,7 @@ describe('une variation entre deux soldes saisis', () => {
     });
   });
 
-  it('nomme la ligne de ce que le lecteur a dit, et presse le mot qui est vrai', async () => {
+  it('names the row by what the reader said, and presses the word that is true', async () => {
     movementsAre({
       total: 1,
       months: [
@@ -827,7 +827,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(pressed.map((b) => b.textContent)).toEqual(['Intérêts']);
   });
 
-  it('reprend une reponse donnee par erreur, en recliquant le mot qui est pris', async () => {
+  it('takes back an answer given by mistake, by pressing the chosen word again', async () => {
     movementsAre({
       total: 1,
       months: [
@@ -852,7 +852,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-3/balance/bal-2', { changeKind: null });
   });
 
-  it('propose les mots qui peuvent etre vrais du montant a cote', async () => {
+  it('offers the words that can be true of the amount beside it', async () => {
     // A balance that fell: what the account produced is fees, and what the reader moved
     // is a withdrawal. Neither "interest" nor "deposit" could be true of -500 euros.
     movementsAre({
@@ -874,7 +874,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(words).toEqual(['Frais', 'Retrait']);
   });
 
-  it('dit ce qu une variation est, une fois, et seulement s il y en a une', async () => {
+  it('says what a step is, once, and only where there is one', async () => {
     movementsAre(CASH_ONLY);
     renderTab([account('acc-1')]);
     await settle();
@@ -889,7 +889,7 @@ describe('une variation entre deux soldes saisis', () => {
     );
   });
 
-  it('compte les interets du mois a part, sans les melanger au net ni a l investi', async () => {
+  it("counts the month's interest apart, mixing it into neither the net nor the invested", async () => {
     movementsAre({
       total: 2,
       months: [
@@ -911,7 +911,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(band).toContain('Intérêts 500,00 €');
   });
 
-  it('porte les deux mots sur la fiche aussi, la ou le tableau ne tient pas', async () => {
+  it('carries both words on the record too, where the table does not fit', async () => {
     restore?.();
     restore = layOut(PHONE);
     movementsAre(STEPS_ONLY);
@@ -926,7 +926,7 @@ describe('une variation entre deux soldes saisis', () => {
     expect(words).toEqual(['Intérêts', 'Versement']);
   });
 
-  it("le dit quand le serveur refuse, plutot que de laisser croire que c'est enregistre", async () => {
+  it('says so when the server refuses, rather than letting it read as saved', async () => {
     movementsAre(STEPS_ONLY);
     patch.mockRejectedValue(new Error('403'));
     renderTab([account('acc-3')]);
@@ -940,8 +940,8 @@ describe('une variation entre deux soldes saisis', () => {
   });
 });
 
-describe('le mois en titre', () => {
-  it('commence par une majuscule, parce que c est un titre et pas un morceau de phrase', () => {
+describe('the month as a heading', () => {
+  it('starts on a capital, being a heading and not a fragment of a sentence', () => {
     expect(monthHeading('2026-05')).toBe('Mai 2026');
     expect(monthHeading('2026-01')).toBe('Janvier 2026');
   });
