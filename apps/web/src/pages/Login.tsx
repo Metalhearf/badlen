@@ -1,69 +1,44 @@
-import { useState, useCallback, useEffect, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { useState, type FormEvent } from 'react';
+import { Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
-import { ApiError, api } from '../lib/api';
-import { Button, Chip, CodeField, TextField, Spinner } from '../components/ui';
-import { PasswordRule } from '../components/PasswordRule';
-import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
-import { PREF_LANG_KEY } from '../lib/prefs';
-import { writeStored } from '../lib/storage';
-import i18n, { switchLanguage } from '../i18n';
+import { ApiError } from '../lib/api';
+import { Button, Spinner } from '../components/ui';
+import { useAuthConfig } from './login/authConfig';
+import { BrandPanel } from './login/BrandPanel';
+import { LanguageSwitch } from './login/LanguageSwitch';
+import { CredentialsFields } from './login/CredentialsFields';
+import { SecondFactorFields, SecondFactorLinks } from './login/SecondFactorFields';
+import { ConfigUnreachableNotice, SessionExpiredNotice } from './login/Notices';
+import { DemoEntry } from './login/DemoEntry';
+import { ModeSwitch } from './login/ModeSwitch';
+
+/**
+ * The second step of a sign-in, held while the reader proves their second factor: the
+ * credentials that were accepted, the choice made on the first step, and whichever of
+ * the two codes is being typed.
+ */
+interface Challenge {
+  identifier: string;
+  password: string;
+  remember: boolean;
+  code: string;
+  recovery: string;
+  useRecovery: boolean;
+}
 
 export function Login() {
   const { t } = useTranslation('auth');
   const { user, sessionExpired, login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
+  const config = useAuthConfig();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Second step of login: hold the credentials while the user types their 2FA code.
-  const [pending, setPending] = useState<{ identifier: string; password: string } | null>(null);
-  const [code, setCode] = useState('');
-  // On the code step the user can switch to a one-time recovery code instead.
-  const [useRecovery, setUseRecovery] = useState(false);
-  const [recovery, setRecovery] = useState('');
-  const [remember, setRemember] = useState(true);
-  // Whether public sign-up is open (self-host toggle); hides the register link if not.
-  const [canRegister, setCanRegister] = useState(true);
-  // Whether a read-only demo account is seeded; shows a one-click "try the demo" button.
-  const [demoAvailable, setDemoAvailable] = useState(false);
-  // With no answer the two flags above hold their closed value, and the screen quietly
-  // offers less than the instance does with not a word saying why. So the failure is said
-  // out loud and can be retried.
-  const [configFailed, setConfigFailed] = useState(false);
-  const [configRetrying, setConfigRetrying] = useState(false);
-  // The other language is a chunk to fetch, so the switch above the form can fail.
-  const [langError, setLangError] = useState(false);
-  // Sign-up only, and only so the note under the password field can say "« ada » se
-  // devine" while it is still being typed. The three fields stay uncontrolled -- the
-  // submit reads the form, not this -- and these are a copy kept for the note alone.
-  const [typed, setTyped] = useState({ email: '', username: '', password: '' });
-  const noteOn = (field: 'email' | 'username' | 'password') => (e: { target: { value: string } }) =>
-    setTyped((was) => ({ ...was, [field]: e.target.value }));
-  const loadConfig = useCallback(async () => {
-    setConfigRetrying(true);
-    try {
-      const c = await api.get<{ registrationEnabled: boolean; demoAvailable: boolean }>(
-        '/auth/config',
-      );
-      setCanRegister(c.registrationEnabled);
-      setDemoAvailable(c.demoAvailable);
-      setConfigFailed(false);
-    } catch {
-      // Still closed rather than open: a register form the instance refuses, or a demo
-      // button for an account nobody seeded, both end on a refusal the reader can do
-      // nothing about. What the notice below adds is saying so.
-      setCanRegister(false);
-      setDemoAvailable(false);
-      setConfigFailed(true);
-    } finally {
-      setConfigRetrying(false);
-    }
-  }, []);
-  useEffect(() => {
-    void loadConfig();
-  }, [loadConfig]);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+
+  const onChallenge = <K extends keyof Challenge>(field: K, value: Challenge[K]) =>
+    setChallenge((was) => (was ? { ...was, [field]: value } : was));
 
   async function onDemo() {
     setError(null);
@@ -76,26 +51,6 @@ export function Login() {
     } finally {
       setBusy(false);
     }
-  }
-
-  const curLang = i18n.language?.startsWith('en') ? 'en' : 'fr';
-  function changeLang(l: 'fr' | 'en') {
-    setLangError(false);
-    // The strings for `l` are fetched before anything is written down: the stored
-    // preference has to name a language the app was able to show, or the next reload
-    // starts by failing again. Written as they land and before they are applied, because
-    // the figures on screen read that key and not i18next.
-    void switchLanguage(l, () => void writeStored(PREF_LANG_KEY, l)).then((ok) =>
-      setLangError(!ok),
-    );
-  }
-
-  function resetToStart() {
-    setPending(null);
-    setCode('');
-    setRecovery('');
-    setUseRecovery(false);
-    setError(null);
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -114,22 +69,24 @@ export function Login() {
         return;
       }
 
-      const identifier = pending?.identifier ?? String(form.get('identifier'));
-      const password = pending?.password ?? String(form.get('password'));
+      const identifier = challenge?.identifier ?? String(form.get('identifier'));
+      const password = challenge?.password ?? String(form.get('password'));
       // Read the checkbox on the first step, then reuse the choice on the 2FA step.
-      const rememberMe = pending ? remember : form.get('rememberMe') === 'on';
-      if (!pending) setRemember(rememberMe);
+      const remember = challenge?.remember ?? form.get('rememberMe') === 'on';
       const result = await login(
         identifier,
         password,
-        pending && !useRecovery ? code : undefined,
-        pending && useRecovery ? recovery.trim() : undefined,
-        rememberMe,
+        challenge && !challenge.useRecovery ? challenge.code : undefined,
+        challenge?.useRecovery ? challenge.recovery.trim() : undefined,
+        remember,
       );
       if (result.totpRequired) {
         // Move to the code step. If we were already on it, the code was wrong.
-        setError(pending ? t('error.invalidCode') : null);
-        setPending({ identifier, password });
+        setError(challenge ? t('error.invalidCode') : null);
+        setChallenge(
+          (was) =>
+            was ?? { identifier, password, remember, code: '', recovery: '', useRecovery: false },
+        );
         return;
       }
       navigate('/', { replace: true });
@@ -151,56 +108,11 @@ export function Login() {
     // had no main landmark at all and every node on it fell outside any region.
     // The whole screen is the page's content here, there is no shell around it.
     <main className="grid min-h-screen grid-cols-2 max-md:grid-cols-1">
-      {/* Editorial brand panel */}
-      <div className="bg-grain relative hidden flex-col justify-between border-r border-line bg-surface p-12 md:flex">
-        <div className="flex items-baseline gap-2">
-          <span className="font-display text-3xl font-semibold tracking-tight">Badlen</span>
-          <span className="h-2 w-2 rounded-full bg-brand" />
-        </div>
-        <div className="max-w-md">
-          <h1 className="font-display text-5xl leading-[1.05] tracking-tight">
-            {t('brand.headlinePre')} <span className="text-brand">{t('brand.headlineAccent')}</span>{' '}
-            {t('brand.headlinePost')}
-          </h1>
-          <p className="mt-5 text-ink-soft">{t('brand.subtitle')}</p>
-        </div>
-        <p className="text-xs text-ink-faint">{t('brand.footer')}</p>
-      </div>
+      <BrandPanel />
 
       {/* Form panel */}
       <div className="relative grid place-items-center px-6 py-12">
-        {/* Language switch, reachable before signing in. */}
-        <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
-          {/* The framed group every view switch in the app is drawn in. `Chip` in ui.tsx
-              holds why the chosen one is a 1px box and not a fill, and
-              `chipContrast.test.ts` measures it; `bg-surface` here is what puts these two
-              on the ground those figures were measured against, this panel being
-              `--paper` where the rest of the app asks from inside a card. */}
-          <div
-            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
-            role="group"
-            aria-label={t('common:language.label')}
-          >
-            {(['fr', 'en'] as const).map((l) => (
-              <Chip
-                key={l}
-                active={curLang === l}
-                aria-pressed={curLang === l}
-                onClick={() => changeLang(l)}
-                className="uppercase"
-              >
-                {l}
-              </Chip>
-            ))}
-          </div>
-          {/* The other language would not come down. The screen stays in the one it is
-              in, and says why, rather than leaving two buttons that do nothing. */}
-          {langError && (
-            <p role="alert" className="max-w-48 text-right text-xs text-negative">
-              {t('common:language.switchFailed')}
-            </p>
-          )}
-        </div>
+        <LanguageSwitch />
         <div className="w-full max-w-sm animate-rise">
           {/* Wordmark for mobile, where the brand panel is hidden. */}
           <div className="mb-8 flex items-baseline gap-2 md:hidden">
@@ -208,15 +120,15 @@ export function Login() {
             <span className="h-1.5 w-1.5 rounded-full bg-brand" />
           </div>
           <h2 className="font-display text-2xl tracking-tight">
-            {pending
+            {challenge
               ? t('title.twoFactor')
               : mode === 'login'
                 ? t('title.login')
                 : t('title.register')}
           </h2>
           <p className="mb-8 mt-1 text-sm text-ink-soft">
-            {pending
-              ? useRecovery
+            {challenge
+              ? challenge.useRecovery
                 ? t('subtitle.recovery')
                 : t('subtitle.totp')
               : mode === 'login'
@@ -224,141 +136,23 @@ export function Login() {
                 : t('subtitle.register')}
           </p>
 
-          {/* Why the reader is looking at this screen, when they did not ask to be: a
-              sign-in form is a bewildering thing to be handed with no reason given. Above
-              the form rather than in its error slot, being the state this page was entered
-              in and not something the reader just did wrong. */}
-          {sessionExpired && !pending && (
-            <div
-              role="status"
-              className="mb-6 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3"
-            >
-              <p className="text-sm font-medium text-ink">{t('sessionExpired.title')}</p>
-              <p className="mt-1 text-sm text-ink-soft">{t('sessionExpired.message')}</p>
-            </div>
-          )}
+          {sessionExpired && !challenge && <SessionExpiredNotice />}
 
-          {/* The query that failed is the one deciding whether sign-up and the demo are
-              offered, so swallowing it leaves a screen quietly missing two of its three
-              ways in. Signing in stays offered: credentials that work are still worth a
-              try, which this screen has no way of ruling out. */}
-          {configFailed && (
-            <div
-              role="status"
-              className="mb-6 rounded-[var(--radius-sm)] border bg-surface-2 px-4 py-3"
-            >
-              <p className="text-sm font-medium text-ink">{t('configFailed.title')}</p>
-              <p className="mt-1 text-sm text-ink-soft">{t('configFailed.message')}</p>
-              <button
-                type="button"
-                onClick={() => void loadConfig()}
-                disabled={configRetrying}
-                className="mt-2 text-sm text-brand hover:underline disabled:opacity-60"
-              >
-                {t('configFailed.retry')}
-              </button>
-            </div>
+          {config.failed && (
+            <ConfigUnreachableNotice retrying={config.retrying} onRetry={config.retry} />
           )}
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            {pending && !useRecovery && (
-              <CodeField
-                id="code"
-                label={t('field.code')}
-                required
-                autoFocus
-                value={code}
-                onChange={setCode}
+            {challenge ? (
+              <SecondFactorFields
+                useRecovery={challenge.useRecovery}
+                code={challenge.code}
+                recovery={challenge.recovery}
+                onCode={(value) => onChallenge('code', value)}
+                onRecovery={(value) => onChallenge('recovery', value)}
               />
-            )}
-            {pending && useRecovery && (
-              <TextField
-                id="recovery-code"
-                // No `name`, and none on the code field above: Firefox keys its form
-                // history on it and offers a dropdown of codes that are spent by
-                // definition. `autoComplete="one-time-code"` stays, being what lets a
-                // phone offer the code.
-                label={t('field.recoveryCode')}
-                autoComplete="one-time-code"
-                spellCheck={false}
-                required
-                autoFocus
-                placeholder="xxxx-xxxx"
-                value={recovery}
-                onChange={(e) => setRecovery(e.target.value)}
-              />
-            )}
-            {!pending && mode === 'register' && (
-              <>
-                <TextField
-                  id="email"
-                  name="email"
-                  type="email"
-                  label={t('field.email')}
-                  required
-                  autoFocus
-                  autoComplete="email"
-                  onChange={noteOn('email')}
-                />
-                <TextField
-                  id="username"
-                  name="username"
-                  label={t('field.username')}
-                  required
-                  onChange={noteOn('username')}
-                />
-              </>
-            )}
-            {!pending && mode === 'login' && (
-              <TextField
-                id="identifier"
-                name="identifier"
-                label={t('field.identifier')}
-                required
-                autoFocus
-                autoComplete="username"
-              />
-            )}
-            {!pending && (
-              <div>
-                <TextField
-                  id="password"
-                  name="password"
-                  type="password"
-                  label={t('field.password')}
-                  required
-                  // Enforce the length policy only on sign-up. Login must accept any
-                  // existing password (shorter legacy passwords, the demo account, ...).
-                  minLength={mode === 'register' ? PASSWORD_MIN_LENGTH : undefined}
-                  aria-describedby={mode === 'register' ? 'password-rule' : undefined}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  onChange={mode === 'register' ? noteOn('password') : undefined}
-                />
-                {mode === 'register' && (
-                  <PasswordRule
-                    id="password-rule"
-                    password={typed.password}
-                    owner={{ email: typed.email, username: typed.username }}
-                  />
-                )}
-              </div>
-            )}
-
-            {!pending && mode === 'login' && (
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <label className="flex items-center gap-2 text-ink-soft">
-                  <input
-                    type="checkbox"
-                    name="rememberMe"
-                    defaultChecked
-                    className="h-4 w-4 accent-[var(--brand)]"
-                  />
-                  {t('rememberMe')}
-                </label>
-                <Link to="/mot-de-passe-oublie" className="text-brand hover:underline">
-                  {t('forgot.link')}
-                </Link>
-              </div>
+            ) : (
+              <CredentialsFields mode={mode} />
             )}
 
             {error && (
@@ -369,7 +163,7 @@ export function Login() {
 
             <Button type="submit" disabled={busy} className="mt-2 w-full">
               {busy && <Spinner />}
-              {pending
+              {challenge
                 ? t('button.verify')
                 : mode === 'login'
                   ? t('button.login')
@@ -377,69 +171,31 @@ export function Login() {
             </Button>
           </form>
 
-          {!pending && mode === 'login' && demoAvailable && (
-            <div className="mt-4">
-              <div className="mb-4 flex items-center gap-3 text-xs text-ink-faint">
-                <span className="h-px flex-1 bg-line" />
-                {t('demo.or')}
-                <span className="h-px flex-1 bg-line" />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onDemo}
-                disabled={busy}
-                className="w-full"
-              >
-                {t('demo.cta')}
-              </Button>
-              <p className="mt-2 text-center text-xs text-ink-faint">{t('demo.hint')}</p>
-            </div>
+          {!challenge && mode === 'login' && config.demoAvailable && (
+            <DemoEntry disabled={busy} onClick={onDemo} />
           )}
 
-          {pending ? (
-            <div className="mt-6 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setUseRecovery((v) => !v);
-                  setError(null);
-                }}
-                className="text-left text-sm text-ink-soft hover:text-ink"
-              >
-                <span className="text-brand">
-                  {useRecovery ? t('link.useTotp') : t('link.useRecovery')}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={resetToStart}
-                className="text-left text-sm text-ink-soft hover:text-ink"
-              >
-                <span className="text-brand">{t('link.backToLogin')}</span>
-              </button>
-            </div>
+          {challenge ? (
+            <SecondFactorLinks
+              useRecovery={challenge.useRecovery}
+              onToggle={() => {
+                onChallenge('useRecovery', !challenge.useRecovery);
+                setError(null);
+              }}
+              onBack={() => {
+                setChallenge(null);
+                setError(null);
+              }}
+            />
           ) : (
-            (canRegister || mode === 'register') && (
-              <button
-                onClick={() => {
+            (config.registrationEnabled || mode === 'register') && (
+              <ModeSwitch
+                mode={mode}
+                onSwitch={() => {
                   setMode((m) => (m === 'login' ? 'register' : 'login'));
                   setError(null);
                 }}
-                className="mt-6 text-sm text-ink-soft hover:text-ink"
-              >
-                {mode === 'login' ? (
-                  <>
-                    {t('switch.toRegisterPrompt')}{' '}
-                    <span className="text-brand">{t('switch.toRegisterAction')}</span>
-                  </>
-                ) : (
-                  <>
-                    {t('switch.toLoginPrompt')}{' '}
-                    <span className="text-brand">{t('switch.toLoginAction')}</span>
-                  </>
-                )}
-              </button>
+              />
             )
           )}
         </div>

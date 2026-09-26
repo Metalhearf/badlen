@@ -50,7 +50,10 @@ const GROUND = '--surface';
  * instead of trusted: the ground is a class on a div, one edit away from being dropped.
  */
 const LOGIN_GROUP = (() => {
-  const login = readFileSync(fileURLToPath(new URL('../pages/Login.tsx', import.meta.url)), 'utf8');
+  const login = readFileSync(
+    fileURLToPath(new URL('../pages/login/LanguageSwitch.tsx', import.meta.url)),
+    'utf8',
+  );
   // The opening tag of the element that names itself the language group: from its `<`
   // to the `>` that closes the tag, which no attribute of it contains.
   const group = /<(\w+)([^>]*aria-label=\{t\('common:language\.label'\)\}[^>]*)>/.exec(login);

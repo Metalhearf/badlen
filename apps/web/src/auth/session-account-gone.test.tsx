@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -40,17 +41,21 @@ function UnreachableFlag() {
 
 function App() {
   return (
-    <MemoryRouter initialEntries={['/']}>
-      <AuthProvider>
-        <UnreachableFlag />
-        <Routes>
-          <Route path="/connexion" element={<Login />} />
-          <Route element={<ProtectedRoute />}>
-            <Route index element={<div>tableau de bord</div>} />
-          </Route>
-        </Routes>
-      </AuthProvider>
-    </MemoryRouter>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <UnreachableFlag />
+          <Routes>
+            <Route path="/connexion" element={<Login />} />
+            <Route element={<ProtectedRoute />}>
+              <Route index element={<div>tableau de bord</div>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 

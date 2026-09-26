@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -14,6 +15,24 @@ const { get } = await import('../test/doubles/api');
 
 // Imported after the mocks so the component picks them up.
 const { Login } = await import('./Login');
+
+/**
+ * The screen, with a query client of its own.
+ *
+ * `retry: false`, where the app retries three times: this suite makes `/auth/config` fail
+ * on purpose, and the real rule would keep the failure from ever reaching the screen
+ * inside a test.
+ */
+function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
 
 /** Write into an input the way the browser does, so React's onChange runs. */
 function typeInto(input: HTMLElement, value: string) {
@@ -43,11 +62,7 @@ function pasteInto(input: HTMLInputElement, text: string) {
 /** Sign in far enough to be asked for the two-factor code. */
 async function reachCodeStep(): Promise<HTMLInputElement> {
   login.mockResolvedValue({ totpRequired: true });
-  render(
-    <MemoryRouter>
-      <Login />
-    </MemoryRouter>,
-  );
+  mount();
   typeInto(await screen.findByLabelText(i18n.t('auth:field.identifier')), 'ada');
   typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'un-mot-de-passe');
   await act(async () => {
@@ -124,11 +139,7 @@ describe('a refused sign-in', () => {
    */
   it('is announced and not merely displayed', async () => {
     login.mockRejectedValue(new Error('Identifiants invalides'));
-    render(
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>,
-    );
+    mount();
     typeInto(await screen.findByLabelText(i18n.t('auth:field.identifier')), 'ada');
     typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'mauvais');
     await act(async () => {
@@ -159,11 +170,7 @@ describe('the configuration query failing', () => {
    */
   it('says so, instead of quietly dropping the demo button and the register link', async () => {
     get.mockRejectedValue(new Error('net::ERR_NETWORK_CHANGED'));
-    render(
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>,
-    );
+    mount();
 
     const notice = await screen.findByRole('status');
     expect(notice.textContent).toContain(i18n.t('auth:configFailed.title'));
@@ -180,18 +187,16 @@ describe('the configuration query failing', () => {
   it('offers a retry that asks again, and takes the notice back down', async () => {
     get.mockRejectedValueOnce(new Error('net::ERR_NETWORK_CHANGED'));
     get.mockResolvedValue({ registrationEnabled: true, demoAvailable: true });
-    render(
-      <MemoryRouter>
-        <Login />
-      </MemoryRouter>,
-    );
+    mount();
 
     const retry = await screen.findByText(i18n.t('auth:configFailed.retry'));
     await act(async () => {
       retry.click();
     });
 
-    expect(screen.queryByRole('status')).toBeNull();
+    // The answer settles a macrotask after the click, the read going through the query
+    // layer: awaiting the click alone leaves the refetch still in flight.
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
     expect(get).toHaveBeenCalledTimes(2);
     // And the answer that finally landed is acted on: the demo is offered again.
     expect(screen.getByText(i18n.t('auth:demo.cta'))).toBeTruthy();
