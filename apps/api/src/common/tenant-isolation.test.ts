@@ -37,55 +37,67 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  * that no route had been forgotten, and a reader reaching another reader's account
  * is the worst defect this application can have.
  *
- * So the twenty-nine routes are enumerated below and each one is exercised as the wrong
- * user, against a Prisma double that applies `where` the way the database does
- * (see fake-prisma.ts). A guard forgotten in a service is not a mocked answer here:
- * the foreign row genuinely comes back, and the assertion genuinely fails.
+ * So every one of them is exercised as the wrong user, against a Prisma double that
+ * applies `where` the way the database does (see fake-prisma.ts). A guard forgotten in a
+ * service is not a mocked answer here: the foreign row genuinely comes back, and the
+ * assertion genuinely fails.
  *
- * `ROUTES_WITH_AN_IDENTIFIER` is also the guard against the next omission. The last
- * test in this file re-reads every controller source, extracts its routes, and fails
- * when a route with a path parameter is not in the list. Adding one means adding its
- * line here, and the line is worthless without the test above it.
+ * The last two tests are the guard against the next omission. They read every controller
+ * off the syntax tree, take the routes carrying a path parameter, and hold them against
+ * the cases that actually ran -- not against a list somebody keeps, which is where the
+ * quality review walked in: a route added to that list with nothing behind it left all
+ * sixty-two cases green.
  */
 
-/** Every route whose path carries an identifier, and the test that proves it refuses. */
-const ROUTES_WITH_AN_IDENTIFIER = [
-  'PATCH /accounts/:id',
-  'DELETE /accounts/:id',
-  'POST /accounts/:id/sync',
-  'POST /accounts/:id/balance',
-  'POST /accounts/:id/holdings',
-  'PATCH /accounts/:id/holdings/:holdingId',
-  'DELETE /accounts/:id/holdings/:holdingId',
-  'GET /accounts/:id/balances',
-  'GET /accounts/:id/contributions/estimate',
-  'GET /accounts/:id/performance',
-  'PATCH /accounts/:id/balance/:balanceId',
-  'DELETE /accounts/:id/balance/:balanceId',
-  'POST /accounts/:id/crypto-holding',
-  'DELETE /admin/users/:id',
-  'DELETE /api-keys/:id',
-  'POST /v1/accounts/:id/balance',
-  'POST /v1/accounts/:id/holdings',
-  'DELETE /auth/sessions/:id',
-  'DELETE /categories/rules/:id',
-  'PATCH /goals/:id',
-  'DELETE /goals/:id',
-  'PATCH /categories/:id',
-  'DELETE /categories/:id',
-  'PUT /credentials/:provider',
-  'DELETE /credentials/:provider',
-  'GET /analysis/category/:key',
-  'GET /analysis/account/:id',
-  'GET /positions/:id',
-  'GET /positions/:id/composition',
-  'POST /positions/:id/refresh',
-  'POST /positions/:id/lots',
-  'PATCH /positions/:id/lots/:lotId',
-  'DELETE /positions/:id/lots/:lotId',
-  'PATCH /transactions/:id',
-  'DELETE /transactions/:id',
-] as const;
+/**
+ * The routes whose isolation is proved here, and what proves it.
+ *
+ * `proves` is how a case is written: it files itself under the route it exercises, so the
+ * inventory at the foot of this file IS the set of cases that ran. The hand-written list
+ * it replaces could be added to without writing anything -- the quality review put a route
+ * in it with no test behind it and all sixty-two cases stayed green, under a heading that
+ * says no route can appear without its proof.
+ */
+const { proves, proven } = (() => {
+  // Closed over rather than exported: the only way into this set is to write a case, so
+  // a route cannot be declared covered by adding a line somewhere.
+  const routes = new Set<string>();
+  return {
+    proves(route: string, what: string, body: () => Promise<void> | void) {
+      routes.add(route);
+      it(`${route} ${what}`, body);
+    },
+    proven: () => [...routes],
+  };
+})();
+
+/**
+ * The two families of routes this suite does not cover, by prefix and with the reason.
+ *
+ * A prefix and never a route: waving one route through is what the old list allowed, and
+ * an ordinary `/accounts/:id/...` added tomorrow must have no way of being declared
+ * covered. Adding a third family here is a visible act with an argument attached, which is
+ * the difference between an exemption and a hole.
+ */
+const PROVED_ELSEWHERE = [
+  {
+    prefix: '/admin/',
+    why:
+      'administration routes rather than per-account ones, gated by AdminGuard. Their own ' +
+      'rules -- no self-deletion, never the last administrator -- are tested in the admin ' +
+      'suite, and the guard itself in the auth suite.',
+  },
+  {
+    prefix: '/v1/',
+    why:
+      'the public API, whose key resolves to a user in a guard rather than in a service, ' +
+      'so a double that never runs the guard would prove the wrong thing. Both routes are ' +
+      'exercised as the wrong reader in tenant-isolation.live.test.ts, against PostgreSQL.',
+  },
+];
+
+/** The path half of `VERB /path`, which is what a prefix is matched against. */
+const pathOf = (route: string) => route.slice(route.indexOf(' ') + 1);
 
 const ALICE = 'user-alice';
 const BOB = 'user-bob';
@@ -370,34 +382,46 @@ function accountsController(db: FakePrisma) {
 }
 
 describe('Tenant isolation: /accounts', () => {
-  it("PATCH /accounts/:id refuses another reader's account and does not rename it", async () => {
-    const db = world();
-    await expect(
-      accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
-  });
+  proves(
+    'PATCH /accounts/:id',
+    "refuses another reader's account and does not rename it",
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
+    },
+  );
 
-  it("PATCH /accounts/:id refuses to attach a loan to another reader's property", async () => {
-    const db = world();
-    await expect(
-      accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
-  });
+  proves(
+    'PATCH /accounts/:id',
+    "refuses to attach a loan to another reader's property",
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
+    },
+  );
 
-  it("PATCH /accounts/:id accepts attaching to the reader's own property, and detaching", async () => {
-    const db = world();
-    db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
-    await accountsController(db).patch(bob, 'acc-bob', {
-      linkedAccountId: 'acc-bob-2',
-    } as never);
-    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBe('acc-bob-2');
-    await accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: '' } as never);
-    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeNull();
-  });
+  proves(
+    'PATCH /accounts/:id',
+    "accepts attaching to the reader's own property, and detaching",
+    async () => {
+      const db = world();
+      db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
+      await accountsController(db).patch(bob, 'acc-bob', {
+        linkedAccountId: 'acc-bob-2',
+      } as never);
+      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBe('acc-bob-2');
+      await accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: '' } as never);
+      expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeNull();
+    },
+  );
 
-  it('DELETE /accounts/:id refuses and leaves the account in place', async () => {
+  proves('DELETE /accounts/:id', 'refuses and leaves the account in place', async () => {
     const db = world();
     await expect(accountsController(db).remove(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -405,14 +429,14 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('account').map((a) => a.id)).toContain('acc-alice');
   });
 
-  it('POST /accounts/:id/sync refuses before any network call', async () => {
+  proves('POST /accounts/:id/sync', 'refuses before any network call', async () => {
     const db = world();
     await expect(accountsController(db).sync(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('POST /accounts/:id/balance refuses and writes no balance', async () => {
+  proves('POST /accounts/:id/balance', 'refuses and writes no balance', async () => {
     const db = world();
     await expect(
       accountsController(db).addBalance(bob, 'acc-alice', { balance: 999999 } as never),
@@ -420,7 +444,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('manualBalance').map((b) => b.balance)).toEqual(['12000', '900']);
   });
 
-  it('POST /accounts/:id/holdings refuses and creates no line', async () => {
+  proves('POST /accounts/:id/holdings', 'refuses and creates no line', async () => {
     const db = world();
     await expect(
       accountsController(db).addHolding(bob, 'acc-alice', {
@@ -431,7 +455,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
   });
 
-  it("PATCH /accounts/:id/holdings/:holdingId refuses another reader's line", async () => {
+  proves('PATCH /accounts/:id/holdings/:holdingId', "refuses another reader's line", async () => {
     const db = world();
     // The route takes two identifiers and both are read. Neither one launders the other:
     // Bob's own account id in the path does not open Alice's line.
@@ -446,23 +470,31 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
   });
 
-  it("PATCH /accounts/:id/holdings/:holdingId refuses another reader's account too", async () => {
-    const db = world();
-    await expect(
-      accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('holding').find((h) => h.id === 'hold-alice')!.quantity).toBe('10');
-  });
+  proves(
+    'PATCH /accounts/:id/holdings/:holdingId',
+    "refuses another reader's account too",
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('holding').find((h) => h.id === 'hold-alice')!.quantity).toBe('10');
+    },
+  );
 
-  it('DELETE /accounts/:id/holdings/:holdingId refuses and leaves the line in place', async () => {
-    const db = world();
-    await expect(
-      accountsController(db).removeHolding(bob, 'acc-bob', 'hold-alice'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
-  });
+  proves(
+    'DELETE /accounts/:id/holdings/:holdingId',
+    'refuses and leaves the line in place',
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).removeHolding(bob, 'acc-bob', 'hold-alice'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
+    },
+  );
 
-  it("GET /accounts/:id/balances does not serve another reader's history", async () => {
+  proves('GET /accounts/:id/balances', "does not serve another reader's history", async () => {
     const db = world();
     await expect(accountsController(db).listBalances(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -471,19 +503,23 @@ describe('Tenant isolation: /accounts', () => {
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
   });
 
-  it("GET /accounts/:id/contributions/estimate does not sum another reader's orders", async () => {
-    const db = world();
-    await expect(
-      accountsController(db).contributionEstimate(bob, 'acc-alice'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    // His own answers, and answers with his own orders: Alice's 4 000 EUR lot must not
-    // reach a figure Bob is about to state against a legal ceiling.
-    const own = await accountsController(db).contributionEstimate(bob, 'acc-bob');
-    expect(own.amountEur).toBe('2000.00');
-    expect(own.orders).toBe(1);
-  });
+  proves(
+    'GET /accounts/:id/contributions/estimate',
+    "does not sum another reader's orders",
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).contributionEstimate(bob, 'acc-alice'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // His own answers, and answers with his own orders: Alice's 4 000 EUR lot must not
+      // reach a figure Bob is about to state against a legal ceiling.
+      const own = await accountsController(db).contributionEstimate(bob, 'acc-bob');
+      expect(own.amountEur).toBe('2000.00');
+      expect(own.orders).toBe(1);
+    },
+  );
 
-  it("GET /accounts/:id/performance does not serve another reader's curve", async () => {
+  proves('GET /accounts/:id/performance', "does not serve another reader's curve", async () => {
     const db = world();
     await expect(
       accountsController(db).accountPerformance(bob, 'acc-alice', '1y'),
@@ -494,7 +530,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(own.accountId).toBe('acc-bob');
   });
 
-  it("PATCH /accounts/:id/balance/:balanceId refuses another reader's balance", async () => {
+  proves('PATCH /accounts/:id/balance/:balanceId', "refuses another reader's balance", async () => {
     const db = world();
     await expect(
       accountsController(db).patchBalance(bob, 'acc-bob', 'bal-alice', {
@@ -507,15 +543,19 @@ describe('Tenant isolation: /accounts', () => {
     expect((alices.date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
   });
 
-  it('DELETE /accounts/:id/balance/:balanceId refuses and leaves the balance in place', async () => {
-    const db = world();
-    await expect(
-      accountsController(db).removeBalance(bob, 'acc-bob', 'bal-alice'),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('manualBalance').map((b) => b.id)).toContain('bal-alice');
-  });
+  proves(
+    'DELETE /accounts/:id/balance/:balanceId',
+    'refuses and leaves the balance in place',
+    async () => {
+      const db = world();
+      await expect(
+        accountsController(db).removeBalance(bob, 'acc-bob', 'bal-alice'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('manualBalance').map((b) => b.id)).toContain('bal-alice');
+    },
+  );
 
-  it('POST /accounts/:id/crypto-holding refuses before any quote is fetched', async () => {
+  proves('POST /accounts/:id/crypto-holding', 'refuses before any quote is fetched', async () => {
     const db = world();
     await expect(
       accountsController(db).addCryptoHolding(bob, 'acc-alice', {
@@ -561,26 +601,30 @@ describe('Tenant isolation: /positions', () => {
     );
   }
 
-  it("GET /positions/:id refuses another reader's position", async () => {
+  proves('GET /positions/:id', "refuses another reader's position", async () => {
     await expect(controller(world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it("GET /positions/:id/composition refuses another reader's position", async () => {
+  proves('GET /positions/:id/composition', "refuses another reader's position", async () => {
     await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it("POST /positions/:id/refresh refuses another reader's line before any network call", async () => {
-    const db = world();
-    await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    // And nothing was written against that asset either.
-    expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
-  });
+  proves(
+    'POST /positions/:id/refresh',
+    "refuses another reader's line before any network call",
+    async () => {
+      const db = world();
+      await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      // And nothing was written against that asset either.
+      expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
+    },
+  );
 
   it("GET /positions lists only the reader's own lines", async () => {
     const res = await controller(world()).list(bob);
@@ -588,34 +632,42 @@ describe('Tenant isolation: /positions', () => {
     expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
   });
 
-  it("POST /positions/:id/lots refuses another reader's line and writes no lot", async () => {
-    const db = world();
-    await expect(
-      controller(db).addLot(bob, 'hold-alice', {
-        date: '2025-07-01',
-        side: 'buy',
-        quantity: '1',
-        unitPrice: '100',
-      }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
-  });
+  proves(
+    'POST /positions/:id/lots',
+    "refuses another reader's line and writes no lot",
+    async () => {
+      const db = world();
+      await expect(
+        controller(db).addLot(bob, 'hold-alice', {
+          date: '2025-07-01',
+          side: 'buy',
+          quantity: '1',
+          unitPrice: '100',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
+    },
+  );
 
-  it("PATCH /positions/:id/lots/:lotId refuses another reader's lot and leaves it intact", async () => {
-    const db = world();
-    await expect(
-      controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    // And not through Bob's own line either: the lot is addressed through a line, and
-    // that line has to be the one the lot is on.
-    await expect(
-      controller(db).patchLot(bob, 'hold-bob', 'lot-alice', { quantity: '99' }),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    const alices = db.rows('trade').find((t) => t.id === 'lot-alice')!;
-    expect(alices.quantity).toBe('10');
-  });
+  proves(
+    'PATCH /positions/:id/lots/:lotId',
+    "refuses another reader's lot and leaves it intact",
+    async () => {
+      const db = world();
+      await expect(
+        controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // And not through Bob's own line either: the lot is addressed through a line, and
+      // that line has to be the one the lot is on.
+      await expect(
+        controller(db).patchLot(bob, 'hold-bob', 'lot-alice', { quantity: '99' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      const alices = db.rows('trade').find((t) => t.id === 'lot-alice')!;
+      expect(alices.quantity).toBe('10');
+    },
+  );
 
-  it('DELETE /positions/:id/lots/:lotId refuses and leaves the lot in place', async () => {
+  proves('DELETE /positions/:id/lots/:lotId', 'refuses and leaves the lot in place', async () => {
     const db = world();
     await expect(controller(db).removeLot(bob, 'hold-bob', 'lot-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -643,15 +695,19 @@ describe('Tenant isolation: /analysis', () => {
     );
   }
 
-  it("GET /analysis/account/:id refuses another reader's account without reading its line", async () => {
-    const asked: string[] = [];
-    await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(asked).toEqual([]);
-  });
+  proves(
+    'GET /analysis/account/:id',
+    "refuses another reader's account without reading its line",
+    async () => {
+      const asked: string[] = [];
+      await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(asked).toEqual([]);
+    },
+  );
 
-  it("GET /analysis/category/:key weighs only the reader's own lines", async () => {
+  proves('GET /analysis/category/:key', "weighs only the reader's own lines", async () => {
     const asked: string[] = [];
     const res = await controller(world(), asked).category(bob, 'investissement');
     // Bob holds five units at 600, charged 0.15 %: his own line and nothing of Alice's
@@ -668,17 +724,21 @@ describe('Tenant isolation: /transactions', () => {
     return new TransactionsController(new TransactionsService(db.client()));
   }
 
-  it("PATCH /transactions/:id refuses another reader's operation and does not change it", async () => {
-    const db = world();
-    await expect(
-      controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
-    ).rejects.toBeInstanceOf(NotFoundException);
-    const row = db.rows('transaction').find((t) => t.id === 'tx-alice')!;
-    expect(row.label).toBe('CB FRANPRIX');
-    expect(row.amount).toBe('-42.5');
-  });
+  proves(
+    'PATCH /transactions/:id',
+    "refuses another reader's operation and does not change it",
+    async () => {
+      const db = world();
+      await expect(
+        controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      const row = db.rows('transaction').find((t) => t.id === 'tx-alice')!;
+      expect(row.label).toBe('CB FRANPRIX');
+      expect(row.amount).toBe('-42.5');
+    },
+  );
 
-  it('DELETE /transactions/:id refuses and lays no gravestone', async () => {
+  proves('DELETE /transactions/:id', 'refuses and lays no gravestone', async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'tx-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('transaction').map((t) => t.id)).toContain('tx-alice');
@@ -759,7 +819,7 @@ describe('Tenant isolation: /goals', () => {
     return db;
   }
 
-  it("PATCH /goals/:id refuses another reader's goal and does not rename it", async () => {
+  proves('PATCH /goals/:id', "refuses another reader's goal and does not rename it", async () => {
     const db = withGoals();
     await expect(
       controller(db).patch(bob, 'goal-alice', { name: 'Detourne' } as never),
@@ -767,7 +827,7 @@ describe('Tenant isolation: /goals', () => {
     expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.name).toBe('Vacances');
   });
 
-  it("DELETE /goals/:id refuses another reader's goal and does not delete it", async () => {
+  proves('DELETE /goals/:id', "refuses another reader's goal and does not delete it", async () => {
     const db = withGoals();
     await expect(controller(db).remove(bob, 'goal-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -775,7 +835,7 @@ describe('Tenant isolation: /goals', () => {
     expect(db.rows('goal').map((g) => g.id)).toContain('goal-alice');
   });
 
-  it('PATCH /goals/:id answers the same for an id that does not exist', async () => {
+  proves('PATCH /goals/:id', 'answers the same for an id that does not exist', async () => {
     await expect(
       controller(withGoals()).patch(bob, 'goal-inexistant', { name: 'X' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -839,19 +899,25 @@ describe('Tenant isolation: /categories', () => {
     return new CategoriesController(new CategoriesService(db.client()));
   }
 
-  it("DELETE /categories/:id refuses another reader's category and does not delete it", async () => {
-    const db = world();
-    await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
-  });
+  proves(
+    'DELETE /categories/:id',
+    "refuses another reader's category and does not delete it",
+    async () => {
+      const db = world();
+      await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
+    },
+  );
 
-  it('DELETE /categories/:id answers the same for an id that does not exist', async () => {
+  proves('DELETE /categories/:id', 'answers the same for an id that does not exist', async () => {
     await expect(controller(world()).remove(bob, 'cat-inexistante')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it("PATCH /categories/:id refuses to rename another reader's category", async () => {
+  proves('PATCH /categories/:id', "refuses to rename another reader's category", async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'cat-alice', { name: 'Detournee' } as never),
@@ -859,15 +925,19 @@ describe('Tenant isolation: /categories', () => {
     expect(db.rows('category').find((c) => c.id === 'cat-alice')!.name).toBe('Alimentation');
   });
 
-  it("PATCH /categories/:id refuses to file itself under another reader's category", async () => {
-    const db = world();
-    await expect(
-      controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
-    ).rejects.toThrow();
-    expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
-  });
+  proves(
+    'PATCH /categories/:id',
+    "refuses to file itself under another reader's category",
+    async () => {
+      const db = world();
+      await expect(
+        controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
+      ).rejects.toThrow();
+      expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
+    },
+  );
 
-  it("DELETE /categories/rules/:id refuses another reader's rule", async () => {
+  proves('DELETE /categories/rules/:id', "refuses another reader's rule", async () => {
     const db = world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -902,11 +972,17 @@ describe('Tenant isolation: /api-keys', () => {
     return new ApiKeysController(new ApiKeysService(db.client()));
   }
 
-  it("DELETE /api-keys/:id refuses another reader's key and does not revoke it", async () => {
-    const db = world();
-    await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
-  });
+  proves(
+    'DELETE /api-keys/:id',
+    "refuses another reader's key and does not revoke it",
+    async () => {
+      const db = world();
+      await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
+    },
+  );
 
   it("GET /api-keys lists only the reader's own keys", async () => {
     const rows = await controller(world()).list(bob);
@@ -919,20 +995,28 @@ describe('Tenant isolation: /credentials', () => {
     return new CredentialsController(new CredentialsService(db.client(), secrets));
   }
 
-  it("PUT /credentials/:provider writes its own row without touching another reader's", async () => {
-    const db = world();
-    await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
-    const rows = db.rows('credential');
-    expect(rows).toHaveLength(2);
-    expect(rows.find((c) => c.userId === ALICE)!.id).toBe('cred-alice');
-    expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
-  });
+  proves(
+    'PUT /credentials/:provider',
+    "writes its own row without touching another reader's",
+    async () => {
+      const db = world();
+      await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
+      const rows = db.rows('credential');
+      expect(rows).toHaveLength(2);
+      expect(rows.find((c) => c.userId === ALICE)!.id).toBe('cred-alice');
+      expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
+    },
+  );
 
-  it("DELETE /credentials/:provider refuses and does not delete another reader's row", async () => {
-    const db = world();
-    await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
-  });
+  proves(
+    'DELETE /credentials/:provider',
+    "refuses and does not delete another reader's row",
+    async () => {
+      const db = world();
+      await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
+      expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
+    },
+  );
 
   it("GET /credentials lists only the reader's own keys", async () => {
     expect(await controller(world()).list(bob)).toEqual([]);
@@ -949,15 +1033,19 @@ describe('Tenant isolation: /auth/sessions', () => {
     );
   }
 
-  it("DELETE /auth/sessions/:id refuses and does not revoke another reader's session", async () => {
-    const db = world();
-    await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-    expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
-  });
+  proves(
+    'DELETE /auth/sessions/:id',
+    "refuses and does not revoke another reader's session",
+    async () => {
+      const db = world();
+      await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
+    },
+  );
 
-  it("DELETE /auth/sessions/:id does revoke the reader's own", async () => {
+  proves('DELETE /auth/sessions/:id', "does revoke the reader's own", async () => {
     const db = world();
     await controller(db).revokeSession(bob, 'sess-bob');
     expect(db.rows('refreshToken').find((t) => t.id === 'sess-bob')!.revokedAt).toBeInstanceOf(
@@ -1206,11 +1294,26 @@ describe('Tenant isolation: DELETE /data/financial', () => {
  * own rules (no self-deletion, never the last administrator) are tested elsewhere.
  */
 describe('No route with an identifier can appear without its proof', () => {
-  it('the declared list is exactly the one the controllers carry', () => {
+  it('every route with an identifier is either proved here or in a named family', () => {
     const found = collectRoutes()
       .filter((r) => r.includes('/:'))
+      .filter((r) => !PROVED_ELSEWHERE.some((f) => pathOf(r).startsWith(f.prefix)))
       .sort();
-    expect(found).toEqual([...ROUTES_WITH_AN_IDENTIFIER].sort());
+    expect(found).toEqual(proven().sort());
+  });
+
+  it('claims no case it did not run, and covers no family that is empty', () => {
+    // A route in the set above that the controllers no longer declare is a case aimed at
+    // nothing, and a family matching no route is an exemption with no subject left.
+    const declared = new Set(collectRoutes());
+    for (const route of proven()) expect(declared.has(route), route).toBe(true);
+    for (const family of PROVED_ELSEWHERE) {
+      expect(family.why.length, family.prefix).toBeGreaterThan(60);
+      expect(
+        collectRoutes().some((r) => pathOf(r).startsWith(family.prefix)),
+        family.prefix,
+      ).toBe(true);
+    }
   });
 
   it('the sweep really reads the controllers, and not zero routes', () => {
