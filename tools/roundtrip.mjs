@@ -162,6 +162,46 @@ const EXPECTATION = {
   RefreshToken: 'session',
 };
 
+/**
+ * Rows the restore answers for itself, which this bench is told to expect rather than
+ * to report.
+ *
+ * Since 2026-09-20 `POST /data/import` recomputes the net-worth point of the day once
+ * the rows have landed, and that is deliberate: the file's own point of today was taken
+ * on the exporting machine, against prices that machine could reach, and the point worth
+ * keeping is this instance's reading of the rows it now holds. Nothing is lost, one row
+ * is replaced by a better one. Every other day of the history is restored untouched.
+ *
+ * So the point of the day is set aside on both sides before anything is compared, and
+ * the count is printed rather than swallowed: a run on a base whose valuation differs
+ * from the exporter's is a clean run, and a bench that silently dropped rows would be
+ * the census that reads as a clean bill.
+ */
+const REWRITTEN = {
+  NetWorthSnapshot: (row) => typeof row.date === 'string' && row.date.startsWith(utcDay()),
+};
+
+/** Today, as the census writes a date: the day of the point the import recomputes. */
+function utcDay() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Takes the declared rewritten rows out of a census, and says what it took, so the
+ * report can state it. The census is edited in place: nothing downstream should ever
+ * see one list and compare another.
+ */
+function setAsideRewritten(cens) {
+  const aside = [];
+  for (const [model, isRewritten] of Object.entries(REWRITTEN)) {
+    const rows = cens[model] ?? [];
+    const kept = rows.filter((r) => !isRewritten(r));
+    if (kept.length !== rows.length) aside.push(`${model}: ${rows.length - kept.length}`);
+    cens[model] = kept;
+  }
+  return aside;
+}
+
 /** A foreign key is compared as what it points at, never as a pair of cuids. */
 const NATURALIZED = {
   Goal: { accountIds: 'accountNames' },
@@ -579,6 +619,7 @@ async function main() {
   console.log(`# aller-retour: ${LABEL}, scope ${SCOPE}${PASSPHRASE ? ', scelle' : ''}`);
 
   const before = await census(prisma, source.id);
+  const asideBefore = setAsideRewritten(before);
   const beforeTotals = totals(before);
 
   const src = jar();
@@ -611,6 +652,7 @@ async function main() {
   writeFileSync(join(OUT, `${LABEL}-import-report.json`), JSON.stringify(report, null, 2));
 
   const after = await census(prisma, target.id);
+  const asideAfter = setAsideRewritten(after);
   const afterTotals = totals(after);
   writeFileSync(join(OUT, `${LABEL}-before.json`), JSON.stringify(before, null, 2));
   writeFileSync(join(OUT, `${LABEL}-after.json`), JSON.stringify(after, null, 2));
@@ -627,6 +669,14 @@ async function main() {
   for (const g of gaps) {
     console.log(
       `| ${g.table} | ${g.entitlement} | ${g.before} | ${g.after} | ${g.lost} | ${g.gained} | ${g.verdict} |`,
+    );
+  }
+
+  if (asideBefore.length || asideAfter.length) {
+    console.log('\n## reecrit par la restauration, et attendu');
+    console.log(
+      `- le point du jour (${utcDay()}): ${asideBefore.join(', ') || 'aucun'} a la source, ` +
+        `${asideAfter.join(', ') || 'aucun'} apres restauration. Hors comparaison.`,
     );
   }
 
@@ -657,6 +707,7 @@ async function main() {
       PASSPHRASE ? { ...file, passphrase: PASSPHRASE } : file,
     );
     const again = await census(prisma, target.id);
+    setAsideRewritten(again);
     writeFileSync(join(OUT, `${LABEL}-after-twice.json`), JSON.stringify(again, null, 2));
     twiceGaps = compare(after, again, SCOPE, Boolean(PASSPHRASE));
     const moved = twiceGaps.filter((g) => g.failed);

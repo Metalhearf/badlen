@@ -63,6 +63,16 @@ was not entitled to fails the run exactly like one that comes back short.
 | `--out`        | `/tmp/badlen-roundtrip-bench` | Where the file, both censuses and the gaps land.     |
 | `--label`      | the user                      | Names the files, so several runs can share `--out`.  |
 
+One row is expected to come back different, and it is declared in `REWRITTEN` at the top
+of the file rather than corrected at the other end. Since 2026-09-20 `POST /api/data/import`
+recomputes the net-worth point of the day once the rows have landed: the file's own point
+of today was taken on the exporting machine, and the one worth keeping is this instance's
+reading of what it now holds. Nothing is lost, one row is replaced by a better one, and
+every other day of the history is restored untouched. That point is set aside on both
+sides before the census is compared, and the count is printed under "reecrit par la
+restauration, et attendu", because a bench that dropped rows in silence would be the
+census that reads as a clean bill.
+
 `--twice` answers the question a reader asks the day they click twice. A restore merges
 rather than replaces, so the second landing has to leave them exactly where the first one
 did; the second census is judged against the first, and a row that appears fails the run.
@@ -84,6 +94,14 @@ columns allow, dates from 1900 to 2999 and one that is not midnight, labels carr
 accents, emoji, right-to-left script, a newline and a tab, a line with no lot behind it, a
 lot with no price and one with no asset, an account nobody ever entered anything into, an
 operation with no category, two accounts sharing a name, and an asset nothing points at.
+
+What it caught on 2026-09-26, five weeks after it was last run: `POST /api/data/import`
+answered 500 on this base while every row of the backup was in the database. A holding is
+a Decimal(38,18) quantity times a Decimal(38,8) price, and the widest of each multiply to
+fifty digits, so the net worth the import recomputes afterwards did not fit the
+Decimal(38,2) column it is written to. The restore had succeeded and the reader was told
+the server had broken. The roundtrip suite beside it stayed green throughout: it builds
+the service in process, and the recomputation is on the HTTP path only.
 
 It writes with the Prisma client and not through the create routes, and that is the point:
 `@IsIn(ACCOUNT_TYPES)` and the DTOs are exactly what keeps some of these values out of an

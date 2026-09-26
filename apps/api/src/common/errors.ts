@@ -869,6 +869,20 @@ const PARAMETERIZED = {
       `as text: "12.34" and not 12.34, or its last digits are gone before anything reads it. ` +
       'Nothing was restored.',
   },
+  // A net worth wider than the column that records it. Said to whoever asked for the
+  // point, and written into the restore report for whoever did not: the figure is the
+  // whole diagnosis, since nothing about the rows that produced it looks wrong.
+  'snapshot.outOfRange': {
+    fr: (figure: string, ceiling: string) =>
+      `Le patrimoine calculé (${figure}) dépasse ${ceiling}, le montant le plus large que ` +
+      "cette base sache écrire, et le point d'historique du jour n'a donc pas été " +
+      'enregistré. Vos données sont en place: seul ce point manque.',
+    en: (figure: string, ceiling: string) =>
+      `The computed net worth (${figure}) is past ${ceiling}, the widest amount this ` +
+      "database can write, so today's history point was not recorded. Your data is in " +
+      'place: only that point is missing.',
+  },
+
   // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
   // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).
   'throttle.tooManyAttempts': {

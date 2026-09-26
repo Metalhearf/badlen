@@ -1,4 +1,5 @@
 import { Matches, type ValidationArguments, type ValidationOptions } from 'class-validator';
+import { Decimal } from 'decimal.js';
 import { msg, msgWith, type ParameterizedKey } from './errors';
 
 /**
@@ -58,18 +59,40 @@ export const LOT_DECIMAL = decimalShape('decimal.lotDecimal', {
   decimals: 8,
 });
 
+const AMOUNT_DIGITS = { integerDigits: 36, decimals: 2 } as const;
+
 /** An amount that may be negative (a balance, a signed operation): Decimal(38,2). */
-export const AMOUNT = decimalShape('decimal.amount', {
-  integerDigits: 36,
-  decimals: 2,
-  signed: true,
-});
+export const AMOUNT = decimalShape('decimal.amount', { ...AMOUNT_DIGITS, signed: true });
 
 /** An amount that never is (invested, fees paid, a loan's principal): Decimal(38,2). */
-export const POSITIVE_AMOUNT = decimalShape('decimal.positiveAmount', {
-  integerDigits: 36,
-  decimals: 2,
-});
+export const POSITIVE_AMOUNT = decimalShape('decimal.positiveAmount', AMOUNT_DIGITS);
+
+/**
+ * The widest figure a money column holds, at the precision it holds it.
+ *
+ * Written out rather than computed: decimal.js rounds every operation to `precision`
+ * significant digits, twenty by default, so `1e36 - 0.01` comes back as 1e36 and the
+ * ceiling would be one cent above what the column takes.
+ */
+export const AMOUNT_CEILING = new Decimal(
+  `${'9'.repeat(AMOUNT_DIGITS.integerDigits)}.${'9'.repeat(AMOUNT_DIGITS.decimals)}`,
+);
+
+/**
+ * Does a figure nobody typed fit a money column?
+ *
+ * The decorators above hold what a caller may send; this holds what a figure computed
+ * from rows they were allowed to send may reach, and the two read the same digit count.
+ * The two are not the same bound: a line is a Decimal(38,18) quantity times a
+ * Decimal(38,8) price, so one holding reaches fifty digits without a single field of it
+ * ever having been refused, and a portfolio is the sum of those. A derived figure is
+ * therefore out of range for reasons no input check can see, and the write that carries
+ * it is the last place it can be noticed before PostgreSQL answers a numeric overflow.
+ */
+export function fitsAmountColumn(value: Decimal.Value): boolean {
+  const d = new Decimal(value);
+  return d.isFinite() && d.toDecimalPlaces(AMOUNT_DIGITS.decimals).abs().lte(AMOUNT_CEILING);
+}
 
 /**
  * A percentage between 0 and its ceiling, up to four decimals: the Decimal(n,4) columns.

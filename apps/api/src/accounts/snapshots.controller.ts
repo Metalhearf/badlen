@@ -1,4 +1,4 @@
-import { Controller, Post } from '@nestjs/common';
+import { Controller, Post, UnprocessableEntityException } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { SnapshotsService } from './snapshots.service';
 
@@ -6,10 +6,17 @@ import { SnapshotsService } from './snapshots.service';
 export class SnapshotsController {
   constructor(private readonly snapshots: SnapshotsService) {}
 
-  /** Manually record a snapshot for the current user (the scheduler does this daily). */
+  /**
+   * Manually record a snapshot for the current user (the scheduler does this daily).
+   *
+   * The one caller whose whole request is the point, so the one that says out loud when
+   * there is no point to record. Everywhere else the snapshot is taken on the way out of
+   * another write, and a figure too wide to store is a remark rather than a failure.
+   */
   @Post('run')
   async run(@CurrentUser() user: AuthUser) {
-    await this.snapshots.runForUser(user.id);
+    const outcome = await this.snapshots.runForUser(user.id);
+    if (!outcome.recorded) throw new UnprocessableEntityException(outcome.reason);
     return { ok: true };
   }
 

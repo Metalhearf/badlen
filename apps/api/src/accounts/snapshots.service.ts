@@ -11,6 +11,8 @@ import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { historyValuer } from '../common/history-valuation';
 import { toJson } from '../common/json';
+import { AMOUNT_CEILING, fitsAmountColumn } from '../common/decimal-input';
+import { msgWith } from '../common/errors';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { readLots } from '../common/lot-quantity';
 
@@ -33,7 +35,24 @@ const BINANCE_EUR: Record<string, string> = {
 export interface BackfillReport {
   points: number;
   unavailable: Array<{ source: string; reason: string }>;
+  /**
+   * Days the walk valued past what a money column holds, and therefore did not write.
+   * Counted for the same reason `unavailable` is: a curve with a hole in it is not
+   * something the shape of the answer would otherwise reveal.
+   */
+  outOfRange: number;
 }
+
+/**
+ * Whether today's point was recorded, and why it was not.
+ *
+ * A point is one thing this application derives rather than one thing a reader typed,
+ * and it is taken on the way out of a dozen writes that have already succeeded. So it
+ * answers rather than throws: the caller who asked for the point says so to the reader
+ * (`POST /snapshots/run`), the caller who asked for something else notes it and answers
+ * the success that actually happened.
+ */
+export type SnapshotOutcome = { recorded: true } | { recorded: false; reason: string };
 
 /** Records a daily net-worth point per user, powering the evolution charts. */
 @Injectable()
@@ -47,7 +66,7 @@ export class SnapshotsService {
     private readonly etfPrice: EtfPriceService,
   ) {}
 
-  async runForUser(userId: string): Promise<void> {
+  async runForUser(userId: string): Promise<SnapshotOutcome> {
     const v = await this.valuation.computeForUser(userId);
     const date = utcToday();
     const byCat: Record<string, Decimal> = {};
@@ -65,6 +84,23 @@ export class SnapshotsService {
       accounts: v.accounts,
       pricing: v.pricing,
     });
+    // A net worth is a sum of products of columns each of which was accepted on its own,
+    // so it reaches widths no field of it could. Refused here rather than in PostgreSQL,
+    // which answers a numeric overflow that reads as a broken server; and refused rather
+    // than clamped, because a point pinned at the ceiling is a figure nobody typed
+    // sitting in the history chart, indistinguishable ever after from a real one.
+    const outsized = (
+      [
+        ['gross', v.netWorth.gross],
+        ['liabilities', v.netWorth.liabilities],
+        ['net', v.netWorth.net],
+      ] as const
+    ).find(([, figure]) => !fitsAmountColumn(figure));
+    if (outsized) {
+      const reason = msgWith('snapshot.outOfRange', [outsized[1], AMOUNT_CEILING.toFixed(2)]);
+      this.logger.warn(`Snapshot out of range for user ${userId}: ${outsized[0]}=${outsized[1]}`);
+      return { recorded: false, reason };
+    }
     await this.prisma.netWorthSnapshot.upsert({
       where: { userId_date: { userId, date } },
       create: {
@@ -82,6 +118,7 @@ export class SnapshotsService {
         breakdown,
       },
     });
+    return { recorded: true };
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
@@ -146,10 +183,11 @@ export class SnapshotsService {
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
       }
     }
-    const { points } = await this.reconstruct(userId);
+    const { points, outOfRange } = await this.reconstruct(userId);
     return {
       points,
       unavailable: [...unavailable].map(([source, reason]) => ({ source, reason })),
+      outOfRange,
     };
   }
 
@@ -246,7 +284,7 @@ export class SnapshotsService {
   private async reconstruct(
     userId: string,
     rewriteFrom?: Date,
-  ): Promise<{ points: number; rewritten: number }> {
+  ): Promise<{ points: number; rewritten: number; outOfRange: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
@@ -272,7 +310,7 @@ export class SnapshotsService {
     // A reader whose accounts are all dated balances has no price row at all, and
     // their whole history is live points. Their correction still has to reach it, so
     // the walk only gives up early when there is nothing to rewrite either.
-    if (prices.length === 0 && !rewriteFrom) return { points: 0, rewritten: 0 };
+    if (prices.length === 0 && !rewriteFrom) return { points: 0, rewritten: 0, outOfRange: 0 };
 
     // Real quantity over time from dated lots (the Trade table). For a line with lots we
     // hold qty(date) = cumulative signed lots up to that date, so history ramps up with
@@ -344,6 +382,7 @@ export class SnapshotsService {
     const walked = [...new Set([...dates, ...staleTimes])].sort((a, b) => a - b);
 
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
+    let outOfRange = 0;
     for (const t of walked) {
       if (existingTimes.has(t)) continue;
       // What the quantities and the prices behind this point are, counted by the valuer
@@ -386,6 +425,13 @@ export class SnapshotsService {
       // begins the day they surfaced, while the live daily point above has no such
       // threshold and records their net as it is.
       if (assets.isZero() && debts.isZero()) continue;
+      // The same ceiling the live point above is held to, for the same reason: this
+      // walk sums the same products of the same columns, so a day it values past what
+      // a money column writes is a day it cannot record. Dropped rather than clamped.
+      if (![assets, debts, net].every((figure) => fitsAmountColumn(figure))) {
+        outOfRange += 1;
+        continue;
+      }
       const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({
         userId,
@@ -411,7 +457,10 @@ export class SnapshotsService {
     if (rows.length > 0) {
       await this.prisma.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
     }
-    return { points: rows.length, rewritten: staleTimes.length };
+    if (outOfRange > 0) {
+      this.logger.warn(`${outOfRange} reconstructed points out of range for user ${userId}`);
+    }
+    return { points: rows.length, rewritten: staleTimes.length, outOfRange };
   }
 }
 

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { AMOUNT_CEILING, fitsAmountColumn } from './decimal-input';
 
 /**
  * The guard: no amount enters this application as a JSON number.
@@ -194,5 +196,39 @@ describe('The guard: no amount comes in as a number', () => {
     const keys = new Set(moneyFields().map((f) => f.key));
     const stale = Object.keys(NOT_MONEY_ON_THIS_SURFACE).filter((key) => !keys.has(key));
     expect(stale).toEqual([]);
+  });
+});
+
+/**
+ * The other half of the same promise, for figures nobody typed.
+ *
+ * The decorators above refuse a body; this refuses a total. A net worth is a sum of
+ * products of the columns a reader was allowed to fill, so it reaches widths no field of
+ * it could, and the column it lands in answers a numeric overflow rather than a rounded
+ * figure. The boundary is asserted to the cent because a ceiling one cent too high
+ * refuses nothing at all: decimal.js rounds arithmetic to twenty significant digits, so
+ * a ceiling worked out as `1e36 - 0.01` comes back 1e36.
+ */
+describe('a figure computed rather than typed', () => {
+  it('holds the ceiling to the last cent the column takes', () => {
+    expect(AMOUNT_CEILING.toFixed(2)).toBe(`${'9'.repeat(36)}.99`);
+  });
+
+  it('takes what fits and refuses the cent past it', () => {
+    expect(fitsAmountColumn(AMOUNT_CEILING)).toBe(true);
+    expect(fitsAmountColumn(AMOUNT_CEILING.negated())).toBe(true);
+    expect(fitsAmountColumn(new Decimal(`1${'0'.repeat(36)}`))).toBe(false);
+    expect(fitsAmountColumn(`-1${'0'.repeat(36)}`)).toBe(false);
+  });
+
+  it('refuses the product of a widest holding, which no field of it refused', () => {
+    const quantity = new Decimal('9'.repeat(20));
+    const price = new Decimal('9'.repeat(30));
+    expect(fitsAmountColumn(quantity.times(price))).toBe(false);
+  });
+
+  it('rounds to the column before judging, so a third decimal cannot tip it over', () => {
+    expect(fitsAmountColumn(`${'9'.repeat(36)}.994`)).toBe(true);
+    expect(fitsAmountColumn(`${'9'.repeat(36)}.995`)).toBe(false);
   });
 });

@@ -73,11 +73,17 @@ export class DataIoController {
    * file carries no history and its reader would otherwise read a correct net worth over
    * an empty chart until the nightly job ran. A `full` file's points are restored and
    * never rewritten, or this machine's reading would replace the backup's own history.
+   *
+   * That point is taken after the restore has already succeeded, and it is the restore
+   * this route answers for. A reader told their backup failed when every row of it is in
+   * their database restores it again, and the second landing is the one that can go
+   * wrong. So the point is a line of the report and never the status code.
    */
   @Post('import')
   async import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
     const report = await this.dataIo.import(user.id, body);
-    await this.snapshots.runForUser(user.id);
+    const point = await this.snapshots.runForUser(user.id);
+    if (!point.recorded) report.skipped.push({ what: 'snapshots', count: 0, reason: point.reason });
     return report;
   }
 
