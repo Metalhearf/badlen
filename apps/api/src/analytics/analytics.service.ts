@@ -27,7 +27,14 @@ import {
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
-import { type LotRow, heldFees, lotBooks, lotSign, readLots } from '../common/lot-quantity';
+import {
+  type LotBook,
+  type LotRow,
+  heldFees,
+  lotBooks,
+  lotSign,
+  readLots,
+} from '../common/lot-quantity';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
@@ -203,63 +210,12 @@ export class AnalyticsService {
     const rf =
       riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE_PCT : riskFreePct;
 
-    const snapshots = (await this.prisma.netWorthSnapshot.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { date: true, net: true, breakdown: true },
-    })) as SnapshotRow[];
-
-    const trades = (await readLots(this.prisma, {
-      where: { userId },
-      order: 'walk',
-      select: {
-        accountId: true,
-        assetId: true,
-        date: true,
-        side: true,
-        quantity: true,
-        amount: true,
-        fee: true,
-      },
-    })) as TradeRow[];
+    const { snapshots, trades, heldAssets, prices } = await this.readPerfSources(userId);
     // The same average-cost book the positions page and the cost basis are walked from. Read
     // here for the fees alone, which is why it is keyed on the line and not on the security:
     // an ETF held on a PEA and on a securities account has one fee history each.
     const books = lotBooks(trades);
-
-    // Only count contributions for securities whose value is counted. A fully-sold line
-    // has no Holding and is absent from the value series, so its buys would make the
-    // contributions exceed the value; and a held line still has to weigh its real value,
-    // which is `bringsItsCost` below.
-    const heldAssets = await this.prisma.holding.findMany({
-      where: { account: { userId } },
-      select: {
-        // A line is one account and one security, so the fee book of a line is looked up on
-        // both: keyed on the security alone, an ETF held twice would be credited with the
-        // other line's fees.
-        accountId: true,
-        assetId: true,
-        // The amount the reader typed when they added the line: the same quantity as the
-        // sum of its buy lots, to the date apart. It is what the contributions fall back
-        // on when no lot exists at all (see statedContributions below), and it is read
-        // for nothing else here.
-        costBasis: true,
-        feesTotal: true,
-        // The day the reader declared the line dead, which `bringsItsCost` reads below:
-        // such a line weighs its real value, zero, so its cost does come along and the
-        // whole of it shows as the loss it is.
-        worthlessAt: true,
-        account: { select: { type: true } },
-      },
-    });
-    const investedLines = heldAssets.filter(
-      (h) => accountCategoryOf({ type: h.account.type }) === 'investissement',
-    );
-    // The newest usable quote of each security, read for one question: which lines weigh
-    // their real value in `investedValue`. Same source and same filter as the valuation
-    // the stored points were taken from, because a second reading of "is this line
-    // priced" is how two screens come to disagree.
-    const prices = await latestPriceMap(this.prisma, userId);
+    const investedLines = investedLinesOf(heldAssets);
     // The lines the money-in is allowed to describe: the ones whose value is counted. A
     // line nothing quotes weighs zero in `investedValue`, so a cost counted against that
     // zero is a total loss on a line that has lost nothing; the rule is in
@@ -268,70 +224,15 @@ export class AnalyticsService {
     // And the ones it may not, counted so the page can state the reserve rather than
     // print a gain over part of a book as if it covered all of it.
     const linesWithoutPrice = investedLines.length - invested.length;
-    const heldAssetIds = new Set(invested.map((h) => h.assetId));
-    // The brokerage the invested lines have paid, and nothing else: per line, the fees on
-    // its dated lots as soon as it carries one and the typed amount otherwise.
-    //
-    // A fund's ongoing charges are a percentage on the Asset and nothing turns a TER into
-    // euros already paid; the one place it becomes euros is the forward-looking
-    // projection of FeesService.
-    //
-    // Over every invested line and not the priced ones: brokerage paid on a line nobody
-    // quotes is brokerage the reader paid.
-    const feesTotal = investedLines.reduce((s, h) => {
-      const fees = heldFees(h, books);
-      return fees === null ? s : s + fees.toNumber();
-    }, 0);
+    const feesTotal = feesPaidOn(investedLines, books);
 
-    // What the dated flows rest on. A line with no lot contributes its value to `titres`
-    // and nothing to the contributions, so a return computed over it books every euro
-    // deposited as a market gain. Everything chronological needs every invested line to
-    // carry lots.
-    const assetsWithLots = new Set(trades.map((t) => t.assetId).filter((id): id is string => !!id));
-    const linesWithLots = invested.filter((h) => assetsWithLots.has(h.assetId)).length;
-    const lotCoverage: LotCoverage = {
-      investedLines: invested.length,
-      linesWithLots,
-      linesWithoutLots: invested.length - linesWithLots,
-      linesWithoutPrice,
-    };
+    const lotCoverage = coverageOf(invested, trades, linesWithoutPrice);
     const flowsKnown = invested.length > 0 && lotCoverage.linesWithoutLots === 0;
 
-    // Net investment contributions: a buy is money in (+), a sell is money out (-).
-    const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
-    // The same flows weighted by the share of their month they actually spend invested,
-    // which is the denominator Modified Dietz asks for. See the returns below.
-    const weightedByMonth = new Map<string, number>(); // YYYY-MM -> net amount x weight
-    const contribByYear = new Map<number, number>();
-    let lotContributions = 0;
-    for (const t of flowsKnown ? trades : []) {
-      // Skip lots of securities no longer held (not in the value series).
-      if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
-      const amount = Math.abs(Number(t.amount.toString()));
-      const signed = lotSign(t.side) * amount;
-      lotContributions += signed;
-      const key = monthKey(t.date);
-      contribByMonth.set(key, (contribByMonth.get(key) ?? 0) + signed);
-      const year = t.date.getUTCFullYear();
-      contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
-      // w = (D - day) / D: a euro paid in on the last day of the month earns nothing that
-      // month and weighs nothing, one paid in on the first weighs almost the whole month.
-      // The lot carries that day and this is the only place it is read.
-      const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
-      const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
-      weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
-    }
+    const flows = datedFlows(flowsKnown ? trades : [], new Set(invested.map((h) => h.assetId)));
+    const { byMonth: contribByMonth, total: lotContributions } = flows;
 
-    // The same money-in read off the amounts the reader typed, for a book carrying no lot
-    // at all: a stated cost basis is undated but exact.
-    //
-    // Only in the total absence of a lot, the hierarchy the rest of the domain holds (see
-    // lot-quantity.ts), and only when every invested line carries an amount: one that does
-    // not would understate the money-in by its whole cost.
-    const statedContributions =
-      invested.length > 0 && linesWithLots === 0 && invested.every((h) => h.costBasis != null)
-        ? invested.reduce((s, h) => s + Number(h.costBasis!.toString()), 0)
-        : null;
+    const statedContributions = statedContributionsOf(invested, lotCoverage.linesWithLots);
 
     // Which of the two answered, so the card can say it beside the figure. The returns
     // below need the dates a cost basis does not carry, so they stay blank on this path and
@@ -345,21 +246,7 @@ export class AnalyticsService {
 
     // Month-end sampling shared with build(): one point per calendar month.
     const monthlySnaps = lastPerMonth(snapshots);
-    const months = monthlySnaps.map((s) => {
-      const key = monthKey(s.date);
-      const byCat = readByCat(s.breakdown);
-      return {
-        date: s.date,
-        monthKey: key,
-        net: Number(s.net.toString()),
-        // The invested bucket of the breakdown, and nothing else: crypto and crowdlending
-        // each have a bucket of their own, which is the scoping the contributions use, so
-        // flows and value always describe the same accounts.
-        titres: byCat.investissement ?? 0,
-        contrib: contribByMonth.get(key) ?? 0,
-        weightedContrib: weightedByMonth.get(key) ?? 0,
-      };
-    });
+    const months = monthGrid(monthlySnaps, flows);
     // First purchase month. We keep the FULL history on every chart, but returns
     // before the first purchase are left null (the only invested value then is a
     // constant-quantity fallback on a tiny base, i.e. noise), so pre-investment
@@ -390,46 +277,11 @@ export class AnalyticsService {
         ? round2((unrealizedGain / contributionsNet) * 100)
         : null;
 
-    // Monthly investment return, Modified Dietz:
-    // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + W[m]), where W is the month's flows each
-    // weighted by the share of the month it stayed invested. Null if the denominator is
-    // not positive.
-    //
-    // W and not C/2, which would be the simple Dietz: on a book being built that is no
-    // rounding difference, because the months where a portfolio is created are the months
-    // where the starting value is small and the flow is large.
-    const returns: (number | null)[] = months.map((m, i) => {
-      if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
-      const prev = months[i - 1]!;
-      const denom = prev.titres + m.weightedContrib;
-      if (denom <= 0) return null;
-      return (m.titres - prev.titres - m.contrib) / denom;
-    });
+    const returns = dietzReturns(months, firstContribIdx);
 
-    const chained = returns.filter((r): r is number => r !== null);
-    let ttwrTotal = 1;
-    for (const r of chained) ttwrTotal *= 1 + r;
-    ttwrTotal -= 1;
-    // Annualized over the days the chain spans, and not over the number of chained
-    // returns, which is a count and not a length of time: the last month is the running
-    // one, and a dropped month leaves the elapsed time in place while lowering the count.
-    const spanDays = ttwrSpanDays(months, returns);
-    const annualizedTtwr =
-      spanDays !== null && spanDays > 0 ? Math.pow(1 + ttwrTotal, 365 / spanDays) - 1 : null;
+    const annualizedTtwr = chainedTwr(months, returns);
 
-    // The dispersion of the monthly returns on an annual footing. Two conventions the
-    // tile carries: the sample deviation (n-1), and a base of twelve months.
-    //
-    // Over WHOLE months only: the last sampled point is today, so the trailing return
-    // covers part of a month and, scaled as a whole one, lowers the spread of a set of
-    // long observations. Leaving it out until the month closes is what makes two readings
-    // a week apart comparable.
-    //
-    // Fewer than two whole months is no dispersion to measure and not a portfolio that
-    // never moved: a zero reads as perfect stability.
-    const wholeMonthReturns = trailingMonthIsPartial(months) ? returns.slice(0, -1) : returns;
-    const volSample = wholeMonthReturns.filter((r): r is number => r !== null);
-    const volatility = volSample.length >= 2 ? stdev(volSample) * Math.sqrt(12) * 100 : null;
+    const volatility = annualVolatility(months, returns);
     const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
     // Both sides of the quotient as computed and not as printed: rounding a numerator and
     // dividing it by an unrounded denominator moves the ratio by a visible hundredth on a
@@ -439,134 +291,13 @@ export class AnalyticsService {
         ? round2((annualizedTtwr * 100 - rf) / volatility)
         : null;
 
-    // IRR cashflows over the investment era only, so the rate is not diluted over the
-    // pre-investment years. The dated lots and nothing else: an IRR is a rate over time,
-    // so a money-in with no date cannot enter it.
-    //
-    // On a calendar grid and not on the sampled points: the k-th cashflow is discounted by
-    // (1+i)^k, so k has to be a number of months elapsed, and a month with no stored point
-    // would otherwise shorten the history for every flow after it.
-    //
-    // That the grid is monthly is a convention the tile carries: every flow is discounted
-    // as if paid on its month's last day. The returns above do read the day, because their
-    // denominator is a capital and not a discount.
-    let tri: number | null = null;
-    if (lotContributions > 0 && firstContribKey) {
-      const lastKey = months[months.length - 1]!.monthKey;
-      const cashflows: number[] = [];
-      for (let key = firstContribKey; key <= lastKey; key = addMonthKey(key, 1)) {
-        cashflows.push(-(contribByMonth.get(key) ?? 0));
-      }
-      cashflows[cashflows.length - 1]! += investedValue;
-      // One point is a money-in and a value on the same day: no time, so no rate.
-      const monthlyIrr = cashflows.length >= 2 ? solveIrr(cashflows) : null;
-      if (monthlyIrr !== null) {
-        const annual = Math.pow(1 + monthlyIrr, 12) - 1;
-        if (Number.isFinite(annual)) tri = round2(annual * 100);
-      }
-    }
+    const tri = annualIrr(flows, firstContribKey, months, investedValue);
 
-    // Monthly heatmap grouped by year (TWR % per month, Jan..Dec).
-    const monthlyByYear = new Map<number, MonthlyPerfRow>();
-    // The same returns before they were cut to two decimals for the cells. The year's
-    // figure compounds these and not the cells: chaining twelve numbers each already
-    // rounded carries every one of those roundings into the product. The cells are a
-    // display; the year is a figure, so it is computed from what the months returned.
-    const rawByYear = new Map<number, number[]>();
-    months.forEach((m, i) => {
-      const year = m.date.getUTCFullYear();
-      let row = monthlyByYear.get(year);
-      if (!row) {
-        row = { year, values: Array<number | null>(12).fill(null), annual: null };
-        monthlyByYear.set(year, row);
-      }
-      const r = returns[i];
-      row.values[m.date.getUTCMonth()] = r === null ? null : round2(r * 100);
-      if (r !== null) {
-        const raw = rawByYear.get(year) ?? [];
-        raw.push(r);
-        rawByYear.set(year, raw);
-      }
-    });
-    const monthly = [...monthlyByYear.values()].sort((a, b) => a.year - b.year);
-    for (const row of monthly) {
-      const raw = rawByYear.get(row.year) ?? [];
-      if (raw.length === 0) {
-        row.annual = null;
-        continue;
-      }
-      let prod = 1;
-      for (const r of raw) prod *= 1 + r;
-      row.annual = round2((prod - 1) * 100);
-    }
+    const monthly = twrHeatmap(months, returns);
 
-    // Net-worth change heatmap: month-over-month change of the WHOLE net worth
-    // in EUROS (salaries/savings + market), over the full history. Euros read
-    // more intuitively here than percentages on a small early base. Complements
-    // the invested-only TWR heatmap (in %), which starts at the first purchase.
-    const netByYear = new Map<number, MonthlyPerfRow>();
-    let prevNet: number | null = null;
-    for (const s of monthlySnaps) {
-      const year = s.date.getUTCFullYear();
-      let row = netByYear.get(year);
-      if (!row) {
-        row = { year, values: Array<number | null>(12).fill(null), annual: null };
-        netByYear.set(year, row);
-      }
-      const net = Number(s.net.toString());
-      // Start once the base is meaningful, to skip the near-zero early era.
-      if (prevNet !== null && prevNet >= 1000) {
-        row.values[s.date.getUTCMonth()] = round2(net - prevNet);
-      }
-      prevNet = net;
-    }
-    let monthlyNet = [...netByYear.values()].sort((a, b) => a.year - b.year);
-    for (const row of monthlyNet) {
-      const present = row.values.filter((v): v is number => v !== null);
-      row.annual = present.length === 0 ? null : round2(present.reduce((a, b) => a + b, 0));
-    }
-    const firstNetIdx = monthlyNet.findIndex((r) => r.values.some((v) => v !== null));
-    monthlyNet = firstNetIdx >= 0 ? monthlyNet.slice(firstNetIdx) : [];
+    const monthlyNet = netWorthHeatmap(monthlySnaps);
 
-    // Annual whole-portfolio table over the FULL history: start and end are net worth,
-    // `gainEur` is the equity market gain, `apports` the rest of the net-worth change
-    // (household savings and every move outside the invested bucket), and `perfPct` the
-    // organic equity gain over the starting net worth.
-    const yearEndNet = new Map<number, number>();
-    const yearFirstNet = new Map<number, number>();
-    const yearEndTit = new Map<number, number>();
-    const yearFirstTit = new Map<number, number>();
-    for (const m of months) {
-      const year = m.date.getUTCFullYear();
-      yearEndNet.set(year, m.net);
-      yearEndTit.set(year, m.titres);
-      if (!yearFirstNet.has(year)) yearFirstNet.set(year, m.net);
-      if (!yearFirstTit.has(year)) yearFirstTit.set(year, m.titres);
-    }
-    const annual: AnnualPerfRow[] = [...yearEndNet.keys()]
-      .sort((a, b) => a - b)
-      .map((year) => {
-        const endNet = yearEndNet.get(year)!;
-        const startNet = yearEndNet.get(year - 1) ?? yearFirstNet.get(year)!;
-        const endTit = yearEndTit.get(year)!;
-        const startTit = yearEndTit.get(year - 1) ?? yearFirstTit.get(year)!;
-        const contributions = contribByYear.get(year) ?? 0;
-        // Without the lots there is no way to tell a market gain from money paid in:
-        // the whole rise of the invested value would be booked as gain and the
-        // household savings column would fall to zero.
-        const gainEur = flowsKnown ? endTit - startTit - contributions : null;
-        const apports = gainEur === null ? null : endNet - startNet - gainEur;
-        const perfPct =
-          gainEur !== null && startNet > 0 ? round2((gainEur / startNet) * 100) : null;
-        return {
-          year,
-          start: round2(startNet),
-          end: round2(endNet),
-          perfPct,
-          gainEur: gainEur === null ? null : round2(gainEur),
-          apports: apports === null ? null : round2(apports),
-        };
-      });
+    const annual = annualTable(months, flows.byYear, flowsKnown);
 
     const drawdownPerf = computePerfDrawdown(months, returns);
 
@@ -613,6 +344,61 @@ export class AnalyticsService {
       // heatmap is not: it is drawn over the whole history, reconstruction included.
       seriesAssumption: assumptionOfMonths(monthlySnaps),
     };
+  }
+
+  /** The four reads the performance page is computed from, and why each column is asked for. */
+  private async readPerfSources(userId: string): Promise<PerfSources> {
+    const snapshots = (await this.prisma.netWorthSnapshot.findMany({
+      where: { userId },
+      orderBy: { date: 'asc' },
+      select: { date: true, net: true, breakdown: true },
+    })) as SnapshotRow[];
+
+    const trades = (await readLots(this.prisma, {
+      where: { userId },
+      order: 'walk',
+      select: {
+        accountId: true,
+        assetId: true,
+        date: true,
+        side: true,
+        quantity: true,
+        amount: true,
+        fee: true,
+      },
+    })) as TradeRow[];
+
+    // Only count contributions for securities whose value is counted. A fully-sold line
+    // has no Holding and is absent from the value series, so its buys would make the
+    // contributions exceed the value; and a held line still has to weigh its real value,
+    // which is `bringsItsCost` below.
+    const heldAssets = await this.prisma.holding.findMany({
+      where: { account: { userId } },
+      select: {
+        // A line is one account and one security, so the fee book of a line is looked up on
+        // both: keyed on the security alone, an ETF held twice would be credited with the
+        // other line's fees.
+        accountId: true,
+        assetId: true,
+        // The amount the reader typed when they added the line: the same quantity as the
+        // sum of its buy lots, to the date apart. It is what the contributions fall back
+        // on when no lot exists at all (see statedContributions below), and it is read
+        // for nothing else here.
+        costBasis: true,
+        feesTotal: true,
+        // The day the reader declared the line dead, which `bringsItsCost` reads below:
+        // such a line weighs its real value, zero, so its cost does come along and the
+        // whole of it shows as the loss it is.
+        worthlessAt: true,
+        account: { select: { type: true } },
+      },
+    });
+    // The newest usable quote of each security, read for one question: which lines weigh
+    // their real value in `investedValue`. Same source and same filter as the valuation
+    // the stored points were taken from, because a second reading of "is this line
+    // priced" is how two screens come to disagree.
+    const prices = await latestPriceMap(this.prisma, userId);
+    return { snapshots, trades, heldAssets, prices };
   }
 
   /**
@@ -725,6 +511,351 @@ export class AnalyticsService {
       portfolioReturnPct: round2(portfolioIndex - 100),
     };
   }
+}
+
+/** What the performance page is computed from. */
+interface PerfSources {
+  snapshots: SnapshotRow[];
+  trades: TradeRow[];
+  heldAssets: PerfHolding[];
+  prices: Awaited<ReturnType<typeof latestPriceMap>>;
+}
+
+/** The columns of a held line the performance page reads, and no more. */
+interface PerfHolding {
+  accountId: string;
+  assetId: string;
+  costBasis: { toString(): string } | null;
+  feesTotal: { toString(): string } | null;
+  worthlessAt: Date | null;
+  account: { type: string };
+}
+
+/** One month end of the grid the whole page is chained on. */
+interface PerfMonth {
+  date: Date;
+  monthKey: string;
+  net: number;
+  titres: number;
+  contrib: number;
+  weightedContrib: number;
+}
+
+/** The dated money-in, read off the lots, the three ways the page asks for it. */
+interface DatedFlows {
+  /** YYYY-MM -> net amount. */
+  byMonth: Map<string, number>;
+  /**
+   * The same flows weighted by the share of their month they actually spend invested,
+   * which is the denominator Modified Dietz asks for. See `dietzReturns`.
+   */
+  weightedByMonth: Map<string, number>;
+  byYear: Map<number, number>;
+  total: number;
+}
+
+/** The lines whose value the page counts: the invested category, and nothing else. */
+function investedLinesOf(held: PerfHolding[]): PerfHolding[] {
+  return held.filter((h) => accountCategoryOf({ type: h.account.type }) === 'investissement');
+}
+
+/**
+ * The brokerage the invested lines have paid, and nothing else: per line, the fees on
+ * its dated lots as soon as it carries one and the typed amount otherwise.
+ *
+ * A fund's ongoing charges are a percentage on the Asset and nothing turns a TER into
+ * euros already paid; the one place it becomes euros is the forward-looking projection
+ * of FeesService.
+ *
+ * Over every invested line and not the priced ones: brokerage paid on a line nobody
+ * quotes is brokerage the reader paid.
+ */
+function feesPaidOn(lines: PerfHolding[], books: Map<string, LotBook>): number {
+  return lines.reduce((s, h) => {
+    const fees = heldFees(h, books);
+    return fees === null ? s : s + fees.toNumber();
+  }, 0);
+}
+
+/**
+ * What the dated flows rest on. A line with no lot contributes its value to `titres`
+ * and nothing to the contributions, so a return computed over it books every euro
+ * deposited as a market gain. Everything chronological needs every invested line to
+ * carry lots.
+ */
+function coverageOf(
+  invested: PerfHolding[],
+  trades: TradeRow[],
+  linesWithoutPrice: number,
+): LotCoverage {
+  const assetsWithLots = new Set(trades.map((t) => t.assetId).filter((id): id is string => !!id));
+  const linesWithLots = invested.filter((h) => assetsWithLots.has(h.assetId)).length;
+  return {
+    investedLines: invested.length,
+    linesWithLots,
+    linesWithoutLots: invested.length - linesWithLots,
+    linesWithoutPrice,
+  };
+}
+
+/** Net investment contributions: a buy is money in (+), a sell is money out (-). */
+function datedFlows(trades: TradeRow[], heldAssetIds: Set<string>): DatedFlows {
+  const byMonth = new Map<string, number>();
+  const weightedByMonth = new Map<string, number>();
+  const byYear = new Map<number, number>();
+  let total = 0;
+  for (const t of trades) {
+    // Skip lots of securities no longer held (not in the value series).
+    if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
+    const amount = Math.abs(Number(t.amount.toString()));
+    const signed = lotSign(t.side) * amount;
+    total += signed;
+    const key = monthKey(t.date);
+    byMonth.set(key, (byMonth.get(key) ?? 0) + signed);
+    const year = t.date.getUTCFullYear();
+    byYear.set(year, (byYear.get(year) ?? 0) + signed);
+    // w = (D - day) / D: a euro paid in on the last day of the month earns nothing that
+    // month and weighs nothing, one paid in on the first weighs almost the whole month.
+    // The lot carries that day and this is the only place it is read.
+    const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
+    const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
+    weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
+  }
+  return { byMonth, weightedByMonth, byYear, total };
+}
+
+/**
+ * The same money-in, read off the amounts the reader typed, for a book that carries no
+ * lot at all. A stated cost basis is the same quantity as the sum of a line's buy lots
+ * less what selling took back out of it: undated, but exact.
+ *
+ * Only in the total absence of a lot, the hierarchy the rest of the domain holds (see
+ * lot-quantity.ts), and only when every invested line carries an amount: one that does
+ * not would understate the money-in by its whole cost.
+ */
+function statedContributionsOf(invested: PerfHolding[], linesWithLots: number): number | null {
+  return invested.length > 0 && linesWithLots === 0 && invested.every((h) => h.costBasis != null)
+    ? invested.reduce((s, h) => s + Number(h.costBasis!.toString()), 0)
+    : null;
+}
+
+/** Month-end sampling shared with build(): one point per calendar month. */
+function monthGrid(monthlySnaps: SnapshotRow[], flows: DatedFlows): PerfMonth[] {
+  return monthlySnaps.map((s) => {
+    const key = monthKey(s.date);
+    const byCat = readByCat(s.breakdown);
+    return {
+      date: s.date,
+      monthKey: key,
+      net: Number(s.net.toString()),
+      // The invested bucket of the breakdown, and nothing else: crypto and crowdlending
+      // each have a bucket of their own, which is the scoping the contributions use, so
+      // flows and value always describe the same accounts.
+      titres: byCat.investissement ?? 0,
+      contrib: flows.byMonth.get(key) ?? 0,
+      weightedContrib: flows.weightedByMonth.get(key) ?? 0,
+    };
+  });
+}
+
+/**
+ * Monthly investment return, Modified Dietz:
+ * r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + W[m]), where W is the month's flows each
+ * weighted by the share of the month it stayed invested. Null if the denominator is
+ * not positive.
+ *
+ * W and not C/2, which would be the simple Dietz: on a book being built that is no
+ * rounding difference, because the months where a portfolio is created are the months
+ * where the starting value is small and the flow is large.
+ */
+function dietzReturns(months: PerfMonth[], firstContribIdx: number): (number | null)[] {
+  return months.map((m, i) => {
+    if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
+    const prev = months[i - 1]!;
+    const denom = prev.titres + m.weightedContrib;
+    if (denom <= 0) return null;
+    return (m.titres - prev.titres - m.contrib) / denom;
+  });
+}
+
+/**
+ * The monthly returns chained, then annualized over the days the chain spans.
+ *
+ * Over the days and not over the number of chained returns, which is a count and not a
+ * length of time: the last month is the running one, and a dropped month leaves the
+ * elapsed time in place while lowering the count.
+ */
+function chainedTwr(months: PerfMonth[], returns: (number | null)[]): number | null {
+  const chained = returns.filter((r): r is number => r !== null);
+  let ttwrTotal = 1;
+  for (const r of chained) ttwrTotal *= 1 + r;
+  ttwrTotal -= 1;
+  const spanDays = ttwrSpanDays(months, returns);
+  return spanDays !== null && spanDays > 0 ? Math.pow(1 + ttwrTotal, 365 / spanDays) - 1 : null;
+}
+
+/**
+ * The dispersion of the monthly returns on an annual footing. Two conventions the
+ * tile carries: the sample deviation (n-1), and a base of twelve months.
+ *
+ * Over WHOLE months only: the last sampled point is today, so the trailing return
+ * covers part of a month and, scaled as a whole one, lowers the spread of a set of
+ * long observations. Leaving it out until the month closes is what makes two readings
+ * a week apart comparable.
+ *
+ * Fewer than two whole months is no dispersion to measure and not a portfolio that
+ * never moved: a zero reads as perfect stability.
+ */
+function annualVolatility(months: PerfMonth[], returns: (number | null)[]): number | null {
+  const wholeMonthReturns = trailingMonthIsPartial(months) ? returns.slice(0, -1) : returns;
+  const volSample = wholeMonthReturns.filter((r): r is number => r !== null);
+  return volSample.length >= 2 ? stdev(volSample) * Math.sqrt(12) * 100 : null;
+}
+
+/**
+ * IRR cashflows over the investment era only, so the rate is not diluted over the
+ * pre-investment years. The dated lots and nothing else: an IRR is a rate over time,
+ * so a money-in with no date cannot enter it.
+ *
+ * On a calendar grid and not on the sampled points: the k-th cashflow is discounted by
+ * (1+i)^k, so k has to be a number of months elapsed, and a month with no stored point
+ * would otherwise shorten the history for every flow after it.
+ *
+ * That the grid is monthly is a convention the tile carries: every flow is discounted
+ * as if paid on its month's last day. The returns above do read the day, because their
+ * denominator is a capital and not a discount.
+ */
+function annualIrr(
+  flows: DatedFlows,
+  firstContribKey: string | null,
+  months: PerfMonth[],
+  investedValue: number,
+): number | null {
+  if (!(flows.total > 0) || !firstContribKey) return null;
+  const lastKey = months[months.length - 1]!.monthKey;
+  const cashflows: number[] = [];
+  for (let key = firstContribKey; key <= lastKey; key = addMonthKey(key, 1)) {
+    cashflows.push(-(flows.byMonth.get(key) ?? 0));
+  }
+  cashflows[cashflows.length - 1]! += investedValue;
+  // One point is a money-in and a value on the same day: no time, so no rate.
+  const monthlyIrr = cashflows.length >= 2 ? solveIrr(cashflows) : null;
+  if (monthlyIrr === null) return null;
+  const annual = Math.pow(1 + monthlyIrr, 12) - 1;
+  return Number.isFinite(annual) ? round2(annual * 100) : null;
+}
+
+/** Monthly heatmap grouped by year (TWR % per month, Jan..Dec). */
+function twrHeatmap(months: PerfMonth[], returns: (number | null)[]): MonthlyPerfRow[] {
+  const monthlyByYear = new Map<number, MonthlyPerfRow>();
+  // The same returns before they were cut to two decimals for the cells. The year's
+  // figure compounds these and not the cells: chaining twelve numbers each already
+  // rounded carries every one of those roundings into the product. The cells are a
+  // display; the year is a figure, so it is computed from what the months returned.
+  const rawByYear = new Map<number, number[]>();
+  months.forEach((m, i) => {
+    const year = m.date.getUTCFullYear();
+    let row = monthlyByYear.get(year);
+    if (!row) {
+      row = { year, values: Array<number | null>(12).fill(null), annual: null };
+      monthlyByYear.set(year, row);
+    }
+    const r = returns[i];
+    row.values[m.date.getUTCMonth()] = r === null ? null : round2(r * 100);
+    if (r !== null) {
+      const raw = rawByYear.get(year) ?? [];
+      raw.push(r);
+      rawByYear.set(year, raw);
+    }
+  });
+  const monthly = [...monthlyByYear.values()].sort((a, b) => a.year - b.year);
+  for (const row of monthly) {
+    const raw = rawByYear.get(row.year) ?? [];
+    if (raw.length === 0) {
+      row.annual = null;
+      continue;
+    }
+    let prod = 1;
+    for (const r of raw) prod *= 1 + r;
+    row.annual = round2((prod - 1) * 100);
+  }
+  return monthly;
+}
+
+// Net-worth change heatmap: month-over-month change of the WHOLE net worth
+// in EUROS (salaries/savings + market), over the full history. Euros read
+// more intuitively here than percentages on a small early base. Complements
+// the invested-only TWR heatmap (in %), which starts at the first purchase.
+function netWorthHeatmap(monthlySnaps: SnapshotRow[]): MonthlyPerfRow[] {
+  const netByYear = new Map<number, MonthlyPerfRow>();
+  let prevNet: number | null = null;
+  for (const s of monthlySnaps) {
+    const year = s.date.getUTCFullYear();
+    let row = netByYear.get(year);
+    if (!row) {
+      row = { year, values: Array<number | null>(12).fill(null), annual: null };
+      netByYear.set(year, row);
+    }
+    const net = Number(s.net.toString());
+    // Start once the base is meaningful, to skip the near-zero early era.
+    if (prevNet !== null && prevNet >= 1000) {
+      row.values[s.date.getUTCMonth()] = round2(net - prevNet);
+    }
+    prevNet = net;
+  }
+  let monthlyNet = [...netByYear.values()].sort((a, b) => a.year - b.year);
+  for (const row of monthlyNet) {
+    const present = row.values.filter((v): v is number => v !== null);
+    row.annual = present.length === 0 ? null : round2(present.reduce((a, b) => a + b, 0));
+  }
+  const firstNetIdx = monthlyNet.findIndex((r) => r.values.some((v) => v !== null));
+  monthlyNet = firstNetIdx >= 0 ? monthlyNet.slice(firstNetIdx) : [];
+  return monthlyNet;
+}
+
+// Annual whole-portfolio table over the FULL history: start and end are net worth,
+// `gainEur` is the equity market gain, `apports` the rest of the net-worth change
+// (household savings and every move outside the invested bucket), and `perfPct` the
+// organic equity gain over the starting net worth.
+function annualTable(
+  months: PerfMonth[],
+  contribByYear: Map<number, number>,
+  flowsKnown: boolean,
+): AnnualPerfRow[] {
+  const yearEndNet = new Map<number, number>();
+  const yearFirstNet = new Map<number, number>();
+  const yearEndTit = new Map<number, number>();
+  const yearFirstTit = new Map<number, number>();
+  for (const m of months) {
+    const year = m.date.getUTCFullYear();
+    yearEndNet.set(year, m.net);
+    yearEndTit.set(year, m.titres);
+    if (!yearFirstNet.has(year)) yearFirstNet.set(year, m.net);
+    if (!yearFirstTit.has(year)) yearFirstTit.set(year, m.titres);
+  }
+  return [...yearEndNet.keys()]
+    .sort((a, b) => a - b)
+    .map((year) => {
+      const endNet = yearEndNet.get(year)!;
+      const startNet = yearEndNet.get(year - 1) ?? yearFirstNet.get(year)!;
+      const endTit = yearEndTit.get(year)!;
+      const startTit = yearEndTit.get(year - 1) ?? yearFirstTit.get(year)!;
+      const contributions = contribByYear.get(year) ?? 0;
+      // Without the lots there is no way to tell a market gain from money paid in:
+      // the whole rise of the invested value would be booked as gain and the
+      // household savings column would fall to zero.
+      const gainEur = flowsKnown ? endTit - startTit - contributions : null;
+      const apports = gainEur === null ? null : endNet - startNet - gainEur;
+      const perfPct = gainEur !== null && startNet > 0 ? round2((gainEur / startNet) * 100) : null;
+      return {
+        year,
+        start: round2(startNet),
+        end: round2(endNet),
+        perfPct,
+        gainEur: gainEur === null ? null : round2(gainEur),
+        apports: apports === null ? null : round2(apports),
+      };
+    });
 }
 
 // Keep only the last snapshot of each YYYY-MM (input must be ascending by date).
