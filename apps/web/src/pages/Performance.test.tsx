@@ -267,6 +267,27 @@ describe('Performance', () => {
     expect(note).not.toContain('ce que vous avez versé reste inconnu');
   });
 
+  /**
+   * The third reservation of this page, beside the lot coverage and the rebuilt past: the
+   * stored points taken while a line carried no price. Read back from what the page shows,
+   * the source-reading version of this having survived the tag being commented out.
+   */
+  it('says which stored points were taken with a line unpriced', async () => {
+    get.mockResolvedValue({
+      ...COVERED,
+      seriesGap: { incompletePoints: 4, firstDate: '2026-01-01', lastDate: '2026-04-01' },
+    });
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    expect(
+      screen
+        .getAllByRole('status')
+        .map((n) => n.textContent ?? '')
+        .join(' '),
+    ).toContain('sous-évalués');
+  });
+
   it('says under the euro calendar that the past was rebuilt', async () => {
     // The euro heatmap is the one figure of this page drawn over the whole stored
     // history, rebuilt part included: the return figures above are already withheld

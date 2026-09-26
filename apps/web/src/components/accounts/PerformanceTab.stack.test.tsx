@@ -355,3 +355,48 @@ describe("the per-account composition on a category's page", () => {
     expect(screen.getByText('Autres (4 comptes)')).toBeTruthy();
   });
 });
+
+/**
+ * The two reservations the curve of this tab carries, held where the tab draws them.
+ *
+ * A payload field nobody renders is a field that does not exist, and this is the failure
+ * already met on this codebase: a block arriving for a night and quietly dropped because
+ * the page never showed it. This used to be checked by reading the sources for the tag's
+ * name, which the quality review defeated by commenting the tag out -- the name was still
+ * in the file, and two hundred and fourteen tests stayed green.
+ */
+describe('what the tab says about the curve it draws', () => {
+  it('shows the points taken while a line had no price', async () => {
+    mount(
+      answer({
+        seriesGap: { incompletePoints: 3, firstDate: '2026-01-01', lastDate: '2026-03-01' },
+      }),
+    );
+    await settled();
+
+    const said = screen.getAllByRole('status').map((n) => n.textContent);
+    expect(said.join(' ')).toContain('3 points');
+    expect(said.join(' ')).toContain('sous-évalués');
+  });
+
+  it('shows the stretch of the history that was rebuilt', async () => {
+    mount(
+      answer({
+        seriesAssumption: { assumedPoints: 12, firstDate: '2025-01-31', lastDate: '2025-12-31' },
+      }),
+    );
+    await settled();
+
+    const said = screen.getAllByRole('status').map((n) => n.textContent);
+    expect(said.join(' ')).toContain('12 points reconstitués');
+  });
+
+  it('says neither when the curve carries no reservation', async () => {
+    mount();
+    await settled();
+
+    const said = screen.queryAllByRole('status').map((n) => n.textContent ?? '');
+    expect(said.some((s) => s.includes('sous-évalu'))).toBe(false);
+    expect(said.some((s) => s.includes('reconstitu'))).toBe(false);
+  });
+});

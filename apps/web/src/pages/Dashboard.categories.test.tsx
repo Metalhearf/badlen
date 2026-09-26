@@ -226,6 +226,40 @@ describe('the card under a filter: what it shows and what it withholds', () => {
     expect(screen.getByText('+37,50 %')).toBeTruthy();
   });
 
+  /**
+   * The two reservations the dashboard curve carries. A field the card receives and never
+   * draws is a field that does not exist, which is the failure already met here: a block
+   * arriving for a night and quietly dropped. Held by what the card renders, since the
+   * source-reading version of this passed with the tag commented out.
+   */
+  it('shows the points taken while a line had no price', () => {
+    card(
+      subset({
+        seriesGap: { incompletePoints: 2, firstDate: '2026-01-01', lastDate: '2026-08-06' },
+      }),
+    );
+    expect(
+      screen
+        .getAllByRole('status')
+        .map((n) => n.textContent ?? '')
+        .join(' '),
+    ).toContain('sous-évalués');
+  });
+
+  it('shows the stretch of the history that was rebuilt', () => {
+    card(
+      subset({
+        seriesAssumption: { assumedPoints: 7, firstDate: '2025-01-31', lastDate: '2025-07-31' },
+      }),
+    );
+    expect(
+      screen
+        .getAllByRole('status')
+        .map((n) => n.textContent ?? '')
+        .join(' '),
+    ).toContain('7 points reconstitués');
+  });
+
   it('offers the decomposition of the subset, into its own categories', () => {
     card(subset());
     expect(screen.getByRole('group', { name: 'Lecture du graphique' })).toBeTruthy();
