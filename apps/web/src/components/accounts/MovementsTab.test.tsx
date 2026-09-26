@@ -11,7 +11,7 @@ const { get, patch, del } = await import('../../test/doubles/api');
 const { MovementsTab } = await import('./MovementsTab');
 type AccountRow = import('../../lib/accounts').AccountRow;
 const { monthHeading } = await import('../../lib/movements');
-const { formatDate } = await import('../../lib/prefs');
+const { formatDate } = await import('../../lib/preferences');
 const i18n = (await import('../../i18n')).default;
 
 /**

@@ -381,7 +381,7 @@ describe('the days an account valued by hand was written down on', () => {
   it('gives every one of them a curve to draw, on every window worth drawing', () => {
     for (const { name, key } of runs) {
       const run = model.typedBalances[key];
-      // Two readings is the whole threshold: `PerformanceTab` draws nothing under it, and
+      // Two readings is the whole threshold: `PerformanceRow` draws nothing under it, and
       // `MovementsTab` reads a step between two balances, so one row is silence on both.
       expect(run.length, name).toBeGreaterThan(1);
       // And a year's window has to hold two of them as well, which is where the default

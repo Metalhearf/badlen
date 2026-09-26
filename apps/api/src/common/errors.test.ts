@@ -98,10 +98,11 @@ describe('what the request locale is really resolved from', () => {
     const api = code(join(WEB_SRC, 'lib', 'api.ts'));
     expect(api).toMatch(/'Accept-Language':\s*readLangPref\(\)/);
 
-    const prefs = code(join(WEB_SRC, 'lib', 'prefs.ts'));
-    const readLangPref = /export function readLangPref\(\)[^}]*}/.exec(prefs)?.[0] ?? '';
-    expect(readLangPref).toContain('PREF_LANG_KEY');
+    const preferences = code(join(WEB_SRC, 'lib', 'preferences.ts'));
+    const readLangPref = /export function readLangPref\(\)[^}]*}/.exec(preferences)?.[0] ?? '';
+    expect(readLangPref).toContain("readCache('lang')");
     expect(readLangPref).not.toContain('navigator');
+    expect(preferences).toMatch(/lang: PREF_LANG_KEY/);
   });
 
   it('takes the query parameter through the middleware and nowhere else', () => {

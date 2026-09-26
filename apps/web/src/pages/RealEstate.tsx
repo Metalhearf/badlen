@@ -16,8 +16,8 @@ import { ArchivedMark, PropertyCard } from './realEstate/propertyCards';
 import { PropertyEditDialog } from './realEstate/PropertyEditDialog';
 import type { AccountRow } from '../lib/accounts';
 import { DetailRows } from '../components/accounts/DetailRows';
-import { PerformanceTab } from '../components/accounts/PerformanceTab';
-import { CategoryDistribution } from '../components/accounts/DistributionTab';
+import { PerformanceRow } from '../components/accounts/PerformanceRow';
+import { CategoryDistribution } from '../components/accounts/Distribution';
 import { MovementsTab } from '../components/accounts/MovementsTab';
 import { TabbedDetail } from '../components/accounts/TabbedDetail';
 import {
@@ -26,7 +26,7 @@ import {
   splitAccountsByCategory,
   type AccountCategoryGroup,
   type CategoryTabKey,
-} from '../components/accounts/categories';
+} from '../lib/wealthScreen';
 
 /**
  * The real-estate category, at its own short address.
@@ -243,7 +243,7 @@ export function RealEstate() {
           <MovementsTab accounts={group.accounts} />
         ) : (
           <DetailRows
-            performance={<PerformanceTab scope={{ kind: 'category', categoryKey: 'immobilier' }} />}
+            performance={<PerformanceRow scope={{ kind: 'category', categoryKey: 'immobilier' }} />}
             distribution={<CategoryDistribution group={group} />}
             contents={<div className="flex flex-col gap-6">{body}</div>}
             analysis={null}

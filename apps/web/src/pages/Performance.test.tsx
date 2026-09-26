@@ -489,7 +489,9 @@ describe('Performance', () => {
       fireEvent.click(within(list).getByRole('option', { name: 'S&P 500' }));
 
       // Stored where it survives a reload and another browser, not in this one.
-      expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { benchmark: 'sp500' });
+      await vi.waitFor(() =>
+        expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { benchmark: 'sp500' }),
+      );
       await vi.waitFor(() =>
         expect(get).toHaveBeenCalledWith('/analytics/performance?lang=fr&benchmark=sp500'),
       );

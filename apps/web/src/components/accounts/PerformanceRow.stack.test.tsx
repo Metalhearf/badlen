@@ -9,10 +9,10 @@ installLocalStorage();
 const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
-const { PREF_LANG_KEY } = await import('../../lib/prefs');
+const { PREF_LANG_KEY } = await import('../../lib/preferences');
 // Loaded before anything renders: recharts is a large module graph, and a `lazy` boundary
 // that has to transform it inside a test body spends most of a `waitFor` budget on it.
-const { PerformanceTab, PREF_CATEGORY_VIEW_KEY } = await import('./PerformanceTab');
+const { PerformanceRow, PREF_CATEGORY_VIEW_KEY } = await import('./PerformanceRow');
 
 /**
  * What a category's page shows when the reader asks for the composition.
@@ -104,7 +104,7 @@ function mount(data: DashboardData = answer()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PerformanceTab scope={{ kind: 'category', categoryKey: 'livret' }} />
+      <PerformanceRow scope={{ kind: 'category', categoryKey: 'livret' }} />
     </QueryClientProvider>,
   );
 }

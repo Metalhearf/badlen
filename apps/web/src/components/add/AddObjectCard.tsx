@@ -6,7 +6,7 @@ import { multiplyToCents, openingDateWord } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import { Button, Card, DateField, Select, TextField } from '../ui';
-import { ACCOUNTS_PATH } from '../accounts/categories';
+import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
 
 // Stored `details.category` values, not identifiers: they live in the database.
 const OBJECT_CATEGORIES = ['metaux', 'montres', 'art', 'collection', 'vehicule', 'autre'];

@@ -5,7 +5,7 @@ import { TabsBar } from '../ui';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { IconArrowLeft } from '../icons';
-import type { CategoryTabKey } from './categories';
+import type { CategoryTabKey } from '../../lib/wealthScreen';
 
 /**
  * The frame a category and an account are both opened in: what the thing is worth, and the

@@ -10,7 +10,7 @@ const { get, post, patch, ApiError } = await import('../test/doubles/api');
 const { TransactionDialog } = await import('./TransactionDialog');
 const i18n = (await import('../i18n')).default;
 
-type TxRow = import('./TransactionDialog').TxRow;
+type TxRow = import('../lib/movements').TxRow;
 
 const ACCOUNTS = [{ id: 'a1', name: 'Compte courant', archived: false }];
 const CATEGORIES = [

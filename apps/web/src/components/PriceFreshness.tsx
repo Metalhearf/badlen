@@ -1,28 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import type { AssetKind } from '@badlen/shared';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { ageDays } from '../lib/date';
-
-/** What a total rests on, as the API reports it alongside every valued figure. */
-export interface Pricing {
-  pricedHoldings: number;
-  unpricedHoldings: number;
-  /** Oldest price date the total rests on (YYYY-MM-DD), null when nothing is priced. */
-  asOf: string | null;
-  /**
-   * The same oldest date per asset kind, as the API breaks it down. Absent on an
-   * aggregate built from rows that do not carry the breakdown; the fallback then
-   * judges `asOf` against the default threshold.
-   */
-  asOfByKind?: Record<string, string>;
-  /**
-   * Currencies, other than the euro, that some of the unpriced lines are quoted in.
-   * Nothing converts money, so those lines are missing for a reason no refresh will fix,
-   * which is worth saying rather than letting the reader press the sync button forever.
-   */
-  foreignCurrency?: string[];
-}
+import type { Pricing, SeriesGap } from '../lib/provenance';
 
 /**
  * How old a quote may be, per asset kind, before it is worth saying so.
@@ -206,15 +187,6 @@ export function PriceFreshnessMark({ pricing }: { pricing: Pricing | undefined }
   }
   const stale = stalestQuote(pricing);
   return <PriceAgeMark date={stale?.date ?? null} kind={stale?.kind} />;
-}
-
-/** What a drawn history rests on, as the API reads it back from each stored point. */
-export interface SeriesGap {
-  /** Drawn points taken from a valuation that was missing at least one price. */
-  incompletePoints: number;
-  /** First and last such point (YYYY-MM-DD), equal when there is only one. */
-  firstDate: string;
-  lastDate: string;
 }
 
 /**

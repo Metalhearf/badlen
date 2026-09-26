@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Chip } from '../../components/ui';
-import { PREF_LANG_KEY } from '../../lib/prefs';
+import { PREF_LANG_KEY } from '../../lib/preferences';
 import { writeStored } from '../../lib/storage';
 import i18n, { switchLanguage } from '../../i18n';
 

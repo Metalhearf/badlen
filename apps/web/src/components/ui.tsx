@@ -14,8 +14,7 @@ import {
 import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
 import { dateInputPattern, readDateInput, renderDateInput, spellDate } from '../lib/date';
-import { useDateFormat } from '../lib/preferences';
-import type { DateFormat } from '../lib/prefs';
+import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';

@@ -5,7 +5,7 @@ import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { Button, Card, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 

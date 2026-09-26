@@ -6,7 +6,7 @@ installLocalStorage();
 
 const { NetWorthChartCard, PREF_NW_VIEW_KEY, PREF_NW_VIEW_OVERRIDE_KEY } =
   await import('./NetWorthChartCard');
-const { PREF_LANG_KEY } = await import('../lib/prefs');
+const { PREF_LANG_KEY } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
 /**

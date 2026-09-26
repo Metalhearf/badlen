@@ -1,21 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { InfoDot } from './HoverCard';
-
-/** What the money-in figures of the performance page rest on, as the API reports it. */
-export interface LotCoverage {
-  /** Held lines of an invested account (PEA/AV/CTO) those figures cover. */
-  investedLines: number;
-  /** Of those, the ones carrying at least one dated buy or sell lot. */
-  linesWithLots: number;
-  /** The rest: their money-in is unknown, so no flow figure can be stated. */
-  linesWithoutLots: number;
-  /**
-   * Held lines left out of the figures entirely, because nothing quotes them: their
-   * value weighs zero on that page, so their cost is left out with it.
-   */
-  linesWithoutPrice: number;
-}
+import type { LotCoverage } from '../lib/provenance';
 
 /**
  * The sentence under a card whose figures do not all come from the same place.

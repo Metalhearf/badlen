@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
 import { CATEGORY_ICON } from './icons';
-import { categoryTabPath, categoryTabs, splitAccountsByCategory } from './accounts/categories';
+import { categoryTabPath, categoryTabs, splitAccountsByCategory } from '../lib/wealthScreen';
 
 /**
  * The categories of the wealth section, nested one level under its entry. Only the

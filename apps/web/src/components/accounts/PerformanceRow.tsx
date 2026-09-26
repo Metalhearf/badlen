@@ -29,7 +29,7 @@ import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../../lib/chart';
 import { formatEur } from '../../lib/format';
 import { SignedEur, SignedPct } from '../SignedFigure';
 import { MoneyText, usePrivacyFormat } from '../../lib/privacy';
-import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
+import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/preferences';
 import { useScopePerformance, type PerformanceScope } from './performance';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
@@ -93,10 +93,10 @@ function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | nul
  * it. The curve and the euro variation are still drawn, named as a variation of a value,
  * and the percentage is not shown at all, with one sentence saying why.
  */
-export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
+export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
   const { t } = useTranslation('wealth');
-  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
-  const { data, isLoading } = useScopePerformance(scope, window);
+  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
+  const { data, isLoading } = useScopePerformance(scope, win);
   const level = scope.kind === 'category' ? 'category' : 'account';
   /* The wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of its own, and with that
      card's imposition deliberately absent: there, ticking a second category *is* the
@@ -126,7 +126,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   if (asGhost)
     return (
       <GhostBlock label={t('loading')}>
-        <PerformanceTab scope={scope} />
+        <PerformanceRow scope={scope} />
       </GhostBlock>
     );
 
@@ -148,11 +148,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
               stackLabel={t('accounts.perf.view.stack')}
             />
           )}
-          <WindowChips
-            window={window}
-            onChange={setWindow}
-            label={t('accounts.perf.windowLabel')}
-          />
+          <WindowChips window={win} onChange={setWin} label={t('accounts.perf.windowLabel')} />
         </div>
       </div>
 
@@ -169,7 +165,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
           data={data}
           level={level}
           nature={nature}
-          window={window}
+          window={win}
           bands={stacked ? bands : null}
         />
       )}
@@ -184,7 +180,7 @@ function PerformanceBody({
   data,
   level,
   nature,
-  window,
+  window: win,
   bands,
 }: {
   data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
@@ -259,10 +255,10 @@ function PerformanceBody({
               })
             : t(
                 flowsKnown
-                  ? window === 'all'
+                  ? win === 'all'
                     ? 'accounts.perf.gainSinceStart'
                     : 'accounts.perf.gainOverPeriod'
-                  : window === 'all'
+                  : win === 'all'
                     ? 'accounts.perf.moveSinceStart'
                     : 'accounts.perf.moveOverPeriod',
               )}

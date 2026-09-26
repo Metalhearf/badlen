@@ -7,22 +7,7 @@ import { qk } from '../lib/queryKeys';
 import { categoryOptions } from '../lib/categoryTree';
 import { Button, DateField, Select, Switch, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
-
-/** One operation as GET /transactions returns it, and as the form below reads it. */
-export interface TxRow {
-  id: string;
-  date: string;
-  amount: string;
-  label: string;
-  type: string | null;
-  accountId: string;
-  accountName: string;
-  categoryId: string | null;
-  fee?: string | null;
-  tax?: string | null;
-  /** The reader's own annotation on the row, or null when they wrote none. */
-  note?: string | null;
-}
+import type { TxRow } from '../lib/movements';
 
 interface AccountChoice {
   id: string;

@@ -7,7 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
-import { ACCOUNTS_PATH } from '../accounts/categories';
+import { ACCOUNTS_PATH } from '../../lib/wealthScreen';
 
 /**
  * What the one amount this form asks for is called, per type, when "Solde" is the wrong

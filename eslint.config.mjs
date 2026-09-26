@@ -52,7 +52,7 @@ export default tseslint.config(
                 'outcome of a gesture.',
             },
             {
-              file: 'pages/settings/AccountTab.tsx',
+              file: 'pages/settings/DataCard.tsx',
               says: "t('data.boxActive')",
               reason:
                 'names which of the two boxes the reader picked. The radio says it ' +

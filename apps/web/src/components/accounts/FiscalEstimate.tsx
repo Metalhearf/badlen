@@ -8,7 +8,7 @@ import {
   type TaxRates,
 } from '@badlen/shared';
 import { formatEur, formatNumber } from '../../lib/format';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import type { PositionRow } from '../../lib/positions';
 import { Card, StatTile } from '../ui';
 import { InfoDot } from '../HoverCard';

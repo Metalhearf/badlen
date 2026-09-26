@@ -6,7 +6,7 @@ import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
 import { Button, Card, DateField, TextField } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';

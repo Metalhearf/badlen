@@ -19,8 +19,8 @@ import { FiscalEstimate, hasFiscalEstimate } from './FiscalEstimate';
 import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
-import { PerformanceTab } from './PerformanceTab';
-import { AnalysisTab } from './AnalysisTab';
+import { PerformanceRow } from './PerformanceRow';
+import { AnalysisRow } from './AnalysisRow';
 import {
   accountRows,
   accountTabPath,
@@ -29,7 +29,7 @@ import {
   categoryTabs,
   type AccountCategoryGroup,
   type CategoryTabKey,
-} from './categories';
+} from '../../lib/wealthScreen';
 
 /**
  * One account, opened: what it is worth, what it holds, and the tabs it answers on.
@@ -152,7 +152,7 @@ function AccountPanel({
           // category it sits in are the same question a scale apart, and a reader who has
           // read the figure at one level must not have to learn it again at the other.
           performance={
-            <PerformanceTab
+            <PerformanceRow
               scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
             />
           }
@@ -164,7 +164,7 @@ function AccountPanel({
           // pot and what it is made of are one question at either scale.
           analysis={
             rows.analysis ? (
-              <AnalysisTab scope={{ kind: 'account', accountId: account.id }} />
+              <AnalysisRow scope={{ kind: 'account', accountId: account.id }} />
             ) : null
           }
         />

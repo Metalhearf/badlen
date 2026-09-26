@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
 import { Button, Card, CodeField, PendingRows, TextField } from '../../components/ui';

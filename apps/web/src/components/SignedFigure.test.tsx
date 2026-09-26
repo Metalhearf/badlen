@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
-import { PREF_LANG_KEY } from '../lib/prefs';
+import { PREF_LANG_KEY } from '../lib/preferences';
 
 installLocalStorage();
 

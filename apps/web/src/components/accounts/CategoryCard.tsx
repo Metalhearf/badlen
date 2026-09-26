@@ -6,7 +6,7 @@ import { Money } from '../../lib/privacy';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
 import { CATEGORY_ICON, IconArrowRight } from '../icons';
 import { SegmentedBar } from '../SegmentedBar';
-import { categoryTabPath, categoryTabs, type AccountCategoryGroup } from './categories';
+import { categoryTabPath, categoryTabs, type AccountCategoryGroup } from '../../lib/wealthScreen';
 
 /**
  * A share of the assets, in whole percent, except when whole percent would call it nothing:

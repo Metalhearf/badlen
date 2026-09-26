@@ -8,8 +8,8 @@ const { get } = await import('../../test/doubles/api');
 
 stubElementRect(320, 208);
 
-const { AccountDistribution, CategoryDistribution } = await import('./DistributionTab');
-const { splitAccountsByCategory } = await import('./categories');
+const { AccountDistribution, CategoryDistribution } = await import('./Distribution');
+const { splitAccountsByCategory } = await import('../../lib/wealthScreen');
 const i18n = (await import('../../i18n')).default;
 
 function account(over: Record<string, unknown>) {

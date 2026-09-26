@@ -12,7 +12,7 @@ import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
-import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
+import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
 import { ChartFrame } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
@@ -300,7 +300,7 @@ export function NetWorthChartCard({
                 // 390 px, the curve spent 17 px of a 256 px plot and read as a flat rule
                 // under a card announcing +9,49 %. A block that contradicts its own
                 // label teaches the reader to stop looking at it. This is the convention
-                // `PerformanceTab` already applies to the same shape of curve one click
+                // `PerformanceRow` already applies to the same shape of curve one click
                 // away, and the reason is the same one written there: the axis frames
                 // what is drawn on it.
                 //
@@ -324,7 +324,7 @@ export function NetWorthChartCard({
                 // domain above, recharts would fill from the top of the plot down on a
                 // net worth that is negative all window long -- the wash would then read
                 // as the quantity when the quantity is the line. Same reasoning, same
-                // spelling, as `PerformanceTab` on a category of debts.
+                // spelling, as `PerformanceRow` on a category of debts.
                 baseValue="dataMin"
                 dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
               />

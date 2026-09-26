@@ -1346,7 +1346,7 @@ describe('the first tab, as a table', () => {
    * "1 actif" au-dessus d une ligne, et "2 actifs" au-dessus de deux dettes -- soit
    * exactement le contraire de cette phrase, sur le meme ecran. Elle compte desormais ce
    * qu elle a sous elle, et le mot vient du perimetre (`ListedThing`, dans
-   * `categories.ts`, a cote des noms d onglets qui se decident au meme endroit).
+   * `wealthScreen.ts`, a cote des noms d onglets qui se decident au meme endroit).
    */
   it.each([
     ['/investissement', '2 comptes'],

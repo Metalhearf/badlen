@@ -1,6 +1,21 @@
 import { MOVEMENTS_PAGE_SIZE, type BalanceChangeKind } from '@badlen/shared';
-import type { TxRow } from '../components/TransactionDialog';
 import { formatMonthYear } from './goalDates';
+
+/** One operation as GET /transactions returns it, and as the dialog and the ledger read it. */
+export interface TxRow {
+  id: string;
+  date: string;
+  amount: string;
+  label: string;
+  type: string | null;
+  accountId: string;
+  accountName: string;
+  categoryId: string | null;
+  fee?: string | null;
+  tax?: string | null;
+  /** The reader's own annotation on the row, or null when they wrote none. */
+  note?: string | null;
+}
 
 /**
  * What `GET /movements` answers, and how a perimeter is asked for.

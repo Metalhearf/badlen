@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
-import { PREF_LANG_KEY } from '../lib/prefs';
+import { PREF_LANG_KEY } from '../lib/preferences';
 import type { DashboardData } from '../components/NetWorthOverviewCard';
 import { stubElementRect } from '../test/rect';
 

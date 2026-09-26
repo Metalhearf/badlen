@@ -5,7 +5,7 @@ import { OutageDot, hasOutagePoint, outageDash, outageSplit } from './OutageMark
 import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
 import { ChartFrame } from './ChartFrame';
 

@@ -33,7 +33,7 @@ const { get, post } = await import('../test/doubles/api');
 
 const { Login } = await import('../pages/Login');
 const { ResetPassword } = await import('../pages/PasswordReset');
-const { PasswordCard } = await import('../pages/settings/AccountTab');
+const { PasswordCard } = await import('../pages/settings/PasswordCard');
 
 /** Write into an input the way the browser does, so React's onChange runs. */
 function typeInto(input: HTMLElement, value: string) {

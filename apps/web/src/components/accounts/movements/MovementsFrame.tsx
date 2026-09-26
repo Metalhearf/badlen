@@ -14,7 +14,7 @@ import {
 import { Button } from '../../ui';
 import { IconList, IconPlus } from '../../icons';
 import { TransactionSearchBar } from '../../TransactionSearchBar';
-import { ACCOUNTS_OPERATIONS_PATH } from '../categories';
+import { ACCOUNTS_OPERATIONS_PATH } from '../../../lib/wealthScreen';
 import { AddLotDialog, type LineHome } from '../AddLotDialog';
 
 interface AccountChoice {

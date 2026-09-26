@@ -3,7 +3,7 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect, afterEach } from 'vitest';
 import { formatEur, formatNumber, formatPct, formatPercent, signClass } from './format';
-import { PREF_LANG_KEY } from './prefs';
+import { PREF_LANG_KEY } from './preferences';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();

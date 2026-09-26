@@ -6,8 +6,9 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { WindowChips } from './WindowChips';
 import { NetWorthChartCard } from './NetWorthChartCard';
-import { PriceFreshnessNote, SeriesGapNote, type Pricing, type SeriesGap } from './PriceFreshness';
-import { SeriesAssumptionNote, type SeriesAssumption } from './SeriesAssumptionNote';
+import { PriceFreshnessNote, SeriesGapNote } from './PriceFreshness';
+import { SeriesAssumptionNote } from './SeriesAssumptionNote';
+import type { Pricing, SeriesAssumption, SeriesGap } from '../lib/provenance';
 
 /** What GET /dashboard answers. Read by every page that draws the wealth curve. */
 export interface DashboardData {

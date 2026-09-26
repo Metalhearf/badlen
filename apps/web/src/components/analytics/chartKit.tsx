@@ -1,4 +1,4 @@
-import { dateLocale, readDateFormat, formatDate } from '../../lib/prefs';
+import { dateLocale, readDateFormat, formatDate } from '../../lib/preferences';
 import { TOOLTIP_CARD } from '../../lib/chart';
 import { formatNumber } from '../../lib/format';
 import { MoneyText, PlainAmounts } from '../../lib/privacy';

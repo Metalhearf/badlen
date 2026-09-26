@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Nothing here renders: these are the rules the screen is built on, read straight.
 import { describe, expect, it } from 'vitest';
-import type { AccountRow } from '../../lib/accounts';
+import type { AccountRow } from './accounts';
 import {
   accountTabPath,
   accountTabs,
@@ -9,7 +9,7 @@ import {
   categoryTabs,
   isDefaultCategoryTab,
   splitAccountsByCategory,
-} from './categories';
+} from './wealthScreen';
 
 /**
  * How a perimeter names its tabs and its addresses.

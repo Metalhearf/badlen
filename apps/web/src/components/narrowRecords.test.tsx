@@ -10,7 +10,7 @@ installLocalStorage();
 const { get } = await import('../test/doubles/api');
 
 const { AssetsTable } = await import('./accounts/AssetsTable');
-const { LISTS_ACCOUNTS } = await import('./accounts/categories');
+const { LISTS_ACCOUNTS } = await import('../lib/wealthScreen');
 const { HeldLinesOverview } = await import('./accounts/HeldLinesOverview');
 const { OperationsOverview } = await import('./accounts/OperationsOverview');
 const { Performance } = await import('../pages/Performance');

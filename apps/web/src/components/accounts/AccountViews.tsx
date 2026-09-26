@@ -2,11 +2,11 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AccountRow } from '../../lib/accounts';
 import { Card, Chip, Loading } from '../ui';
-import { AccountDistribution, CategoryDistribution, DistributionCard } from './DistributionTab';
-import { SECTORS_NAMED } from './AnalysisTab';
+import { AccountDistribution, CategoryDistribution, DistributionCard } from './Distribution';
+import { SECTORS_NAMED } from './AnalysisRow';
 import { PALETTE } from '../../lib/assetClasses';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
-import type { AccountCategoryGroup } from './categories';
+import type { AccountCategoryGroup } from '../../lib/wealthScreen';
 import { formatEur, formatPercent } from '../../lib/format';
 
 /**

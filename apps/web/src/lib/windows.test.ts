@@ -4,7 +4,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { TIME_WINDOWS } from '@badlen/shared';
 import { windowLabelsShort, windowLabelsLong } from './windows';
-import { PREF_LANG_KEY } from './prefs';
+import { PREF_LANG_KEY } from './preferences';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();

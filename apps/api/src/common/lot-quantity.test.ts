@@ -253,7 +253,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // The fees are derived from the lots too, so this write is refused like the other two:
     // accepted, it would land in a column no total reads and the reader would watch their
     // correction change nothing anywhere. The repair form already shows the lots' figure
-    // instead of a box on such a line (lot-switch.test.tsx holds that); this is the same
+    // instead of a box on such a line (lotSwitch.test.tsx holds that); this is the same
     // answer for every other caller.
     const db = world();
     const { positions, accounts } = screens(db);

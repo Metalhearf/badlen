@@ -10,7 +10,7 @@ import { LoadError } from '../LoadError';
 import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, SectionTitle, TextField } from '../ui';
@@ -19,7 +19,7 @@ import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { IconPlus } from '../icons';
 import { AssetsTable } from './AssetsTable';
-import { LISTS_LINES } from './categories';
+import { LISTS_LINES } from '../../lib/wealthScreen';
 
 import { LinePanel } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';

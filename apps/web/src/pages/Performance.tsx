@@ -34,8 +34,7 @@ import ghostFixture from '../components/ghost/fixtures/performance.json';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatNumber, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
-import { dateLocale, formatDate, readDateFormat } from '../lib/prefs';
-import { usePreference } from '../lib/preferences';
+import { dateLocale, formatDate, readDateFormat, usePreference } from '../lib/preferences';
 import {
   perfNum2,
   perfPct,
@@ -44,9 +43,10 @@ import {
   type PerformanceBenchmark,
   type PerformanceData,
   type PerformanceMonthly,
-} from '../lib/performance';
+} from '../lib/portfolioPerformance';
 import { SeriesGapNote } from '../components/PriceFreshness';
-import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
+import { SeriesAssumptionNote } from '../components/SeriesAssumptionNote';
+import type { SeriesAssumption } from '../lib/provenance';
 import { LotCoverageNote } from '../components/LotCoverageNote';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';

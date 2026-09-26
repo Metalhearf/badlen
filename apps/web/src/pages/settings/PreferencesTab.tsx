@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { SKINS } from '../../theme/skins';
-import { usePreference } from '../../lib/preferences';
-import { formatDate, type DateFormat } from '../../lib/prefs';
+import { formatDate, usePreference, type DateFormat } from '../../lib/preferences';
 import { formatEur, formatPct } from '../../lib/format';
 import { Card, Chip, Select } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
@@ -32,7 +31,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
   const { t } = useTranslation('settings');
   const { mode, setMode, skin, setSkin } = useTheme();
   // The three of them follow the account now. The PREF_* keys stay the cache keys, so a
-  // reader upgrading keeps what they had, and the non-React readers in lib/prefs.ts --
+  // reader upgrading keeps what they had, and the plain readers of lib/preferences.ts --
   // formatDate, the i18n bootstrap -- still find what they expect where they expect it.
   const [win, setWin] = usePreference('window', '1y');
   const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');

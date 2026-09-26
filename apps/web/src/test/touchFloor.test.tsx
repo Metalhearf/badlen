@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Button, Chip, Select, TabsBar, TextField } from '../components/ui';
-import { RowIconButton } from '../components/rowActions';
+import { RowIconButton } from '../components/RowIconButton';
 import {
   CategorySelect,
   TransactionButtons,
@@ -16,7 +16,7 @@ import { BudgetSankey } from '../components/tools/BudgetSankey';
 import { AccountPicker } from '../components/goals/AccountPicker';
 import type { AccountRow } from '../lib/accounts';
 import { Sparkline } from '../components/accounts/Sparkline';
-import type { TxRow } from '../components/TransactionDialog';
+import type { TxRow } from '../lib/movements';
 import i18n from '../i18n';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -443,7 +443,7 @@ describe('every account the demonstration seeds', () => {
       );
       // A line is priced day by day, so one line is already a curve. A typed balance is a
       // value: it takes two of them on two days to be a history, which is the threshold
-      // `PerformanceTab` draws at and the one `MovementsTab` reads a step between.
+      // `PerformanceRow` draws at and the one `MovementsTab` reads a step between.
       expect(lines > 0 || days.size > 1, `${name}: ${lines} lignes, ${days.size} soldes`).toBe(
         true,
       );

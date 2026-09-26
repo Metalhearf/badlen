@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
  * `minmax(17rem, 1fr)` rather than a bare `1fr` because a quarter of the panel is under
  * the ring's own width at every ordinary window: past the floor the narrow column stops
  * and the wide one takes what is left. The alternative was a ring drawn smaller, which is
- * redrawing the ring. The legend's names cost this row nothing, `DistributionTab` giving
+ * redrawing the ring. The legend's names cost this row nothing, `Distribution` giving
  * each name a line of its own rather than widening this floor.
  *
  * No `items-start`: the two blocks share the row's height and finish on the same line,
@@ -35,11 +35,11 @@ const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1
  * a sector split are the two figures on this screen that move least often.
  *
  * **Every row disappears when it has nothing to show, and the rows under it move up.**
- * That is `categoryRows` and `accountRows` in categories.ts, one level up from here: a
- * block over nothing promises an answer and hands back an apology. A compte courant comes
- * out as one curve over its own facts, which is the whole of what it has to say. The band is a plain block rather than a
- * one-column grid when it holds one child, so a lone Performance card is full width
- * instead of three quarters of it with a hole beside it.
+ * That is `categoryRows` and `accountRows` in lib/wealthScreen.ts: a block over nothing
+ * promises an answer and hands back an apology. A compte courant comes out as one curve
+ * over its own facts, which is the whole of what it has to say. The band is a plain block
+ * rather than a one-column grid when it holds one child, so a lone Performance card is
+ * full width instead of three quarters of it with a hole beside it.
  *
  * **At 390 px** every row is one column and the order is the source order: Performance,
  * then the ring, then the list, then the fees, then the sectors, then geography. Both
@@ -63,7 +63,7 @@ export function DetailRows({
 }) {
   return (
     /* The container both bands query, declared once around all three rows so they change
-       shape at the same width. `DistributionTab`'s own card declares `@container` too, and
+       shape at the same width. `Distribution`'s own card declares `@container` too, and
        that is not a conflict: a container query resolves against the nearest container
        ancestor, so the ring's legend still asks about the ring's column. */
     <div className="@container flex flex-col gap-6">

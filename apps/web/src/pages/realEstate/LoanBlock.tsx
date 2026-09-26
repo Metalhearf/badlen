@@ -16,7 +16,7 @@ import { StatTile } from '../../components/ui';
 import { AXIS_TICK, GRID } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import type { LoanRow } from '../../lib/realEstate';
 import { ChartTooltip } from '../../components/ChartTooltip';
 

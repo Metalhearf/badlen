@@ -20,7 +20,7 @@ import { Money } from '../../lib/privacy';
 import { ASSET_CLASS_COLOR, CATEGORY_COLOR } from '../../lib/assetClasses';
 import { Card, Loading } from '../ui';
 import { DonutTooltip } from '../DonutTooltip';
-import type { AccountCategoryGroup } from './categories';
+import type { AccountCategoryGroup } from '../../lib/wealthScreen';
 import { ChartFrame } from '../ChartFrame';
 
 /**

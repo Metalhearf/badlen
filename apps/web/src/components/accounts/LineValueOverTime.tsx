@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR } from '../../lib/chart';
-import { dateLocale, formatDate, readDateFormat } from '../../lib/prefs';
+import { dateLocale, formatDate, readDateFormat } from '../../lib/preferences';
 import { usePrivacyFormat } from '../../lib/privacy';
 import type { PositionDetail } from '../../lib/positions';
 import { ChartFrame } from '../ChartFrame';

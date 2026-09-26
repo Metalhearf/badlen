@@ -14,7 +14,7 @@ import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { Money, MoneyText } from '../../lib/privacy';
 import { ValueAgeMark } from '../ValueAge';
 import { Button, Card, Loading, SectionTitle, TextField } from '../ui';

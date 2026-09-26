@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ACCOUNT_CATEGORIES, type TimeWindow } from '@badlen/shared';
 import { Button, EmptyState, MultiSelect } from '../components/ui';
 import { LoadError } from '../components/LoadError';
-import { readDefaultWindow } from '../lib/prefs';
+import { readDefaultWindow } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
-import { categoryOptions } from '../components/accounts/categories';
+import { categoryOptions } from '../lib/wealthScreen';
 import { AllocationCard } from '../components/AllocationCard';
 import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
@@ -42,7 +42,7 @@ export function categoryParam(picked: string[]): string {
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
-  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
+  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
   const [categories, setCategories] = usePersistentState<string[]>(
     PREF_DASHBOARD_CATEGORIES_KEY,
     [],
@@ -52,7 +52,7 @@ export function Dashboard() {
   const picked = categories.filter((c) => ACCOUNT_CATEGORIES.includes(c));
 
   const { data, isError, isFetching, isLoading, refetch } = useDashboardData(
-    window,
+    win,
     categoryParam(picked),
   );
 
@@ -108,8 +108,8 @@ export function Dashboard() {
           {/* Net-worth card: gross/net + category + window all live here */}
           <NetWorthOverviewCard
             data={data}
-            window={window}
-            onWindowChange={setWindow}
+            window={win}
+            onWindowChange={setWin}
             chartHeightClass="h-72"
             className="h-full lg:col-span-7"
             controls={
@@ -146,7 +146,7 @@ export function Dashboard() {
           its own rather than a third card beside the allocation: the two rings answer
           different questions on different denominators, one a stock and the other a flow,
           and side by side they read as two halves of one split. */}
-        <ExpensesDonutCard window={window} />
+        <ExpensesDonutCard window={win} />
 
         {/* Investor profile + headline figures (one personalizable grid) */}
         <InsightsGrid title={t('dashboard.insightsTitle')} />

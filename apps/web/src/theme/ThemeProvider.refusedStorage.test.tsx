@@ -19,7 +19,7 @@ refuseStorage();
 await reloadModuleGraph();
 
 const { ThemeProvider, useTheme } = await import('./ThemeProvider');
-const { readDateFormat, readDefaultWindow, readLangPref } = await import('../lib/prefs');
+const { readDateFormat, readDefaultWindow, readLangPref } = await import('../lib/preferences');
 const { usePersistentState } = await import('../lib/usePersistentState');
 const { DEFAULT_SKIN } = await import('./skins');
 

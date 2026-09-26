@@ -118,14 +118,20 @@ describe('the preferences store: writing', () => {
     store.setPreference('window', '7d');
     expect(store.getPreferences().window).toBe('7d');
     expect(localStorage.getItem('badlen:pref:window')).toBe('7d');
-    expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { window: '7d' });
+    // Awaited, not asserted straight away: the store fetches the transport when the first
+    // write needs it, so the PATCH leaves a tick after the value is already on screen.
+    await vi.waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { window: '7d' }),
+    );
   });
 
   it('sends only the key that changed, the server merging the rest', async () => {
     const store = await freshStore();
     store.setPreference('lang', 'en');
     store.setPreference('skin', 'nord');
-    expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', { skin: 'nord' });
+    await vi.waitFor(() =>
+      expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', { skin: 'nord' }),
+    );
   });
 
   it('keeps the value even when the server refuses', async () => {

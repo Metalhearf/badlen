@@ -2,7 +2,7 @@
 // Nothing here renders; what it needs of a browser is a place to keep a preference.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { installLocalStorage } from '../test/localStorage';
-import { PREF_DATE_KEY, PREF_LANG_KEY, type DateFormat } from './prefs';
+import { PREF_DATE_KEY, PREF_LANG_KEY, type DateFormat } from './preferences';
 
 const store = installLocalStorage();
 

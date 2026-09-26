@@ -1,8 +1,6 @@
 import type { BenchmarkKey } from '@badlen/shared';
 import { formatNumber, formatPct, formatPercent } from './format';
-import type { SeriesGap } from '../components/PriceFreshness';
-import type { SeriesAssumption } from '../components/SeriesAssumptionNote';
-import type { LotCoverage } from '../components/LotCoverageNote';
+import type { LotCoverage, SeriesAssumption, SeriesGap } from './provenance';
 /**
  * Types and helpers for GET /analytics/performance.
  * These metrics describe the invested portfolio (stocks and funds), not the

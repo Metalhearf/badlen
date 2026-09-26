@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
-import { PREF_DATE_KEY, PREF_LANG_KEY, PREF_WINDOW_KEY, type DateFormat } from './prefs';
+import { toLocale, BCP47, type Locale, type TimeWindow, TIME_WINDOWS } from '@badlen/shared';
 import { readStored, removeStored, unquote, writeStored } from './storage';
 
 /**
- * Display preferences that follow the account.
+ * Display preferences that follow the account: what is stored, how it is read back, and
+ * the plain readers the non-React callers use.
  *
  * Two problems shape this file, and neither is solved by a hook alone.
  *
@@ -20,6 +20,14 @@ import { readStored, removeStored, unquote, writeStored } from './storage';
  *
  * The server is the source of truth. localStorage is only how it survives a reload.
  */
+// The three keys the settings form has always written, kept under their original names: a
+// reader upgrading keeps the choices they made.
+export const PREF_WINDOW_KEY = 'badlen:pref:window';
+export const PREF_DATE_KEY = 'badlen:pref:date';
+export const PREF_LANG_KEY = 'badlen:pref:lang';
+
+export type DateFormat = 'locale' | 'dmy' | 'iso';
+
 export interface Preferences {
   skin?: string;
   themeMode?: string;
@@ -63,8 +71,8 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
 };
 
 /**
- * Written and read as bare strings, not JSON, because the non-React readers in `prefs.ts`
- * compare the raw value and a JSON-quoted `"3m"` matches none of their literals. Writing
+ * Written and read as bare strings, not JSON, because the plain readers at the foot of this
+ * file compare the raw value and a JSON-quoted `"3m"` matches none of their literals. Writing
  * one of these through anything that JSON-encodes leaves the preference taking effect
  * nowhere, silently.
  *
@@ -178,6 +186,24 @@ export function clearPreferences(): void {
 }
 
 /**
+ * The transport, fetched when the first write needs it rather than imported.
+ *
+ * `lib/api` reads `readLangPref` below for the header it sends, so importing it here
+ * would close a circle between the two modules, and a circle of two modules that both
+ * run code at import is a suite that hangs before its first file rather than an error
+ * anybody can read.
+ *
+ * The one promise is kept, and not a fresh `import()` per write: two writes a click apart
+ * would otherwise chain onto two different promises, the second of them already resolved,
+ * and reach the server in the order they finished loading rather than the order the reader
+ * made them.
+ */
+let transport: Promise<typeof import('./api')> | null = null;
+
+const sendPreference = (body: Partial<Preferences>): Promise<unknown> =>
+  (transport ??= import('./api')).then(({ api }) => api.patch('/auth/me/preferences', body));
+
+/**
  * Change one preference. Writes the store and the cache at once so the interface reacts
  * immediately, then tells the server without waiting: a failed PATCH must not undo a
  * choice the reader can see they made, and the value is already cached for the reload.
@@ -186,7 +212,7 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
   current = { ...current, [key]: value };
   writeCache(key, value);
   announce();
-  void api.patch('/auth/me/preferences', { [key]: value }).catch(() => {
+  void sendPreference({ [key]: value }).catch(() => {
     // Offline, or signed out. The cache carries it until the next successful write.
   });
 }
@@ -232,5 +258,63 @@ export function usePreference<K extends keyof Preferences>(
  */
 export function useDateFormat(): DateFormat {
   const [raw] = usePreference('dateFormat', 'locale');
-  return raw === 'dmy' || raw === 'iso' ? raw : 'locale';
+  return toDateFormat(raw);
+}
+
+/**
+ * The readers below take the cached value rather than the store, because they are called
+ * from outside React and from before it: i18next, the fetch wrapper and every axis
+ * formatter read them, and a test that seeds storage by hand expects to be read.
+ */
+
+/** The window the dashboard and the charts open on. */
+export function readDefaultWindow(): TimeWindow {
+  return toTimeWindow(readCache('window'));
+}
+
+function toTimeWindow(value: string | undefined): TimeWindow {
+  return value && (TIME_WINDOWS as readonly string[]).includes(value)
+    ? (value as TimeWindow)
+    : '1y';
+}
+
+/** The stored language preference. */
+export function readLangPref(): Locale {
+  return toLocale(readCache('lang') ?? '');
+}
+
+/**
+ * BCP 47 tag for date formatting, derived from the language preference. Read from
+ * storage rather than from i18next, because i18next itself imports this module.
+ */
+export function dateLocale(): string {
+  return BCP47[readLangPref()];
+}
+
+/** The notation dates are written in, narrowed to the three the app offers. */
+export function readDateFormat(): DateFormat {
+  return toDateFormat(readCache('dateFormat'));
+}
+
+function toDateFormat(value: string | undefined): DateFormat {
+  return value === 'dmy' || value === 'iso' || value === 'locale' ? value : 'locale';
+}
+
+/** Format a date according to the reader's preference. */
+export function formatDate(
+  input: Date | string | number,
+  fmt: DateFormat = readDateFormat(),
+): string {
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return String(input);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  if (fmt === 'iso') return `${y}-${m}-${day}`;
+  if (fmt === 'dmy') return `${day}/${m}/${y}`;
+  return new Intl.DateTimeFormat(dateLocale(), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(d);
 }

@@ -27,11 +27,12 @@ import {
 } from '../components/SignedFigure';
 import { useDashboardData, type WindowChange } from '../components/NetWorthOverviewCard';
 import { usePrivacyFormat } from '../lib/privacy';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
-import { SeriesGapNote, type SeriesGap } from '../components/PriceFreshness';
-import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
+import { SeriesGapNote } from '../components/PriceFreshness';
+import { SeriesAssumptionNote } from '../components/SeriesAssumptionNote';
+import type { SeriesAssumption, SeriesGap } from '../lib/provenance';
 import {
   OutageDot,
   OutageLegendItem,

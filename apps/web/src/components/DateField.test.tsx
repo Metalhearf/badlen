@@ -8,7 +8,7 @@ installLocalStorage();
 
 const { DateField } = await import('./ui');
 const { adoptServerPreferences } = await import('../lib/preferences');
-const { PREF_LANG_KEY } = await import('../lib/prefs');
+const { PREF_LANG_KEY } = await import('../lib/preferences');
 
 /** The reader's two choices that decide what a date looks like, set as a pair. */
 async function reader(dateFormat: string, lang = 'fr'): Promise<void> {

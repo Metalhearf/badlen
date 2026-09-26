@@ -3,7 +3,7 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { afterEach, describe, expect, it } from 'vitest';
 import { installLocalStorage } from '../test/localStorage';
-import { PREF_DATE_KEY, PREF_WINDOW_KEY, readDateFormat, readDefaultWindow } from './prefs';
+import { PREF_DATE_KEY, PREF_WINDOW_KEY, readDateFormat, readDefaultWindow } from './preferences';
 
 installLocalStorage();
 

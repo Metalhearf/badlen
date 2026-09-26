@@ -6,7 +6,7 @@ import {
   maskedEur as maskedEurShared,
   type Locale,
 } from '@badlen/shared';
-import { readLangPref } from './prefs';
+import { readLangPref } from './preferences';
 
 /**
  * Every figure on screen goes through here, so switching language switches the punctuation

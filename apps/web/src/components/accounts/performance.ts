@@ -3,8 +3,7 @@ import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useDashboardData, type StackAccount, type WindowChange } from '../NetWorthOverviewCard';
-import type { SeriesGap } from '../PriceFreshness';
-import type { SeriesAssumption } from '../SeriesAssumptionNote';
+import type { SeriesAssumption, SeriesGap } from '../../lib/provenance';
 
 /** Which of the two levels of the accounts screen is asking. */
 export type PerformanceScope =
@@ -25,12 +24,12 @@ export interface AccountVariation {
  * rows costs one request rather than thirty. Both rest on the same service and the same
  * rule, which is what lets a row and the tab it opens agree.
  */
-export function useAccountVariations(window: TimeWindow) {
+export function useAccountVariations(win: TimeWindow) {
   return useQuery({
-    queryKey: qk.accountVariations(window),
+    queryKey: qk.accountVariations(win),
     queryFn: () =>
       api.get<{ window: TimeWindow; accounts: AccountVariation[] }>(
-        `/accounts/variations?window=${window}`,
+        `/accounts/variations?window=${win}`,
       ),
   });
 }

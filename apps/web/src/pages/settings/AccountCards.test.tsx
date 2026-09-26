@@ -28,7 +28,9 @@ let demo = false;
 
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }));
-const { ProfileCard, PasswordCard, DataCard } = await import('./AccountTab');
+const { ProfileCard } = await import('./ProfileCard');
+const { PasswordCard } = await import('./PasswordCard');
+const { DataCard } = await import('./DataCard');
 const { DangerZoneCard } = await import('./DangerZone');
 const { ApiError } = await import('../../lib/api');
 

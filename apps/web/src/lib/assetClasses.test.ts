@@ -11,7 +11,7 @@ import {
   CATEGORY_COLOR,
   PALETTE,
 } from './assetClasses';
-import { PREF_LANG_KEY } from './prefs';
+import { PREF_LANG_KEY } from './preferences';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();

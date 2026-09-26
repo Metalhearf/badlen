@@ -49,7 +49,7 @@ beforeAll(async () => {
  *
  * Every case below is a line carrying no dated lot (`quantityFromLots={false}`), which is
  * the state where the quantity is a field at all. What the form does on a line whose lots
- * decide its quantity is the toggle, and it has its own file: lot-switch.test.tsx.
+ * decide its quantity is the toggle, and it has its own file: lotSwitch.test.tsx.
  */
 describe('repairing a held line', () => {
   const editable = {

@@ -5,9 +5,10 @@ import { proportionalAmount } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { invalidateValuation } from '../lib/invalidate';
 import { parseDateInput, renderDateInput } from '../lib/date';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { Button, DateField, TextField } from './ui';
 import { InfoDot } from './HoverCard';
+import type { EditableHolding } from '../lib/positions';
 
 /**
  * A figure the lots answer, in place of a field: the value, and why it is not typed here.
@@ -37,18 +38,6 @@ function DerivedValue({
       </p>
     </div>
   );
-}
-
-/** The stored values of a held line, as the positions route hands them over. */
-export interface EditableHolding {
-  quantity: string;
-  costBasis: string | null;
-  feesTotal: string | null;
-  ter: string | null;
-  /** The day the line was declared worth nothing, null when it never was. */
-  worthlessAt: string | null;
-  /** The day the reader says the line entered the portfolio, null when unstated. */
-  entryDate: string | null;
 }
 
 /** What repairing one line needs to know, wherever the form is being framed. */

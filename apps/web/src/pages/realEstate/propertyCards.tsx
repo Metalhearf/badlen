@@ -6,7 +6,7 @@ import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { IconEdit } from '../../components/icons';
-import { RowIconButton } from '../../components/rowActions';
+import { RowIconButton } from '../../components/RowIconButton';
 import { LoanBlock } from './LoanBlock';
 import { ValueAgeMark } from '../../components/ValueAge';
 

@@ -7,7 +7,7 @@ const { get, post, patch } = await import('../../test/doubles/api');
 
 const { AccountSettingsTab } = await import('./AccountSettingsTab');
 const { AccountDetail } = await import('./AccountDetail');
-const { formatDate } = await import('../../lib/prefs');
+const { formatDate } = await import('../../lib/preferences');
 const { AddObjectCard } = await import('../add/AddObjectCard');
 const { openingDateWord } = await import('@badlen/shared');
 const i18n = (await import('../../i18n')).default;

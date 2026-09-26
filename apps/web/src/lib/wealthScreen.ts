@@ -6,8 +6,8 @@ import {
   isLiabilityCategory,
   sumAmounts,
 } from '@badlen/shared';
-import { holdsLines, type AccountRow } from '../../lib/accounts';
-import { categoryLabel } from '../../lib/assetClasses';
+import { holdsLines, type AccountRow } from './accounts';
+import { categoryLabel } from './assetClasses';
 
 /**
  * Every category, labelled, in the order every surface shows them.
@@ -164,7 +164,7 @@ export interface RowsShown {
  *
  * Performance is not in here, and that is a decision: every perimeter has a value and a
  * history of it, so the block always has something true to say. Where the flows are not
- * dated it withholds the percentage and says why (see `PerformanceTab`).
+ * dated it withholds the percentage and says why (see `PerformanceRow`).
  */
 export function categoryRows(accounts: AccountRow[]): RowsShown {
   return {

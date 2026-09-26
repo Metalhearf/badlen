@@ -1,6 +1,6 @@
 import i18n, { type BackendModule, type ReadCallback } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { readLangPref } from '../lib/prefs';
+import { readLangPref } from '../lib/preferences';
 import { loadLocale, peekLocale, type LocaleBundle } from './localeBundles';
 import { renderBootFailureScreen } from './bootFailureScreen';
 

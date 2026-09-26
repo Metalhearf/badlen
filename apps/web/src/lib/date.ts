@@ -1,5 +1,5 @@
 import { BCP47 } from '@badlen/shared';
-import { dateLocale, formatDate, readDateFormat, type DateFormat } from './prefs';
+import { dateLocale, formatDate, readDateFormat, type DateFormat } from './preferences';
 
 /**
  * Reading and writing the dates a reader types.

@@ -1,6 +1,17 @@
-import type { EditableHolding } from '../components/HoldingRepairForm';
-import type { Pricing } from '../components/PriceFreshness';
+import type { Pricing } from './provenance';
 import { formatNumber } from './format';
+
+/** The stored values of a held line, as the positions route hands them over. */
+export interface EditableHolding {
+  quantity: string;
+  costBasis: string | null;
+  feesTotal: string | null;
+  ter: string | null;
+  /** The day the line was declared worth nothing, null when it never was. */
+  worthlessAt: string | null;
+  /** The day the reader says the line entered the portfolio, null when unstated. */
+  entryDate: string | null;
+}
 
 /** One line of GET /positions: a security held inside an account. */
 export interface PositionRow {

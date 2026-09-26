@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatEur, formatNumber, formatPct, signClass } from '../../../lib/format';
-import { formatDate } from '../../../lib/prefs';
+import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import { monthHeading, type Movement, type MovementMonth } from '../../../lib/movements';
 import { RecordCard, RecordFact, RecordList } from '../../recordList';

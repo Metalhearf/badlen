@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { ageDays, ageIn } from '../lib/date';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 
 /**
  * How old a value somebody typed is, said plainly beside it.

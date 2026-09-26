@@ -5,7 +5,7 @@ import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api } from '../../../lib/api';
 import { formatEur } from '../../../lib/format';
 import { IconEdit, IconNote, IconTrash } from '../../icons';
-import type { TxRow } from '../../TransactionDialog';
+import type { TxRow } from '../../../lib/movements';
 
 /** What a row of this ledger lets the reader do, passed down whole rather than one at a time. */
 export interface OperationActions {

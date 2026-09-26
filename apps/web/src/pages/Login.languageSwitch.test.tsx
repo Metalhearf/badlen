@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
-import { PREF_LANG_KEY } from '../lib/prefs';
+import { PREF_LANG_KEY } from '../lib/preferences';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();

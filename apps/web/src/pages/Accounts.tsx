@@ -17,7 +17,7 @@ import {
   useInGhost,
 } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/wealth.json';
-import { readDefaultWindow } from '../lib/prefs';
+import { readDefaultWindow } from '../lib/preferences';
 import { IconPlus } from '../components/icons';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { CategoryCard } from '../components/accounts/CategoryCard';
@@ -39,7 +39,7 @@ import {
   holdsAnyLine,
   isDefaultCategoryTab,
   splitAccountsByCategory,
-} from '../components/accounts/categories';
+} from '../lib/wealthScreen';
 
 /**
  * The wealth screen, built around categories, at /patrimoine.
@@ -81,7 +81,7 @@ export function Accounts({
 } = {}) {
   const { t } = useTranslation('wealth');
   const { accountId, tab } = useParams();
-  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
+  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
   // what a row carries about the freshness of its value, which that copy leaves out.
@@ -91,7 +91,7 @@ export function Accounts({
   });
   // Asked here and not only by the curve that draws it, so it is already on the wire while
   // the accounts are: the curve is only mounted once they are in.
-  useDashboardData(window);
+  useDashboardData(win);
   /* Which tabs an account answers on depends on whether it has a latent tax to estimate,
      which is read off its lines. Asked for under the key every other view of that account
      already uses, so it costs no second request. */
@@ -276,7 +276,7 @@ export function Accounts({
       {/* The same block the dashboard leads with, from the same component and the same
           answer: two curves of one wealth, drawn twice, would part company the day one
           of them was corrected. */}
-      <WealthCurve window={window} onWindowChange={setWindow} />
+      <WealthCurve window={win} onWindowChange={setWin} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
@@ -316,19 +316,19 @@ export function Accounts({
  * again inside one.
  */
 function WealthCurve({
-  window,
+  window: win,
   onWindowChange,
 }: {
   window: TimeWindow;
   onWindowChange: (w: TimeWindow) => void;
 }) {
   const { t } = useTranslation('wealth');
-  const { data, isLoading } = useDashboardData(window);
+  const { data, isLoading } = useDashboardData(win);
   const asGhost = useGhostBlock(isLoading || !data);
   if (asGhost)
     return (
       <GhostBlock label={t('loading')}>
-        <WealthCurve window={window} onWindowChange={onWindowChange} />
+        <WealthCurve window={win} onWindowChange={onWindowChange} />
       </GhostBlock>
     );
   if (!data)
@@ -340,7 +340,7 @@ function WealthCurve({
   return (
     <NetWorthOverviewCard
       data={data}
-      window={window}
+      window={win}
       onWindowChange={onWindowChange}
       chartHeightClass="h-64 sm:h-72"
     />

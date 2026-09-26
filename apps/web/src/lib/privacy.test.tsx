@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { LOCALES, type Locale } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
-import { PREF_LANG_KEY } from './prefs';
-import { adoptServerPreferences } from './preferences';
+import { adoptServerPreferences, PREF_LANG_KEY } from './preferences';
 import { formatEur, maskedEur } from './format';
 import { MoneyText, PrivacyProvider } from './privacy';
 

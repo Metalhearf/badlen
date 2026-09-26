@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatEur, formatNumber } from '../../lib/format';
-import { dateLocale } from '../../lib/prefs';
+import { dateLocale } from '../../lib/preferences';
 
 /** One rung of the ladder, as the server hands it over. */
 export interface Milestone {

@@ -39,13 +39,13 @@ const settle = () =>
     await new Promise((r) => setTimeout(r, 0));
   });
 
-async function renderCard(window: TimeWindow, rows: Row[] = []) {
+async function renderCard(win: TimeWindow, rows: Row[] = []) {
   get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <ExpensesDonutCard window={window} />
+      <ExpensesDonutCard window={win} />
     </QueryClientProvider>,
   );
   await settle();

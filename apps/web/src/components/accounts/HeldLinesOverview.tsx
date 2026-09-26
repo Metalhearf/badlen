@@ -16,7 +16,7 @@ import { GhostPage } from '../ghost/GhostPage';
 import ghostFixture from '../ghost/fixtures/lines.json';
 import { PriceFreshnessNote } from '../PriceFreshness';
 import { AssetsTable } from './AssetsTable';
-import { LISTS_LINES } from './categories';
+import { LISTS_LINES } from '../../lib/wealthScreen';
 import { LinePanel } from './LinePanel';
 import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';

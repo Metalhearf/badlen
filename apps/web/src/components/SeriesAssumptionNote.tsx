@@ -1,16 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { InfoDot } from './HoverCard';
-
-/** What the quantities behind a drawn history rested on, as the API reports it. */
-export interface SeriesAssumption {
-  /** Drawn points valued at today's quantity for want of a dated lot. */
-  assumedPoints: number;
-  /** First and last such point (YYYY-MM-DD), equal when there is only one. */
-  firstDate: string;
-  lastDate: string;
-}
+import type { SeriesAssumption } from '../lib/provenance';
 
 /**
  * The sentence under a curve whose oldest points were never really held.

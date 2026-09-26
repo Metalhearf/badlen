@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { formatEur, signClass } from '../../../lib/format';
-import { formatDate } from '../../../lib/prefs';
+import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import type { BalanceMovement, CashMovement, LotMovement, Movement } from '../../../lib/movements';
 import { IconEdit, IconTrash } from '../../icons';
-import { RowIconButton } from '../../rowActions';
+import { RowIconButton } from '../../RowIconButton';
 
 /** What a row can be asked to do, passed down whole rather than as four props at a time. */
 export interface RowActions {

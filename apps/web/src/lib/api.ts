@@ -1,4 +1,4 @@
-import { readLangPref } from './prefs';
+import { readLangPref } from './preferences';
 import { notifyApiWrite } from './apiWrites';
 
 /** Thin fetch wrapper around the API. Cookies carry auth, so always send credentials. */

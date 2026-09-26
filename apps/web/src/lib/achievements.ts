@@ -5,7 +5,7 @@ import { queryClient } from './queryClient';
 import { qk } from './queryKeys';
 import { readStoredJson, removeStored, writeStoredJson } from './storage';
 import { useAuth } from '../auth/AuthProvider';
-import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from '../components/accounts/categories';
+import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from './wealthScreen';
 
 /** One criterion, as the API resolves it. Labels live in the `progress` locale. */
 export interface AchievementState {

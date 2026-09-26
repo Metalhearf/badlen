@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { formatEur, signClass } from '../../../lib/format';
-import { formatDate } from '../../../lib/prefs';
+import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import { RecordCard, RecordFact } from '../../recordList';
-import type { TxRow } from '../../TransactionDialog';
+import type { TxRow } from '../../../lib/movements';
 import {
   CategorySelect,
   NoteEditor,

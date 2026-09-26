@@ -10,7 +10,7 @@ import {
   type AchievementState,
   type TierState,
 } from '../lib/achievements';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { usePersistentState } from '../lib/usePersistentState';
 
 function Achievement({ item }: { item: AchievementState }) {

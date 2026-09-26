@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../lib/api';
-import { dateLocale, formatDate } from '../lib/prefs';
+import { dateLocale, formatDate } from '../lib/preferences';
 
 /**
  * One line in the shell saying the figures on screen are older than they look.

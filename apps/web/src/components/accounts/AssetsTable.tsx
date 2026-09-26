@@ -10,11 +10,11 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
-import type { ListedThing } from './categories';
+import type { ListedThing } from '../../lib/wealthScreen';
 import { CategoryRing } from './CategoryRing';
 import { Sparkline } from './Sparkline';
 import { IconCaretUp, IconEdit } from '../icons';
-import { RowIconButton } from '../rowActions';
+import { RowIconButton } from '../RowIconButton';
 import { AssetSearch, FilterChip } from './AssetFilters';
 import {
   choicesOf,
@@ -93,7 +93,7 @@ export function AssetsTable({
   label: string;
   /**
    * What the rows are, in the one word the product uses for that thing, so the total and a
-   * fruitless search name it. From `categories.ts`, beside the tab names, because it is
+   * fruitless search name it. From `wealthScreen.ts`, beside the tab names, because it is
    * the same decision made once.
    */
   holds: ListedThing;

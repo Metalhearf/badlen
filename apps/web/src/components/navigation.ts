@@ -12,7 +12,7 @@ import {
   IconBook,
   IconTelescope,
 } from './icons';
-import { ACCOUNTS_PATH, isAccountsAddress } from './accounts/categories';
+import { ACCOUNTS_PATH, isAccountsAddress } from '../lib/wealthScreen';
 import { WealthCategories } from './WealthCategories';
 
 /**

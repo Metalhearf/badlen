@@ -133,13 +133,13 @@ function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
 
 export function Budget() {
   const { t } = useTranslation('pages');
-  const [window, setWindow] = useState<Window>('1m');
+  const [win, setWin] = useState<Window>('1m');
   const [accountId, setAccountId] = useState('all');
   const [monthAligned, setMonthAligned] = useState(false);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
 
-  const custom = window === 'custom';
+  const custom = win === 'custom';
   // For a custom window, hold the query until both bounds are provided.
   const customReady = !custom || (Boolean(start) && Boolean(end));
 
@@ -148,9 +148,9 @@ export function Budget() {
   // the URL cannot, since BudgetQueryDto would reject `lang`.
   const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: qk.budget(window, accountId, monthAligned, start, end, lang),
+    queryKey: qk.budget(win, accountId, monthAligned, start, end, lang),
     queryFn: () => {
-      const params = new URLSearchParams({ window });
+      const params = new URLSearchParams({ window: win });
       if (accountId !== 'all') params.set('accountId', accountId);
       if (monthAligned) params.set('monthAligned', 'true');
       if (custom) {
@@ -163,7 +163,7 @@ export function Budget() {
     placeholderData: keepPreviousData,
   });
 
-  const span = trendSpan(window);
+  const span = trendSpan(win);
   const { data: series } = useQuery({
     // The span is in the key: without it the cached two-year answer was reused for
     // every chip, which is how the block came to be unable to follow the selector.
@@ -215,7 +215,7 @@ export function Budget() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
             {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
-              <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
+              <Chip key={w} active={w === win} onClick={() => setWin(w)}>
                 {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
               </Chip>
             ))}

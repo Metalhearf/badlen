@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { formatEur } from '../lib/format';
-import { formatDate } from '../lib/prefs';
+import { formatDate } from '../lib/preferences';
 import { Money } from '../lib/privacy';
 import { IconEdit, IconTrash } from './icons';
-import { RowIconButton } from './rowActions';
+import { RowIconButton } from './RowIconButton';
 import { Button, DateField, SectionTitle, TextField } from './ui';
 
 interface BalanceRow {

@@ -7,12 +7,12 @@ installLocalStorage();
 
 const { categoryParam, PREF_DASHBOARD_CATEGORIES_KEY } = await import('./Dashboard');
 const { MultiSelect } = await import('../components/ui');
-const { categoryOptions } = await import('../components/accounts/categories');
+const { categoryOptions } = await import('../lib/wealthScreen');
 const { ACCOUNT_CATEGORIES } = await import('@badlen/shared');
 const { NetWorthOverviewCard } = await import('../components/NetWorthOverviewCard');
 const { PREF_NW_VIEW_KEY, PREF_NW_VIEW_OVERRIDE_KEY } =
   await import('../components/NetWorthChartCard');
-const { PREF_LANG_KEY } = await import('../lib/prefs');
+const { PREF_LANG_KEY } = await import('../lib/preferences');
 const { usePersistentState } = await import('../lib/usePersistentState');
 const i18n = (await import('../i18n')).default;
 

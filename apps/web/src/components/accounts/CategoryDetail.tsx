@@ -7,8 +7,8 @@ import { CategorySplit } from './AccountViews';
 import { DetailRows } from './DetailRows';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
-import { PerformanceTab } from './PerformanceTab';
-import { AnalysisTab } from './AnalysisTab';
+import { PerformanceRow } from './PerformanceRow';
+import { AnalysisRow } from './AnalysisRow';
 import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
@@ -20,7 +20,7 @@ import {
   LISTS_ACCOUNTS,
   type AccountCategoryGroup,
   type CategoryTabKey,
-} from './categories';
+} from '../../lib/wealthScreen';
 
 /**
  * One category, opened: what it is worth, and the tabs it answers on.
@@ -84,7 +84,7 @@ function CategoryPanel({
         <DetailRows
           // The same component the account one level down draws, on the same rule: what
           // this pot did once what its owner paid into it is taken back out.
-          performance={<PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />}
+          performance={<PerformanceRow scope={{ kind: 'category', categoryKey: group.key }} />}
           /* The same card as one level down, holding the same two readings behind the
              same selector: a category divides into its accounts, or into their sectors. */
           distribution={rows.distribution ? <CategorySplit group={group} /> : null}
@@ -92,7 +92,7 @@ function CategoryPanel({
           // And the same again for what the pot costs to hold and what it is made of.
           analysis={
             rows.analysis ? (
-              <AnalysisTab scope={{ kind: 'category', categoryKey: group.key }} />
+              <AnalysisRow scope={{ kind: 'category', categoryKey: group.key }} />
             ) : null
           }
         />

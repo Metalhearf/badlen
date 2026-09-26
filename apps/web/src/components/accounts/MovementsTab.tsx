@@ -7,7 +7,7 @@ import { qk } from '../../lib/queryKeys';
 import { invalidateOperation } from '../../lib/invalidate';
 import { LoadError } from '../LoadError';
 import { formatEur, signClass } from '../../lib/format';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { Money } from '../../lib/privacy';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { type AccountRow } from '../../lib/accounts';

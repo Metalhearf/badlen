@@ -7,7 +7,7 @@ import { invalidateAccount } from '../../lib/invalidate';
 import type { AccountRow } from '../../lib/accounts';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
-import { formatDate } from '../../lib/prefs';
+import { formatDate } from '../../lib/preferences';
 import { Button, Card, DateField, SectionTitle, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';

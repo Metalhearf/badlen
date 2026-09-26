@@ -2,7 +2,7 @@ import { compareAmounts, subtractAmounts, sumAmounts } from '@badlen/shared';
 import type { AccountRow } from '../../lib/accounts';
 import type { PositionRow } from '../../lib/positions';
 import { ASSET_CLASS_COLOR, accountTypeLabel } from '../../lib/assetClasses';
-import { accountTabPath, accountTabs } from './categories';
+import { accountTabPath, accountTabs } from '../../lib/wealthScreen';
 import type { AccountVariation } from './performance';
 
 /**

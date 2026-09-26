@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import { Button, Card } from '../../ui';
 import { RecordList } from '../../recordList';
 import { useNarrowerThan } from '../../../lib/useNarrowerThan';
-import type { TxRow } from '../../TransactionDialog';
+import type { TxRow } from '../../../lib/movements';
 import { AutoCategorizeButton } from './AutoCategorizeButton';
 import { OperationsTable, TABLE_MIN_WIDTH } from './OperationsTable';
 import { TransactionCard } from './TransactionCard';

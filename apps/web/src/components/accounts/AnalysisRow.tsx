@@ -46,12 +46,12 @@ export const SECTORS_NAMED = 3;
  * an ongoing charge nor a sector, and a securities account can be open and hold nothing.
  * The block says which of those two it is looking at rather than drawing a zero. A
  * perimeter holding no securities at all is not drawn this block in the first place
- * (`categoryRows`/`accountRows` in categories.ts).
+ * (`categoryRows`/`accountRows` in wealthScreen.ts).
  *
  * **No geographic split**: no source in this product answers that question, and a block
  * drawn over nothing promises an answer and hands back an apology.
  */
-export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
+export function AnalysisRow({ scope }: { scope: AnalysisScope }) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useScopeAnalysis(scope);
   const level = scope.kind === 'category' ? 'category' : 'account';
@@ -62,7 +62,7 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   if (asGhost)
     return (
       <GhostBlock label={t('loading')}>
-        <AnalysisTab scope={scope} />
+        <AnalysisRow scope={scope} />
       </GhostBlock>
     );
   if (isLoading || !data) {
