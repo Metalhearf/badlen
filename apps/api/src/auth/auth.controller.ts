@@ -42,22 +42,16 @@ const REFRESH_COOKIE = 'refresh_token';
 /**
  * The address stored on a session, which the list under Settings then Security shows.
  *
- * That list exists so a reader can spot a sign-in that is not theirs, so the address on
- * it must be one the party signing in could not choose. Which is the same question the
- * rate limiter answers about which address a budget is charged to, and it has to have
- * the same answer: the operator's `TRUSTED_PROXY_HOPS` declaration, and the entry of the
- * forwarded chain a proxy of theirs wrote. `trustedRequestIp` in common/throttling.ts is
- * that reading, and is asked rather than repeated here, since two readings of one trust
- * judgement drift and the gap between them is the hole. With nothing declared it answers
- * nothing, and the connection's own address is recorded, the only address a client cannot
- * claim.
+ * That list exists so a reader can spot a sign-in that is not theirs, so the address on it
+ * must be one the party signing in could not choose. That is the same question the rate
+ * limiter answers, and it has to have the same answer: `trustedRequestIp` in
+ * common/throttling.ts, asked rather than repeated here, since two readings of one trust
+ * judgement drift and the gap between them is the hole.
  *
- * What this replaced, and why it mattered: the first hop of the forwarded chain, which is
- * whatever the client put there. Anyone signing in chose the address the screen showed,
- * the owner's included, so an intrusion could be made to read as the owner's own laptop
- * on the single screen built to catch it. The chain read from the right, by as many hops
- * as were declared, is not a client's to pick: a hop they prepend is further left than
- * anything the trusted proxy appended, and so is never the one read.
+ * With nothing declared it answers nothing and the connection's own address is recorded,
+ * the only address a client cannot claim. Reading the first hop of the forwarded chain
+ * instead lets anyone signing in choose the address the screen shows, so an intrusion can
+ * be made to read as the owner's own laptop on the one screen built to catch it.
  */
 function clientIp(req: Request, hops: number): string | undefined {
   return trustedRequestIp(req.headers, hops) || req.ip || req.socket?.remoteAddress || undefined;

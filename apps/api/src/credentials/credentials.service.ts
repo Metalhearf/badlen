@@ -4,26 +4,20 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 
-// The three providers the settings screen offers a key field for, and the whole of what
-// `set` accepts: any other name comes back a 400 that quotes it. The union type below is
-// derived from this list, so the two can never drift apart.
+// The providers the settings screen offers a key field for, and the whole of what `set`
+// accepts: any other name comes back a 400 that quotes it. The union type below is
+// derived from this list, so the two cannot drift apart.
 //
-// Only `moralis` is ever read back. AccountsService.userKey reopens that row on a wallet
-// sync and hands the key to EthService, which is what buys ERC-20 token detection on an
-// Ethereum address. The `coingecko` and `openfigi` rows are sealed, stored, and opened by
-// nobody: the keys those two APIs really receive are COINGECKO_DEMO_KEY and
-// OPENFIGI_API_KEY, read once from the environment in the constructors of PriceService
-// and OpenFigiService, and no method of either takes a per-user key. A reader who pastes
-// a CoinGecko key into the settings screen therefore has it encrypted with
-// SECRET_ENCRYPTION_KEY and sent to nobody, while the help text beside the field promises
-// it raises their rate limits.
+// Only `moralis` is ever read back, by `AccountsService.userKey` on a wallet sync. The
+// `coingecko` and `openfigi` rows are sealed, stored and opened by nobody: those two APIs
+// receive COINGECKO_DEMO_KEY and OPENFIGI_API_KEY, read from the environment, and no
+// method of either service takes a per-user key. A reader who pastes a CoinGecko key has
+// it encrypted and sent to nobody, while the help text beside the field promises it
+// raises their rate limits.
 //
-// That is a gap rather than a rule, and it is written down rather than smoothed over,
-// because this list reads as the providers the app knows how to use, and the paragraph
-// below states the rule a provider has to meet to be here. Two of the three break that
-// rule today. Nothing structural stands in the way of closing it: both services are
-// reached from per-user paths, the 2am walk in SnapshotsService.runForAll included, since
-// that one iterates users one at a time. It simply was never wired.
+// That is a gap rather than a rule, written down rather than smoothed over. Nothing
+// structural stands in the way of closing it: both services are reached from per-user
+// paths, the nightly walk included, since that one iterates users one at a time.
 //
 // The rule: a provider nobody reads is an invitation to paste a key for nothing, so it
 // does not belong on this list.

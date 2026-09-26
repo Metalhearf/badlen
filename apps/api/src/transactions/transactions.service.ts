@@ -47,29 +47,25 @@ export interface RuleSuggestionResult {
 }
 
 /**
- * The `dedupHash` of a transaction entered by hand. It takes no argument, and that is the
- * whole design: this is NOT a content hash. It reads nothing off the row, it draws a
- * fresh random value, and two calls never agree.
+ * The `dedupHash` of a transaction entered by hand. It takes no argument, which is the
+ * whole design: this is not a content hash. It reads nothing off the row, draws a fresh
+ * random value, and two calls never agree.
  *
- * Why: `dedupKey` in @badlen/shared hashes date, amount and label, and the unique index
- * `(accountId, dedupHash)` on Transaction turns that into a refusal. Two coffees at 5
- * euros on the same day with the same label are a legitimate pair of operations to enter,
- * and a content hash makes the second one impossible to save. A value unique by
- * construction lets the pair through.
+ * `dedupKey` in @badlen/shared hashes date, amount and label, and the unique index
+ * `(accountId, dedupHash)` turns that into a refusal. Two coffees at 5 euros on the same
+ * day with the same label are a legitimate pair to enter, and a content hash makes the
+ * second impossible to save.
  *
- * The price, accepted knowingly: a hand-entered row is never deduplicated. Nothing can
- * match it, so importing the bank statement that carries the same real-world movement
- * will not recognise it and will create a second row for it. That is what allowing the
- * two coffees costs, and it was chosen over refusing them.
+ * The price, accepted knowingly: a hand-entered row is never deduplicated, so importing
+ * the statement carrying the same movement creates a second row for it.
  *
- * Never read the result as a fingerprint: it says nothing about the row it names, and two
- * rows describing the same movement never share it. The `manual:` prefix is there so a
- * reader looking at the column can tell the two kinds of value apart on sight.
+ * Never read the result as a fingerprint: it says nothing about the row it names. The
+ * `manual:` prefix is there so a reader looking at the column can tell the two kinds of
+ * value apart on sight.
  *
- * The import answers the same question differently, and can: it sees a whole statement at
- * once, so it ranks identical lines within the batch (`batchDedupKeys`) and keeps a real
- * fingerprint. A single operation arrives alone, with no batch to be the second of, so
- * there is nothing here to rank against.
+ * The import can answer the same question differently, because it sees a whole statement
+ * at once and ranks identical lines within the batch (`batchDedupKeys`). A single
+ * operation arrives with no batch to be the second of.
  */
 function manualDedupKey(): string {
   return `manual:${randomUUID()}`;
@@ -208,25 +204,19 @@ function behind(at: CursorRow): Prisma.TransactionWhereInput {
 /**
  * What a free-text search matches on, or nothing when the caller typed nothing.
  *
- * One column, `searchText`, which holds the bank's `label` and the reader's `note` folded
- * to no case and no accents (see `transactionSearchText` in @badlen/shared). Both texts,
- * because the note is not an extra: it exists so an operation can be found again months
- * later, and a search ignoring it would miss the one column written for being searched.
+ * One column, `searchText`, holding the bank's `label` and the reader's `note` folded to
+ * no case and no accents (see `transactionSearchText` in @badlen/shared). Both texts,
+ * because the note exists so an operation can be found again months later.
  *
- * The reader's term goes through the same function, which is the whole reason the fold
- * lives in the application and in one place: a stored form and a typed form folded by two
- * different pieces of code would disagree the day one of them changed, and here they
- * cannot. So `cafe`, `CAFE` and `café` all find `Café`.
+ * The reader's term goes through the same function, which is why the fold lives in the
+ * application and in one place: a stored form and a typed form folded by two different
+ * pieces of code disagree the day one of them changes. The database cannot own it either,
+ * since `unaccent` needs a `CREATE EXTENSION` a self-hoster on a managed Postgres cannot
+ * run, and a search that works here and answers nothing there is worse than no folding.
  *
- * Why the fold is not the database's: `unaccent` would do it in SQL, and
- * `CREATE EXTENSION` needs superuser. A self-hosted Badlen on a managed Postgres, or on a
- * role that is not superuser, cannot install it, and a search that works here and silently
- * answers nothing there is worse than no accent folding at all.
- *
- * A term that folds away to nothing (a lone accent, a stray space) is dropped like a blank
- * one: `contains ''` matches every row, which is not what typing punctuation asks for.
- * Trimmed after the fold and not only before it, because the fold turns a separator into a
- * space: a lone `-` would otherwise arrive as `contains ' '` and return the whole table.
+ * A term that folds away to nothing is dropped like a blank one, since `contains ''`
+ * matches every row. Trimmed after the fold and not only before it, because the fold
+ * turns a separator into a space.
  */
 function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null {
   const term = foldForSearch(q ?? '').trim();
@@ -293,19 +283,14 @@ export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * One page of the list, with the size of the whole set alongside it.
+   * One page of the list, with the size of the whole set alongside it. The limit stays,
+   * and what it is not is silent: `total` says how many there are and `after` asks for the
+   * next slice.
    *
-   * The limit stays: a reader with 5304 operations gets them a page at a time and not in
-   * one answer. What the limit stopped being is silent, and that is the whole change.
-   * `total` says how many there are, `after` asks for the next slice, and a caller that
-   * passes neither gets exactly what this route has always returned, wrapped.
-   *
-   * A search narrows that set rather than the slice, and the difference is the point. The
-   * term goes into the same `where` the count runs on, so `total` becomes how many
-   * operations match, the pages walk the matches, and an operation at row 3000 is found by
-   * the first page of a search. Filtering the rows already in hand would have been a few
-   * lines in the browser and would have answered "nothing like that" about operations the
-   * reader owns.
+   * A search narrows the set rather than the slice, and that is the point: the term goes
+   * into the same `where` the count runs on, so an operation far down the list is found by
+   * the first page of a search. Filtering the rows already in hand would answer "nothing
+   * like that" about operations the reader owns.
    *
    * Every filter is one more clause in that same `where`, so they combine rather than
    * replace each other and the count keeps meaning the same thing under all of them.
@@ -366,20 +351,16 @@ export class TransactionsService {
   /**
    * A category and the sub-categories filed under it, as ids.
    *
-   * A parent brings back its children, and that is a decision rather than a convenience.
-   * The taxonomy has two levels: `Logement` exists so that `Eau`, `Énergie` and
-   * `Assurance habitation` mean something, and an operation is filed under the leaf, never
-   * under the parent as well. A parent filter that matched only rows carrying the parent's
-   * own id would answer "three operations" to a reader whose housing costs are four
-   * hundred lines under its children — a filter that hides exactly what it was opened to
-   * show. The screen says so in as many words rather than leaving it to be discovered
-   * (`transactions.filters.categoryHint`).
+   * A parent brings back its children, which is a decision: the taxonomy has two levels
+   * and an operation is filed under the leaf, never under the parent as well, so a filter
+   * matching the parent's own id alone would hide exactly what it was opened to show. The
+   * screen says so in as many words (`transactions.filters.categoryHint`).
    *
    * One level of children and no recursion, because the schema allows no third
    * (`category.depthLimit`).
    *
    * An id belonging to somebody else, or to nobody, is refused rather than treated as a
-   * filter matching nothing: the second answers "you own no such operation" to a question
+   * filter matching nothing, which would answer "you own no such operation" to a question
    * that was never about the reader's operations.
    */
   private async categoryFamily(userId: string, categoryId: string): Promise<string[]> {
@@ -396,16 +377,12 @@ export class TransactionsService {
   }
 
   /**
-   * Where the caller stopped, read off the row they name.
+   * Where the caller stopped, read off the row they name: the cursor travels as that row's
+   * id and the ordering keys are looked up here, so the client carries no opaque token.
    *
-   * The cursor travels as that row's id and the ordering keys are looked up here, so the
-   * client never has to carry an opaque token or keep the three values in step with the
-   * order this file chooses.
-   *
-   * An id nobody can find is a refusal and not an empty answer: ignoring it would return
-   * the first page a second time, which a client appending pages turns into every row
-   * shown twice. A row deleted between two pages lands here too, and the browser answers
-   * it the way it answers any deletion, by refetching the list from the start.
+   * An id nobody can find is a refusal and not an empty answer, which would return the
+   * first page a second time and show a client appending pages every row twice. A row
+   * deleted between two pages lands here too, and the browser refetches from the start.
    */
   private async cursor(userId: string, id: string): Promise<CursorRow> {
     const row = await this.prisma.transaction.findFirst({
@@ -478,40 +455,29 @@ export class TransactionsService {
   }
 
   /**
-   * Edit an operation, imported or not, through the seven columns PatchTransactionDto
-   * carries. An absent key leaves its column alone; an explicit null clears the columns
-   * that are allowed to stand empty. On `date`, `amount` and `label` a null never
-   * arrives here: the form refuses it (see PatchTransactionDto), because those three are
-   * NOT NULL and the two ways a null ends are a 500 from the column and, for `date`, a
-   * silent move to the epoch.
+   * Edit an operation, imported or not, through the columns PatchTransactionDto carries.
+   * An absent key leaves its column alone; an explicit null clears the columns allowed to
+   * stand empty. On `date`, `amount` and `label` a null never arrives here, because those
+   * three are NOT NULL and the form refuses it.
    *
-   * Four columns are missing from what this can reach. Three of them are rules, and this
-   * is where those rules live; the fourth is not a rule and is named at the end.
+   * Four columns are out of reach, three of them by rule:
    *
-   * `dedupHash` is never recomputed. It was built from date, amount and label, so an
-   * edit to any of the three would move it, and the next import of the same bank
-   * statement would then fail to recognise the row it had created and would write it
-   * again as a duplicate. Freezing it costs the field its meaning: past the first edit
-   * the fingerprint no longer describes the row, it only identifies it, whatever its
-   * name says. That trade was made deliberately, in favour of the re-import.
+   * `dedupHash` is never recomputed. It was built from date, amount and label, so an edit
+   * to any of the three would move it and the next import of the same statement would
+   * write the row again as a duplicate. Freezing it costs the field its meaning: past the
+   * first edit the fingerprint only identifies the row, whatever its name says.
    *
-   * `source` is never rewritten either. It records where the row came from, and an
-   * imported line that a reader later corrected still came from that import.
+   * `source` is never rewritten: an imported line a reader later corrected still came
+   * from that import.
    *
-   * `accountId` is frozen for the same reason the fingerprint is, one level up: both the
-   * unique index and every dedup lookup are the pair `(accountId, dedupHash)`, and the
-   * gravestone a deletion leaves is keyed on that same pair. Move a row to another
-   * account and the fingerprint it kept answers to nothing where it used to live, so the
-   * next import of the statement it came from writes it a second time. The web form says
-   * the same thing in its own words: moving an operation between accounts is a different
-   * gesture, and it is not offered.
+   * `accountId` is frozen for the fingerprint's reason one level up: the unique index,
+   * every dedup lookup and the gravestone a deletion leaves are all keyed on
+   * `(accountId, dedupHash)`. Moving an operation between accounts is a different gesture
+   * and is not offered.
    *
-   * `currency` is the fourth, and it is the one with no reason behind it. `create` takes
-   * a currency and falls back to the account's, so a row can be born in one that this
-   * method cannot change afterwards; the only correction available is to delete the row
-   * and enter it again. That is a gap, not a rule: nothing here depends on the column
-   * standing still, and it is written down so the next reader does not mistake the
-   * silence for a decision.
+   * `currency` is the fourth and has no reason behind it: `create` takes one and falls
+   * back to the account's, so a row can be born in a currency this method cannot change.
+   * That is a gap and not a rule, written down so the silence is not mistaken for one.
    */
   async update(userId: string, id: string, patch: PatchTransactionDto): Promise<TransactionRow> {
     // The two searchable texts come back with the row, because `searchText` is folded from
@@ -560,19 +526,16 @@ export class TransactionsService {
   /**
    * Delete an operation, imported or not, for real, and leave a gravestone.
    *
-   * The row goes; a DeletedTransaction carrying its account, its fingerprint and the
-   * date takes its place. The import path is the only reader of that table, which is the
-   * point: without it, the next import of the same statement would write the deleted
-   * line straight back.
+   * The row goes and a DeletedTransaction carrying its account, its fingerprint and the
+   * date takes its place. The import path is the only reader of that table: without it the
+   * next import of the same statement writes the deleted line straight back.
    *
-   * Uniform, one code path, manual rows included. A manual fingerprint is unique by
-   * construction so its gravestone can never match an import, which is harmless and
-   * simpler than a special case here.
+   * One code path, manual rows included. A manual fingerprint is unique by construction so
+   * its gravestone can never match an import, which is harmless and simpler than a case.
    *
-   * A flag on Transaction was the other design and was rejected on a count: 30 call
-   * sites across 12 services read transactions, each one would have needed to exclude
-   * the flagged rows, and missing a single one leaves a deleted operation counting in a
-   * money total with nothing to signal it.
+   * A soft-delete flag on Transaction was rejected on a count: every service reading
+   * transactions would have to exclude the flagged rows, and missing one leaves a deleted
+   * operation counting in a money total with nothing to signal it.
    */
   async remove(userId: string, id: string): Promise<{ ok: true }> {
     const tx = await this.prisma.transaction.findFirst({
@@ -800,60 +763,47 @@ export class TransactionsService {
   }
 
   /**
-   * Resolves the categories a rule names, scoped to the user, and answers each one by
+   * Resolves the categories a rule names, scoped to the reader, and answers each one by
    * the seed key it was asked for: the id to file under, and the name to report it as.
    *
-   * A rule names a key, never a label, and every recognition of an existing category
-   * happens in `adoptSeedKeys` just above: by the time the lookups below run, every
-   * category of this account that the tree can account for carries its key, including
-   * the ones the reader renamed. The key is asked first and it is what decides.
+   * A rule names a key and never a label. Every recognition of an existing category
+   * happens in `adoptSeedKeys` just above, so by the time the lookups run every category
+   * the tree can account for carries its key, the ones the reader renamed included.
    *
-   * A name is asked afterwards, and only of a row that answers for no other family: at
-   * the top a root nothing has identified, under it a child that is either unidentified
-   * or already part of this same branch. That second question exists to stop this from
-   * writing a name a sibling already holds, not to identify anything: a row that already
-   * carries another family's key is not a candidate, whatever it is called. When the name
-   * is held by such a row the target is simply not resolved, and the price is said rather
-   * than hidden: while that row holds the name, the operations stay uncategorized on every
-   * import. What the reader gets is an incompleteness they see on their screen and repair
-   * in one gesture, instead of money filed where they would never look for it.
+   * A name is asked afterwards, and only of a row answering for no other family: at the
+   * top a root nothing has identified, under it a child either unidentified or already
+   * part of this branch. That question exists to stop this from writing a name a sibling
+   * already holds, not to identify anything. When such a row holds the name the target is
+   * not resolved, and the price is said rather than hidden: the operations stay
+   * uncategorized, which is an incompleteness the reader sees and repairs in one gesture
+   * rather than money filed where they would never look for it.
    *
-   * What the refusal buys is not the same thing at the two storeys, and the difference is
-   * written down here because it is not readable off the test:
+   * The refusal buys different things at the two storeys, which is not readable off the
+   * test:
    *
-   * - At the root, the row's own key answers for it — `isNonExpense` reads a key off a
-   *   row that hangs from nothing. Filing there takes those operations out of the donut,
-   *   the budget and everything built on `isNonExpense` immediately, and hangs this
-   *   branch's child off another family's parent for good.
-   * - Under a parent, none of that happens today: the row answers through its parent,
-   *   which is this family, so the euro stays a spend on every screen. The refusal is
-   *   against the day the reader lifts that row back to the top level, which `patch`
-   *   offers at any time — from then on its own key answers, and everything filed there
-   *   leaves the spending figures with nothing on screen to say why.
+   * - at the root, the row's own key answers for it, so filing there takes those
+   *   operations out of everything built on `isNonExpense` immediately and hangs this
+   *   branch's child off another family's parent for good;
+   * - under a parent, the row answers through its parent, so the euro stays a spend on
+   *   every screen. The refusal is against the day the reader lifts that row back to the
+   *   top level, which `patch` offers at any time.
    *
-   * So renaming `Logement` to `Habitation` keeps the link, and nothing written here carries
-   * a name a sibling already holds: the comparison is `foldName`, the one `assertNameFree`
-   * makes on the create route, and `nameHeldBy` below is that route's rule, read rather
-   * than restated.
+   * Nothing written here carries a name a sibling already holds, and the comparison is
+   * `foldName`, the create route's own rule read rather than restated (`nameHeldBy`).
    *
    * A child the key does not find is created under its parent, on every run and under
-   * every parent.
-   * Nothing here asks whether the branch "already reached" this account: once a parent
-   * carries part of the tree, that question can no longer tell a child the reader
-   * deleted from a child that never existed here, so an account seeded from the ten
-   * original flat names would file `Logement > Énergie` on the run that created it and
-   * plain `Logement` on every run after. Two levels, always, is the only answer that
-   * does not depend on when the reader imported what.
-   *
-   * The consequence: a child the reader deleted comes back on the next import.
+   * every parent. Nothing asks whether the branch already reached this account: once a
+   * parent carries part of the tree, that question can no longer tell a child the reader
+   * deleted from one that never existed here. Two levels always is the only answer that
+   * does not depend on when the reader imported what, and its consequence is that a child
+   * the reader deleted comes back on the next import.
    *
    * Two levels, never three. The lookup by key finds the category wherever it now sits,
-   * and `patch` lets a top-level one move under another as long as it carries nothing,
-   * so the row a key answers with can itself be a child. Hanging the rule's child off it
-   * would write a third level, which `create` and `patch` both refuse and which nothing
-   * downstream reads: the donut, the budget and the non-expense exclusion all look one
-   * parent up and no further, so a third level is money that quietly stops being
-   * counted. The operation is filed on that category itself instead.
+   * and `patch` lets a top-level one move under another, so the row a key answers with can
+   * itself be a child. Hanging the rule's child off it would write a third level, which
+   * `create` and `patch` both refuse and nothing downstream reads: the donut, the budget
+   * and the non-expense exclusion all look one parent up and no further. The operation is
+   * filed on that category itself instead.
    */
   private async resolveCategoryIds(
     userId: string,
@@ -932,21 +882,17 @@ export class TransactionsService {
       const name = defaultName(target.parent, target.child);
       const held = nameHeldBy(top.id, name);
       // Only a key of ANOTHER family disqualifies the row, and the difference with the
-      // storey above is the whole point. Up there a name can only ever turn up another
-      // family's key, since a root carrying this one would already have been found by
-      // the key itself, so "any key at all" and "another family's key" are the same test.
-      // Down here they are not: a child of this same family is the ordinary case — the
-      // row the reader renamed, which is the gesture this whole change exists to respect
-      // — and refusing it would leave the operations uncategorized on every import while
-      // protecting nothing, since the row hangs under this parent and both halves of the
-      // non-expense rule already answer for it through that parent. Lifting it back to
-      // the root later changes nothing either: its key is this family's, so it goes on
-      // answering the same. That is exactly what is not true of another family's key, and
-      // it is the whole of what the refusal buys here — see the docblock above.
+      // storey above is the point. Up there a name can only turn up another family's key,
+      // since a root carrying this one would already have been found by the key itself,
+      // so "any key" and "another family's key" are the same test. Down here they are
+      // not: a child of this same family is the ordinary case, the row the reader
+      // renamed, and refusing it would leave the operations uncategorized on every import
+      // while protecting nothing, since both halves of the non-expense rule answer for it
+      // through this parent. Lifting it back to the root changes nothing either, its key
+      // being this family's. That is what is not true of another family's key.
       //
-      // The lesson, for the next rule that travels: a rule carried down one storey has to
-      // be re-derived from its reason, not translated from its wording. What is
-      // impossible above can be the ordinary case below.
+      // A rule carried down one storey has to be re-derived from its reason and not
+      // translated from its wording: what is impossible above can be ordinary below.
       if (held?.seedKey && held.seedKey.split('/')[0] !== target.parent) continue;
       if (held) {
         resolved.set(pathKey, { id: held.id, label: `${top.label} > ${held.name}` });

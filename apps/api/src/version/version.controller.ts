@@ -6,23 +6,17 @@ import { readAppVersion } from './version';
 /**
  * What this installation answers when a page asks which build it is being served.
  *
- * `GET /version` returns `{ "version": "0.2.0" }`, or `{ "version": null }` when the
- * committed file could not be read, which is a broken deployment rather than an old one.
- * A tab that has been open across an update reads this route and compares the answer to
- * the version compiled into itself; null is what tells it to say nothing rather than to
+ * A tab left open across an update compares this answer to the version compiled into
+ * itself. A null version means the committed file could not be read, which is a broken
+ * deployment rather than an old one, and tells the tab to say nothing rather than
  * announce an update it cannot vouch for.
  *
- * Public, because a browser that has been left open long enough for the session to lapse
- * is exactly the one that needs to hear about the update, and because there is nothing
- * private in a version number.
+ * Public, because a browser left open long enough for the session to lapse is exactly the
+ * one that needs to hear about the update, and a version number is not private.
  *
- * Read once, at construction. The file cannot change under a running process: the
- * container is replaced whole, and replacing it is the event this route exists to make
- * visible.
- *
- * The response says `no-store` for the same reason: a cached answer is the answer from
- * before the update, and a check that cannot see past a cache is a check that never
- * fires.
+ * Read once, at construction: the file cannot change under a running process, since the
+ * container is replaced whole, and that replacement is the event this route makes
+ * visible. The response says `no-store` for the same reason.
  */
 @Controller('version')
 export class VersionController {
