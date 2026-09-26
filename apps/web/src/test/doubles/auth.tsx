@@ -29,7 +29,7 @@ declare global {
   var __badlenAuthDouble: Store | undefined;
 }
 
-// On `globalThis` for the reason given in ./api.ts: `vi.resetModules()` would otherwise
+// On `globalThis` for the reason given in ./api.ts: a staged page load would otherwise
 // hand the code under test a second copy of this module.
 const store: Store = (globalThis.__badlenAuthDouble ??= { session: null });
 

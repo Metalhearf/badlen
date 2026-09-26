@@ -41,11 +41,11 @@ declare global {
 }
 
 /**
- * Held on `globalThis` rather than in module scope, because eight suites call
- * `vi.resetModules()` between tests to reload the shell. That empties the registry this
- * module lives in too, so a second copy of it would be handed to the code under test
- * while the test kept its handles on the first, and every assertion on a call would
- * read an untouched spy.
+ * Held on `globalThis` rather than in module scope, because eight suites stage a page
+ * load between tests (`reloadModuleGraph()`). That empties the registry this module
+ * lives in too, so a second copy of it would be handed to the code under test while the
+ * test kept its handles on the first, and every assertion on a call would read an
+ * untouched spy.
  */
 const store: Store = (globalThis.__badlenApiDouble ??= {
   ApiError: (await vi.importActual<typeof import('../../lib/api')>('../../lib/api')).ApiError,
@@ -74,14 +74,10 @@ export const api = {
   del: <T>(path: string, ...rest: Rest) => del(path, ...rest) as Promise<T>,
 };
 
+/** The provider subscribes on mount; nothing in the suite fires it. */
 export function onSessionExpired(fn: () => void): () => void {
   store.expiry.add(fn);
   return () => void store.expiry.delete(fn);
-}
-
-/** Fires what `lib/api` fires when a session could not be renewed. */
-export function expireSession(): void {
-  for (const fn of [...store.expiry]) fn();
 }
 
 onDoubleReset(() => {
