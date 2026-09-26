@@ -30,9 +30,11 @@ await registerCourse(i18n.language);
 i18n.on('languageChanged', (lng: string) => {
   if (courseLoaded(lng)) return;
   void registerCourse(lng).then(() => {
-    // Only if that language is still the one on screen. Several hundred kilobytes take
-    // their time, and a reader who clicked EN then FR back would otherwise be carried
-    // to English when the course text finally lands, by a switch they never asked for.
-    if (i18n.language === lng) void i18n.changeLanguage(lng);
+    // The event again rather than the language again, and only if that language is still
+    // the one on screen. Several hundred kilobytes take their time: re-selecting the
+    // language here would carry a reader who clicked EN then FR back to English, and it
+    // would cancel a switch they had asked for in the meantime -- i18next drops the
+    // result of a change once a later one has been requested.
+    if (i18n.language === lng) i18n.emit('languageChanged', lng);
   });
 });
