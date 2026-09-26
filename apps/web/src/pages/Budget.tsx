@@ -18,6 +18,7 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
+import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
@@ -290,15 +291,15 @@ export function Budget() {
                 className={signClass(savingsRate)}
               />
             </div>
-            {/* The two rules behind the per-month figures above, written out rather
-                than left to be guessed: what they were divided by, and what an
-                unfinished month counts for. Both change the answer enough that a
-                reader who disagrees with them needs to be able to see them. */}
+            {/* What the per-month figures above were divided by stays on screen; what an
+                unfinished month counts for is behind the mark. Both change the answer
+                enough that a reader who disagrees needs to be able to reach them. */}
             {data.averaging && (
-              <p className="mt-4 text-xs leading-relaxed text-ink-faint">
+              <p className="mt-4 flex items-baseline gap-1 text-xs leading-relaxed text-ink-faint">
                 {t('budget.average.rule', {
                   months: formatNumber(Number(data.averaging.months), { decimals: 1 }),
                 })}
+                <InfoDot text={t('budget.average.partialMonth')} />
               </p>
             )}
           </Card>

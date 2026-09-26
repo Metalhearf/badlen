@@ -3,7 +3,7 @@
   "subtitle": "Personalized recommendations, computed from your real portfolio.",
   "score": {
     "label": "Portfolio health",
-    "caption": "Overall score drawn from diversification, cash reserves, contribution regularity and risk exposure.",
+    "caption": "Score drawn from diversification, cash reserves, regularity and risk exposure.",
     "band": {
       "strong": "Solid",
       "good": "Fair",
@@ -11,7 +11,7 @@
     },
     "unknown": {
       "title": "Nothing to analyse yet",
-      "help": "This page scores your portfolio's health on six dimensions: diversification, cash reserves, contribution regularity, crypto exposure, wrapper taxation and fees. Every one of them needs a valued account before it can say anything. Add one and the score appears here, along with the recommendations behind it.",
+      "help": "Six dimensions scored: diversification, cash, regularity, crypto, wrappers, fees.",
       "cta": "Add an account"
     }
   },
@@ -36,12 +36,12 @@
     "yearsAgo_one": "More than {{count}} year ago",
     "yearsAgo_other": "More than {{count}} years ago"
   },
-  "empty": "Not enough data yet to make recommendations. Add accounts and transactions to get started.",
+  "empty": "Not enough data yet. Add accounts and transactions to get started.",
   "loading": "Analyzing your portfolio…",
-  "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice.",
+  "disclaimer": "Advice generated automatically, for guidance only. Not investment advice.",
   "pyramid": {
     "title": "Wealth pyramid",
-    "subtitle": "Build from the base up: each tier only holds once the one below is solid.",
+    "subtitle": "Build from the base up: a tier only holds once the one below is solid.",
     "hint": "Click a tier to learn more.",
     "risk": "Risk",
     "liquidity": "Liquidity",

@@ -15,22 +15,22 @@
     "compound": {
       "label": "Intérêts composés",
       "title": "Calculatrice d'intérêts composés",
-      "desc": "Calculez simplement les intérêts composés que vous pouvez générer grâce à vos investissements."
+      "desc": "Calculez les intérêts composés que vos investissements peuvent générer."
     },
     "sim": {
       "label": "Patrimoine futur",
       "title": "Simulateur de patrimoine",
-      "desc": "Voyez combien de revenu passif mensuel vous pouvez générer en fonction de votre patrimoine et de vos investissements."
+      "desc": "Voyez le revenu passif mensuel que votre patrimoine peut générer."
     },
     "mortgage": {
       "label": "Prêt immobilier",
       "title": "Prêt immobilier et capacité d'emprunt",
-      "desc": "Estimez vos mensualités et le coût total d'un crédit, ou combien vous pouvez emprunter à partir de vos revenus."
+      "desc": "Estimez vos mensualités, le coût d'un crédit, ou ce que vous pouvez emprunter."
     },
     "budget": {
       "label": "Budget mensuel",
       "title": "Calculateur de budget mensuel",
-      "desc": "Renseignez vos revenus, investissements et dépenses pour visualiser votre budget et votre taux d'épargne."
+      "desc": "Visualisez votre budget et votre taux d'épargne depuis vos revenus et dépenses."
     },
     "rule72": {
       "label": "Règle des 72",
@@ -50,7 +50,7 @@
     "monteCarlo": {
       "label": "Monte-Carlo",
       "title": "Et si les marchés ne font pas la moyenne ?",
-      "desc": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort, et voyez ce que valent vraiment 3, 4 ou 5 % de retrait par an."
+      "desc": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort."
     }
   },
   "compound": {
@@ -63,7 +63,8 @@
     "finalCapital": "Capital final",
     "afterYears": "après {{years}} ans",
     "summary": "Avec un capital initial de <b>{{initial}}</b> et en investissant mensuellement <b>{{monthly}}</b> pendant <b>{{years}} ans</b> à <b>{{rate}} %</b>, vous obtenez un capital de <b>{{final}}</b>.",
-    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent. Ce taux est nominal, donc le capital final est exprimé en euros de l'année d'arrivée et non en euros d'aujourd'hui."
+    "convention": "Taux nominal : le capital final est en euros de l'année d'arrivée.",
+    "conventionDetail": "Le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent."
   },
   "sim": {
     "field": {
@@ -95,7 +96,7 @@
       "netValue": "Valeur nette",
       "monthlyIncome": "Revenu mensuel"
     },
-    "inflationNote": "Montants exprimés en euros d'aujourd'hui : les rendements sont nets d'inflation ({{inflation}} %)."
+    "inflationNote": "Montants en euros d'aujourd'hui : rendements nets d'inflation ({{inflation}} %)."
   },
   "mortgage": {
     "field": {
@@ -137,7 +138,7 @@
     },
     "residualPower": "Pouvoir d'achat résiduel",
     "resultTitle": "Érosion du pouvoir d'achat",
-    "resultSubtitle": "{{capital}} conservés {{years}} ans à {{rate}} % d'inflation valent {{residual}} d'aujourd'hui.",
+    "resultSubtitle": "{{capital}} sur {{years}} ans à {{rate}} % d'inflation : {{residual}} d'aujourd'hui.",
     "pill": {
       "nominal": "Valeur nominale",
       "power": "Pouvoir d'achat",
@@ -155,7 +156,8 @@
     "resultTitle": "Trajectoire vers l'objectif",
     "resultReachable": "Pour atteindre {{target}} en {{years}} ans, épargnez {{monthly}} par mois.",
     "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
-    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent. Ce taux est nominal, donc les montants sont exprimés en euros de l'année d'arrivée et non en euros d'aujourd'hui.",
+    "convention": "Taux nominal : les montants sont en euros de l'année d'arrivée.",
+    "conventionDetail": "Le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent.",
     "pill": {
       "start": "Capital de départ",
       "target": "Objectif"
@@ -224,7 +226,7 @@
       "income": "Revenu total",
       "ratio": "Endettement"
     },
-    "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser {{ratio}} % de vos revenus nets. Estimation, hors reste à vivre et apport."
+    "note": "Règle HCSF : mensualités au plus {{ratio}} % des revenus nets. Hors reste à vivre et apport."
   },
   "property": {
     "modePayment": "Mensualités",
@@ -234,22 +236,23 @@
     "title": "Simulateurs"
   },
   "monteCarlo": {
-    "intro": "La règle des {{rate}} % repose sur un rendement moyen. Or la moyenne n'arrive presque jamais, et l'ordre des bonnes et des mauvaises années compte autant que leur moyenne: deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin. Cette page rejoue votre patrimoine sur {{scenarios}} marchés tirés au sort et montre où ils atterrissent.",
+    "intro": "Votre patrimoine rejoué sur {{scenarios}} marchés tirés au sort.",
+    "introWhy": "La règle des {{rate}} % repose sur un rendement moyen, or la moyenne n'arrive presque jamais : deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin.",
     "loading": "Lecture de votre patrimoine…",
     "yearLabel": "Année {{years}}",
     "range": "{{low}} à {{high}}",
     "empty": {
       "title": "Rien à faire tourner pour l'instant",
-      "body": "Le faisceau part de votre patrimoine, et vos comptes n'en affichent aucun. Ajoutez un compte, ou renseignez la valeur de ceux que vous avez déjà, et la page tirera ses scénarios à partir de ce montant.",
+      "body": "Le faisceau part de votre patrimoine, et vos comptes n'en affichent aucun.",
       "cta": "Ajouter un compte"
     },
     "fan": {
       "title": "Le faisceau des trajectoires",
-      "hint": "Chaque scénario part de votre patrimoine, en retire la même somme chaque année et traverse un marché différent. Les zones disent où atterrit la masse des scénarios, pas ce qui vous attend.",
+      "hint": "Chaque scénario part de votre patrimoine, retire la même somme chaque année et traverse un marché différent. Les zones disent où atterrit la masse des scénarios, pas ce qui vous attend.",
       "outer": "Huit cas sur dix",
       "inner": "Un cas sur deux",
       "median": "La médiane",
-      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut et un cas sur dix finit plus bas."
+      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut, un sur dix plus bas."
     },
     "success": {
       "label": "Scénarios qui tiennent",
@@ -262,9 +265,9 @@
       },
       "median": "Dans la moitié des scénarios, il reste plus de {{amount}} au bout de {{years}} ans.",
       "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",
-      "lowestDry": "Le dixième le plus défavorable est déjà à sec: {{depleted}} scénarios sur 100 tombent à zéro avant la fin.",
+      "lowestDry": "Le dixième le plus défavorable est à sec : {{depleted}} scénarios sur 100 tombent à zéro.",
       "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre vie.",
-      "sizeless": "Il ne dépend pas non plus de la taille de votre capital: le même taux appliqué à dix millions échoue exactement aussi souvent qu'appliqué à dix mille."
+      "sizeless": "Il ne dépend pas de la taille du capital : dix millions échouent comme dix mille."
     },
     "controls": {
       "rate": "Taux de retrait",
@@ -276,9 +279,9 @@
     },
     "ruin": {
       "title": "Quand le risque arrive",
-      "hint": "Un taux de réussite est un chiffre de fin de parcours. Cette courbe dit quand les échecs se produisent: la part des scénarios déjà épuisés à chaque année. Elle partage son axe des années avec le faisceau, à côté, pour qu'une année lue sur l'un se retrouve sur l'autre.",
+      "hint": "Un taux de réussite est un chiffre de fin de parcours ; cette courbe dit quand les échecs se produisent. Elle partage son axe des années avec le faisceau, à côté.",
       "series": "Scénarios épuisés",
-      "when": "Aucun scénario n'est à sec avant l'année {{first}}, et la moitié des échecs se sont produits avant l'année {{half}}.",
+      "when": "Aucun scénario à sec avant l'année {{first}} ; la moitié des échecs avant l'année {{half}}.",
       "never": "Aucun scénario n'épuise le capital sur cet horizon."
     },
     "ordering": {
@@ -287,11 +290,12 @@
       "worstFirst": "Les mauvaises années d'abord",
       "bestFirst": "Les bonnes années d'abord",
       "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",
-      "proof": "Sans aucun retrait, ces mêmes rendements donnent {{amount}} dans les deux cas: une multiplication ne dépend pas de l'ordre de ses facteurs. C'est le retrait qui rend l'ordre décisif, parce qu'une mauvaise année précoce ampute un capital dont il reste ensuite moins pour capter le rebond."
+      "proof": "Sans retrait : {{amount}} des deux côtés. C'est le retrait qui rend l'ordre décisif.",
+      "proofWhy": "Une multiplication ne dépend pas de l'ordre de ses facteurs. Une mauvaise année précoce, elle, ampute un capital dont il reste ensuite moins pour capter le rebond."
     },
     "table": {
       "title": "Calibrer votre taux de retrait",
-      "hint": "Le même capital, le même horizon, les mêmes marchés tirés. Seul le taux bouge, ce qui est la seule façon honnête de comparer deux taux.",
+      "hint": "Même capital, même horizon, mêmes marchés tirés. Seul le taux bouge, ce qui est la seule façon honnête de comparer deux taux.",
       "rate": "Taux de retrait",
       "withdrawal": "Retrait annuel",
       "holds": "Scénarios qui tiennent",
@@ -302,16 +306,16 @@
     "assumptions": {
       "title": "Ce que ce calcul suppose",
       "returnTerm": "Rendement réel",
-      "returnDef": "{{rate}} % par an, au sens de la médiane composée. C'est le chiffre que le cours retient pour les actions des pays développés sur plus d'un siècle.",
+      "returnDef": "{{rate}} % par an, en médiane composée : le chiffre que le cours retient pour les actions.",
       "volatilityTerm": "Volatilité",
       "volatilityDef": "{{value}} par an. Le cours situe un portefeuille d'actions mondiales entre 15 et 20 %.",
       "inflationTerm": "Inflation",
-      "inflationDef": "Neutralisée. Tous les montants de cette page sont en euros d'aujourd'hui, et le retrait suit l'inflation, donc votre pouvoir d'achat reste constant.",
+      "inflationDef": "Neutralisée : tout est en euros d'aujourd'hui et le retrait la suit.",
       "withdrawalTerm": "Retrait",
-      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement de l'année. C'est le calendrier défavorable, et c'est celui de quelqu'un qui vit dessus.",
+      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement : le calendrier défavorable.",
       "drawTerm": "Tirage",
-      "drawDef": "{{scenarios}} scénarios, issus d'une graine fixe. La page dessine la même chose à chaque ouverture: ce qui change est ce que vous changez.",
-      "ignored": "Ne sont comptés nulle part: la fiscalité, les frais, et tout changement de vos propres dépenses."
+      "drawDef": "{{scenarios}} scénarios, graine fixe : seule votre saisie change le dessin.",
+      "ignored": "Comptés nulle part : la fiscalité, les frais, et tout changement de vos dépenses."
     },
     "limits": {
       "title": "Quand ne pas s'y fier",

@@ -15,22 +15,22 @@
     "compound": {
       "label": "Compound interest",
       "title": "Compound interest calculator",
-      "desc": "Easily compute the compound interest your investments can generate."
+      "desc": "Compute the compound interest your investments can generate."
     },
     "sim": {
       "label": "Wealth simulator",
       "title": "Wealth simulator",
-      "desc": "See how much monthly passive income you can generate based on your wealth and your investments."
+      "desc": "See the monthly passive income your wealth can generate."
     },
     "mortgage": {
       "label": "Mortgage",
       "title": "Mortgage and borrowing capacity",
-      "desc": "Estimate your monthly payment and the total cost of a loan, or how much you can borrow from your income."
+      "desc": "Estimate your payments, a loan's cost, or how much you can borrow."
     },
     "budget": {
       "label": "Monthly budget",
       "title": "Monthly budget calculator",
-      "desc": "Enter your income, investments and expenses to visualize your budget and your savings rate."
+      "desc": "Visualize your budget and savings rate from your income and expenses."
     },
     "rule72": {
       "label": "Rule of 72",
@@ -50,7 +50,7 @@
     "monteCarlo": {
       "label": "Monte Carlo",
       "title": "What if the markets do not average out?",
-      "desc": "Replay your wealth across thousands of randomly drawn markets, and see what 3, 4 or 5 % of withdrawal a year is really worth."
+      "desc": "Replay your wealth across thousands of randomly drawn markets."
     }
   },
   "compound": {
@@ -63,7 +63,8 @@
     "finalCapital": "Final capital",
     "afterYears": "after {{years}} years",
     "summary": "With an initial capital of <b>{{initial}}</b> and investing <b>{{monthly}}</b> every month for <b>{{years}} years</b> at <b>{{rate}} %</b>, you end up with a capital of <b>{{final}}</b>.",
-    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate. That rate is nominal, so the final capital is shown in the euros of the final year rather than today's euros."
+    "convention": "Nominal rate: the final capital is in the euros of the final year.",
+    "conventionDetail": "The rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate."
   },
   "sim": {
     "field": {
@@ -95,7 +96,7 @@
       "netValue": "Net value",
       "monthlyIncome": "Monthly income"
     },
-    "inflationNote": "Amounts shown in today's euros: returns are net of inflation ({{inflation}} %)."
+    "inflationNote": "Amounts in today's euros: returns are net of inflation ({{inflation}} %)."
   },
   "mortgage": {
     "field": {
@@ -137,7 +138,7 @@
     },
     "residualPower": "Residual purchasing power",
     "resultTitle": "Erosion of purchasing power",
-    "resultSubtitle": "{{capital}} kept for {{years}} years at {{rate}} % inflation is worth {{residual}} in today's money.",
+    "resultSubtitle": "{{capital}} over {{years}} years at {{rate}} % inflation: {{residual}} in today's money.",
     "pill": {
       "nominal": "Nominal value",
       "power": "Purchasing power",
@@ -155,7 +156,8 @@
     "resultTitle": "Trajectory toward the goal",
     "resultReachable": "To reach {{target}} in {{years}} years, save {{monthly}} per month.",
     "resultUnreachable": "Your starting capital already exceeds the goal: no monthly savings needed.",
-    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate. That rate is nominal, so amounts are shown in the euros of the final year rather than today's euros.",
+    "convention": "Nominal rate: the amounts are in the euros of the final year.",
+    "conventionDetail": "The rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate.",
     "pill": {
       "start": "Starting capital",
       "target": "Goal"
@@ -224,7 +226,7 @@
       "income": "Total income",
       "ratio": "Debt ratio"
     },
-    "note": "HCSF rule: your total loan payments should not exceed {{ratio}} % of your net income. Estimate, excluding living expenses and down payment."
+    "note": "HCSF rule: payments at most {{ratio}} % of net income. Excluding living costs and deposit."
   },
   "property": {
     "modePayment": "Monthly payment",
@@ -234,13 +236,14 @@
     "title": "Simulators"
   },
   "monteCarlo": {
-    "intro": "The {{rate}} % rule rests on an average return. The average almost never happens, and the order in which the good and the bad years arrive matters as much as their mean: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late. This page replays your wealth across {{scenarios}} randomly drawn markets and shows where they land.",
+    "intro": "Your wealth replayed across {{scenarios}} randomly drawn markets.",
+    "introWhy": "The {{rate}} % rule rests on an average return, and the average almost never happens: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late.",
     "loading": "Reading your wealth…",
     "yearLabel": "Year {{years}}",
     "range": "{{low}} to {{high}}",
     "empty": {
       "title": "Nothing to run yet",
-      "body": "The fan starts from your wealth, and your accounts show none. Add an account, or fill in a value on the ones you already have, and the page will draw its scenarios from that amount.",
+      "body": "The fan starts from your wealth, and your accounts show none.",
       "cta": "Add an account"
     },
     "fan": {
@@ -249,7 +252,7 @@
       "outer": "Eight cases in ten",
       "inner": "One case in two",
       "median": "The median",
-      "edges": "Past the lighter area, one case in ten ends higher and one case in ten ends lower."
+      "edges": "Past the lighter area, one case in ten ends higher, one in ten lower."
     },
     "success": {
       "label": "Scenarios that hold",
@@ -262,9 +265,9 @@
       },
       "median": "In half of the scenarios, more than {{amount}} is left after {{years}} years.",
       "lowest": "In the worst tenth, less than {{amount}}.",
-      "lowestDry": "The worst tenth is already dry: {{depleted}} scenarios in 100 fall to zero before the end.",
+      "lowestDry": "The worst tenth is dry: {{depleted}} scenarios in 100 fall to zero.",
       "notAPromise": "This figure compares withdrawal rates against each other. It does not forecast your life.",
-      "sizeless": "Nor does it depend on how big your capital is: the same rate applied to ten million fails exactly as often as it does applied to ten thousand."
+      "sizeless": "It does not depend on the size of the capital: ten million fails like ten thousand."
     },
     "controls": {
       "rate": "Withdrawal rate",
@@ -276,9 +279,9 @@
     },
     "ruin": {
       "title": "When the danger arrives",
-      "hint": "A success rate is an end-of-the-road figure. This curve says when the failures happen: the share of scenarios already exhausted at each year. It shares its year axis with the fan beside it, so a year read on one is found on the other.",
+      "hint": "A success rate is an end-of-the-road figure; this curve says when the failures happen. It shares its year axis with the fan beside it.",
       "series": "Exhausted scenarios",
-      "when": "No scenario is dry before year {{first}}, and half of the failures have happened before year {{half}}.",
+      "when": "No scenario is dry before year {{first}}; half the failures before year {{half}}.",
       "never": "No scenario exhausts the capital over this horizon."
     },
     "ordering": {
@@ -287,11 +290,12 @@
       "worstFirst": "Bad years first",
       "bestFirst": "Good years first",
       "result": "After {{years}} years, the first ends at {{worst}} and the second at {{best}}.",
-      "proof": "With no withdrawal at all, those same returns give {{amount}} in both cases: a product does not depend on the order of its factors. It is the withdrawal that makes the order decisive, because an early bad year cuts into a capital that then has less left to catch the rebound."
+      "proof": "With no withdrawal: {{amount}} on both sides. The withdrawal alone makes the order decisive.",
+      "proofWhy": "A product does not depend on the order of its factors. An early bad year, however, cuts into a capital that then has less left to catch the rebound."
     },
     "table": {
       "title": "Calibrating your withdrawal rate",
-      "hint": "The same capital, the same horizon, the same drawn markets. Only the rate moves, which is the only honest way to compare two rates.",
+      "hint": "Same capital, same horizon, same drawn markets. Only the rate moves, which is the only honest way to compare two rates.",
       "rate": "Withdrawal rate",
       "withdrawal": "Yearly withdrawal",
       "holds": "Scenarios that hold",
@@ -302,16 +306,16 @@
     "assumptions": {
       "title": "What this calculation assumes",
       "returnTerm": "Real return",
-      "returnDef": "{{rate}} % a year, as a compounded median. That is the figure the course keeps for developed-market equities over more than a century.",
+      "returnDef": "{{rate}} % a year, as a compounded median: the figure the course keeps for equities.",
       "volatilityTerm": "Volatility",
       "volatilityDef": "{{value}} a year. The course places a world equity portfolio between 15 and 20 %.",
       "inflationTerm": "Inflation",
-      "inflationDef": "Netted out. Every amount on this page is in today's euros, and the withdrawal follows inflation, so your purchasing power stays constant.",
+      "inflationDef": "Netted out: everything is in today's euros and the withdrawal follows it.",
       "withdrawalTerm": "Withdrawal",
-      "withdrawalDef": "{{amount}} a year, taken at the start of the year, before that year's return. That is the unfavourable timing, and it is the one of somebody living off it.",
+      "withdrawalDef": "{{amount}} a year, taken at the start of the year, before the return: the unfavourable timing.",
       "drawTerm": "Draw",
-      "drawDef": "{{scenarios}} scenarios, from a fixed seed. The page draws the same thing every time you open it: what changes is what you change.",
-      "ignored": "Counted nowhere: tax, fees, and any change in your own spending."
+      "drawDef": "{{scenarios}} scenarios, fixed seed: only your own input changes the drawing.",
+      "ignored": "Counted nowhere: tax, fees, and any change in your spending."
     },
     "limits": {
       "title": "When not to trust it",

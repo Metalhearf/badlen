@@ -24,7 +24,8 @@ import {
   type CalibrationRow,
   type OrderingPoint,
 } from '../../lib/monteCarlo';
-import { Button, Card, Loading } from '../ui';
+import { Button, Card, Loading, SectionTitle } from '../ui';
+import { InfoDot } from '../HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { IconArrowRight } from '../icons';
@@ -174,15 +175,20 @@ export function MonteCarlo() {
           measures `index.css` sets out, and it held four lines in a third of the page for
           it. Named in words and not in its own syntax, for the reason `measure.test.ts`
           gives: that sweep reads the source as text, comments included. */}
-      <p className="measure-note text-sm text-ink-soft">
-        {t('monteCarlo.intro', { scenarios, rate: SAFE_WITHDRAWAL_RATE_PCT })}
+      <p className="measure-note flex items-baseline gap-1 text-sm text-ink-soft">
+        {t('monteCarlo.intro', { scenarios })}
+        <InfoDot text={t('monteCarlo.introWhy', { rate: SAFE_WITHDRAWAL_RATE_PCT })} />
       </p>
 
       <Card className="animate-rise flex flex-col gap-5">
         {/* The two charts share a row and the same year axis. */}
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col">
-            <ChartHead title={t('monteCarlo.fan.title')} hint={t('monteCarlo.fan.hint')} />
+            <SectionTitle
+              className="mb-2"
+              title={t('monteCarlo.fan.title')}
+              info={t('monteCarlo.fan.hint')}
+            />
             <FanChart band={run.band} />
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
               <Key swatch="bg-brand/15">{t('monteCarlo.fan.outer')}</Key>
@@ -195,7 +201,11 @@ export function MonteCarlo() {
           </div>
 
           <div className="flex min-w-0 flex-col">
-            <ChartHead title={t('monteCarlo.ruin.title')} hint={t('monteCarlo.ruin.hint')} />
+            <SectionTitle
+              className="mb-2"
+              title={t('monteCarlo.ruin.title')}
+              info={t('monteCarlo.ruin.hint')}
+            />
             <RuinChart band={run.band} />
             <p className="mt-2 text-xs text-ink-faint">
               {run.firstRuinYear !== null && run.halfOfFailuresBy !== null
@@ -287,16 +297,21 @@ export function MonteCarlo() {
           in hand is "and what would another rate give?". The table answers it straight
           away; the two orders are the deeper point and land better after it. */}
       <Card className="animate-rise">
-        <ChartHead title={t('monteCarlo.table.title')} hint={t('monteCarlo.table.hint')} />
+        <SectionTitle
+          className="mb-2"
+          title={t('monteCarlo.table.title')}
+          info={t('monteCarlo.table.hint')}
+        />
         <CalibrationTable rows={rows} current={slowRate} />
         <p className="mt-3 text-xs text-ink-faint">{t('monteCarlo.table.note')}</p>
       </Card>
 
       <Card className="animate-rise grid gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col">
-          <ChartHead
+          <SectionTitle
+            className="mb-2"
             title={t('monteCarlo.ordering.title')}
-            hint={t('monteCarlo.ordering.hint', {
+            info={t('monteCarlo.ordering.hint', {
               years: slowYears,
               mean: formatPercent(pair.compoundReturn * 100, 1),
               rate: EQUITY_REAL_RETURN_PCT,
@@ -322,10 +337,11 @@ export function MonteCarlo() {
               })}
             </MoneyText>
           </p>
-          <p className="text-sm text-ink-soft">
+          <p className="flex items-baseline gap-1 text-sm text-ink-soft">
             <MoneyText>
               {t('monteCarlo.ordering.proof', { amount: euro(pair.untouched) })}
             </MoneyText>
+            <InfoDot text={t('monteCarlo.ordering.proofWhy')} />
           </p>
         </div>
       </Card>
@@ -687,15 +703,6 @@ function EmptyWealth() {
         <Button size="sm">{t('monteCarlo.empty.cta')}</Button>
       </Link>
     </Card>
-  );
-}
-
-function ChartHead({ title, hint }: { title: string; hint: string }) {
-  return (
-    <div className="mb-2">
-      <h2 className="font-display text-base tracking-tight">{title}</h2>
-      <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>
-    </div>
   );
 }
 

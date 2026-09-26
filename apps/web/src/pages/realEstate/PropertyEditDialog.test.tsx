@@ -307,8 +307,8 @@ describe('a property whose loan balance could not be stated', () => {
     await fillAndSave();
 
     expect(post.mock.calls.filter((c) => c[0] === '/accounts')).toHaveLength(2);
-    expect(alert()).toContain('enregistrés');
     expect(alert()).toContain('capital restant dû');
+    expect(alert()).toContain('ne doit rien');
   });
 
   it('refreshes the screen behind it, and does not close over the message', async () => {

@@ -29,7 +29,7 @@ describe('BorrowingCapacity: the note and the field say the same rate', () => {
   it('opens on the shared regulatory ceiling, and not on a literal', () => {
     render(<BorrowingCapacity />);
     expect(ratioField().value).toBe(String(HCSF_MAX_DEBT_RATIO_PCT));
-    expect(note()).toContain(`${HCSF_MAX_DEBT_RATIO_PCT} % de vos revenus nets`);
+    expect(note()).toContain(`${HCSF_MAX_DEBT_RATIO_PCT} % des revenus nets`);
   });
 
   it('follows the rate the reader typed', () => {
@@ -37,7 +37,7 @@ describe('BorrowingCapacity: the note and the field say the same rate', () => {
     fireEvent.change(ratioField(), { target: { value: '33' } });
 
     expect(ratioField().value).toBe('33');
-    expect(note()).toContain('33 % de vos revenus nets');
+    expect(note()).toContain('33 % des revenus nets');
     expect(note()).not.toContain('35 %');
   });
 });

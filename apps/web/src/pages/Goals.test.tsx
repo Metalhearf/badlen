@@ -168,7 +168,7 @@ describe('Goals: the safety cushion', () => {
     expect(
       screen.getByText('Cible selon votre situation : CDI, propriétaire, 2 à charge'),
     ).toBeTruthy();
-    expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
+    expect(screen.getByText(/^Indicatif :/)).toBeTruthy();
 
     // Both fields open on what the questionnaire already says, rather than on figures
     // written into the form.
@@ -196,7 +196,7 @@ describe('Goals: the safety cushion', () => {
     // situation" to somebody who declared none would be an invented quotation.
     expect(screen.queryByText(/Estimation :/)).toBeNull();
     expect(screen.getByText(/Renseignez votre situation/)).toBeTruthy();
-    expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
+    expect(screen.getByText(/^Indicatif :/)).toBeTruthy();
   });
 
   /**

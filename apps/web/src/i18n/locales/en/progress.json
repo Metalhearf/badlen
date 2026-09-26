@@ -1,6 +1,6 @@
 {
   "title": "Progress",
-  "subtitle": "Four tiers to get the hang of Badlen. None of them depends on what you own, and nothing is ever hidden in the meantime.",
+  "subtitle": "Four tiers to get the hang of Badlen. Nothing is hidden in the meantime.",
   "loading": "Loading your progress...",
   "percent": "{{pct}}%",
   "currentTier": "Tier complete: {{medal}} {{name}}",

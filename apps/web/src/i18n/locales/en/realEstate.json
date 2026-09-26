@@ -12,9 +12,9 @@
     "noLoan": "No linked loan"
   },
   "loan": {
-    "monthlyNote": "{{monthly}} a month, of which {{capital}} principal and {{interest}} interest on the next instalment.",
+    "monthlyNote": "{{monthly}} a month: {{capital}} principal, {{interest}} interest.",
     "scheduleWouldSay": "The schedule, for its part, projected {{amount}} by today.",
-    "noSchedule": "No schedule: the principal, the term or the start day is missing. This loan still owes the amount above.",
+    "noSchedule": "No schedule: the principal, the term or the start day is missing.",
     "capital": "Principal",
     "interest": "Interest",
     "progress": "{{pct}} % of principal repaid",
@@ -30,7 +30,7 @@
     "today": "Today"
   },
   "empty": "No property or loan yet",
-  "emptyHelp": "This page holds the value of your properties, the capital you still owe, how far each loan has run and the amortisation schedule behind it. A property held directly and REIT shares each get their own record.",
+  "emptyHelp": "The value of your properties, what you still owe and the schedule behind it.",
   "kind": {
     "residence_principale": "Primary residence",
     "residence_secondaire": "Second home",
@@ -132,7 +132,7 @@
     "loanName": "{{name}} loan",
     "loanOptional": "(optional)",
     "requiredNote": "Only the name is required (*). Every other field is optional.",
-    "openingBalanceUnstated": "The property and its loan are saved, but the loan's outstanding balance could not be computed: until it is, this loan owes nothing on any screen. Try again, or state what is left to repay on the loan's own page."
+    "openingBalanceUnstated": "The loan's outstanding balance could not be computed: it owes nothing until it is. Try again, or state it on its own page."
   },
   "addButton": "Add a property"
 }

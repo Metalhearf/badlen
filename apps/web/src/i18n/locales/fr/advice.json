@@ -3,7 +3,7 @@
   "subtitle": "Des recommandations personnalisées, calculées à partir de votre patrimoine réel.",
   "score": {
     "label": "Santé du portefeuille",
-    "caption": "Score global tiré de la diversification, des liquidités, de la régularité des versements et de l'exposition au risque.",
+    "caption": "Score tiré de la diversification, des liquidités, de la régularité et du risque.",
     "band": {
       "strong": "Solide",
       "good": "Correct",
@@ -11,7 +11,7 @@
     },
     "unknown": {
       "title": "Rien à analyser pour l'instant",
-      "help": "Cette page note la santé de votre patrimoine sur six axes : diversification, liquidités, régularité des versements, exposition à la crypto, fiscalité des enveloppes et frais. Chacun a besoin d'un compte valorisé pour dire quoi que ce soit. Ajoutez-en un et le score apparaîtra ici, avec les recommandations qui l'expliquent.",
+      "help": "Six axes notés : diversification, liquidités, régularité, crypto, fiscalité, frais.",
       "cta": "Ajouter un compte"
     }
   },
@@ -36,12 +36,12 @@
     "yearsAgo_one": "Il y a plus de {{count}} an",
     "yearsAgo_other": "Il y a plus de {{count}} ans"
   },
-  "empty": "Pas encore assez de données pour formuler des recommandations. Ajoutez des comptes et des opérations pour commencer.",
+  "empty": "Pas encore assez de données. Ajoutez des comptes et des opérations pour commencer.",
   "loading": "Analyse de votre patrimoine…",
-  "disclaimer": "Ces conseils sont générés automatiquement à titre indicatif et ne constituent pas un conseil en investissement personnalisé.",
+  "disclaimer": "Conseils générés automatiquement, à titre indicatif. Pas un conseil en investissement.",
   "pyramid": {
     "title": "Pyramide patrimoniale",
-    "subtitle": "Construisez de la base au sommet : chaque étage ne tient que si celui du dessous est solide.",
+    "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide.",
     "hint": "Cliquez sur un étage pour en savoir plus.",
     "risk": "Risque",
     "liquidity": "Liquidité",

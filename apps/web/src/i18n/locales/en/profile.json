@@ -17,7 +17,7 @@
   },
   "situation": {
     "title": "My situation",
-    "purpose": "Your age, income and fixed charges personalise the risk profile, the size of the emergency fund suggested and the recommendations on the Advice page. None of it leaves your instance, and every field is optional.",
+    "purpose": "Your age, income and charges personalise the risk profile, the cushion suggested and the Advice page. None of it leaves your instance, and all of it is optional.",
     "serverHint": "Saved to your account (synced across your devices).",
     "saveFailed": "Could not save.",
     "save": "Save",

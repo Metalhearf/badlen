@@ -7,7 +7,7 @@
   },
   "rule": {
     "short": "An account funds one goal at a time.",
-    "long": "An account funds one goal at a time: its balance cannot serve twice, so linking it here takes it away from the goal that held it.",
+    "long": "An account funds one goal: linking it here takes it from the goal that held it.",
     "takenBy": "Already linked to \"{{name}}\"",
     "takenByCushion": "Already linked to your safety cushion",
     "moveHere": "Move it here",
@@ -33,13 +33,13 @@
       "estimate_one": "Estimate: {{count}} month",
       "estimate_other": "Estimate: {{count}} months",
       "estimateUnknown": "Fill in your situation in the settings to see an estimate.",
-      "estimateAdvisory": "Given for information only: the number of months you choose below is the one that counts.",
+      "estimateAdvisory": "For guidance: the number of months you pick below is the one that counts.",
       "monthsValue_one": "{{count}} month",
       "monthsValue_other": "{{count}} months",
       "monthsZero": "No month covered",
       "targetPreview": "Target: {{amount}}",
       "accounts": "Account funding it",
-      "accountsHint": "A single account, picked for two qualities: no risk to the capital, and available immediately. A current account and a savings passbook have both.",
+      "accountsHint": "A single account, with no risk to the capital and available at once.",
       "accountsNone": "You have no current account or savings passbook yet.",
       "save": "Save",
       "cancel": "Cancel"
@@ -61,7 +61,7 @@
     "filled": {
       "heading": "Safety cushion, {{covered}} months covered out of {{target}}",
       "coveredUnknown": "No account linked: link one to know how many months you really cover.",
-      "accountGone": "The account that funded it no longer exists: link another one to know how many months you really cover.",
+      "accountGone": "The account that funded it no longer exists: link another one.",
       "expenses": "Monthly expenses: {{amount}}",
       "targetAmount": "Target: {{amount}}",
       "state": {
@@ -72,11 +72,11 @@
       "overText": "you are past your target by {{amount}}",
       "metText": "your target is met, to the cent",
       "underText": "you are {{amount}} short",
-      "underMotivation": "This cushion is what decides whether a surprise costs you money or only time. It comes before any investment, and it is the one line of your wealth where availability matters more than return.",
+      "underMotivation": "This cushion decides whether a surprise costs you money or only time.",
       "edit": "Edit",
       "delete": "Delete",
       "deleteTitle": "Delete the safety cushion",
-      "deleteBody": "Your two figures and the linked account are erased. Your accounts and their balances do not move, and you can set it up again.",
+      "deleteBody": "Your two figures and the linked account are erased. Your accounts do not move.",
       "deleteConfirm": "Delete",
       "accounts": "Funded by"
     }
@@ -103,8 +103,8 @@
       "horizonMonths_other": "in {{count}} months ({{when}})",
       "horizonYears_one": "in {{count}} year ({{when}})",
       "horizonYears_other": "in {{count}} years ({{when}})",
-      "horizonOffScale_one": "This goal is stored at {{count}} month, a date this slider cannot show. Saving replaces it with the one above.",
-      "horizonOffScale_other": "This goal is stored at {{count}} months, a date this slider cannot show. Saving replaces it with the one above.",
+      "horizonOffScale_one": "Goal stored at {{count}} month, off this slider. Saving replaces it.",
+      "horizonOffScale_other": "Goal stored at {{count}} months, off this slider. Saving replaces it.",
       "contribution": "Regular contribution (optional)",
       "contributionHint": "You can leave both fields empty: a goal without a contribution works.",
       "contributionAmount": "Amount",
@@ -144,7 +144,7 @@
         "undated": "No date"
       },
       "due": "Due {{when}}",
-      "overdueText": "The date you set has passed. Nothing is lost: push it back or adjust the target.",
+      "overdueText": "The date has passed. Push it back or adjust the target.",
       "reachedText": "You have gathered what you were aiming at.",
       "projection": "At this rhythm, the target would be met in {{when}}.",
       "projectionAssumption": "This adds up your contributions and nothing else: no return is assumed.",

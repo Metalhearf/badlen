@@ -12,9 +12,9 @@
     "noLoan": "Aucun crédit lié"
   },
   "loan": {
-    "monthlyNote": "Mensualité de {{monthly}}, dont {{capital}} de capital et {{interest}} d'intérêts sur la prochaine échéance.",
+    "monthlyNote": "Mensualité de {{monthly}} : {{capital}} de capital, {{interest}} d'intérêts.",
     "scheduleWouldSay": "L'échéancier, lui, en prévoyait {{amount}} à ce jour.",
-    "noSchedule": "Aucun échéancier : il manque le capital emprunté, la durée ou le jour de départ. Ce prêt doit toujours la somme ci-dessus.",
+    "noSchedule": "Aucun échéancier : il manque le capital, la durée ou le jour de départ.",
     "capital": "Capital",
     "interest": "Intérêts",
     "progress": "{{pct}} % du capital remboursé",
@@ -30,7 +30,7 @@
     "today": "Aujourd'hui"
   },
   "empty": "Aucun bien ni crédit pour l'instant",
-  "emptyHelp": "Cette page tient la valeur de vos biens, le capital qu'il vous reste à rembourser, l'avancement de chaque crédit et le tableau d'amortissement qui va avec. Un bien détenu en direct comme des parts de SCPI ont chacun leur fiche.",
+  "emptyHelp": "La valeur de vos biens, ce qu'il vous reste à rembourser et l'échéancier qui va avec.",
   "kind": {
     "residence_principale": "Résidence principale",
     "residence_secondaire": "Résidence secondaire",
@@ -132,7 +132,7 @@
     "loanName": "Prêt {{name}}",
     "loanOptional": "(optionnel)",
     "requiredNote": "Seul le nom est obligatoire (*). Tous les autres champs sont optionnels.",
-    "openingBalanceUnstated": "Le bien et son prêt sont enregistrés, mais le capital restant dû du prêt n'a pas pu être calculé : tant qu'il ne l'est pas, ce prêt ne doit rien sur aucun écran. Réessayez, ou saisissez ce qu'il reste à devoir sur la fiche du prêt."
+    "openingBalanceUnstated": "Le capital restant dû du prêt n'a pas pu être calculé : ce prêt ne doit rien tant qu'il ne l'est pas. Réessayez, ou saisissez-le sur sa fiche."
   },
   "addButton": "Ajouter un bien"
 }

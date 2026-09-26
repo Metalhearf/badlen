@@ -141,8 +141,8 @@ describe('Budget: the monthly reading beside the total', () => {
     expect(screen.getByText('159,56 € au-dessus du dernier mois')).toBeTruthy();
 
     // The divisor and the rule for an unfinished month, both on screen.
-    expect(screen.getByText(/la durée réelle de la période, soit 3,0 mois/)).toBeTruthy();
-    expect(screen.getByText(/que pour les jours écoulés/)).toBeTruthy();
+    expect(screen.getByText(/la durée réelle de la période, 3,0 mois/)).toBeTruthy();
+    expect(screen.getByLabelText(/que pour les jours écoulés/)).toBeTruthy();
   });
 
   it('shows nothing at all when the period does not exceed one month', async () => {

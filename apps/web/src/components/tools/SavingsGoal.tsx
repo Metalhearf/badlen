@@ -8,6 +8,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { InfoDot } from '../HoverCard';
 
 export function SavingsGoal() {
   const { t } = useTranslation('tools');
@@ -166,7 +167,10 @@ export function SavingsGoal() {
               />
             </AreaChart>
           </ChartFrame>
-          <p className="mt-3 text-center text-xs text-ink-faint">{t('savings.convention')}</p>
+          <p className="mt-3 flex items-baseline justify-center gap-1 text-center text-xs text-ink-faint">
+            {t('savings.convention')}
+            <InfoDot text={t('savings.conventionDetail')} />
+          </p>
         </>
       }
     />

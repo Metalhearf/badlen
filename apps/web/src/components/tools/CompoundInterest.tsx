@@ -8,6 +8,7 @@ import { TooltipCard } from '../analytics/chartKit';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
 import { AXIS, EUR_TICK } from '../../lib/chart';
 import { ChartFrame } from '../ChartFrame';
+import { InfoDot } from '../HoverCard';
 
 interface Point {
   year: number;
@@ -159,7 +160,10 @@ export function CompoundInterest() {
               components={{ b: <b className="text-ink" /> }}
             />
           </p>
-          <p className="mt-3 text-center text-xs text-ink-faint">{t('compound.convention')}</p>
+          <p className="mt-3 flex items-baseline justify-center gap-1 text-center text-xs text-ink-faint">
+            {t('compound.convention')}
+            <InfoDot text={t('compound.conventionDetail')} />
+          </p>
         </>
       }
     />

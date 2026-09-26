@@ -181,12 +181,12 @@ describe('MonteCarlo', () => {
     await settle();
     const text = plain(document.body.textContent);
 
-    expect(text).toContain('5 % par an, au sens de la médiane composée');
+    expect(text).toContain('5 % par an, en médiane composée');
     expect(text).toContain('15 % par an');
     expect(text).toContain("prélevé en début d'année");
     expect(text).toContain("euros d'aujourd'hui");
     expect(text).toContain('graine fixe');
-    expect(text).toContain('Ne sont comptés nulle part: la fiscalité, les frais');
+    expect(text).toContain('Comptés nulle part : la fiscalité, les frais');
     expect(text).toContain('Il ne prédit pas votre vie');
     expect(text).toContain('Badlen ne donne aucun conseil en investissement');
   });
