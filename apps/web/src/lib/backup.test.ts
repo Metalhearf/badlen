@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Nothing here renders: the claim is about one file name.
 import { describe, expect, it } from 'vitest';
 import { backupFileName } from './backup';
 

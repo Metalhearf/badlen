@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Nothing here renders: the claim is about the requests the dialog puts on the wire.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**

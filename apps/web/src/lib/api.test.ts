@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Nothing here renders: the claim is about a request whose cookies stopped being
+// accepted, and the storage it reads is the one this file installs itself.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installLocalStorage } from '../test/localStorage';
 

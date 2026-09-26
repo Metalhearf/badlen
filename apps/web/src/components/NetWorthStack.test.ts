@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Nothing here renders: the claim is arithmetic on the points of a band.
 import { describe, expect, it } from 'vitest';
 import { stackSpan, type StackBand, type StackPoint } from './NetWorthStack';
 
