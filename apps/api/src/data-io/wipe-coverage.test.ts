@@ -1,103 +1,148 @@
 // @vitest-environment node
-// Nothing here renders and nothing here talks to a database: it reads schema.prisma and
-// one source file. A jsdom would cost about a second and a half and buy this file nothing.
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
+import * as argon2 from 'argon2';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AuthService } from '../auth/auth.service';
+import { FakePrisma } from '../common/fake-prisma';
+import { WipeService } from './wipe.service';
+import { KEPT, NEITHER, WIPED, deletedByHand } from './wipe-inventory';
 
 /**
- * What `DELETE /data/financial` takes away, model by model, held against the schema.
+ * What `DELETE /data/financial` takes away, model by model, held against the schema and
+ * then against the service itself.
  *
- * Like backup-coverage.test.ts, the point of this file is the failure it produces. A
- * model added to schema.prisma makes it red until somebody writes down which side of the
- * line it falls on, with the reason. Nothing else can: an erasure that quietly leaves a
- * table behind looks exactly like one that took it, from the outside and from the answer
- * it returns, and the table it left is a table of somebody's money.
+ * Two readings, and the second is the one the quality review bought. This file used to
+ * check the service by looking for the text of each call in wipe.service.ts: commenting
+ * out the line that deletes the goals left the text in the file, so the erasure stopped
+ * taking a reader's goals and all 1 793 tests of this API stayed green. The route is run
+ * here instead, against a Prisma double that applies `where` the way the database does,
+ * and every model the inventory says goes by hand is asked to be empty afterwards.
  *
- * The two lists are not symmetric in what they cost to get wrong. A model wrongly in
- * `KEPT` leaves financial data behind after a reader asked for it to be gone, which is
- * the defect this whole feature exists to prevent; `Credential` is the sharpest case,
- * being encrypted exchange keys. A model wrongly in `WIPED` destroys something a reader
- * did not ask to lose, and `User`, `ApiKey` and `RefreshToken` are why the erasure is a
- * different route from deleting the account at all.
- *
- * `AppSetting` is on neither list and has its own line below: it belongs to whoever runs
- * the server, not to a reader, so it is not this route's business either way.
+ * What the double cannot say is the cascades: a referential action does not exist in one,
+ * so the six models carried by the schema are still standing here. That half is proved
+ * against a real PostgreSQL in common/tenant-isolation.live.test.ts.
  */
 
-/** A model the erasure empties, and how its rows are reached from the reader. */
-const WIPED: Record<string, string> = {
-  Account:
-    'Deleted by userId. Its holdings, balances, operations, tombstones and lots follow by cascade.',
-  Asset:
-    'Deleted by userId, after the accounts, since Holding.asset is onDelete: Restrict and a ' +
-    'security still held refuses to go.',
-  Holding: 'Cascades from its account, which goes by userId.',
-  ManualBalance: 'Cascades from its account, which goes by userId.',
-  Transaction: 'Cascades from its account, which goes by userId.',
-  DeletedTransaction:
-    'Cascades from its account, and it has to: this is the tombstone table of import ' +
-    'deduplication, so leaving it leaves a register of the operations the reader used to ' +
-    'hold, which is the opposite of an erasure.',
-  Trade: 'Cascades from its account, and never from its asset, which it only points at.',
-  PriceHistory:
-    'Cascades from its asset. This is the row count that hurts, and the confirmation says ' +
-    'so: years of daily quotes have to be downloaded from the providers again.',
-  Category:
-    'Deleted by userId. Its rules cascade and its children lose their parent on the way out.',
-  CategoryRule: 'Deleted by userId, and cascades from its category as well.',
-  NetWorthSnapshot:
-    'Deleted by userId. The daily net-worth curve summarises accounts that are going, so ' +
-    'leaving the points would leave a graph of a portfolio that no longer exists.',
-  Credential:
-    'Deleted by userId, and this is the line that matters most: encrypted provider keys and ' +
-    'wallet secrets. An erasure that leaves an exchange key behind is not an erasure.',
-  Goal:
-    'Deleted by userId. A goal is a target in euros, a monthly expense and the accounts that ' +
-    'fund it: leaving it would leave a statement of what the reader earns and spends, pointing ' +
-    'at accounts that are going, which is exactly the shape of thing this route removes.',
-};
+const ALICE = 'user-alice';
+const BOB = 'user-bob';
+const PASSWORD = 'saumon-quai-1867-bd';
 
-/** A model the erasure leaves alone, and why leaving it is right. */
-const KEPT: Record<string, string> = {
-  User:
-    'The row stays, and that is the whole difference between this and deleting the account: ' +
-    'the email, the password, the second factor and the recovery codes. One column of it is ' +
-    'cleared, investorProfile, which the test below pins on its own.',
-  RefreshToken:
-    'The open sessions. A reader erasing their figures is not asking to be signed out of the ' +
-    'browser they are holding, and the password still works either way.',
-  ApiKey:
-    'Keys the reader created by hand, one at a time, and which are shown once and never again. ' +
-    'Revoking them is a button of its own on another tab; taking them here would be a loss ' +
-    'nobody asked for and nobody could undo.',
-  CourseProgress:
-    'Where the reader is in the course. Not a financial figure, and it has its own reset.',
-  UserAchievement:
-    'Achievements stay, deliberately, and this is the one that looks odd: a badge saying "you ' +
-    'tracked ten accounts" over zero accounts. It follows a decision this project already made ' +
-    'elsewhere, that an achievement once earned is never lost, which is what makes progression a ' +
-    'story rather than a state. The reader who dislikes the mismatch has a reset button for them.',
-};
-
-/**
- * The one model that is neither: an instance setting belongs to whoever runs the server.
- * Named here rather than left out, so a reader of this file is not left wondering.
- */
-const NEITHER: Record<string, string> = {
-  AppSetting:
-    'A setting of the instance and not of a reader: whether registration is open is not ' +
-    'somebody money. No route scoped to a user has any business writing it.',
-};
+/** External collaborators this route never reaches. */
+const unreachable = null as never;
+const secrets = {
+  encrypt: () => ({ ciphertext: 'c', iv: 'i', authTag: 't' }),
+  decrypt: () => 'secret',
+} as never;
 
 function schemaModels(): string[] {
   const schema = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
   return [...schema.matchAll(/^model (\w+) \{/gm)].map((m) => m[1]!);
 }
 
-const wipeSource = () => readFileSync(join(__dirname, 'wipe.service.ts'), 'utf8');
+/**
+ * One row in every table the service names itself, for each of the two readers.
+ *
+ * Both of them, and that is not a detail: a `deleteMany` written without its `userId` is
+ * invisible on a table where the neighbour owns nothing, so the fixture rather than the
+ * assertion is what decides whether this file can see the defect at all.
+ */
+function world(hash: string) {
+  const db = new FakePrisma();
+  const pair = <T extends Record<string, unknown>>(make: (user: string, tag: string) => T) => [
+    make(ALICE, 'alice'),
+    make(BOB, 'bob'),
+  ];
+  db.seed(
+    'user',
+    pair((userId, tag) => ({
+      id: userId,
+      email: `${tag}@example.test`,
+      role: 'user',
+      isDemo: false,
+      passwordHash: hash,
+      investorProfile: { salary: 3000, fixedExpenses: 1200, taxRate: 30 },
+    })),
+  );
+  db.seed(
+    'account',
+    pair((userId, tag) => ({
+      id: `acc-${tag}`,
+      userId,
+      name: 'PEA',
+      type: 'pea',
+      currency: 'EUR',
+    })),
+  );
+  db.seed(
+    'asset',
+    pair((userId, tag) => ({ id: `asset-${tag}`, userId, name: 'ETF', kind: 'etf' })),
+  );
+  db.seed(
+    'category',
+    pair((userId, tag) => ({ id: `cat-${tag}`, userId, name: 'Courses', parentId: null })),
+  );
+  db.seed(
+    'categoryRule',
+    pair((userId, tag) => ({ id: `rule-${tag}`, userId, categoryId: `cat-${tag}`, pattern: 'x' })),
+  );
+  db.seed(
+    'netWorthSnapshot',
+    pair((userId, tag) => ({ id: `snap-${tag}`, userId, date: new Date('2026-01-01'), net: '1' })),
+  );
+  db.seed(
+    'credential',
+    pair((userId, tag) => ({
+      id: `cred-${tag}`,
+      userId,
+      provider: 'coingecko',
+      ciphertext: 'c',
+      iv: 'i',
+      authTag: 't',
+    })),
+  );
+  db.seed(
+    'goal',
+    pair((userId, tag) => ({
+      id: `goal-${tag}`,
+      userId,
+      kind: 'project',
+      name: 'Vacances',
+      targetAmount: '3000.00',
+      accountIds: [`acc-${tag}`],
+    })),
+  );
+  // The two tables the erasure must leave alone, one row each, for the same reason.
+  db.seed(
+    'apiKey',
+    pair((userId, tag) => ({ id: `key-${tag}`, userId, name: 'cli', hash: 'h' })),
+  );
+  db.seed(
+    'courseProgress',
+    pair((userId, tag) => ({ id: `course-${tag}`, userId, sectionId: 's1' })),
+  );
+  db.seed(
+    'userAchievement',
+    pair((userId, tag) => ({ id: `ach-${tag}`, userId, key: 'first_account' })),
+  );
+  return db;
+}
+
+/** `rows` is typed by the double's own model union; the inventory speaks plain strings. */
+type Model = Parameters<FakePrisma['rows']>[0];
+const rowsOf = (db: FakePrisma, delegate: string) => db.rows(delegate as Model);
+
+const wipe = (db: FakePrisma) =>
+  new WipeService(db.client(), new AuthService(db.client(), unreachable, unreachable, secrets));
 
 describe('what an erasure takes, and what it leaves', () => {
+  let hash: string;
+
+  beforeAll(async () => {
+    // Argon2 is deliberately expensive, so the hash is computed once for the file.
+    hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  });
+
   it('files exactly the models the schema declares', () => {
     const declared = [...Object.keys(WIPED), ...Object.keys(KEPT), ...Object.keys(NEITHER)];
     expect(declared.sort()).toEqual(schemaModels().sort());
@@ -115,38 +160,52 @@ describe('what an erasure takes, and what it leaves', () => {
     }
   });
 
-  /**
-   * The inventory above says what should happen; this reads the service and checks it
-   * says the same thing. A model moved from KEPT to WIPED in the list and nowhere else
-   * would otherwise be a comment claiming an erasure that never runs.
-   *
-   * Only the models the service names itself are checked: the ones marked as cascading
-   * are carried by the schema, which is proved against a real database in
-   * common/tenant-isolation.live.test.ts, since a referential action does not exist in
-   * any double.
-   */
-  it('the service really deletes every table it does not leave to a cascade', () => {
-    const source = wipeSource();
-    const cascading = Object.entries(WIPED)
-      .filter(([, reason]) => reason.startsWith('Cascades from'))
-      .map(([model]) => model);
-    const byHand = Object.keys(WIPED).filter((m) => !cascading.includes(m));
-    const delegate = (model: string) => model[0]!.toLowerCase() + model.slice(1);
+  it('really empties every table the inventory says it takes by hand', async () => {
+    const db = world(hash);
+    const delegates = deletedByHand();
+    // A fixture missing a table would pass the loop below in silence.
+    for (const delegate of delegates)
+      expect(
+        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
+        delegate,
+      ).toHaveLength(1);
 
-    for (const model of byHand) {
-      expect(source, model).toContain(
-        `prisma.${delegate(model)}.deleteMany({ where: { userId } })`,
-      );
-    }
-    // And the cascading ones are not deleted by hand, which would be the same rows twice
-    // and would hide a missing cascade behind an explicit delete.
-    for (const model of cascading) {
-      expect(source, model).not.toContain(`prisma.${delegate(model)}.deleteMany`);
+    await wipe(db).wipeFinancialData(ALICE, PASSWORD);
+
+    for (const delegate of delegates) {
+      expect(
+        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
+        delegate,
+      ).toEqual([]);
+      // And the neighbour's row is still there, which is what catches a `deleteMany`
+      // written without its `where`.
+      expect(
+        rowsOf(db, delegate).filter((r) => r.userId === BOB),
+        delegate,
+      ).toHaveLength(1);
     }
   });
 
+  it('leaves every table the inventory says it keeps', async () => {
+    const db = world(hash);
+    // Three of the five: `User` has its own test below, and `RefreshToken` is not in
+    // this fixture. Each name is checked against KEPT rather than trusted, so a model
+    // moved to the other list cannot leave this loop asserting nothing.
+    const kept = ['apiKey', 'courseProgress', 'userAchievement'];
+    const delegates = Object.keys(KEPT).map((m) => m[0]!.toLowerCase() + m.slice(1));
+    for (const delegate of kept) expect(delegates, delegate).toContain(delegate);
+
+    await wipe(db).wipeFinancialData(ALICE, PASSWORD);
+
+    for (const delegate of kept)
+      expect(
+        rowsOf(db, delegate).filter((r) => r.userId === ALICE),
+        delegate,
+      ).toHaveLength(1);
+  });
+
   /**
-   * The one place the schema cannot sort it for us, so it is pinned by name.
+   * The one place the schema cannot sort it for us.
    *
    * `investorProfile` is a column of `User`, and the rule "the User row stays" would keep
    * it. What it holds is the salary, the fixed expenses and the tax rate: hand-typed, the
@@ -154,22 +213,22 @@ describe('what an erasure takes, and what it leaves', () => {
    * was asked for. So the row stays and this column goes, and the columns beside it that
    * say who the reader is are never in the same write.
    */
-  it('clears the investor questionnaire, and nothing else of the User row', () => {
-    const source = wipeSource();
-    expect(source).toContain('investorProfile: Prisma.DbNull');
-    // The only write to `user` is that one update. A `data: {` naming anything else of
-    // the identity would be a different feature wearing this one's name.
-    for (const column of [
-      'email',
-      'passwordHash',
-      'username',
-      'totpSecret',
-      'totpEnabled',
-      'recoveryCodes',
-      'preferences',
-      'role',
-    ]) {
-      expect(source, column).not.toContain(`${column}:`);
-    }
+  it('clears the investor questionnaire, and nothing else of the User row', async () => {
+    const db = world(hash);
+    const before = { ...db.rows('user').find((r) => r.id === ALICE)! };
+
+    await wipe(db).wipeFinancialData(ALICE, PASSWORD);
+
+    const after = db.rows('user').find((r) => r.id === ALICE)!;
+    // `Prisma.DbNull` and not `null`, which Prisma reads as "leave the column alone" on a
+    // nullable Json field: the plain literal would have kept the salary.
+    expect(after.investorProfile).not.toEqual(before.investorProfile);
+    expect(JSON.stringify(after.investorProfile ?? null)).not.toContain('salary');
+    for (const column of ['email', 'passwordHash', 'role', 'isDemo'])
+      expect(after[column], column).toEqual(before[column]);
+    // And the neighbour's questionnaire is untouched.
+    expect(db.rows('user').find((r) => r.id === BOB)!.investorProfile).toEqual(
+      before.investorProfile,
+    );
   });
 });
