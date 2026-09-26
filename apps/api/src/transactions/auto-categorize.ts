@@ -1,34 +1,24 @@
 /**
- * Deterministic: categorize bank operations by keyword / merchant name.
+ * Deterministic categorization of bank operations by keyword and merchant name, with no
+ * model call. The label is normalized, then matched in order against the rules below, and
+ * the first rule that matches wins, so specific cases come first.
  *
- * No AI call. The label is normalized (uppercased, accents stripped) then
- * matched, in order, against the rules below. The FIRST rule that matches wins,
- * so order matters (specific cases first, e.g. "UBER EATS" before the "UBER"
- * transport rule, or "AMAZON PRIME" before "AMAZON" purchases).
+ * Every rule names a category of the default tree (see default-taxonomy.ts) by its parent
+ * and, where the merchant says which one, by the child under it. A rule stopping at the
+ * parent is not half-done: an operation filed under the parent alone is the other case,
+ * which is why the tree carries no "Autres" child.
  *
- * Every rule names a category of the default tree (see default-taxonomy.ts), by its
- * parent and, where the merchant says which one, by the child under it. A rule that
- * stops at the parent is not a rule left half-done: an operation filed under the
- * parent alone is exactly the "other" case, which is why the tree carries no
- * "Autres" child.
+ * It names them by their seed key and never by the label the reader sees, because a rule
+ * naming a category by name breaks the day the reader renames it: the lookup finds
+ * nothing, and the catch-up makes a filled duplicate out of a rename. Every key has to
+ * exist in the tree at the level the rule names it, or the resolver creates a category
+ * off-tree on first use, silently.
  *
- * It names them by their **seed key**, never by the French label the reader sees. A
- * rule saying `parent: 'Logement'` was a rule that broke the day the reader renamed
- * that category: the lookup found nothing under the old name, the catch-up made a
- * second `Logement` beside the renamed one and filled it, and the reader got a
- * duplicate out of asking for a rename. The key is written once, when the tree is
- * seeded, and no rename touches it.
+ * The ruleset is exported and readable on purpose: adding a merchant is adding a pattern
+ * to the right group.
  *
- * Every key here has to exist in the tree, at the level the rule names it, and
- * `auto-categorize.test.ts` holds that. A pattern pointing at a key the tree does not
- * carry gets a category created off-tree on first use, silently, and a key that belongs
- * to a child ("vie-quotidienne/alimentation") is not a top-level key the resolver finds.
- *
- * Ruleset intentionally exported and readable: adding a merchant = adding a
- * pattern in the right group.
- *
- * The label is not the only thing read: a rule that names one of the tree's income
- * families is also held to the sign of the amount, which no pattern can express. See
+ * The label is not the only thing read: a rule naming one of the tree's income families
+ * is also held to the sign of the amount, which no pattern can express. See
  * `matchCategory` at the bottom of this file.
  */
 
@@ -376,15 +366,13 @@ export const CATEGORY_RULES: CategoryRule[] = [
     patterns: [/EUROPA[ -]?PARK/, /DISNEYLAND/],
   },
 
-  // Income (salary, benefits). Careful: we only map sources we are sure about,
-  // leaving ambiguous refunds uncategorized rather than misclassified.
+  // Income (salary, benefits). Only sources we are sure about are mapped; an ambiguous
+  // refund is left uncategorized rather than misclassified.
   //
   // `\bCAF\b` is the family-benefit agency, and it is also every café the banks
-  // truncate: "Café de Paris" arrives as `CB CAF DE PARIS FACT`, against the agency's
-  // own `VIR SEPA CAF DE PARIS`. After normalizeLabel the merchant substring is
-  // character-for-character the institution's, so no pattern written on the name can
-  // separate the two, and three card payments sat in the owner's income until the
-  // matcher started reading the sign as well (see `matchCategory`).
+  // truncate: after normalizeLabel the merchant substring is character-for-character the
+  // institution's, so no pattern written on the name can separate the two. The sign is
+  // what does (see `matchCategory`).
   {
     parent: 'revenus',
     child: 'salaire',
@@ -422,13 +410,10 @@ export const CATEGORY_RULES: CategoryRule[] = [
 ];
 
 /**
- * The matcher, on a table given to it.
- *
- * The table is a parameter for one reason: the invariant below is a claim about every
- * income family of the tree, including the ones the shipped table names no rule for yet
- * (`Remboursements` and `Revenus du patrimoine` today). A test that could only reach
- * CATEGORY_RULES would prove it on `Revenus` and pass vacuously on the other two, which
- * is exactly the "one test on the merchant that surfaced" this exists to avoid.
+ * The matcher, on a table given to it. The table is a parameter because the invariant
+ * below is a claim about every income family of the tree, including the ones the shipped
+ * table names no rule for: a test that could only reach CATEGORY_RULES would pass
+ * vacuously on those.
  */
 export function matchCategoryIn(
   rules: CategoryRule[],
@@ -439,22 +424,16 @@ export function matchCategoryIn(
   for (const rule of rules) {
     if (!rule.patterns.some((p) => p.test(normalized))) continue;
     // The invariant: a rule whose target is an income family never applies to money
-    // leaving the account. A salary, a benefit, a pension, a bonus, a dividend, a rent
-    // received: not one of them is ever paid out, so a negative amount is proof the
-    // pattern caught something else, whatever the label reads like.
+    // leaving the account. A salary, a benefit, a pension, a dividend, a rent received:
+    // not one of them is ever paid out, so a negative amount is proof the pattern caught
+    // something else, whatever the label reads like.
     //
-    // `continue` rather than `return null`, so the operation is still offered to the
-    // rules below: refusing one reading is not a reason to refuse every other. The café
-    // reaches the end of the table and comes back uncategorized, which is where the
-    // ruleset leaves everything it cannot name.
+    // `continue` rather than `return null`, so the operation is still offered to the rules
+    // below: refusing one reading is not a reason to refuse every other.
     //
-    // Written `!(amount > 0)` and not `amount < 0` on purpose, so the guard fails closed:
-    // `undefined` and `NaN` are refused too. The compiler already refuses a caller that
-    // omits the amount, but apps/api/tsconfig.json excludes `src/**/*.test.ts`, so no
-    // test file is typechecked and a suite calling `matchCategory(label)` would compile
-    // nowhere and run everywhere. Fail-closed turns that into a red test instead of a
-    // protection quietly lost. A 0 is refused with them, which costs nothing: an
-    // operation of zero is not a benefit payment either.
+    // Written `!(amount > 0)` and not `amount < 0` so the guard fails closed on
+    // `undefined` and `NaN` as well, since the API's test files escape the typecheck. A 0
+    // is refused with them, which costs nothing.
     if (!(amount > 0) && INCOME_CATEGORIES.has(rule.parent)) continue;
     return rule.child ? { parent: rule.parent, child: rule.child } : { parent: rule.parent };
   }
@@ -464,11 +443,9 @@ export function matchCategoryIn(
 /**
  * Returns the category of the first matching rule, else null.
  *
- * `amount` is the signed amount of the operation, in its own currency, negative for
- * money out: only its sign is read. It is required and not optional, which is the whole
- * protection: an optional amount would let every caller that forgets it, and every
- * caller written after this line, silently go back to deciding on the label alone. The
- * one production caller reads it off the row it is categorizing.
+ * `amount` is the signed amount of the operation, negative for money out, and only its
+ * sign is read. Required and not optional, which is the whole protection: an optional
+ * amount would let any caller that forgets it go back to deciding on the label alone.
  */
 export function matchCategory(label: string, amount: number): CategoryTarget | null {
   return matchCategoryIn(CATEGORY_RULES, label, amount);

@@ -7,11 +7,10 @@ import { subMonths } from '../common/date-utc';
  * One operation that counts, as `countedTransactions` hands it over: the row, with the
  * amount already a Decimal and the top-level category already resolved.
  *
- * `top` is the row the exclusion was asked about and not just its name, because the two
- * questions asked of it want different halves — see `topLevelCategory`. It is `null`
- * both when the reader filed the operation nowhere and when they filed it under a
- * category that no longer exists, and `categoryId` is what tells those two apart: a
- * caller that has to name the second case reads it there.
+ * `top` is the row and not just its name, because the two questions asked of it want
+ * different halves (see `topLevelCategory`). It is null both when the reader filed the
+ * operation nowhere and when they filed it under a category that no longer exists;
+ * `categoryId` is what tells those two apart.
  */
 export interface CountedTransaction {
   id: string;
@@ -49,52 +48,28 @@ type CategoryById = Map<
 
 /**
  * The one answer to "which of this reader's operations count, on this scope, over this
- * period" — and the only place in the API allowed to answer it.
+ * period", and the only place in the API allowed to answer it.
  *
- * Two rules decide it, and both are stated here because the whole history of this
- * function is halves of it being remembered separately.
+ * Two rules decide it, and both are stated here because halves of them get remembered
+ * separately:
  *
- * **A transfer between two of the reader's own accounts is not cashflow.** The euro did
- * not leave, so neither leg counts: not the outflow as spending, not the inflow as
- * income. `findInternalTransferIds` is what pairs them.
+ * A transfer between two of the reader's own accounts is not cashflow. The euro did not
+ * leave, so neither leg counts, and `findInternalTransferIds` is what pairs them.
  *
- * **A category-tagged transfer or savings move is not spending, and not income either.**
- * That catches the ones the pairing cannot see — a transfer whose counterpart account
- * was never imported has one leg and nothing to pair it with. `isNonExpense` is what
- * recognises it, by the seed key no rename touches.
+ * A category-tagged transfer or savings move is not spending, and not income either. That
+ * catches the ones the pairing cannot see, where the counterpart account was never
+ * imported, and `isNonExpense` recognises it by the seed key no rename touches.
  *
- * ## Why one function and not a rule written down five times
+ * One function, because a reading that holds one rule and not the other counts a transfer
+ * twice, once as income on the receiving side and once as spending on the sending side.
+ * That inflates the average monthly spend of `/profile`, shortens the months of emergency
+ * fund `/recommendations` announces off it, puts a transfer in the biggest-expenses card
+ * of `/insights`, and colours it uncategorised spending on the ring beside it.
  *
- * On `/budget` the trend chart applied the second rule and not the first, so a €500
- * transfer between the reader's own two current accounts counted twice: once as income
- * on the receiving side, once as spending on the sending side. One and the same month
- * read 2 600 / 1 320 on the cards and 3 100 / 1 820 on the chart, two blocks one under
- * the other and eight points apart on the savings rate. Fixed in the budget module by
- * making both readings ask this one question once.
- *
- * Four readers outside that module had the same half of the rule, and the figures they
- * got wrong were advice rather than display. On that same sequence:
- *
- * - the average monthly spend of `/profile` announced 151,67 € where the budget's own
- *   rule gives 110,00, a third too high;
- * - `/recommendations` divided the reader's cash by that inflated figure to tell them
- *   how many months of emergency fund they hold, so the app said they would last less
- *   long than they will — on the very number a reader looks at to decide whether they
- *   can invest;
- * - the biggest-expenses card of `/insights` put "Virement vers Courant B, −500 €"
- *   second of three, above "Courses, −420 €";
- * - `/categories/summary`, which draws the spending ring and the podium beside that
- *   card, counted the same €500 as uncategorised spending.
- *
- * So a fifth reading added tomorrow inherits both rules instead of copying one.
- *
- * ## What this does not decide
- *
- * Not the scope, and not the period: a caller says which accounts and which dates it is
- * asking about, because those are its own question. The budget reads the current
- * accounts over the window on screen; the monthly average reads every account over
- * twelve months. Neither of those is this function's business, and merging them here
- * would be a third answer nobody asked for.
+ * What it does not decide is the scope and the period: a caller says which accounts and
+ * which dates it is asking about, because those are its own question. The budget reads
+ * the current accounts over the window on screen; the monthly average reads every account
+ * over twelve months.
  */
 export async function countedTransactions(
   prisma: PrismaService,

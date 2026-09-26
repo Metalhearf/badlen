@@ -4,61 +4,40 @@ import type { RecurringRow } from './dto';
 /**
  * What makes a charge recurring, and what does not.
  *
- * One question is not enough: "has this merchant been seen in three different calendar
- * months of the displayed period?" answers wrong twice over on real data.
+ * "Seen in three different calendar months of the displayed period" answers wrong twice
+ * over: it never fires on the one-month window the page opens on, which straddles at most
+ * two calendar months, and where it does fire it names the merchants visited weekly
+ * rather than the monthly debits, because frequency alone decides both membership and
+ * rank.
  *
- * It never fires on the page's own opening view. The web app opens `/budget` on the
- * one-month window, and a one-month period straddles at most two calendar months, so
- * three of them are unreachable and the card reads "no recurring expense detected"
- * over eighteen months of monthly direct debits.
- *
- * And where it does fire, it names the wrong rows. On an owner-sized account -- 5 609
- * lines, sixty months, sixteen real monthly debits -- it produces twelve bakeries,
- * supermarkets and a petrol station, and not one of the sixteen debits. A merchant
- * visited weekly is seen in every month of any window, and a list ordered by occurrence
- * count lets frequency alone decide both membership and rank.
- *
- * So recurrence is asked as a question about the history rather than about the chart's
- * window, and it is asked of the shape of the series rather than of its size:
+ * So recurrence is asked of the history rather than of the chart's window, and of the
+ * shape of the series rather than of its size:
  *
  * - the merchant's charges are looked for over the last `LOOKBACK_MONTHS` months,
- *   whatever period the reader is looking at, because a cadence needs more months than
- *   a chart window is obliged to hold;
- * - the gap between one charge and the next has to be a month, every time, within
- *   `[CYCLE_MIN_DAYS, CYCLE_MAX_DAYS]`. Measuring the gap in days rather than bucketing
- *   into calendar months is what lets a debit slip from the 1st to the previous 31st
- *   without losing its month, and it is one test instead of three: a quarterly bill, a
- *   month skipped, and a second charge in the same month all fall outside the band;
+ *   whatever period the reader is looking at, because a cadence needs more months than a
+ *   chart window is obliged to hold;
+ * - the gap between one charge and the next has to be a month every time, within
+ *   `[CYCLE_MIN_DAYS, CYCLE_MAX_DAYS]`. Measuring in days rather than bucketing into
+ *   calendar months lets a debit slip from the 1st to the previous 31st without losing
+ *   its month, and it is one test instead of three: a quarterly bill, a skipped month and
+ *   a second charge in the same month all fall outside the band;
  * - the amounts have to agree, each within `AMOUNT_TOLERANCE_RATIO` of the run's median
- *   or `AMOUNT_TOLERANCE_FLOOR`, whichever is larger. That floor is what lets a
+ *   or `AMOUNT_TOLERANCE_FLOOR`, whichever is larger. The floor is what lets a
  *   subscription go from 9,99 to 10,99 and stay one subscription;
- * - the last charge has to be recent, within `STALE_AFTER_DAYS` of the end. A
- *   subscription cancelled in the spring is not a commitment the reader still has.
+ * - the last charge has to be recent, within `STALE_AFTER_DAYS` of the end.
  *
- * What this deliberately refuses to call recurring, because a card that invents a
- * subscription makes the reader doubt every other figure on the page:
+ * What it refuses to call recurring, because a card that invents a subscription makes the
+ * reader doubt every other figure on the page: anything that does not come back every
+ * month, since a quarterly bill and an annual tax are regular without being monthly
+ * commitments; a merchant charged more than once in a month, since keeping one charge per
+ * month is how a supermarket comes to look like a subscription; a merchant whose amounts
+ * move by more than the tolerance, which knowingly costs the metered bills that really do
+ * swing; and fewer than `MIN_OCCURRENCES` charges, since one interval is a coincidence.
  *
- * - anything that does not come back every month. A quarterly water bill, a half-yearly
- *   car insurance and an annual property tax are regular, and none of them is a monthly
- *   commitment; the reader who wants them wants a different card.
- * - a merchant charged more than once in a month. Two charges eleven days apart are not
- *   a monthly cycle, and the alternative -- keeping one charge per month and choosing
- *   which -- is how a supermarket visited fourteen times a month gets to look like a
- *   subscription, since some charge in every month always lands near any median.
- * - a merchant whose amounts move by more than a quarter. This costs us the metered
- *   bills whose amount really does swing -- an electricity debit that doubles in winter
- *   is a true recurrence we will not report -- and that is the trade taken knowingly:
- *   the same tolerance widened far enough to catch it also lets the petrol station in.
- * - fewer than `MIN_OCCURRENCES` charges. Two charges make one interval, and one
- *   interval is a coincidence.
- *
- * One hypothesis this does not act on, having measured it: two spellings of the same
- * issuer splitting into two merchants. `normalizeRecurringKey` already drops the dates,
- * card numbers and transaction-type words that make a bank label vary from month to
- * month, and on both datasets every issuer landed under a single key. Merging further
- * -- on a shared first word, say -- would fuse "Assurance habitation" with "Assurance
- * auto", and the one-off 640 euros would then break the amount agreement of a real
- * monthly 26. So the key is left as it is.
+ * `normalizeRecurringKey` drops the dates, card numbers and transaction-type words that
+ * make a bank label vary from month to month, and the key is left at that. Merging
+ * further, on a shared first word say, would fuse two insurance policies and their
+ * amounts would then break the agreement of a real monthly one.
  */
 
 /** How far back a cadence is looked for, whatever period the page is showing. */

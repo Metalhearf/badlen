@@ -1,45 +1,37 @@
 /**
- * The categories a new account is given, on two levels.
- *
- * Established with the owner from the taxonomy his bank exports, normalized: the
- * "X - Others" suffix under every parent is gone (an operation filed under the
- * parent alone *is* the "other" case, and a flat export was the only reason to
- * spell it), the explanatory parentheses are gone from the names (a name is read on
- * every row, every dropdown and every legend; a definition belongs in a tooltip),
- * and the spellings are unified on "et" rather than "&" or "/", with a single
+ * The categories a new account is given, on two levels, taken from the taxonomy a French
+ * bank exports and normalized: no "X - Others" suffix, since an operation filed under the
+ * parent alone is the other case; no explanatory parentheses in a name that is read on
+ * every row, every dropdown and every legend; and one spelling of "et", with a single
  * leading capital.
  *
- * There is no catch-all category, and that is the same decision one step further: an
- * operation with no category at all already *is* the catch-all, and the breakdown and
- * the budget both already name that bucket "Non catégorisé". Seeding a category under
- * that name would have put two identical lines in front of the reader, one holding
- * what was filed nowhere and one holding what was filed there on purpose.
+ * There is no catch-all category: an operation with no category already is the catch-all,
+ * and the breakdown and the budget both name that bucket. Seeding one would put two
+ * identical lines in front of the reader, one holding what was filed nowhere and one
+ * holding what was filed there on purpose.
  *
- * Cheques, cash withdrawals and transfers sit under `Mouvements internes` because
- * they are means of payment, not natures of spending: a cheque pays a plumber as
- * readily as a gift. Putting money on a savings book is a move, not a purchase, so
- * `Épargne et placements` is not an expense either; both parents are named in
- * NON_EXPENSE_KEYS.
+ * Cheques, withdrawals and transfers sit under `Mouvements internes` because they are
+ * means of payment rather than natures of spending: a cheque pays a plumber as readily as
+ * a gift. Putting money on a savings book is a move too, so `Épargne et placements` is
+ * not an expense either; both are named in NON_EXPENSE_KEYS.
  *
- * The names are French literals, like the ten flat ones they replace: a category is
- * the reader's data, not the product's wording, and it is displayed in whatever
- * language it was created in (see the SYNTHETIC_LABELS note in budget.service.ts).
+ * The names are French literals, because a category is the reader's data rather than the
+ * product's wording and is displayed in whatever language it was created in (see the
+ * SYNTHETIC_LABELS note in budget.service.ts).
  *
- * Which is exactly why every node also carries a `key`, written into `Category.seedKey`
- * when the tree is seeded. The name is the reader's; the key is the product's, and it
- * is what the keyword ruleset, the income guard and the non-expense exclusion name. A
- * rule that named `'Logement'` broke the day the reader renamed that category, and the
- * catch-up then made a second `Logement` beside the renamed one, filled, in silence.
+ * Which is why every node also carries a `key`, written into `Category.seedKey` when the
+ * tree is seeded: the name is the reader's, the key is the product's, and the key is what
+ * the keyword ruleset, the income guard and the non-expense exclusion name. A rule naming
+ * a category by name breaks the day the reader renames it, and the catch-up then makes a
+ * filled duplicate beside it in silence.
  *
- * A key is the slug of the name it was born with, and that is a fact about the day it
- * was written, not a rule anything holds afterwards: nothing here checks a key against
- * its name, because that check *is* the link this column exists to cut. Renaming a
- * default name below is free; changing a key below is a data migration.
+ * A key is the slug of the name it was born with, which is a fact about the day it was
+ * written and not a rule held afterwards: nothing checks a key against its name, because
+ * that check is the link this column exists to cut. Renaming a default name is free;
+ * changing a key is a data migration.
  *
- * The order below is the one the taxonomy was agreed in, and it is deliberate:
- * spending first, then income, then the moves that are neither. `list()` sorts by
- * name, so the screen does not show it; the seeding still writes it, so a display
- * that wants it later has it.
+ * The order below is the one the taxonomy was agreed in: spending first, then income,
+ * then the moves that are neither. `list()` sorts by name, so the screen does not show it.
  */
 /** A second-level category: the stable key it is seeded with, and the name it is shown under. */
 interface TaxonomyChild {
@@ -57,13 +49,12 @@ export interface TaxonomyNode {
   key: string;
   name: string;
   /**
-   * Set on the parents of the "Recettes" section below, so the section survives as data
-   * and not only as the comment that opens it. Read by INCOME_CATEGORIES, which the
-   * keyword ruleset consults before it files anything under one of these names.
+   * Set on the parents of the income section below, so the section survives as data and
+   * not only as the comment that opens it. Read by INCOME_CATEGORIES, which the keyword
+   * ruleset consults before it files anything under one of these names.
    *
-   * Only the parents carry it: a rule always names a parent, and every child of an
-   * income parent is income by construction, so marking the leaves too would be a
-   * second list of the same fact.
+   * Only the parents carry it: a rule always names a parent, and every child of an income
+   * parent is income by construction.
    */
   income?: true;
   children?: TaxonomyChild[];

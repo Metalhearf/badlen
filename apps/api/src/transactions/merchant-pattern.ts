@@ -1,48 +1,31 @@
 /**
  * The merchant inside a bank label, offered as a categorization pattern.
  *
- * A bank label is not a merchant name. `CARTE 05/09/25 RELAY 4 CB*0000` and
- * `CB 481203SC RELAY FACT 280419` are the same shop twice, and neither of them is
- * usable as a rule: the date, the terminal number and the invoice reference change
- * on every visit, so a pattern cut from the whole label matches exactly one row.
- * What is stable is the span in the middle, and finding it is all this file does.
+ * A bank label is not a merchant name: the date, the terminal number and the invoice
+ * reference change on every visit, so a pattern cut from the whole label matches exactly
+ * one row. What is stable is the span in the middle, and finding it is all this file does.
  *
- * ## What was read to write this
- *
- * The labels in `auto-categorize.test.ts` (some fifty real ones, kept there because
- * the generic ruleset is tested against them) plus the shapes the owner's account
- * shows. Three families cover them:
+ * Three families cover the labels French banks produce:
  *
  *   CARTE <date> <merchant> [<terminal>] CB*<digits>
  *   CB [<reference>] <merchant> FACT <digits>
  *   VIR|PRLV [SEPA|INST] <merchant> [<free text>]
  *
- * So the extraction is subtractive, never generative: strip the operation words at
- * the front, strip the references around the edges, keep what is left whole. Nothing
- * is shortened to a stem and nothing is looked up in a table of brands, which is the
- * one property that matters here: `BOULANGER` is an electronics chain and
- * `BOULANGERI` a bakery, a 229 EUR store and a 2,40 EUR loaf, and any step that
- * trimmed either towards the other would file one as the other.
+ * The extraction is subtractive and never generative: strip the operation words at the
+ * front, strip the references around the edges, keep what is left whole. Nothing is
+ * shortened to a stem and nothing is looked up in a table of brands, which is the
+ * property that matters: `BOULANGER` is an electronics chain and `BOULANGERI` a bakery,
+ * and any step trimming either towards the other would file one as the other.
  *
- * ## What it does not do
+ * The span is kept whole rather than reduced to its first word, which is the cautious
+ * direction and means the offer sometimes proposes more than the merchant, such as a
+ * branch code the next payment may not carry.
  *
- * The span is kept whole rather than reduced to its first word, so `BOULANG. MIRABEL`
- * stays that one bakery instead of becoming every bakery. That is the cautious
- * direction, and it means the offer sometimes proposes more than the merchant:
- * `POLE EMPLOI DR PDL ALL` carries a branch code the next payment may not.
- *
- * Two things it cannot do at all:
- *
- *  - A transfer has no marker between the payee and the reference the payer typed.
- *    The lowercase cut below catches the common case (`ATELIER GRIFFON Salaire mai 2025`)
- *    because banks write the payee in capitals; a reference written in capitals is
- *    kept and the reader has to shorten it.
- *  - Two different things can arrive under one label. `Café de Paris` reaches the
- *    bank as `CAF DE PARIS`, which after folding is character-for-character the
- *    family-benefit agency's own label. No pattern on the name can separate them.
- *
- * Both are why the caller shows the pattern and lets it be edited before it is saved,
- * and why nothing here is ever saved on its own.
+ * Two things it cannot do at all: a transfer has no marker between the payee and the
+ * reference the payer typed, so a reference written in capitals is kept and the reader
+ * has to shorten it; and two different things can arrive under one label, where no
+ * pattern on the name can separate them. Both are why the caller shows the pattern and
+ * lets it be edited, and why nothing here is ever saved on its own.
  */
 
 import { normalizeLabel } from './auto-categorize';
