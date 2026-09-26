@@ -38,6 +38,18 @@ const BEST_PRACTICE = 'best-practice';
 const FAILING_IMPACTS = ['critical', 'serious'] as const;
 
 /**
+ * Rules that fail whatever impact axe gives them.
+ *
+ * `heading-order` is `moderate`, so it never reached the gate on impact alone, and two
+ * pages went out announcing an h1 followed by an h3. A reader moving from heading to
+ * heading is told there that a section sits inside one that does not contain it: the
+ * page's map, not its styling. The tree was walked page by page and driven to zero, and
+ * this list is what keeps the next skipped level a failure rather than a line in the
+ * report nobody reads.
+ */
+const GATED_RULES = ['heading-order'];
+
+/**
  * Measured, printed, written to the report — and not gated.
  *
  * `color-contrast` is the whole list, and it is here for one reason: every one of
@@ -162,7 +174,8 @@ function blockers(audits: PageAudit[]): string[] {
     audit.rules
       .filter(
         (r) =>
-          (FAILING_IMPACTS as readonly string[]).includes(r.impact) &&
+          ((FAILING_IMPACTS as readonly string[]).includes(r.impact) ||
+            GATED_RULES.includes(r.id)) &&
           !REPORTED_NOT_GATED.includes(r.id),
       )
       .map((r) => `${audit.route}: ${r.impact} ${r.id} on ${r.nodes} node(s)`),

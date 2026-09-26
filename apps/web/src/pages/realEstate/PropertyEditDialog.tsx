@@ -291,9 +291,9 @@ export function PropertyEditDialog({
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 font-display text-lg tracking-tight">
+        <h2 className="mb-4 font-display text-lg tracking-tight">
           {isCreate ? t('create.title') : t('edit.title')}
-        </h3>
+        </h2>
         {body}
       </div>
     </div>

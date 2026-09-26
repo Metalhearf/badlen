@@ -53,7 +53,7 @@ export function GoalCard({
         <div className="flex min-w-0 items-start gap-3">
           <GoalBubble icon={goal.icon} />
           <div className="min-w-0">
-            <h3 className="font-display text-base tracking-tight break-words">{goal.name}</h3>
+            <h2 className="font-display text-base tracking-tight break-words">{goal.name}</h2>
             <p className={clsx('mt-0.5 text-xs font-medium', STANDING_CLASS[standing])}>
               {t(`goal.card.standing.${standing}`)}
               {due && standing !== 'undated' && (

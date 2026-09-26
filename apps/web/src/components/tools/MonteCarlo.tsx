@@ -345,9 +345,9 @@ export function MonteCarlo() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="animate-rise">
-          <h3 className="font-display text-base tracking-tight">
+          <h2 className="font-display text-base tracking-tight">
             {t('monteCarlo.assumptions.title')}
-          </h3>
+          </h2>
           <dl className="mt-3 flex flex-col gap-2 text-sm">
             <Assumption term={t('monteCarlo.assumptions.returnTerm')}>
               {t('monteCarlo.assumptions.returnDef', { rate: EQUITY_REAL_RETURN_PCT })}
@@ -375,7 +375,7 @@ export function MonteCarlo() {
         </Card>
 
         <Card className="animate-rise">
-          <h3 className="font-display text-base tracking-tight">{t('monteCarlo.limits.title')}</h3>
+          <h2 className="font-display text-base tracking-tight">{t('monteCarlo.limits.title')}</h2>
           <p className="mt-1 text-xs text-ink-faint">{t('monteCarlo.limits.hint')}</p>
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {(t('monteCarlo.limits.list', { returnObjects: true }) as Limit[]).map((limit) => (
@@ -694,7 +694,7 @@ function EmptyWealth() {
   const { t } = useTranslation('tools');
   return (
     <Card className="animate-rise flex flex-col items-start gap-3">
-      <h3 className="font-display text-base tracking-tight">{t('monteCarlo.empty.title')}</h3>
+      <h2 className="font-display text-base tracking-tight">{t('monteCarlo.empty.title')}</h2>
       <p className="measure-line text-sm text-ink-soft">{t('monteCarlo.empty.body')}</p>
       <Link to={ACCOUNTS_PATH}>
         <Button size="sm">{t('monteCarlo.empty.cta')}</Button>
@@ -706,7 +706,7 @@ function EmptyWealth() {
 function ChartHead({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="mb-2">
-      <h3 className="font-display text-base tracking-tight">{title}</h3>
+      <h2 className="font-display text-base tracking-tight">{title}</h2>
       <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>
     </div>
   );
