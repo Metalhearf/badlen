@@ -21,24 +21,15 @@ import { achievementsFixture } from '../test/achievements';
 installLocalStorage();
 installMatchMedia();
 
-const post = vi.fn((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
-const get = vi.fn((path: string) => {
-  if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
-  return Promise.resolve({});
-});
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post } = await import('../test/doubles/api');
 
-vi.mock('../lib/api', async () => {
-  const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: (path: string, body?: unknown) => post(path, body),
-      del: (_path: string) => Promise.resolve({}),
-      put: (path: string, body?: unknown) => post(path, body),
-      patch: (path: string, body?: unknown) => post(path, body),
-    },
-  };
+beforeEach(() => {
+  get.mockImplementation((path: string) => {
+    if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
+    return Promise.resolve({});
+  });
+  post.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 });
 
 vi.mock('../auth/AuthProvider', () => ({

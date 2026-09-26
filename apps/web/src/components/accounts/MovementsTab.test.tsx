@@ -6,19 +6,8 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn();
-const del = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: (path: string) => del(path),
-  },
-  ApiError: class extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch, del } = await import('../../test/doubles/api');
 
 const { MovementsTab } = await import('./MovementsTab');
 type AccountRow = import('../../lib/accounts').AccountRow;

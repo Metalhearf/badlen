@@ -14,24 +14,13 @@ import { Progression } from '../Progression';
 
 installLocalStorage();
 
-const patch = vi.fn();
-const post = vi.fn();
-const get = vi.fn();
-const del = vi.fn();
 const refresh = vi.fn();
 const downloaded = vi.fn();
 
 // Only the transport is replaced: `ApiError` stays the real class, so a refusal
 // raised here is shaped exactly like one the card would meet.
-vi.mock('../../lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../lib/api')>()),
-  api: {
-    patch: (path: string, body: unknown) => patch(path, body),
-    post: (path: string, body: unknown) => post(path, body),
-    get: (path: string) => get(path),
-    del: (path: string, body: unknown) => del(path, body),
-  },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, patch, del } = await import('../../test/doubles/api');
 
 // The download itself is the browser's business; what this file is about is the
 // request that produced it.

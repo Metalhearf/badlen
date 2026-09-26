@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -8,27 +8,13 @@ import { decimalInput, optionalDecimalInput } from '../lib/decimal';
 
 installLocalStorage();
 
-const post = vi.fn().mockResolvedValue({ id: 'acc-new' });
-const patch = vi.fn().mockResolvedValue({});
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { post, patch, ApiError } = await import('../test/doubles/api');
 
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: vi.fn(),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+beforeEach(() => {
+  post.mockResolvedValue({ id: 'acc-new' });
+  patch.mockResolvedValue({});
+});
 
 const { AddEtfCard } = await import('./add/AddEtfCard');
 const { AddCryptoCard } = await import('./add/AddCryptoCard');
@@ -163,7 +149,7 @@ describe('what an add form puts on the wire', () => {
   });
 
   it('keeps what was typed when the creation is refused', async () => {
-    post.mockRejectedValueOnce(new FakeApiError(400, 'Cette date ne peut pas être dans le futur.'));
+    post.mockRejectedValueOnce(new ApiError(400, 'Cette date ne peut pas être dans le futur.'));
     wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
     fill({ name: "Louis d'or 20F", quantity: '3', unitValue: '450' });
     await submit();

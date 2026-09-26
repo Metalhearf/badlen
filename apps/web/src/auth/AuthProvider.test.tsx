@@ -9,29 +9,9 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
  * suite caught it as an intermittent failure inside its login helper, landing back on
  * the sign-in page with no error shown, which reads like a broken login and is not.
  */
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
 
-const get = vi.fn();
-const post = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-  },
-  ApiError: FakeApiError,
-  // The provider subscribes on mount; nothing here fires it, so the double is an
-  // unsubscribe and nothing else.
-  onSessionExpired: () => () => undefined,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post, ApiError } = await import('../test/doubles/api');
 
 // Imported after the mock so the provider picks it up.
 const { AuthProvider, useAuth } = await import('./AuthProvider');
@@ -72,11 +52,11 @@ describe('AuthProvider', () => {
   it('keeps a demo sign-in that beat the silent refresh to the answer', async () => {
     // No session to restore, and a refresh that takes its time before failing.
     let failRefresh = () => {};
-    get.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
+    get.mockRejectedValue(new ApiError(401, 'unauthorized'));
     post.mockImplementation((path: string) => {
       if (path === '/auth/demo') return Promise.resolve(DEMO);
       return new Promise((_resolve, reject) => {
-        failRefresh = () => reject(new FakeApiError(401, 'unauthorized'));
+        failRefresh = () => reject(new ApiError(401, 'unauthorized'));
       });
     });
 
@@ -85,7 +65,7 @@ describe('AuthProvider', () => {
         <Probe />
       </AuthProvider>,
     );
-    await waitFor(() => expect(post).toHaveBeenCalledWith('/auth/refresh', undefined));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/auth/refresh'));
 
     // The reader signs in while that refresh is still in flight.
     screen.getByRole('button', { name: 'demo' }).click();
@@ -98,8 +78,8 @@ describe('AuthProvider', () => {
   });
 
   it('reports nobody signed in when there is no session to restore', async () => {
-    get.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
-    post.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
+    get.mockRejectedValue(new ApiError(401, 'unauthorized'));
+    post.mockRejectedValue(new ApiError(401, 'unauthorized'));
 
     render(
       <AuthProvider>

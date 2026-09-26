@@ -8,11 +8,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
 /** recharts measures its container, and jsdom lays nothing out. See Evolution.test.tsx. */
 class ResizeObserverStub {
@@ -525,7 +522,7 @@ function answer(path: string) {
 }
 
 describe('the wealth screen', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -753,7 +750,7 @@ describe('the wealth screen', () => {
  * genuinely different controls and neither one covers for the other.
  */
 describe('the wealth screen on a brand-new account', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) =>
       Promise.resolve(path.startsWith('/accounts') ? [] : answer(path)),
     );
@@ -784,7 +781,7 @@ const LIVRET = '/livret/compte/acc-3';
  * and that a tab this account could never answer is neither drawn nor reachable.
  */
 describe('an account of the wealth screen', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1060,7 +1057,7 @@ describe('an account of the wealth screen', () => {
  * defect this tab was built to avoid.
  */
 describe('the Performance tab of the wealth screen', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1164,7 +1161,7 @@ describe('the Performance tab of the wealth screen', () => {
 });
 
 describe('the Analyse tab of the wealth screen', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1291,7 +1288,7 @@ describe('the Analyse tab of the wealth screen', () => {
  * once. Each of those is a way for a table of money to lie quietly.
  */
 describe('the first tab, as a table', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1562,7 +1559,7 @@ describe('the first tab, as a table', () => {
  * partager.
  */
 describe("a category's address", () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1673,7 +1670,7 @@ describe("a category's address", () => {
 
 /** The ledger of every operation, one of the two readings crossing the envelopes. */
 describe('L adresse /operations', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
@@ -1715,7 +1712,7 @@ describe('L adresse /operations', () => {
  * and carries it on the accounts whose value was typed rather than quoted.
  */
 describe("the list of a category's accounts", () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) => {
       if (path === '/accounts') {
         return Promise.resolve(

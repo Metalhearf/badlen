@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -7,27 +7,8 @@ import type { AssetRow } from './accounts/assets';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
 const { AssetsTable } = await import('./accounts/AssetsTable');
 const { LISTS_ACCOUNTS } = await import('./accounts/categories');
@@ -427,7 +408,7 @@ const PERFORMANCE = {
  * for 954px, so at 390px it hides 638 of them.
  */
 describe('the monthly calendar on a screen too narrow for the grid', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics/performance')
         ? Promise.resolve(PERFORMANCE)
@@ -496,7 +477,7 @@ describe('the monthly calendar on a screen too narrow for the grid', () => {
 });
 
 describe('the annual summary on a screen too narrow for the table', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation((path: string) =>
       path.startsWith('/analytics/performance')
         ? Promise.resolve(PERFORMANCE)
@@ -531,7 +512,7 @@ describe('the annual summary on a screen too narrow for the table', () => {
 });
 
 describe('the calibration table on a screen too narrow for it', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
   });
 

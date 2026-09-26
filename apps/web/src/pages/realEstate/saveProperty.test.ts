@@ -12,19 +12,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * shape of the defect: two requests where one is needed.
  */
 
-const post = vi.fn();
-const patch = vi.fn();
-const get = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: class extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, patch } = await import('../../test/doubles/api');
 
 const { saveProperty } = await import('./saveProperty');
 

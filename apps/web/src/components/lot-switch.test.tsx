@@ -6,26 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const patch = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { patch } = await import('../test/doubles/api');
 
 const { HoldingRepairForm } = await import('./HoldingRepairForm');
 

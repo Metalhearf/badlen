@@ -1,13 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-const get = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get } = await import('../../test/doubles/api');
 
 const { AccountContents } = await import('./AccountContents');
 const i18n = (await import('../../i18n')).default;
@@ -35,9 +32,11 @@ afterEach(() => {
  * and the dated balances of the account. Both answer empty here, because what is under
  * test is what the tab says about the cash and not what it says about a security.
  */
-get.mockImplementation((path: string) =>
-  Promise.resolve(path === '/positions' ? { positions: [] } : []),
-);
+beforeEach(() => {
+  get.mockImplementation((path: string) =>
+    Promise.resolve(path === '/positions' ? { positions: [] } : []),
+  );
+});
 
 function account(over: Record<string, unknown>) {
   return {

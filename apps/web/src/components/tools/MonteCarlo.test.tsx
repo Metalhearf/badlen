@@ -8,11 +8,8 @@ import toolsEn from '../../i18n/locales/en/tools.json';
 
 installLocalStorage();
 
-const get = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');

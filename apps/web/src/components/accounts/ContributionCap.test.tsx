@@ -5,13 +5,8 @@ import { MemoryRouter } from 'react-router';
 import { PEA_PME_CONTRIBUTION_CAP_EUR } from '@badlen/shared';
 import { formatEur } from '../../lib/format';
 
-const get = vi.fn();
-const patch = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
-  ApiError: class ApiError extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch } = await import('../../test/doubles/api');
 
 const { AccountSettingsTab } = await import('./AccountSettingsTab');
 const i18n = (await import('../../i18n')).default;

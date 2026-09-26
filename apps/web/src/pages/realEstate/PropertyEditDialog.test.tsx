@@ -2,19 +2,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const get = vi.fn();
-const post = vi.fn();
-const patch = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: class extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, patch } = await import('../../test/doubles/api');
 
 const { PropertyEditDialog } = await import('./PropertyEditDialog');
 const i18n = (await import('../../i18n')).default;

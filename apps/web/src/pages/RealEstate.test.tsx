@@ -3,12 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { act, render, screen } from '@testing-library/react';
 
-const get = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-  ApiError: class extends Error {},
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { isDemo: false } }) }));
 
 const { RealEstate } = await import('./RealEstate');

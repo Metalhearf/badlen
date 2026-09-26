@@ -11,9 +11,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const post = vi.fn();
-
 /**
  * Who is signed in, per test. The sign-in screen redirects away the moment there is a
  * user and the settings card only exists behind one, so a single fixed answer here
@@ -34,15 +31,8 @@ vi.mock('../auth/AuthProvider', () => ({
   }),
 }));
 
-vi.mock('../lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/api')>()),
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body: unknown) => post(path, body),
-    patch: vi.fn(),
-    del: vi.fn(),
-  },
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post } = await import('../test/doubles/api');
 
 vi.mock('../../lib/api', async () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn() },

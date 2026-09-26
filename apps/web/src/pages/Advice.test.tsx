@@ -6,11 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
 const { Advice } = await import('./Advice');
 const i18n = (await import('../i18n')).default;

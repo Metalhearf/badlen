@@ -2,28 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-const post = vi.fn();
-const patch = vi.fn();
-const del = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: vi.fn(),
-    post: (path: string) => post(path),
-    patch: (path: string, body: unknown) => patch(path, body),
-    del: (path: string) => del(path),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { post, patch, del, ApiError } = await import('../../test/doubles/api');
 
 const { AccountActions } = await import('./AccountActions');
 const i18n = (await import('../../i18n')).default;
@@ -179,7 +159,7 @@ describe('the gestures that act on the account itself', () => {
    * how current a figure is.
    */
   it('says out loud why a sync failed', async () => {
-    post.mockRejectedValue(new FakeApiError(503, 'Explorateur indisponible.'));
+    post.mockRejectedValue(new ApiError(503, 'Explorateur indisponible.'));
     renderActions({ type: 'crypto_wallet', assetClass: 'crypto' });
 
     await click(screen.getByRole('button', { name: label('sync') }));

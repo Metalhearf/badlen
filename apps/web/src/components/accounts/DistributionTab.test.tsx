@@ -4,11 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 
-const get = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get } = await import('../../test/doubles/api');
 
 /** recharts measures its container, and jsdom lays nothing out. See Evolution.test.tsx. */
 class ResizeObserverStub {

@@ -6,21 +6,8 @@ import type { DashboardData } from '../NetWorthOverviewCard';
 
 installLocalStorage();
 
-const get = vi.fn();
-
-vi.mock('../../lib/api', async () => {
-  const actual = await vi.importActual<typeof import('../../lib/api')>('../../lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: vi.fn(),
-      put: vi.fn(),
-      patch: vi.fn(),
-      del: vi.fn(),
-    },
-  };
-});
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
 const { PREF_LANG_KEY } = await import('../../lib/prefs');

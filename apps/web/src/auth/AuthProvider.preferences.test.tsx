@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -13,33 +13,14 @@ installLocalStorage();
  * the re-import per test, and hence this file rather than a case added next to the
  * restore-the-session ones, which import the provider once at the top.
  */
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-const get = vi.fn();
-const post = vi.fn();
 // Resolving rather than bare: `setPreference` chains `.catch` on what this returns, so a
 // preference written from a page under test must not trip over an undefined.
-const patch = vi.fn(async (_path: string, _body?: unknown) => ({}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post, patch, ApiError } = await import('../test/doubles/api');
 
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: (path: string, body?: unknown) => patch(path, body),
-  },
-  ApiError: FakeApiError,
-  // The provider subscribes on mount; nothing here fires it, so the double is an
-  // unsubscribe and nothing else.
-  onSessionExpired: () => () => undefined,
-}));
+beforeEach(() => {
+  patch.mockImplementation(async (_path: string, _body?: unknown) => ({}));
+});
 
 const OWNER = {
   id: 'owner-id',
@@ -113,8 +94,8 @@ describe('AuthProvider and the preferences', () => {
   it('keeps that local choice when nobody is signed in', async () => {
     // Identity settled, and it is nobody: a reader on the sign-in page. Their palette and
     // their language are theirs, and nothing was signed out of.
-    get.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
-    post.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
+    get.mockRejectedValue(new ApiError(401, 'unauthorized'));
+    post.mockRejectedValue(new ApiError(401, 'unauthorized'));
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:lang': 'en' });
 
     expect(screen.getByTestId('settled').textContent).toBe('yes');
@@ -161,7 +142,7 @@ describe('AuthProvider and the preferences', () => {
     expect(store.getPreferences()).toEqual({});
 
     expect(screen.getByTestId('who').textContent).toBe('anonymous');
-    expect(post).toHaveBeenCalledWith('/auth/logout', undefined);
+    expect(post).toHaveBeenCalledWith('/auth/logout');
     expect(localStorage.getItem('badlen-skin')).toBeNull();
     expect(localStorage.getItem('badlen:pref:lang')).toBeNull();
   });

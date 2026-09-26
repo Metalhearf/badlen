@@ -7,27 +7,8 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-const get = vi.fn();
-const post = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, ApiError } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the whole point of the demonstration test
 // below is that one component answers two ways.
@@ -128,7 +109,7 @@ describe('SecurityTab two-factor flow', () => {
   it('shows the rejection next to the input, keeping the code retryable', async () => {
     post.mockImplementation((path: string) => {
       if (path === '/auth/2fa/setup') return Promise.resolve(SETUP);
-      return Promise.reject(new FakeApiError(400, 'Code invalide'));
+      return Promise.reject(new ApiError(400, 'Code invalide'));
     });
 
     const input = await reachCodeEntry();
@@ -228,9 +209,7 @@ describe('SecurityTab two-factor flow', () => {
     });
 
     it('shows the refusal the server sends against the field it judges', async () => {
-      post.mockImplementation(() =>
-        Promise.reject(new FakeApiError(401, 'Mot de passe incorrect')),
-      );
+      post.mockImplementation(() => Promise.reject(new ApiError(401, 'Mot de passe incorrect')));
       await openDisable();
 
       const field = screen.getByLabelText(i18n.t('settings:twoFactor.disablePasswordLabel'));

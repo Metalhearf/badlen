@@ -6,28 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn();
-const del = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: (path: string) => del(path),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, patch, del, ApiError } = await import('../test/doubles/api');
 
 const { HoldingRepairForm } = await import('./HoldingRepairForm');
 const { BalanceHistory } = await import('./BalanceHistory');
@@ -485,7 +465,7 @@ describe('repairing a held line', () => {
 
   it("shows the server's own sentence when it refuses", async () => {
     patch.mockRejectedValue(
-      new FakeApiError(400, 'Une quantité nulle ne se garde pas : supprimez la ligne'),
+      new ApiError(400, 'Une quantité nulle ne se garde pas : supprimez la ligne'),
     );
     wrap(
       <HoldingRepairForm
@@ -538,9 +518,7 @@ describe('repairing a manual balance', () => {
 
   it("shows the server's refusal when the date is already taken", async () => {
     get.mockResolvedValue(history);
-    patch.mockRejectedValue(
-      new FakeApiError(409, 'Un solde existe déjà à cette date sur ce compte'),
-    );
+    patch.mockRejectedValue(new ApiError(409, 'Un solde existe déjà à cette date sur ce compte'));
     wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
     await act(async () => {
       (await screen.findAllByRole('button', { name: /corriger/i }))[1]!.click();

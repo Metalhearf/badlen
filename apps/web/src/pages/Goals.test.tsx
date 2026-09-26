@@ -9,24 +9,8 @@ import type { ProfileData } from '../lib/profile';
 
 installLocalStorage();
 
-const get = vi.fn();
-const post = vi.fn();
-const put = vi.fn();
-const del = vi.fn();
-
-vi.mock('../lib/api', async () => {
-  const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: (path: string, body: unknown) => post(path, body),
-      put: (path: string, body: unknown) => put(path, body),
-      patch: vi.fn(),
-      del: (path: string) => del(path),
-    },
-  };
-});
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post, put, del } = await import('../test/doubles/api');
 
 const i18n = (await import('../i18n')).default;
 const { Goals } = await import('./Goals');

@@ -21,18 +21,8 @@ const storage = installLocalStorage();
  * the figures are wanted at the moment of the decision.
  */
 
-const get = vi.fn();
-const del = vi.fn();
-const put = vi.fn();
-
-vi.mock('../../lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../lib/api')>()),
-  api: {
-    get: (path: string) => get(path),
-    del: (path: string) => del(path),
-    put: (path: string, body: unknown) => put(path, body),
-  },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, put, del } = await import('../../test/doubles/api');
 
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', isDemo: false }, refresh: vi.fn(), logout: vi.fn() }),

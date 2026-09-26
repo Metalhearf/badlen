@@ -6,27 +6,8 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch, ApiError } = await import('../../test/doubles/api');
 
 const { OperationsOverview } = await import('./OperationsOverview');
 const i18n = (await import('../../i18n')).default;
@@ -982,7 +963,7 @@ describe('the state of the search in the address', () => {
 describe('when the list does not arrive', () => {
   const refuse = () =>
     get.mockImplementation((path: string) => {
-      if (path.startsWith('/transactions')) return Promise.reject(new FakeApiError(502, '502'));
+      if (path.startsWith('/transactions')) return Promise.reject(new ApiError(502, '502'));
       if (path === '/categories') return Promise.resolve(CATEGORIES);
       if (path === '/accounts') return Promise.resolve(ACCOUNTS);
       return Promise.resolve([]);
@@ -1026,7 +1007,7 @@ describe('when the list does not arrive', () => {
     // still true: a momentary failure must not empty a page that had data.
     get.mockImplementation((path: string) =>
       path.startsWith('/transactions')
-        ? Promise.reject(new FakeApiError(502, '502'))
+        ? Promise.reject(new ApiError(502, '502'))
         : Promise.resolve([]),
     );
     await act(async () => {

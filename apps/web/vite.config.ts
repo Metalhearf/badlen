@@ -118,5 +118,7 @@ export default defineConfig({
     // default instead of erroring.
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Puts the shared doubles back to their starting state before each test.
+    setupFiles: ['./vitest.setup.ts'],
   },
 });

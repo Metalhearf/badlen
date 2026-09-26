@@ -2,12 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const patch = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: vi.fn(), post: vi.fn(), patch: (path: string, body: unknown) => patch(path, body) },
-  ApiError: class ApiError extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { patch } = await import('../../test/doubles/api');
 
 const { AccountSheet } = await import('./AccountSheet');
 const i18n = (await import('../../i18n')).default;

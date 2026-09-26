@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
@@ -6,27 +6,8 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch, ApiError } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
@@ -97,6 +78,10 @@ beforeAll(async () => {
   await i18n.changeLanguage('fr');
 });
 
+beforeEach(() => {
+  answerQueries();
+});
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -110,7 +95,6 @@ afterEach(() => {
  */
 describe('the banner of the Categories tab', () => {
   async function rename(to: string) {
-    answerQueries();
     await renderTab();
     await click(/^renommer « Loisirs »$/i);
     fireEvent.change(screen.getByLabelText(/nouveau nom/i), { target: { value: to } });
@@ -118,9 +102,7 @@ describe('the banner of the Categories tab', () => {
   }
 
   it("cries out the server's refusal, rather than showing it in silence", async () => {
-    patch.mockRejectedValue(
-      new FakeApiError(409, 'Une catégorie porte déjà ce nom au même niveau'),
-    );
+    patch.mockRejectedValue(new ApiError(409, 'Une catégorie porte déjà ce nom au même niveau'));
     await rename('logement');
 
     const banner = await screen.findByRole('alert');
@@ -144,7 +126,6 @@ describe('the banner of the Categories tab', () => {
  */
 describe('finding one category among the others', () => {
   it('folds the sub-categories, and shows none until it is asked to', async () => {
-    answerQueries();
     await renderTab();
 
     // The parents are the whole list on arrival, each announcing how many children
@@ -161,7 +142,6 @@ describe('finding one category among the others', () => {
   });
 
   it('finds a sub-category without its accents, and leaves the rest folded', async () => {
-    answerQueries();
     await renderTab();
 
     fireEvent.change(screen.getByLabelText(/rechercher/i), { target: { value: 'energie' } });
@@ -180,7 +160,6 @@ describe('finding one category among the others', () => {
    * already, which is why the assertion is on the sentence and not on the call.
    */
   it('counts what is left, in words', async () => {
-    answerQueries();
     await renderTab();
 
     expect(screen.getByText('6 catégories')).toBeTruthy();
@@ -193,7 +172,6 @@ describe('finding one category among the others', () => {
   });
 
   it('says when no name matches', async () => {
-    answerQueries();
     await renderTab();
 
     fireEvent.change(screen.getByLabelText(/rechercher/i), { target: { value: 'zzz' } });
@@ -209,7 +187,6 @@ describe('finding one category among the others', () => {
  */
 describe('adding a sub-category', () => {
   it('opens the field under the parent the button names', async () => {
-    answerQueries();
     await renderTab();
 
     await click(/^ajouter une sous-catégorie à « Loisirs »$/i);

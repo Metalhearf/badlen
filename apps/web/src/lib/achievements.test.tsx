@@ -14,23 +14,10 @@ import {
 
 installLocalStorage();
 
-const get = vi.fn();
-const post = vi.fn();
-const del = vi.fn();
-
 // The real ApiError is kept: the 403 branch of signalAchievement recognises the
 // demo account with an `instanceof` check.
-vi.mock('./api', async () => {
-  const actual = await vi.importActual<typeof import('./api')>('./api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path) as Promise<unknown>,
-      post: (path: string, body?: unknown) => post(path, body) as Promise<unknown>,
-      del: (path: string) => del(path) as Promise<unknown>,
-    },
-  };
-});
+vi.mock('./api', () => import('../test/doubles/api'));
+const { get, post, del } = await import('../test/doubles/api');
 
 let demo = true;
 vi.mock('../auth/AuthProvider', () => ({

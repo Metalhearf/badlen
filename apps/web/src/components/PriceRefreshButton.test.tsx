@@ -6,22 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const post = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: { get: vi.fn(), post: (path: string) => post(path), patch: vi.fn(), del: vi.fn() },
-  ApiError: FakeApiError,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { post, ApiError } = await import('../test/doubles/api');
 
 const { PriceRefreshButton } = await import('./PriceRefreshButton');
 
@@ -103,7 +89,7 @@ describe('PriceRefreshButton', () => {
   });
 
   it('expires nothing when the click is refused', async () => {
-    post.mockRejectedValue(new FakeApiError(429, 'Trop tot', { retryAfterSeconds: 90 }));
+    post.mockRejectedValue(new ApiError(429, 'Trop tot', { retryAfterSeconds: 90 }));
     const { expired } = wrap();
 
     await act(async () => {
@@ -150,7 +136,7 @@ describe('PriceRefreshButton', () => {
   it("shows the server's sentence and picks the countdown back up where it was", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     post.mockRejectedValue(
-      new FakeApiError(429, "Ce cours vient d'être rafraîchi. Réessayez dans 2 minutes.", {
+      new ApiError(429, "Ce cours vient d'être rafraîchi. Réessayez dans 2 minutes.", {
         retryAfterSeconds: 47,
       }),
     );

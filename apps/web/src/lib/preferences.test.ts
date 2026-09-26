@@ -6,7 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('./api', () => ({ api: { patch: vi.fn(async () => ({})) } }));
+vi.mock('./api', () => import('../test/doubles/api'));
+const { patch } = await import('../test/doubles/api');
 
 /**
  * The preferences store, which carries the whole risk of moving these values to the
@@ -24,11 +25,8 @@ async function freshStore(seed: Record<string, string> = {}) {
   return import('./preferences');
 }
 
-let api: { patch: ReturnType<typeof vi.fn> };
-
-beforeEach(async () => {
-  api = (await import('./api')).api as never;
-  api.patch.mockClear();
+beforeEach(() => {
+  patch.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -120,19 +118,19 @@ describe('the preferences store: writing', () => {
     store.setPreference('window', '7d');
     expect(store.getPreferences().window).toBe('7d');
     expect(localStorage.getItem('badlen:pref:window')).toBe('7d');
-    expect(api.patch).toHaveBeenCalledWith('/auth/me/preferences', { window: '7d' });
+    expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { window: '7d' });
   });
 
   it('sends only the key that changed, the server merging the rest', async () => {
     const store = await freshStore();
     store.setPreference('lang', 'en');
     store.setPreference('skin', 'nord');
-    expect(api.patch).toHaveBeenLastCalledWith('/auth/me/preferences', { skin: 'nord' });
+    expect(patch).toHaveBeenLastCalledWith('/auth/me/preferences', { skin: 'nord' });
   });
 
   it('keeps the value even when the server refuses', async () => {
     const store = await freshStore();
-    api.patch.mockRejectedValueOnce(new Error('hors ligne'));
+    patch.mockRejectedValueOnce(new Error('hors ligne'));
     store.setPreference('dateFormat', 'iso');
     // The reader can see the choice took effect; undoing it would be worse than a write
     // that lands on the next attempt.

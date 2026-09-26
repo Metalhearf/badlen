@@ -62,24 +62,15 @@ const ACCOUNTS = [
   },
 ];
 
-const get = vi.fn((path: string) => {
-  if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
-  if (path === '/accounts') return Promise.resolve(ACCOUNTS);
-  return Promise.resolve({});
-});
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
-vi.mock('../lib/api', async () => {
-  const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: (_path: string, _body?: unknown) => Promise.resolve({ ok: true }),
-      del: (_path: string) => Promise.resolve({}),
-      put: (_path: string, _body?: unknown) => Promise.resolve({ ok: true }),
-      patch: (_path: string, _body?: unknown) => Promise.resolve({ ok: true }),
-    },
-  };
+beforeEach(() => {
+  get.mockImplementation((path: string) => {
+    if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
+    if (path === '/accounts') return Promise.resolve(ACCOUNTS);
+    return Promise.resolve({});
+  });
 });
 
 vi.mock('../auth/AuthProvider', () => ({

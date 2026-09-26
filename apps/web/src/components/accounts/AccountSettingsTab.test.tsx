@@ -3,22 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-const get = vi.fn();
-const patch = vi.fn();
-const post = vi.fn();
-
-vi.mock('../../lib/api', async () => {
-  const actual = await vi.importActual<typeof import('../../lib/api')>('../../lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: (path: string, body?: unknown) => post(path, body),
-      patch,
-      del: vi.fn(),
-    },
-  };
-});
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, patch } = await import('../../test/doubles/api');
 
 const { AccountSettingsTab } = await import('./AccountSettingsTab');
 const { AccountDetail } = await import('./AccountDetail');

@@ -14,16 +14,8 @@ installLocalStorage();
  * through, so this file checks the warning and the refusal separately.
  */
 
-const get = vi.fn();
-const del = vi.fn();
-
-vi.mock('../../lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../lib/api')>()),
-  api: {
-    get: (path: string) => get(path),
-    del: (path: string, body: unknown) => del(path, body),
-  },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, del } = await import('../../test/doubles/api');
 
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', isDemo: false }, logout: vi.fn() }),

@@ -11,10 +11,7 @@ vi.mock('../auth/AuthProvider', () => ({
   useAuth: () => ({ login: vi.fn(), register: vi.fn(), demoLogin: vi.fn() }),
 }));
 
-vi.mock('../lib/api', () => ({
-  api: { get: () => Promise.resolve({ registrationEnabled: true, demoAvailable: false }) },
-  ApiError: class ApiError extends Error {},
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
 
 /**
  * The switch above the sign-in form, where a language is a fetch.

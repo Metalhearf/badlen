@@ -5,28 +5,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const post = vi.fn();
-const patch = vi.fn();
-
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post, patch, ApiError } = await import('../test/doubles/api');
 
 const { TransactionDialog } = await import('./TransactionDialog');
 const i18n = (await import('../i18n')).default;
@@ -329,7 +309,7 @@ describe('a rule refused after a successful save', () => {
     answerWith({ pattern: 'RELAY', otherUncategorized: 0, existingRule: null });
     post.mockImplementation((path: string) => {
       if (path === '/categories/rules') {
-        return Promise.reject(new FakeApiError(409, 'Ce motif est déjà enregistré.'));
+        return Promise.reject(new ApiError(409, 'Ce motif est déjà enregistré.'));
       }
       return Promise.resolve({});
     });

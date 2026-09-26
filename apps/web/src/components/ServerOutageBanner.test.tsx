@@ -6,16 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-class FakeApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-vi.mock('../lib/api', () => ({ api: {}, ApiError: FakeApiError }));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { ApiError } = await import('../test/doubles/api');
 
 const { ServerOutageBanner } = await import('./ServerOutageBanner');
 
@@ -69,7 +61,7 @@ describe('the outage banner', () => {
   it('names the hour the figures on screen date from', () => {
     const at = new Date();
     at.setHours(4, 12, 0, 0);
-    mount(clientWith({ failure: new FakeApiError(502, 'Bad Gateway'), at: at.getTime() }));
+    mount(clientWith({ failure: new ApiError(502, 'Bad Gateway'), at: at.getTime() }));
 
     const text = screen.getByRole('status').textContent ?? '';
     expect(text).toContain('Le serveur ne répond plus');
@@ -86,7 +78,7 @@ describe('the outage banner', () => {
     // and nothing on screen is stale.
     for (const status of [400, 403, 404, 409]) {
       cleanup();
-      mount(clientWith({ failure: new FakeApiError(status, 'refused') }));
+      mount(clientWith({ failure: new ApiError(status, 'refused') }));
       expect(screen.queryByRole('status')).toBeNull();
     }
   });
@@ -95,7 +87,7 @@ describe('the outage banner', () => {
     // Nothing ever loaded, so the page itself is drawing LoadError; a banner here
     // would be the same sentence twice.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    fail(client, ['fees'], new FakeApiError(502, 'x'), Date.now());
+    fail(client, ['fees'], new ApiError(502, 'x'), Date.now());
     mount(client);
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -105,7 +97,7 @@ describe('the outage banner', () => {
     // back. That query is inactive and still errored: reading "is anything in error"
     // keeps this banner over an app that has been answering for minutes.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    fail(client, ['real-estate'], new FakeApiError(502, 'x'), Date.now() - 60_000);
+    fail(client, ['real-estate'], new ApiError(502, 'x'), Date.now() - 60_000);
     client.setQueryData(['accounts'], [{ id: 'a1' }], { updatedAt: Date.now() });
 
     mount(client);
@@ -114,7 +106,7 @@ describe('the outage banner', () => {
   });
 
   it('asks the queries the reader has left behind too', () => {
-    const client = clientWith({ failure: new FakeApiError(502, 'Bad Gateway') });
+    const client = clientWith({ failure: new ApiError(502, 'Bad Gateway') });
     const refetch = vi.spyOn(client, 'refetchQueries').mockResolvedValue(undefined);
     mount(client);
 
@@ -126,7 +118,7 @@ describe('the outage banner', () => {
   });
 
   it('asks the queries again rather than reloading the page', () => {
-    const client = clientWith({ failure: new FakeApiError(502, 'Bad Gateway') });
+    const client = clientWith({ failure: new ApiError(502, 'Bad Gateway') });
     const refetch = vi.spyOn(client, 'refetchQueries').mockResolvedValue(undefined);
     mount(client);
 
@@ -136,7 +128,7 @@ describe('the outage banner', () => {
   });
 
   it('goes away by itself once the answers come back', () => {
-    const client = clientWith({ failure: new FakeApiError(502, 'Bad Gateway') });
+    const client = clientWith({ failure: new ApiError(502, 'Bad Gateway') });
     mount(client);
     expect(screen.getByRole('status')).toBeTruthy();
 

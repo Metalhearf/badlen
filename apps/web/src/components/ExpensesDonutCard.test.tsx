@@ -6,12 +6,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path) },
-  ApiError: class extends Error {},
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
 // recharts is heavy enough that a `lazy` boundary over it costs most of a test's
 // budget; this component imports it directly, so the module is pulled in here before

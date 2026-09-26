@@ -27,7 +27,6 @@ import { SKINS } from '../theme/skins';
 installLocalStorage();
 installMatchMedia();
 
-const post = vi.fn((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 // The course progress the API holds for this reader. Empty by default, since most of
 // these tests tick their sections here in the browser; a test that fills it is asking
 // what a browser holding nothing of its own does with progress that outlived it.
@@ -37,25 +36,17 @@ let storedCourse: { read: Record<string, number[]>; quiz: Record<string, unknown
 };
 // The account under test has done nothing yet: exactly the payload a fresh reader's
 // first `/achievements` read returns.
-const get = vi.fn((path: string) => {
-  if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
-  if (path === '/course/progress') return Promise.resolve(storedCourse);
-  return Promise.resolve({});
-});
-const del = vi.fn((_path: string) => Promise.resolve({}));
+vi.mock('./api', () => import('../test/doubles/api'));
+const { get, post, del } = await import('../test/doubles/api');
 
-vi.mock('./api', async () => {
-  const actual = await vi.importActual<typeof import('./api')>('./api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: (path: string, body?: unknown) => post(path, body),
-      del: (path: string) => del(path),
-      put: (path: string, body?: unknown) => post(path, body),
-      patch: (path: string, body?: unknown) => post(path, body),
-    },
-  };
+beforeEach(() => {
+  get.mockImplementation((path: string) => {
+    if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
+    if (path === '/course/progress') return Promise.resolve(storedCourse);
+    return Promise.resolve({});
+  });
+  post.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
+  del.mockImplementation((_path: string) => Promise.resolve({}));
 });
 
 vi.mock('../auth/AuthProvider', () => ({

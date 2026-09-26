@@ -7,29 +7,8 @@ import type { Situation } from '../../lib/profile';
 
 installLocalStorage();
 
-const get = vi.fn();
-const put = vi.fn();
-const patch = vi.fn();
-
-class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-vi.mock('../../lib/api', () => ({
-  ApiError,
-  api: {
-    get: (path: string) => get(path),
-    put: (path: string, body: unknown) => put(path, body),
-    post: vi.fn(),
-    patch: (path: string, body: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, put, patch, ApiError } = await import('../../test/doubles/api');
 
 const refresh = vi.fn();
 // Which account is reading. Mutable, because the demonstration suite at the foot of
@@ -79,8 +58,11 @@ function mount(profile: typeof PROFILE = PROFILE, client = fresh()) {
   get.mockResolvedValue(profile);
   // Echo the saved questionnaire back the way the route does, ownership included: it is
   // re-derived server side from the real-estate section, not taken from the form.
-  put.mockImplementation((_path: string, body: Situation) =>
-    Promise.resolve({ ...profile, situation: { ...body, owner: profile.situation.owner } }),
+  put.mockImplementation((_path: string, body?: unknown) =>
+    Promise.resolve({
+      ...profile,
+      situation: { ...(body as Situation), owner: profile.situation.owner },
+    }),
   );
   return render(
     <QueryClientProvider client={client}>

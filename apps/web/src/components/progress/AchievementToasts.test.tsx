@@ -9,10 +9,12 @@ import { AchievementToasts } from './AchievementToasts';
 
 installLocalStorage();
 
-const post = vi.fn((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
-vi.mock('../../lib/api', () => ({
-  api: { post: (path: string, body?: unknown) => post(path, body) },
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { post } = await import('../../test/doubles/api');
+
+beforeEach(() => {
+  post.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
+});
 
 let payload: AchievementsData = achievementsFixture();
 

@@ -26,30 +26,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public body: Record<string, unknown> = {},
-  ) {
-    super(message);
-  }
-}
-
-const get = vi.fn();
-const post = vi.fn();
-
-vi.mock('../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-  },
-  ApiError: FakeApiError,
-  // The provider subscribes to this on mount: a 401 the client could not renew is
-  // what drops the user and carries the reader to the sign-in screen. Nothing here
-  // fires it, so the double returns an unsubscribe and nothing else.
-  onSessionExpired: () => () => undefined,
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, post, ApiError } = await import('../test/doubles/api');
 
 // Imported after the mock so both halves of the chain pick it up.
 const { AuthProvider } = await import('./AuthProvider');
@@ -85,7 +63,7 @@ function App({ at = '/' }: { at?: string }) {
 const signInForm = () => screen.queryByLabelText(i18n.t('auth:field.identifier'));
 
 /** The API is down: /auth/me cannot answer, and neither can anything else. */
-const outage = () => Promise.reject(new FakeApiError(502, 'Bad Gateway'));
+const outage = () => Promise.reject(new ApiError(502, 'Bad Gateway'));
 
 beforeEach(async () => {
   get.mockReset();
@@ -132,16 +110,16 @@ describe('a session that outlives a server restart', () => {
     // A genuine sign-out: the API looked at the cookies and there is nothing to restore.
     get.mockImplementation((path: string) =>
       path === '/auth/me'
-        ? Promise.reject(new FakeApiError(401, 'unauthorized'))
+        ? Promise.reject(new ApiError(401, 'unauthorized'))
         : Promise.resolve({ registrationEnabled: true, demoAvailable: false }),
     );
-    post.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
+    post.mockRejectedValue(new ApiError(401, 'unauthorized'));
 
     render(<App />);
 
     await waitFor(() => expect(signInForm()).not.toBeNull());
     // One silent refresh was tried first, so "remember me" still works.
-    expect(post).toHaveBeenCalledWith('/auth/refresh', undefined);
+    expect(post).toHaveBeenCalledWith('/auth/refresh');
   });
 
   it('does not leave a signed-in reader stranded on /connexion', async () => {

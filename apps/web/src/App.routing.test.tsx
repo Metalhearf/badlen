@@ -21,24 +21,15 @@ import { achievementsFixture } from './test/achievements';
 
 installLocalStorage();
 
-const get = vi.fn((path: string) => {
-  if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
-  if (path === '/accounts') return Promise.resolve([]);
-  return Promise.resolve({});
-});
+vi.mock('./lib/api', () => import('./test/doubles/api'));
+const { get } = await import('./test/doubles/api');
 
-vi.mock('./lib/api', async () => {
-  const actual = await vi.importActual<typeof import('./lib/api')>('./lib/api');
-  return {
-    ...actual,
-    api: {
-      get: (path: string) => get(path),
-      post: () => Promise.resolve({ ok: true }),
-      del: () => Promise.resolve({}),
-      put: () => Promise.resolve({ ok: true }),
-      patch: () => Promise.resolve({ ok: true }),
-    },
-  };
+beforeEach(() => {
+  get.mockImplementation((path: string) => {
+    if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
+    if (path === '/accounts') return Promise.resolve([]);
+    return Promise.resolve({});
+  });
 });
 
 /* Signed in, without the round trip: what this file is about starts once the shell is

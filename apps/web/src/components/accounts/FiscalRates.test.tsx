@@ -3,13 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-const get = vi.fn();
-const patch = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
-  ApiError: class ApiError extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch } = await import('../../test/doubles/api');
 
 const { AccountSettingsTab } = await import('./AccountSettingsTab');
 const { FiscalEstimate } = await import('./FiscalEstimate');

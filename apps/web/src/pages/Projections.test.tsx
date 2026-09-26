@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -6,12 +6,12 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
-const patch = vi.fn().mockResolvedValue({});
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, patch } = await import('../test/doubles/api');
 
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
-}));
+beforeEach(() => {
+  patch.mockResolvedValue({});
+});
 
 const { Projections, legShare, projectionCurve } = await import('./Projections');
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');

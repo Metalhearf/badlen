@@ -3,18 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-const get = vi.fn();
-const patch = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: vi.fn(),
-    patch: (path: string, body?: unknown) => patch(path, body),
-    del: vi.fn(),
-  },
-  ApiError: class extends Error {},
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, patch } = await import('../../test/doubles/api');
 
 const { AccountContents } = await import('./AccountContents');
 const { HeldLinesOverview } = await import('./HeldLinesOverview');

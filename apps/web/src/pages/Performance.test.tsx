@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { GHOST_DELAY_MS } from '../components/ghost/GhostPage';
@@ -6,14 +6,14 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const get = vi.fn();
 // The preference write, which the store fires without awaiting it: the reader's choice is
 // stored server side, so this is the assertion that it leaves the browser at all.
-const patch = vi.fn(() => Promise.resolve({}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get, patch } = await import('../test/doubles/api');
 
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
-}));
+beforeEach(() => {
+  patch.mockResolvedValue({});
+});
 
 const { Performance } = await import('./Performance');
 const prefs = await import('../lib/preferences');

@@ -7,16 +7,13 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const login = vi.fn();
-const get = vi.fn();
 
 vi.mock('../auth/AuthProvider', () => ({
   useAuth: () => ({ login, register: vi.fn(), demoLogin: vi.fn() }),
 }));
 
-vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path) },
-  ApiError: class ApiError extends Error {},
-}));
+vi.mock('../lib/api', () => import('../test/doubles/api'));
+const { get } = await import('../test/doubles/api');
 
 // Imported after the mocks so the component picks them up.
 const { Login } = await import('./Login');

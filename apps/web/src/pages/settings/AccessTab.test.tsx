@@ -7,28 +7,8 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-class FakeApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const get = vi.fn();
-const post = vi.fn();
-const del = vi.fn();
-
-vi.mock('../../lib/api', () => ({
-  api: {
-    get: (path: string) => get(path),
-    post: (path: string, body?: unknown) => post(path, body),
-    put: vi.fn(),
-    del: (path: string) => del(path),
-  },
-  ApiError: FakeApiError,
-}));
+vi.mock('../../lib/api', () => import('../../test/doubles/api'));
+const { get, post, del } = await import('../../test/doubles/api');
 
 vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
 
