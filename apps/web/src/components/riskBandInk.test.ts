@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads two files and does arithmetic on them.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../test/paletteContrast';
+import { readSource } from '../test/sources';
 import { riskBand } from '../lib/profile';
 
 /**
@@ -25,8 +24,7 @@ import { riskBand } from '../lib/profile';
 /** WCAG 1.4.3 AA: 20px at weight 600 is ordinary text, not large. */
 const TEXT_MIN = 4.5;
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-const TILE = read('./InsightsGrid.tsx');
+const TILE = readSource('components/InsightsGrid.tsx');
 
 /**
  * The body of the risk tile, so what is measured is what that tile draws.

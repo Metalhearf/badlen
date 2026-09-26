@@ -1,10 +1,9 @@
 // @vitest-environment node
 // Nothing here renders: it reads index.css and the component's own source, and does
 // arithmetic on them.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { contrast, PALETTES } from './paletteContrast';
+import { readSource } from './sources';
 
 /**
  * The two lines written inside a block of the Blocs view of `AllocationCard`.
@@ -25,10 +24,7 @@ import { contrast, PALETTES } from './paletteContrast';
  */
 const TEXT_MIN = 4.5;
 
-const SOURCE = readFileSync(
-  fileURLToPath(new URL('../components/AllocationCard.tsx', import.meta.url)),
-  'utf8',
-);
+const SOURCE = readSource('components/AllocationCard.tsx');
 
 describe('the label written inside a block of the Blocs view', () => {
   it('holds 4.5:1 between its ink and its halo on all twenty-four palettes', () => {

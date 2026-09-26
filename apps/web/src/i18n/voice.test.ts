@@ -1,8 +1,9 @@
 // @vitest-environment node
 // Nothing here renders, so nothing here needs a browser.
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { tree } from '../test/sources';
 
 /**
  * The French app addresses its reader as `vous`, everywhere.
@@ -68,9 +69,8 @@ const TUTOIEMENT: [name: string, pattern: RegExp][] = [
  */
 const NOT_AN_ADDRESS = new Set<string>([]);
 
-const namespaces = readdirSync(LOCALES_DIR)
-  .filter((f) => f.endsWith('.json'))
-  .map((f) => f.replace(/\.json$/, ''))
+const namespaces = tree(LOCALES_DIR, (f) => f.endsWith('.json'))
+  .map(({ file }) => file.replace(/\.json$/, ''))
   .sort();
 
 describe('the French app says vous', () => {

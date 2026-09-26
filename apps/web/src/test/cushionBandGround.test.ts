@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads index.css and the component, and does arithmetic on both.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { contrast, PALETTES, tintOver } from './paletteContrast';
+import { readSource } from './sources';
 
 /**
  * The ground under the cushion dialog's band message, and why it carries no tint.
@@ -21,11 +20,8 @@ const TEXT_MIN = 4.5;
 /** Under this share, a tint is a number in a stylesheet and not a colour on a screen. */
 const INVISIBLE = 0.03;
 
-const SOURCE = readFileSync(
-  fileURLToPath(new URL('../components/goals/CushionDialog.tsx', import.meta.url)),
-  'utf8',
-);
-const GOALS = readFileSync(fileURLToPath(new URL('../lib/goals.ts', import.meta.url)), 'utf8');
+const SOURCE = readSource('components/goals/CushionDialog.tsx');
+const GOALS = readSource('lib/goals.ts');
 
 /** The three band colours, straight out of `BAND_COLOR`, not copied here. */
 const BANDS = [...GOALS.matchAll(/^\s{2}(\w+): 'var\((--[a-z-]+)\)',$/gm)].map((m) => ({

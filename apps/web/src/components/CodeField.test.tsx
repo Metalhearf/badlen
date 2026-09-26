@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { readSource } from '../test/sources';
 import { SKINS } from '../theme/skins';
 
 installLocalStorage();
@@ -81,7 +80,7 @@ const NON_TEXT = 3;
 
 // Read from the working directory rather than from import.meta.url: the jsdom
 // environment hands modules an http:// url, which readFileSync will not take.
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+const css = readSource('index.css');
 
 /** One selector a token block can be written under. */
 const SELECTOR = String.raw`(?::root|\[data-theme='dark'\]|\[data-skin='[a-z-]+'\](?:\[data-theme='dark'\])?)`;

@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads source files and does arithmetic on them.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PALETTES } from './paletteContrast';
+import { readSource } from './sources';
 
 /**
  * Two colour tokens are allowed to hold one value. Two colour tokens drawn in one view,
@@ -23,11 +22,9 @@ import { PALETTES } from './paletteContrast';
  * colours a component stopped drawing with passes while the screen regresses.
  */
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-
-const ASSET_CLASSES = read('../lib/assetClasses.ts');
-const BUDGET_PAGE = read('../pages/Budget.tsx');
-const SIMULATOR = read('../components/tools/BudgetSankey.tsx');
+const ASSET_CLASSES = readSource('lib/assetClasses.ts');
+const BUDGET_PAGE = readSource('pages/Budget.tsx');
+const SIMULATOR = readSource('components/tools/BudgetSankey.tsx');
 
 /** `var(--x)` and bare `'#rrggbb'` alike: `PALETTE` holds three of the latter. */
 const COLOURS = /'(var\(--[a-z0-9-]+\)|#[0-9a-f]{6})'/gi;

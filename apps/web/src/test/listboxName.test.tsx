@@ -1,8 +1,7 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Select } from '../components/ui';
+import { sources as appSources } from './sources';
 
 /**
  * A list that opens has to say what it is a list of.
@@ -41,29 +40,17 @@ describe('the list a Select opens', () => {
   });
 
   it('leaves no list in the sources that can open without a name', () => {
-    const sources: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir)) {
-        const path = join(dir, entry);
-        if (statSync(path).isDirectory()) walk(path);
-        else if (path.endsWith('.tsx') && !path.includes('.test.')) sources.push(path);
-      }
-    };
-    walk(join(__dirname, '..'));
-
     const nameless: string[] = [];
-    for (const path of sources) {
+    for (const { file, text } of appSources(['.tsx'])) {
       // Comments out first, both kinds. A sentence inside the tag explaining why the
       // name is there is allowed to hold a `>`, and one of them does, which would read as
       // the tag closing halfway through the paragraph; and the docblock of `Select`
       // quotes `role="listbox"` while explaining it, which would read as a second list.
-      const source = readFileSync(path, 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/^\s*\/\/.*$/gm, '');
+      const source = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
       for (const m of source.matchAll(/role="listbox"/g)) {
         const tag = source.slice(m.index, source.indexOf('>', m.index));
         if (/aria-label(?:ledby)?=/.test(tag)) continue;
-        nameless.push(`${path.slice(join(__dirname, '..').length + 1)}`);
+        nameless.push(file);
       }
     }
     expect(nameless).toEqual([]);

@@ -1,8 +1,7 @@
 // @vitest-environment node
 // Nothing here renders; this reads the sources off disk.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readSource, WEB_SRC, tree } from './sources';
 
 /**
  * A docblock says nothing about itself: it describes whatever declaration follows
@@ -22,7 +21,7 @@ import { describe, expect, it } from 'vitest';
  * whatever was slipped in between, unless it is one of the pairs named below.
  */
 describe('a docblock and the declaration it opens', () => {
-  const src = readFileSync(join(__dirname, '../components/AppLayout.tsx'), 'utf8');
+  const src = readSource('components/AppLayout.tsx');
 
   it('keeps the navigation-list paragraph on the function that takes those props', () => {
     const anchor = 'The navigation list, shared by the desktop sidebar and the mobile drawer';
@@ -46,20 +45,11 @@ describe('a docblock and the declaration it opens', () => {
   });
 
   it('leaves no docblock stacked on another one in the browser sources', () => {
-    const sources: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir)) {
-        if (entry === 'generated' || entry === 'node_modules' || entry === 'dist') continue;
-        const full = join(dir, entry);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (entry.endsWith('.ts') || entry.endsWith('.tsx')) sources.push(full);
-      }
-    };
-    walk(join(__dirname, '..'));
+    const sources = tree(WEB_SRC, (file) => /\.tsx?$/.test(file));
 
     const stacked: string[] = [];
-    for (const file of sources) {
-      const lines = readFileSync(file, 'utf8').split('\n');
+    for (const { path, text } of sources) {
+      const lines = text.split('\n');
       for (let i = 0; i + 1 < lines.length; i++) {
         // A block closes on this line and the next one opens another. The one-line form
         // `/** … */` closes on the line it opens, so both ends are tested here rather
@@ -79,7 +69,7 @@ describe('a docblock and the declaration it opens', () => {
         let decl = close + 1;
         while (decl < lines.length && lines[decl]!.trim() === '') decl++;
         const under = lines[decl]?.trim() ?? '(rien ne suit)';
-        stacked.push(`${file.slice(file.lastIndexOf('/src/') + 1)}  ${under}`);
+        stacked.push(`${path.slice(path.lastIndexOf('/src/') + 1)}  ${under}`);
       }
     }
     // One pair is deliberate and stays: `TierRing.tsx` explains why the tier marks are

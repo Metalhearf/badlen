@@ -19,8 +19,10 @@ import { join } from 'node:path';
 const ROOT = join(__dirname, '..');
 
 export interface Source {
-  /** Path under `src/`, with forward slashes: what a failure names. */
+  /** Path under the walked root, with forward slashes: what a failure names. */
   file: string;
+  /** Its absolute path, for a caller that has to hand it to something else. */
+  path: string;
   text: string;
 }
 
@@ -29,24 +31,40 @@ export function readSource(file: string): string {
   return readFileSync(join(ROOT, file), 'utf8');
 }
 
+/** Directories no walk of this app ever has business in. */
+const SKIPPED = new Set(['node_modules', 'dist', 'dev-dist', 'coverage']);
+
 /**
- * Every source of the app under `src/`, tests excluded.
+ * Every file under `root`, read, with dependencies and build output left out.
  *
- * `extensions` picks which ones: `.tsx` for the markup, both for the modules beside it.
+ * `keep` is the one filter, applied to the path relative to `root`, so which files a test
+ * is about stays written at its own call site instead of inside a walk of its own.
  */
-export function sources(extensions: readonly string[] = ['.ts', '.tsx']): Source[] {
+export function tree(root: string, keep: (file: string) => boolean = () => true): Source[] {
   const found: Source[] = [];
   const walk = (dir: string, prefix: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name);
       const file = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (entry.name !== 'node_modules') walk(path, file);
-      } else if (extensions.some((e) => entry.name.endsWith(e)) && !entry.name.includes('.test.')) {
-        found.push({ file, text: readFileSync(path, 'utf8') });
+        if (!SKIPPED.has(entry.name)) walk(path, file);
+      } else if (keep(file)) {
+        found.push({ file, path, text: readFileSync(path, 'utf8') });
       }
     }
   };
-  walk(ROOT, '');
-  return found;
+  walk(root, '');
+  return found.sort((a, b) => a.file.localeCompare(b.file));
 }
+
+/**
+ * Every source of the app under `src/`, tests excluded.
+ *
+ * `extensions` picks which ones: `.tsx` for the markup, both for the modules beside it.
+ */
+export function sources(extensions: readonly string[] = ['.ts', '.tsx']): Source[] {
+  return tree(ROOT, (file) => extensions.some((e) => file.endsWith(e)) && !file.includes('.test.'));
+}
+
+/** Where `apps/web/src` is, for a caller walking a sibling tree beside it. */
+export const WEB_SRC = ROOT;

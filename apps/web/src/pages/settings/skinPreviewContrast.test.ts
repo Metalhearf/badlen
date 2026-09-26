@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads two files and does arithmetic on them.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SKINS } from '../../theme/skins';
+import { readSource } from '../../test/sources';
 
 /**
  * What the palette preview is allowed to look like, measured rather than asserted in prose.
@@ -30,10 +29,8 @@ const NON_TEXT_MIN = 3;
 /** WCAG 1.4.3 AA: the swatch's figures are 8px and 10px, so ordinary text, not large. */
 const TEXT_MIN = 4.5;
 
-const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-
-const CSS = read('../../index.css');
-const COMPONENT = read('./PreferencesTab.tsx');
+const CSS = readSource('index.css');
+const COMPONENT = readSource('pages/settings/PreferencesTab.tsx');
 
 /** Every `selector { --token: value; ... }` block, in the order the file declares them. */
 const BLOCKS = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({

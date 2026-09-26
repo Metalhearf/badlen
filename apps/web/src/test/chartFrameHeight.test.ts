@@ -1,8 +1,7 @@
 // @vitest-environment node
 // Nothing here renders; this reads the sources off disk.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sources as appSources } from './sources';
 
 /**
  * Every chart box owns a height, and a floor is not one.
@@ -22,17 +21,7 @@ import { describe, expect, it } from 'vitest';
  * different thing and answers for itself.
  */
 describe('the box a chart is drawn in', () => {
-  const root = join(__dirname, '..');
-  const sources: { file: string; text: string }[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      const path = join(dir, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (entry.endsWith('.tsx') && !entry.includes('.test.'))
-        sources.push({ file: path.slice(root.length + 1), text: readFileSync(path, 'utf8') });
-    }
-  };
-  walk(root);
+  const sources = appSources(['.tsx']);
 
   /** Every `<ChartFrame ...>` opening tag, up to the `>` that closes it. */
   const FRAMES = /<ChartFrame\b[^>]*>/g;

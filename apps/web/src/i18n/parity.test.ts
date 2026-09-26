@@ -1,9 +1,10 @@
 // @vitest-environment node
 // Nothing here renders, so nothing here needs a browser. Building one costs about a
 // second and a half per file on a busy machine and buys this file nothing.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sources, tree } from '../test/sources';
 
 /**
  * The two languages, kept level.
@@ -20,7 +21,6 @@ import { describe, expect, it } from 'vitest';
  */
 
 const LOCALES_DIR = join(__dirname, 'locales');
-const WEB_SRC = join(__dirname, '..');
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
@@ -28,9 +28,8 @@ const read = (lng: string, ns: string): Record<string, Json> =>
   JSON.parse(readFileSync(join(LOCALES_DIR, lng, `${ns}.json`), 'utf8')) as Record<string, Json>;
 
 const namespaces = (lng: string) =>
-  readdirSync(join(LOCALES_DIR, lng))
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => f.replace(/\.json$/, ''))
+  tree(join(LOCALES_DIR, lng), (f) => f.endsWith('.json'))
+    .map(({ file }) => file.replace(/\.json$/, ''))
     .sort();
 
 /**
@@ -296,15 +295,6 @@ describe('the English file is not a copy of the French one', () => {
 
 /* -------------------------------------------------------------------------- */
 
-/** Files the visible-string sweep reads: every component, not the tests. */
-function tsxFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) return tsxFiles(p);
-    return name.endsWith('.tsx') && !name.endsWith('.test.tsx') ? [p] : [];
-  });
-}
-
 /**
  * Strings that are visible and yet legitimately hard-coded: the product name, and
  * a placeholder listing ticker symbols, which are not words in any language.
@@ -331,10 +321,9 @@ describe('no visible string escapes the locale files', () => {
   it('finds none in the components', () => {
     const found: string[] = [];
 
-    for (const file of tsxFiles(WEB_SRC)) {
-      const rel = file.slice(WEB_SRC.length + 1);
+    for (const { file: rel, text } of sources(['.tsx'])) {
       // Import lines are blanked rather than dropped so line numbers stay true.
-      const lines = readFileSync(file, 'utf8')
+      const lines = text
         .replace(/^import[\s\S]*?from\s+'[^']*';$/gm, (m) => m.replace(/[^\n]/g, ''))
         .split('\n');
 

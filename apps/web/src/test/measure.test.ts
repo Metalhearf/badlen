@@ -11,20 +11,7 @@
  * ceilings says it in words and never in its own syntax.
  */
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-
-const SRC = join(__dirname, '..');
-
-/** Every source the app ships, tests excluded: a test may name a class to assert it. */
-function sources(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) sources(path, out);
-    else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) out.push(path);
-  }
-  return out;
-}
+import { readSource, sources } from './sources';
 
 /**
  * A reading ceiling written somewhere other than `index.css`.
@@ -39,19 +26,17 @@ const COPIED_CEILING = /\bmax-w-(?:prose|\[[\d.]+ch\])/g;
 describe('the measure lives in index.css', () => {
   it('no component writes a reading ceiling of its own', () => {
     const found: string[] = [];
-    for (const file of sources(SRC)) {
-      const text = readFileSync(file, 'utf8');
-      for (const line of text.split('\n').entries()) {
-        const [index, row] = line;
+    for (const { file, text } of sources()) {
+      for (const [index, row] of text.split('\n').entries()) {
         for (const hit of row.matchAll(COPIED_CEILING))
-          found.push(`${file.replace(`${SRC}/`, '')}:${index + 1}  ${hit[0]}  ${row.trim()}`);
+          found.push(`${file}:${index + 1}  ${hit[0]}  ${row.trim()}`);
       }
     }
     expect(found).toEqual([]);
   });
 
   it('declares the three measures, and each of them once', () => {
-    const css = readFileSync(join(SRC, 'index.css'), 'utf8');
+    const css = readSource('index.css');
     // The values are argued in the comment above each rule. Held here so that moving one
     // is a change somebody made on purpose rather than a keystroke nothing notices.
     for (const [selector, width] of [
@@ -67,14 +52,13 @@ describe('the measure lives in index.css', () => {
   it('every measure class a component asks for is one of the three', () => {
     const declared = new Set(['measure', 'measure-line', 'measure-note']);
     const unknown: string[] = [];
-    for (const file of sources(SRC)) {
-      for (const [index, row] of readFileSync(file, 'utf8').split('\n').entries()) {
+    for (const { file, text } of sources()) {
+      for (const [index, row] of text.split('\n').entries()) {
         // Prose about measuring says "measure" too, so only a class list counts: the hit
         // has to sit inside a `className` value on the same line.
         if (!/className=/.test(row)) continue;
         for (const hit of row.matchAll(/\bmeasure(?:-[a-z]+)*\b/g))
-          if (!declared.has(hit[0]))
-            unknown.push(`${file.replace(`${SRC}/`, '')}:${index + 1}  ${hit[0]}`);
+          if (!declared.has(hit[0])) unknown.push(`${file}:${index + 1}  ${hit[0]}`);
       }
     }
     expect(unknown).toEqual([]);

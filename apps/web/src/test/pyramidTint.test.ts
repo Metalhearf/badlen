@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads index.css and the component, and does arithmetic on both.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { contrast, PALETTES, tintOver } from './paletteContrast';
+import { readSource } from './sources';
 
 /**
  * The investment pyramid's tiers, and the ink written on top of them.
@@ -22,10 +21,7 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
  */
 const TEXT_MIN = 4.5;
 
-const SOURCE = readFileSync(
-  fileURLToPath(new URL('../components/advice/InvestmentPyramid.tsx', import.meta.url)),
-  'utf8',
-);
+const SOURCE = readSource('components/advice/InvestmentPyramid.tsx');
 
 /** The share of `--tint-max` the component asks for, in each of the two states. */
 function share(name: 'ACTIVE_SHARE' | 'RESTING_SHARE'): number {

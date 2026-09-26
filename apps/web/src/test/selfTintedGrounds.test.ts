@@ -1,8 +1,7 @@
 // @vitest-environment node
 // Nothing here renders: it reads the sources off disk and does arithmetic on index.css.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sources as appSources } from './sources';
 import { contrast, PALETTES, tintOver } from './paletteContrast';
 
 /**
@@ -28,17 +27,7 @@ const INVISIBLE = 0.03;
 const ACCENTS = ['--brand', '--positive', '--negative', '--gold'];
 const GROUNDS = ['--surface', '--surface-2', '--paper'];
 
-const root = join(__dirname, '..');
-const sources: { file: string; text: string }[] = [];
-const walk = (dir: string) => {
-  for (const entry of readdirSync(dir)) {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) walk(path);
-    else if (entry.endsWith('.tsx') && !entry.includes('.test.'))
-      sources.push({ file: path.slice(root.length + 1), text: readFileSync(path, 'utf8') });
-  }
-};
-walk(root);
+const sources = appSources(['.tsx']);
 
 /**
  * Every quoted run of class names in the sources, which is the unit the rule is read on: a

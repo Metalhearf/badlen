@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { readSource } from '../../test/sources';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { stubElementRect } from '../../test/rect';
@@ -443,12 +442,7 @@ describe('the name of a share and the band that carries it', () => {
   });
 
   it("leaves the ring's column at the floor it had", () => {
-    // `import.meta.url` est une url http sous jsdom, que readFileSync refuse: le meme
-    // detour que CodeField.test.tsx, qui lit index.css depuis la racine de l'app.
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/components/accounts/DetailRows.tsx'),
-      'utf8',
-    );
+    const source = readSource('components/accounts/DetailRows.tsx');
 
     // Le prix de la premiere moitie, s'il fallait la payer en largeur: 22rem, mesure.
     expect(source).toContain('grid-cols-[minmax(0,3fr)_minmax(17rem,1fr)]');

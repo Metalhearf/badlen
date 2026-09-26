@@ -1,9 +1,8 @@
 // @vitest-environment node
 // Nothing here renders: it reads the sources and the stylesheet, and does arithmetic.
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../test/paletteContrast';
+import { readSource, sources } from '../test/sources';
 
 /**
  * Where a chart's hover bubble takes the colour of its words, held as a rule rather than as
@@ -26,24 +25,6 @@ import { PALETTES, contrast } from '../test/paletteContrast';
 
 /** WCAG 1.4.3: what a figure owes the reader behind it, at this size. */
 const TEXT_MIN = 4.5;
-
-const SRC = fileURLToPath(new URL('..', import.meta.url));
-
-/** Every `.tsx` the app ships, tests excluded, as `[path relative to src, code]`. */
-function sources(): [string, string][] {
-  const out: [string, string][] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(`${SRC}${dir}`, { withFileTypes: true })) {
-      const path = `${dir}${entry.name}`;
-      if (entry.isDirectory()) walk(`${path}/`);
-      else if (entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) {
-        out.push([path, readFileSync(`${SRC}${path}`, 'utf8')]);
-      }
-    }
-  };
-  walk('');
-  return out;
-}
 
 /**
  * The opening tag of every `<Tooltip …>` in a file.
@@ -78,8 +59,8 @@ function tooltipTags(code: string): string[] {
   return tags;
 }
 
-const SOURCES = sources();
-const WITH_TOOLTIPS = SOURCES.filter(([, code]) => tooltipTags(code).length > 0);
+const SOURCES = sources(['.tsx']);
+const WITH_TOOLTIPS = SOURCES.filter(({ text }) => tooltipTags(text).length > 0);
 
 const worst = (pair: (t: Record<string, string>) => number) =>
   PALETTES.map((p) => [p.name, pair(p.tokens)] as const).reduce((low, cur) =>
@@ -92,16 +73,16 @@ describe('the hover bubble of a chart', () => {
   it('is looked for where it is actually drawn', () => {
     // Without this guard, a scanner that finds nothing turns the whole file green.
     expect(WITH_TOOLTIPS.length).toBeGreaterThanOrEqual(10);
-    expect(WITH_TOOLTIPS.map(([path]) => path)).toContain('pages/Fees.tsx');
+    expect(WITH_TOOLTIPS.map(({ file }) => file)).toContain('pages/Fees.tsx');
   });
 
   it("leaves no chart to recharts' own item renderer", () => {
     // The heart of the measure, and the only shape that bears on the rule: a future chart
     // laying down a bare `<Tooltip>` would take its series colour to write its amount, and
     // this assertion is what would say so.
-    for (const [path, code] of WITH_TOOLTIPS) {
-      for (const tag of tooltipTags(code)) {
-        expect(tag, `${path} : ${tag.replace(/\s+/g, ' ')}`).toMatch(/\bcontent=/);
+    for (const { file, text } of WITH_TOOLTIPS) {
+      for (const tag of tooltipTags(text)) {
+        expect(tag, `${file} : ${tag.replace(/\s+/g, ' ')}`).toMatch(/\bcontent=/);
       }
     }
   });
@@ -110,16 +91,16 @@ describe('the hover bubble of a chart', () => {
     // Les deux props par lesquelles on repare une couleur au lieu de la deplacer.
     // `contentStyle` ne peut d'ailleurs pas la reparer : elle habille l'enveloppe, et
     // la couleur qui cache le montant est un style en ligne sur l'item a l'interieur.
-    for (const [path, code] of SOURCES) {
-      expect(code, path).not.toMatch(/\bcontentStyle=/);
-      expect(code, path).not.toMatch(/\bitemStyle=/);
+    for (const { file, text } of SOURCES) {
+      expect(text, file).not.toMatch(/\bcontentStyle=/);
+      expect(text, file).not.toMatch(/\bitemStyle=/);
     }
   });
 });
 
 describe('ChartTooltip, the owner of the drawing', () => {
-  const CODE = readFileSync(`${SRC}components/ChartTooltip.tsx`, 'utf8');
-  const KIT = readFileSync(`${SRC}components/analytics/chartKit.tsx`, 'utf8');
+  const CODE = readSource('components/ChartTooltip.tsx');
+  const KIT = readSource('components/analytics/chartKit.tsx');
 
   it('spends the series colour on the dot alone, and on no word', () => {
     // Sur le code seul : le bloc de commentaire au-dessus explique justement d ou

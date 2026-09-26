@@ -1,8 +1,7 @@
 // @vitest-environment node
 // Nothing here renders; this reads the sources off disk.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readSource, sources as appSources } from './sources';
 
 /**
  * Border colours, and the one that is actually painted.
@@ -21,18 +20,8 @@ import { describe, expect, it } from 'vitest';
  * already draws its own: by a rule that is not a utility.
  */
 describe('a border colour a source asks for', () => {
-  const root = join(__dirname, '..');
-  const css = readFileSync(join(root, 'index.css'), 'utf8');
-  const sources: { file: string; text: string }[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      const path = join(dir, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.(tsx?|css)$/.test(entry) && !entry.includes('.test.'))
-        sources.push({ file: path.slice(root.length + 1), text: readFileSync(path, 'utf8') });
-    }
-  };
-  walk(root);
+  const css = readSource('index.css');
+  const sources = appSources(['.ts', '.tsx', '.css']);
 
   it('is overruled by an unlayered rule, which is why none of them lands', () => {
     const star = css.indexOf('* {\n  border-color: var(--line);\n}');
