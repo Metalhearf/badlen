@@ -10,6 +10,7 @@ import { transactionSearchText } from '@badlen/shared';
 import { isDatabaseUnreachable } from '../prisma/unreachable';
 import {
   buildDemoModel,
+  type DemoModel,
   AV_AGE,
   BALANCE_DAY,
   CRYPTO_AGE,
@@ -40,6 +41,19 @@ import { ymd } from '../common/date-utc';
 
 /** Months of checking-account transactions to write. */
 const TX_MONTHS = 18;
+
+/** A category of the shipped tree, by the two levels of its seed key. */
+type CategoryLookup = (parent: string, child?: string) => string;
+
+/** The accounts the steps after `seedAccounts` have to be able to name. */
+interface DemoAccounts {
+  /** Those whose balance is typed, keyed the way the model keys their runs. */
+  typed: Record<DemoBalanceKey, string>;
+  /** Which account holds each of the model's priced lines. */
+  holder: Record<PriceKey, string>;
+  /** The PEA, whose compte especes carries a stated balance of its own. */
+  pea: string;
+}
 
 /**
  * The demonstration cushion: what a month costs this household, and how many of those
@@ -230,9 +244,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
   private async seedData(userId: string): Promise<void> {
     const now = new Date();
     const m = buildDemoModel(now);
-    const { monthDate } = m;
 
-    // --- categories (the defaults a new account gets) ---
+    const catId = await this.seedCategories(userId);
+    const assetId = await this.seedAssets(userId);
+    await this.seedPrices(assetId, m);
+    const accounts = await this.seedAccounts(userId, m);
+    await this.seedHoldings(accounts, assetId, m);
+    await this.seedManualBalances(accounts, m);
+    await this.seedTrades(userId, accounts, assetId, m);
+    await this.seedTransactions(accounts, catId, m, now);
+    await this.seedGoals(userId, accounts);
+    await this.seedSnapshots(userId, m);
+  }
+
+  /** The defaults a new account gets, and the way to name one of them afterwards. */
+  private async seedCategories(userId: string): Promise<CategoryLookup> {
     await seedDefaultCategories(this.prisma.category, userId);
     const cats = await this.prisma.category.findMany({ where: { userId } });
     /**
@@ -252,8 +278,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
       if (!row) throw new Error(`demo seed: no category for ${key}`);
       return row.id;
     };
+    return catId;
+  }
 
-    // --- assets ---
+  /** The five securities the demonstration holds, keyed the way the model keys them. */
+  private async seedAssets(userId: string): Promise<Record<PriceKey, string>> {
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
       this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
     // Every name, ticker and ISIN here is invented, and the ISINs are built so they stay
@@ -282,7 +311,14 @@ export class DemoSeedService implements OnApplicationBootstrap {
       btc: btc.id,
       eth: eth.id,
     };
+    return assetId;
+  }
 
+  /**
+   * Monthly over the whole span, then daily over the recent window, so a one-month
+   * chart has a point per day instead of a lone dot.
+   */
+  private async seedPrices(assetId: Record<PriceKey, string>, m: DemoModel): Promise<void> {
     // --- price history: monthly over the whole span, then daily over the recent
     // window, so a one-month chart has a point per day instead of a lone dot ---
     const priceRows: { assetId: string; date: Date; price: string }[] = [];
@@ -294,8 +330,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
       }
     }
     await this.prisma.priceHistory.createMany({ data: priceRows });
+  }
 
-    // --- accounts ---
+  /** The thirteen accounts, and which of them the later steps have to name. */
+  private async seedAccounts(userId: string, m: DemoModel): Promise<DemoAccounts> {
+    const { monthDate } = m;
     const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name, type, ...extra } });
     // Every brand below is a parody, so the demonstration names no real company. What is
@@ -446,15 +485,29 @@ export class DemoSeedService implements OnApplicationBootstrap {
       loanTermMonths: STUDIO_TERM,
       linkedAccountId: studio.id,
     });
-    const accountFor: Record<PriceKey, string> = {
-      etf: pea.id,
-      fund: av.id,
-      stock: cto.id,
-      btc: crypto.id,
-      eth: crypto.id,
+    return {
+      typed: {
+        checking: checking.id,
+        livretA: livretA.id,
+        ldds: ldds.id,
+        crowd: crowd.id,
+        scpi: scpi.id,
+        house: house.id,
+        mortgage: mortgage.id,
+        studio: studio.id,
+        studioLoan: studioMortgage.id,
+      },
+      holder: { etf: pea.id, fund: av.id, stock: cto.id, btc: crypto.id, eth: crypto.id },
+      pea: pea.id,
     };
+  }
 
-    // --- holdings: quantity and cost basis are the sum of the dated lots ---
+  /** One line per security, its quantity and cost basis summed from the dated lots. */
+  private async seedHoldings(
+    accounts: DemoAccounts,
+    assetId: Record<PriceKey, string>,
+    m: DemoModel,
+  ): Promise<void> {
     // `feesTotal` is left unstated on purpose. A line carrying dated orders is read off
     // those orders, so a figure in that column is ignored everywhere and shown on no
     // screen: the fees page prints "0,00 EUR paid" while the correction form prefills a
@@ -463,15 +516,17 @@ export class DemoSeedService implements OnApplicationBootstrap {
     for (const key of Object.keys(assetId) as PriceKey[]) {
       await this.prisma.holding.create({
         data: {
-          accountId: accountFor[key],
+          accountId: accounts.holder[key],
           assetId: assetId[key],
           quantity: m.quantity[key].toFixed(8),
           costBasis: m.costBasis[key].toFixed(2),
         },
       });
     }
+  }
 
-    // --- manual balances -----------------------------------------------------
+  /** Every balance the demonstration states by hand, on the day it was stated. */
+  private async seedManualBalances(accounts: DemoAccounts, m: DemoModel): Promise<void> {
     // The PEA's compte espèces, on the day the transfer landed rather than today: a
     // stated balance on an account that also holds lines is the cash beside them, which
     // is the whole of what the Espèces card draws, and a demonstration that never showed
@@ -482,7 +537,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // exception to it: nothing about those espèces moves until the visitor moves them.
     await this.prisma.manualBalance.create({
       data: {
-        accountId: pea.id,
+        accountId: accounts.pea,
         date: m.peaCash.date,
         balance: m.peaCash.amount.toFixed(2),
       },
@@ -506,21 +561,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
      * own curve read every month or every quarter for the seven others, where nobody knows
      * and no step is qualified.
      */
-    // A `Record` over the model's own key type and not a list, so the pairing is checked
-    // rather than remembered: a run added to the model with no account named for it here
-    // stops the build, which is the only place that mistake could otherwise hide.
-    const runOf: Record<DemoBalanceKey, string> = {
-      checking: checking.id,
-      livretA: livretA.id,
-      ldds: ldds.id,
-      crowd: crowd.id,
-      scpi: scpi.id,
-      house: house.id,
-      mortgage: mortgage.id,
-      studio: studio.id,
-      studioLoan: studioMortgage.id,
-    };
-    for (const [key, accountId] of Object.entries(runOf) as [DemoBalanceKey, string][]) {
+    // `accounts.typed` is a `Record` over the model's own key type and not a list, so the
+    // pairing is checked rather than remembered: a run added to the model with no account
+    // named for it stops the build, which is the only place that mistake could hide.
+    for (const [key, accountId] of Object.entries(accounts.typed) as [DemoBalanceKey, string][]) {
       await this.prisma.manualBalance.createMany({
         data: m.typedBalances[key].map((point) => ({
           accountId,
@@ -530,12 +574,20 @@ export class DemoSeedService implements OnApplicationBootstrap {
         })),
       });
     }
+  }
 
-    // --- trades: the very lots the holdings were computed from ---
+  /** The very lots the holdings were computed from. */
+  private async seedTrades(
+    userId: string,
+    accounts: DemoAccounts,
+    assetId: Record<PriceKey, string>,
+    m: DemoModel,
+  ): Promise<void> {
+    const { monthDate } = m;
     await this.prisma.trade.createMany({
       data: m.lots.map((l) => ({
         userId,
-        accountId: accountFor[l.asset],
+        accountId: accounts.holder[l.asset],
         assetId: assetId[l.asset],
         date: monthDate(l.age),
         side: 'buy',
@@ -546,8 +598,15 @@ export class DemoSeedService implements OnApplicationBootstrap {
         source: 'demo',
       })),
     });
+  }
 
-    // --- checking transactions, the last 18 months ---
+  /** Eighteen months of the checking account, plus what comes round less often. */
+  private async seedTransactions(
+    accounts: DemoAccounts,
+    catId: CategoryLookup,
+    m: DemoModel,
+    now: Date,
+  ): Promise<void> {
     const tx: {
       accountId: string;
       date: Date;
@@ -567,7 +626,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       child?: string,
     ) => {
       tx.push({
-        accountId: checking.id,
+        accountId: accounts.typed.checking,
         date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day)),
         amount: amount.toFixed(2),
         label,
@@ -680,8 +739,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
     line(1, 28, 900, 'Prime annuelle', 'revenus', 'primes-et-bonus');
     line(5, 29, 180, 'Note de frais', 'remboursements', 'remboursement-de-frais');
     await this.prisma.transaction.createMany({ data: tx });
+  }
 
-    // --- goals: a funded cushion and two projects, one of each state ---
+  /** A funded cushion and two projects, one of each state. */
+  private async seedGoals(userId: string, accounts: DemoAccounts): Promise<void> {
     // The cushion is funded by the Livret A alone, the deposit goal by the LDDS: an
     // account funds one goal, so the demonstration cannot show the same euros twice.
     await this.prisma.goal.createMany({
@@ -693,7 +754,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           targetAmount: (DEMO_CUSHION_EXPENSES * DEMO_CUSHION_MONTHS).toFixed(2),
           monthlyExpenses: DEMO_CUSHION_EXPENSES.toFixed(2),
           monthsCovered: DEMO_CUSHION_MONTHS,
-          accountIds: [livretA.id],
+          accountIds: [accounts.typed.livretA],
         },
         {
           userId,
@@ -704,7 +765,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
           horizonMonths: 36,
           contributionAmount: '400.00',
           contributionFrequency: 'month',
-          accountIds: [ldds.id],
+          accountIds: [accounts.typed.ldds],
         },
         {
           userId,
@@ -717,8 +778,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
         },
       ],
     });
+  }
 
-    // --- net-worth history ---
+  /** The stored net-worth history, one point a month. */
+  private async seedSnapshots(userId: string, m: DemoModel): Promise<void> {
     await this.prisma.netWorthSnapshot.createMany({
       data: m.snapshots.map((s) => ({
         userId,
