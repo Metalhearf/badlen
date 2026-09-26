@@ -2,26 +2,19 @@ import { Decimal } from 'decimal.js';
 import { round2 } from '../common/num';
 
 /**
- * The rate the long-term projection falls back to (a conservative broad-ETF ongoing
- * charge), and the only number this file invents.
+ * The rate the long-term projection falls back to, a conservative broad-ETF ongoing
+ * charge, and the only number this file invents.
  *
- * It is a whole-portfolio fallback, not a per-line one, and the difference is worth
- * stating because it is the opposite of what a substitution rate usually means. This
- * constant is read at exactly one place, `avgTer ?? DEFAULT_TER_PCT`, and `avgTer` is
- * null only when the lines that declare a TER add up to no value at all: either none
- * declares one, or the only ones that do have no price or are worth zero. The moment
- * one priced line declares a rate, the projection runs at the value-weighted average
- * of the lines that declare one and multiplies every invested euro by it, including
- * the euros sitting on lines that declare nothing. A reader holding 10 000 at 0.10 %
- * and 30 000 with no TER entered is projected at 0.10 % over the whole 40 000, not at
- * 0.10 % on one line and 0.20 % on the other, so a single cheap line pulls the
+ * A whole-portfolio fallback and not a per-line one, which is the opposite of what a
+ * substitution rate usually means: it is read only at `avgTer ?? DEFAULT_TER_PCT`, and
+ * `avgTer` is null only when the lines declaring a TER add up to no value at all. The
+ * moment one priced line declares a rate, the projection runs at the value-weighted
+ * average of the lines that declare one and multiplies every invested euro by it,
+ * including euros on lines that declare nothing, so a single cheap line pulls the
  * projection of an entire undeclared portfolio down with it.
  *
- * The web copy branches on the same condition and says the same thing: fees.json's
- * kpi.projectedNoteDefault ("Aucun frais courant saisi", no ongoing charge entered at
- * all) is what the reader sees when avgTer is null, and kpi.projectedNote ("aux frais
- * courants moyens") when it is not. The Analyse tab of the accounts screen says it in
- * its own words, off the same null.
+ * The web copy branches on the same null and says which of the two it is showing; the
+ * Analyse tab says it in its own words, off the same null.
  */
 const DEFAULT_TER_PCT = 0.2;
 
@@ -66,24 +59,17 @@ export interface OngoingCharges {
 }
 
 /**
- * The cost of ongoing charges, projected: one rule, read by everything that shows it.
+ * The cost of ongoing charges, projected: one rule, read by everything that shows it, so
+ * the fees page and the Analyse tab cannot answer differently about the same euros.
  *
- * The fees page states it for the whole portfolio; the Analyse tab of the accounts
- * screen states it for one category and for one account. Written twice, the two would
- * answer differently about the same euros the first time either was corrected, and a
- * reader stepping from one screen to the other has no way of telling which of the two
- * figures is the one to act on.
+ * It guesses one thing, which is the point of a projection rather than an oversight:
+ * today's value is held flat for `PROJECTION_YEARS` and multiplied by the value-weighted
+ * average TER, or by `DEFAULT_TER_PCT` when nothing declares one. That rate applies to
+ * lines declaring no TER as well, and lines with no price are outside the base entirely.
+ * An order of magnitude, not a total anyone will pay.
  *
- * It guesses one thing and it is the whole point of the projection rather than an
- * oversight: today's value is held flat for `PROJECTION_YEARS` and multiplied by a rate
- * that is either the value-weighted average TER or, when nothing declares one,
- * DEFAULT_TER_PCT. That rate is applied to lines declaring no TER as well, and lines
- * with no price are outside the base entirely. It is an order of magnitude, not a total
- * anyone will pay.
- *
- * The rate the projection runs at is the unrounded average; only what is shown is
- * rounded. Rounding first and then multiplying by twenty is how a projection comes to
- * disagree with the rate printed beside it.
+ * The projection runs at the unrounded average and only what is shown is rounded: rounding
+ * first is how a projection comes to disagree with the rate printed beside it.
  */
 export function projectOngoingCharges(lines: RatedLine[]): OngoingCharges {
   let investedValue = new Decimal(0);

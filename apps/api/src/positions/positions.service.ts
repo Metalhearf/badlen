@@ -51,13 +51,10 @@ interface PositionRow {
   /**
    * How many units are held and what one of them cost, both answered by the line's dated
    * lots as soon as it carries one and by what was typed while it carries none.
-   * `quantityFromLots` says which of the two the row is made of, and the screen says it in
-   * words: figures that stopped being the ones somebody typed have to announce themselves
-   * rather than be noticed changing.
+   * `quantityFromLots` says which, and the screen says it in words.
    *
-   * The two travel together on purpose. A quantity taken from the lots beside a cost taken
-   * from the form gives a unit cost that describes neither, and a gain computed from it is
-   * wrong by whatever the two disagree about.
+   * The two travel together: a quantity from the lots beside a cost from the form gives a
+   * unit cost that describes neither.
    */
   quantity: number;
   quantityFromLots: boolean;
@@ -75,12 +72,10 @@ interface PositionRow {
   value: number | null;
   priceDate: string | null; // day the price is from (YYYY-MM-DD), so its age shows
   /**
-   * The day the reader declared this line worth nothing (YYYY-MM-DD), null when
-   * nothing was declared. On such a line `price` stays null, because there is no
-   * quote and inventing a zero one would read as a market price of zero, while
-   * `value` is a real 0: the amount is known, it is simply nothing. That is the
-   * one case where a null price and a non-null value go together, and it is what
-   * separates "worth nothing" from "we do not know".
+   * The day the reader declared this line worth nothing, null when nothing was declared.
+   * `price` stays null, since there is no quote and a zero one would read as a market
+   * price of zero, while `value` is a real 0. The one case where a null price and a
+   * non-null value go together, and what separates "worth nothing" from "we do not know".
    */
   worthlessAt: string | null;
   /**
@@ -91,34 +86,28 @@ interface PositionRow {
    */
   quoteCurrency: string | null;
   /**
-   * This line's share of what every line together is worth, in percent, unrounded.
+   * This line's share of what every line together is worth, in percent, unrounded: the
+   * rule `splitAllocation` follows too, a percentage rounded once by whoever displays it.
+   * Rounded here it would be rounded again by its reader, and a double rounding moves a
+   * share by a tenth of a point.
    *
-   * Unrounded on purpose, and it is the same rule `splitAllocation` follows for the
-   * shares it serves: a percentage is rounded once, by whoever displays it. Rounded
-   * here to two decimals, it was rounded a second time by the one screen that reads
-   * it, and a line really worth 71.1497 % of the book was announced at 71.2 % on the
-   * advice page, because 71.1497 rounds to 71.15 and 71.15 rounds up again.
-   *
-   * Null when the lines together are worth nothing, which is not the same as a line
-   * that weighs nothing: it is a book with no denominator, and a share of it does not
-   * exist. Zero here read as "this line is a negligible part of a real book" and made
-   * the advice page congratulate a reader whose lines could not be valued at all on
-   * how well spread they were.
+   * Null when the lines together are worth nothing, which is not a line that weighs
+   * nothing: it is a book with no denominator. A zero would read as a negligible part of a
+   * real book, and had the advice page congratulate a reader whose lines could not be
+   * valued at all on how well spread they were.
    */
   weight: number | null;
   gainAbs: number | null;
   gainPct: number | null;
   /**
    * The cumulative brokerage this line has paid, in euros; null when nothing states any.
-   * From the same source as the pair above and under a rule that is the same one weakened
-   * by one word: the fees stated on the line's dated lots as soon as one of them states a
-   * fee, the amount typed on the line otherwise. `feesFromLots` says which, and the amount
-   * typed is kept intact underneath either way.
+   * The same rule as the pair above weakened by one word: the fees stated on the line's
+   * dated lots as soon as one of them states a fee, the amount typed on the line
+   * otherwise. `feesFromLots` says which, and the typed amount is kept underneath.
    *
-   * `quantityFromLots` cannot answer for this figure, which is why there are two flags. A
+   * `quantityFromLots` cannot answer for this figure, which is why there are two flags: a
    * lot always carries a quantity and an amount and only carries a fee when whoever filed
-   * it had one, so a line whose lots decide what it holds routinely owes its fees to the
-   * typed column: that is the state an import without a fee column leaves every line in.
+   * it had one, which is the state an import without a fee column leaves every line in.
    *
 
    * Brokerage cost only: the fund's ongoing charges are the `ter` field above, a percentage
@@ -159,15 +148,13 @@ interface PositionRow {
 }
 
 /**
- * One dated order on a security: the Trade table, which is also what the lot list
- * of a position's detail shows and what the realized gain is walked from.
+ * One dated order on a security: the Trade table, which is also what the lot list of a
+ * position's detail shows and what the realized gain is walked from.
  *
- * Deliberately not the Transaction table. A transaction is a signed amount of cash
- * on an account — a deposit, a withdrawal, a dividend, a fee — and it belongs to
- * the Transactions page. The two are different quantities: `amount` here is the
- * gross cost or the gross proceeds of an order, always positive, with the
- * direction carried by `side`. Put in one list they would be added up by eye, and
- * the sum would mean nothing.
+ * Deliberately not the Transaction table, which is a signed amount of cash on an account.
+ * The two are different quantities: `amount` here is the gross cost or the gross proceeds
+ * of an order, always positive, with the direction carried by `side`. Put in one list
+ * they would be added up by eye, and the sum would mean nothing.
  */
 export interface Movement {
   date: string;
@@ -187,30 +174,21 @@ export interface Movement {
 
 export interface PositionsResponse {
   /**
-   * `realized` and `total` are null when the reader has no dated lot at all: nothing
-   * in the product writes one, so a zero here would claim "you sold nothing at a
-   * gain" to everybody who typed their lines by hand. With lots on file a zero is a
-   * real zero (bought and never sold).
+   * `realized` and `total` are null when the reader has no dated lot at all, because a
+   * zero would claim "you sold nothing at a gain" to everybody who typed their lines by
+   * hand. With lots on file a zero is a real zero.
    *
    * `realized` is over every round trip the lots describe and not only over the lines the
-   * table below lists: a security bought and sold out years ago has no holding left, and
-   * one an import never matched to an `Asset` row has no line at all (see `bookKey`).
-   * Both are money that changed hands, and a total short of them is short of the truth.
+   * table below lists: a security sold out years ago has no holding left, and one an
+   * import never matched to an `Asset` row has no line at all (see `bookKey`). Both are
+   * money that changed hands.
    *
-   * `unrealized` is the sum of the per-line gains **as this response states them**, to
-   * the cent, and it is deliberately not `round2` of the exact sum. It used to be the
-   * latter, and the two answers are not the same number: on the demonstration account the
-   * exact sum rounds to 18 937,16 while the five gains published beside it add up to
-   * 18 937,17. Both figures were on one screen -- the card at the top of `/lignes`
-   * and the Total row of the table under it -- and a reader who checks a total against
-   * its parts does not read "half a cent a line", they read "one of these two is wrong".
-   *
-   * The rule this answers to, and the reason it is not a compensation: a valuation becomes
-   * an *amount* the moment this response states it, and an amount is quantised to the
-   * cent. Each line is therefore rounded exactly once, where its gain stops being a
-   * quantity and starts being money; adding those amounts is exact addition and rounds
-   * nothing a second time. The old total quantised the same money a second time, at a
-   * different moment, which is where the cent came from.
+   * `unrealized` is the sum of the per-line gains as this response states them, to the
+   * cent, and deliberately not `round2` of the exact sum. A valuation becomes an amount
+   * the moment this response states it, so each line is rounded exactly once and adding
+   * those amounts rounds nothing a second time. Rounding the exact sum instead quantises
+   * the same money twice, and the card and the Total row of the table under it then differ
+   * by a cent on one screen.
    */
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
@@ -238,12 +216,10 @@ export interface PositionsResponse {
 }
 
 /**
- * One dated lot of a line, as the screen that edits it needs it.
- *
- * `id` is what the correction and the deletion address, and it is why the values below
- * come in two forms: the numbers are rounded for display, the strings are the stored
- * Decimals, and a form prefilled from the rounded ones would round the lot every time
- * somebody opened it and saved it back unchanged.
+ * One dated lot of a line, as the screen that edits it needs it. `id` is what the
+ * correction and the deletion address, and the values come in two forms because a form
+ * prefilled from the rounded ones would round the lot every time somebody opened it and
+ * saved it back unchanged.
  */
 interface PositionLot {
   id: string;
@@ -300,11 +276,9 @@ export class PositionsService {
 
   /**
    * The same answer for a security whose ownership the caller has already established.
-   *
-   * Split out for the Analyse tab, which asks it of every security a category or an
-   * account holds and would otherwise re-read each line's row to reach the same asset.
-   * The cache, its week, and the fall back to a stale copy are here rather than at both
-   * call sites: a second copy of that decision would refresh on its own schedule.
+   * Split out for the Analyse tab, which would otherwise re-read each line's row to reach
+   * the same asset. The cache, its week and the fall back to a stale copy are here rather
+   * than at both call sites, or the second copy would refresh on its own schedule.
    */
   async compositionForAsset(asset: CompositionAsset): Promise<CompositionResponse | null> {
     if (!['etf', 'fund', 'stock'].includes(asset.kind) || !asset.ticker) return null;
@@ -360,13 +334,10 @@ export class PositionsService {
       byAsset.set(r.assetId, arr);
     }
 
-    // Every dated lot of the reader, per line, oldest first. Everything a purchase history
-    // can answer is read off this one statement (see lot-quantity.ts): how many units each
-    // line holds, what those units cost, what selling has already realized, the day the
-    // line was acquired — so its sparkline starts at the purchase and not at the first
-    // price ever stored — and the quantity at each of the drawn days, so the curve ramps up
-    // with the purchases instead of holding today's quantity over a past where the reader
-    // owned a fraction of it.
+    // Every dated lot of the reader, per line, oldest first. Everything a purchase
+    // history can answer is read off this one statement (see lot-quantity.ts): the units
+    // each line holds, what they cost, what selling has realized, the day the line was
+    // acquired, and the quantity at each drawn day.
     //
     // One read and not three: a groupBy on the first buy per asset and a second pass for
     // the realized gain would both be keyed on the asset rather than on the line, which
@@ -399,18 +370,13 @@ export class PositionsService {
     // First pass: value each holding.
     //
     // The exact value is kept beside the rounded one the row carries, because the weights
-    // divide by the whole and a weight is not an amount: there is nothing to quantise to
-    // the cent in a share of a portfolio, and dividing rounded values by a rounded total
-    // would put the drift into the percentages as well.
+    // divide by the whole and a weight is not an amount: dividing rounded values by a
+    // rounded total would put the drift into the percentages too.
     //
     // The gain is not kept that way and must not be. A total summed from rounded rows is
-    // indeed not the rounded total -- sixty lines each half a cent out sit up to thirty
-    // cents from the figure the same arithmetic answers in one go -- and this file used to
-    // choose the second, on the argument that it is the more accurate of the two. It is,
-    // as a measurement. But `summary.unrealized` is not published as a measurement: it is
-    // published beside the very rows it is the total of, and both end up on one screen,
-    // where the reader adds five printed amounts and gets a sixth that is not the one
-    // printed under them. Accuracy nobody can check loses to a total that adds up. See
+    // not the rounded total, and it is the less accurate of the two as a measurement, but
+    // `summary.unrealized` is published beside the very rows it is the total of, on one
+    // screen. Accuracy nobody can check loses to a total that adds up. See
     // `PositionsResponse.summary`.
     interface Computed extends PositionRow {
       valueDec: Decimal;
@@ -448,19 +414,17 @@ export class PositionsService {
       const gainPct =
         gainBase && gainBase.gt(0) ? value.minus(gainBase).div(gainBase).mul(100).toNumber() : null;
 
-      // Sparkline: the value of the line at each of forty past days, oldest -> newest,
+      // Sparkline: the value of the line at each of forty past days, oldest to newest,
       // downsampled to keep the row light.
       //
       // On a line with lots it is drawn from the first of them and valued at the quantity
-      // the lots say was held that day, so the curve rises with the purchases. On a line
-      // without any there is nothing to say when it was bought or in what quantity, so it
-      // keeps the whole stored history at today's quantity, which is an assumption and is
-      // named as one wherever it is drawn.
+      // the lots say was held that day. On a line without any there is nothing to say when
+      // it was bought or in what quantity, so it keeps the whole stored history at today's
+      // quantity, which is an assumption and is named as one wherever it is drawn.
       //
-      // The rows are picked before being valued, not after. `downsample` selects
-      // positions in the array and the valuation is per row, so the two orders give
-      // the very same forty numbers; doing it this way multiplies forty prices per
-      // line instead of every price the line ever had.
+      // The rows are picked before being valued: `downsample` selects positions in the
+      // array and the valuation is per row, so the two orders give the same numbers while
+      // this one multiplies forty prices per line instead of every price it ever had.
       const line = series.get(lotKey(h.accountId, h.assetId));
       const acq = line?.[0]?.[0];
       const since = acq !== undefined ? prices.filter((r) => r.date.getTime() >= acq) : prices;
@@ -594,16 +558,13 @@ export class PositionsService {
   /**
    * The last MOVEMENTS_SHOWN dated orders, newest first.
    *
-   * Its own statement rather than a slice of the walk the books above already do: that one
-   * reads every lot the reader has, and hanging two joins on it to spell out ten rows would
-   * make the expensive read more expensive. This one is bounded by `take` and lands on the
-   * userId index, so it costs the same on a portfolio of three lots and on one of three
-   * thousand.
+   * Its own statement rather than a slice of the walk above: that one reads every lot the
+   * reader has, and hanging two joins on it to spell out ten rows would make the expensive
+   * read more expensive. This one is bounded by `take` and lands on the userId index.
    *
-   * `LOT_ORDER_DESC` breaks the tie down to the row, so a day carrying several orders
-   * comes back in one order and not in whichever one the planner felt like. Here it also
-   * decides which orders are listed at all: `take` cuts the list, and a tie left open at
-   * the cut shows a different order on two loads of one page.
+   * `LOT_ORDER_DESC` breaks the tie down to the row, and here it also decides which orders
+   * are listed at all: `take` cuts the list, and a tie left open at the cut shows a
+   * different order on two loads of one page.
    */
   private async recentMovements(userId: string): Promise<Movement[]> {
     const trades = await readLots(this.prisma, {
@@ -655,14 +616,13 @@ export class PositionsService {
       select: { date: true, price: true },
     });
 
-    // Dated buy/sell lots from the Trade table (the "fil d'achats").
-    // perfSince compares the lot unit price to the latest known price.
+    // Dated buy/sell lots from the Trade table; `perfSince` compares the lot unit price
+    // to the latest known price.
     //
-    // Scoped to this line's own account, not to every account holding the security. The
-    // same ETF on a PEA and on a securities account is two lines, each with its own
-    // lots, and this list is the surface the reader adds to, corrects and deletes from:
-    // showing one line the other's lots would have them delete a lot off a line they
-    // were not looking at.
+    // Scoped to this line's own account and not to every account holding the security.
+    // This list is the surface the reader adds to, corrects and deletes from, so showing
+    // one line the other's lots would have them delete a lot off a line they were not
+    // looking at.
     const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
     const trades = await readLots(this.prisma, {
       where: { accountId: holding.accountId, assetId: holding.assetId },
@@ -682,11 +642,9 @@ export class PositionsService {
     // wins).
     //
     // On a line with lots the curve begins at the first of them and each month is valued
-    // at the quantity the lots say was held then, which is what makes it start at the
-    // purchase instead of at the first price ever stored for the security. Multiplying
-    // today's quantity by every price in the table draws a line bought last month back to
-    // the fund's inception at a quantity its owner never held: a rise of several hundred
-    // percent on a portfolio that did not exist.
+    // at the quantity the lots say was held then. Multiplying today's quantity by every
+    // price in the table would draw a line bought last month back to the fund's inception
+    // at a quantity its owner never held.
     //
     // A line with no lot keeps that shape, because nothing says when it was bought. It is
     // an assumption, and the page names it as one.

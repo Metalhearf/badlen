@@ -14,36 +14,28 @@ export interface FeesResponse {
   investedValue: number;
   /**
    * `totalPaid` over `investedValue`, as a percentage, and null when there is no invested
-   * value to divide by.
+   * value to divide by. Null and not zero: a reader holding coins and a livret pays
+   * brokerage and holds no fund, and "0,00 %" would tell them their portfolio costs them
+   * nothing.
    *
-   * Null and not zero, which is the whole reason it is nullable. A reader holding coins and
-   * a livret pays brokerage and account fees and holds no fund: their `investedValue` is
-   * zero, and a tile reading "0,00 %" told them their portfolio costs them nothing, which
-   * is a claim, and a false one. There is no ratio to state and the screen says so.
-   *
-   * What it is, said here because the tile is one figure and the reader will take it for a
-   * rate: the numerator is every euro of fee on file since the beginning and the
-   * denominator is the value of the invested lines today. It is not an annual rate, and the
-   * two are not even over the same accounts, since a fee paid on a crypto or a crowdlending
-   * account counts above while that account's value counts nowhere below. The screen says
-   * both of those in its own words.
+   * What it is, since the reader will take one figure for a rate: every euro of fee on
+   * file since the beginning over the value of the invested lines today. Not an annual
+   * rate, and not even over the same accounts, since a fee paid on a crypto account counts
+   * above while that account's value counts nowhere below. The screen says both.
    */
   pctOfInvested: number | null;
   avgTer: number | null;
   /**
    * What holding this portfolio costs over `years`, and the two things it is made of.
    *
-   * `terAmount` is the funds' ongoing charges, straight out of `projectOngoingCharges`
-   * and unchanged: `ter` is the rate it ran at. `platformAmount` is the flat annual
-   * amounts the reader declared their platforms take, carried over the same horizon.
-   * `amount` is the two together, and it is the only one of them a tile prints.
+   * `terAmount` is the funds' ongoing charges, straight out of `projectOngoingCharges`,
+   * and `ter` is the rate it ran at. `platformAmount` is the flat annual amounts the
+   * reader declared, over the same horizon. `amount` is the two together and the only one
+   * a tile prints.
    *
-   * `platformAmount` is zero rather than null when nothing is declared, and that is the
-   * one figure in this block that needs a sentence beside it rather than beneath it: it
-   * is a floor and not a total. `platform.undeclared` says how many accounts the reader
-   * has told us nothing about, and while it is above zero this projection is missing
-   * whatever those accounts charge. The screen says so instead of letting a complete
-   * looking figure stand.
+   * `platformAmount` is zero rather than null when nothing is declared, which makes it a
+   * floor and not a total: while `platform.undeclared` is above zero this projection is
+   * missing whatever those accounts charge, and the screen says so.
    */
   projected: {
     years: number;
@@ -74,16 +66,12 @@ export interface FeesResponse {
    * What the reader declared their platforms take, account by account, and how much of
    * that they have not told us.
    *
-   * Declared and never derived. This application ships no bareme: what a broker charges
-   * for holding an account differs per platform, changes when it is renegotiated, and a
-   * self-hoster has neither of this repository's own banks -- a table of rates in here
-   * would be wrong for most readers and stale for the rest. So the two figures are the
-   * reader's own, read off their statement, and an account they have said nothing about
-   * has unknown fees rather than none.
+   * Declared and never derived: no schedule of charges is shipped, because what a broker
+   * takes differs per platform and changes when it is renegotiated, so a table of rates
+   * would be wrong for most readers and stale for the rest.
    *
-   * A declared zero is therefore not the same row as an undeclared one, and both exist: a
-   * reader who read their statement and found no custody fee has answered, and this block
-   * counts them among the answered. Only null is "not told".
+   * A declared zero is not the same row as an undeclared one: a reader who read their
+   * statement and found no custody fee has answered. Only null is "not told".
    */
   platform: {
     /**
@@ -129,9 +117,9 @@ export interface FeesResponse {
      * archived accounts included. Null when no account declares one.
      *
      * Derived from a count and said to be: `operations` travels beside it so the reader
-     * sees what it was multiplied by. It is a statement about the operations this
-     * application holds and not about what the platform billed -- an import that starts
-     * in 2021 undercounts a portfolio opened in 2014, and nothing here can know that.
+     * sees what it was multiplied by. A statement about the operations this application
+     * holds and not about what the platform billed, since an import that starts years
+     * after the account opened undercounts it and nothing here can know that.
      */
     perOperationToDate: number | null;
     /** The operations the figure above was multiplied over. */
@@ -157,76 +145,49 @@ interface AccountRow {
 }
 
 /**
- * Fees "journal": consolidates what we already know (per-line fees, transaction fees/taxes,
- * fund TER) into one view.
+ * The fees journal: what a portfolio has cost and what holding it will cost, out of the
+ * per-line fees, the fees and taxes on operations, the funds' ongoing charges and what
+ * the reader declared their platforms take.
  *
- * The per-line fees arrive already resolved, on the position rows: each line's are the fees
- * its dated lots state as soon as one of them states a fee, and the amount typed on the line
- * otherwise. Reading Holding.feesTotal here instead is what let this page print one total
- * while the lot table of the same line printed its own, with nothing saying which counted;
- * reading "the line has lots" as "the lots answered" is what made this page print a total
- * short of every euro of brokerage a fee-less import had left in the typed column, which on
- * an imported portfolio is most of what it has paid.
+ * The per-line fees arrive already resolved on the position rows, under the rule the whole
+ * domain holds: the fees a line's dated lots state as soon as one of them states a fee,
+ * the amount typed on the line otherwise. Reading `Holding.feesTotal` here instead would
+ * let this page and the lot table of one line print two totals.
  *
  * Those per-line figures are summed after each has been rounded, which is safe here and
- * only here: both fee columns hold two decimals, so the rounding is a no-op and the sum is
- * exact. Widen either column and this becomes the sum-of-rounded-parts it looks like.
+ * only here: both fee columns hold two decimals, so the rounding is a no-op. Widen either
+ * column and this becomes the sum-of-rounded-parts it looks like.
  *
- * That resolution is also why `byYear` reads the orders itself. A line's fees arrive as one
- * cumulative figure and a bar needs a date, so the card that shows what each year cost used
- * to be built out of the operations alone: it never saw a euro of brokerage, which is where
- * a portfolio of dated buys pays most of what it has paid, and it drew empty on a
- * demonstration with sixteen years of orders behind it.
+ * `byYear` reads the orders itself, because a line's fees arrive as one cumulative figure
+ * and a bar needs a date. Brokerage is where a portfolio of dated buys pays most of what
+ * it has paid, so a year card built out of the operations alone draws empty.
  *
- * `totalPaid`, `holdingsFees`, `transactionFees`, `investedValue`, `pctOfInvested`,
- * `avgTer`, `byAccount`, `byYear` and each fund's `annualCost` guess nothing: every one
- * of them is a sum or a ratio of figures the reader entered or a source filled in, and
- * a line that misses one of them contributes nothing rather than a zero.
+ * Nothing on this page guesses: every figure is a sum or a ratio of what the reader
+ * entered or a source filled in, and a line missing one contributes nothing rather than a
+ * zero. `investedValue`, `avgTer` and the funds' half of `projected` come from
+ * `projectOngoingCharges`, which the Analyse tab reads too; what that rule assumes, and
+ * the one figure it invents, are written there.
  *
- * `investedValue`, `avgTer` and the funds' half of `projected` come from
- * `projectOngoingCharges`, which is also what the Analyse tab of the accounts screen
- * reads for one category and for one account. What that rule assumes, and the one figure
- * it invents, are written there.
+ * What the platform takes is the one thing nothing in this database could have known:
+ * custody and account-keeping fees appear on no line and no operation. The reader declares
+ * them per account, in the two shapes a platform charges, and where they enter is not
+ * where the euros that were paid enter:
  *
- * **What the platform takes**, which is the fourth thing this page consolidates and the
- * only one nothing in this database could have known. The three above are read off lines,
- * operations and orders; droits de garde and frais de tenue de compte appear in none of
- * them, and they are charged by name on a statement this application has never seen. So
- * the reader declares them, per account, in the two shapes a platform charges: a flat
- * amount per year and a flat amount per operation. No bareme is shipped -- see the
- * `platform` docblock above for why, and the schema comment on the two columns for the
- * same reason said once more where somebody adding a default would read it.
+ *   - not in `totalPaid`, `holdingsFees`, `transactionFees`, `byAccount` or `byYear`,
+ *     which hold euros that are on file. This database holds no statement of account fees
+ *     and does not know how many years a platform has been charging them, so adding a rate
+ *     to a tally of payments would make one figure out of two natures, and
+ *     `pctOfInvested` would inherit it silently;
+ *   - in `projected` for the annual amount, which is exactly what a flat amount per year
+ *     over that horizon is;
+ *   - nowhere in `projected` for the per-operation amount: the projection says nothing
+ *     about how many operations the reader will place, and inventing a cadence out of
+ *     their file is the one guess this page exists not to make. `perOperationToDate`
+ *     answers the past question instead, with its count printed beside it.
  *
- * Where they enter, and where they deliberately do not, because a declared tariff is not
- * the same kind of thing as a euro that was paid:
- *
- *   - **Not in `totalPaid`, `holdingsFees`, `transactionFees`, `byAccount` or `byYear`.**
- *     Every one of those holds euros that are on file -- a fee somebody typed on a line,
- *     a fee an operation carries, brokerage an order carries -- and a declared annual rate
- *     is none of them: this database holds no statement of account fees and does not know
- *     how many years the platform has been charging them. Adding a rate to a tally of
- *     payments would make one figure out of two natures, and `pctOfInvested`, which
- *     divides `totalPaid`, would have inherited it silently.
- *   - **In `projected`, for the annual amount only**, as `platformAmount`: that is exactly
- *     what a flat amount per year over twenty years is, and it needs nothing invented.
- *   - **Nowhere in `projected`, for the per-operation amount.** The projection holds
- *     today's value flat and charges a rate against it; it says nothing about how many
- *     operations the reader will place over twenty years, and inventing a cadence out of
- *     the last few years of their file would be the one guess this whole page exists not
- *     to make. It answers a past question instead, `platform.perOperationToDate`, over the
- *     operations on file and with that count printed beside it.
- *
- * And `projected` is a floor whenever `platform.undeclared` is above zero, since an
- * account nobody declared anything for contributes nothing to it. It is not written down
- * as zero anywhere and the screen never lets it read as complete: null and a count are
- * what this page answers with about what it was not told, exactly as `pctOfInvested` does.
- *
- * `projectOngoingCharges` is not where the annual amount was added, on purpose. That rule
- * weighs a scope of *lines* and the Analyse tab reads it for a category and for a single
- * account; a platform fee is charged on an account, and an account holding no line at all
- * still pays it, so it is not a figure that rule could ever have been handed. Its output
- * travels here untouched as `projected.terAmount`, and the two screens still answer
- * identically about the funds.
+ * `projectOngoingCharges` is deliberately not where the annual amount was added: that rule
+ * weighs a scope of lines, and an account holding no line at all still pays its platform
+ * fee.
  */
 @Injectable()
 export class FeesService {
@@ -242,14 +203,9 @@ export class FeesService {
     ]);
     /**
      * Which category each account of this reader is in, answered once for the whole page.
-     *
-     * Three places on this screen print a category -- the fees per account, the same rows
-     * again in euros, and the declared platform fees -- and until 20 September 2026 each
-     * one asked the coarse table, from the type alone. An SCPI therefore read "Immobilier"
-     * here while the wealth screen read "Pierre-papier" for the very same account. One map,
-     * built from `accountCategoryOf` off one read of the accounts, is what makes the three
-     * incapable of disagreeing, and `readAccounts` says why they are read here rather than
-     * where the platform card needed them.
+     * Three places on this screen print a category, and one map built from
+     * `accountCategoryOf` off one read of the accounts is what makes them incapable of
+     * disagreeing with each other or with the wealth screen.
      */
     const categoryOf = new Map(accounts.map((a) => [a.id, accountCategoryOf(a)]));
 
@@ -316,15 +272,13 @@ export class FeesService {
     /**
      * The dated brokerage, read off the orders that paid it, and added to the years alone.
      *
-     * These are the very euros `holdingsFees` already holds: a line carrying dated orders
-     * has its fees resolved from them, so adding them to a total here would count them
-     * twice. They are read a second time for the one thing a line's cumulative figure
-     * cannot answer, which is the year each euro left.
+     * These are the euros `holdingsFees` already holds, so adding them to a total here
+     * would count them twice. They are read a second time for the one thing a line's
+     * cumulative figure cannot answer: the year each euro left.
      *
-     * Restricted to the orders of a line that still exists, because that is exactly what
-     * the reading above counts: deleting a held line leaves its orders on file on purpose
-     * (accounts.service.ts says why), and their fees would otherwise raise a bar that no
-     * total on this page agrees with.
+     * Restricted to the orders of a line that still exists, because that is what the
+     * reading above counts: deleting a held line leaves its orders on file (see
+     * accounts.service.ts), and their fees would raise a bar no total here agrees with.
      */
     const [heldLines, orders] = await Promise.all([
       this.prisma.holding.findMany({
@@ -391,28 +345,22 @@ export class FeesService {
   /**
    * What the reader declared their platforms take, per account, and what that adds up to.
    *
-   * Every account is read, not only the ones carrying a figure: a card that listed the
-   * declared ones would be a card on which nothing was ever missing, and what is missing
-   * is the thing this page has to be able to say. So `readAccounts` filters on nothing and
-   * the two columns come back null on the accounts nobody has answered for.
+   * Every account is read and not only the ones carrying a figure: a card listing the
+   * declared ones is a card on which nothing is ever missing, and what is missing is what
+   * this page has to be able to say.
    *
-   * The rows and the categories are handed in rather than read again here: they are the
-   * ones `build` already resolved, which is what keeps this card's category column and the
-   * fees-per-account list from spelling one account's category two ways.
+   * The rows and the categories are handed in rather than read again, so this card's
+   * category column and the fees-per-account list cannot spell one account two ways.
    *
-   * The operation count is `Transaction` and `Trade` together, because both are things a
-   * platform charging per operation charges for: a bank billing its checking account per
-   * movement and a broker billing per order are the same tariff line on two kinds of
-   * account. Counted in the database rather than by walking the rows, since nothing here
-   * needs the rows themselves. An operation the reader has deleted is not counted: it is
-   * off their file, and `DeletedTransaction` exists to keep an import from bringing it
-   * back rather than to keep a tally.
+   * The operation count is `Transaction` and `Trade` together, because a bank billing its
+   * checking account per movement and a broker billing per order are the same tariff line.
+   * Counted in the database, since nothing here needs the rows. A deleted operation is not
+   * counted: `DeletedTransaction` exists to keep an import from bringing it back rather
+   * than to keep a tally.
    *
-   * Two scopes, and they differ on purpose. The annual figure and the projection count the
-   * accounts still open, because a closed account is charged nothing next year. The
-   * per-operation figure counts every account including the archived ones, because the
-   * operations of a closed account happened and cost what they cost. Both are said on the
-   * screen; an archived row carries its flag so neither figure has to be explained twice.
+   * Two scopes, differing on purpose: the annual figure and the projection count the
+   * accounts still open, because a closed one is charged nothing next year, and the
+   * per-operation figure counts the archived ones too, because their operations happened.
    */
   private async declaredPlatformFees(
     userId: string,
@@ -510,11 +458,9 @@ export class FeesService {
    * Every account this reader has, with what the page needs of each: its name, what the
    * platform card prints, and the two columns `accountCategoryOf` reads.
    *
-   * One read for the whole page, at the top of `build`, rather than one per card. `type`
-   * and `realEstateKind` travel together on purpose -- the type alone is the coarse of the
-   * two groupings, and a select short of the kind is a service that *cannot* answer which
-   * category an account is in however carefully its callers ask, which is exactly how this
-   * screen came to file an SCPI under the walls.
+   * One read for the whole page rather than one per card. `type` and `realEstateKind`
+   * travel together, because a select short of the kind is a service that cannot answer
+   * which category an account is in however carefully its callers ask.
    */
   private readAccounts(userId: string): Promise<AccountRow[]> {
     return this.prisma.account.findMany({
