@@ -181,8 +181,11 @@ describe('Trade.source, what the application writes into it', () => {
       .filter((r) => !counted.includes(r) && !grouped.includes(r) && !r.body.includes('select:'))
       .map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
-    // And no query that names its columns asks for this one.
-    for (const read of reads) expect(read.body).not.toMatch(/\bsource:\s*true\b/);
+    // One query names this column, and it is the export: a backup carries what wrote a
+    // lot back out, which is the exception this guard's title reserves. Everything else
+    // narrows past the column rather than branching on a value the database never holds.
+    const naming = reads.filter((r) => /\bsource:\s*true\b/.test(r.body));
+    expect(naming.map((r) => r.file)).toEqual(['data-io/data-io.service.ts']);
   });
 });
 

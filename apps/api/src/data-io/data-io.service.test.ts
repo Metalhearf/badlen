@@ -508,6 +508,20 @@ function makeService() {
         Promise.resolve(ASSETS.filter((a) => a.userId === where.userId)),
       ),
     },
+    trade: {
+      // The lots hang off their account in the fixtures, and the export reads them as one
+      // list of the reader's own. Sorted the way the query asks, on the three keys rather
+      // than on the date alone: a fake answering in fixture order would keep the export
+      // deterministic here while the database was free to hand it two same-day orders
+      // either way round.
+      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(
+          ACCOUNTS.filter((a) => a.userId === where.userId)
+            .flatMap((a) => a.trades.map((t) => ({ ...t, accountId: a.id })))
+            .sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id)),
+        ),
+      ),
+    },
     goal: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(GOALS.filter((g) => g.userId === where.userId)),

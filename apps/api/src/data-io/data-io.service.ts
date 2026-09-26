@@ -315,12 +315,42 @@ export class DataIoService {
         manualBalances: { orderBy: { date: 'asc' } },
         transactions: { orderBy: { date: 'asc' } },
         deletedTransactions: { orderBy: { deletedAt: 'asc' } },
-        trades: { include: { asset: true }, orderBy: { date: 'asc' } },
       },
       orderBy: { createdAt: 'asc' },
     });
     // The loan-to-property link is stored as an id; an export names accounts, so resolve it.
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
+
+    // The lots are read on their own rather than as one more relation of the account
+    // above, because an include carries an `orderBy` written on the spot and the order a
+    // line's lots come back in is not this file's to state. Ordered rather than not,
+    // although nothing here walks them: two orders passed the same day were tied under
+    // `date` alone, so two exports of one untouched portfolio could disagree and a reader
+    // comparing two backups read a difference that was not one.
+    const lots = await readLots(this.prisma, {
+      where: { userId },
+      order: 'walk',
+      select: {
+        accountId: true,
+        asset: true,
+        isin: true,
+        securityName: true,
+        date: true,
+        side: true,
+        quantity: true,
+        unitPrice: true,
+        amount: true,
+        fee: true,
+        currency: true,
+        source: true,
+      },
+    });
+    const lotsOf = new Map<string, typeof lots>();
+    for (const lot of lots) {
+      const carried = lotsOf.get(lot.accountId);
+      if (carried) carried.push(lot);
+      else lotsOf.set(lot.accountId, [lot]);
+    }
 
     const goals = await this.prisma.goal.findMany({
       where: { userId },
@@ -429,7 +459,7 @@ export class DataIoService {
           dedupHash: d.dedupHash,
           deletedAt: d.deletedAt.toISOString(),
         })),
-        trades: a.trades.map((t) => ({
+        trades: (lotsOf.get(a.id) ?? []).map((t) => ({
           asset: t.asset ? assetKey(t.asset) : null,
           isin: t.isin,
           securityName: t.securityName,
