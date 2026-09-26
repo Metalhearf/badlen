@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { api, ApiError } from '../../lib/api';
+import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { invalidateOperation } from '../../lib/invalidate';
 import { Button, Card, EmptyState } from '../ui';
@@ -18,7 +18,6 @@ import ghostFixture from '../ghost/fixtures/transactions.json';
 import { IconPlus } from '../icons';
 import { TransactionDialog } from '../TransactionDialog';
 import type { TxRow } from '../../lib/movements';
-import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { categoryOptions } from '../../lib/categoryTree';
 import { TransactionSearchBar } from '../TransactionSearchBar';
 import {
@@ -31,6 +30,7 @@ import {
   type TransactionFilters,
 } from '../../lib/transactionFilters';
 import { OperationsListCard } from './operations/OperationsListCard';
+import { useOperationDeletion } from './useOperationDeletion';
 import type { OperationActions } from './operations/operationControls';
 
 interface Category {
@@ -175,17 +175,7 @@ export function OperationsOverview() {
   const [dialog, setDialog] = useState<TxRow | typeof NEW | null>(null);
   /** The row whose note is open for writing, or null when none is. One at a time. */
   const [noting, setNoting] = useState<string | null>(null);
-  const [toDelete, setToDelete] = useState<TxRow | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const remove = useMutation({
-    mutationFn: (id: string) => api.del(`/transactions/${id}`),
-    onSuccess: () => {
-      setToDelete(null);
-      invalidate();
-    },
-    onError: (e) =>
-      setDeleteError(e instanceof ApiError ? e.message : t('transactions.form.error')),
-  });
+  const deletion = useOperationDeletion<TxRow>();
 
   const actions: OperationActions = {
     onCategory: (tx, categoryId) => setCategory.mutate({ id: tx.id, categoryId }),
@@ -196,10 +186,7 @@ export function OperationsOverview() {
       invalidate();
     },
     onEdit: (tx) => setDialog(tx),
-    onDelete: (tx) => {
-      setDeleteError(null);
-      setToDelete(tx);
-    },
+    onDelete: deletion.request,
     noting,
   };
 
@@ -354,19 +341,7 @@ export function OperationsOverview() {
         />
       )}
 
-      {toDelete && (
-        <ConfirmDeleteDialog
-          title={t('transactions.deleteDialog.title')}
-          name={toDelete.label}
-          bodySuffix={t('transactions.deleteDialog.bodySuffix')}
-          confirmLabel={t('transactions.deleteDialog.confirm')}
-          pendingLabel={t('transactions.deleteDialog.deleting')}
-          error={deleteError}
-          pending={remove.isPending}
-          onCancel={() => setToDelete(null)}
-          onConfirm={() => remove.mutate(toDelete.id)}
-        />
-      )}
+      {deletion.dialog}
     </div>
   );
 }

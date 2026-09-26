@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get, patch, del } = await import('../../test/doubles/api');
+const { get, patch, del, ApiError } = await import('../../test/doubles/api');
 
 const { MovementsTab } = await import('./MovementsTab');
 type AccountRow = import('../../lib/accounts').AccountRow;
@@ -925,5 +925,63 @@ describe('the month as a heading', () => {
   it('starts on a capital, being a heading and not a fragment of a sentence', () => {
     expect(monthHeading('2026-05')).toBe('Mai 2026');
     expect(monthHeading('2026-01')).toBe('Janvier 2026');
+  });
+});
+
+/**
+ * Deleting one cash flow, from this tab.
+ *
+ * The gesture is shared with the ledger of operations (`useOperationDeletion`), and both
+ * callers are held to it: the reader is promised the row gone on the screen they are on,
+ * and a hook proved on the other screen proves nothing about this one.
+ */
+describe('deleting a cash flow from this tab', () => {
+  const dialog = () => document.querySelector('[role=dialog]');
+  const confirm = () =>
+    [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
+
+  it('takes the movement off the calendar and reads the perimeter again', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+    expect(rows()).toHaveLength(1);
+
+    await click(screen.getByLabelText("Supprimer l'opération Cinéma"));
+    // Nothing is sent while the question is on screen.
+    expect(del).not.toHaveBeenCalled();
+
+    del.mockImplementation(async () => {
+      movementsAre({ total: 0, months: [] });
+      return undefined;
+    });
+    const before = get.mock.calls.filter(([p]) => (p as string).startsWith('/movements')).length;
+    await click(confirm());
+
+    expect(del).toHaveBeenCalledWith('/transactions/tx-1');
+    expect(rows()).toHaveLength(0);
+    expect(screen.getByText(/Aucun mouvement ici/)).not.toBeNull();
+    // The question closes on its own rather than sitting over the tab it just changed.
+    expect(dialog()).toBeNull();
+    // Read again from the route, rather than spliced out of the array in hand: the month
+    // totals and the capped count come from the answer and cannot be edited here.
+    expect(
+      get.mock.calls.filter(([p]) => (p as string).startsWith('/movements')).length,
+    ).toBeGreaterThan(before);
+  });
+
+  it('keeps the question open and says on it what the route refused', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+
+    await click(screen.getByLabelText("Supprimer l'opération Cinéma"));
+    del.mockRejectedValue(new ApiError(409, 'Cette opération est verrouillée.'));
+    await click(confirm());
+
+    // On the dialog, where the reader is looking, and not on the tab behind it.
+    expect(dialog()!.querySelector('[role=alert]')?.textContent).toBe(
+      'Cette opération est verrouillée.',
+    );
+    expect(rows()).toHaveLength(1);
   });
 });

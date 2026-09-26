@@ -21,7 +21,6 @@ import {
 } from '../../lib/movements';
 import { Button, Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
-import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { TransactionDialog } from '../TransactionDialog';
 import { LotDialog, lotDraft } from '../lotEditing';
 import { MovementsFrame } from './movements/MovementsFrame';
@@ -30,6 +29,7 @@ import { MovementsTable } from './movements/MovementsTable';
 import { presentColumns } from './movements/movementColumns';
 import { useMovementFilter } from './movements/useMovementFilter';
 import type { RowActions } from './movements/movementRow';
+import { useOperationDeletion } from './useOperationDeletion';
 
 /** What the two dropdowns of the operation form need, and nothing more. */
 interface AccountChoice {
@@ -78,7 +78,6 @@ interface CategoryChoice {
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
-  const { t: tPages } = useTranslation('pages');
   const qc = useQueryClient();
 
   // Sorted, so the perimeter of one category is one cache key however the list above it
@@ -142,8 +141,18 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   const [editing, setEditing] = useState<CashMovement | null>(null);
   const [editingLot, setEditingLot] = useState<LotMovement | null>(null);
-  const [toDelete, setToDelete] = useState<CashMovement | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // The two figures that tell one "Virement" from the next one down the month, drawn as
+  // the row drew them: the same date format, the same sign colour, and masked in privacy
+  // mode like every other amount on the page.
+  const deletion = useOperationDeletion<CashMovement>((row) => (
+    <>
+      <span className="tnum">{formatDate(row.date)}</span>
+      {' · '}
+      <span className={`tnum font-medium ${signClass(Number(row.amount))}`}>
+        <Money>{formatEur(row.amount)}</Money>
+      </span>
+    </>
+  ));
 
   /**
    * What a reader says a balance step was, written on the balance the step ends on.
@@ -166,15 +175,6 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.movements() }),
     onError: (e) =>
       setQualifyError(e instanceof ApiError ? e.message : t('accounts.movements.balance.failed')),
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => api.del(`/transactions/${id}`),
-    onSuccess: () => {
-      setToDelete(null);
-      invalidate();
-    },
-    onError: (e) =>
-      setDeleteError(e instanceof ApiError ? e.message : tPages('transactions.form.error')),
   });
 
   const frame = (children: ReactNode) => (
@@ -216,10 +216,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const actions: RowActions = {
     onEdit: setEditing,
     onEditLot: setEditingLot,
-    onDelete: (row) => {
-      setDeleteError(null);
-      setToDelete(row);
-    },
+    onDelete: deletion.request,
     onQualify: (row, kind) => qualify.mutate({ row, kind }),
     qualifying: qualify.isPending ? qualify.variables.row.id : null,
   };
@@ -304,31 +301,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         />
       )}
 
-      {toDelete && (
-        <ConfirmDeleteDialog
-          title={tPages('transactions.deleteDialog.title')}
-          name={toDelete.label}
-          // The two figures that tell one "Virement" from the next one down the month, drawn
-          // as the row drew them: the same date format, the same sign colour, and masked in
-          // privacy mode like every other amount on the page.
-          facts={
-            <>
-              <span className="tnum">{formatDate(toDelete.date)}</span>
-              {' · '}
-              <span className={`tnum font-medium ${signClass(Number(toDelete.amount))}`}>
-                <Money>{formatEur(toDelete.amount)}</Money>
-              </span>
-            </>
-          }
-          bodySuffix={tPages('transactions.deleteDialog.bodySuffix')}
-          confirmLabel={tPages('transactions.deleteDialog.confirm')}
-          pendingLabel={tPages('transactions.deleteDialog.deleting')}
-          error={deleteError}
-          pending={remove.isPending}
-          onCancel={() => setToDelete(null)}
-          onConfirm={() => remove.mutate(toDelete.id)}
-        />
-      )}
+      {deletion.dialog}
     </>,
   );
 }

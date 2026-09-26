@@ -6,7 +6,7 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get, patch, ApiError } = await import('../../test/doubles/api');
+const { get, patch, del, ApiError } = await import('../../test/doubles/api');
 
 const { OperationsOverview } = await import('./OperationsOverview');
 const i18n = (await import('../../i18n')).default;
@@ -1156,5 +1156,72 @@ describe('editing an operation', () => {
 
     // Stale by itself would leave the figure on screen until something else woke it.
     await waitFor(() => expect(screen.getByTestId('insights').textContent).toBe('2'));
+  });
+});
+
+/**
+ * Deleting one operation, from the ledger.
+ *
+ * The gesture is shared with the Mouvements tab (`useOperationDeletion`), and the two
+ * screens are held to it separately: what the reader gets out of it is the row gone here
+ * and the row gone there, and a hook proved on one caller is a hook proved nowhere.
+ */
+describe('deleting an operation', () => {
+  const dialog = () => document.querySelector('[role=dialog]');
+  const confirm = () =>
+    [...dialog()!.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!;
+
+  async function ask(label: string) {
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText(`Supprimer ${label}`));
+    });
+  }
+
+  it('takes the row off the list and refetches what the deletion changed', async () => {
+    const all = rows(3);
+    install(all);
+    await renderPage();
+    expect(rowCount()).toBe(3);
+
+    await ask('Opération 1');
+    // Nothing is sent while the question is on screen.
+    expect(del).not.toHaveBeenCalled();
+
+    del.mockImplementation(async (path: string) => {
+      install(all.filter((r) => path !== `/transactions/${r.id}`));
+      return undefined;
+    });
+    const before = get.mock.calls.length;
+    await act(async () => {
+      confirm().click();
+    });
+
+    expect(del).toHaveBeenCalledWith('/transactions/t1');
+    await waitFor(() => expect(rowCount()).toBe(2));
+    expect(screen.queryByText('Opération 1')).toBeNull();
+    // The question closes on its own, rather than sitting over the list it just changed.
+    expect(dialog()).toBeNull();
+    // The list is read again rather than patched in the browser: the count beside the
+    // title comes from the same answer as the rows, and a spliced array would lie.
+    expect(get.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it('keeps the question open and says on it what the route refused', async () => {
+    answer(3);
+    await renderPage();
+
+    await ask('Opération 1');
+    del.mockRejectedValue(new ApiError(409, 'Cette opération est verrouillée.'));
+    await act(async () => {
+      confirm().click();
+    });
+
+    // On the dialog, where the reader is looking, and not on the page behind it.
+    await waitFor(() =>
+      expect(dialog()!.querySelector('[role=alert]')?.textContent).toBe(
+        'Cette opération est verrouillée.',
+      ),
+    );
+    expect(rowCount()).toBe(3);
   });
 });
