@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   apportionPercents,
-  archivedShare,
   computeNetWorth,
   computeAllocation,
   shareOfWealth,
@@ -348,44 +347,6 @@ describe('apportionPercents', () => {
   it('does not invent a figure out of one that is not a number', () => {
     expect(apportionPercents([Number.NaN, 50])).toEqual([Number.NaN, 50]);
     expect(apportionPercents([Number.POSITIVE_INFINITY, 50])[1]).toBe(50);
-  });
-});
-
-/**
- * The share of a total that answers for no visible row. Archiving keeps the value
- * counted, on purpose; what this measures is the part the reader cannot add up by
- * hand from what is on screen.
- */
-describe('archivedShare', () => {
-  const acc = (archived: boolean, valueEur: string) => ({ archived, valueEur });
-
-  it('says nothing when nothing is archived', () => {
-    expect(archivedShare([acc(false, '1000'), acc(false, '2000')])).toBeNull();
-  });
-
-  it('says nothing about an empty set', () => {
-    expect(archivedShare([])).toBeNull();
-  });
-
-  it('counts only the archived accounts and sums them to the cent', () => {
-    expect(archivedShare([acc(false, '1000'), acc(true, '250.55'), acc(true, '99.45')])).toEqual({
-      count: 2,
-      net: '350',
-    });
-  });
-
-  // An archived loan is subtracted from the total exactly like a live one, so the
-  // share carries the debt with its sign rather than dropping it.
-  it('subtracts an archived debt from the share', () => {
-    expect(archivedShare([acc(true, '5000'), acc(true, '-2000')])).toEqual({
-      count: 2,
-      net: '3000',
-    });
-  });
-
-  // Two cents that a float would turn into 0.30000000000000004.
-  it('sums without float drift', () => {
-    expect(archivedShare([acc(true, '0.1'), acc(true, '0.2')])?.net).toBe('0.3');
   });
 });
 

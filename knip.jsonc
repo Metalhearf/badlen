@@ -3,73 +3,53 @@
   // reports files, exports and dependencies nothing reaches.
   //
   // It is a report, not a gate, and that is a deliberate choice rather than a
-  // consequence of it being red: it exits 0 today and could be gated for 3.4s of
-  // CI, but a gate would refuse every export added before its first caller unless
-  // that export is tagged, and the call was made not to spend that friction.
+  // consequence of it being red: a gate would refuse every export added before its
+  // first caller unless that export is tagged, and the call was made not to spend
+  // that friction. What the configuration below buys instead is silence: with the
+  // nine benign findings silenced at their declaration, `pnpm knip` prints nothing,
+  // so the next real one is visible on sight.
   //
-  // Which is what makes the configuration below worth its lines. With the benign
-  // findings silenced at their declaration, `pnpm knip` prints nothing, so the next
-  // real one is visible on sight instead of being lost in a list nobody reads.
-  // Keeping the report quiet is the whole point when nothing enforces it.
-  //
-  // What is silenced is checkable: run knip against an empty configuration.
+  // The count is checkable rather than asserted. Run knip against an empty
+  // configuration and it prints those nine and nothing else -- one file, one
+  // dependency, one devDependency, four unlisted dependencies and two exports:
   //
   //   printf '{}' > /tmp/knip-bare.json && pnpm exec knip -c /tmp/knip-bare.json
   //
-  // Everything else is default on purpose. Knip already finds every entry point
-  // of this repo through its plugins: nest for the API, vite and playwright for
-  // the web app (specs under e2e/ included), the `bin` field for the MCP server,
-  // and vitest for the three test suites. The entries below are what its analysis
-  // cannot see, and the configuration constants that are exported deliberately.
+  // Everything else is default on purpose. Knip already finds every entry point of
+  // this repo through its plugins: nest for the API, vite and playwright for the web
+  // app (specs under e2e/ included), the `bin` field for the MCP server, and vitest
+  // for the three test suites.
   //
-  // On dependencies specifically, the silence has been checked by hand rather
-  // than trusted: every line of the five package.json files was matched against
-  // every import specifier in the workspaces' sources. Twenty-seven lines are
-  // imported by nothing, and each is reached another way. Before deleting one,
-  // check it is not (a) a binary a script calls, which is how `nest`, `vite`,
-  // `prisma`, `playwright`, `eslint`, `prettier`, `knip` and the two tsc aliases
-  // are used; (b) named by a config file, like `@nestjs/schematics` in
-  // nest-cli.json or `jsdom` as vitest's environment; (c) a peer another package
-  // loads at runtime, the trap being `rxjs`, which nothing in apps/api imports
-  // and which @nestjs/common and @nestjs/core both require at every boot; or (d)
-  // a types-only package, the eight @types/*, read by the compiler and cited by
-  // no line. Nothing in the four workspaces failed all four.
+  // On dependencies specifically, the silence has been checked by hand rather than
+  // trusted. Before deleting a package.json line nothing imports, check it is not
+  // (a) a binary a script calls, which is how `nest`, `vite`, `prisma`, `playwright`,
+  // `eslint`, `prettier`, `knip` and the two tsc aliases are used; (b) named by a
+  // config file, like `@nestjs/schematics` in nest-cli.json or `jsdom` as vitest's
+  // environment; (c) a peer another package loads at runtime, the trap being `rxjs`,
+  // which nothing in apps/api imports and which @nestjs/common and @nestjs/core both
+  // require at every boot; or (d) a types-only package, read by the compiler and
+  // cited by no line.
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Twelve constants are exported without anyone importing them, and that is the
-  // intent rather than an oversight: each one states the set its own module
-  // accepts, next to the validator or the type that reads it — `BUDGET_WINDOWS`
-  // sits two lines above the `@IsIn` that consumes it. The line drawn here is
-  // that a *type* nobody imports is noise (those lost their `export`, along with
-  // two functions that are the implementation of an exported neighbour), while a
-  // configuration constant is the module's stated contract and keeps it.
-  //
-  // A tag cannot say whether its own file reads the constant: an export nothing
-  // imports and nothing beside it uses is dead rather than stated, and `grep` for the
-  // name in its own module is what tells the two apart.
-  //
-  // Tagging them rather than switching the rule off wholesale: a new unused export
-  // still gets reported.
+  // Two constants are exported without anyone importing them, and that is the intent
+  // rather than an oversight: each states the set its own module accepts, next to the
+  // reader that consumes it -- `BUDGET_WINDOWS` sits two lines above the `@IsIn`,
+  // `TIER_MARKS` one line above the function that indexes it. The line drawn here is
+  // that a constant nothing reads at all is dead and loses its `export`, while one its
+  // own module reads is that module's stated contract and keeps it.
   "tags": ["-contract"],
-  // The duplicate-export rule has exactly one hit in this repo and it is
-  // deliberate: `PEA_MONTHLY_COUNT = PEA_AGE` in the demo model, where the number
-  // of monthly instalments and the account's age in months coincide for two
-  // different reasons, and each name says which one the reader is looking at.
-  // Collapsing them to one name would make a call site read as the wrong quantity.
-  // A rule whose only finding is intentional cannot be a gate, so it is off rather
-  // than permanently amber.
-  "exclude": ["duplicates"],
   "workspaces": {
     ".": {
       // Alias of typescript 7 (the native compiler), invoked by every workspace
-      // as `node node_modules/@typescript/native/bin/tsc` — a path, never an
+      // as `node node_modules/@typescript/native/bin/tsc` -- a path, never an
       // import, so no static analysis can find it. Hoisting it to the root is
       // what makes that path resolve.
       //
-      // `@prisma/adapter-pg` is apps/api's dependency and stays there: the scripts in
-      // `tools/` that name it from the root do so through a
-      // `createRequire` on apps/api's own package.json, the way a script outside a
-      // workspace has to reach a workspace's dependency. Knip reads the specifier and
-      // not the require it was built from, so it files it against the root.
+      // `@prisma/adapter-pg` is apps/api's dependency and stays there: three scripts
+      // under tools/ (`edge-fixtures`, `inflate-transactions`, `roundtrip`) name it
+      // from the root through a `createRequire` on apps/api's own package.json, the
+      // way a script outside a workspace has to reach a workspace's dependency. Knip
+      // reads the specifier and not the require it was built from, so it files it
+      // against the root.
       //
       // `otplib` is there for the same reason and reached the same way: `tools/roundtrip.mjs`
       // needs a second-factor code to sign in as a reader who turned 2FA on, and the code

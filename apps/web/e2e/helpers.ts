@@ -35,69 +35,6 @@ export async function loginDemo(page: Page): Promise<void> {
 }
 
 /**
- * The quarantine, and it is empty.
- *
- * A nightly run of this suite was added on 2026-09-06, and an alarm that is red on its
- * first night is ignored by its third. So the eleven tests that were already failing on
- * `main` that day were marked `test.fixme` where they stood, each carrying its reason:
- * they stayed in their files, they stayed readable, and they were counted apart from
- * the passes rather than deleted or silently skipped. Every one of them walked to a page
- * that had moved, which is why none was repaired on the spot -- deciding what a test
- * should walk to instead is a product decision rather than a test repair.
- *
- * All eleven were rewritten on 2026-09-07, by the piece of work that decided it: the one
- * that folded the wealth section into one sidebar entry and one screen at `/patrimoine`.
- * Each lifting is annotated where the test stands ("Out of quarantine"). Nothing is
- * quarantined today, and that is the state to keep.
- *
- * What stays here is what the next entry would be declared with, and the bar it has to
- * clear. A target that no longer exists costs nothing and may be added. Anything that
- * gives up coverage of a screen that is still alive is a debt, and is only admitted with
- * the rewrite booked with it. A correct test on a live route is not quarantined at all
- * for being flaky -- a twelfth was, on 2026-09-06, and was taken back out, because it
- * walks `/performance` and `/performance` is alive. And an entry is never lifted by
- * rewriting its assertion until it passes.
- */
-const quarantined = (description: string) => ({
-  annotation: { type: 'quarantined', description },
-});
-
-/**
- * What a quarantined declaration is handed, so a table can carry one as a field.
- *
- * @contract Read by nobody today: the list is empty, as the docblock above says. It is
- * the shape the next entry is declared with, and taking it out would make the next
- * quarantine a hand-written annotation object per test.
- */
-export type Quarantine = ReturnType<typeof quarantined>;
-
-/**
- * @contract The three reasons the eleven carried. No test carries one any more; they are
- * kept because the note left where each lifted test stands names the one it was filed
- * under, and because they are what a reason looks like when the next entry needs one.
- */
-export const QUARANTINE = {
-  /** `/positions` was retired on 2026-08-16: both of its addresses now land on
-   *  `/comptes/lignes`, a tab of the accounts screen, and the sidebar carries no
-   *  `Positions` entry at all. Four entries were filed under it. */
-  positionsRetired: quarantined(
-    'since 2026-09-06: /positions was retired on 2026-08-16 and both of its addresses now land on /comptes/lignes',
-  ),
-  /** The ledger of operations moved under `/comptes/operations`, and the sidebar's
-   *  `Transactions` entry went with it: `/transactions` redirects there. Four entries,
-   *  three of which never reached the gestures they were about. */
-  ledgerMoved: quarantined(
-    'since 2026-09-06: the sidebar carries no Transactions entry; the ledger itself is alive at /comptes/operations',
-  ),
-  /** A category's address stops at the category (`/comptes/investissement`) rather than
-   *  naming its first tab, and the `Performance` tab of a category was folded into that
-   *  first tab. Three entries. */
-  categoryAddress: quarantined(
-    "since 2026-09-06: a category's address no longer ends in /comptes, and its Performance tab was folded into the first one",
-  ),
-} as const;
-
-/**
  * One entry of a locale bundle, by key, or a failure naming the key that went missing.
  *
  * The bundles are records, so indexing one yields `T | undefined`. Handing that

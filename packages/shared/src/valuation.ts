@@ -31,10 +31,7 @@ export interface NetWorth {
  * `cash -0.5 %`, a share no ring can draw. Net worth is unchanged by this rule
  * (the euro is subtracted either way), only the split moves.
  */
-export function isAssetPosition(position: {
-  valueEur: Decimal.Value;
-  liability?: boolean;
-}): boolean {
+function isAssetPosition(position: { valueEur: Decimal.Value; liability?: boolean }): boolean {
   return !position.liability && new Decimal(position.valueEur).gt(0);
 }
 
@@ -63,7 +60,7 @@ export interface AllocationItem {
   liability?: boolean;
 }
 
-export interface AllocationShare {
+interface AllocationShare {
   key: string;
   valueEur: string;
   /** Percentage of gross assets. Positive for assets, negative for a red balance. */
@@ -185,44 +182,6 @@ export function apportionPercents(pcts: number[], decimals = 1): number[] {
     left--;
   }
   return out.map((n) => n / unit);
-}
-
-/** What the archived accounts of a set contribute to a total that includes them. */
-export interface ArchivedShare {
-  /** How many archived accounts the total rests on. Always at least one. */
-  count: number;
-  /** Their signed contribution, which is what a net figure owes them. */
-  net: string;
-}
-
-/**
- * The part of a total that no visible row accounts for.
- *
- * Archiving an account does not destroy its value: every total in the product
- * keeps summing it, which is the right answer, because a net worth that drops the
- * day an account is archived is not what archiving means. What this answers is the
- * silence around it, since the accounts list hides those rows by default: the
- * reader adds up what is on screen, misses, and without this has nothing to tell
- * them why.
- *
- * Signed, and one figure rather than two: the accounts table it is shown on states
- * a signed total.
- *
- * Returns null when nothing is archived, so the sentence built from this exists
- * only when it has something to say.
- */
-export function archivedShare(
-  accounts: { archived: boolean; valueEur: Decimal.Value }[],
-): ArchivedShare | null {
-  let count = 0;
-  let net = new Decimal(0);
-  for (const account of accounts) {
-    if (!account.archived) continue;
-    count++;
-    net = net.plus(new Decimal(account.valueEur));
-  }
-  if (count === 0) return null;
-  return { count, net: net.toString() };
 }
 
 export interface AllocationSlice {

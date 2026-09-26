@@ -415,9 +415,7 @@ jobs:
   # 2026-09-07 against the screens that replaced the pages they walked. The twelfth was
   # never quarantined, because it walks a live route and is right, so a night can still
   # go red on it -- which is the honest state of the suite rather than a green one
-  # bought by switching a good test off. Nothing is quarantined today; `QUARANTINE` in
-  # apps/web/e2e/helpers.ts keeps that record and the bar a new entry has to clear, and
-  # they are not copied here.
+  # bought by switching a good test off. Nothing is quarantined today.
   #
   # What the fourth door costs. Every figure below was measured; where it came from is
   # written beside it.
@@ -493,11 +491,9 @@ jobs:
       # Every read-only test signs into the seeded demo account, so the dataset is
       # the same here as on any machine.
       DEMO_SEED_ENABLED: 'true'
-      # Two things skip unless these name an account that can write: the write paths
-      # of the totals suite, and password sign-in itself. The seed step below signs
-      # that account up and funds it, so both of them really run. The account and the
-      # ledger write paths carry the same skip and never reach it, being quarantined
-      # -- see `QUARANTINE` in apps/web/e2e/helpers.ts.
+      # Four suites skip unless these name an account that can write: the account,
+      # transaction and totals write paths, and password sign-in itself. The seed step
+      # below signs that account up and funds it, so all four really run.
       E2E_USER: e2e
       E2E_PASSWORD: e2e-password-not-a-secret
     steps:
@@ -610,9 +606,7 @@ jobs:
         #
         # The three content-security-policy tests report as skipped here: they need the
         # app served with the policy, which the dev server does not send, so the image job
-        # below runs them against the container that does. A test quarantined with
-        # `test.fixme` runs nowhere at all; `QUARANTINE` in apps/web/e2e/helpers.ts holds
-        # that inventory.
+        # below runs them against the container that does.
         run: pnpm --filter @badlen/web test:e2e --workers=1
 
       - name: The API's log, when something failed

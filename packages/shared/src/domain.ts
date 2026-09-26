@@ -843,11 +843,6 @@ export function contributionCapEur(type: string): number | null {
  */
 export const OPENING_DATE_ACCOUNT_TYPES = ['pea', 'av', 'loan'] as const;
 
-/** Whether this account's opening date drives anything. See the list above. */
-export function isOpeningDateMeaningful(type: string): boolean {
-  return (OPENING_DATE_ACCOUNT_TYPES as readonly string[]).includes(type);
-}
-
 /**
  * The word this account's `openedAt` goes by, wherever it is asked for.
  *

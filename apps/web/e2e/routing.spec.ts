@@ -22,9 +22,8 @@ test.describe('routing', () => {
     await expect(page.getByRole('heading', { name: /intérêts composés/i }).first()).toBeVisible();
   });
 
-  // Out of quarantine, 2026-09-07: it was `test.fixme` under
-  // `QUARANTINE.positionsRetired` for reloading `/positions`, an address that was
-  // retired. It reloads the tab that took that page's place.
+  // Out of quarantine, 2026-09-07: it was `test.fixme` for reloading `/positions`, an
+  // address that was retired. It reloads the tab that took that page's place.
   test('browser reload on an inner page keeps the page', async ({ page }) => {
     await loginDemo(page);
     // Every held line at once, which is a tab of the wealth screen and no longer a page
@@ -98,9 +97,8 @@ test.describe('routing', () => {
     }
   });
 
-  // Out of quarantine, 2026-09-07: it was `test.fixme` under
-  // `QUARANTINE.positionsRetired` because one pair of its table named a retired
-  // address. The table holds the redirects that are alive, and no others.
+  // Out of quarantine, 2026-09-07: it was `test.fixme` because one pair of its table
+  // named a retired address. The table holds the redirects that are alive, and no others.
   test('the <Navigate> redirects still redirect', async ({ page }) => {
     await loginDemo(page);
     for (const [from, to] of [
@@ -211,9 +209,8 @@ test.describe('routing', () => {
    * between them nor the sidebar's own entry spends a history entry the back button then
    * has to walk through.
    */
-  // Out of quarantine, 2026-09-07: it was `test.fixme` under
-  // `QUARANTINE.categoryAddress` for clicking a `Performance` tab a category no longer
-  // has. Its second tab is Mouvements, which is what it walks now.
+  // Out of quarantine, 2026-09-07: it was `test.fixme` for clicking a `Performance` tab
+  // a category no longer has. Its second tab is Mouvements, which is what it walks now.
   test('a category writes one address, and the long one still works', async ({ page }) => {
     await loginDemo(page);
 

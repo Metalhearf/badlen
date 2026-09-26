@@ -34,8 +34,7 @@ export const PEA_AGE = 120;
 export const AV_AGE = 84;
 export const CTO_AGE = 96;
 export const CRYPTO_AGE = 108;
-/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
-export const CROWD_AGE = 48;
+const CROWD_AGE = 48;
 export const STUDIO_AGE = 60;
 
 // Main residence and its mortgage. The loan covers nearly the whole price,
@@ -65,8 +64,7 @@ export const STUDIO_DOWN_PAYMENT = STUDIO_PURCHASE - STUDIO_PRINCIPAL;
 export const CHECKING_NOW = 2_500;
 export const LIVRET_A_NOW = 12_000;
 export const LDDS_NOW = 6_000;
-/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
-export const CROWD_NOW = 5_300;
+const CROWD_NOW = 5_300;
 /**
  * What waits on the PEA's compte espèces, and since when.
  *
@@ -165,16 +163,15 @@ export const REVALUED_EVERY_MONTHS = 3;
 // not out of the savings stock, so they need no such counterpart, and neither do
 // the occasional buys listed beside them, which are the same income saved up over
 // a year rather than a draw on the stock.
-/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
-export const PEA_LUMP = 5_000;
+const PEA_LUMP = 5_000;
 /**
  * What the standing order on the PEA moves today. The very figure the checking account
  * shows leaving on the 6th, so the two screens describe one transfer.
  */
 export const PEA_MONTHLY = 250;
-/** @contract A deliberate second name for PEA_AGE: the instalment count and the account's age
- * in months are the same number for a different reason, and the name says which. */
-export const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
+/** A deliberate second name for PEA_AGE: the instalment count and the account's age in
+ * months are the same number for a different reason, and the name says which. */
+const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
 /**
  * The three amounts that standing order has been set to, oldest step first: from what age
  * in months it applied, and what it moved from then on.
@@ -235,8 +232,7 @@ export const AV_TOP_UPS: [number, number][] = [
   [27, 1_500],
   [19, 2_000],
 ];
-/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
-export const CTO_DEPOSIT = 5_800;
+const CTO_DEPOSIT = 5_800;
 /**
  * The two buys that followed on the securities account, on the same reading as
  * `PEA_EXTRA_BUYS`.

@@ -1,6 +1,6 @@
 # Tools kept for the record
 
-The nine tools below each answered one question once, during the August 2026 work that
+The six tools below each answered one question once, during the August 2026 work that
 wrote them, and none has been run since. Nothing here is dead: the scripts are in
 `tools/`, every one still has its `package.json` entry, and the day a question of the same
 shape comes back the recipe is already written. This file is where that recipe lives, so
@@ -12,8 +12,8 @@ command, what it measures, the thresholds it found and the traps it had to learn
 measurements are dated where they matter, and a figure quoted here is a figure that was
 observed on this machine rather than a target.
 
-The one-line index of these nine, with the last date each was used, is in
-[README.md](./README.md#the-nine-kept-for-the-record).
+The one-line index of these six, with the last date each was used, is in
+[README.md](./README.md#the-six-kept-for-the-record).
 
 ## `roundtrip.mjs` — the reader's own backup, taken and given back
 
@@ -514,63 +514,3 @@ Pointed at a hand-written page carrying one dialog of each kind: one that does e
 right (focus in, focus held, `Escape` out, focus back), one that does none of it, one with
 no way out but the mouse, and one that covers the page carrying no role. It names the last
 three in exactly the right sections, and leaves the good one out of all of them.
-
-## `capture-password-screens.mjs` — the three password screens, photographed
-
-Signs in and walks to each of the three screens where a password is chosen — sign-up, the
-reset form, and the change card under Settings then Security — in both themes and at 1280
-and 390 px. Every shot is preceded by an assertion that the field it came for is on the
-page, so a run that found nothing fails instead of writing a blank PNG.
-
-It exists because the password policy is half a sentence to the reader, and a sentence is
-read rather than described.
-
-```sh
-docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
-  -e WEB_URL=http://localhost:5273 -e E2E_USER=… -e E2E_PASSWORD=… \
-  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
-  mcr.microsoft.com/playwright:v1.62.0-noble \
-  node tools/capture-password-screens.mjs screens
-```
-
-Without `E2E_USER` and `E2E_PASSWORD` it photographs the two screens that need no session
-and says it skipped the third. `pnpm password-screens` is the same run outside Docker.
-
-## `check-legacy-passwords.mjs` — nobody is locked out by the minimum
-
-Signs in, in a real browser, as the four-character demonstration account (typed, and
-through the one-click button) and as an account holding a password shorter than the
-current minimum, and fails if the sign-in field ever carries a `minlength` attribute.
-
-`password-policy.live.test.ts` proves the same thing over HTTP. This walks it in a browser
-because the minimum also exists as an attribute on a field, and an attribute copied onto
-the sign-in box would refuse the owner before a request is ever made — which no
-server-side test can see.
-
-```sh
-docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
-  -e WEB_URL=http://localhost:5273 -e LEGACY_USER=… -e LEGACY_PASSWORD=… \
-  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
-  mcr.microsoft.com/playwright:v1.62.0-noble \
-  node tools/check-legacy-passwords.mjs screens
-```
-
-## `capture-password-refusal.mjs` — what a refused password looks like
-
-Types a weak password into the sign-up form and photographs the refusal, in both themes
-and at 1280 and 390 px, with a different weak password per shot so the four images are
-four different sentences. It fails rather than shooting if no banner with real text
-appears, which is the failure mode a status-code check cannot see.
-
-The strength check names the piece of the password that gives it away
-(`apps/api/src/auth/password-strength.ts`), and that sentence is the deliverable: a
-screenshot is what tells "the refusal reached the form, in the reader's language, under
-the field" from "the API returned 400".
-
-```sh
-docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
-  -e WEB_URL=http://localhost:5273 \
-  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
-  mcr.microsoft.com/playwright:v1.62.0-noble \
-  node tools/capture-password-refusal.mjs screens
-```

@@ -242,7 +242,7 @@ export const STATIC_ROUTES = [
  * a sweep that signs in the way `signInOnce` does has never measured any of these.
  *
  * `/reinitialiser` draws its form before the token is checked, so any string gets the
- * screen; `capture-password-screens.mjs` reaches it the same way.
+ * screen.
  */
 export const PUBLIC_ROUTES = ['connexion', 'mot-de-passe-oublie', 'reinitialiser?token=sweep'];
 

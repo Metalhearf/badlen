@@ -69,9 +69,8 @@ async function deleteOperation(page: Page, label: string): Promise<void> {
   await expect(dialog).toBeHidden();
 }
 
-// Out of quarantine, 2026-09-07: all three were `test.fixme` under
-// `QUARANTINE.ledgerMoved`, because each started by clicking a sidebar entry named
-// Transactions and the sidebar carries none. The gestures were never shown to be broken
+// Out of quarantine, 2026-09-07: all three were `test.fixme` because each started by
+// clicking a sidebar entry named Transactions and the sidebar carries none. The gestures were never shown to be broken
 // -- nothing here reached them -- and they are not: the walk starts at the tab the
 // ledger lives on now (`openLedger` above), and all three pass.
 test.describe('saisir, modifier et supprimer une opération', () => {
