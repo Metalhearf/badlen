@@ -136,7 +136,7 @@ const againstSurface = (tokens: Record<string, string>, token: string) =>
   contrast(tokens[token]!, tokens['--surface']!);
 
 describe("l'apercu de palette", () => {
-  it('lit bien les douze palettes dans leurs deux apparences', () => {
+  it('reads the twelve palettes in both of their appearances', () => {
     expect(COMBINATIONS).toHaveLength(24);
     for (const c of COMBINATIONS) {
       for (const token of ['--surface', '--brand', '--negative', '--positive', '--ink']) {
@@ -145,7 +145,7 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it('mesure les jetons que le composant dessine vraiment', () => {
+  it('measures the tokens the component actually draws', () => {
     // Sans ces trois-la, un composant refondu ferait passer ce fichier a vide: il
     // mesurerait `undefined` contre `undefined`, ou plus exactement ne mesurerait rien.
     expect(PREVIEW_SOURCE, 'function SkinPreview() introuvable').not.toBe('');
@@ -157,7 +157,7 @@ describe("l'apercu de palette", () => {
     expect(PREVIEW_SOURCE).toContain('bg-surface');
   });
 
-  it('laisse voir la courbe sur son fond, dans les douze palettes et les deux modes', () => {
+  it('leaves the curve visible on its ground, on all palettes and both modes', () => {
     for (const c of COMBINATIONS) {
       expect(againstSurface(c.tokens, CURVE_TOKEN!), `${c.skin} ${c.mode}`).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,
@@ -165,7 +165,7 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it('a pour pire courbe ayu clair a 5.14', () => {
+  it('has 5.14 for its worst curve', () => {
     // Le commentaire du composant cite ce chiffre. Sans cette assertion, seul le plancher
     // de 3 est tenu, et la prose vieillirait sans que rien ne rougisse. C'est aussi la
     // marge disponible: 2.14 au-dessus du seuil, dans la palette la plus juste.
@@ -181,7 +181,7 @@ describe("l'apercu de palette", () => {
     expect(Number(pire[1].toFixed(2))).toBe(5.14);
   });
 
-  it('garde la paire de chiffres lisible, le rouge comme le vert', () => {
+  it('keeps the pair of figures legible, the red as much as the green', () => {
     // La perte est la raison d'etre de la paire: le rouge d'une palette est la couleur la
     // plus difficile a placer, et c'est celle qui a le plus souvent mal tourne. Du texte
     // de 8px, donc le seuil du texte ordinaire et pas celui du grand texte.
@@ -195,7 +195,7 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it("n'a aucune marge sur la paire: nord sombre tient a 4.952", () => {
+  it('has no slack on the pair: the worst palette holds at 4.952', () => {
     // Ce plancher-la n'est pas serre, il est atteint. Le pire des vingt-quatre rouges et
     // verts passe de peu, et le dire ici est ce qui empeche de croire qu'il reste de la
     // place: la prochaine palette qui vise "a peu pres 4.5" rougira, et c'est voulu.

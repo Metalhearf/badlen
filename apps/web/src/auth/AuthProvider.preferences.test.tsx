@@ -98,8 +98,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('AuthProvider et les preferences', () => {
-  it('garde un choix local pendant que l identite est encore en vol', async () => {
+describe('AuthProvider and the preferences', () => {
+  it('keeps a local choice while the identity is still in flight', async () => {
     // The request never answers, so the provider stays on its initial null user: exactly
     // the first render, when the store holds nothing but what the cache just seeded.
     get.mockReturnValue(new Promise(() => {}));
@@ -110,7 +110,7 @@ describe('AuthProvider et les preferences', () => {
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
   });
 
-  it('garde ce choix local quand personne n est connecte', async () => {
+  it('keeps that local choice when nobody is signed in', async () => {
     // Identity settled, and it is nobody: a reader on the sign-in page. Their palette and
     // their language are theirs, and nothing was signed out of.
     get.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
@@ -121,7 +121,7 @@ describe('AuthProvider et les preferences', () => {
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', lang: 'en' });
   });
 
-  it('garde les choix locaux d un compte dont le serveur ne tient rien', async () => {
+  it('keeps the local choices of an account the server holds nothing for', async () => {
     // The migration back-filled nothing, so `preferences` is null for every account
     // older than it.
     get.mockResolvedValue({ ...OWNER, preferences: null });
@@ -132,7 +132,7 @@ describe('AuthProvider et les preferences', () => {
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
   });
 
-  it('laisse le serveur gagner sur les cles qu il tient', async () => {
+  it('lets the server win on the keys it does hold', async () => {
     get.mockResolvedValue({ ...OWNER, preferences: { skin: 'nord' } });
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:lang': 'en' });
 
@@ -140,7 +140,7 @@ describe('AuthProvider et les preferences', () => {
     expect(store.getPreferences().lang).toBe('en');
   });
 
-  it('oublie tout, magasin et cache, a une vraie deconnexion', async () => {
+  it('forgets everything, store and cache, on a real sign-out', async () => {
     get.mockResolvedValue({ ...OWNER, preferences: { skin: 'nord', lang: 'en' } });
     post.mockResolvedValue({});
     const store = await mount();

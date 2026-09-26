@@ -282,7 +282,7 @@ describe('SecurityTab two-factor flow', () => {
  * over the wait alike: a reader who came to revoke a device they do not recognise would
  * otherwise be told there is none to revoke, for as long as the request takes.
  */
-describe('la liste des appareils connectés', () => {
+describe('the list of connected devices', () => {
   const TWO_FACTOR = { enabled: false, recoveryCodesLeft: 0, secretReadable: true };
 
   beforeEach(async () => {
@@ -293,7 +293,7 @@ describe('la liste des appareils connectés', () => {
 
   afterEach(cleanup);
 
-  it('ne parle pas des autres sessions avant que la reponse arrive', async () => {
+  it('says nothing about the other sessions before the answer arrives', async () => {
     get.mockImplementation((path: string) =>
       path === '/auth/sessions' ? new Promise(() => {}) : Promise.resolve(TWO_FACTOR),
     );
@@ -306,7 +306,7 @@ describe('la liste des appareils connectés', () => {
     expect(screen.getByText(i18n.t('settings:sessions.loading'))).toBeTruthy();
   });
 
-  it('le dit des que la reponse est la et qu elle ne porte rien d autre', async () => {
+  it('says so as soon as the answer is in and carries nothing else', async () => {
     get.mockImplementation((path: string) =>
       path === '/auth/sessions' ? Promise.resolve([]) : Promise.resolve(TWO_FACTOR),
     );
@@ -330,7 +330,7 @@ describe('la liste des appareils connectés', () => {
  * feature is still legible, the control cannot be reached, and an ordinary account
  * inherits none of it.
  */
-describe('la double authentification sur le compte de démonstration', () => {
+describe('two-factor authentication on the demonstration account', () => {
   beforeEach(async () => {
     enabled = false;
     secretReadable = true;
@@ -347,7 +347,7 @@ describe('la double authentification sur le compte de démonstration', () => {
 
   afterEach(cleanup);
 
-  it('montre la commande, la verrouille, et la sort du parcours clavier', async () => {
+  it('shows the control, locks it, and takes it out of the keyboard path', async () => {
     isDemo = true;
     const { container } = mount();
 
@@ -368,7 +368,7 @@ describe('la double authentification sur le compte de démonstration', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('le dit dans les deux langues', async () => {
+  it('says so in both languages', async () => {
     isDemo = true;
     await act(() => i18n.changeLanguage('en'));
     mount();
@@ -381,7 +381,7 @@ describe('la double authentification sur le compte de démonstration', () => {
     expect(i18n.t('demoLock.note')).toContain('démonstration');
   });
 
-  it('ne change rien pour un compte ordinaire', async () => {
+  it('changes nothing for an ordinary account', async () => {
     isDemo = false;
     const { container } = mount();
 
@@ -401,7 +401,7 @@ describe('la double authentification sur le compte de démonstration', () => {
  * them, because a bin under a veil beside a live row reads as a drawing rather than a
  * refusal.
  */
-describe('les sessions sur le compte de démonstration', () => {
+describe('the sessions on the demonstration account', () => {
   const SESSIONS = [
     {
       id: 'a',
@@ -437,7 +437,7 @@ describe('les sessions sur le compte de démonstration', () => {
 
   afterEach(cleanup);
 
-  it('laisse voir les appareils et ne laisse presser ni la corbeille ni la révocation', async () => {
+  it('leaves the devices visible and lets neither the bin nor the revocation be pressed', async () => {
     isDemo = true;
     const { container } = mount();
 
@@ -454,7 +454,7 @@ describe('les sessions sur le compte de démonstration', () => {
     expect(reachable(container)).toEqual([]);
   });
 
-  it('laisse les deux commandes vivantes sur un compte ordinaire', async () => {
+  it('leaves both controls alive on an ordinary account', async () => {
     isDemo = false;
     const { container } = mount();
 

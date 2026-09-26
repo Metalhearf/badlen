@@ -141,8 +141,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Objectifs, le matelas de sécurité', () => {
-  it('part vide, avec son invitation', async () => {
+describe('Goals: the safety cushion', () => {
+  it('starts empty, with its invitation', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
 
@@ -151,7 +151,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(screen.queryByText(/mois sur/)).toBeNull();
   });
 
-  it('collecte deux chiffres, et calcule sa cible sous le curseur', async () => {
+  it('gathers two figures, and computes its target under the handle', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
 
@@ -176,7 +176,7 @@ describe('Objectifs, le matelas de sécurité', () => {
    * targets: nothing here recomputes a scale of its own, and the reader is told the
    * estimate is indicative because the figure they leave is the one that is stored.
    */
-  it("ouvre sur l'estimation du profil, la phrase qui l'explique, et la dit indicative", async () => {
+  it("opens on the profile's estimate, the sentence that explains it, and calls it indicative", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -193,7 +193,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(screen.getByLabelText('Dépenses mensuelles')).toHaveProperty('value', '1400');
   });
 
-  it("laisse gagner le chiffre du lecteur, et continue d'afficher l'estimation", async () => {
+  it("lets the reader's own figure win, and goes on showing the estimate", async () => {
     mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
@@ -204,7 +204,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(screen.getByText(/Cible selon votre situation/)).toBeTruthy();
   });
 
-  it("n'estime rien tant que la situation n'a pas été renseignée", async () => {
+  it('estimates nothing while the situation has not been stated', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas', { ...PROFILE, situation: null });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -220,7 +220,7 @@ describe('Objectifs, le matelas de sécurité', () => {
    * The three bands, each with its own message, and the two boundaries the ranges left
    * open: three months is reassuring and nine is still fine.
    */
-  it('dit une chose différente dans chacune des trois bandes', async () => {
+  it('says something different in each of the three bands', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -239,7 +239,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(screen.getByText("C'est beaucoup")).toBeTruthy();
   });
 
-  it("porte, dans la bande haute, un lien vers le passage qui l'explique", async () => {
+  it('carries, in the top band, a link to the passage that explains it', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -266,7 +266,7 @@ describe('Objectifs, le matelas de sécurité', () => {
       .map((el) => el.textContent ?? '');
   };
 
-  it("n'offre au matelas que le capital garanti et disponible", async () => {
+  it('offers the cushion only capital that is guaranteed and available', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -285,7 +285,7 @@ describe('Objectifs, le matelas de sécurité', () => {
    * reader holds, and a second choice replaces the first instead of adding to it,
    * which is what "the cushion sits on one account" means once it is saved.
    */
-  it('ne fait tenir le matelas que sur un compte, le second remplaçant le premier', async () => {
+  it('rests the cushion on one account only, the second replacing the first', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -314,7 +314,7 @@ describe('Objectifs, le matelas de sécurité', () => {
    * still named with the goal holding it, and choosing it still says what it costs that
    * goal rather than moving the funding in silence.
    */
-  it("nomme l'objectif qui détient déjà un compte, et dit ce que le choisir lui prend", async () => {
+  it('names the goal that already holds an account, and says what picking it takes away', async () => {
     mount(
       { cushion: null, goals: [project({ accountIds: ['acc-livret'] })] },
       '/objectifs/matelas',
@@ -333,7 +333,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   });
 
   /** A cushion stored before the rule keeps its first account, and only that one. */
-  it("ne retient que le premier compte d'un matelas qui en portait plusieurs", async () => {
+  it('keeps only the first account of a cushion that carried several', async () => {
     mount(
       { cushion: cushion({ accountIds: ['acc-livret', 'acc-courant'] }), goals: [] },
       '/objectifs/matelas',
@@ -350,7 +350,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     });
   });
 
-  it('une fois rempli, dit les mois couverts et son état chiffré', async () => {
+  it('says the months covered and its standing once it is filled in', async () => {
     mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
     await settled();
 
@@ -376,7 +376,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   const cushionMarkColour = () =>
     document.querySelector('span[aria-hidden="true"]')?.getAttribute('style') ?? '';
 
-  it('place la réserve contre la cible déclarée, pas contre la bande du cours', async () => {
+  it("places the reserve against the stated target, and not against the course's band", async () => {
     // 2 300 € on a 1 000 € month: 2,3 months held, whichever target is set beside them.
     const held = { monthlyExpenses: '1000.00', accountIds: ['acc-courant'] };
 
@@ -394,7 +394,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(cushionMarkColour()).toContain('--positive');
   });
 
-  it('ne place rien quand aucun compte ne finance le matelas', async () => {
+  it('places nothing when no account funds the cushion', async () => {
     // Nothing is held, so there is nothing to place against the target, and a mark that
     // picked one of the three anyway would be a verdict about no money at all.
     mount({ cushion: cushion({ accountIds: [] }), goals: [] }, '/objectifs/matelas');
@@ -402,7 +402,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(cushionMarkColour()).toContain('--ink-faint');
   });
 
-  it('sous-financé, motive et renvoie au passage sur la réserve', async () => {
+  it('explains itself when underfunded and points at the passage on the reserve', async () => {
     mount({ cushion: cushion({ accountIds: ['acc-courant'] }), goals: [] }, '/objectifs/matelas');
     await settled();
 
@@ -428,13 +428,13 @@ describe('Objectifs, le matelas de sécurité', () => {
   });
 });
 
-describe('Objectifs, les projets', () => {
+describe('Goals: the projects', () => {
   /**
    * The invitation and the action are one thing: the empty card carries the button, and
    * there is no second one above it to compete with. A goal existing puts the button
    * back at the top right, and every state has exactly one.
    */
-  it("porte l'appel à l'action dans le cadre vide, et nulle part ailleurs", async () => {
+  it('carries the call to action in the empty frame, and nowhere else', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
 
@@ -445,7 +445,7 @@ describe('Objectifs, les projets', () => {
     );
   });
 
-  it('garde le bouton une fois un objectif créé, le cadre vide ayant disparu', async () => {
+  it('keeps the button once a goal exists, the empty frame being gone', async () => {
     mount({ cushion: null, goals: [project()] });
     await settled();
 
@@ -453,7 +453,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getAllByRole('button', { name: 'Nouvel objectif' })).toHaveLength(1);
   });
 
-  it('montre devant chaque exemple la marque qu il préremplit', async () => {
+  it('shows before every example the mark it prefills', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
 
@@ -463,7 +463,7 @@ describe('Objectifs, les projets', () => {
     }
   });
 
-  it('propose trois exemples qui préremplissent le formulaire', async () => {
+  it('offers three examples that prefill the form', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
 
@@ -478,7 +478,7 @@ describe('Objectifs, les projets', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("garde la grille de vingt icônes, cinq par quatre, derrière le carré de l'en-tête", async () => {
+  it('keeps the grid of twenty icons, five by four, behind the square in the header', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -494,7 +494,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByLabelText('Maison')).toBeTruthy();
   });
 
-  it('ouvre la grille sur la marque choisie, et rend le focus au carré sur Échap', async () => {
+  it('opens the grid on the chosen mark, and hands focus back to the square on Escape', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -509,7 +509,7 @@ describe('Objectifs, les projets', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('referme la grille sur un choix à la souris, et la laisse ouverte sous les flèches', async () => {
+  it('closes the grid on a mouse choice, and leaves it open under the arrows', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -526,7 +526,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByLabelText('Icône : Maison')).toBeTruthy();
   });
 
-  it('se crée avec un nom, une cible, un horizon et des comptes liés', async () => {
+  it('is created with a name, a target, a horizon and linked accounts', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -554,7 +554,7 @@ describe('Objectifs, les projets', () => {
     });
   });
 
-  it('offre tous les comptes sauf une dette', async () => {
+  it('offers every account but a debt', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -565,7 +565,7 @@ describe('Objectifs, les projets', () => {
     expect(names.some((n) => n.includes('Prêt immobilier'))).toBe(false);
   });
 
-  it('montre la valeur à côté de chaque compte offert', async () => {
+  it('shows the value beside every account offered', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -573,7 +573,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByText(/Compte Courant \(Banque du Toucan\) - 2\s?300,00\s?€/)).toBeTruthy();
   });
 
-  it('nomme l objectif qui détient déjà un compte, et propose de le déplacer', async () => {
+  it('names the goal that already holds an account, and offers to move it', async () => {
     mount({ cushion: cushion(), goals: [project()] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -582,7 +582,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByText(/Déjà lié à « Préparer des vacances »/)).toBeTruthy();
   });
 
-  it('vit sans versement régulier', async () => {
+  it('lives without a regular contribution', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
@@ -598,7 +598,7 @@ describe('Objectifs, les projets', () => {
     });
   });
 
-  it('projette une date depuis le versement, en disant ce qu elle suppose', async () => {
+  it('projects a date from the contribution, saying what it assumes', async () => {
     mount({
       cushion: null,
       goals: [
@@ -615,7 +615,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByText(/aucun rendement n'est supposé/)).toBeTruthy();
   });
 
-  it('dit qu un objectif est atteint, et qu un autre a dépassé son échéance', async () => {
+  it('says one goal is reached, and another has passed its date', async () => {
     mount({
       cushion: null,
       goals: [
@@ -641,7 +641,7 @@ describe('Objectifs, les projets', () => {
    * last one, and the form has to say which figure is stored, or saving would shorten
    * the goal by twelve years without the reader ever seeing the number they lost.
    */
-  it('dit quelle échéance est enregistrée quand le curseur ne sait pas la montrer', async () => {
+  it('says which horizon is stored when the handle cannot show it', async () => {
     mount({ cushion: null, goals: [project({ horizonMonths: 480 })] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
@@ -651,7 +651,7 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByRole('status').textContent).toMatch(/enregistré à 480 mois/);
   });
 
-  it('ne dit rien de tel pour une échéance que le curseur porte', async () => {
+  it('says nothing of the sort for a horizon the handle does carry', async () => {
     mount({ cushion: null, goals: [project({ horizonMonths: 360 })] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
@@ -665,7 +665,7 @@ describe('Objectifs, les projets', () => {
    * across the goals counts a shared account once. The API is what makes the double
    * link impossible; this is the page saying so out loud.
    */
-  it('affiche la règle du compte unique, et ne double pas le total', async () => {
+  it('shows the one-account rule, and does not double the total', async () => {
     mount({ cushion: cushion(), goals: [project()] });
     await settled();
 
@@ -678,7 +678,7 @@ describe('Objectifs, les projets', () => {
     ).toBeTruthy();
   });
 
-  it('se supprime, en disant ce qui ne bouge pas', async () => {
+  it('deletes itself, saying what does not move', async () => {
     mount({ cushion: null, goals: [project()] });
     await settled();
 

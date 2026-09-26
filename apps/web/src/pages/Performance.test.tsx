@@ -160,7 +160,7 @@ afterEach(() => {
 });
 
 describe('Performance', () => {
-  it('montre ses chiffres quand les lots couvrent chaque ligne investie', async () => {
+  it('shows its figures when the lots cover every invested line', async () => {
     get.mockResolvedValue(COVERED);
     renderPage();
     await screen.findByText('Performance des investissements');
@@ -179,7 +179,7 @@ describe('Performance', () => {
    * Slow 3G, ce que cette page mesure -- la page entiere disparaissait, sans error
    * boundary pour la rattraper.
    */
-  it('dessine son squelette contre l echantillon quand la reponse tarde', async () => {
+  it('draws its skeleton against the sample answer while the real one is late', async () => {
     get.mockReturnValue(new Promise(() => {}));
     renderPage();
     // Le seuil, puis la passe que React consacre au sous-arbre monte a sa fermeture.
@@ -206,7 +206,7 @@ describe('Performance', () => {
    * de nommer l ancien, sur un chiffre dont tout l interet est de dire contre quoi la
    * performance est mesuree. La reponse porte desormais le taux vraiment employe.
    */
-  it('nomme le taux sans risque vraiment employe, pas une copie', async () => {
+  it('names the risk-free rate actually used, and not a copy of it', async () => {
     get.mockResolvedValue({
       ...COVERED,
       summary: { ...COVERED.summary, riskFreePct: 3.5 },
@@ -222,7 +222,7 @@ describe('Performance', () => {
     expect(info).not.toContain('2 % par an');
   });
 
-  it('laisse les chiffres vides et dit pourquoi quand aucun lot ne couvre les lignes', async () => {
+  it('leaves the figures empty and says why when no lot covers the lines', async () => {
     get.mockResolvedValue(UNCOVERED);
     renderPage();
     await screen.findByText('Performance des investissements');
@@ -243,7 +243,7 @@ describe('Performance', () => {
     expect(note).toContain('2 de vos 2 lignes investies ne portent aucun lot daté');
   });
 
-  it('dit d ou vient le chiffre deduit et pourquoi les autres restent vides', async () => {
+  it('says where the derived figure comes from and why the others stay empty', async () => {
     get.mockResolvedValue(FROM_COST_BASIS);
     renderPage();
     await screen.findByText('Performance des investissements');
@@ -269,7 +269,7 @@ describe('Performance', () => {
     expect(note).not.toContain('restent vides plutôt que');
   });
 
-  it('dit sous le calendrier en euros que le passe a ete reconstitue', async () => {
+  it('says under the euro calendar that the past was rebuilt', async () => {
     // The euro heatmap is the one figure of this page drawn over the whole stored
     // history, rebuilt part included: the return figures above are already withheld
     // when the lots are missing, this one is not. It is also the default mode.
@@ -299,7 +299,7 @@ describe('Performance', () => {
     ).not.toContain('points de cette courbe');
   });
 
-  it('dit la meme chose en anglais', async () => {
+  it('says the same thing in English', async () => {
     await i18n.changeLanguage('en');
     get.mockResolvedValue(UNCOVERED);
     renderPage();
@@ -312,7 +312,7 @@ describe('Performance', () => {
     await i18n.changeLanguage('fr');
   });
 
-  it('nomme les deux provenances en anglais aussi', async () => {
+  it('names both sources in English too', async () => {
     await i18n.changeLanguage('en');
     get.mockResolvedValue(FROM_COST_BASIS);
     renderPage();
@@ -333,7 +333,7 @@ describe('Performance', () => {
    * 2010 and the other does not, which is what the person who wrote the page did. The
    * scope belongs on the chip, not only in the note read afterwards.
    */
-  it('nomme sur chaque chip le perimetre et l unite du calendrier', async () => {
+  it('names the perimeter and the unit of the calendar on every chip', async () => {
     get.mockResolvedValue({
       ...COVERED,
       monthlyNet: [{ year: 2019, values: Array<number | null>(12).fill(120), annual: 1440 }],
@@ -372,7 +372,7 @@ describe('Performance', () => {
    * the chart went and the figures moved into the first card, where a reader looks for a
    * headline. The variation, the only one of them written nowhere else, is what this pins.
    */
-  it('garde les trois chiffres de la cascade dans le premier cadre, sans le cadre', async () => {
+  it('keeps the three waterfall figures in the first frame, without the frame', async () => {
     get.mockResolvedValue(SPLIT_YEAR);
     renderPage();
     await screen.findByText('Performance des investissements');
@@ -393,7 +393,7 @@ describe('Performance', () => {
     expect(text).toContain('+2 000,00 €');
   });
 
-  it('ne montre pas la variation quand le partage est inconnu', async () => {
+  it('does not show the variation when the split is unknown', async () => {
     // No dated lot, so nothing tells a market gain from money paid in: the annual table
     // reads two dashes on that year and the strip has no split to state either.
     get.mockResolvedValue(UNCOVERED);
@@ -408,7 +408,7 @@ describe('Performance', () => {
    * than third, and the drawdown rides beside it because a return is only worth what the
    * fall it survived cost. The two dense blocks that carry the history stay last.
    */
-  it('classe les blocs dans l ordre decide', async () => {
+  it('orders the blocks the way it was decided', async () => {
     get.mockResolvedValue({ ...SPLIT_YEAR, benchmark: BENCHMARK });
     renderPage();
     await screen.findByText('Performance des investissements');
@@ -428,7 +428,7 @@ describe('Performance', () => {
    * side they cost one row instead of two, and the pair reads as one answer. The grid is
    * what has to stack them on a narrow viewport, so the class that does it is the assertion.
    */
-  it('met les deux graphiques sur une ligne, empilee en etroit', async () => {
+  it('puts the two charts on one row, stacked when narrow', async () => {
     get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
     renderPage();
     await screen.findByText('Performance vs indice');
@@ -451,7 +451,7 @@ describe('Performance', () => {
    * closes were read instead of leaving the index name to stand for it.
    */
   describe('l indice de reference', () => {
-    it('demande l indice deja enregistre, sans attendre un premier choix', async () => {
+    it('asks for the index already stored, without waiting for a first choice', async () => {
       prefs.setPreference('benchmark', 'sp500');
       get.mockResolvedValue({ ...COVERED, benchmark: { ...BENCHMARK, key: 'sp500' } });
       renderPage();
@@ -460,7 +460,7 @@ describe('Performance', () => {
       expect(get).toHaveBeenCalledWith('/analytics/performance?lang=fr&benchmark=sp500');
     });
 
-    it('redemande la courbe et enregistre le choix cote serveur', async () => {
+    it('asks for the curve again and stores the choice on the server', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
       await screen.findByText('Performance vs indice');
@@ -476,7 +476,7 @@ describe('Performance', () => {
       );
     });
 
-    it('nomme le fonds vraiment lu, et pas seulement l indice', async () => {
+    it('names the fund actually read, and not only the index', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
       const card = (await screen.findByText('Performance vs indice')).closest(
@@ -495,7 +495,7 @@ describe('Performance', () => {
     });
   });
 
-  it('laisse la baisse prendre toute la ligne sans indice a comparer', async () => {
+  it('lets the drawdown take the whole row with no index to compare against', async () => {
     // No benchmark: a lone card in a two-column grid would sit in half a row for nothing.
     get.mockResolvedValue({ ...COVERED, benchmark: null });
     renderPage();

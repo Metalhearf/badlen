@@ -160,8 +160,8 @@ async function renderPage() {
   return view;
 }
 
-describe('les tuiles de /immobilier', () => {
-  it('rendent les totaux de la charge utile, sans en recalculer aucun', async () => {
+describe('the tiles of the real-estate page', () => {
+  it('render the totals of the payload, recomputing none of them', async () => {
     const { container } = await renderPage();
 
     /* Le libelle, puis la figure a cote: `textContent` brut et non une requete par role,
@@ -183,7 +183,7 @@ describe('les tuiles de /immobilier', () => {
      n'etait pas dessinee non plus, parce que la SCPI *est* dans `properties` et *porte* ce
      pret. Il fallait donc que « pret sans carte » se demande des biens que cette page
      DESSINE, et non de tous ceux qu'elle recoit. */
-  it('dessinent une carte pour tout pret qu aucune carte de bien ne porte', async () => {
+  it('draw a card for every loan no property card carries', async () => {
     await renderPage();
 
     // Les murs, avec leur pret dedans.
@@ -200,7 +200,7 @@ describe('les tuiles de /immobilier', () => {
 
   /* Un pret sans echeancier a bien un capital restant du: il n'a pas de repartition. La
      page en dessinait zero -- ni carte, ni chiffre, ni mention. */
-  it('affichent la dette d un pret sans echeancier', async () => {
+  it('show the debt of a loan with no schedule', async () => {
     await renderPage();
 
     expect(screen.getByText(plain(formatEur(180000)))).toBeTruthy();

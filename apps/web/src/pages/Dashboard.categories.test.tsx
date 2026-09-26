@@ -33,20 +33,20 @@ globalThis.ResizeObserver ??= ResizeObserverStub as never;
  * says of a figure it cannot fully account for -- because the bands themselves are
  * drawn by recharts into a box jsdom gives no width.
  */
-describe('le filtre de categories: ce qui est demande a la route', () => {
+describe('the category filter: what is asked of the route', () => {
   // Nothing ticked is every category, and it is a decision rather than a fallback: the
   // alternative is a reader who unticks their last box and loses the page.
-  it('demande tout quand rien n est coche', () => {
+  it('asks for everything when nothing is ticked', () => {
     expect(categoryParam([])).toBe('all');
   });
 
-  it('demande une seule categorie exactement comme le filtre a choix unique le faisait', () => {
+  it('asks for one category exactly as a single-choice filter would', () => {
     expect(categoryParam(['livret'])).toBe('livret');
   });
 
   // One set, one request: two readers who ticked the same two boxes in a different
   // order share a cache entry instead of asking the same question twice.
-  it('demande un lot trie, quel que soit l ordre des clics', () => {
+  it('asks for a sorted set, whatever the order of the clicks', () => {
     expect(categoryParam(['livret', 'crypto'])).toBe('crypto,livret');
     expect(categoryParam(['crypto', 'livret'])).toBe('crypto,livret');
   });
@@ -60,8 +60,8 @@ describe('le filtre de categories: ce qui est demande a la route', () => {
  * de lire sa courbe sur cette categorie-la. La liste est derivee maintenant, et son ordre
  * est l ordre partage -- le meme que la barre laterale et que les cartes du patrimoine.
  */
-describe('le filtre de categories: ce qu il propose', () => {
-  it('offre toutes les categories, du plus courant au plus rare', async () => {
+describe('the category filter: what it offers', () => {
+  it('offers every category, from the commonest to the rarest', async () => {
     await i18n.changeLanguage('fr');
     expect(categoryOptions().map((o) => o.label)).toEqual([
       'Comptes courants',
@@ -78,12 +78,12 @@ describe('le filtre de categories: ce qu il propose', () => {
   });
 
   /* Les valeurs sont les mots que la route attend, et non les mots que le lecteur lit. */
-  it('nomme chaque case par la categorie que la route connait', () => {
+  it('names every box by the category the route knows', () => {
     expect(categoryOptions().map((o) => o.value)).toEqual([...ACCOUNT_CATEGORIES]);
   });
 });
 
-describe('le filtre de categories: le selecteur a cases', () => {
+describe('the category filter: the checkbox picker', () => {
   const OPTIONS = [
     { value: 'livret', label: 'Livrets' },
     { value: 'crypto', label: 'Crypto' },
@@ -115,7 +115,7 @@ describe('le filtre de categories: le selecteur a cases', () => {
     localStorage.removeItem(PREF_DASHBOARD_CATEGORIES_KEY);
   });
 
-  it('accumule les cases plutot que de remplacer le choix precedent', () => {
+  it('accumulates the boxes rather than replacing the previous choice', () => {
     render(<Harness />);
     open();
     tick('Livrets');
@@ -128,7 +128,7 @@ describe('le filtre de categories: le selecteur a cases', () => {
     ]);
   });
 
-  it('rend le choix au rechargement, sans le redemander', () => {
+  it('gives the choice back on a reload, without asking for it again', () => {
     localStorage.setItem(PREF_DASHBOARD_CATEGORIES_KEY, JSON.stringify(['livret', 'crypto']));
     render(<Harness />);
     expect(screen.getByRole('button', { name: 'Catégories affichées' }).textContent).toContain(
@@ -136,7 +136,7 @@ describe('le filtre de categories: le selecteur a cases', () => {
     );
   });
 
-  it('ramene a toutes les categories quand la derniere case est decochee', () => {
+  it('falls back to every category when the last box is unticked', () => {
     localStorage.setItem(PREF_DASHBOARD_CATEGORIES_KEY, JSON.stringify(['livret']));
     render(<Harness />);
     open();
@@ -149,7 +149,7 @@ describe('le filtre de categories: le selecteur a cases', () => {
 
   // The first entry is one of the answers and not a "clear" link: ticking nothing and
   // pressing it are the same request, which is why it carries the empty state.
-  it('offre le retour a toutes les categories en tete de liste', () => {
+  it('offers the way back to every category at the head of the list', () => {
     localStorage.setItem(PREF_DASHBOARD_CATEGORIES_KEY, JSON.stringify(['livret', 'crypto']));
     render(<Harness />);
     open();
@@ -205,7 +205,7 @@ function subset(overrides: Partial<DashboardData> = {}): DashboardData {
   };
 }
 
-describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', () => {
+describe('the card under a filter: what it shows and what it withholds', () => {
   beforeAll(async () => {
     localStorage.setItem(PREF_LANG_KEY, 'fr');
     await i18n.changeLanguage('fr');
@@ -222,7 +222,7 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
       />,
     );
 
-  it('affiche la valeur du sous-ensemble, qui est la somme de ses categories', () => {
+  it('shows the value of the subset, which is the sum of its categories', () => {
     card(subset());
     // 35 000 + 20 000, and not the wealth around it. Twice on screen, because the
     // headline stacks an invisible copy of itself to hold the cell's width.
@@ -235,7 +235,7 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
     expect(screen.getByText('+37,50 %')).toBeTruthy();
   });
 
-  it('offre la decomposition du sous-ensemble, en ses categories a lui', () => {
+  it('offers the decomposition of the subset, into its own categories', () => {
     card(subset());
     expect(screen.getByRole('group', { name: 'Lecture du graphique' })).toBeTruthy();
   });
@@ -243,17 +243,17 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
   // What the product cannot say of a pot mixing dated flows with typed balances. The
   // figures stay -- the value really did move by that much -- but the card says what
   // they are, rather than letting the pill be read as a return.
-  it('dit que les versements sont dedans quand le lot ne les date pas', () => {
+  it('says the contributions are inside when the set does not date them', () => {
     card(subset());
     expect(screen.getByText(/mouvement de la valeur/)).toBeTruthy();
   });
 
-  it('ne dit rien de tel du patrimoine entier, ou les virements sont internes', () => {
+  it('says nothing of the sort of the whole wealth, where transfers are internal', () => {
     card(subset({ categories: null, category: 'all' }));
     expect(screen.queryByText(/mouvement de la valeur/)).toBeNull();
   });
 
-  it('ne dit rien de tel d un lot dont chaque categorie date ses mouvements', () => {
+  it('says nothing of the sort of a set whose every category dates its movements', () => {
     card(subset({ categories: ['crypto', 'investissement'], flowsKnown: true }));
     expect(screen.queryByText(/mouvement de la valeur/)).toBeNull();
   });
@@ -281,7 +281,7 @@ describe('la carte sous un filtre: ce qu elle affiche et ce qu elle retient', ()
  * in `NetWorthChartCard.stack.test.tsx`; asserted here is only that the block hands the
  * selection over, and hands nothing over when there is no selection.
  */
-describe('la carte sous un filtre: ce que la selection decide du dessin', () => {
+describe('the card under a filter: what the selection decides about the drawing', () => {
   beforeAll(async () => {
     localStorage.setItem(PREF_LANG_KEY, 'fr');
     await i18n.changeLanguage('fr');
@@ -306,7 +306,7 @@ describe('la carte sous un filtre: ce que la selection decide du dessin', () => 
       .getByRole('button', { name: 'Composition par catégorie' })
       .getAttribute('aria-pressed') === 'true';
 
-  it('ouvre sur la composition quand deux categories sont cochees', () => {
+  it('opens on the composition when two categories are ticked', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     card(subset());
     expect(stackPressed()).toBe(true);
@@ -315,13 +315,13 @@ describe('la carte sous un filtre: ce que la selection decide du dessin', () => 
   // The whole wealth is not a request to see anything apart, and neither is one
   // category: both hand the reader back their own reading. This is also the wealth
   // screen's case exactly, which draws the same block and passes no filter at all.
-  it('rend la vue choisie pour le patrimoine entier', () => {
+  it('gives the chosen view back for the whole wealth', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     card(subset({ categories: null, category: 'all' }));
     expect(stackPressed()).toBe(false);
   });
 
-  it('rend la vue choisie pour une categorie unique', () => {
+  it('gives the chosen view back for a single category', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     card(subset({ categories: ['livret'], category: 'livret' }));
     expect(stackPressed()).toBe(false);

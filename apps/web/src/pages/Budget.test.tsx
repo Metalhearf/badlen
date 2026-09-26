@@ -93,8 +93,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Budget : le bloc Tendances suit le selecteur de periode', () => {
-  it('nomme la periode affichee et la fait suivre le chip au dela du plancher', async () => {
+describe('Budget: the trends block follows the period selector', () => {
+  it('names the period shown and follows the chip past the floor', async () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Tendances');
@@ -115,7 +115,7 @@ describe('Budget : le bloc Tendances suit le selecteur de periode', () => {
     expect(requestedSpans()).not.toContain(3);
   });
 
-  it('garde deux ans sur une periode sur mesure et le dit', async () => {
+  it('keeps its fixed span on a custom period, and says so', async () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Tendances');
@@ -129,8 +129,8 @@ describe('Budget : le bloc Tendances suit le selecteur de periode', () => {
   });
 });
 
-describe('Budget : la lecture mensuelle a cote du total', () => {
-  it('affiche la moyenne, son ecart au dernier mois et la regle de calcul', async () => {
+describe('Budget: the monthly reading beside the total', () => {
+  it('shows the average, its gap to the last month and the rule behind it', async () => {
     get.mockImplementation(routeAveraged);
     renderPage();
     await screen.findByText('Entrées');
@@ -149,7 +149,7 @@ describe('Budget : la lecture mensuelle a cote du total', () => {
     expect(screen.getByText(/que pour les jours écoulés/)).toBeTruthy();
   });
 
-  it('ne montre rien du tout quand la periode ne depasse pas le mois', async () => {
+  it('shows nothing at all when the period does not exceed one month', async () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Entrées');
@@ -168,7 +168,7 @@ describe('Budget : la lecture mensuelle a cote du total', () => {
  * period cannot hold one. So the card says so, and the figure beside a row is what
  * the month costs and how many months in a row it cost it.
  */
-describe('Budget : les depenses recurrentes', () => {
+describe('Budget: the recurring expenses', () => {
   const WITH_RECURRING = {
     ...BUDGET,
     recurring: [
@@ -177,7 +177,7 @@ describe('Budget : les depenses recurrentes', () => {
     ],
   };
 
-  it('nomme chaque prelevement, son montant mensuel et le nombre de mois', async () => {
+  it('names every recurring payment, its monthly amount and the number of months', async () => {
     get.mockImplementation((path: string) => {
       const m = /\/budget\/series\?months=(\d+)/.exec(path);
       return Promise.resolve(m ? seriesOf(Number(m[1])) : WITH_RECURRING);
@@ -191,7 +191,7 @@ describe('Budget : les depenses recurrentes', () => {
     expect(screen.getByText(/Lu sur 12 mois/)).toBeTruthy();
   });
 
-  it('le dit quand il n a rien trouve', async () => {
+  it('says so when it found nothing', async () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Aucune dépense récurrente détectée.');

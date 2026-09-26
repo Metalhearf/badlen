@@ -81,8 +81,8 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
-describe("Advice : le délai à côté de l'échéance", () => {
-  it('dit la date et dans combien de temps, sans remplacer l une par l autre', async () => {
+describe('Advice: the delay beside the date', () => {
+  it('says the date and how long that is, without replacing one with the other', async () => {
     get.mockResolvedValue(taxCard('2027-08-01'));
     readerIsOn(2026, 4, 1);
     renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
@@ -93,7 +93,7 @@ describe("Advice : le délai à côté de l'échéance", () => {
     expect(screen.getByText('Dans 487 jours')).toBeTruthy();
   });
 
-  it('dit un jour de moins le lendemain, sur la réponse déjà en cache', async () => {
+  it('says one day less the next day, on the answer already cached', async () => {
     // The proof that the delay is not part of the answer. `staleTime: Infinity` means the
     // second mount refetches nothing at all: it renders the very response fetched the day
     // before, and the number has to move anyway, because it is counted at render time
@@ -116,7 +116,7 @@ describe("Advice : le délai à côté de l'échéance", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
-  it('nomme chaque cas limite plutôt que de compter zéro jour', async () => {
+  it('names every edge case rather than counting zero days', async () => {
     // Every rendering the delay can produce, driven by the reader's clock rather than
     // waited out. The past two are unreachable from the advice engine today, since the
     // tax rule switches to its matured wording once the mark is behind the reader; they
@@ -141,7 +141,7 @@ describe("Advice : le délai à côté de l'échéance", () => {
     }
   });
 
-  it('compte en anglais quand la page est en anglais', async () => {
+  it('counts in English when the page is in English', async () => {
     await i18n.changeLanguage('en');
     try {
       get.mockResolvedValue(taxCard('2027-08-01'));
@@ -154,7 +154,7 @@ describe("Advice : le délai à côté de l'échéance", () => {
     }
   });
 
-  it('ne colle aucun délai à un conseil qui ne compte les jours vers rien', async () => {
+  it('attaches no delay to a piece of advice that counts days towards nothing', async () => {
     get.mockResolvedValue(taxCard('2027-08-01', { deadline: null, metric: '70,0 %' }));
     readerIsOn(2026, 4, 1);
     renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));

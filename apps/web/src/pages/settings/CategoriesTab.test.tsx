@@ -108,7 +108,7 @@ afterEach(() => {
  * already bears that name reached the eye and nothing else. A refusal now speaks as
  * `alert`, a success as `status`.
  */
-describe('la banniere de l’onglet Categories', () => {
+describe('the banner of the Categories tab', () => {
   async function rename(to: string) {
     answerQueries();
     await renderTab();
@@ -117,7 +117,7 @@ describe('la banniere de l’onglet Categories', () => {
     await click(/^renommer$/i);
   }
 
-  it('crie le refus du serveur, plutot que de le montrer en silence', async () => {
+  it("cries out the server's refusal, rather than showing it in silence", async () => {
     patch.mockRejectedValue(
       new FakeApiError(409, 'Une catégorie porte déjà ce nom au même niveau'),
     );
@@ -127,7 +127,7 @@ describe('la banniere de l’onglet Categories', () => {
     expect(banner.textContent).toContain('porte déjà ce nom');
   });
 
-  it('annonce poliment ce qui a reussi', async () => {
+  it('announces politely what succeeded', async () => {
     patch.mockResolvedValue({ id: 'leisure', name: 'Sorties', parentId: null });
     await rename('Sorties');
 
@@ -142,8 +142,8 @@ describe('la banniere de l’onglet Categories', () => {
  * open in one column made a page four screens tall, and finding one meant reading
  * all of them. What answers that is a fold and a search, so both are asserted here.
  */
-describe('trouver une categorie parmi les autres', () => {
-  it('replie les sous-categories, et n’en montre aucune tant qu’on ne l’a pas demande', async () => {
+describe('finding one category among the others', () => {
+  it('folds the sub-categories, and shows none until it is asked to', async () => {
     answerQueries();
     await renderTab();
 
@@ -160,7 +160,7 @@ describe('trouver une categorie parmi les autres', () => {
     expect(screen.queryByText('Livres et disques')).toBeNull();
   });
 
-  it('trouve une sous-categorie sans ses accents, et laisse le reste replie', async () => {
+  it('finds a sub-category without its accents, and leaves the rest folded', async () => {
     answerQueries();
     await renderTab();
 
@@ -179,7 +179,7 @@ describe('trouver une categorie parmi les autres', () => {
    * prints `categories.search.matches` on screen and nothing fails. That shipped once
    * already, which is why the assertion is on the sentence and not on the call.
    */
-  it('compte ce qui reste, en toutes lettres', async () => {
+  it('counts what is left, in words', async () => {
     answerQueries();
     await renderTab();
 
@@ -192,7 +192,7 @@ describe('trouver une categorie parmi les autres', () => {
     expect(screen.getByText('2 catégories sur 6')).toBeTruthy();
   });
 
-  it('dit quand aucun nom ne correspond', async () => {
+  it('says when no name matches', async () => {
     answerQueries();
     await renderTab();
 
@@ -207,8 +207,8 @@ describe('trouver une categorie parmi les autres', () => {
  * right edge of a full-width row some 500 px away from it. That is what this asserts:
  * one button per parent, named after that parent.
  */
-describe('ajouter une sous-categorie', () => {
-  it('ouvre le champ sous le parent nomme par le bouton', async () => {
+describe('adding a sub-category', () => {
+  it('opens the field under the parent the button names', async () => {
     answerQueries();
     await renderTab();
 
@@ -235,8 +235,8 @@ describe('ajouter une sous-categorie', () => {
  * visitor could act on, and a search that filtered a blur would be the one control on
  * the card that answered.
  */
-describe('les catégories sur le compte de démonstration', () => {
-  it('laisse tout lire et ne laisse rien atteindre', async () => {
+describe('the categories on the demonstration account', () => {
+  it('lets everything be read and nothing be reached', async () => {
     isDemo = true;
     const { container } = await renderTab();
 
@@ -248,7 +248,7 @@ describe('les catégories sur le compte de démonstration', () => {
     expect(reachable(container)).toEqual([]);
   });
 
-  it('ne change rien pour un compte ordinaire', async () => {
+  it('changes nothing for an ordinary account', async () => {
     isDemo = false;
     const { container } = await renderTab();
 

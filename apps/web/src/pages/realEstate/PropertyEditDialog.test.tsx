@@ -119,8 +119,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('les dates du dialogue immobilier', () => {
-  it('n ecrit rien quand la date d acquisition est dans le futur', async () => {
+describe('the dates of the real-estate dialog', () => {
+  it('writes nothing when the acquisition date is in the future', async () => {
     renderDialog();
     const nextYear = new Date();
     nextYear.setFullYear(nextYear.getFullYear() + 1);
@@ -138,7 +138,7 @@ describe('les dates du dialogue immobilier', () => {
   /* La date de depart du pret, elle, peut etre a venir -- une premiere echeance le mois
      prochain est le cas ordinaire -- mais pas etre un jour qui n'existe pas. Le capital
      est saisi, donc un pret part vraiment et cette date en fait partie. */
-  it('n ecrit rien quand le debut du pret n est pas un jour du calendrier', async () => {
+  it('writes nothing when the start of the loan is not a day of the calendar', async () => {
     renderDialog();
 
     await typeInto('#pe-name', 'Appartement');
@@ -161,7 +161,7 @@ describe('les dates du dialogue immobilier', () => {
    * et un test montait justement le dialogue sans capital pour asserer ce refus: il
    * tenait le defaut en place a cote de son jumeau qui asserait l'inverse.
    */
-  it('enregistre un bien sans pret meme si le debut du pret n est pas un jour du calendrier', async () => {
+  it('saves a property with no loan even when the loan start is not a real day', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
     renderDialog();
 
@@ -174,7 +174,7 @@ describe('les dates du dialogue immobilier', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('enregistre normalement une acquisition passee et une echeance a venir', async () => {
+  it('saves a past acquisition and a future instalment in the ordinary way', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
     get.mockResolvedValue({ properties: [], loans: [], totals: {} });
     renderDialog();
@@ -204,7 +204,7 @@ describe('les dates du dialogue immobilier', () => {
    * /immobilier disparaissait, et l'ecran annoncait un enregistrement reussi. Les deux
    * gestes sont maintenant distingues, et c'est la phrase de la carte Reglages qui le dit.
    */
-  it('refuse une saisie a demi tapee au lieu d effacer la date', async () => {
+  it('refuses a half-typed entry rather than erasing the date', async () => {
     renderDialog(flat());
 
     await typeInto('#pe-start', '15/01');
@@ -218,7 +218,7 @@ describe('les dates du dialogue immobilier', () => {
   });
 
   /* Le meme refus sur l'autre date du dialogue, que rien ne gardait. */
-  it('refuse une acquisition a demi tapee au lieu d effacer la date', async () => {
+  it('refuses a half-typed acquisition rather than erasing the date', async () => {
     renderDialog(flat());
 
     await typeInto('#pe-opened', '15/01');
@@ -236,7 +236,7 @@ describe('les dates du dialogue immobilier', () => {
    * vraiment: `saveProperty` saute tout ce bloc quand le capital est vide, donc cette date
    * n'aurait jamais ete envoyee, et refuser dessus empechait d'enregistrer un bien.
    */
-  it('enregistre un bien sans pret meme si le debut du pret est reste a demi tape', async () => {
+  it('saves a property with no loan even when the loan start was left half typed', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
     renderDialog();
 
@@ -261,7 +261,7 @@ describe('les dates du dialogue immobilier', () => {
    * vide pour de bon que le vide redevient ce qu'il a toujours ete ici: la facon de retirer
    * une date, ce dialogue n'ayant pas de bouton pour cela.
    */
-  it('refuse a mi-chemin puis efface une fois le champ vide, retour arriere apres retour arriere', async () => {
+  it('refuses mid-way then erases once the field is empty, backspace after backspace', async () => {
     get.mockResolvedValue({ properties: [], loans: [], totals: {} });
     renderDialog(flat());
     const box = () => document.querySelector('#pe-opened') as HTMLInputElement;

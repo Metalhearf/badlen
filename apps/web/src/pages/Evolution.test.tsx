@@ -140,7 +140,7 @@ afterEach(() => {
 });
 
 describe('Evolution', () => {
-  it('dit sous la courbe que le creux de fevrier peut ne pas avoir eu lieu', async () => {
+  it('says under the curve that a dip may never have happened', async () => {
     serve(payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }));
     renderPage();
     // The loading state carries a role=status of its own, so wait for the card.
@@ -151,7 +151,7 @@ describe('Evolution', () => {
     expect(note.textContent).toContain('28 févr. 2026');
   });
 
-  it('ne dit rien quand tous les points releves etaient complets', async () => {
+  it('says nothing when every point taken was complete', async () => {
     serve(payload(null));
     renderPage();
     // The heading proves the page rendered before we conclude the note is absent.
@@ -159,7 +159,7 @@ describe('Evolution', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('dit que le debut de la courbe a ete reconstitue avec la quantite du jour', async () => {
+  it("says the start of the curve was rebuilt with today's quantity", async () => {
     // The other thing the curve does not say: before the first stored point, the
     // past is rebuilt at the price of the day and, for want of a dated lot, at the
     // quantity held today. A line bought last month gives years of wealth.
@@ -172,7 +172,7 @@ describe('Evolution', () => {
     expect(note.textContent).toContain('31 janv. 2025');
   });
 
-  it('dit les deux quand la courbe a les deux defauts', async () => {
+  it('says both when the curve has both defects', async () => {
     serve(
       payload(
         { incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' },
@@ -189,7 +189,7 @@ describe('Evolution', () => {
     expect(notes[1]!.textContent).toContain('quantité détenue aujourd');
   });
 
-  it('le dit aussi en anglais', async () => {
+  it('says it in English too', async () => {
     await i18n.changeLanguage('en');
     serve(payload(null, { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }));
     renderPage();
@@ -203,13 +203,13 @@ describe('Evolution', () => {
    * which, and the drawing has to: until now a point taken during an outage was drawn
    * exactly like the others, so the dip it leaves read as a fall that happened.
    */
-  describe('le point releve pendant une panne est dessine a part', () => {
+  describe('the point taken during an outage is drawn apart', () => {
     const outage = () =>
       payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }, null, true);
 
     const svgOf = (container: HTMLElement) => container.querySelector('svg.recharts-surface')!;
 
-    it('trace les segments qui le touchent en pointilles et le point en cercle creux', async () => {
+    it('draws the segments touching it dashed and the point as a hollow ring', async () => {
       const { container } = renderWith(outage());
       await screen.findByText('Évolution du portefeuille');
       const svg = svgOf(container);
@@ -235,7 +235,7 @@ describe('Evolution', () => {
       expect((plain.getAttribute('d') ?? '').match(/M/g)).toHaveLength(2);
     });
 
-    it('ne marque rien quand tous les points etaient complets', async () => {
+    it('marks nothing when every point was complete', async () => {
       const { container } = renderWith(payload(null));
       await screen.findByText('Évolution du portefeuille');
       const svg = svgOf(container);
@@ -245,7 +245,7 @@ describe('Evolution', () => {
       expect(screen.queryByText(/point creux/i)).toBeNull();
     });
 
-    it('dit dans la legende ce que le repere veut dire, en francais et en anglais', async () => {
+    it('says in the legend what the mark means, in French and in English', async () => {
       renderWith(outage());
       await screen.findByText('Évolution du portefeuille');
       expect(screen.getByText(/Trait discontinu et point creux/)).toBeTruthy();

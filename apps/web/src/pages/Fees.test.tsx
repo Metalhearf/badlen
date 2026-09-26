@@ -110,8 +110,8 @@ afterEach(() => {
  * chart whose bars add up to a fraction of the total above them with nothing on the page
  * saying why.
  */
-describe('Frais : ce que la page affirme', () => {
-  it('remplace le pourcentage par un tiret quand il n y a rien a diviser', async () => {
+describe('Fees: what the page claims', () => {
+  it('replaces the percentage with a dash when there is nothing to divide', async () => {
     // A reader holding coins and a livret: fees paid, no invested line. A tile reading
     // "0,00 %" there is not an absence of answer, it is the claim that this portfolio
     // costs its owner nothing.
@@ -124,7 +124,7 @@ describe('Frais : ce que la page affirme', () => {
     expect(screen.getByText(/il n'y a pas de base à rapporter/)).toBeTruthy();
   });
 
-  it('dit de quoi le pourcentage est fait quand il en affiche un', async () => {
+  it('says what the percentage is made of when it shows one', async () => {
     // One figure on a tile reads as a rate. This one is years of fees over one day's
     // value, and the two are not even over the same accounts.
     get.mockResolvedValue(payload());
@@ -135,7 +135,7 @@ describe('Frais : ce que la page affirme', () => {
     expect(screen.getByText(/Depuis l'origine, sur votre valeur investie/)).toBeTruthy();
   });
 
-  it('explique pourquoi les barres annuelles ne font pas le total', async () => {
+  it('explains why the annual bars do not add up to the total', async () => {
     // The imported portfolio: most of what was paid is a cumulative amount typed on a
     // line, which carries no date and can be in no bar.
     get.mockResolvedValue(payload());
@@ -145,7 +145,7 @@ describe('Frais : ce que la page affirme', () => {
     expect(screen.getByText(/dans aucune barre/)).toBeTruthy();
   });
 
-  it('ne dit rien de tel quand chaque euro paye porte une date', async () => {
+  it('says nothing of the sort when every euro paid carries a date', async () => {
     // Nothing to explain: the bars add up to the tile, so a sentence about undated fees
     // would send the reader looking for a difference that is not there.
     get.mockResolvedValue(
@@ -169,7 +169,7 @@ describe('Frais : ce que la page affirme', () => {
    * other. What jsdom can hold is the one rule that decided it: the row wraps, so the
    * subtitle drops under the title instead of sharing the line with it.
    */
-  it('laisse le sous-titre de la carte des fonds passer sous le titre', async () => {
+  it("lets the funds card's subtitle run under its title", async () => {
     get.mockResolvedValue(payload());
     renderPage();
     await settle();
@@ -189,8 +189,8 @@ describe('Frais : ce que la page affirme', () => {
  * answered for therefore has unknown fees. Every assertion below about that state is an
  * assertion that the page says so rather than printing a zero.
  */
-describe('Frais de la plateforme : les trois etats', () => {
-  it('dit qu un compte non renseigne a des frais inconnus, jamais nuls', async () => {
+describe('platform fees: the three states', () => {
+  it('says an unstated account has unknown fees, and never nil ones', async () => {
     get.mockResolvedValue(
       payload({
         platform: {
@@ -222,7 +222,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(screen.queryByText('Total déclaré :')).toBeNull();
   });
 
-  it('ajoute un frais annuel declare a la projection et le dit', async () => {
+  it('adds a declared annual fee to the projection and says so', async () => {
     get.mockResolvedValue(
       payload({
         // The funds' own 6 000 plus 24 EUR a year over the twenty years the projection
@@ -251,7 +251,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(screen.queryByText('Non renseigné')).toBeNull();
   });
 
-  it('appelle la projection un plancher tant qu un compte ne dit rien', async () => {
+  it('calls the projection a floor while an account says nothing', async () => {
     get.mockResolvedValue(
       payload({
         projected: { years: 20, amount: 6480, ter: 0.3, terAmount: 6000, platformAmount: 480 },
@@ -277,7 +277,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(screen.getByText(/ses frais sont inconnus et non nuls/)).toBeTruthy();
   });
 
-  it('compte un frais par operation sans le projeter ni le compter comme paye', async () => {
+  it('counts a per-operation fee without projecting it or counting it as paid', async () => {
     get.mockResolvedValue(
       payload({
         platform: {
@@ -307,7 +307,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(screen.queryByText(/Les frais de plateforme que vous avez déclarés/)).toBeNull();
   });
 
-  it('envoie le montant saisi sur la route du compte, et le vide le reprend', async () => {
+  it("sends the stated amount to the account's route, and an empty field takes it back", async () => {
     get.mockResolvedValue(
       payload({
         platform: {
@@ -340,7 +340,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(patch).toHaveBeenLastCalledWith('/accounts/a1', { platformFeeAnnual: '' });
   });
 
-  it('refuse un montant hors forme et le dit a haute voix', async () => {
+  it('refuses a malformed amount and says so out loud', async () => {
     get.mockResolvedValue(
       payload({
         platform: {
@@ -366,7 +366,7 @@ describe('Frais de la plateforme : les trois etats', () => {
     expect(screen.getByRole('alert').textContent).toContain('un nombre positif');
   });
 
-  it('laisse le lecteur declarer un frais alors que rien d autre n est mesurable', async () => {
+  it('lets the reader declare a fee while nothing else is measurable', async () => {
     // One checking account, no line, no operation, nothing paid: the page has nothing to
     // report and the reader still has a fee to state. The empty state used to take the
     // whole screen and the one field they needed with it.

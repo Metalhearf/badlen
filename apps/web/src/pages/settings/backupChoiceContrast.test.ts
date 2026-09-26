@@ -40,8 +40,8 @@ const NON_TEXT_MIN = 3;
 /** WCAG 1.4.3: what a glyph has to clear against whatever is behind it, at this size. */
 const TEXT_MIN = 4.5;
 
-describe('la case retenue', () => {
-  it('lit bien les douze palettes dans leurs deux apparences', () => {
+describe('the chosen box', () => {
+  it('reads the twelve palettes in both of their appearances', () => {
     expect(PALETTES).toHaveLength(24);
     for (const p of PALETTES) {
       for (const token of [
@@ -58,7 +58,7 @@ describe('la case retenue', () => {
     }
   });
 
-  it('detache sa bordure de la carte qui la porte, partout', () => {
+  it('detaches its border from the card that carries it, everywhere', () => {
     // Le trait retenu doit d'abord exister a l'oeil: une bordure --brand qui se confond
     // avec --surface ne met rien en avant, quelle que soit son epaisseur.
     for (const p of PALETTES) {
@@ -68,7 +68,7 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas ayu clair a 5.14', () => {
+  it('has 5.14 for its worst case', () => {
     // Le commentaire du composant cite ce chiffre. Sans cette assertion, seul le
     // plancher de 3 est tenu, et la prose vieillirait sans que rien ne rougisse.
     // 4.51 avant que `--brand` ne soit poussee au plancher du texte contre ses trois
@@ -88,7 +88,7 @@ describe('la case retenue', () => {
    * l'anneau devient discutable et cette assertion le dira. En attendant, elle
    * empeche quiconque de retirer l'epaisseur en croyant la couleur suffisante.
    */
-  it('ne peut pas se contenter de la teinte: une palette confond les deux bordures', () => {
+  it('cannot rest on the hue alone: one palette collapses the two borders', () => {
     const parPalette = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--brand']!, p.tokens['--line']!)] as const,
     );
@@ -102,7 +102,7 @@ describe('la case retenue', () => {
     ]);
   });
 
-  it('laisse la case non retenue lisible plutot que grisee', () => {
+  it('leaves the box not taken legible rather than greyed out', () => {
     // Son titre passe a --ink-soft et rien d'autre ne bouge: pas d'opacite, qui
     // emporterait le contraste du texte avec elle. La comparaison entre les deux
     // cases est tout l'interet de ces cases, donc l'ecartee doit rester lue.
@@ -113,7 +113,7 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas de lisibilite ayu clair a 5.14', () => {
+  it('has 5.14 for its worst legibility case', () => {
     // Solarized sombre a 4.60 jusqu'a ce que les sept `--ink-soft` sous le plancher
     // contre `--surface-2` soient corrigees (voir `test/inkOnGrounds.test.ts`), la
     // sienne comprise: le pire cas a change de palette avec elles.
@@ -133,7 +133,7 @@ describe('la case retenue', () => {
    * puce pleine met en jeu, pour le fond comme pour le glyphe, et il se mesure ici plutot
    * que de se supposer.
    */
-  it('remplit ses puces d une couleur lisible dans les vingt-quatre palettes', () => {
+  it('fills its chips in a colour that is legible on all twenty-four palettes', () => {
     for (const p of PALETTES) {
       for (const token of ['--positive', '--negative']) {
         // Le meme chiffre porte deux exigences a la fois: le glyphe --surface sur le
@@ -148,7 +148,7 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas de puce nord sombre a 4.95', () => {
+  it('has 4.95 for its worst chip case', () => {
     // C'etait catppuccin clair a 4.50 tant que les deux jetons n'etaient regles que
     // contre `--surface`. Ils le sont maintenant contre les trois fonds
     // (`test/accentsAsInk.test.ts`), et la palette la plus juste a change avec eux.
@@ -177,7 +177,7 @@ describe('la case retenue', () => {
    * qu'une mesure l'y oblige: le choix est redevenu un choix, et il appartient au
    * proprietaire. Ce que cette assertion tient maintenant, c'est le fait nouveau.
    */
-  it('laisse desormais la teinte du seul glyphe possible, ce qui n etait pas le cas', () => {
+  it('leaves the hue on the one glyph that can carry it', () => {
     const ecarts = PALETTES.flatMap((p) =>
       ['--positive', '--negative'].map(
         (token) =>
@@ -206,7 +206,7 @@ describe('la case retenue', () => {
    * sont corrigees et tenues par `test/inkOnGrounds.test.ts`; ce qui etait un chiffre a
    * ne pas aggraver est devenu un plancher a tenir, et l'assertion le dit ainsi.
    */
-  it('laisse les puces de la case ecartee au-dessus du plancher du texte', () => {
+  it('keeps the chips of the box not taken above the text floor', () => {
     const sous = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface-2']!)] as const,
     ).filter(([, r]) => r < TEXT_MIN);
@@ -229,7 +229,7 @@ describe('la case retenue', () => {
    * aucune palette. Cette assertion garde la trace de la mesure, pour que le prochain
    * qui aura l'idee la trouve faite plutot qu'a refaire.
    */
-  it('ne pourrait pas passer par un fond brand-soft, qui ne se detache nulle part', () => {
+  it('could not go through a brand-soft ground, which detaches nowhere', () => {
     const ecarts = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--brand-soft']!, p.tokens['--surface']!)] as const,
     );

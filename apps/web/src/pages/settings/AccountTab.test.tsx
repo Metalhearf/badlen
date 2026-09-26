@@ -335,7 +335,7 @@ describe('the export button takes the whole backup', () => {
    * sauvegarde chiffree et n'aurait qu'un fichier nu portant son salaire, sa date de
    * naissance et tous ses comptes. L'export doit refuser, et dire quoi faire.
    */
-  it("refuse d'exporter quand la case scellee est choisie et la phrase vide", async () => {
+  it('refuses to export when the sealed option is picked and the passphrase empty', async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();
     await turnEncryptionOn();
@@ -351,7 +351,7 @@ describe('the export button takes the whole backup', () => {
     expect(screen.getByRole('alert').textContent).toBe(i18n.t('settings:data.passphraseRequired'));
   });
 
-  it("emmene le lecteur dans le champ refuse, pour qu'il ait quelque chose a faire", async () => {
+  it('takes the reader into the refused field, so they have something to do', async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();
     await turnEncryptionOn();
@@ -362,7 +362,7 @@ describe('the export button takes the whole backup', () => {
     expect(passphraseField()!.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('des blancs seuls ne valent pas une phrase de passe', async () => {
+  it('treats whitespace alone as no passphrase at all', async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();
     await turnEncryptionOn();
@@ -379,7 +379,7 @@ describe('the export button takes the whole backup', () => {
    * Personne ne doit se retrouver devant une phrase de passe obligatoire sans l'avoir
    * demandee: la case claire est cochee au premier rendu, et le champ n'existe pas.
    */
-  it('part sur le fichier clair, sans champ a remplir', () => {
+  it('opens on the readable file, with no field to fill', () => {
     card();
     expect(optionOf(i18n.t('settings:data.plainTitle')).checked).toBe(true);
     expect(optionOf(i18n.t('settings:data.sealedTitle')).checked).toBe(false);
@@ -396,7 +396,7 @@ describe('the export button takes the whole backup', () => {
    * qui donne le reste; le parcours au clavier lui-meme a ete verifie dans Chromium,
    * ou jsdom n'implemente ni les fleches d'un groupe radio ni le focus visible.
    */
-  it('est un groupe de boutons radio nomme, et non deux zones cliquables', () => {
+  it('is a named radio group, and not two clickable regions', () => {
     card();
     const groupe = screen.getByRole('radiogroup', { name: i18n.t('settings:data.shapeLegend') });
     const options = [
@@ -417,7 +417,7 @@ describe('the export button takes the whole backup', () => {
     }
   });
 
-  it('revele le champ dans la case scellee, et non sous les deux', async () => {
+  it('reveals the field inside the sealed option, and not under both', async () => {
     card();
     await turnEncryptionOn();
     const champ = passphraseField();
@@ -439,7 +439,7 @@ describe('the export button takes the whole backup', () => {
    * aucune fleche ne ramene vers la case claire. Le champ est desormais l'arret de
    * tabulation suivant, ce qui est exactement la raison de l'avoir mis la.
    */
-  it('ne vole pas le focus, pour que les fleches continuent de fonctionner', async () => {
+  it('does not steal the focus, so the arrow keys keep working', async () => {
     card();
     const scellee = optionOf(i18n.t('settings:data.sealedTitle'));
     await act(async () => {
@@ -450,7 +450,7 @@ describe('the export button takes the whole backup', () => {
     expect(document.activeElement).toBe(scellee);
   });
 
-  it('ne garde pas une phrase de passe que le lecteur a rangee', async () => {
+  it('does not keep a passphrase the reader has put away', async () => {
     // Eteindre puis exporter doit donner un fichier clair, sans qu'une valeur restee
     // dans l'etat parte quand meme au serveur.
     post.mockResolvedValue({ scope: 'full' });
@@ -468,7 +468,7 @@ describe('the export button takes the whole backup', () => {
     expect(post).toHaveBeenCalledWith('/data/export', { scope: 'full', passphrase: undefined });
   });
 
-  it('met en avant celle des deux cases qui decrit le fichier a venir', async () => {
+  it('promotes whichever of the two boxes describes the file about to be written', async () => {
     card();
     const claire = () => boxOf('backup-plain');
     const scellee = () => boxOf('backup-sealed');
@@ -514,7 +514,7 @@ describe('the export button takes the whole backup', () => {
    * une gene et non une sauvegarde qu'on croit chiffree. Ce test tient cette propriete,
    * puisque c'est elle qui rend le cas sans danger.
    */
-  it('ne restaure jamais un fichier scelle avec une phrase de passe vide', async () => {
+  it('never restores a sealed file with an empty passphrase', async () => {
     card();
     const fichier = screen.getByLabelText(i18n.t('settings:data.import'), {
       selector: 'input[type=file]',
@@ -561,7 +561,7 @@ describe('the export button takes the whole backup', () => {
  * about whether a passphrase sealed the file leaves out the one property whose loss has
  * no recourse.
  */
-describe('le nom du fichier de sauvegarde', () => {
+describe('the name of the backup file', () => {
   const nameWritten = () => downloaded.mock.calls.at(-1)![0] as string;
 
   async function exportFrom(card: () => void) {
@@ -578,13 +578,13 @@ describe('le nom du fichier de sauvegarde', () => {
       </QueryClientProvider>,
     );
 
-  it('ecrit badlen-export, horodate, quand le fichier est en clair', async () => {
+  it('writes badlen-export, stamped, when the file is readable', async () => {
     post.mockResolvedValue({ scope: 'full' });
     await exportFrom(dataCard);
     expect(nameWritten()).toMatch(/^badlen-export-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
   });
 
-  it('ajoute chiffre quand une phrase de passe scelle le fichier', async () => {
+  it('adds the sealed marker when a passphrase seals the file', async () => {
     post.mockResolvedValue({ badlenEncryptedBackup: 1 });
     dataCard();
     await act(async () => {
@@ -605,7 +605,7 @@ describe('le nom du fichier de sauvegarde', () => {
     expect(post.mock.calls[0]![1]).toMatchObject({ passphrase: 'moules-frites-a-quai-1867' });
   });
 
-  it('donne le meme nom aux trois boutons qui prennent la meme sauvegarde', async () => {
+  it('gives the same name to the three buttons that take the same backup', async () => {
     post.mockResolvedValue({ scope: 'full' });
     get.mockImplementation((path: string) =>
       path.includes('deletion')
@@ -663,7 +663,7 @@ describe('le nom du fichier de sauvegarde', () => {
    * middle segment and `.json` stays last: the picker filters on the extension, and
    * the restore reads the file rather than its name.
    */
-  it('reprend les deux noms par le meme selecteur de fichiers', async () => {
+  it('takes both names back through the same file picker', async () => {
     const { container } = dataCard();
     const picker = container.querySelector('input[type=file]') as HTMLInputElement;
     expect(picker.accept).toBe('.json');
@@ -705,7 +705,7 @@ describe('le nom du fichier de sauvegarde', () => {
  * this is a branch and not an interpolation, since "0 elements not restored" appended to
  * a clean restore is a sentence about a failure that did not happen.
  */
-describe("l'annonce de la restauration porte le nombre de ce qui manque", () => {
+describe('the restore announcement carries the count of what is missing', () => {
   const restoreCard = () =>
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -734,21 +734,21 @@ describe("l'annonce de la restauration porte le nombre de ce qui manque", () => 
     return screen.getByRole('status').textContent ?? '';
   }
 
-  it('dit le succes simple, sans parler de zero element, quand rien ne manque', async () => {
+  it('says a plain success, with no mention of zero items, when nothing is missing', async () => {
     const annonce = await restoreWith([]);
     expect(annonce).toContain(i18n.t('settings:data.imported', {}));
     expect(annonce).not.toMatch(/0 élément/);
     expect(annonce).not.toContain('non restauré');
   });
 
-  it('accorde au singulier quand un seul element manque', async () => {
+  it('agrees in the singular when one item is missing', async () => {
     const annonce = await restoreWith([{ what: 'comptes', count: 1, reason: 'doublon' }]);
     expect(annonce).toContain(i18n.t('settings:data.importedSkipped', { count: 1 }));
     expect(annonce).toContain('1 élément');
     expect(annonce).toContain('n’a pas été restauré');
   });
 
-  it('accorde au pluriel, et la liste reste lisible a cote', async () => {
+  it('agrees in the plural, and the list beside it stays legible', async () => {
     const annonce = await restoreWith([
       { what: 'comptes', count: 2, reason: 'doublon' },
       { what: 'cours', count: 7, reason: 'inconnu' },
@@ -781,7 +781,7 @@ describe("l'annonce de la restauration porte le nombre de ce qui manque", () => 
  * So the export card and the progression screen are mounted side by side on the one
  * query client the plain modules invalidate, which is what a visitor's browser holds.
  */
-describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
+describe('the demonstration exports, and the milestone that names it ticks', () => {
   /**
    * The eleven criteria the seeded demonstration answers from its own rows, measured
    * against a freshly seeded database. The other thirteen are signals it has to earn
@@ -853,7 +853,7 @@ describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
     });
   }
 
-  it('coche le jalon dès que le fichier est produit, sans rien écrire', async () => {
+  it('ticks the milestone as soon as the file is produced, writing nothing', async () => {
     post.mockResolvedValue({ schemaVersion: 4, scope: 'full' });
     visit();
     await waitFor(() => expect(line()).toBeTruthy());
@@ -873,7 +873,7 @@ describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
     expect(post).toHaveBeenCalledOnce();
   });
 
-  it('ne coche rien quand le fichier n’est pas produit', async () => {
+  it('ticks nothing when the file is not produced', async () => {
     // The refusal this replaces was exactly this shape. Whatever else refuses the export
     // tomorrow, the milestone must not claim a backup nobody holds.
     post.mockRejectedValue(new ApiError(403, 'La démonstration est en lecture seule'));
@@ -904,7 +904,7 @@ describe('la démonstration exporte, et le jalon qui le nomme se coche', () => {
  * criterion the API derives. Proving it needs the real transport under `api`, which this
  * file replaces wholesale.
  */
-describe('l’export annonce le succès qu’il vient de faire gagner', () => {
+describe('the export announces the achievement it has just earned', () => {
   beforeEach(async () => {
     localStorage.clear();
     queryClient.clear();
@@ -945,7 +945,7 @@ describe('l’export annonce le succès qu’il vient de faire gagner', () => {
     return screen.queryByText(i18n.t('progress:toast.title', { count: 1 }));
   }
 
-  it('félicite le visiteur de la démonstration, sans rien écrire', async () => {
+  it('congratulates the demonstration visitor, writing nothing', async () => {
     demo = true;
     get.mockImplementation((path: string) =>
       path === '/achievements' ? Promise.resolve(achievementsFixture([])) : Promise.resolve({}),
@@ -978,7 +978,7 @@ describe('l’export annonce le succès qu’il vient de faire gagner', () => {
  * The export card below them is deliberately not locked: it works on the demonstration
  * account, and taking a backup is one of the things a visitor is meant to try.
  */
-describe('le compte et le mot de passe sur la démonstration', () => {
+describe('the account and the password on the demonstration', () => {
   const both = () =>
     render(
       <QueryClientProvider
@@ -989,7 +989,7 @@ describe('le compte et le mot de passe sur la démonstration', () => {
       </QueryClientProvider>,
     );
 
-  it('montre les deux formulaires et n’en laisse atteindre aucun champ', () => {
+  it('shows both forms and lets no field of either be reached', () => {
     demo = true;
     const { container } = both();
 
@@ -1005,7 +1005,7 @@ describe('le compte et le mot de passe sur la démonstration', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it('ne change rien pour un compte ordinaire', () => {
+  it('changes nothing for an ordinary account', () => {
     demo = false;
     const { container } = both();
 

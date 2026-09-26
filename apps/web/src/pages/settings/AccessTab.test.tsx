@@ -217,8 +217,8 @@ describe('the access tab', () => {
  * it. The second is the one that costs the visitor rather than the demonstration, which
  * is why the field is locked and not merely the button above it.
  */
-describe('les clés sur le compte de démonstration', () => {
-  it('montre les deux moitiés et n’en laisse atteindre aucune', async () => {
+describe('the keys on the demonstration account', () => {
+  it('shows both halves and lets neither be reached', async () => {
     isDemo = true;
     keys = [READER];
     mount();
@@ -233,7 +233,7 @@ describe('les clés sur le compte de démonstration', () => {
     expect(reachable(root)).toEqual([]);
   });
 
-  it('ne change rien pour un compte ordinaire', async () => {
+  it('changes nothing for an ordinary account', async () => {
     isDemo = false;
     keys = [READER];
     mount();

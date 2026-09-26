@@ -160,8 +160,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
-  it('donne le meme pourcentage sur /patrimoine et sur la page evolution', async () => {
+describe('the variation announced by the two screens of one wealth', () => {
+  it('gives the same percentage on the wealth screen and on the evolution page', async () => {
     serve(dashboard());
     await evolutionSummary();
     expect(screen.getByText('+4,76 %')).toBeTruthy();
@@ -171,7 +171,7 @@ describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
     expect(screen.getByText('+4,76 %')).toBeTruthy();
   });
 
-  it('donne les memes euros, qui sont le gain et non le mouvement de la valeur', async () => {
+  it('gives the same euros, which are the gain and not the move of the value', async () => {
     serve(dashboard());
     await evolutionSummary();
     expect(screen.getByText('+5 000,00 €')).toBeTruthy();
@@ -181,7 +181,7 @@ describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
     expect(screen.getByText('+5 000,00 €')).toBeTruthy();
   });
 
-  it("n'annonce nulle part la variation brute, apports du lecteur compris", async () => {
+  it("announces the naive variation nowhere, the reader's own contributions included", async () => {
     serve(dashboard());
     await evolutionSummary();
     // What the page printed before: 115 000 - 100 000 over 100 000, the 10 000 the reader
@@ -195,7 +195,7 @@ describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
     expect(screen.queryByText(GROSS_ABS_TEXT)).toBeNull();
   });
 
-  it('dit sur les deux ecrans, a la meme precision, une variation sans apport', async () => {
+  it('says on both screens, at the same precision, a variation with no contribution', async () => {
     // The case where gross and net coincide, so the only thing left to disagree about is
     // how the same number is written: two decimals on both, not one here and two there.
     const flat = dashboard({
@@ -218,7 +218,7 @@ describe('la variation annoncee par les deux ecrans du meme patrimoine', () => {
     expect(screen.getByText('+15,00 %')).toBeTruthy();
   });
 
-  it("n'affirme aucune stabilite quand le patrimoine n'a jamais ete mesure deux fois", async () => {
+  it('asserts no stability when the wealth was never measured twice', async () => {
     // One stored point: `WindowChange` is null, and both screens used to coerce that to
     // `+0,00 €`, which says the wealth held still over a period nobody observed twice.
     const once = dashboard({ change: null });

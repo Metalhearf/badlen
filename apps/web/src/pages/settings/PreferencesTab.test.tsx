@@ -53,8 +53,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('PreferencesCard : la liste des palettes', () => {
-  it('est une liste deroulante nommee par le libelle visible du reglage', () => {
+describe('PreferencesCard: the list of palettes', () => {
+  it("is a dropdown named by the setting's own visible label", () => {
     mount();
     const select = picker();
     expect(select.tagName).toBe('SELECT');
@@ -63,7 +63,7 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(document.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Palette');
   });
 
-  it('offre une entree par habillage, nommee par son seul nom propre', () => {
+  it('offers one entry per skin, named by its proper noun alone', () => {
     mount();
     const select = picker();
     expect(select.options).toHaveLength(SKINS.length);
@@ -76,13 +76,13 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(screen.queryByRole('option', { name: /^Palette / })).toBeNull();
   });
 
-  it('affiche l habillage courant comme valeur choisie', () => {
+  it('shows the current skin as the chosen value', () => {
     mount();
     expect(picker().value).toBe('badlen');
     expect(document.documentElement.getAttribute('data-skin')).toBe('badlen');
   });
 
-  it('applique la palette aussitot choisie', () => {
+  it('applies the palette as soon as it is chosen', () => {
     mount();
     fireEvent.change(picker(), { target: { value: 'gruvbox' } });
 
@@ -93,7 +93,7 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
   });
 
-  it('laisse le clair / sombre distinct de la palette', () => {
+  it('keeps light and dark apart from the palette', () => {
     mount();
     fireEvent.change(picker(), { target: { value: 'nord' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sombre' }));
@@ -108,7 +108,7 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(picker().value).toBe('dracula');
   });
 
-  it('nomme les entrees en anglais aussi', async () => {
+  it('names the entries in English too', async () => {
     await i18n.changeLanguage('en');
     mount();
     expect(screen.getByLabelText('Palette')).toBeTruthy();
@@ -118,8 +118,8 @@ describe('PreferencesCard : la liste des palettes', () => {
   });
 });
 
-describe('PreferencesCard : l apercu de la palette', () => {
-  it('suit la selection', () => {
+describe('PreferencesCard: the palette preview', () => {
+  it('follows the selection', () => {
     mount();
     fireEvent.change(picker(), { target: { value: 'gruvbox' } });
     expect(preview().getAttribute('data-skin')).toBe('gruvbox');
@@ -128,7 +128,7 @@ describe('PreferencesCard : l apercu de la palette', () => {
     expect(preview().getAttribute('data-skin')).toBe('nord');
   });
 
-  it('suit le clair / sombre en cours, dans les deux sens', () => {
+  it('follows the current appearance, in both directions', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Clair' }));
     expect(preview().getAttribute('data-theme')).toBe('light');
@@ -145,7 +145,7 @@ describe('PreferencesCard : l apercu de la palette', () => {
     expect(preview().getAttribute('data-theme')).toBe('light');
   });
 
-  it('montre la paire de polarite : un gain et une perte', () => {
+  it('shows the polarity pair: a gain and a loss', () => {
     mount();
     // The red is the colour a palette gets wrong, so the preview carries one. No
     // label beside either: the sign and the token say everything a swatch can.
@@ -154,7 +154,7 @@ describe('PreferencesCard : l apercu de la palette', () => {
     expect(preview().querySelector('.text-positive')?.textContent).toMatch(/^\+7,4/);
   });
 
-  it('n ajoute rien a ce qui est annonce : le select reste le seul controle', () => {
+  it('adds nothing to what is announced: the select stays the only control', () => {
     mount();
     expect(preview().getAttribute('aria-hidden')).toBe('true');
     // One control on the row, and it is the list. A drawing of colours has nothing
@@ -162,7 +162,7 @@ describe('PreferencesCard : l apercu de la palette', () => {
     expect(preview().querySelector('button, a, [role]')).toBeNull();
   });
 
-  it('demande ses couleurs a la feuille de style, et n en porte aucune', () => {
+  it('asks the stylesheet for its colours, and carries none of its own', () => {
     // The defect this closes: a table of hex values copied out of index.css, which
     // goes stale the first time a palette is touched. Every colour in the preview is
     // a token read through the cascade, so there is nothing here to drift.

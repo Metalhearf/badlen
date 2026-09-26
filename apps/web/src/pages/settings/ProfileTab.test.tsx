@@ -116,8 +116,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('ProfileTab, une fois le matelas parti', () => {
-  it('ne demande plus de matelas de sécurité, sous aucun nom', async () => {
+describe('ProfileTab, once the cushion has left', () => {
+  it('asks for no safety cushion, under any name', async () => {
     mount();
     await screen.findByLabelText('Personnes à charge');
 
@@ -126,7 +126,7 @@ describe('ProfileTab, une fois le matelas parti', () => {
     expect(document.body.textContent).not.toContain('Matelas');
   });
 
-  it('garde exactement les deux champs, dans cet ordre', async () => {
+  it('keeps exactly the two fields, in that order', async () => {
     mount();
     await screen.findByLabelText('Personnes à charge');
 
@@ -141,7 +141,7 @@ describe('ProfileTab, une fois le matelas parti', () => {
     ]);
   });
 
-  it('enregistre le taux et les personnes à charge, et rien de plus', async () => {
+  it('saves the rate and the dependents, and nothing more', async () => {
     mount();
     const dependents = await screen.findByLabelText('Personnes à charge');
 
@@ -157,7 +157,7 @@ describe('ProfileTab, une fois le matelas parti', () => {
     expect(Object.keys(put.mock.calls[0]![1] as object)).not.toContain('targetMonthsOverride');
   });
 
-  it('garde le reste du questionnaire vivant', async () => {
+  it('keeps the rest of the questionnaire alive', async () => {
     mount();
     await screen.findByLabelText('Personnes à charge');
 
@@ -167,7 +167,7 @@ describe('ProfileTab, une fois le matelas parti', () => {
     expect(put).toHaveBeenCalledWith('/profile', expect.objectContaining({ pro: 'independant' }));
   });
 
-  it('dit la même chose en anglais', async () => {
+  it('says the same thing in English', async () => {
     await i18n.changeLanguage('en');
     mount();
     await screen.findByLabelText('Dependents');
@@ -183,7 +183,7 @@ describe('ProfileTab, une fois le matelas parti', () => {
  * met on the card rather than swallowed.
  */
 describe('ProfileTab, enregistrement explicite', () => {
-  it("n'envoie rien tant que le bouton n'est pas cliqué", async () => {
+  it('sends nothing while the button has not been clicked', async () => {
     mount();
     const salary = await screen.findByLabelText('Salaire net mensuel');
 
@@ -196,7 +196,7 @@ describe('ProfileTab, enregistrement explicite', () => {
     expect(screen.getByText('Modifications non enregistrées')).toBeTruthy();
   });
 
-  it('envoie tout au clic, le questionnaire et les noms ensemble', async () => {
+  it('sends everything on the click, the questionnaire and the names together', async () => {
     patch.mockResolvedValue({});
     mount();
     const salary = await screen.findByLabelText('Salaire net mensuel');
@@ -211,7 +211,7 @@ describe('ProfileTab, enregistrement explicite', () => {
     expect(put).toHaveBeenCalledWith('/profile', expect.objectContaining({ salary: 4200 }));
   });
 
-  it('dit que tout est parti une fois le questionnaire enregistré', async () => {
+  it('says everything went once the questionnaire is saved', async () => {
     mount();
     const salary = await screen.findByLabelText('Salaire net mensuel');
 
@@ -224,7 +224,7 @@ describe('ProfileTab, enregistrement explicite', () => {
     expect((saveButton() as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('montre le refus et garde la saisie', async () => {
+  it('shows the refusal and keeps what was typed', async () => {
     mount();
     const salary = await screen.findByLabelText('Salaire net mensuel');
     // After mount, which installs the echoing implementation this test has to replace.
@@ -248,7 +248,7 @@ describe('ProfileTab, enregistrement explicite', () => {
     expect(screen.getByText('Modifications non enregistrées')).toBeTruthy();
   });
 
-  it('retrouve la saisie non enregistrée en revenant sur l’onglet', async () => {
+  it('finds the unsaved typing back on returning to the tab', async () => {
     const client = fresh();
     mount(PROFILE, client);
     const salary = await screen.findByLabelText('Salaire net mensuel');
@@ -274,8 +274,8 @@ describe('ProfileTab, enregistrement explicite', () => {
  * chiffres", in the maintainer's words — which is why the eight fields go under the veil
  * and the title and the two sentences above them do not.
  */
-describe('la situation personnelle sur le compte de démonstration', () => {
-  it('laisse voir les huit champs et n’en laisse atteindre aucun', async () => {
+describe('the personal situation on the demonstration account', () => {
+  it('leaves the eight fields visible and lets none of them be reached', async () => {
     isDemo = true;
     const { container } = mount();
     await screen.findByLabelText('Salaire net mensuel');
@@ -290,7 +290,7 @@ describe('la situation personnelle sur le compte de démonstration', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it('ne change rien pour un compte ordinaire', async () => {
+  it('changes nothing for an ordinary account', async () => {
     isDemo = false;
     const { container } = mount();
     const salary = await screen.findByLabelText('Salaire net mensuel');

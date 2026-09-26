@@ -50,8 +50,8 @@ const bodyOf = (path: string, calls: typeof post.mock.calls) =>
 
 afterEach(() => vi.clearAllMocks());
 
-describe('la creation d un bien', () => {
-  it('porte la date d acquisition dans la creation du compte, pas dans le patch qui suit', async () => {
+describe('the creation of a property', () => {
+  it('carries the acquisition date in the account creation, and not in the patch that follows', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
 
     await saveProperty(null, draft());
@@ -64,7 +64,7 @@ describe('la creation d un bien', () => {
     expect(bodyOf('/accounts/acc-flat', patch.mock.calls)).not.toHaveProperty('openedAt');
   });
 
-  it('porte le debut du pret dans la creation du compte de pret', async () => {
+  it('carries the start of the loan in the creation of the loan account', async () => {
     const created = ['acc-flat', 'acc-loan'];
     post.mockImplementation((path: string) =>
       Promise.resolve(path === '/accounts' ? { id: created.shift() } : {}),

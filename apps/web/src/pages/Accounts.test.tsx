@@ -524,12 +524,12 @@ function answer(path: string) {
   return DASHBOARD;
 }
 
-describe('La page Comptes', () => {
+describe('the wealth screen', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('montre le graphe patrimoine et ses periodes au-dessus des categories', async () => {
+  it('shows the wealth curve and its periods above the categories', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -541,7 +541,7 @@ describe('La page Comptes', () => {
     }
   });
 
-  it('range les categories d actifs sous Actifs, et la dette en dehors', async () => {
+  it('files the asset categories under Actifs, and the debt outside', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -566,7 +566,7 @@ describe('La page Comptes', () => {
    * qui est le meme sur toutes les surfaces qui listent les categories. Le montant, lui,
    * est sur la carte.
    */
-  it('range les cartes du plus courant au plus rare, et non par leur poids', async () => {
+  it('orders the cards from the commonest to the rarest, and not by their weight', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -580,7 +580,7 @@ describe('La page Comptes', () => {
     );
   });
 
-  it('dit sur la carte, avant tout clic, ce que la categorie pese et combien elle en tient', async () => {
+  it('says on the card, before any click, what the category weighs and how many it holds', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -592,7 +592,7 @@ describe('La page Comptes', () => {
     expect(card.textContent).toMatch(/67\s%\sdes actifs/);
   });
 
-  it('ouvre la categorie au clic et liste ses comptes avec leur montant', async () => {
+  it('opens the category on a click and lists its accounts with their amounts', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -608,7 +608,7 @@ describe('La page Comptes', () => {
     expect(panel.textContent).not.toContain('Livret A');
   });
 
-  it('nomme son premier onglet pour ce qu il liste, qui sont des comptes', async () => {
+  it('names its first tab for what it lists, which is accounts', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -627,7 +627,7 @@ describe('La page Comptes', () => {
    * coute et ce dont elle est faite. Une rangee posee ailleurs passerait toutes les
    * assertions de contenu de ce fichier sans que rien ne le dise.
    */
-  it('empile les trois rangees du premier onglet dans l ordre annonce', async () => {
+  it('stacks the three rows of the first tab in the order it states', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -669,7 +669,7 @@ describe('La page Comptes', () => {
    * rangee reviendrait sans que ce fichier bouge. Les onglets, eux, ne bougent plus: ils
    * sont deux quoi que la categorie tienne.
    */
-  it('retire la rangee Analyse a une categorie qui ne tient aucun titre', async () => {
+  it('takes the Analyse row away from a category that holds no security', async () => {
     renderAt('/livret');
     await settle();
 
@@ -701,7 +701,7 @@ describe('La page Comptes', () => {
   /* The sidebar leads back to the accounts home from every page, drawer included, so a
      category draws no link of its own above its heading: it cost a row of height at the
      top of every category for a door that was already there. */
-  it('ne dessine pas de lien de retour au patrimoine au-dessus d une categorie', async () => {
+  it('draws no link back to the wealth screen above a category', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -709,7 +709,7 @@ describe('La page Comptes', () => {
     expect(screen.queryByRole('link', { name: 'Retour au patrimoine' })).toBeNull();
   });
 
-  it('renvoie a la liste plutot que de rendre une categorie ou rien n est range', async () => {
+  it('sends the reader back to the list rather than rendering an empty category', async () => {
     renderAt('/crypto/mouvements');
     await settle();
 
@@ -722,7 +722,7 @@ describe('La page Comptes', () => {
    * label alone would not: that it is on the accounts home, and that it opens the
    * hub rather than one of its forms.
    */
-  it('porte l action d ajout en tete de page, vers le hub', async () => {
+  it('carries the add action at the head of the page, leading to the hub', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -733,7 +733,7 @@ describe('La page Comptes', () => {
     expect(heading.parentElement!.parentElement!.contains(cta)).toBe(true);
   });
 
-  it('garde une seule facon d ajouter sur cet ecran', async () => {
+  it('keeps one single way to add on that screen', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -752,14 +752,14 @@ describe('La page Comptes', () => {
  * The header CTA above lives in the branch this state returns before, so the two are
  * genuinely different controls and neither one covers for the other.
  */
-describe('La page Comptes sur un compte tout neuf', () => {
+describe('the wealth screen on a brand-new account', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) =>
       Promise.resolve(path.startsWith('/accounts') ? [] : answer(path)),
     );
   });
 
-  it('n affiche que ce qui manque, et le bouton qui le comble', async () => {
+  it('shows only what is missing, and the button that fills it', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -783,12 +783,12 @@ const LIVRET = '/livret/compte/acc-3';
  * nothing of its neighbours, that the way out leads up the path the reader came down,
  * and that a tab this account could never answer is neither drawn nor reachable.
  */
-describe('Un compte de la page Comptes', () => {
+describe('an account of the wealth screen', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
+  it('opens the account on a click on its row, at an address of its own', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -799,7 +799,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByRole('link', { name: 'Retour à Actions & Fonds' })).toBeTruthy();
   });
 
-  it('liste dans son premier onglet les lignes de ce compte, et de lui seul', async () => {
+  it('lists in its first tab the lines of that account, and of it alone', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -811,7 +811,7 @@ describe('Un compte de la page Comptes', () => {
     expect(panel.textContent).not.toContain('Mappemonde France');
   });
 
-  it('porte quatre onglets quand il tient des lignes, le premier nomme Lignes', async () => {
+  it('carries four tabs when it holds lines, the first one named Lignes', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -844,7 +844,7 @@ describe('Un compte de la page Comptes', () => {
    * Les secteurs ne sont pas une quatrieme rangee: ils sont la seconde vue de la carte de
    * repartition, derriere son selecteur, et la seconde moitie de ce test le dit.
    */
-  it('empile les memes rangees sur la fiche d un compte a titres', async () => {
+  it("stacks the same rows on a securities account's own tab", async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -860,7 +860,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByRole('table', { name: 'Lignes' })).toBeTruthy();
   });
 
-  it('donne aux secteurs la seconde vue de la carte de repartition, et pas une rangee', async () => {
+  it("gives the sectors the distribution card's second view, and not a row", async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -888,7 +888,7 @@ describe('Un compte de la page Comptes', () => {
     },
   );
 
-  it('ouvre les mouvements du compte sur son onglet Mouvements', async () => {
+  it("opens the account's movements on its Mouvements tab", async () => {
     renderAt(`${PEA}/mouvements`);
     await settle();
 
@@ -908,7 +908,7 @@ describe('Un compte de la page Comptes', () => {
     ]);
   });
 
-  it('ouvre le panneau de la ligne sur son nom, sans quitter le compte', async () => {
+  it("opens the line's panel on its name, without leaving the account", async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -927,7 +927,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.queryByRole('button', { name: 'Supprimer la ligne' })).toBeNull();
   });
 
-  it('corrige la ligne depuis le crayon de sa rangee, sans quitter le compte', async () => {
+  it("corrects the line from its row's pencil, without leaving the account", async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -942,7 +942,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByRole('button', { name: 'Supprimer la ligne' })).toBeTruthy();
   });
 
-  it('offre d ajouter une ligne a ce compte, avec ce compte deja choisi', async () => {
+  it('offers to add a line to that account, with that account already picked', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -950,7 +950,7 @@ describe('Un compte de la page Comptes', () => {
     expect(add.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
   });
 
-  it('appelle Details le premier onglet d un compte au solde saisi, et cache deux rangees', async () => {
+  it('calls the first tab Détails on an account with a stated balance, and hides two rows', async () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
@@ -977,14 +977,14 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.queryByRole('heading', { name: 'Fiche du compte' })).toBeNull();
   });
 
-  it('porte la fiche du compte sur Reglages, sur un compte qui tient des lignes', async () => {
+  it('carries the account sheet on Réglages, on an account that holds lines', async () => {
     renderAt(`${PEA}/reglages`);
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Fiche du compte' })).toBeTruthy();
   });
 
-  it('montre le solde d un compte qui en porte un, et la façon d en saisir un autre', async () => {
+  it('shows the balance of an account that carries one, and the way to state another', async () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
@@ -1005,7 +1005,7 @@ describe('Un compte de la page Comptes', () => {
      formes de compte: celui qui tient des lignes comme celui dont la valeur est un solde
      saisi. Ils etaient au milieu du premier onglet, avec 800 px d analyse en dessous --
      une zone de danger se lit comme une fin d ecran, donc elle doit en etre une. */
-  it('porte les gestes du compte sur l onglet Reglages, dans les deux formes', async () => {
+  it("carries the account's gestures on the Réglages tab, in both shapes", async () => {
     for (const at of [`${LIVRET}/reglages`, `${PEA}/reglages`]) {
       cleanup();
       renderAt(at);
@@ -1019,7 +1019,7 @@ describe('Un compte de la page Comptes', () => {
     }
   });
 
-  it('ouvre le formulaire de saisie du solde au clic, pas avant', async () => {
+  it('opens the balance form on a click, and not before', async () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
@@ -1029,7 +1029,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByLabelText('Date')).toBeTruthy();
   });
 
-  it('remonte du compte a sa categorie', async () => {
+  it('walks back from the account to its category', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -1038,7 +1038,7 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
   });
 
-  it('renvoie a la categorie un compte qui n est pas dans celle qu on demande', async () => {
+  it('sends an account back to its category when the one asked for is not its own', async () => {
     // acc-3 is the livret: asked for under Actions & Fonds it must not be drawn there.
     renderAt('/investissement/compte/acc-3/lignes');
     await settle();
@@ -1059,7 +1059,7 @@ describe('Un compte de la page Comptes', () => {
  * there would read as a return on a passbook whose rise is a transfer, which is the one
  * defect this tab was built to avoid.
  */
-describe('L onglet Performance de la page Comptes', () => {
+describe('the Performance tab of the wealth screen', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
@@ -1070,7 +1070,7 @@ describe('L onglet Performance de la page Comptes', () => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('mesure une categorie dont les flux sont dates, ratio compris', async () => {
+  it('measures a category whose flows are dated, ratio included', async () => {
     renderAt('/investissement/performance');
     await settle();
 
@@ -1103,7 +1103,7 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(panel.textContent).not.toContain('de gain sur la période');
   });
 
-  it('retient le ratio sur une categorie de soldes saisis, et dit pourquoi', async () => {
+  it('withholds the ratio on a category of stated balances, and says why', async () => {
     renderAt('/livret/performance');
     await settle();
 
@@ -1119,7 +1119,7 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(panel.querySelector('svg')).toBeTruthy();
   });
 
-  it('mesure un compte de la meme façon, un niveau plus bas', async () => {
+  it('measures an account the same way, one level down', async () => {
     renderAt(`${PEA}/performance`);
     await settle();
 
@@ -1130,7 +1130,7 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=1y');
   });
 
-  it('retient le ratio sur un compte dont le serveur dit que les flux manquent', async () => {
+  it('withholds the ratio on an account the server says has no dated flows', async () => {
     renderAt(`${LIVRET}/performance`);
     await settle();
 
@@ -1140,7 +1140,7 @@ describe('L onglet Performance de la page Comptes', () => {
     expect(panel.textContent).not.toContain('10,00');
   });
 
-  it('offre les sept periodes et redemande la mesure sur celle qu on choisit', async () => {
+  it('offers the seven periods and asks for the measure again on the chosen one', async () => {
     renderAt(`${PEA}/performance`);
     await settle();
 
@@ -1163,12 +1163,12 @@ describe('L onglet Performance de la page Comptes', () => {
   });
 });
 
-describe('L onglet Analyse de la page Comptes', () => {
+describe('the Analyse tab of the wealth screen', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('dit sur quoi porte le taux, et le juge en mots autant qu en couleur', async () => {
+  it('says what the rate is about, and judges it in words as much as in colour', async () => {
     renderAt('/investissement/analyse');
     await settle();
 
@@ -1181,7 +1181,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     expect(panel.textContent).toContain('80,0 % de sa valeur investie');
   });
 
-  it('projette le cout de ces frais, au taux et sur la duree qu il annonce', async () => {
+  it('projects the cost of those fees, at the rate and over the term it states', async () => {
     renderAt('/investissement/analyse');
     await settle();
 
@@ -1203,7 +1203,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     await click(screen.getByRole('button', { name: 'Par secteur' }));
   }
 
-  it('nomme les trois premiers secteurs et replie le reste sous Autres', async () => {
+  it('names the first three sectors and folds the rest under one entry', async () => {
     await bySector();
 
     // The name of each share, which the legend draws over its two figures rather than
@@ -1221,7 +1221,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     expect(shares[3]).toContain('autres');
   });
 
-  it('dit quelle part de la valeur investie ces secteurs couvrent', async () => {
+  it('says what share of the invested value those sectors cover', async () => {
     await bySector();
 
     // The shares add up to 100 % of three quarters of the category, and the reader is
@@ -1239,7 +1239,7 @@ describe('L onglet Analyse de la page Comptes', () => {
    * deux depuis le 19 aout. La regle du fichier tranche: un bloc dessine sur rien promet
    * une reponse et rend une excuse.
    */
-  it('ne dessine plus de carte pour l exposition geographique', async () => {
+  it('draws no card for a geographic exposure', async () => {
     renderAt('/investissement/analyse');
     await settle();
 
@@ -1257,7 +1257,7 @@ describe('L onglet Analyse de la page Comptes', () => {
    * de reponse. C est ce qui la distingue d une categorie de livrets, qui n a pas
    * d onglet Analyse du tout parce que la question ne s y posera jamais.
    */
-  it('dit en une phrase qu un compte a titres sans ligne n a rien a analyser', async () => {
+  it('says in one sentence that a securities account with no line has nothing to analyse', async () => {
     renderAt('/investissement/compte/acc-2/lignes');
     await settle();
 
@@ -1272,7 +1272,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     expect(panel.textContent).not.toContain('Exposition sectorielle');
   });
 
-  it('lit l analyse d un compte a son adresse, pas celle de sa categorie', async () => {
+  it("reads an account's analysis at its own address, and not its category's", async () => {
     renderAt(`${PEA}/analyse`);
     await settle();
 
@@ -1290,7 +1290,7 @@ describe('L onglet Analyse de la page Comptes', () => {
  * and that the grouping, the search and the filter act on the rows and on the totals at
  * once. Each of those is a way for a table of money to lie quietly.
  */
-describe('Le premier onglet, en tableau', () => {
+describe('the first tab, as a table', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
@@ -1331,7 +1331,7 @@ describe('Le premier onglet, en tableau', () => {
       }) as DOMRect;
   });
 
-  it('porte les quatre colonnes de la reference, et le total en tete', async () => {
+  it('carries the four reference columns, and the total at the head', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1372,7 +1372,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(total.textContent).not.toMatch(/actifs?/);
   });
 
-  it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
+  it("weights a total's percentage rather than averaging it", async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1384,7 +1384,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(total.textContent).not.toContain('6,67');
   });
 
-  it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
+  it("gives the passbook's variation in euros and refuses it the percentage", async () => {
     renderAt('/livret');
     await settle();
 
@@ -1395,7 +1395,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(row.textContent).not.toContain('4,17');
   });
 
-  it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
+  it('draws no column nothing in that perimeter fills', async () => {
     renderAt('/livret');
     await settle();
 
@@ -1414,7 +1414,7 @@ describe('Le premier onglet, en tableau', () => {
    * revient de lui-meme le jour ou la categorie gagne un second type, sans qu une liste
    * de categories meritantes soit tenue a jour quelque part.
    */
-  it('n offre pas de grouper par type une categorie qui n en porte qu un', async () => {
+  it('offers no grouping by type on a category that carries only one', async () => {
     renderAt('/livret');
     await settle();
 
@@ -1425,7 +1425,7 @@ describe('Le premier onglet, en tableau', () => {
     );
   });
 
-  it('offre de grouper par type des que deux types sont affiches', async () => {
+  it('offers the grouping by type as soon as two types are on screen', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1434,7 +1434,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getByRole('switch', { name: 'Grouper par type' })).toBeTruthy();
   });
 
-  it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
+  it('groups by type on the toggle, each header carrying its own totals', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1449,7 +1449,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(row.textContent).toContain('+2\u202f000,00');
   });
 
-  it('plie un groupe sans lui faire perdre ses figures', async () => {
+  it('folds a group without making it lose its figures', async () => {
     renderAt('/investissement');
     await settle();
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
@@ -1464,7 +1464,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(fold.closest('tr')!.textContent).toContain('8\u202f000,00');
   });
 
-  it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
+  it('searches what the row says, accents and case folded', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1481,7 +1481,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
   });
 
-  it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
+  it('offers the types actually present as filters, and narrows on the chosen one', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1495,7 +1495,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getAllByRole('row').length).toBe(3);
   });
 
-  it('mene le nom du compte a son propre onglet Lignes', async () => {
+  it('leads the account name to its own Lignes tab', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1504,7 +1504,7 @@ describe('Le premier onglet, en tableau', () => {
     );
   });
 
-  it('cesse d etre un tableau quand sa carte est trop etroite pour ses colonnes', async () => {
+  it('stops being a table when its card is too narrow for its columns', async () => {
     // 500px of card against the 720px six columns ask for. What replaces the table is a
     // list of records and not a table restyled: the amount stays whole, which is the one
     // rule the whole shape exists for.
@@ -1532,7 +1532,7 @@ describe('Le premier onglet, en tableau', () => {
     expect(list.textContent).toContain('Var. YTD');
   });
 
-  it('dit la quantite detenue sous le nom de la ligne, et non dans une colonne', async () => {
+  it('says the quantity held under the name of the line, and not in a column', async () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
@@ -1561,12 +1561,12 @@ describe('Le premier onglet, en tableau', () => {
  * ecrite, sinon deux adresses designent un ecran et le lecteur ne sait plus laquelle
  * partager.
  */
-describe('L adresse d une categorie', () => {
+describe("a category's address", () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('montre le premier onglet sans que l adresse le nomme', async () => {
+  it('shows the first tab without the address naming it', async () => {
     renderAt('/investissement');
     await settle();
 
@@ -1575,7 +1575,7 @@ describe('L adresse d une categorie', () => {
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('ramene l ancienne forme longue sur la courte, sur le meme ecran', async () => {
+  it('rewrites the long form onto the short one, on the same screen', async () => {
     renderAt('/investissement/comptes');
     await settle();
 
@@ -1588,7 +1588,7 @@ describe('L adresse d une categorie', () => {
    * Une seule forme est ecrite: la carte de la categorie et l onglet lui-meme pointent
    * tous deux la forme courte, et l autre onglet pend dessous.
    */
-  it('n ecrit que la forme courte, partout ou elle est ecrite', async () => {
+  it('writes only the short form, everywhere it is written', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -1610,7 +1610,7 @@ describe('L adresse d une categorie', () => {
    * L adresse du premier onglet est le prefixe de celle de l autre, donc sans `end` la
    * barre allumerait deux onglets a la fois depuis Mouvements.
    */
-  it('n allume qu un onglet, y compris depuis l onglet qui pend sous le premier', async () => {
+  it('lights one tab only, including from the tab hanging under the first', async () => {
     renderAt('/investissement/mouvements');
     await settle();
 
@@ -1618,7 +1618,7 @@ describe('L adresse d une categorie', () => {
     expect(lit.map((tab) => tab.textContent)).toEqual(['Mouvements']);
   });
 
-  it('ramene sur la forme courte un onglet que la categorie ne connait pas', async () => {
+  it('rewrites a tab the category does not know onto the short form', async () => {
     renderAt('/livret/nimportequoi');
     await settle();
 
@@ -1677,7 +1677,7 @@ describe('L adresse /operations', () => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('dessine le registre des operations, et allume son onglet', async () => {
+  it('draws the ledger of operations, and lights its tab', async () => {
     renderAt('/operations');
     await settle();
 
@@ -1695,7 +1695,7 @@ describe('L adresse /operations', () => {
   /* Unlike the lines beside it, this entry is drawn whatever the reader holds: the view has
      a first-run card of its own naming the gesture that fills it, so there is nothing to
      send back to the list. */
-  it('reste offert a un lecteur qui ne tient aucune ligne', async () => {
+  it('stays offered to a reader who holds no line', async () => {
     renderAt('/patrimoine');
     await settle();
 
@@ -1714,7 +1714,7 @@ describe('L adresse /operations', () => {
  * `ValueAge.test.tsx`; what is asserted here is that the list of a category carries it,
  * and carries it on the accounts whose value was typed rather than quoted.
  */
-describe('La liste des comptes d une categorie', () => {
+describe("the list of a category's accounts", () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => {
       if (path === '/accounts') {
@@ -1726,7 +1726,7 @@ describe('La liste des comptes d une categorie', () => {
     });
   });
 
-  it('vieillit un solde saisi a la main a cote de son montant', async () => {
+  it('ages a hand-typed balance beside its amount', async () => {
     renderAt('/livret');
     await settle();
 
@@ -1734,7 +1734,7 @@ describe('La liste des comptes d une categorie', () => {
     expect(spoken.textContent).toContain('2021');
   });
 
-  it('ne dit rien sur un compte titres, dont la fraicheur est celle des cours', async () => {
+  it("says nothing on a securities account, whose freshness is the prices' own", async () => {
     renderAt('/investissement');
     await settle();
 

@@ -90,7 +90,7 @@ async function landing(address: string) {
   return { at, missing };
 }
 
-describe('les adresses de la section patrimoine', () => {
+describe('the addresses of the wealth section', () => {
   /* Chacune est une adresse, pas une redirection, et aucune n est la page introuvable. */
   it.each([
     '/patrimoine',
@@ -119,7 +119,7 @@ describe('les adresses de la section patrimoine', () => {
    * `:category` la aurait pris `/budgte` pour une categorie et l aurait renvoye vers
    * l accueil du patrimoine au lieu de dire que la page n existe pas.
    */
-  it('laisse une adresse inconnue a la page introuvable', async () => {
+  it('leaves an unknown address to the not-found page', async () => {
     expect(await landing('/budgte')).toEqual({ at: '/budgte', missing: true });
     expect(await landing('/budgte/mouvements')).toEqual({
       at: '/budgte/mouvements',

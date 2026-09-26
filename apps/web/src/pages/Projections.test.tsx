@@ -114,8 +114,8 @@ afterEach(() => {
  * cote d une echelle qui le porte deja. La prochaine vague de l enquete deplacera les dix
  * seuils ; la phrase, elle, serait restee sur l ancien.
  */
-describe('Projections : la page vide nomme le premier barreau de son echelle', () => {
-  it('lit le decile dans la reponse au lieu de le repeter', async () => {
+describe('Projections: the empty page names the first rung of its ladder', () => {
+  it('reads the decile out of the answer rather than repeating it', async () => {
     answer(payload([decile(5100, 10, null), decile(14000, 20, null)], 0));
     renderPage();
     await settle();
@@ -131,8 +131,8 @@ describe('Projections : la page vide nomme le premier barreau de son echelle', (
   });
 });
 
-describe('Projections : les jalons disent ce qu ils valent', () => {
-  it('met sous chaque palier la part des menages qu il depasse', async () => {
+describe('Projections: the milestones say what they are worth', () => {
+  it('puts under every rung the share of households it passes', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
@@ -147,7 +147,7 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     expect(screen.getByText('devant la moitié des ménages')).toBeTruthy();
   });
 
-  it('dit en une phrase ou se situe le lecteur, sur le dernier palier franchi', async () => {
+  it('says in one sentence where the reader stands, on the last rung passed', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
@@ -155,7 +155,7 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     expect(screen.getByText(/vous place devant 10 % des ménages/)).toBeTruthy();
   });
 
-  it('parle au present : un palier franchi puis reperdu ne place plus le lecteur', async () => {
+  it('speaks in the present: a rung passed and lost again places nobody', async () => {
     // `reached` est un fait sur le passe et le serveur ne le retire jamais : le mois ou
     // l historique a touche le palier pour la premiere fois. Lu tel quel, un lecteur
     // redescendu sous 148 100 s entendait dire, au present, qu il devance la moitie du
@@ -171,7 +171,7 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     expect(screen.getByText(/juin 2025/)).toBeTruthy();
   });
 
-  it('ne dit rien de la position quand aucun palier n est derriere le lecteur', async () => {
+  it('says nothing about the position when no rung is behind the reader', async () => {
     // Told they are ahead of nobody, a reader starting out learns nothing they wanted to
     // know. The ladder still draws; only the sentence stays away.
     answer(payload([decile(4600, 10, null), decile(13200, 20, null)], 900));
@@ -184,7 +184,7 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     expect(screen.queryByText(/vous place devant/)).toBeNull();
   });
 
-  it('cite sa source et previent que le logement fait la difference, derriere la marque', async () => {
+  it('cites its source and warns that housing makes the difference, behind the mark', async () => {
     // Three paragraphs of method left the foot of the card for the information mark beside
     // its heading. Behind a gesture, but not lost: the mark is a control, so what it holds
     // has to be its name as well as its card.
@@ -212,7 +212,7 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     ).toBeTruthy();
   });
 
-  it('donne le repere par age, de 20 a 80 ans', async () => {
+  it('gives the benchmark by age, from 20 to 80', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
