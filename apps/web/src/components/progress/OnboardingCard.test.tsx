@@ -43,6 +43,22 @@ describe('OnboardingCard', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
   });
 
+  /**
+   * The three targets of the card, held at the 44px floor a thumb needs. Asked of the
+   * rendered elements rather than of the file: `src/test/touchFloor.test.tsx` says why.
+   */
+  it('gives its dismiss, its steps and its call to action a thumb-sized target', () => {
+    mount();
+    const dismiss = screen.getByRole('button', { name: 'Masquer cette carte' });
+    expect(dismiss.className.split(/\s+/)).toContain('pointer-coarse:min-h-11');
+    expect(dismiss.className.split(/\s+/)).toContain('pointer-coarse:min-w-11');
+    // Every step still to do is a link over the whole row, and so is the call to action.
+    const links = screen.getAllByRole('link');
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links)
+      expect(link.className.split(/\s+/)).toContain('pointer-coarse:min-h-11');
+  });
+
   it('renders nothing once tier 1 is complete', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     const { container } = mount();

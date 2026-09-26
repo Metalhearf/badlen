@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import type { AssetRow } from './accounts/assets';
@@ -164,6 +164,25 @@ describe('the accounts on a screen too narrow for the table', () => {
 
     expect(document.querySelector('table')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Vos comptes' })).toBeNull();
+  });
+
+  /**
+   * A header is 16px of capitals and the whole sort control is the words, so a thumb has
+   * nothing else to aim at. Asked of the rendered buttons rather than of the file: see
+   * src/test/touchFloor.test.tsx.
+   */
+  it('gives every sortable column header a thumb-sized target', async () => {
+    restore = layOut(DESKTOP);
+    mount(table());
+    await settle();
+
+    const headers = within(document.querySelector('thead')!).getAllByRole('button');
+    expect(headers.length).toBeGreaterThan(1);
+    for (const header of headers) {
+      const classes = header.className.split(/\s+/);
+      expect(classes).toContain('pointer-coarse:min-h-11');
+      expect(classes).toContain('pointer-coarse:min-w-11');
+    }
   });
 
   /**

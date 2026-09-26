@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +7,7 @@ import { useDialogFocus } from '../lib/useDialogFocus';
  * What a modal dialog owes a visitor with no mouse, held here so it stays owed.
  *
  * The four facts below were all false in this app until the overlay sweep
- * (`tools/dialogs.mjs`) opened its eight dialogs and pressed keys at them: focus stayed on
+ * (`tools/dialogs.mjs`) opened its dialogs and pressed keys at them: focus stayed on
  * the button behind the backdrop, the first `Tab` walked into the page the dialog was
  * covering, `Escape` did nothing, and closing dropped focus on `<body>` so the next `Tab`
  * restarted at the top of the document.
@@ -115,55 +113,5 @@ describe('a modal dialog and the keyboard', () => {
     expect(document.activeElement).toBe(field);
     fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
     expect(dialog.contains(document.activeElement)).toBe(true);
-  });
-});
-
-describe('every panel that says it is a dialog', () => {
-  const root = join(__dirname, '..');
-  const sources: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir)) {
-      const path = join(dir, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (path.endsWith('.tsx') && !path.includes('.test.')) sources.push(path);
-    }
-  };
-  walk(root);
-
-  /**
-   * A panel is a `role="dialog"` in the markup; the hook is what gives it its keyboard.
-   *
-   * Read off disk rather than rendered because the eight of them live behind eight
-   * different pieces of state, and a test that has to reach each one through its screen
-   * is a test that stops covering the ninth the day it is written.
-   */
-  const withDialogs = sources.filter((path) =>
-    readFileSync(path, 'utf8').includes('role="dialog"'),
-  );
-
-  it('there are dialogs to check', () => {
-    expect(withDialogs.length).toBeGreaterThanOrEqual(8);
-  });
-
-  it.each(withDialogs.map((p) => [p.slice(root.length + 1), p] as const))(
-    '%s asks useDialogFocus for its keyboard',
-    (_name, path) => {
-      const source = readFileSync(path, 'utf8');
-      expect(source).toContain('useDialogFocus');
-      // The ref has to be on the panel and not on the backdrop around it: the backdrop is
-      // what the click-outside handler owns, and a focus trap over the whole screen traps
-      // nothing.
-      expect(source).toMatch(/ref=\{panel\}\s*\n\s*role="dialog"/);
-    },
-  );
-
-  it('names every one of them, because an unnamed dialog is announced as a group', () => {
-    for (const path of withDialogs) {
-      const source = readFileSync(path, 'utf8');
-      const named = /role="dialog"[\s\S]{0,200}?aria-label(?:ledby)?=/.test(source);
-      expect(named, `${path.slice(root.length + 1)} has a dialog with no accessible name`).toBe(
-        true,
-      );
-    }
   });
 });

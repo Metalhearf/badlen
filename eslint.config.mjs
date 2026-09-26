@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
+import badlen from './tools/eslint-rules/index.mjs';
 
 export default tseslint.config(
   {
@@ -15,6 +16,9 @@ export default tseslint.config(
       'apps/api/src/generated/**',
     ],
   },
+  // A disable comment that stops matching anything is itself a finding: it is how an
+  // exemption outlives the line it was written for.
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -23,8 +27,44 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/no-namespace': 'off',
+    },
+  },
+  {
+    // The house rules about this app's markup, which used to be vitest files reading
+    // `src/` as text. tools/eslint-rules/index.mjs says why they moved.
+    files: ['apps/web/src/**/*.tsx'],
+    plugins: { badlen },
+    rules: {
+      'badlen/announce-outcomes': [
+        'error',
+        {
+          exempt: [
+            {
+              file: 'pages/settings/SecurityTab.tsx',
+              says: "t('sessions.current')",
+              reason:
+                'marks the session being used in the list: a standing state, not the ' +
+                'outcome of a gesture.',
+            },
+            {
+              file: 'pages/settings/AccountTab.tsx',
+              says: "t('data.boxActive')",
+              reason:
+                'names which of the two boxes the reader picked. The radio says it ' +
+                'already, and a screen reader reads "1 of 2" from it, so announcing it ' +
+                'again would read the same choice twice.',
+            },
+          ],
+        },
+      ],
+      'badlen/dialog-keyboard': 'error',
+      'badlen/focus-ring': 'error',
+      'badlen/touch-floor': 'error',
     },
   },
 );

@@ -408,6 +408,30 @@ describe('the tax rates of an account', () => {
   });
 
   /**
+   * A message nobody hears is a message that does not exist: the confirmation turns up
+   * under a form a screen reader has no reason to look at again, so it is read out only
+   * because `role="status"` tells the reader to. Asked of the rendered role rather than of
+   * the source, which a change of one operator walked past.
+   */
+  it('announces the save politely rather than only painting it', async () => {
+    const { container } = renderTab({});
+    await settle();
+
+    fireEvent.click(
+      [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Régler les taux',
+      ) as HTMLButtonElement,
+    );
+    fireEvent.change(field('account-tax-social'), { target: { value: '15,5' } });
+    fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
+    await settle();
+
+    const said = container.querySelector('[role="status"]');
+    expect(said, 'the saved message is drawn into silence').not.toBeNull();
+    expect(said!.textContent).toBe('Taux enregistrés.');
+  });
+
+  /**
    * Et ouvrir le formulaire pour le refermer par Enregistrer ne fait rien, ni dans la base
    * ni dans ce que la carte annonce.
    *

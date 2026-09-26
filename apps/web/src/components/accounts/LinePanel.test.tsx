@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const { get, post, patch, del } = await import('../../test/doubles/api');
@@ -180,5 +180,32 @@ describe('the name of the line opens a reading of the line', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: /Ouvrir la ligne Mappemonde Actions/ })).toBeTruthy();
+  });
+
+  /** The 44px floor on the one gesture of the panel's own frame. */
+  it('gives its cross a thumb-sized target', async () => {
+    serve();
+    await openPanel();
+
+    const classes = screen.getByRole('button', { name: 'Annuler' }).className.split(/\s+/);
+    expect(classes).toContain('pointer-coarse:min-h-11');
+    expect(classes).toContain('pointer-coarse:min-w-11');
+  });
+
+  /**
+   * Escape closes the panel, which is the hook's doing and not the panel's: the
+   * behaviour of `useDialogFocus` is held in src/test/dialogFocus.test.tsx, and what this
+   * adds is that this panel really hands it something to call. A panel wired to a hook
+   * that closes nothing reads the same in the source as one that works.
+   */
+  it('closes on Escape', async () => {
+    serve();
+    await openPanel();
+
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

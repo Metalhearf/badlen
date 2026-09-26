@@ -1,0 +1,23 @@
+import { announceOutcomes } from './announce-outcomes.mjs';
+import { dialogKeyboard } from './dialog-keyboard.mjs';
+import { focusRing } from './focus-ring.mjs';
+import { touchFloor } from './touch-floor.mjs';
+
+/**
+ * House rules about the shape of this app's markup.
+ *
+ * Each one replaces a vitest file that read `src/` off disk with a regular expression. The
+ * report from the quality review measured what that cost: a floor deleted from a named
+ * control left twenty-one tests green because another element of the same file still
+ * carried the string, and a route added with double quotes escaped the isolation suite
+ * entirely. Neither is possible here: a rule reads values, not spelling, and a comment is
+ * not a node.
+ */
+export default {
+  rules: {
+    'announce-outcomes': announceOutcomes,
+    'dialog-keyboard': dialogKeyboard,
+    'focus-ring': focusRing,
+    'touch-floor': touchFloor,
+  },
+};
