@@ -220,7 +220,7 @@ describe('the browser and the registry name the same signals', () => {
     expect(declared).toEqual(fromBrowser);
   });
 
-  it('the browser tests\' double carries the same catalogue as the registry', () => {
+  it("the browser tests' double carries the same catalogue as the registry", () => {
     // apps/web cannot import from apps/api, so its fixture restates the four tiers by
     // hand. Every web test that reads the progression screen or a celebration is built
     // on that copy, and a copy that quietly falls behind makes those tests pass while

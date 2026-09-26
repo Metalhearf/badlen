@@ -3,34 +3,29 @@ import { Decimal } from 'decimal.js';
 import { lotAccumulator, lotBooks, lotKey, lotSeries, type LotRow } from './lot-quantity';
 
 /**
- * La quantite d'une ligne, par les deux marches qui la calculent, sur des lots qui ne
- * s'additionnent pas.
+ * A line's quantity, by the two walks that compute it, over lots that do not add up.
  *
- * Deux fonctions repondent a une seule question. `lotBooks` marche les lots une fois et
- * s'arrete a la fin : c'est ce que lit la valorisation, donc le patrimoine net, la valeur
- * d'un compte et la page Positions. `lotAccumulator` marche les memes lots au fil des
- * jours et repond a chaque date : c'est ce que lit l'historique reconstruit et la courbe
- * d'une ligne. Sur un historique d'achats sain les deux donnent le meme chiffre, et rien
- * n'avait jamais demande ce qu'elles donnaient sur un historique qui ne l'est pas.
+ * Two functions answer one question. `lotBooks` walks the lots once and stops at the end,
+ * which is what the valuation reads, so the net worth, an account's value and the
+ * positions page. `lotAccumulator` walks the same lots as the days advance and answers on
+ * each date, which is what the rebuilt history and a line's own curve read. On a healthy
+ * purchase history the two give one figure.
  *
- * Elles ne donnaient pas le meme. `lotBooks` plafonne une vente a ce qui est detenu ;
- * `lotAccumulator` gardait la somme signee exacte et ne la ramenait a zero que dans sa
- * reponse. Une ligne vendue au-dela de ce qu'elle porte, puis rachetee, valait donc cinq
- * unites sur la page des comptes et rien du tout sur sa propre courbe, le meme jour, pour
- * les memes lots. C'est la famille de defaut que `lot-quantity.ts` dit fermer : une ligne,
- * une quantite.
+ * On a history that does not add up they can part: `lotBooks` caps a sale at what is
+ * held, and an accumulator keeping the exact signed sum and flooring only its answer
+ * leaves a line worth units on one screen and nothing on its own curve, the same day, for
+ * the same lots.
  *
- * Un tel historique n'est pas une invention de test. Une restauration ne verifie pas que
- * les lots d'un fichier s'additionnent, et un ordre saisi deux fois suffit. Les cas
- * ci-dessous sont donc les trois formes qui cassent, chacune calculee a la main a cote de
- * l'egalite entre les deux marches, pour que le test dise aussi quel chiffre est juste et
- * pas seulement que les deux sont d'accord.
+ * Such a history is no invention: a restore does not check that a file's lots add up, and
+ * one order entered twice is enough. The cases below are the three shapes that break,
+ * each computed by hand beside the equality of the two walks, so the test also says which
+ * figure is right and not only that the two agree.
  */
 
 const ACCOUNT = 'compte-1';
 const ASSET = 'titre-1';
 
-/** Un lot, date au jour dit, dans l'ordre ou il est donne. */
+/** One lot, dated on the given day, in the order it is handed in. */
 function lot(iso: string, side: 'buy' | 'sell', quantity: string, amount: string): LotRow {
   return {
     accountId: ACCOUNT,
@@ -42,13 +37,13 @@ function lot(iso: string, side: 'buy' | 'sell', quantity: string, amount: string
   };
 }
 
-/** Ce que la marche du fil des jours repond une fois tous les lots passes. */
+/** What the day-by-day walk answers once every lot has been passed. */
 function heldAtTheEnd(lots: LotRow[]): Decimal {
   const series = lotSeries(lots).get(lotKey(ACCOUNT, ASSET)) ?? [];
   return lotAccumulator(series)(Number.MAX_SAFE_INTEGER);
 }
 
-/** Ce que la marche de la valorisation repond sur les memes lots. */
+/** What the valuation's walk answers on the same lots. */
 function heldByTheBook(lots: LotRow[]): Decimal {
   return lotBooks(lots).get(lotKey(ACCOUNT, ASSET))?.quantity ?? new Decimal(0);
 }
@@ -66,8 +61,8 @@ describe('The two walks of a quantity answer the same', () => {
   });
 
   it('when a sale exceeds what is held, and a buy follows', () => {
-    // Dix unites detenues, quinze vendues : il s en vend dix, la ligne est soldee. Les
-    // cinq de trop n'ont jamais existe, donc l'achat de cinq qui suit laisse cinq.
+    // Ten units held, fifteen sold: ten are sold and the line is empty. The five too many
+    // never existed, so the buy of five that follows leaves five.
     const lots = [
       lot('2024-01-10', 'buy', '10', '1000'),
       lot('2024-06-01', 'sell', '15', '1650'),
@@ -78,7 +73,7 @@ describe('The two walks of a quantity answer the same', () => {
   });
 
   it('when a sale arrives before the first buy', () => {
-    // Rien a vendre : la vente ne compte pour rien, et l'achat qui suit compte en entier.
+    // Nothing to sell: the sale counts for nothing, and the buy that follows counts whole.
     const lots = [lot('2024-02-01', 'sell', '5', '550'), lot('2024-05-01', 'buy', '10', '1000')];
     expect(heldByTheBook(lots).toString()).toBe('10');
     expect(heldAtTheEnd(lots).toString()).toBe('10');

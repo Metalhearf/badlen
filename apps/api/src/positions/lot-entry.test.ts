@@ -112,7 +112,7 @@ describe('Entering a dated lot on a line', () => {
     expect((lots(db)[0]!.date as Date).toISOString()).toBe('2026-02-14T00:00:00.000Z');
   });
 
-  it('keeps the security\'s identity on the lot, for the day the line is gone', async () => {
+  it("keeps the security's identity on the lot, for the day the line is gone", async () => {
     const db = world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
@@ -208,7 +208,7 @@ describe('Entering a dated lot on a line', () => {
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
   });
 
-  it('goes back to the lot when it predates the line\'s creation', async () => {
+  it("goes back to the lot when it predates the line's creation", async () => {
     // A migrated portfolio: the line was typed this year and bought years ago. The lot is
     // then the earliest day the history has to be recomputed from.
     const db = world();
@@ -420,7 +420,7 @@ describe('What the entered lots unlock', () => {
     expect(row.costBasisUnit).toBe(400);
   });
 
-  it('the line\'s curve starts at its first buy, not at the first known quote', async () => {
+  it("the line's curve starts at its first buy, not at the first known quote", async () => {
     const db = world();
     const api = controller(db).api;
     // Without lots the curve is drawn over every stored price, at today's quantity: three

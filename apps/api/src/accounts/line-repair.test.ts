@@ -273,15 +273,15 @@ describe('Repairing a held line', () => {
   });
 
   it('keeps the security and its curve when the last line holding it goes', async () => {
-    // La decision, tenue ici plutot que decrite: rien n'est supprime quand plus personne
-    // ne detient un titre. La ligne revendue puis rachetee revient gratuitement, et sa
-    // courbe est intacte. Le cout accepte est que `PriceHistory` grossit sans limite.
+    // The decision, held here rather than described: nothing is deleted when nobody holds
+    // a security any more. A line sold and bought back comes back free, with its curve
+    // intact. The accepted cost is that `PriceHistory` grows without a bound.
     const db = world();
     await controller(db).api.removeHolding(me, 'acc-cto', 'hold-btc');
 
     expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-pea', 'hold-cto']);
     expect(db.rows('holding').some((h) => h.assetId === 'asset-btc')).toBe(false);
-    // Plus personne ne le detient, et pourtant:
+    // Nobody holds it any more, and yet:
     expect(db.rows('asset').map((a) => a.id)).toContain('asset-btc');
     expect(db.rows('priceHistory').filter((p) => p.assetId === 'asset-btc')).toHaveLength(2);
   });
@@ -325,7 +325,7 @@ describe('Repairing a held line', () => {
     expect(holding(db, 'hold-btc').quantity).toBe('0.5');
   });
 
-  it('takes the day\'s snapshot again after each correction', async () => {
+  it("takes the day's snapshot again after each correction", async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
@@ -440,7 +440,7 @@ describe('Repairing a stated balance', () => {
     expect(balance(db, 'bal-jan').balance).toBe('12000.00');
   });
 
-  it('takes the day\'s snapshot again after each correction', async () => {
+  it("takes the day's snapshot again after each correction", async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '1.00' });
@@ -450,7 +450,7 @@ describe('Repairing a stated balance', () => {
   });
 
   /**
-   * Ce que le lecteur dit d'un ecart, et le recalcul qu'il ne declenche pas.
+   * What the reader says about a step, and the recomputation it does not trigger.
    *
    * The route stores what the step from the previous balance to this one was made of. It
    * moves no figure, so every stored point still rests on the balances it was computed

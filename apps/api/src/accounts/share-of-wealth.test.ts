@@ -11,7 +11,7 @@ import { RecommendationsService } from '../recommendations/recommendations.servi
 /**
  * One share of the wealth, on every screen that names it.
  *
- * "Quelle part du patrimoine cette somme représente" had three answers. The ring of
+ * "What share of the wealth is this sum" had three answers. The ring of
  * /patrimoine divided by gross assets, /profil recomputed over `netWorth.gross`, and
  * /conseils recomputed twice in one file -- over `netWorth.gross` for the class shares
  * and over `netWorth.net` for the cash one, ninety lines apart. On a book carrying debt

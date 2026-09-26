@@ -444,7 +444,7 @@ describe('shareOfWealth', () => {
   });
 
   it('does not divide by the net worth, which debt lowers', () => {
-    // 20 000 sur 220 000 nets, ce que les appelants calculaient: 9,09 %.
+    // The cash over the net worth, which is what the callers used to compute.
     expect(shareOfWealth(book, 'cash')).not.toBeCloseTo(9.09, 2);
   });
 

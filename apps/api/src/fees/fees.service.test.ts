@@ -332,7 +332,7 @@ describe('FeesService, the platform fees the reader declared', () => {
  * every portfolio of dated buys.
  */
 describe('FeesService: the fees per year', () => {
-  it('counts an order\'s brokerage in the year it was paid', async () => {
+  it("counts an order's brokerage in the year it was paid", async () => {
     const r = await makeService(
       [pos({ accountId: 'a1', feesTotal: 11 })],
       [{ fee: '5', tax: null, date: new Date('2024-03-01'), account: acc('a1') }],
@@ -352,7 +352,7 @@ describe('FeesService: the fees per year', () => {
     expect(r.totalPaid).toBe(16);
   });
 
-  it('ignores the brokerage of a deleted line\'s orders', async () => {
+  it("ignores the brokerage of a deleted line's orders", async () => {
     // Deleting a held line leaves its orders on file. Their fees are in no total on this
     // page, so a bar carrying them would be a year nothing else on the page agrees with.
     const r = await makeService(
@@ -512,7 +512,7 @@ describe('FeesService: edge cases', () => {
   // and not zero: this reader has paid forty euros to hold five thousand, and a tile
   // reading "0,00 %" over that is the division by zero answering a figure instead of
   // saying there is nothing to divide.
-  it('counts an uninvested line\'s fees without putting it in the denominator', async () => {
+  it("counts an uninvested line's fees without putting it in the denominator", async () => {
     const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
       'u',
     );
@@ -669,7 +669,7 @@ describe('FeesService: the two fee figures of one line', () => {
  * screens a reader moves between. `accountCategoryOf` is the one answer both now give,
  * and `categoryLabel` is asserted beside it because the label is what the reader compares.
  */
-describe('FeesService: an account\'s category, the same as everywhere else', () => {
+describe("FeesService: an account's category, the same as everywhere else", () => {
   const walls = account({
     id: 'mur',
     name: 'Studio locatif',
@@ -696,7 +696,7 @@ describe('FeesService: an account\'s category, the same as everywhere else', () 
       [walls, paper],
     ).build('u');
 
-  it('takes the paper real estate out of the walls\' category, in the fees per account', async () => {
+  it("takes the paper real estate out of the walls' category, in the fees per account", async () => {
     const r = await built();
     expect(r.byAccount).toEqual([
       { accountId: 'mur', name: 'Studio locatif', category: 'immobilier', fees: 10 },

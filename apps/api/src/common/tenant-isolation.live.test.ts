@@ -33,29 +33,28 @@ import { AnalysisController } from '../analysis/analysis.controller';
 import { AnalysisService } from '../analysis/analysis.service';
 
 /**
- * Le cloisonnement entre comptes, rejoué contre un vrai PostgreSQL.
+ * Tenant isolation between accounts, played against a real PostgreSQL.
  *
- * `tenant-isolation.test.ts` prouve les vingt-neuf routes contre un double qui applique
- * le `where`. C'est ce qui attrape une garde retirée, et c'est vérifié par mutation. Ce
- * que ce double ne peut pas dire, et que la question ouverte 28 nommait, tient en trois
- * choses : le `where` que Prisma compose réellement en SQL n'est pas celui que le double
- * interprète ; les actions référentielles (`Cascade`, `Restrict`, `SetNull`) n'existent
- * pas dans un double, donc une suppression qui emporte trop ou trop peu ne s'y voit pas ;
- * et une contrainte d'unicité posée trop large ferait d'un lecteur un obstacle pour un
- * autre, ce qu'aucune fixture ne peut révéler puisqu'un double n'a pas d'index.
+ * `tenant-isolation.test.ts` proves the routes against a double that applies the `where`,
+ * which is what catches a guard removed. Three things that double cannot say: the `where`
+ * Prisma really composes in SQL is not the one the double interprets; the referential
+ * actions (`Cascade`, `Restrict`, `SetNull`) do not exist in a double, so a deletion that
+ * reaches too far or not far enough is invisible there; and a uniqueness constraint set
+ * too wide would make one reader an obstacle to another, which no fixture can reveal
+ * since a double has no index.
  *
- * Ce fichier prend donc les trois : les mêmes gestes que le double, contre la vraie base ;
- * ce que les suppressions emportent vraiment ; et ce que deux lecteurs peuvent créer sans
- * se gêner.
+ * So this file takes all three: the same gestures as the double against the real
+ * database, what the deletions really take, and what two readers can create without
+ * getting in each other's way.
  *
- * Le dernier bloc est de la même famille pour la même raison : `DELETE /data/financial`
- * vide quinze tables d'un coup, dont sept par cascade, et une cascade n'existe pas dans un
- * double. Il relève l'état complet de deux lecteurs, efface le premier, et compare les
- * deux, ligne pour ligne.
+ * The last block is the same family for the same reason: `DELETE /data/financial` empties
+ * fifteen tables at once, several of them by cascade, and a cascade does not exist in a
+ * double. It reads the whole state of two readers, erases the first, and compares the
+ * two row by row.
  *
- * Ignoré tant que `LIVE_DB_URL` n'est pas posé, puisqu'il lui faut une base à lui dans
- * laquelle il écrit. Depuis la racine du dépôt, avec un port libre et un nom de conteneur
- * à soi pour que l'instance qui tourne ne soit jamais touchée :
+ * Skipped while `LIVE_DB_URL` is unset, since it needs a database of its own to write in.
+ * From the repository root, with a free port and a container name of your own so the
+ * running instance is never touched:
  *
  *   docker run -d --name badlen-db-isolation -e POSTGRES_USER=iso -e POSTGRES_PASSWORD=iso \
  *     -e POSTGRES_DB=iso -p 55435:5432 postgres:18-alpine
@@ -660,7 +659,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       });
     }
 
-    it('PUT /credentials/:provider writes its own row and leaves another reader\'s', async () => {
+    it("PUT /credentials/:provider writes its own row and leaves another reader's", async () => {
       const w = await world();
       await w.credentials.set(w.bob, 'moralis', { value: 'bob-key' } as never);
       const alices = await prisma.credential.findUniqueOrThrow({ where: { id: w.ids.credAlice } });
@@ -668,7 +667,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       expect(await prisma.credential.count({ where: { userId: w.ids.bob } })).toBe(1);
     });
 
-    it('GET /analysis/category/:key weighs only the reader\'s own lines', async () => {
+    it("GET /analysis/category/:key weighs only the reader's own lines", async () => {
       const w = await world();
       // Both readers hold one line in a PEA, so both are in this category. A count read
       // off the whole table would answer two to each of them, and every figure under it
@@ -679,7 +678,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       expect(alices.heldLines).toBe(1);
     });
 
-    it('the listings serve only the reader\'s own rows', async () => {
+    it("the listings serve only the reader's own rows", async () => {
       const w = await world();
       expect((await w.transactions.list(w.bob, {})).rows.map((r) => r.id)).toEqual([w.ids.txBob]);
       expect((await w.positions.list(w.bob)).positions.map((p) => p.id)).toEqual([w.ids.holdBob]);
@@ -708,7 +707,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
    * the schema rather than in a service, so nothing in the unit suites can see it.
    */
   describe('what the deletions really take with them', () => {
-    it('deleting one account removes no row of the neighbour\'s', async () => {
+    it("deleting one account removes no row of the neighbour's", async () => {
       const w = await world();
       await w.accounts.remove(w.bob, w.ids.accBob);
       expect(await prisma.account.count({ where: { id: w.ids.accAlice } })).toBe(1);
@@ -1121,7 +1120,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       unreachable,
     );
 
-  it('empties the reader\'s financial tables, cascades included, and leaves the neighbour\'s', async () => {
+  it("empties the reader's financial tables, cascades included, and leaves the neighbour's", async () => {
     const db = prisma as unknown as PrismaService;
     const [alice, bob] = await Promise.all([lecteur('alice', hashAlice), lecteur('bob', hashBob)]);
 

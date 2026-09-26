@@ -800,7 +800,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     { id: 't6', label: 'CB MONOPRIX FACT 010225', categoryId: null, amount: -42 },
   ];
 
-  it('offers the label\'s merchant and counts the other uncategorized rows', async () => {
+  it("offers the label's merchant and counts the other uncategorized rows", async () => {
     const { svc } = makeService(rows, OFFER_CATS);
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
@@ -906,7 +906,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     }
   });
 
-  it('folds the pattern\'s accents and case as the matcher does', async () => {
+  it("folds the pattern's accents and case as the matcher does", async () => {
     const accented: TxRow[] = [
       { id: 'a1', label: 'CB Chez Léa Café FACT 010121', categoryId: null, amount: -12 },
     ];

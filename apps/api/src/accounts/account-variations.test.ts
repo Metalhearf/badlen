@@ -104,7 +104,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('Every account\'s variation, read in one pass', () => {
+describe("Every account's variation, read in one pass", () => {
   it('says of each account exactly what its own route says', async () => {
     const svc = world();
 
@@ -118,7 +118,7 @@ describe('Every account\'s variation, read in one pass', () => {
     }
   });
 
-  it('serves one row per account of the reader, and none of another\'s', async () => {
+  it("serves one row per account of the reader, and none of another's", async () => {
     const batch = await world().forAllAccounts('alice', 'ytd');
 
     expect(batch.accounts.map((it) => it.accountId).sort()).toEqual(['acc-livret', 'acc-pea']);

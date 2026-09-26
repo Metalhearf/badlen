@@ -202,7 +202,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     expect(row.quantityFromLots).toBe(true);
   });
 
-  it('the stated quantity is kept intact under the lots\' answer', async () => {
+  it("the stated quantity is kept intact under the lots' answer", async () => {
     const db = world();
     const { positions } = screens(db);
     await twelveInLots(positions);
@@ -344,7 +344,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
     expect(db.rows('holding')[0]!.quantity).toBe('11');
   });
 
-  it('the line\'s curve starts again at the first known quote', async () => {
+  it("the line's curve starts again at the first known quote", async () => {
     // The other half of the return: the curve was bounded by the first lot while the lots
     // were in charge, and a line with none is drawn over the whole stored history again.
     const db = world();
@@ -364,7 +364,7 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
   });
 });
 
-describe('A line\'s lots count for that line alone', () => {
+describe("A line's lots count for that line alone", () => {
   it('one security held on two accounts does not add their lots together', async () => {
     // Two lines, one security. The lots of each are keyed on the account as well as on the
     // asset: a sum keyed on the security alone would credit both lines with both sets and
@@ -758,7 +758,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     expect(page.totalPaid).toBe(13);
   });
 
-  it('a sale\'s fees count too, even on a line sold out', async () => {
+  it("a sale's fees count too, even on a line sold out", async () => {
     // A sale costs brokerage like a purchase, and a line the lots say is empty has still
     // paid every fee it paid. The cost basis of such a line drops to zero; its fees do not.
     const db = world();

@@ -159,7 +159,7 @@ describe('PositionsService.computeForUser', () => {
     expect(row.costBasisUnit).toBe(8100.08);
   });
 
-  it('carries the fund\'s TER among the correctable values', async () => {
+  it("carries the fund's TER among the correctable values", async () => {
     const { svc } = makeService({
       holdings: [
         {

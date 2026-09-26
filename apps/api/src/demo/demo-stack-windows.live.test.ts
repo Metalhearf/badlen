@@ -17,8 +17,8 @@ import { DemoSeedService } from './demo-seed.service';
  * of the seven windows the screen offers.
  *
  * The page draws the category's curve and, under it, one band per account, and it says so
- * in words when the bands miss that curve: "la somme des bandes ne retombe pas sur la
- * courbe", with the worst gap and how many points carry it. That sentence is honest and
+ * in words when the bands miss that curve, naming the worst gap and how many points
+ * carry it. That sentence is honest and
  * the image under it is not, and the demonstration is the image the README shows.
  *
  * Measured here rather than on the model, and that is the whole point of the file. The

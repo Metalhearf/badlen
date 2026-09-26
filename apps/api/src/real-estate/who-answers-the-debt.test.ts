@@ -259,7 +259,7 @@ describe('what the real-estate route answers about the debt', () => {
       return seen;
     };
 
-    it('1. clearing the loan\'s start day', async () => {
+    it("1. clearing the loan's start day", async () => {
       const db = world();
       const { refused, body } = await through({ openedAt: '' });
       expect(refused).toEqual([]);

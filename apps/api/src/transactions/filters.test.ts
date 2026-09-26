@@ -112,7 +112,7 @@ describe('the category filter', () => {
    * operation", which is a statement about the reader's money rather than about a question
    * that named a category belonging to somebody else.
    */
-  it('refuses another reader\'s category rather than answering zero', async () => {
+  it("refuses another reader's category rather than answering zero", async () => {
     await expect(service(world()).page(USER, { categoryId: 'c-foreign' })).rejects.toThrow(
       BadRequestException,
     );

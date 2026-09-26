@@ -11,7 +11,7 @@ import { RealEstateService } from '../real-estate/real-estate.service';
  * The defect: the principal, the rate and the term were written by the property dialog and
  * by no other screen, so a loan added from Ajouter › Emprunt carried none of them for ever
  * and `schedule` was null on it whatever its reader did. The real-estate page drew that
- * loan a card reading "il manque le capital emprunté, la durée ou le jour de départ" -- three facts
+ * loan a card naming the three facts it is missing: the principal, the term or the start day
  * with no door in the application. The day got one on 7 September 2026; the Réglages tab
  * now carries the other two beside it (`LoanTerms` in the web app).
  *
@@ -94,8 +94,8 @@ describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
     expect(loan.originalPrincipal).toBe(0);
     expect(loan.termMonths).toBeNull();
     expect(loan.startDate).toBeNull();
-    // Et il doit tout de meme ce que son lecteur a enonce: un pret sans conditions est un
-    // pret sans repartition, pas un pret a zero.
+    // And it still owes what its reader stated: a loan with no terms is a loan with no
+    // split, not a loan at zero.
     expect(loan.remainingBalance).toBe(12000);
   });
 
@@ -121,14 +121,14 @@ describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
 
     const schedule = loan.schedule!;
     expect(schedule).not.toBeNull();
-    // 200 000 EUR a 2,4 % sur 240 mois: la mensualite, la fin du pret, et un capital
-    // amorti jusqu a zero. Les memes figures que `real-estate.service.test.ts` obtient de
-    // ces conditions-la, ici a travers les vraies colonnes.
+    // The instalment, the payoff day and a principal amortized down to zero: the same
+    // figures `real-estate.service.test.ts` gets from these terms, here through the real
+    // columns.
     expect(schedule.monthlyPayment).toBeCloseTo(1050.09, 1);
     expect(schedule.payoffDate).toBe('2035-01-01');
     expect(schedule.points.at(-1)!.balance).toBeCloseTo(0, 1);
     expect(schedule.progressPct).toBeGreaterThan(0);
-    // Le solde enonce reste la donnee: le modele ne le remplace pas.
+    // The stated balance stays the datum: the model does not replace it.
     expect(loan.remainingBalance).toBe(12000);
   });
 

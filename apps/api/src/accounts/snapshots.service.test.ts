@@ -94,7 +94,7 @@ const CREATED = day('2026-01-01');
 const DEEP = day('2019-01-01');
 
 describe('SnapshotsService.runForUser', () => {
-  it('writes the three columns of the day\'s valuation', async () => {
+  it("writes the three columns of the day's valuation", async () => {
     const { svc, prisma } = makeService({ valuation: mortgageValuation });
     await svc.runForUser('u1');
     const args = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
@@ -208,7 +208,7 @@ describe('SnapshotsService: rebuilt history', () => {
   });
 
   /**
-   * The counterpart, on a reconstructed point, of `regroupe les comptes par categorie`
+   * The counterpart, on a rebuilt point, of the live grouping by category
    * above: the stored `byCat` is what the stacked curve of /evolution is drawn from, and
    * the three totals it was pinned on cannot see it. The share of a category is what
    * moves when a part is filed under the wrong account, and the totals do not move at
@@ -359,7 +359,7 @@ describe('SnapshotsService: rebuilt history', () => {
     expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-20'));
   });
 
-  it('writes how many lines of the point rest on today\'s quantity', async () => {
+  it("writes how many lines of the point rest on today's quantity", async () => {
     // The reader of the history cannot tell afterwards: a rebuilt point looks exactly
     // like a live one. Only the writer knows which lines it had to assume, so it
     // records the count with the figure.

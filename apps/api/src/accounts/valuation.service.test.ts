@@ -89,7 +89,7 @@ describe('ValuationService.computeForUser', () => {
     expect(livret.costBasis).toBeNull();
   });
 
-  it('values an account of lines (quantity times last price) with the line\'s gain', async () => {
+  it("values an account of lines (quantity times last price) with the line's gain", async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
@@ -329,7 +329,7 @@ describe('ValuationService: edge cases and currencies', () => {
     expect(res.accounts[0]!.valueEur).toBe('1750.50');
   });
 
-  it('rounds an account\'s value to the cent', async () => {
+  it("rounds an account's value to the cent", async () => {
     const { svc } = makeService({
       accounts: [account({ holdings: [holding({ quantity: new Decimal('3') })] })],
       prices: [

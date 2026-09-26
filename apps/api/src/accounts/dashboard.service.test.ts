@@ -232,7 +232,7 @@ describe('DashboardService.build', () => {
  * +23 079,55 and +28 %, which is the reader's own two transfers presented as a
  * performance.
  */
-describe('DashboardService: the variation does not count the reader\'s own deposits', () => {
+describe("DashboardService: the variation does not count the reader's own deposits", () => {
   const ytd = () => [
     snap('2026-01-01', 166754.95, 0, { investissement: '82089.30', courant: '45953.73' }),
     snap('2026-05-20', 180000.0, 0, { investissement: '95000.00', courant: '47000.00' }),
@@ -245,7 +245,7 @@ describe('DashboardService: the variation does not count the reader\'s own depos
   });
   afterEach(() => vi.useRealTimers());
 
-  it('takes the period\'s buys out of the gain shown on equities', async () => {
+  it("takes the period's buys out of the gain shown on equities", async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '5008.64'), buy('2026-05-20', '5001.48')]);
     const res = await svc.build('user-1', 'ytd', ['investissement']);
 
@@ -259,7 +259,7 @@ describe('DashboardService: the variation does not count the reader\'s own depos
     expect(res.changeGross!.abs).toBe('13069.43');
   });
 
-  it('reads the lots of the requested category\'s accounts alone', async () => {
+  it("reads the lots of the requested category's accounts alone", async () => {
     const svc = makeService(ytd(), []);
     await svc.build('user-1', 'ytd', ['investissement']);
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
@@ -794,7 +794,7 @@ describe('DashboardService.build: a share of paper real estate is not a wall', (
     return { service, performance };
   }
 
-  it('serves the reader\'s category and not their whole portfolio', async () => {
+  it("serves the reader's category and not their whole portfolio", async () => {
     const { service } = makeMixed();
     const papier = await service.build('user-1', 'all', ['papier']);
     const everything = await service.build('user-1', 'all', null);

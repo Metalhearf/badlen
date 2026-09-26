@@ -56,7 +56,7 @@ const balance = (amount: string, date: string) => ({
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
-describe('ValuationService: the stated balance\'s date travels with the amount', () => {
+describe("ValuationService: the stated balance's date travels with the amount", () => {
   it('serves the day of the balance carrying the value', async () => {
     const svc = valuationService(
       [account({ manualBalances: [balance('320000', '2021-04-18')] })],

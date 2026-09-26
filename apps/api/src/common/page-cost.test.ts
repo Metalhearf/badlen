@@ -227,7 +227,7 @@ describe('the heavy pages send a fixed number of statements', () => {
     expect(cost.large).toBe(cost.small);
   });
 
-  it('the day\'s snapshot does not read one row per account', async () => {
+  it("the day's snapshot does not read one row per account", async () => {
     const cost = await bothSizes(async (prisma) => {
       const valuation = new ValuationService(prisma as never);
       await new SnapshotsService(prisma as never, valuation, {} as never, {} as never).runForUser(

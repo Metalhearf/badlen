@@ -38,8 +38,8 @@ describe('RealEstateService.computeForUser', () => {
     // Annuity payment for 200000 at 2.4% over 240 months.
     expect(sch.monthlyPayment).toBeCloseTo(1050.09, 1);
     expect(sch.totalInterest).toBeCloseTo(1050.09 * 240 - 200000, 0);
-    // Le jour tel qu'il a ete saisi: l'amortissement se cale sur le premier du mois pour
-    // marcher son echeancier, mais ce que la charge utile rend est la donnee du lecteur.
+    // The day as it was entered: the amortization snaps to the first of the month to
+    // walk its schedule, but what the payload serves is the reader's own datum.
     expect(l.startDate).toBe('2015-01-15');
     expect(sch.points[0]!.date).toBe('2015-01-01');
     expect(sch.payoffDate).toBe('2035-01-01');

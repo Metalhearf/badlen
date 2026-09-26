@@ -96,7 +96,7 @@ describe('the cushion target in months, on GET /profile', () => {
     expect(built.situation?.targetMonthsOverride).toBe(4);
   });
 
-  it('does not look at somebody else\'s cushion', async () => {
+  it("does not look at somebody else's cushion", async () => {
     const { db, profile } = world({ pro: 'cdi' });
     db.seed('goal', [{ ...cushion(6), id: 'cushion-2', userId: 'user-2' }]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();

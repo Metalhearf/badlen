@@ -130,7 +130,7 @@ async function through(payload: object, metatype: object = PatchAccountDto) {
   return { refused, body };
 }
 
-describe('a loan\'s start day', () => {
+describe("a loan's start day", () => {
   /**
    * Clearing it is allowed on a mortgage like anywhere else, and the property keeps its
    * figures. What a loan owes is the balance its reader stated, schedule or no schedule,

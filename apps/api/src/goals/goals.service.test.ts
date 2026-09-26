@@ -293,7 +293,7 @@ describe('an account funds one goal at most', () => {
   });
 });
 
-describe('other readers\' accounts', () => {
+describe("other readers' accounts", () => {
   it('cannot be linked, even knowing the identifier', async () => {
     const { db, goals } = world();
     db.seed('user', [{ id: 'user-2', email: 'b@example.test', username: 'b', passwordHash: 'x' }]);

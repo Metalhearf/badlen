@@ -71,7 +71,7 @@ async function refusals(body: Partial<Record<keyof PatchAccountDto, unknown>>): 
   return errors.map((e) => e.property);
 }
 
-describe('An account\'s bank identifiers', () => {
+describe("An account's bank identifiers", () => {
   it('accepts a well-formed IBAN and BIC, however they are typed', async () => {
     expect(await refusals({ iban: IBAN, bic: BIC })).toEqual([]);
     expect(

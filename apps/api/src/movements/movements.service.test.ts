@@ -19,7 +19,7 @@ function asKind<K extends MovementRow['kind']>(
 const labelOf = (row: MovementRow) => (row.kind === 'balance' ? null : row.label);
 
 /**
- * Les mouvements d'un périmètre, mois par mois.
+ * The movements of a perimeter, month by month.
  *
  * The three questions this list had to answer are the three groups below, and each one
  * was a decision that could have gone the other way:
@@ -167,7 +167,7 @@ describe('the step between two stated balances is a dated movement', () => {
     });
   });
 
-  it('never subtracts one account\'s balance from another\'s', async () => {
+  it("never subtracts one account's balance from another's", async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -225,7 +225,7 @@ describe('the step between two stated balances is a dated movement', () => {
     ).toEqual(['transfer', 'earnings']);
   });
 
-  it('a value this build does not know is nobody\'s statement', async () => {
+  it("a value this build does not know is nobody's statement", async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -238,7 +238,7 @@ describe('the step between two stated balances is a dated movement', () => {
     expect(asKind(answer.months[0]!.movements[0]!, 'balance').changeKind).toBe(null);
   });
 
-  it('another reader\'s step does not come back', async () => {
+  it("another reader's step does not come back", async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       { ...balance('b1', 'theirs', JAN, '7500.00'), accountId: 'theirs' },
@@ -274,7 +274,7 @@ describe('the step between two stated balances is a dated movement', () => {
 });
 
 describe('what a month earned counts only the qualified steps', () => {
-  it('sums the month\'s interest, and leaves the unqualified step out', async () => {
+  it("sums the month's interest, and leaves the unqualified step out", async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -365,7 +365,7 @@ describe('a movement is a cash flow or a dated order', () => {
     });
   });
 
-  it('carries each row\'s account, because a category mixes several', async () => {
+  it("carries each row's account, because a category mixes several", async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '10.00', 'Ici')]);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '100', '100.00')]);
@@ -390,7 +390,7 @@ describe('tenant isolation holds on both tables', () => {
     expect(answer).toEqual({ months: [], total: 0 });
   });
 
-  it('a perimeter mixing the two serves only the reader\'s own', async () => {
+  it("a perimeter mixing the two serves only the reader's own", async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', FEB_20, '10.00', 'À moi'),
@@ -404,8 +404,8 @@ describe('tenant isolation holds on both tables', () => {
   });
 });
 
-describe('a month\'s totals never mix the two natures', () => {
-  it('the net is the cash flows\', the invested sum the orders\'', async () => {
+describe("a month's totals never mix the two natures", () => {
+  it("the net is the cash flows', the invested sum the orders'", async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', FEB_20, '2600.00', 'Salaire'),
@@ -419,7 +419,7 @@ describe('a month\'s totals never mix the two natures', () => {
     expect(feb!.invested).toBe('500.00');
   });
 
-  it('a sale takes back what the month\'s buys put in', async () => {
+  it("a sale takes back what the month's buys put in", async () => {
     const { db, service } = reader();
     db.seed('trade', [
       lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'),
@@ -445,7 +445,7 @@ describe('a month\'s totals never mix the two natures', () => {
   });
 });
 
-describe('the performance is a buy\'s and nothing else\'s', () => {
+describe("the performance is a buy's and nothing else's", () => {
   /** Two euro closes on the line, the newer one being what a purchase is compared to. */
   const priced = (db: FakePrisma) =>
     db.seed('priceHistory', [
@@ -502,7 +502,7 @@ describe('the performance is a buy\'s and nothing else\'s', () => {
     expect(row!.kind === 'lot' && row!.perfSince).toBeNull();
   });
 
-  it('a day that is one security\'s last stays an ordinary day for another', async () => {
+  it("a day that is one security's last stays an ordinary day for another", async () => {
     const { db, service } = reader();
     db.seed('priceHistory', [
       // The euro line closes later than the other; matching the rows back on the security

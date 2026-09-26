@@ -302,7 +302,7 @@ describe('TransactionsService.create: entering by hand', () => {
     expect(txs).toHaveLength(0);
   });
 
-  it('refuses another reader\'s account', async () => {
+  it("refuses another reader's account", async () => {
     const { transactions, txs } = makeStore();
     await expect(
       transactions.create('u1', {
@@ -464,7 +464,7 @@ describe('TransactionsService.update: editing an imported row', () => {
     ).toEqual([]);
   });
 
-  it('refuses another reader\'s operation', async () => {
+  it("refuses another reader's operation", async () => {
     const { transactions, imports, txs } = makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     await expect(transactions.update('u1', txs[0]!.id, { label: 'Detourne' })).rejects.toThrow();
@@ -574,7 +574,7 @@ describe('TransactionsService.remove: the deletion and its gravestone', () => {
     expect(tombs[0]!.dedupHash.startsWith('manual:')).toBe(true);
   });
 
-  it('refuses another reader\'s operation', async () => {
+  it("refuses another reader's operation", async () => {
     const { transactions, imports, txs, tombs } = makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     await expect(transactions.remove('u1', txs[0]!.id)).rejects.toThrow();

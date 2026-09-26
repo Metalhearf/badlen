@@ -281,17 +281,17 @@ describe('The JSON number, refused family by family', () => {
 });
 
 /**
- * Les deux resserrements du 5 septembre 2026, et ce qu'ils laissent passer.
+ * The two doors these cases hold, and what they let through.
  *
- * Chacun transforme une entree acceptee en 400, et les deux etaient des defauts
- * d'affichage plutot que des breches : un solde range la veille, et une carte de bien
- * qui dessine la cle de traduction. Ce que ces cas tiennent, c'est le refus explicite --
- * un silence etait le probleme -- et, tout autant, ce qui doit continuer de passer.
+ * Each turns an accepted entry into a 400, and both were display defects rather than
+ * breaches: a balance filed on the previous day, and a property card drawing a
+ * translation key. What matters here is the explicit refusal, since a silence was the
+ * problem, and just as much what has to keep going through.
  */
-describe('A balance\'s date is a day, not an instant', () => {
+describe("A balance's date is a day, not an instant", () => {
   it('refuses a timestamp, which would file the balance on the previous day', async () => {
-    // La preuve de l'audit : depuis Paris, 00 h 30 le 4 devenait le 3 en UTC, avec un
-    // 201 pour toute reponse, et l'upsert sur (compte, jour) ecrasait le solde du 3.
+    // From a timezone ahead of UTC, an instant just after midnight becomes the previous
+    // day, answered with a 201, and the upsert on (account, day) overwrites that day.
     expect(
       await fr(AddBalanceDto, { balance: '1234.56', date: '2026-09-04T00:30:00+02:00' }),
     ).toEqual(["La date du solde s'écrit au format AAAA-MM-JJ."]);
@@ -313,9 +313,9 @@ describe('A balance\'s date is a day, not an instant', () => {
   });
 });
 
-describe('A property\'s kind is chosen from the list', () => {
+describe("A property's kind is chosen from the list", () => {
   it('refuses an unknown value, naming the ones that exist', async () => {
-    // `chateau-fort` repondait 200 et la carte affichait « kind.chateau-fort ».
+    // An unknown kind answered 200 and the card drew the translation key itself.
     const said = await fr(PatchAccountDto, { realEstateKind: 'chateau-fort' });
     expect(said).toEqual([
       'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
@@ -334,15 +334,15 @@ describe('A property\'s kind is chosen from the list', () => {
   });
 
   it('accepts the empty string, which clears the column', async () => {
-    // La premiere option du selecteur, « Non precise », et le service la lit comme un
-    // effacement. Un refus ici enleverait au lecteur le droit de se retracter.
+    // The selector's first option, "not stated", which the service reads as a clearing. A
+    // refusal here would take away the reader's right to retract.
     expect(await fr(PatchAccountDto, { realEstateKind: '' })).toEqual([]);
   });
 
   it('refuses null, which is not a second way to say "empty"', async () => {
-    // `@ValidateIf` plutot que `@IsOptional` : ce dernier passe aussi sur `null`, et un
-    // champ qui accepte deux ecritures du meme effacement en accepte bientot une
-    // troisieme. Rien n'envoie null : le selecteur ecrit la chaine vide.
+    // `@ValidateIf` rather than `@IsOptional`: the latter passes on `null` too, and a
+    // field accepting two spellings of one clearing soon accepts a third. Nothing sends
+    // null: the selector writes the empty string.
     expect(await fr(PatchAccountDto, { realEstateKind: null })).toEqual([
       'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
         'locatif, lmnp, scpi, autre.',
@@ -350,8 +350,8 @@ describe('A property\'s kind is chosen from the list', () => {
   });
 
   it('leaves details free, which is what its own comment claims', async () => {
-    // La decision prise avec le resserrement du type : une fiche riche est validee et
-    // typee cote client, et la colonne est un JSON. Seul un non-objet est refuse.
+    // The decision taken with the kind: a rich record is validated and typed on the
+    // client, and the column is JSON. Only a non-object is refused.
     expect(
       await fr(PatchAccountDto, { details: { propertyType: 'donjon', nImporteQuoi: 42 } }),
     ).toEqual([]);

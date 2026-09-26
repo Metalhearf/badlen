@@ -82,7 +82,7 @@ describe('DashboardController: filtering the parameters', () => {
     const message = await refusal('1y', 'nimportequoi');
     expect(message).toContain('nimportequoi');
     for (const c of ACCOUNT_CATEGORIES) expect(message, c).toContain(c);
-    // La casse compte: ce sont des cles, pas des mots.
+    // Case matters: these are keys, not words.
     expect(await makeController().refusal('1y', 'Investissement')).toContain('Investissement');
   });
 

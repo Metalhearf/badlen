@@ -89,7 +89,7 @@ describe('CourseService.put, what the cleaning keeps', () => {
  * whole. The text lives in the web bundle, which is exactly what the sanitizer's own
  * docblock says makes this process unable to measure a slug, so it is read from disk.
  */
-describe('the ceilings keep the real course at arm\'s length', () => {
+describe("the ceilings keep the real course at arm's length", () => {
   interface Question {
     options: string[];
   }

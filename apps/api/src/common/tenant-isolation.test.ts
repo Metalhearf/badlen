@@ -370,7 +370,7 @@ function accountsController(db: FakePrisma) {
 }
 
 describe('Tenant isolation: /accounts', () => {
-  it('PATCH /accounts/:id refuses another reader\'s account and does not rename it', async () => {
+  it("PATCH /accounts/:id refuses another reader's account and does not rename it", async () => {
     const db = world();
     await expect(
       accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
@@ -378,7 +378,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
   });
 
-  it('PATCH /accounts/:id refuses to attach a loan to another reader\'s property', async () => {
+  it("PATCH /accounts/:id refuses to attach a loan to another reader's property", async () => {
     const db = world();
     await expect(
       accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
@@ -386,7 +386,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
   });
 
-  it('PATCH /accounts/:id accepts attaching to the reader\'s own property, and detaching', async () => {
+  it("PATCH /accounts/:id accepts attaching to the reader's own property, and detaching", async () => {
     const db = world();
     db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
     await accountsController(db).patch(bob, 'acc-bob', {
@@ -431,7 +431,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
   });
 
-  it('PATCH /accounts/:id/holdings/:holdingId refuses another reader\'s line', async () => {
+  it("PATCH /accounts/:id/holdings/:holdingId refuses another reader's line", async () => {
     const db = world();
     // The route takes two identifiers and both are read. Neither one launders the other:
     // Bob's own account id in the path does not open Alice's line.
@@ -446,7 +446,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
   });
 
-  it('PATCH /accounts/:id/holdings/:holdingId refuses another reader\'s account too', async () => {
+  it("PATCH /accounts/:id/holdings/:holdingId refuses another reader's account too", async () => {
     const db = world();
     await expect(
       accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
@@ -462,7 +462,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
   });
 
-  it('GET /accounts/:id/balances does not serve another reader\'s history', async () => {
+  it("GET /accounts/:id/balances does not serve another reader's history", async () => {
     const db = world();
     await expect(accountsController(db).listBalances(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -471,7 +471,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
   });
 
-  it('GET /accounts/:id/contributions/estimate does not sum another reader\'s orders', async () => {
+  it("GET /accounts/:id/contributions/estimate does not sum another reader's orders", async () => {
     const db = world();
     await expect(
       accountsController(db).contributionEstimate(bob, 'acc-alice'),
@@ -483,7 +483,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(own.orders).toBe(1);
   });
 
-  it('GET /accounts/:id/performance does not serve another reader\'s curve', async () => {
+  it("GET /accounts/:id/performance does not serve another reader's curve", async () => {
     const db = world();
     await expect(
       accountsController(db).accountPerformance(bob, 'acc-alice', '1y'),
@@ -494,7 +494,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(own.accountId).toBe('acc-bob');
   });
 
-  it('PATCH /accounts/:id/balance/:balanceId refuses another reader\'s balance', async () => {
+  it("PATCH /accounts/:id/balance/:balanceId refuses another reader's balance", async () => {
     const db = world();
     await expect(
       accountsController(db).patchBalance(bob, 'acc-bob', 'bal-alice', {
@@ -526,7 +526,7 @@ describe('Tenant isolation: /accounts', () => {
     expect(db.rows('holding')).toHaveLength(2);
   });
 
-  it('GET /accounts brings back only the reader\'s own accounts', async () => {
+  it("GET /accounts brings back only the reader's own accounts", async () => {
     const db = world();
     const service = new AccountsService(
       db.client(),
@@ -561,19 +561,19 @@ describe('Tenant isolation: /positions', () => {
     );
   }
 
-  it('GET /positions/:id refuses another reader\'s position', async () => {
+  it("GET /positions/:id refuses another reader's position", async () => {
     await expect(controller(world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('GET /positions/:id/composition refuses another reader\'s position', async () => {
+  it("GET /positions/:id/composition refuses another reader's position", async () => {
     await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('POST /positions/:id/refresh refuses another reader\'s line before any network call', async () => {
+  it("POST /positions/:id/refresh refuses another reader's line before any network call", async () => {
     const db = world();
     await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -582,13 +582,13 @@ describe('Tenant isolation: /positions', () => {
     expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
   });
 
-  it('GET /positions lists only the reader\'s own lines', async () => {
+  it("GET /positions lists only the reader's own lines", async () => {
     const res = await controller(world()).list(bob);
     expect(res.positions.map((p) => p.id)).toEqual(['hold-bob']);
     expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
   });
 
-  it('POST /positions/:id/lots refuses another reader\'s line and writes no lot', async () => {
+  it("POST /positions/:id/lots refuses another reader's line and writes no lot", async () => {
     const db = world();
     await expect(
       controller(db).addLot(bob, 'hold-alice', {
@@ -601,7 +601,7 @@ describe('Tenant isolation: /positions', () => {
     expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
   });
 
-  it('PATCH /positions/:id/lots/:lotId refuses another reader\'s lot and leaves it intact', async () => {
+  it("PATCH /positions/:id/lots/:lotId refuses another reader's lot and leaves it intact", async () => {
     const db = world();
     await expect(
       controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
@@ -643,7 +643,7 @@ describe('Tenant isolation: /analysis', () => {
     );
   }
 
-  it('GET /analysis/account/:id refuses another reader\'s account without reading its line', async () => {
+  it("GET /analysis/account/:id refuses another reader's account without reading its line", async () => {
     const asked: string[] = [];
     await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -651,7 +651,7 @@ describe('Tenant isolation: /analysis', () => {
     expect(asked).toEqual([]);
   });
 
-  it('GET /analysis/category/:key weighs only the reader\'s own lines', async () => {
+  it("GET /analysis/category/:key weighs only the reader's own lines", async () => {
     const asked: string[] = [];
     const res = await controller(world(), asked).category(bob, 'investissement');
     // Bob holds five units at 600, charged 0.15 %: his own line and nothing of Alice's
@@ -668,7 +668,7 @@ describe('Tenant isolation: /transactions', () => {
     return new TransactionsController(new TransactionsService(db.client()));
   }
 
-  it('PATCH /transactions/:id refuses another reader\'s operation and does not change it', async () => {
+  it("PATCH /transactions/:id refuses another reader's operation and does not change it", async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
@@ -688,7 +688,7 @@ describe('Tenant isolation: /transactions', () => {
   // The route answers `{ rows, total }`, so the count is cloistered too: a total drawn
   // from the whole table would tell Bob how many operations Alice holds, and it would tell
   // his own screen a number his own list can never reach.
-  it('GET /transactions serves only the reader\'s own operations, and counts only those', async () => {
+  it("GET /transactions serves only the reader's own operations, and counts only those", async () => {
     const page = await controller(world()).list(bob, {});
     expect(page.rows.map((r) => r.id)).toEqual(['tx-bob']);
     expect(page.total).toBe(1);
@@ -700,7 +700,7 @@ describe('Tenant isolation: /transactions', () => {
     expect(page.total).toBe(0);
   });
 
-  it('POST /transactions refuses another reader\'s account', async () => {
+  it("POST /transactions refuses another reader's account", async () => {
     const db = world();
     await expect(
       controller(db).create(bob, {
@@ -713,7 +713,7 @@ describe('Tenant isolation: /transactions', () => {
     expect(db.rows('transaction')).toHaveLength(2);
   });
 
-  it('POST /transactions refuses another reader\'s category', async () => {
+  it("POST /transactions refuses another reader's category", async () => {
     const db = world();
     await expect(
       controller(db).create(bob, {
@@ -759,7 +759,7 @@ describe('Tenant isolation: /goals', () => {
     return db;
   }
 
-  it('PATCH /goals/:id refuses another reader\'s goal and does not rename it', async () => {
+  it("PATCH /goals/:id refuses another reader's goal and does not rename it", async () => {
     const db = withGoals();
     await expect(
       controller(db).patch(bob, 'goal-alice', { name: 'Detourne' } as never),
@@ -767,7 +767,7 @@ describe('Tenant isolation: /goals', () => {
     expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.name).toBe('Vacances');
   });
 
-  it('DELETE /goals/:id refuses another reader\'s goal and does not delete it', async () => {
+  it("DELETE /goals/:id refuses another reader's goal and does not delete it", async () => {
     const db = withGoals();
     await expect(controller(db).remove(bob, 'goal-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -786,7 +786,7 @@ describe('Tenant isolation: /goals', () => {
    * must not empty somebody else's list, which is the one way this feature could write
    * into another account's rows without ever reading one.
    */
-  it('linking an account never detaches another reader\'s goal', async () => {
+  it("linking an account never detaches another reader's goal", async () => {
     const db = withGoals();
     db.rows('goal');
     await controller(db).patch(alice, 'goal-alice', { accountIds: ['acc-alice'] } as never);
@@ -798,7 +798,7 @@ describe('Tenant isolation: /goals', () => {
     expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.accountIds).toEqual(['acc-alice']);
   });
 
-  it('POST /goals refuses another reader\'s account', async () => {
+  it("POST /goals refuses another reader's account", async () => {
     const db = withGoals();
     await expect(
       controller(db).create(bob, {
@@ -809,12 +809,12 @@ describe('Tenant isolation: /goals', () => {
     ).rejects.toThrow();
   });
 
-  it('GET /goals serves only the reader\'s own goals', async () => {
+  it("GET /goals serves only the reader's own goals", async () => {
     const db = withGoals();
     expect((await controller(db).list(bob)).goals.map((g) => g.id)).toEqual(['goal-bob']);
   });
 
-  it('DELETE /goals/cushion does not touch another reader\'s cushion', async () => {
+  it("DELETE /goals/cushion does not touch another reader's cushion", async () => {
     const db = withGoals();
     db.seed('goal', [
       {
@@ -839,7 +839,7 @@ describe('Tenant isolation: /categories', () => {
     return new CategoriesController(new CategoriesService(db.client()));
   }
 
-  it('DELETE /categories/:id refuses another reader\'s category and does not delete it', async () => {
+  it("DELETE /categories/:id refuses another reader's category and does not delete it", async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
@@ -851,7 +851,7 @@ describe('Tenant isolation: /categories', () => {
     );
   });
 
-  it('PATCH /categories/:id refuses to rename another reader\'s category', async () => {
+  it("PATCH /categories/:id refuses to rename another reader's category", async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'cat-alice', { name: 'Detournee' } as never),
@@ -859,7 +859,7 @@ describe('Tenant isolation: /categories', () => {
     expect(db.rows('category').find((c) => c.id === 'cat-alice')!.name).toBe('Alimentation');
   });
 
-  it('PATCH /categories/:id refuses to file itself under another reader\'s category', async () => {
+  it("PATCH /categories/:id refuses to file itself under another reader's category", async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
@@ -867,7 +867,7 @@ describe('Tenant isolation: /categories', () => {
     expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
   });
 
-  it('DELETE /categories/rules/:id refuses another reader\'s rule', async () => {
+  it("DELETE /categories/rules/:id refuses another reader's rule", async () => {
     const db = world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -890,7 +890,7 @@ describe('Tenant isolation: /categories', () => {
     expect(db.rows('categoryRule')).toHaveLength(2);
   });
 
-  it('GET /categories and GET /categories/rules serve only the reader\'s own rows', async () => {
+  it("GET /categories and GET /categories/rules serve only the reader's own rows", async () => {
     const db = world();
     expect((await controller(db).list(bob)).map((c) => c.id)).toEqual(['cat-bob']);
     expect((await controller(db).listRules(bob)).map((r) => r.id)).toEqual(['rule-bob']);
@@ -902,13 +902,13 @@ describe('Tenant isolation: /api-keys', () => {
     return new ApiKeysController(new ApiKeysService(db.client()));
   }
 
-  it('DELETE /api-keys/:id refuses another reader\'s key and does not revoke it', async () => {
+  it("DELETE /api-keys/:id refuses another reader's key and does not revoke it", async () => {
     const db = world();
     await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
   });
 
-  it('GET /api-keys lists only the reader\'s own keys', async () => {
+  it("GET /api-keys lists only the reader's own keys", async () => {
     const rows = await controller(world()).list(bob);
     expect(rows.map((r) => r.id)).toEqual(['key-bob']);
   });
@@ -919,7 +919,7 @@ describe('Tenant isolation: /credentials', () => {
     return new CredentialsController(new CredentialsService(db.client(), secrets));
   }
 
-  it('PUT /credentials/:provider writes its own row without touching another reader\'s', async () => {
+  it("PUT /credentials/:provider writes its own row without touching another reader's", async () => {
     const db = world();
     await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
     const rows = db.rows('credential');
@@ -928,13 +928,13 @@ describe('Tenant isolation: /credentials', () => {
     expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
   });
 
-  it('DELETE /credentials/:provider refuses and does not delete another reader\'s row', async () => {
+  it("DELETE /credentials/:provider refuses and does not delete another reader's row", async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
   });
 
-  it('GET /credentials lists only the reader\'s own keys', async () => {
+  it("GET /credentials lists only the reader's own keys", async () => {
     expect(await controller(world()).list(bob)).toEqual([]);
     expect(await controller(world()).list(alice)).toHaveLength(1);
   });
@@ -949,7 +949,7 @@ describe('Tenant isolation: /auth/sessions', () => {
     );
   }
 
-  it('DELETE /auth/sessions/:id refuses and does not revoke another reader\'s session', async () => {
+  it("DELETE /auth/sessions/:id refuses and does not revoke another reader's session", async () => {
     const db = world();
     await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -957,7 +957,7 @@ describe('Tenant isolation: /auth/sessions', () => {
     expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
   });
 
-  it('DELETE /auth/sessions/:id does revoke the reader\'s own', async () => {
+  it("DELETE /auth/sessions/:id does revoke the reader's own", async () => {
     const db = world();
     await controller(db).revokeSession(bob, 'sess-bob');
     expect(db.rows('refreshToken').find((t) => t.id === 'sess-bob')!.revokedAt).toBeInstanceOf(
@@ -965,7 +965,7 @@ describe('Tenant isolation: /auth/sessions', () => {
     );
   });
 
-  it('GET /auth/sessions lists only the reader\'s own sessions', async () => {
+  it("GET /auth/sessions lists only the reader's own sessions", async () => {
     const db = world();
     const req = { cookies: {} } as never;
     const rows = await controller(db).sessions(bob, req);
@@ -1103,7 +1103,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
     user: db.rows('user').find((r) => r.id === BOB),
   });
 
-  it('erases the reader\'s tables and not one row of the neighbour\'s', async () => {
+  it("erases the reader's tables and not one row of the neighbour's", async () => {
     const db = ready();
     const before = bobsRows(db);
 

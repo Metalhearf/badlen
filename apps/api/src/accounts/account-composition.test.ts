@@ -96,7 +96,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('A category\'s bands', () => {
+describe("A category's bands", () => {
   it('names an account by its name and its institution, never by its name alone', async () => {
     // Two "Livret A" in one category is ordinary, and the name alone would draw the same
     // row twice. The two columns travel apart so the drawing joins them; what matters
@@ -129,7 +129,7 @@ describe('A category\'s bands', () => {
     expect(res!.bands.find((b) => b.key === 'acc-settled')!.staleFrom).toBeNull();
   });
 
-  it('says from which day a closed unsettled account\'s band is a memory', async () => {
+  it("says from which day a closed unsettled account's band is a memory", async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // The last figure typed on it is 1 500 on 15 February, and it was closed. Every day
@@ -148,7 +148,7 @@ describe('A category\'s bands', () => {
     expect(res!.bands.find((b) => b.key === 'acc-live')!.staleFrom).toBeNull();
   });
 
-  it('makes the sum of the bands the category\'s curve, day by day', async () => {
+  it("makes the sum of the bands the category's curve, day by day", async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // Computed here by hand off the six stated balances rather than from the service, so
@@ -164,7 +164,7 @@ describe('A category\'s bands', () => {
     expect(total('2026-05-01')).toBeCloseTo(26479, 2);
   });
 
-  it('makes each band equal to the account\'s own curve', async () => {
+  it("makes each band equal to the account's own curve", async () => {
     // The whole legitimacy of the drawing: a reader clicking from a band into that
     // account has to meet the band. Both come from `historyValuer`, and this is the
     // assertion that keeps them there rather than the intention that they should be.
@@ -205,7 +205,7 @@ describe('A category\'s bands', () => {
     expect(await svc.compositionOf('alice', ['courant'], ['2026-01-01'])).toBeNull();
   });
 
-  it('serves nothing of another reader\'s accounts', async () => {
+  it("serves nothing of another reader's accounts", async () => {
     const db = new FakePrisma();
     db.seed('user', [
       { id: 'alice', email: 'a@b.test', role: 'user' },

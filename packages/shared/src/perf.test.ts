@@ -335,7 +335,7 @@ describe('computeWindowChange: edge cases', () => {
  * conventions agree when everything is paid in on the first day, so a fixture built
  * that way proves nothing about which one is implemented.
  */
-describe('computeWindowChange: the change does not count the reader\'s own deposits', () => {
+describe("computeWindowChange: the change does not count the reader's own deposits", () => {
   const NOW_YTD = new Date('2026-08-06T12:00:00Z');
   const points = [
     { date: '2026-01-01', value: '82089.30' },
@@ -347,7 +347,7 @@ describe('computeWindowChange: the change does not count the reader\'s own depos
     { date: '2026-05-20', amount: '5001.48' },
   ];
 
-  it('subtracts the period\'s deposits from the amount', () => {
+  it("subtracts the period's deposits from the amount", () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
     // 105 168,85 - 82 089,30 = 23 079,55, of which 10 010,12 is his own money.
     expect(change.startValue).toBe('82089.3');

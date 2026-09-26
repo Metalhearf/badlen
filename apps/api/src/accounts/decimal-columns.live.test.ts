@@ -5,18 +5,17 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from './accounts.service';
 
 /**
- * Ce que la colonne fait vraiment d'un montant, contre un vrai PostgreSQL.
+ * What the column really does with an amount, against a real PostgreSQL.
  *
- * `line-creation.test.ts` prouve la moitié qui dépend de nous : la forme acceptée, la
- * conversion d'un nombre, et la chaîne passée telle quelle au client Prisma. L'autre
- * moitié n'appartient pas au code et aucun double ne peut la trancher, parce qu'elle
- * est écrite dans le type de la colonne : est-ce qu'une chaîne de dix-huit décimales y
- * arrive entière, qu'est-ce qu'une décimale de trop devient, et qu'est-ce qui se passe
- * quand un montant est plus large que sa colonne. Les trois décisions de cette section
- * reposent sur ces trois réponses, donc les trois sont mesurées ici plutôt que supposées.
+ * `line-creation.test.ts` proves the half that belongs to this code: the accepted shape,
+ * the conversion of a number, and the string handed to the Prisma client as it is. The
+ * other half is written in the column type and no double can settle it: whether an
+ * eighteen-decimal string arrives whole, what one decimal too many becomes, and what
+ * happens when an amount is wider than its column. Three decisions rest on those three
+ * answers, so all three are measured here rather than assumed.
  *
- * Ignoré tant que `LIVE_DB_URL` n'est pas posé. Depuis la racine du dépôt, avec un port
- * libre et un conteneur à soi pour que l'instance qui tourne ne soit jamais touchée :
+ * Skipped while `LIVE_DB_URL` is unset. From the repository root, with a free port and a
+ * container of your own so the running instance is never touched:
  *
  *   docker run -d --name badlen-db-decimals -e POSTGRES_USER=dec -e POSTGRES_PASSWORD=dec \
  *     -e POSTGRES_DB=dec -p 55437:5432 postgres:18-alpine

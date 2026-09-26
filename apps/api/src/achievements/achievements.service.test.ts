@@ -354,12 +354,12 @@ describe('AchievementsService', () => {
 });
 
 /**
- * Un accomplissement gagné une fois ne se reprend pas.
+ * An achievement once earned is never taken back.
  *
- * La progression décrit l'histoire du lecteur, pas l'état de son compte. Les quatre cas
- * ci-dessous sont ceux où l'état du compte redevient faux après coup, et où l'ancien
- * calcul décochait une ligne déjà fêtée : ce qui se lisait comme une punition pour un
- * geste légitime.
+ * The progression describes the reader's history and not the state of their account. The
+ * cases below are the ones where that state becomes false again afterwards, and where a
+ * criterion re-evaluated on every read would untick a line already celebrated, which
+ * reads as a punishment for a legitimate gesture.
  */
 describe('an achievement once earned is never lost', () => {
   const earned = (key: string) => [
@@ -371,7 +371,7 @@ describe('an achievement once earned is never lost', () => {
     const res = await service.build('u1');
 
     expect(find(res, 'first_account').done).toBe(true);
-    // Et la date reste celle du jour où c'est arrivé, pas celle de cette lecture.
+    // And the date stays the day it happened, not the day of this read.
     expect(find(res, 'first_account').unlockedAt).toBe('2026-01-01T10:00:00.000Z');
   });
 
@@ -381,7 +381,7 @@ describe('an achievement once earned is never lost', () => {
   });
 
   it('keeps a counted milestone when the counter falls back under the target', async () => {
-    // Un import de vingt opérations non catégorisées fait retomber le pourcentage.
+    // An import of uncategorized operations brings the percentage back down.
     const { service } = makeService({
       counts: { transactions: 100, categorizedTransactions: 20 },
       rows: earned('categorized_80'),
@@ -389,7 +389,7 @@ describe('an achievement once earned is never lost', () => {
     const line = find(await service.build('u1'), 'categorized_80');
 
     expect(line.done).toBe(true);
-    // Le compteur, lui, ne ment pas: il dit où en est le compte aujourd'hui.
+    // The counter itself does not lie: it says where the account stands today.
     expect(line.current).toBe(20);
     expect(line.target).toBe(80);
   });
@@ -397,19 +397,19 @@ describe('an achievement once earned is never lost', () => {
   it('does not celebrate the same milestone twice, regained and lost again', async () => {
     const { service, createMany } = makeService({
       counts: { accounts: 0 },
-      // Les deux seules lignes que ce compte vide pourrait porter, deja gagnees.
+      // The only two lines this empty account could carry, already earned.
       rows: [...earned('account_created'), ...earned('first_account')],
     });
     const res = await service.build('u1');
 
-    // Rien de neuf n'est écrit, donc rien de neuf n'est annoncé.
+    // Nothing new is written, so nothing new is announced.
     expect(createMany).not.toHaveBeenCalled();
     expect(res.unseen).toEqual([]);
   });
 
   it('starting over is the only gesture that empties the list', async () => {
-    // Et ce que la remise à zéro ne rend pas, elle ne le rend pas: un critère qui
-    // n'est plus vrai s'en va vraiment, ce qui est la raison de la confirmation.
+    // And what the reset does not give back, it does not give back: a criterion that is
+    // no longer true really goes, which is the reason for the confirmation.
     const { service } = makeService({ counts: { accounts: 0 }, rows: [] });
     const res = await service.build('u1');
 
@@ -417,16 +417,15 @@ describe('an achievement once earned is never lost', () => {
     expect(find(res, 'account_created').done).toBe(true);
   });
 
-  // Ce que la remise à zéro laisse debout est aussi une promesse: les quatre critères
-  // du cours sont des signaux, mais la progression qui les a fait rapporter vit dans sa
-  // propre ligne, que seul DELETE /course/progress vide. Tenir ce négatif demande de
-  // regarder toute la surface Prisma, pas seulement l'appel qu'on attend.
+  // What the reset leaves standing is a promise too: the course criteria are signals, but
+  // the progress that made them reported lives in its own row, which only
+  // DELETE /course/progress empties. Holding that negative means watching the whole Prisma
+  // surface and not only the call that is expected.
   it('clears the unlocks and nothing else, least of all the course progress', async () => {
     const touched = new Set<string>();
     const deleteMany = vi.fn().mockResolvedValue({ count: 7 });
-    // La ligne du cours est servie, et pas seulement absente: si un jour cette méthode
-    // la vide aussi, l'échec doit nommer le modèle touché plutôt que buter sur un
-    // undefined.
+    // The course row is served and not merely absent: if this method ever empties it too,
+    // the failure has to name the model it touched rather than trip over an undefined.
     const prisma = {
       userAchievement: { deleteMany },
       courseProgress: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
@@ -441,7 +440,7 @@ describe('an achievement once earned is never lost', () => {
 
     expect(await service.reset('u1')).toEqual({ cleared: 7 });
     expect(deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
-    // courseProgress est absent de cette liste, et c'est tout le sujet.
+    // courseProgress is absent from this list, and that is the whole subject.
     expect([...touched].sort()).toEqual(['userAchievement']);
   });
 });

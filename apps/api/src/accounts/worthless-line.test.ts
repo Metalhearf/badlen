@@ -155,7 +155,7 @@ describe('ValuationService: a line declared worthless is worth zero, and says so
     expect(acc.costBasis).toBeNull();
   });
 
-  it('does not charge a dead line\'s currency to the missing conversions', async () => {
+  it("does not charge a dead line's currency to the missing conversions", async () => {
     const svc = valuationService(
       [
         account({
@@ -233,7 +233,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     expect(res.summary.unrealized).toBe(-3000);
   });
 
-  it('separates the two zeros in the total\'s counters', async () => {
+  it("separates the two zeros in the total's counters", async () => {
     const svc = positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED }), line('h-mute', 'a-mute')],
       [],
@@ -244,7 +244,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     expect(res.pricing.pricedHoldings).toBe(0);
   });
 
-  it('drops the line\'s curve to zero instead of leaving it on its last quote', async () => {
+  it("drops the line's curve to zero instead of leaving it on its last quote", async () => {
     const svc = positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED })],
       [priceRow('a-dead', '40', '2026-07-02'), priceRow('a-dead', '50', '2026-06-02')],

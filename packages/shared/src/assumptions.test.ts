@@ -2,29 +2,24 @@ import { describe, it, expect } from 'vitest';
 import { EQUITY_REAL_RETURN_PCT, INFLATION_PCT, realToNominalPct } from './assumptions.js';
 
 /**
- * Quatre outils du meme ecran repondaient differemment a une meme question.
+ * Four tools of one screen answered the same question differently.
  *
- * « Combien rapporte un placement long ? » recevait 5 % dans Interets composes, 6 %
- * dans Objectif d'epargne, 8 % nominal dans le Simulateur patrimoine et 5 % reel dans
- * Monte-Carlo ; « combien l'inflation ronge-t-elle ? » recevait 2,5 % dans Erosion
- * monetaire et 3 % dans le simulateur voisin. Aucun ecran ne disait lequel de ces
- * chiffres l'application defend, parce qu'aucun des six ne savait que les autres
- * existaient.
+ * "What does a long-term investment return?" and "how much does inflation eat?" each got
+ * several answers across the simulators, and no screen said which figure the application
+ * stands behind, because none of them knew the others existed.
  *
- * Tous partent maintenant de la meme hypothese reelle. Les trois outils dont le champ
- * est nominal -- Interets composes, Objectif d'epargne et la colonne actions du
- * Simulateur patrimoine -- n'en reecrivent pas une seconde a la main : ils la
- * convertissent par `realToNominalPct`.
+ * They all start from one real assumption now. The tools whose field is nominal do not
+ * write a second figure by hand: they convert with `realToNominalPct`.
  *
- * Ce fichier tient l'arithmetique de la correction : que la conversion nominal/reel
- * soit bien celle du cours, et que la forme reelle et la forme nominale de l'hypothese
- * actions restent deux ecritures d'un meme chiffre.
+ * This file holds the arithmetic of that: that the nominal/real conversion is the
+ * course's, and that the real and nominal forms of the equity assumption stay two
+ * spellings of one figure.
  */
-describe('the simulators\' default assumptions', () => {
+describe("the simulators' default assumptions", () => {
   /**
-   * Le simulateur patrimoine affiche des rendements nominaux et les deflate lui-meme.
-   * Son defaut actions est donc calcule a partir de l'hypothese reelle, jamais tape a
-   * cote : l'aller-retour ci-dessous est ce qui rend les deux formes indissociables.
+   * The wealth simulator shows nominal returns and deflates them itself, so its equity
+   * default is computed from the real assumption and never typed beside it: the round
+   * trip below is what makes the two forms inseparable.
    */
   it('give the same real answer, whether the tool speaks nominal or real', () => {
     const deflate = (nominalPct: number) =>
@@ -37,8 +32,8 @@ describe('the simulators\' default assumptions', () => {
   });
 
   /**
-   * Le cours divise, il ne soustrait pas : a 5 % reel et 2 % d'inflation le nominal vaut
-   * 7,1 % et non 7 %. Un chiffre tape a la main aurait ete l'un ou l'autre au hasard.
+   * The course divides rather than subtracting: at 5 % real and 2 % inflation the nominal
+   * is 7.1 % and not 7 %. A hand-typed figure would have been one or the other at random.
    */
   it('convert by dividing, as the course says', () => {
     expect(realToNominalPct(5)).toBe(7.1);

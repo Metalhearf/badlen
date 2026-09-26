@@ -187,7 +187,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     expect(stored.filter((r) => SIGNAL_KEYS.has(r.key))).toHaveLength(SIGNAL_KEYS.size);
   });
 
-  it('the reset clears the reader\'s table and nothing else', async () => {
+  it("the reset clears the reader's table and nothing else", async () => {
     const other = await prisma.user.create({
       data: {
         email: `keep-${Date.now()}@example.test`,

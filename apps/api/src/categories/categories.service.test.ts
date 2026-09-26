@@ -140,7 +140,7 @@ describe('CategoriesService.createRule', () => {
       });
     });
 
-    it('looks only at the reader\'s own rules', async () => {
+    it("looks only at the reader's own rules", async () => {
       const { svc, prisma } = makeService({
         ...withRule,
         rules: [{ id: 'r1', userId: 'u2', pattern: 'RELAY', categoryId: 'c2' }],
@@ -152,7 +152,7 @@ describe('CategoriesService.createRule', () => {
 });
 
 describe('CategoriesService.removeRule', () => {
-  it('deletes the reader\'s rule', async () => {
+  it("deletes the reader's rule", async () => {
     const { svc, prisma } = makeService({
       rules: [{ id: 'r1', userId: 'u1', pattern: 'x', categoryId: 'c1' }],
     });
@@ -160,7 +160,7 @@ describe('CategoriesService.removeRule', () => {
     expect(prisma.categoryRule.delete).toHaveBeenCalledWith({ where: { id: 'r1' } });
   });
 
-  it('raises 404 for another reader\'s rule', async () => {
+  it("raises 404 for another reader's rule", async () => {
     const { svc, prisma } = makeService({
       rules: [{ id: 'r1', userId: 'u2', pattern: 'x', categoryId: 'c1' }],
     });
@@ -170,7 +170,7 @@ describe('CategoriesService.removeRule', () => {
 });
 
 describe('CategoriesService.create (subcategories)', () => {
-  it('creates a sub-category under a top-level parent of the reader\'s', async () => {
+  it("creates a sub-category under a top-level parent of the reader's", async () => {
     const { svc, prisma } = makeService({
       categories: [{ id: 'p1', userId: 'u1', parentId: null }],
     });
@@ -249,7 +249,7 @@ describe('CategoriesService.patch', () => {
     );
   });
 
-  it('refuses another reader\'s category and one that does not exist the same way', async () => {
+  it("refuses another reader's category and one that does not exist the same way", async () => {
     const { db, svc } = world();
     await expect(svc.patch('u1', 'c-theirs', { name: 'Detournee' })).rejects.toBeInstanceOf(
       NotFoundException,
@@ -294,7 +294,7 @@ describe('CategoriesService: one name per level', () => {
     expect(db.rows('category')).toHaveLength(4);
   });
 
-  it('refuses a rename onto a sibling\'s name, and onto a root\'s', async () => {
+  it("refuses a rename onto a sibling's name, and onto a root's", async () => {
     const { db, svc } = world();
     await expect(svc.patch('u1', 'c-sister', { name: 'Pain' })).rejects.toBeInstanceOf(
       ConflictException,

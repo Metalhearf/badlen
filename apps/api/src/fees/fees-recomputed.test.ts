@@ -146,7 +146,7 @@ describe('The fees page, recomputed by hand', () => {
     expect(r.byAccount.reduce((s, a) => s + a.fees, 0)).toBe(r.totalPaid);
   });
 
-  it('states the cumulative fees against today\'s invested value, coins excluded', async () => {
+  it("states the cumulative fees against today's invested value, coins excluded", async () => {
     const r = await page(IMPORTED, OPERATIONS);
     expect(r.investedValue).toBe(50000); // 40000 + 10000, the coin is not invested value
     // 113.5 / 50000 = 0.227 %, and the euros of the coin line are in the numerator while

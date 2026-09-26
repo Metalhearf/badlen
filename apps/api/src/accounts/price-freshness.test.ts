@@ -153,7 +153,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
  * price must subtract from what a total says about itself, never invent a figure.
  */
 describe('ValuationService: an unpriced line invents no loss', () => {
-  it('does not set a line\'s cost basis against the zero it weighs', async () => {
+  it("does not set a line's cost basis against the zero it weighs", async () => {
     const svc = valuationService(
       [
         account({
@@ -262,7 +262,7 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
     asset: { kind, currency: 'EUR' },
   });
 
-  it('separates the fund\'s date from the crypto\'s inside one account', async () => {
+  it("separates the fund's date from the crypto's inside one account", async () => {
     const svc = valuationService(
       [account({ holdings: [kindHolding('a-etf', 'etf'), kindHolding('a-btc', 'crypto')] })],
       [priceRow('a-etf', '100', '2026-07-28'), priceRow('a-btc', '100', '2026-07-30')],
@@ -283,7 +283,7 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
     expect(res.accounts[0]!.priceAsOfByKind).toEqual({});
   });
 
-  it('rolls each kind\'s oldest date across every account', async () => {
+  it("rolls each kind's oldest date across every account", async () => {
     const svc = valuationService(
       [
         account({ id: 'a1', holdings: [kindHolding('a-btc', 'crypto')] }),
@@ -353,7 +353,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     return new DashboardService(valuation as never, prisma as never, unusedPerformance);
   }
 
-  it('with no filter, the freshness is the whole portfolio\'s', async () => {
+  it("with no filter, the freshness is the whole portfolio's", async () => {
     const res = await dashboard().build('u1', 'all', null);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,

@@ -143,7 +143,7 @@ describe('TransactionsService.page', () => {
     expect(page.total).toBe(640);
   });
 
-  it('counts the requested account\'s subset, not the whole table', async () => {
+  it("counts the requested account's subset, not the whole table", async () => {
     const rows = dataset(30);
     const svc = makeService(rows);
 
@@ -153,7 +153,7 @@ describe('TransactionsService.page', () => {
     expect(page.rows.every((r) => r.accountId === 'a2')).toBe(true);
   });
 
-  it('neither counts nor serves another reader\'s operations', async () => {
+  it("neither counts nor serves another reader's operations", async () => {
     const svc = makeService([...dataset(5, 'u1'), ...dataset(400, 'u2')]);
 
     const page = await svc.page('u1');
@@ -205,7 +205,7 @@ describe('TransactionsService.page', () => {
     await expect(svc.page('u1', { after: 'jamais-vu' })).rejects.toThrow(NotFoundException);
   });
 
-  it('refuses a cursor naming another reader\'s row', async () => {
+  it("refuses a cursor naming another reader's row", async () => {
     const svc = makeService([...dataset(3, 'u1'), ...dataset(3, 'u2')]);
 
     await expect(svc.page('u1', { after: 'u2-t0001' })).rejects.toThrow(NotFoundException);

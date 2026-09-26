@@ -159,7 +159,7 @@ describe('What a creation route accepts as an amount', () => {
     expect(String(asNumber)).toBe('0.12345678901234568');
   });
 
-  it('applies the same shapes to the line\'s three other fields', async () => {
+  it("applies the same shapes to the line's three other fields", async () => {
     expect(
       await accepted(AddHoldingDto, {
         isin: 'ZZTESTETF018',
@@ -185,7 +185,7 @@ describe('What a creation route accepts as an amount', () => {
     expect(await accepted(AddCryptoHoldingDto, { symbol: 'SOL', quantity: '2.5' })).toEqual([]);
   });
 
-  it('holds the account\'s own three amounts to the same rule', async () => {
+  it("holds the account's own three amounts to the same rule", async () => {
     expect(await accepted(PatchAccountDto, { costBasis: 4000 })).toEqual(['costBasis']);
     expect(await accepted(PatchAccountDto, { costBasis: '4000.00' })).toEqual([]);
     expect(await accepted(PatchAccountDto, { costBasis: '4000.001' })).toEqual(['costBasis']);

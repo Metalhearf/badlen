@@ -10,7 +10,7 @@ import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from '../accounts/accounts.service';
 
 /**
- * Ce qui se passe quand les trois sources externes tombent.
+ * What happens when the three external sources go down.
  *
  * Badlen reads prices from Yahoo Finance, CoinGecko and OpenFIGI, and its crypto
  * history from Binance, which is a fourth network dependency and held to the same

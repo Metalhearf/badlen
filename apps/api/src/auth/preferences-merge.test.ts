@@ -5,15 +5,14 @@ import { AuthService, type UserPreferences } from './auth.service';
 import { UpdatePreferencesDto } from './dto';
 
 /**
- * Une préférence enregistrée n'en efface aucune autre.
+ * One preference saved erases no other.
  *
- * Le défaut ne vit pas dans la fusion elle-même, il vit dans ce que la fusion reçoit :
- * `main.ts` installe le `ValidationPipe` avec `transform: true`, donc le corps traverse
- * `plainToInstance`, qui matérialise les champs optionnels absents en propriétés valant
- * `undefined`. Elles sont bien présentes, donc elles participent à l'étalement et
- * écrasent ce qui était stocké. Un test qui appellerait la méthode avec un objet littéral
- * ne verrait rien : c'est le pipe qui fabrique les `undefined`, donc c'est par le pipe
- * qu'on passe, avec ses options réelles et non un équivalent réécrit à la main.
+ * The defect does not live in the merge itself, it lives in what the merge receives: the
+ * global `ValidationPipe` runs with `transform: true`, so the body goes through
+ * `plainToInstance`, which materialises every absent optional field as a property holding
+ * `undefined`. Those properties are present, so they take part in a spread and overwrite
+ * what was stored. A test calling the method with an object literal would see nothing:
+ * the pipe is what makes the `undefined`s, so the pipe is what these cases go through.
  */
 async function throughThePipe(payload: object): Promise<UserPreferences> {
   const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
@@ -24,11 +23,10 @@ async function throughThePipe(payload: object): Promise<UserPreferences> {
 }
 
 /**
- * La colonne est en JSON, et une clé valant `undefined` n'y survit pas : `JSON.stringify`
- * la supprime, donc PostgreSQL rend l'objet sans elle. C'est pourquoi le double fait le
- * même aller-retour plutôt que de garder l'objet en mémoire tel quel : sans ça il
- * montrerait `lang: undefined` là où la vraie base montre `lang` disparue, et le test
- * décrirait un monde qui n'existe pas.
+ * The column is JSON, and a key holding `undefined` does not survive it: `JSON.stringify`
+ * drops it, so PostgreSQL serves the object without it. That is why the double makes the
+ * same round trip rather than keeping the object in memory, which would show a key set to
+ * `undefined` where the real database shows it gone.
  */
 function serviceOver(stored: UserPreferences) {
   let preferences: unknown = stored;
@@ -54,7 +52,7 @@ function serviceOver(stored: UserPreferences) {
 }
 
 describe('the preferences saved one at a time', () => {
-  it('keeps the first save\'s key when the second writes another', async () => {
+  it("keeps the first save's key when the second writes another", async () => {
     const auth = serviceOver({});
 
     await auth.updatePreferences('u-1', await throughThePipe({ lang: 'en' }));
@@ -64,8 +62,8 @@ describe('the preferences saved one at a time', () => {
   });
 
   it('does not erase what another tab has just written either', async () => {
-    // Ce que la fusion existe pour protéger : deux onglets, deux clés différentes, et
-    // celui qui écrit en second ne sait rien de ce que le premier a choisi.
+    // What the merge exists to protect: two tabs, two different keys, and whoever writes
+    // second knows nothing of what the first chose.
     const auth = serviceOver({ skin: 'ardoise', hiddenTiles: ['pnl'], sidebarCollapsed: true });
 
     const after = await auth.updatePreferences(
@@ -82,8 +80,8 @@ describe('the preferences saved one at a time', () => {
   });
 
   it('does replace the value when the key is the one that changes', async () => {
-    // L'inverse du défaut : ignorer les clés absentes ne doit pas faire ignorer une clé
-    // présente, y compris quand la nouvelle valeur est vide, fausse ou nulle.
+    // The other way round: ignoring the absent keys must not ignore a key that is there,
+    // including when the new value is empty, false or null.
     const auth = serviceOver({ skin: 'ardoise', sidebarCollapsed: true, hiddenTiles: ['pnl'] });
 
     const after = await auth.updatePreferences(

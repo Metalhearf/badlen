@@ -116,7 +116,7 @@ describe('the free note on an operation', () => {
     expect(row.note).toBe('Facture 2026-114');
   });
 
-  it('refuses to write the note of an operation that is not the reader\'s', async () => {
+  it("refuses to write the note of an operation that is not the reader's", async () => {
     const db = world();
     db.seed('user', [{ id: 'someone-else', email: 'autre@example.test' }]);
     const row = await service(db).create(USER, entry());

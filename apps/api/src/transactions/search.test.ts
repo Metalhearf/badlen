@@ -152,7 +152,7 @@ describe('searching the operations', () => {
    * order to find the operation again. A search reading only the bank's label would miss
    * exactly what the field exists for.
    */
-  it('reads the reader\'s note as much as the bank\'s label', async () => {
+  it("reads the reader's note as much as the bank's label", async () => {
     const db = world();
     const svc = service(db);
     await svc.update(USER, 't0300', { note: 'Remboursement Camille, facture 2026-114' });
@@ -193,7 +193,7 @@ describe('searching the operations', () => {
   });
 
   /** The reader's own note gets the same fold as the bank's label, or half the search lies. */
-  it('folds the reader\'s note as much as the bank\'s label', async () => {
+  it("folds the reader's note as much as the bank's label", async () => {
     const db = world();
     add(db, 'resto', 'Restaurant Le Zinc', "Dîner d'équipe, à refacturer");
     const svc = service(db);
@@ -358,7 +358,7 @@ describe('searching the operations', () => {
     expect((await service(db).page(USER, { q: '' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
   });
 
-  it('searches only the asking reader\'s own rows', async () => {
+  it("searches only the asking reader's own rows", async () => {
     const db = world();
     db.seed('transaction', [
       {

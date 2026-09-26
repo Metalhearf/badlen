@@ -200,7 +200,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     expect(papier.changeAbs).toBe('2000');
   });
 
-  it('takes the paper shares out of the walls\' category, today and on the curve', async () => {
+  it("takes the paper shares out of the walls' category, today and on the curve", async () => {
     const immobilier = await shown(['immobilier']);
     expect(immobilier.accounts).toEqual(['Studio locatif']);
     expect(immobilier.net).toBe(Number(WALLS[2]).toFixed(2));
