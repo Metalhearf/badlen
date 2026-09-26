@@ -47,11 +47,9 @@ import {
   type SeriesPoint,
 } from './dto';
 
-// Contributions and gains are exact for the invested portfolio: every account
-// `accountCategoryOf` files under 'investissement', each of them in whole. Crypto has
-// dated lots too but lives in its own category, excluded here so its flows do not sit
-// without matching value in `titres`. The account types named below are the ones
-// `accountTypeLabel` gives, so the sentence and the picker call them by one name.
+// Exact for the invested portfolio: every account filed under 'investissement', whole.
+// Crypto has dated lots too but its value lives in its own category, so its flows would
+// sit without matching value in `titres`.
 const PERF_NOTE: Record<Locale, string> = {
   fr: 'Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
   en: 'Performance of the invested portfolio (Stocks & Funds: PEA, life insurance and securities account, real dated lots). Crypto is excluded from this calculation (separate category).',
@@ -60,17 +58,10 @@ const PERF_NOTE: Record<Locale, string> = {
 /**
  * The annual risk-free rate the Sharpe ratio is measured against, in percent.
  *
- * A placeholder, and saying so is the honest thing: a real risk-free rate is read at a
- * maturity, as the course explains in `interets-obligations-et-taux`, and it moves. This
- * names no maturity and carries no date, so it is a plausible middle rather than a
- * measurement, and `GET /analytics/performance` takes `?rate=` from a caller with better.
- *
- * Beside its one reader rather than in `@badlen/shared`, which is the rule
- * `external-rules.ts` states.
- *
- * What it must not be is written twice: the response carries the rate it actually used
- * and the tile's sentence interpolates it, so the figure and the rate it was measured
- * against cannot part company.
+ * A placeholder: a real risk-free rate is read at a maturity and moves, and this names no
+ * maturity, so `?rate=` takes a better one from any caller. Beside its one reader rather
+ * than in `@badlen/shared`, the rule `external-rules.ts` states. The response carries the
+ * rate it used and the tile interpolates it, so the two cannot part company.
  */
 const DEFAULT_RISK_FREE_PCT = 2;
 
@@ -145,12 +136,9 @@ export class AnalyticsService {
         incomplete: isIncomplete(s.breakdown),
       });
 
-      // Allocation percentages over gross assets: the one denominator this app
-      // divides by, the same as the dashboard ring, and the same reading of the
-      // point the stacked wealth curve fills its bands from (`assetsByCat`). A
-      // category in the red is a debt, so it is neither counted in the denominator
-      // nor given a band, which would be a negative share and a 100 % stacked chart
-      // cannot draw one.
+      // Allocation percentages over gross assets, the one denominator this app divides
+      // by. A category in the red is a debt: out of the denominator and out of the bands,
+      // since a stacked chart cannot draw a negative share.
       const assets = assetsByCat(s.breakdown);
       const grossAssets = Object.values(assets).reduce((acc, v) => acc + v.toNumber(), 0);
       const byCatPct: DriftPoint['byCat'] = {};
@@ -180,13 +168,10 @@ export class AnalyticsService {
   }
 
   /**
-   * The rung this reader set for themselves, as stored: a decimal string held to the shape
-   * of a positive amount by `UpdatePreferencesDto`. Read as a Decimal and never through a
-   * double, because it is money and the ladder sorts it against the defaults.
-   *
-   * An absent key, an empty string and a figure at or below zero are one answer: no rung
-   * of their own. Anything the column carries that this build cannot read is treated the
-   * same way, so a preferences blob written elsewhere cannot stop the page drawing.
+   * The rung this reader set for themselves. Read as a Decimal and never through a double,
+   * because it is money and the ladder sorts it against the defaults. Anything the column
+   * carries that this build cannot read is no rung at all, so a preferences blob written
+   * elsewhere cannot stop the page drawing.
    */
   private async readCustomMilestone(userId: string): Promise<Decimal | null> {
     const row = await this.prisma.user.findUnique({
@@ -206,11 +191,9 @@ export class AnalyticsService {
     return amount.isFinite() && amount.gt(0) ? amount : null;
   }
 
-  // Portfolio performance metrics: money-weighted (TRI/IRR) and time-weighted
-  // (TTWR) returns, volatility, Sharpe, a monthly TWR heatmap, an annual table
-  // and a drawdown on the performance index. See PERF_NOTE for which accounts
-  // these figures are made of (pea, av and cto, the whole 'investissement'
-  // bucket) and what stays out of them.
+  // Money-weighted (IRR) and time-weighted (TWR) returns, volatility, Sharpe, a monthly
+  // heatmap, an annual table and a drawdown. PERF_NOTE says which accounts these figures
+  // are made of.
   async performance(
     userId: string,
     riskFreePct?: number,
@@ -244,11 +227,10 @@ export class AnalyticsService {
     // an ETF held on a PEA and on a securities account has one fee history each.
     const books = lotBooks(trades);
 
-    // Only count contributions for securities whose value is counted, which is one
-    // question asked in three places. A fully-sold line has no Holding and is absent from
-    // the value series, so its buys would make contributions exceed value. Crypto has
-    // dated lots too but its value lives in a category `titres` excludes. And a held line
-    // still has to weigh its real value, which is `bringsItsCost` below.
+    // Only count contributions for securities whose value is counted. A fully-sold line
+    // has no Holding and is absent from the value series, so its buys would make the
+    // contributions exceed the value; and a held line still has to weigh its real value,
+    // which is `bringsItsCost` below.
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
@@ -273,11 +255,10 @@ export class AnalyticsService {
     const investedLines = heldAssets.filter(
       (h) => accountCategoryOf({ type: h.account.type }) === 'investissement',
     );
-    // The newest usable quote of each security, read here for one question: which of
-    // those lines weighs its real value in `investedValue` below. Same source, same
-    // currency filter and same "newest row wins" as the valuation the stored points were
-    // taken from, because a second reading of "is this line priced" is how the two
-    // screens came to disagree in the first place.
+    // The newest usable quote of each security, read for one question: which lines weigh
+    // their real value in `investedValue`. Same source and same filter as the valuation
+    // the stored points were taken from, because a second reading of "is this line
+    // priced" is how two screens come to disagree.
     const prices = await latestPriceMap(this.prisma, userId);
     // The lines the money-in is allowed to describe: the ones whose value is counted. A
     // line nothing quotes weighs zero in `investedValue`, so a cost counted against that
@@ -289,27 +270,23 @@ export class AnalyticsService {
     const linesWithoutPrice = investedLines.length - invested.length;
     const heldAssetIds = new Set(invested.map((h) => h.assetId));
     // The brokerage the invested lines have paid, and nothing else: per line, the fees on
-    // its dated lots as soon as it carries one and the typed amount while it carries none,
-    // which is the rule the whole domain holds.
+    // its dated lots as soon as it carries one and the typed amount otherwise.
     //
-    // A fund's ongoing charges are a percentage on the Asset and no select here reads it.
-    // Nothing turns a TER into euros already paid; the one place it becomes euros is the
-    // forward-looking projection of FeesService, which reads the fees and the ter as two
-    // disjoint quantities off one row.
+    // A fund's ongoing charges are a percentage on the Asset and nothing turns a TER into
+    // euros already paid; the one place it becomes euros is the forward-looking
+    // projection of FeesService.
     //
     // Over every invested line and not the priced ones: brokerage paid on a line nobody
-    // quotes is brokerage the reader paid. The filter above is about subtracting a value
-    // from a cost, which this figure is not.
+    // quotes is brokerage the reader paid.
     const feesTotal = investedLines.reduce((s, h) => {
       const fees = heldFees(h, books);
       return fees === null ? s : s + fees.toNumber();
     }, 0);
 
-    // What the dated flows below rest on. A line with no lot contributes its value to
-    // `titres` and nothing to the dated contributions, so a Modified Dietz return computed
-    // over it divides a real rise by a money-in that was never recorded, and the annual
-    // table books every euro deposited as a market gain. Everything chronological is
-    // therefore produced only when every invested line carries lots.
+    // What the dated flows rest on. A line with no lot contributes its value to `titres`
+    // and nothing to the contributions, so a return computed over it books every euro
+    // deposited as a market gain. Everything chronological needs every invested line to
+    // carry lots.
     const assetsWithLots = new Set(trades.map((t) => t.assetId).filter((id): id is string => !!id));
     const linesWithLots = invested.filter((h) => assetsWithLots.has(h.assetId)).length;
     const lotCoverage: LotCoverage = {
@@ -345,15 +322,12 @@ export class AnalyticsService {
       weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
     }
 
-    // The same money-in, read off the amounts the reader typed, for a book carrying no lot
-    // at all: a stated cost basis is the sum of a line's buy lots less what selling took
-    // back out, undated but exact.
+    // The same money-in read off the amounts the reader typed, for a book carrying no lot
+    // at all: a stated cost basis is undated but exact.
     //
     // Only in the total absence of a lot, the hierarchy the rest of the domain holds (see
-    // lot-quantity.ts). A book where some lines carry lots and others do not is left
-    // silent rather than added up out of two sources. And every invested line has to
-    // carry an amount: one that does not would understate the money-in by its whole cost,
-    // which reads as a gain nobody made.
+    // lot-quantity.ts), and only when every invested line carries an amount: one that does
+    // not would understate the money-in by its whole cost.
     const statedContributions =
       invested.length > 0 && linesWithLots === 0 && invested.every((h) => h.costBasis != null)
         ? invested.reduce((s, h) => s + Number(h.costBasis!.toString()), 0)
@@ -378,11 +352,9 @@ export class AnalyticsService {
         date: s.date,
         monthKey: key,
         net: Number(s.net.toString()),
-        // The invested bucket of the breakdown, and nothing else. Crypto and crowdlending
-        // are out of every figure derived from this line because each has a bucket of its
-        // own, which is the scoping the contributions above use, so flows and value always
-        // describe the same accounts. Not for want of dated lots: a crypto buy is left out
-        // because its value is counted under `crypto`.
+        // The invested bucket of the breakdown, and nothing else: crypto and crowdlending
+        // each have a bucket of their own, which is the scoping the contributions use, so
+        // flows and value always describe the same accounts.
         titres: byCat.investissement ?? 0,
         contrib: contribByMonth.get(key) ?? 0,
         weightedContrib: weightedByMonth.get(key) ?? 0,
@@ -400,39 +372,32 @@ export class AnalyticsService {
     const totalValue =
       snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
-    // Exact on both paths, and the same arithmetic on both: the value the book has today
-    // less the money that went into it.
+    // The value the book has today less the money that went into it, the same arithmetic
+    // on both paths.
     //
-    // The two sides of that subtraction do not describe quite the same thing.
-    // `investedValue` is the whole invested bucket, account values with cash included; the
-    // contributions are securities purchases. So cash deposited into an envelope and not
-    // yet invested sits in the value with no flow against it and reads as a gain, while
-    // the positions page, which subtracts a line's cost from a line's value, never sees
-    // that cash. The two screens name two different figures "plus-value latente", and the
-    // gap between them is the idle cash of the envelopes. The screen says so too.
+    // The two sides do not describe quite the same thing: `investedValue` is the whole
+    // invested bucket, cash included, and the contributions are securities purchases. So
+    // idle cash in an envelope sits in the value with no flow against it and reads as a
+    // gain, which is the gap between this figure and the positions page's. The screen says
+    // so. The same seam runs under the returns below, and it is right only while envelopes
+    // are kept fully invested, which is the assumption this page makes.
     //
-    // The same seam runs under the returns below: a purchase paid for with cash already
-    // in the envelope moves nothing in or out of the bucket and is still counted as money
-    // in. That is right only while envelopes are kept fully invested, which is the
-    // assumption this page makes.
-    //
-    // What the two sides may not do is describe different lines. The filter behind
-    // `contributionsNet` is what closes that, and `lotCoverage` carries which lines were
-    // left out to the page.
+    // What the two sides may not do is describe different lines: the filter behind
+    // `contributionsNet` closes that, and `lotCoverage` carries it to the page.
     const unrealizedGain = contributionsNet === null ? null : investedValue - contributionsNet;
     const unrealizedGainPct =
       unrealizedGain !== null && contributionsNet !== null && contributionsNet > 0
         ? round2((unrealizedGain / contributionsNet) * 100)
         : null;
 
-    // Monthly investment return, Modified Dietz.
+    // Monthly investment return, Modified Dietz:
     // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + W[m]), where W is the month's flows each
-    // weighted by the share of the month it stayed invested. null if denom <= 0.
+    // weighted by the share of the month it stayed invested. Null if the denominator is
+    // not positive.
     //
-    // W, and not C/2: putting every flow at the middle of its month is the simple Dietz,
-    // and on a book being built that is no rounding difference, because the months where
-    // a portfolio is created are the months where the starting value is small and the
-    // flow is large. The dated lots carry the day; there is no reason to guess it.
+    // W and not C/2, which would be the simple Dietz: on a book being built that is no
+    // rounding difference, because the months where a portfolio is created are the months
+    // where the starting value is small and the flow is large.
     const returns: (number | null)[] = months.map((m, i) => {
       if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
       const prev = months[i - 1]!;
@@ -445,58 +410,46 @@ export class AnalyticsService {
     let ttwrTotal = 1;
     for (const r of chained) ttwrTotal *= 1 + r;
     ttwrTotal -= 1;
-    // Annualized over the days the chain actually spans, from the month end the first
-    // return is measured from to the month end of the last one.
-    //
-    // Not over the number of chained returns, which is a count of returns and not a length
-    // of time: the last month is the running one and ends today, and a month whose return
-    // is dropped leaves the elapsed time in place while lowering the count.
+    // Annualized over the days the chain spans, and not over the number of chained
+    // returns, which is a count and not a length of time: the last month is the running
+    // one, and a dropped month leaves the elapsed time in place while lowering the count.
     const spanDays = ttwrSpanDays(months, returns);
     const annualizedTtwr =
       spanDays !== null && spanDays > 0 ? Math.pow(1 + ttwrTotal, 365 / spanDays) - 1 : null;
 
-    // The dispersion of the monthly returns, put on an annual footing by the square root
-    // of twelve. Two conventions live in that line and the tile carries both: the
-    // deviation is the sample one (n-1), and the annual base is twelve months.
+    // The dispersion of the monthly returns on an annual footing. Two conventions the
+    // tile carries: the sample deviation (n-1), and a base of twelve months.
     //
-    // Over WHOLE months only. The last sampled point is today and not the last day of its
-    // month, so the trailing return covers part of a month; scaled as though it were a
-    // whole one it is a short observation lowering the spread of a set of long ones, every
-    // day of the month but the last. Leaving the running month out until it closes is also
-    // what makes two readings a week apart comparable.
+    // Over WHOLE months only: the last sampled point is today, so the trailing return
+    // covers part of a month and, scaled as a whole one, lowers the spread of a set of
+    // long observations. Leaving it out until the month closes is what makes two readings
+    // a week apart comparable.
     //
-    // Fewer than two whole-month returns is no dispersion to measure and not a portfolio
-    // that never moved: a zero here reads as perfect stability on the tile.
+    // Fewer than two whole months is no dispersion to measure and not a portfolio that
+    // never moved: a zero reads as perfect stability.
     const wholeMonthReturns = trailingMonthIsPartial(months) ? returns.slice(0, -1) : returns;
     const volSample = wholeMonthReturns.filter((r): r is number => r !== null);
     const volatility = volSample.length >= 2 ? stdev(volSample) * Math.sqrt(12) * 100 : null;
     const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
-    // Both sides of the quotient as they were computed, not as they are printed: the
-    // return that goes in here is the annualized one before it is cut to two decimals,
-    // the same way the volatility below the bar is. Rounding a numerator and dividing it
-    // by an unrounded denominator moves the ratio by up to half a basis point of return
-    // over the whole volatility, which is nothing on a wide book and a visible hundredth
-    // on a quiet one.
+    // Both sides of the quotient as computed and not as printed: rounding a numerator and
+    // dividing it by an unrounded denominator moves the ratio by a visible hundredth on a
+    // quiet book.
     const sharpe =
       volatility !== null && volatility > 0 && annualizedTtwr !== null
         ? round2((annualizedTtwr * 100 - rf) / volatility)
         : null;
 
-    // IRR cashflows over the investment era only (from the first purchase): -C[m] per
-    // month plus the terminal invested value, so the rate is not diluted over the
+    // IRR cashflows over the investment era only, so the rate is not diluted over the
     // pre-investment years. The dated lots and nothing else: an IRR is a rate over time,
-    // so a money-in with no date cannot enter it, and this stays null on the fallback
-    // path.
+    // so a money-in with no date cannot enter it.
     //
-    // On a calendar grid and not on the sampled points: the k-th cashflow is discounted
-    // by (1+i)^k, so k has to be a number of months elapsed. Walking the sampled array
-    // instead would let a month with no stored point shorten the history for every flow
-    // after it, and drop outright a flow paid in a month the history never recorded.
+    // On a calendar grid and not on the sampled points: the k-th cashflow is discounted by
+    // (1+i)^k, so k has to be a number of months elapsed, and a month with no stored point
+    // would otherwise shorten the history for every flow after it.
     //
-    // The grid being monthly is a convention the tile has to carry: every flow of a month
-    // is discounted as if paid on that month's last day, so a purchase made early in the
-    // month earns the rate for slightly less time than it really did. The returns above
-    // do read the day, because their denominator is a capital and not a discount.
+    // That the grid is monthly is a convention the tile carries: every flow is discounted
+    // as if paid on its month's last day. The returns above do read the day, because their
+    // denominator is a capital and not a discount.
     let tri: number | null = null;
     if (lotContributions > 0 && firstContribKey) {
       const lastKey = months[months.length - 1]!.monthKey;
@@ -575,11 +528,9 @@ export class AnalyticsService {
     const firstNetIdx = monthlyNet.findIndex((r) => r.values.some((v) => v !== null));
     monthlyNet = firstNetIdx >= 0 ? monthlyNet.slice(firstNetIdx) : [];
 
-    // Annual whole-portfolio table over the FULL history. start/end = net worth.
-    // gainEur = equity market gain (change in invested value minus that year's
-    // investment contributions). apports = the rest of the net-worth change: household
-    // savings, and every move outside the invested bucket, crypto included, since its
-    // value never enters startTit/endTit whether it carries dated lots or not. perfPct =
+    // Annual whole-portfolio table over the FULL history: start and end are net worth,
+    // `gainEur` is the equity market gain, `apports` the rest of the net-worth change
+    // (household savings and every move outside the invested bucket), and `perfPct` the
     // organic equity gain over the starting net worth.
     const yearEndNet = new Map<number, number>();
     const yearFirstNet = new Map<number, number>();
@@ -665,14 +616,10 @@ export class AnalyticsService {
   }
 
   /**
-   * The reference index this reader is compared to, read from their stored preferences
-   * rather than from the caller: the choice belongs to the account and follows it onto
-   * another browser. `benchmarkOf` answers the default for anything this build cannot
-   * read, so a preferences blob nobody here has seen cannot cost the reader a comparison.
-   *
-   * The caller may name the index for this answer only, which is how the page that has
-   * just changed the preference asks for the matching curve without waiting on its own
-   * write. It decides nothing about the reader's own figures.
+   * The reference index this reader is compared to, read from their stored preferences so
+   * the choice follows the account onto another browser. The caller may name one for this
+   * answer only, which is how the page that just changed the preference asks for the
+   * matching curve without waiting on its own write.
    */
   private async readBenchmark(userId: string, requested?: string): Promise<BenchmarkIndex> {
     if (requested !== undefined) return benchmarkOf(requested);
@@ -686,17 +633,13 @@ export class AnalyticsService {
   }
 
   /**
-   * Compare the portfolio TWR performance index to a reference index over the SAME
-   * month-end dates already computed for the portfolio. Both curves are rebased to 100 on
-   * the first month shared by the investment era and the index price history, and
-   * `baseMonth` says which month that is.
+   * Compare the portfolio TWR index to a reference index over the SAME month-end dates,
+   * both rebased to 100 on the first month they share; `baseMonth` says which.
    *
    * What is read is a tracker's price and not the index itself, in the one currency this
-   * build values anything in. Both halves carry weight: an index quoted elsewhere would
-   * put an exchange rate inside the gap between the two curves and present it as a
-   * difference in returns, so a series in another currency is refused outright; and a
-   * tracker runs a little under its index by its ongoing charges, which the card says
-   * rather than printing an index name over a fund's curve.
+   * build values anything in: an index quoted elsewhere would put an exchange rate inside
+   * the gap between the two curves, and a tracker runs a little under its index by its
+   * ongoing charges, which the card says.
    *
    * Any failure yields null, and the page then draws the drawdown at full width.
    */
