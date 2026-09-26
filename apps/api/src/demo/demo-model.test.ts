@@ -351,9 +351,9 @@ describe('anchoring', () => {
 });
 
 /**
- * The nine accounts nobody prices, and the run that took each of them out of the state
- * the maintainer found them in: one figure typed today, a Performance tab saying "no history
- * over this period" and a movement list saying nothing had ever moved.
+ * The nine accounts nobody prices, and the run that takes each of them out of the state
+ * one figure typed today leaves them in: a Performance tab saying there is no history
+ * over the period and a movement list saying nothing ever moved.
  *
  * The property every one of these tests is about is the same and it is a data property:
  * a reading is its own category's stored curve on that day, never a second idea of it.

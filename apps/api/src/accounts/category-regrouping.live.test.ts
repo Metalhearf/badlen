@@ -13,10 +13,10 @@ import { EtfCompositionService } from '../integrations/etf-composition.service';
 /**
  * What a category page shows for a category the stored history was not written under.
  *
- * The case is the maintainer's own, on 7 September 2026: the Pierre-papier screen drew a
- * Performance card reading 234 000 to 247 000 EUR and "+20 995,17 EUR de variation" for
- * one SCPI worth a fiftieth of it. `GET /dashboard?category=papier` answered exactly what
- * `category=all` answered, to the cent. Two groupings answer "which category" -- one from
+ * The case is a real one: the Pierre-papier screen drew a Performance card for a whole
+ * net worth under the heading of one SCPI worth a fiftieth of it, because
+ * `GET /dashboard?category=papier` answered exactly what `category=all` answered, to the
+ * cent. Two groupings answer "which category" -- one from
  * the account's type alone, one from its type and its kind -- the route validated the
  * requested category against the first, `papier` is not among its values, and an unknown
  * category fell back to the whole wealth. The page existed, its address existed, its

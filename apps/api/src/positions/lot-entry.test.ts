@@ -342,7 +342,7 @@ describe('Correcting and deleting a lot', () => {
  * computed from the lots.
  */
 describe('What the entered lots unlock', () => {
-  /** A buy, a second buy and a sell: the shape the brief asks to be proved. */
+  /** A buy, a second buy and a sell: the shape a realized gain is read off. */
   async function threeLots(db: FakePrisma) {
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {

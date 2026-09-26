@@ -29,9 +29,9 @@ import { DemoSeedService } from './demo-seed.service';
  * `build(..., composition = true)`, and the answer read is the payload's own
  * `stackMismatch`.
  *
- * The seven windows and not the three that were measured first: the maintainer found the
- * worst image of all on `7d`, which no measurement had ever covered. A window is cheap to
- * ask and a window nobody asks is where the bad figure waits.
+ * Every window the screen offers, and not a sample of them: the worst image of all sits
+ * on a short window. A window is cheap to ask, and a window nobody asks is where the bad
+ * figure waits.
  *
  * What it caught, on 8 September 2026, before the two livrets and the two loans were given
  * a run deep enough and read often enough (`STATED_EVERY_MONTHS` carries the decision):

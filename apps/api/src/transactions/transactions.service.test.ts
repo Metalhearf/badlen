@@ -704,8 +704,8 @@ describe('the category the reader renamed', () => {
     // moved and not money spent, and this pass once refused to recognize either of them
     // from a shape. What that produced is here: the reader who had renamed it kept a
     // filled `Transferts` with no key, the resolver found no row for the key and made a
-    // fresh `Mouvements internes` beside it — the duplicate this change exists to
-    // prevent — and from then on the new one was outside the spending figures while
+    // fresh `Mouvements internes` beside it, which is the duplicate the seed key exists
+    // to prevent, and from then on the new one was outside the spending figures while
     // everything they had actually filed counted as spending again.
     const { svc, prisma, created } = makeService(
       [{ id: 't1', label: 'RETRAIT DAB CARREFOUR', categoryId: null, amount: -60 }],

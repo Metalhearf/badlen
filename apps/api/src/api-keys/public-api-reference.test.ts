@@ -124,9 +124,9 @@ describe('the generated reference of the /api/v1 surface', () => {
   });
 
   it('states the scope each route really requires', () => {
-    // The failure the maintainer named: a key issued one scope short is accepted at
-    // registration and answers 403 when the route is called. The reference is what a key
-    // is issued against, so a scope it gets wrong is a 403 nobody can explain.
+    // A key issued one scope short is accepted at registration and answers 403 when the
+    // route is called. The reference is what a key is issued against, so a scope it gets
+    // wrong is a 403 nobody can explain.
     const stated = new Map(sections().map((s) => [s.route, statedScopes(s)]));
     for (const { route, scopes } of declaredRoutes()) {
       expect(scopes.length, `${route} declares no scope`).toBeGreaterThan(0);

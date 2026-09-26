@@ -11,8 +11,8 @@ import { DashboardController } from './dashboard.controller';
  * `papier` is a category `accountCategoryOf` produces and `ACCOUNT_CATEGORY` does not
  * carry, the route validated against the second, and the fallback served the reader's
  * whole net worth: 234 000 to 247 000 EUR and "+20 995,17 EUR de variation" under the
- * heading of one SCPI. The word was missing; what made it a defect the maintainer could not
- * see was the fallback, which answered a question nobody asked and said nothing about it.
+ * heading of one SCPI. The word was missing; what made it a defect nobody could see was
+ * the fallback, which answered a question nobody asked and said nothing about it.
  *
  * So none of the three falls back any more, and the missing word is not the fix: the
  * accepted set is `ACCOUNT_CATEGORIES`, derived from the finer of the two groupings, so a

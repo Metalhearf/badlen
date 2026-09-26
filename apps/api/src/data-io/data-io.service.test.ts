@@ -1119,8 +1119,8 @@ async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
 }
 
 /**
- * The seed key across a backup, which is the one place a rename could still cost the
- * reader something after this change.
+ * The seed key across a backup, which is the one place a rename can still cost the
+ * reader something.
  *
  * A key survives a rename in the database — that is the whole point of the column — but a
  * backup is a fresh start: the wipe takes every category away and the restore writes them

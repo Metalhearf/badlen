@@ -17,7 +17,7 @@ import {
  * name are printed side by side as two different things.
  */
 describe('the reference indices', () => {
-  it('names both indices the maintainer asked for, and one euro-zone index', () => {
+  it('names the two world indices and one euro-zone index', () => {
     // Spelled out rather than derived: a fourth entry is a fourth price series someone has
     // to answer for, so it reddens this line and gets argued for.
     expect([...BENCHMARK_KEYS]).toEqual(['world', 'sp500', 'eurostoxx50']);

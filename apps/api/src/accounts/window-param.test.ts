@@ -50,7 +50,7 @@ describe('windowAsked: the window asked for, or a refusal', () => {
   });
 
   // Absent is not unknown: naming no window asks for the route's own default, which is
-  // the documented behaviour this change had to leave standing.
+  // the documented behaviour.
   it("serves the route's default when no window is named", () => {
     expect(windowAsked(undefined, '1y')).toBe('1y');
     expect(windowAsked('', '1y')).toBe('1y');
