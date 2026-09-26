@@ -19,14 +19,12 @@ export function groupCategories<T extends CategoryNode>(categories: T[]) {
 }
 
 /**
- * The categories as a dropdown reads them: every parent, and under each one its
- * children named after it.
+ * The categories as a dropdown reads them: every parent, and under each one its children
+ * named after it.
  *
- * A sub-category shown by its own name is the one thing this has to prevent. The
- * default tree has `Assurance` under the car and `Assurance habitation` under the
- * home, `Eau` and `Énergie` that mean nothing alone, and eighty-three more; sorted
- * into one flat alphabetical list, they ask the reader to file an operation under a
- * word rather than under a category.
+ * A sub-category shown by its own name is the one thing this has to prevent: the default
+ * tree carries several that mean nothing alone, and a flat alphabetical list asks the
+ * reader to file an operation under a word rather than under a category.
  */
 export function categoryOptions(categories: CategoryNode[]): { value: string; label: string }[] {
   return groupCategories(categories).flatMap(({ parent, children }) => [

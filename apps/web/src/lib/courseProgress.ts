@@ -4,17 +4,15 @@ import { readStored, readStoredJson, writeStored, writeStoredJson } from './stor
 import { useAuth } from '../auth/AuthProvider';
 
 /**
- * Course progress: which sections the reader ticked off and which quiz option they
- * picked. The store lives in the browser (localStorage, so ticking stays instant
- * and works offline) and mirrors to the API, which is the source of truth across
- * devices: four of the achievements are read off this progress and no others
- * (course_first_section, course_chapter_1, course_chapters_4, course_done, all four
- * reported from `components/learn/CourseView.tsx`), so without that mirror a cleared
- * browser would take those four badges with it. The count is pinned in
- * apps/api/src/achievements/signal-callers.test.ts.
+ * Course progress: which sections the reader ticked off and which quiz option they picked.
  *
- * A tiny store with subscribers keeps the chapter reader and the contents page in
- * sync within the same tab.
+ * The store lives in the browser, so ticking stays instant and works offline, and mirrors
+ * to the API, which is the source of truth across devices: the course achievements are
+ * read off this progress, so without that mirror a cleared browser would take them with
+ * it.
+ *
+ * A tiny store with subscribers keeps the chapter reader and the contents page in sync
+ * within the same tab.
  */
 const READ_KEY = 'badlen:course:read';
 const QUIZ_KEY = 'badlen:course:quiz';
@@ -125,11 +123,8 @@ function canonical(p: Progress): string {
   return JSON.stringify(sortKeys({ read: p.read, quiz: p.quiz }));
 }
 
-/**
- * Loads the stored progress and merges it with whatever this browser holds, once
- * per page load. This is also the migration path: a reader who progressed before
- * the server took over sees their ticks pushed on the first run.
- */
+/** Loads the stored progress and merges it with whatever this browser holds, once per
+ * page load. */
 function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
   hydrating ??= (async () => {
     try {
@@ -247,10 +242,8 @@ export function nextUnread(
 }
 
 /**
- * Gives the demo visitor a course already under way: two chapters behind them, a
- * third in progress, and quiz answers including a couple of misses, so the
- * feature shows itself instead of starting empty. Runs once, and never on a
- * browser that already carries progress of its own.
+ * Gives the demo visitor a course already under way, so the feature shows itself instead
+ * of starting empty. Runs once, and never on a browser that already carries progress.
  */
 export function seedDemoProgress(
   chapters: { slug: string; sections: { quiz?: { answer: number; options: unknown[] }[] }[] }[],

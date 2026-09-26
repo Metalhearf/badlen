@@ -9,29 +9,22 @@ import {
 import { readLangPref } from './prefs';
 
 /**
- * Every figure on screen goes through here, so that switching language switches
- * the punctuation with it: a French reader gets "1 234,56 €", an English one
- * "€1,234.56". The formatting itself lives in the shared package, which the API
- * also uses for the sentences it composes; this module only injects the language
- * the reader picked.
+ * Every figure on screen goes through here, so switching language switches the punctuation
+ * with it. The formatting itself lives in the shared package, which the API also uses for
+ * the sentences it composes; this module only injects the language the reader picked.
  *
- * The locale is read from storage on each call rather than from a React context,
- * because these are plain functions called from tooltips, axis formatters and
- * table cells. It is a cheap read, and the formatters that follow cost more.
+ * The locale is read from storage on each call rather than from a React context, because
+ * these are plain functions called from tooltips, axis formatters and table cells.
  */
 export function activeLocale(): Locale {
   return readLangPref();
 }
 
 /**
- * Narrow a value handed in by a recharts tooltip callback.
- *
- * recharts 3 widened those callbacks, because a tooltip can fire with no payload:
- * a formatter receives `ValueType | undefined` and a label a `ReactNode`, where
- * recharts 2 simply claimed `number`. Every chart in the app plots numbers on
- * both, so the narrowing belongs here once instead of at each call site. Number() is
- * enough: a real value passes through untouched, and a missing one reaches the
- * formatters as NaN either way.
+ * Narrow a value handed in by a recharts tooltip callback, which can fire with no payload.
+ * Every chart in the app plots numbers, so the narrowing belongs here once instead of at
+ * each call site: a real value passes through untouched, a missing one reaches the
+ * formatters as NaN.
  */
 export const chartNumber = (v: unknown): number => Number(v);
 
@@ -43,20 +36,18 @@ export function formatEur(
 }
 
 /**
- * The same amount with its digits replaced by dots, for privacy mode. It comes from
- * the shared module rather than from a literal here so that the placeholder sits where
- * the reader's own amounts sit: `•••• €` in French, `€••••` in English.
+ * The same amount with its digits replaced by dots, for privacy mode. From the shared
+ * module rather than a literal here, so the placeholder sits where the reader's own
+ * amounts sit: `•••• €` in French, `€••••` in English.
  */
 export function maskedEur(): string {
   return maskedEurShared(activeLocale());
 }
 
 /**
- * Every amount inside an already-composed string, masked. What needs this is prose
- * carrying a figure — a sentence from the API, a label built by a translation — where
- * the amount is no longer a value the code can wrap, only characters in a string.
- * The recognition lives beside `formatEur` in the shared module and is derived from it,
- * so the two cannot describe an amount differently.
+ * Every amount inside an already-composed string, masked: prose carrying a figure the code
+ * can no longer wrap. The recognition lives beside `formatEur` and is derived from it, so
+ * the two cannot describe an amount differently.
  */
 export function maskAmounts(text: string): string {
   return maskAmountsIn(text, activeLocale());

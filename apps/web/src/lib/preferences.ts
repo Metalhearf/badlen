@@ -8,17 +8,15 @@ import { readStored, removeStored, unquote, writeStored } from './storage';
  *
  * Two problems shape this file, and neither is solved by a hook alone.
  *
- * **Provider order.** ThemeProvider and PrivacyProvider sit above AuthProvider in
- * `App.tsx`, so they cannot read the signed-in user through context. Reordering them is a
- * larger change than it looks — AuthProvider lives inside the router it needs for
- * redirects — so the preferences live in a module-level store instead, which anything can
- * read from wherever it sits in the tree.
+ * **Provider order.** ThemeProvider and PrivacyProvider sit above AuthProvider, so they
+ * cannot read the signed-in user through context, and AuthProvider lives inside the router
+ * it needs for redirects. So the preferences live in a module-level store instead, which
+ * anything can read from wherever it sits in the tree.
  *
  * **First paint.** The values arrive from the server after a fetch, but the theme and
- * privacy mode are needed on the very first render. Reading them late would show the page
- * in the wrong palette, and — worse — flash the amounts before hiding them, which is the
- * one thing privacy mode exists to prevent. So localStorage is the synchronous cache: it
- * seeds the store before React runs, and the server's copy replaces it when it lands.
+ * privacy mode are needed on the very first render: reading them late would show the wrong
+ * palette and flash the amounts before hiding them, which is the one thing privacy mode
+ * exists to prevent. So localStorage is the synchronous cache.
  *
  * The server is the source of truth. localStorage is only how it survives a reload.
  */
@@ -32,10 +30,8 @@ export interface Preferences {
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
   /**
-   * A net-worth milestone the reader set for themselves on /projections, as a decimal
-   * string, the shape every amount travels in. The empty string is a reader taking it
-   * back. The server is what puts it on the ladder; this is only how the form knows what
-   * it is editing.
+   * A net-worth milestone the reader set for themselves, as a decimal string; the empty
+   * string is a reader taking it back. The server is what puts it on the ladder.
    */
   customMilestone?: string;
   /**
@@ -47,9 +43,7 @@ export interface Preferences {
 }
 
 /**
- * Where each preference is cached. These are the keys the app already wrote before the
- * server knew about any of this, so an existing reader keeps their choices on upgrade
- * instead of being reset to the defaults.
+ * Where each preference is cached.
  *
  * `badlen-theme-mode`, not `badlen-theme`: the latter is the older light/dark-only key
  * ThemeProvider still migrates from, and reading it here would resurrect a preference the
@@ -69,17 +63,13 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
 };
 
 /**
- * Written and read as bare strings, not JSON.
- *
- * `skin` and `themeMode` because that is what ThemeProvider always wrote. The other three
- * because the non-React readers in `prefs.ts` compare the raw value — `readDefaultWindow`
- * against TIME_WINDOWS, `readDateFormat` against its three literals — and a JSON-quoted
- * `"3m"` matches neither. Writing one of these through anything that JSON-encodes leaves
- * the default window and the date format taking effect nowhere, silently: only
- * `readLangPref` has a tolerance for a quoted value.
+ * Written and read as bare strings, not JSON, because the non-React readers in `prefs.ts`
+ * compare the raw value and a JSON-quoted `"3m"` matches none of their literals. Writing
+ * one of these through anything that JSON-encodes leaves the preference taking effect
+ * nowhere, silently.
  *
  * Reading still accepts a quoted value, so a browser holding one from an older build keeps
- * its choice instead of silently reverting.
+ * its choice.
  */
 const BARE_STRING_KEYS = new Set<keyof Preferences>([
   'skin',
@@ -156,8 +146,7 @@ export function subscribeToPreferences(notify: () => void): () => void {
  * after every write, since the endpoint returns the merged result.
  *
  * Server keys win, but only the ones it actually has: a preference the reader has never
- * set is absent there, and the cached local choice has to survive that rather than be
- * erased by an undefined.
+ * set is absent there, and the cached local choice has to survive that.
  */
 export function adoptServerPreferences(fromServer: Preferences | undefined): void {
   if (!fromServer) return;
@@ -175,14 +164,12 @@ export function adoptServerPreferences(fromServer: Preferences | undefined): voi
  * Forget everything, on sign-out: the next reader on this browser starts clean.
  *
  * The cache goes with the store, or the synchronous seed above would hand the previous
- * reader's palette, language, hidden tiles and privacy mode straight back to the next one.
- * The keys come from `CACHE_KEY`, which is the one list of what this module writes, so a
- * preference added there is forgotten here too instead of being silently left behind.
+ * reader's palette and privacy mode straight back to the next one. The keys come from
+ * `CACHE_KEY`, the one list of what this module writes.
  *
- * What it does not touch is what it never wrote: `badlen-theme` is the older light/dark-only
- * key ThemeProvider migrates from, and the Tools calculators, the nav folds and the accounts
- * grouping keep their own storage, which is scratch input and device state rather than
- * anything that follows an account.
+ * What it does not touch is what it never wrote: the calculators, the nav folds and the
+ * accounts grouping keep their own storage, which is scratch input and device state rather
+ * than anything that follows an account.
  */
 export function clearPreferences(): void {
   current = {};
@@ -205,11 +192,9 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
 }
 
 /**
- * One preference, as state. Re-renders on any change to the store, the adopt included.
- *
- * The setter takes a value or an updater, like `useState`, so a caller that reasons from
- * the previous value — a toggle, an entry added to a list — can be written the ordinary
- * way.
+ * One preference, as state. Re-renders on any change to the store, the adopt included. The
+ * setter takes a value or an updater, like `useState`, so a caller that reasons from the
+ * previous value can be written the ordinary way.
  */
 export function usePreference<K extends keyof Preferences>(
   key: K,
@@ -241,10 +226,9 @@ export function usePreference<K extends keyof Preferences>(
 }
 
 /**
- * The reader's date format, as state, narrowed to the three the app offers.
- *
- * A box that takes a date reads it through this rather than through `readDateFormat`,
- * so changing the setting redraws what is on screen instead of waiting for a reload.
+ * The reader's date format, as state, narrowed to the three the app offers. A box that
+ * takes a date reads it through this rather than through `readDateFormat`, so changing the
+ * setting redraws what is on screen instead of waiting for a reload.
  */
 export function useDateFormat(): DateFormat {
   const [raw] = usePreference('dateFormat', 'locale');

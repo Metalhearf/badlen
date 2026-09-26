@@ -50,16 +50,10 @@ export interface PositionRow {
 }
 
 /**
- * One dated order of a line, as far as anything on this side still reads it.
- *
- * Two fields out of the nine the route sends, and that is the whole of it: the only thing
- * drawn from a lot here is the mark on the line's curve, which needs the day it happened
- * and whether it was a buy or a sell. The five figures a lot is made of are read from
- * `movements` instead, which is the answer the Mouvements tab of a compte lists them
- * from, and its own `LotMovement` carries the stored Decimals its form prefills with.
- * Declaring the other seven would be a type nobody could delete on the evidence of the
- * sources. Not exported: `PositionDetail` below is the only thing that names it, and the
- * chart drawing the marks reads them off that answer.
+ * One dated order of a line, as far as anything on this side still reads it: two fields
+ * out of the nine the route sends, which is what the mark on the line's curve needs. The
+ * figures a lot is made of are read from `movements` instead, whose `LotMovement` carries
+ * the stored Decimals its form prefills with.
  */
 interface PositionLot {
   date: string;
@@ -67,12 +61,9 @@ interface PositionLot {
 }
 
 /**
- * GET /positions/:id: everything about one line that the list above does not carry.
- *
- * Read by the panel a line opens, wherever that line is listed: its rebuilt curve, with
- * its orders marked on it as dots. Declared here rather than beside the panel because
- * the panel and the chart inside it are two components reading one answer, and two
- * declarations would be two chances to disagree about what the route sends.
+ * GET /positions/:id: everything about one line that the list above does not carry, read
+ * by the panel a line opens. Declared here rather than beside the panel, because the panel
+ * and the chart inside it are two components reading one answer.
  */
 export interface PositionDetail {
   history: { date: string; value: number }[];
@@ -80,13 +71,9 @@ export interface PositionDetail {
 }
 
 /**
- * What GET /positions answers with, as far as this app reads it.
- *
- * The route also sends `movements`, the ten newest dated orders, and nothing on this side
- * reads them any more: the card that did was the last thing on /positions, and the same
- * orders are listed by the Mouvements tab of an account and of its category, from the
- * same Trade table, banded by month and uncapped. Declaring a field no screen consumes
- * would be a type nobody could delete on the evidence of the sources.
+ * What GET /positions answers with, as far as this app reads it. The route also sends
+ * `movements`, which nothing here reads: the same orders are listed by the Mouvements tab
+ * of an account and of its category, banded by month and uncapped.
  */
 export interface PositionsData {
   // realized and total are null when no dated lot is on file: unknown, not zero.

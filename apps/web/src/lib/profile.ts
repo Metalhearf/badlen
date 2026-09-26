@@ -11,24 +11,20 @@ export interface Situation {
   fixedExpenses?: number;
   taxRate?: number;
   /**
-   * Months of expenses to hold, when the reader would rather say than be told. Unset
-   * means the figure is derived below from profession, ownership, dependents and age.
+   * Months of expenses to hold, when the reader would rather say than be told. Unset means
+   * the figure is derived below from profession, ownership, dependents and age.
    *
    * Not part of the questionnaire the Profile tab saves: it is the safety cushion's
-   * `monthsCovered`, which /objectifs states and `GET /profile` reads off that row. So
-   * the reader has one field for it, on the page where the cushion lives, and the two
-   * screens that show a target read the same number.
+   * `monthsCovered`, so the reader has one field for it and the two screens that show a
+   * target read the same number.
    */
   targetMonthsOverride?: number;
 }
 
 /**
- * What `GET /profile` answers.
- *
- * It carries no months of cover, and no liquid total to divide into one. That figure has
- * a single home, `cushionCoverage` in lib/goals, which reads the account the reader
- * linked to their cushion. An endpoint answering it as well, from every liquid account
- * instead, is how the Synthèse tile and /objectifs come to state two different figures.
+ * What `GET /profile` answers. It carries no months of cover and no liquid total to divide
+ * into one: that figure has a single home, `cushionCoverage` in lib/goals, or two screens
+ * end up stating two different figures.
  */
 export interface ProfileData {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
@@ -49,15 +45,10 @@ export const PRO_OPTIONS = [
 ];
 
 /**
- * Baseline emergency-fund target (months) by employment stability.
- *
- * Three months on a permanent contract is the floor: three is the point the course calls
- * covered rather than exposed, which is where the steadiest situation should begin. The
- * adjustments below move a reader up from here; nothing moves them under three.
- *
- * A fixed-term contract and an assignment sit at six, which is the figure French
- * financial advice states for them. Every line here is a chosen value, so shifting the
- * scale as a whole is never the right way to move one of them.
+ * Baseline emergency-fund target (months) by employment stability. Three on a permanent
+ * contract is the floor, the point the course calls covered rather than exposed; the
+ * adjustments below only move a reader up from there. Every line is a chosen value, so
+ * shifting the scale as a whole is never the right way to move one of them.
  */
 const TARGET_BASE: Record<string, number> = {
   cdi: 3,
@@ -70,38 +61,28 @@ const TARGET_BASE: Record<string, number> = {
 };
 
 /**
- * The age from which the target gains a month, and the age `targetWhy` names for it.
+ * The age from which the target gains a month, and the age `targetWhy` names for it. A
+ * chosen figure, not an external rule.
  *
- * A chosen figure, not an external rule: it stands for the point where finding
- * comparable work again takes visibly longer, so a reserve has to last longer too. What
- * makes it a constant rather than a literal is that two places read it, and they read it
- * for opposite purposes -- `deriveProfile` produces the month, `targetWhy` explains it --
- * so a threshold moved in one and not the other leaves the tile crediting an age that no
- * longer adds anything. That is the exact failure `targetWhy`'s own docblock says the
- * list of reasons was moved here to avoid; the threshold had stayed behind in two copies.
- *
- * `emergencyFund.whyAge` names the same figure to the reader and is interpolated from
- * here, so the sentence cannot be left behind either.
+ * A constant rather than a literal because two places read it for opposite purposes —
+ * `deriveProfile` produces the month, `targetWhy` explains it — so a threshold moved in
+ * one and not the other leaves the tile crediting an age that adds nothing.
+ * `emergencyFund.whyAge` interpolates the same figure for the reader.
  */
 export const AGE_BUMP_FROM = 55;
 
 /**
  * Which band a score falls in, and the colour that says so.
  *
- * The four colours are the asset-class ramp, in the order `RISK_WEIGHT` on the API side
- * ranks those classes: cash at weight 0, bonds at 0.25, equities at 0.85, crypto at 1.
- * So the colour of a band is the colour of the holding that puts a reader in it, and
- * the legend under this tile, which paints the same classes from `ASSET_CLASS_COLOR`,
- * agrees with the band above it rather than running on a second scale.
+ * The four colours are the asset-class ramp, in the order `RISK_WEIGHT` ranks those
+ * classes, so the colour of a band is the colour of the holding that puts a reader in it
+ * and the legend under this tile agrees with the band above it.
  *
- * Not `--positive` and `--negative` for two of them: that paints Équilibré as good and
- * Offensif as bad, which is a verdict this product does not have. The right band is the
- * one matching the reader's horizon and the fall they can sit through, which is what
- * `risk.info` says in full. It would also contradict the tile's own words, which call
- * the figure an exposure computed from an allocation, and `settings:about.disclaimer`,
- * which says nothing here is investment advice. Colour is the last part of a tile a
- * reader reads as an opinion and the first they take one from, so a measure gets a ramp
- * and not a traffic light.
+ * Not `--positive` and `--negative` for two of them: that paints one band as good and
+ * another as bad, which is a verdict this product does not have — the right band is the
+ * one matching the reader's horizon and the fall they can sit through. Colour is the last
+ * part of a tile a reader reads as an opinion and the first they take one from, so a
+ * measure gets a ramp and not a traffic light.
  */
 export function riskBand(score: number): { key: string; color: string } {
   if (score < 25) return { key: 'cautious', color: 'var(--c-cash)' };
@@ -122,12 +103,10 @@ export function ageFrom(birthDate?: string): number | null {
 }
 
 /**
- * The three standings of an emergency fund, as tokens.
- *
- * `InsightsGrid` writes the standing's word in this colour, so all three have to be ink.
- * The middle one cannot be a chart hue such as `--c-cash`, which no palette tunes to hold
- * text; `--gold` is the token this app keeps for the middle of a three-band verdict, and
- * it clears 4.5:1 on the twenty-four palettes.
+ * The three standings of an emergency fund, as tokens. `InsightsGrid` writes the
+ * standing's word in this colour, so all three have to be ink: a chart hue is not tuned to
+ * hold text, and `--gold` is the token this app keeps for the middle of a three-band
+ * verdict.
  */
 export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   good: 'var(--positive)',
@@ -138,23 +117,18 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
 export interface DerivedProfile {
   age: number | null;
   /**
-   * What the situation alone comes to, before the reader's own figure replaces it.
-   *
-   * Exposed rather than kept local because the cushion form shows it beside the field
-   * that overrides it, as an estimate the reader is free to ignore: it is the same
-   * arithmetic `targetMonths` already runs, named so that a second copy of the scale
-   * never has to exist to answer "what would you have suggested?".
+   * What the situation alone comes to, before the reader's own figure replaces it. Exposed
+   * because the cushion form shows it beside the field that overrides it, so that a second
+   * copy of the scale never has to exist to answer "what would you have suggested?".
    */
   derivedMonths: number;
   targetMonths: number;
   /** True when `targetMonths` is the reader's own figure rather than the derived one. */
   targetIsCustom: boolean;
   /**
-   * What a month of living costs, for the cushion form to open on.
-   *
-   * A target and not a measurement: it is the reader's stated fixed expenses plus their
-   * loan payments, falling back to what they really spent. Nothing divides money by it
-   * any more, because the months of cover are the cushion's own two figures.
+   * What a month of living costs, for the cushion form to open on. A target and not a
+   * measurement: the reader's stated fixed expenses plus their loan payments, falling back
+   * to what they really spent.
    */
   monthlyNeed: number;
   debtRatio: number | null;
@@ -167,20 +141,15 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
 /**
  * Why the target came out at this many months, in one sentence.
  *
- * Listing profession, ownership, dependents and age only explains the figure while
- * the figure is derived from them: once the reader has set it themselves those
- * factors no longer produce it, so it says whose number it is and where to change
- * it instead of reciting reasons that became false.
+ * Listing profession, ownership, dependents and age only explains the figure while the
+ * figure is derived from them, so once the reader has set it themselves it says whose
+ * number it is and where to change it instead of reciting reasons that became false.
  *
- * It lives here rather than in the tile that first needed it because the cushion form
- * names the same figure beside the field that overrides it, and two copies of this list
- * would drift apart the first time the formula above gained a factor. Keys come from
- * the `profile` namespace.
+ * Here rather than in the tile that first needed it, because the cushion form names the
+ * same figure beside the field that overrides it. Keys come from the `profile` namespace.
  *
- * A caller labelling the derived figure itself, rather than whichever figure won, passes
- * `targetIsCustom: false`: the factors are exactly what produced the number it is
- * labelling, so they explain it whether or not the reader has stated one of their own.
- * That is what the cushion form does, and it is why the tile still goes quiet.
+ * A caller labelling the derived figure itself passes `targetIsCustom: false`: the factors
+ * are exactly what produced the number it is labelling.
  */
 export function targetWhy(
   t: Translate,

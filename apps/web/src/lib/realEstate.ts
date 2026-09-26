@@ -1,7 +1,6 @@
 // The real-estate domain as the interface reads it: the rich sheet stored in
-// Account.details (JSON), and the shape of what /real-estate answers. The account
-// columns keep the "core" fields (realEstateKind = category, areaSqm, builtYear,
-// address, openedAt = purchase date); the sheet below is everything else.
+// Account.details (JSON), and the shape of what /real-estate answers. The account columns
+// keep the core fields; the sheet below is everything else.
 
 export type PropertyType =
   'appartement' | 'maison' | 'parking' | 'immeuble' | 'terrain' | 'local_commercial' | 'autre';
@@ -29,12 +28,12 @@ export interface RealEstateDetails {
   rooms?: number; // number of rooms
   bathrooms?: number; // number of bathrooms
   garages?: number;
-  parkingSpots?: number; // places de parking
-  gardenSqm?: number; // jardin m2
-  balconySqm?: number; // balcon / terrasse m2
-  elevator?: boolean; // ascenseur
-  isNew?: boolean; // neuf
-  furnished?: boolean; // meuble
+  parkingSpots?: number;
+  gardenSqm?: number;
+  balconySqm?: number; // balcony or terrace
+  elevator?: boolean;
+  isNew?: boolean;
+  furnished?: boolean;
   amenities?: Partial<Record<AmenityKey, Amenity>>;
 }
 
@@ -89,10 +88,9 @@ interface LoanSchedule {
 /**
  * A loan: what it owes, the terms it was typed with, and the model they imply.
  *
- * `remainingBalance` is the balance the READER stated -- the same figure net worth
- * subtracts -- and the schedule beside it is a model that answers the split, the payoff
- * day and the charts, and no total. A loan with no schedule still owes what it owes: it
- * has no repartition, which is all `schedule: null` means.
+ * `remainingBalance` is the balance the READER stated, the same figure net worth
+ * subtracts, and the schedule beside it is a model that answers the split, the payoff day
+ * and the charts, and no total. `schedule: null` means no repartition, never no debt.
  */
 export interface LoanRow {
   accountId: string;
@@ -137,20 +135,14 @@ export interface RealEstateResponse {
 /**
  * DPE grade colours, A green to G red — the scale of the French energy label.
  *
- * Fixed values rather than palette tokens, and that is the point: the grade scale is a
- * convention a reader recognises from the label on the listing, not a decoration. A
- * chosen palette should no more restyle it than it should restyle a traffic light. It
- * also fixes a contrast failure the tokens caused: seven grades reusing four
- * theme-relative accents meant near-white text on yellow at 1.97:1, the worst contrast
- * left in the app, and no static text colour could fix it because the accents' lightness
- * flips from one palette to the next.
+ * Fixed values rather than palette tokens: the grade scale is a convention a reader
+ * recognises from the label on the listing, and a chosen palette should no more restyle it
+ * than it should restyle a traffic light. Theme-relative accents also could not hold text,
+ * their lightness flipping from one palette to the next.
  *
  * These hex values approximate the label; they are **not** verified against the arrêté
- * that defines it. What is verified is the property that matters — black text clears
- * 4.5:1 on all seven, the worst being G at 5.21 — and `realEstate.test.ts`, the sibling
- * of this file, pins both the floor and that worst case by grade, so the exact values can
- * be corrected without touching anything else and a correction that dims the contrast
- * fails there instead of shipping.
+ * that defines it. What is verified is the property that matters — black text clears 4.5:1
+ * on all seven — and `realEstate.test.ts` pins both the floor and the worst case by grade.
  */
 export const DPE_COLOR: Record<Dpe, string> = {
   A: '#319834',

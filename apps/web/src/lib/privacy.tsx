@@ -33,9 +33,8 @@ export function usePrivacy() {
 }
 
 /**
- * Inside this, `Money` and `MoneyText` draw amounts as they are: one container lifting
- * the switch for everything under it, however deep. `TooltipCard` is the only caller,
- * and says there which bubbles have nothing to hide.
+ * Inside this, `Money` and `MoneyText` draw amounts as they are: one container lifting the
+ * switch for everything under it, however deep.
  */
 const Plain = createContext(false);
 
@@ -50,15 +49,13 @@ function useMasking(): boolean {
   return hidden && !plain;
 }
 
-/** Chart-formatter helpers for privacy mode. Recharts tick/tooltip formatters are
- * plain functions (not React nodes), so they cannot use <Money>; a chart calls this
- * hook and wraps its euro formatters. The hook subscribes to the context, so toggling
- * privacy re-renders the chart and re-runs the formatters.
+/** Chart-formatter helpers for privacy mode. Recharts formatters are plain functions and
+ * not React nodes, so they cannot use `<Money>`; the hook subscribes to the context, so
+ * toggling privacy re-renders the chart and re-runs the formatters.
  *  - `axis`   hides axis tick labels entirely (keeps the curve shape, drops the scale)
  *  - `amount` masks one formatted euro string (keeps the EUR sign)
- *  - `text`   masks the amounts named inside a sentence, for a string that cannot be a
- *             node and so cannot be wrapped in `MoneyText`: an attribute, most often a
- *             native `title`, which the browser draws on hover out of the app's reach */
+ *  - `text`   masks the amounts named inside a string that cannot be a node, so most often
+ *             an attribute the browser draws out of the app's reach */
 export function usePrivacyFormat() {
   const { hidden } = usePrivacy();
   return {
@@ -70,20 +67,16 @@ export function usePrivacyFormat() {
 }
 
 /**
- * Masks every euro amount inside a subtree, string by string (keeps the rest, e.g. a
- * sentence or an "18 900 EUR (54 %)" detail), leaving percentages and words intact.
+ * Masks every euro amount inside a subtree, string by string, leaving percentages and
+ * words intact.
  *
  * What an amount looks like is asked of `maskAmounts`, which derives it from the very
- * formatter that wrote the amount. It used to be described here a second time, by a
- * regular expression expecting the digits and then the sign — French's order. An
- * English reader gets `€18,900.00`, which that pattern did not match, so the mode was
- * on and every amount inside a sentence stayed on screen. Nothing here describes an
- * amount any more, so the two cannot come apart again.
+ * formatter that wrote it. Nothing here describes an amount, because a pattern written for
+ * one language matches nothing in the other and the mode then stays silently off.
  *
- * It takes a subtree and not one string so that a container can carry the rule for
- * everything drawn inside it, instead of every figure remembering to ask. It reaches
- * the subtree's own strings and not inside the components in it, so a figure handed to
- * a component as a prop is that component's to mask.
+ * It takes a subtree and not one string, so a container carries the rule for everything
+ * drawn inside it. It reaches the subtree's own strings and not inside the components in
+ * it, so a figure handed to a component as a prop is that component's to mask.
  */
 export function MoneyText({ children }: { children: ReactNode }) {
   const masking = useMasking();

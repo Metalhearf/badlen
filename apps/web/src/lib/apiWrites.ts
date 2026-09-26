@@ -1,18 +1,15 @@
 /**
  * Who to tell when a write goes through, and nothing else.
  *
- * `lib/api` is the one place every write in the application passes through: the eighty-odd
- * call sites all reach its verbs, so a fact that follows from "something was written"
- * belongs there rather than beside each gesture. `lib/achievements` is the one subscriber
- * so far, and what it needs is exactly that: a criterion the API derives from the reader's
- * own rows is earned by the write itself, with nothing in the browser to report, so the
- * answer holding it has to be asked for again the moment the write lands.
+ * `lib/api` is the one place every write passes through, so a fact that follows from
+ * "something was written" belongs there rather than beside each gesture: a criterion the
+ * API derives from the reader's own rows is earned by the write itself, with nothing in
+ * the browser to report.
  *
- * It is a module of its own rather than two more exports on `lib/api` because thirty-seven
- * web suites replace that module wholesale, without carrying its other exports over. A new
- * export there is a new import that fails to resolve in every one of them, and the failure
- * lands on whichever module happened to read it. Here, a suite that mocks the transport
- * simply has no writes to be told about, which is what it was asking for.
+ * A module of its own rather than two more exports on `lib/api`, because the web suites
+ * that replace that module wholesale do not carry its other exports over: a new export
+ * there is an import that fails to resolve in every one of them. Here, a suite that mocks
+ * the transport simply has no writes to be told about.
  */
 
 type WriteListener = (path: string) => void;

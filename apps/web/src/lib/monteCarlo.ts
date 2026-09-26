@@ -1,47 +1,34 @@
 /**
  * A few thousand futures for one portfolio, and the two orders of one single future.
  *
- * The Learn area teaches the 4 % rule against an average return. This module is what
- * lets the same area say the rest of it: the average almost never happens, and the
- * order in which the good and the bad years arrive decides the outcome as much as
- * their mean does. Nothing here is a forecast. It produces a comparison between
- * withdrawal rates, on assumptions the page states on screen.
+ * Nothing here is a forecast: it produces a comparison between withdrawal rates, on
+ * assumptions the page states on screen. Four properties are deliberate, and each is
+ * asserted in `monteCarlo.test.ts`.
  *
- * Four properties are deliberate, and each is asserted in `monteCarlo.test.ts`.
+ * It is reproducible, the generator being seeded, so a reader who reloads can trust that
+ * what changed is what they changed.
  *
- * It is reproducible. The generator is seeded, so a reader who reloads sees the same
- * picture and can trust that what changed is what they changed. A page that reshuffles
- * on every render teaches nothing, because two readings of it cannot be compared.
- *
- * The randomness is drawn once, for the longest horizon the page offers, and every
- * result is a replay of it. `drawShocks` produces standard normals and nothing else,
- * so no control the reader touches can redraw them: a longer horizon extends the same
- * futures instead of dealing new ones, and every withdrawal rate in the calibration
- * table meets the same thousands of market histories, shock for shock. It is also what
+ * The randomness is drawn once, for the longest horizon the page offers, and every result
+ * is a replay of it. `drawShocks` produces standard normals and nothing else, so no
+ * control can redraw them: a longer horizon extends the same futures, and every rate in
+ * the calibration table meets the same market histories shock for shock. It is also what
  * makes a slider cheap enough to drag.
  *
- * Returns are lognormal rather than normal. A normal return can fall below -100 %,
- * which is not a market, and the course states the 5 % figure as a long-run compound
- * return (the geometric mean, the only one that composes). Drawing the *log* return
- * around `ln(1 + 5 %)` is what makes 5 % the median compounded year rather than an
- * arithmetic average that no portfolio ever earns. Its tails are still far thinner
- * than a real market's, which is why the page says so in as many words.
+ * Returns are lognormal rather than normal: a normal return can fall below -100 %, which
+ * is not a market, and drawing the *log* return is what makes the stated figure the median
+ * compounded year rather than an arithmetic average no portfolio ever earns. Its tails are
+ * still far thinner than a real market's, which the page says in as many words.
  *
- * The result is percentile bands, never a bundle of individual paths. A hundred
- * overlapping thin lines read as texture and the eye cannot tell where the mass is;
- * a band says "nine cases in ten land in here", which is the actual claim.
+ * The result is percentile bands, never a bundle of individual paths: overlapping thin
+ * lines read as texture, while a band says "nine cases in ten land in here".
  */
 
 import { EQUITY_REAL_RETURN_PCT } from '@badlen/shared';
 
 /**
- * The real return the course already names, as a fraction rather than a percent because
- * everything below compounds with it.
- *
- * The figure and its course anchors are `EQUITY_REAL_RETURN_PCT`, which every simulator
- * now opens on: this file stated it first and correctly, and what it lacked was anywhere
- * for the other four screens to read it from. Real, so inflation is already out and every
- * amount on the page is in today's euros.
+ * The real return the course names (`EQUITY_REAL_RETURN_PCT`), as a fraction rather than a
+ * percent because everything below compounds with it. Real, so inflation is already out
+ * and every amount on the page is in today's euros.
  */
 export const REAL_RETURN = EQUITY_REAL_RETURN_PCT / 100;
 
@@ -56,20 +43,13 @@ export const DEFAULT_VOLATILITY_PCT = 15;
 export const MAX_YEARS = 50;
 
 /**
- * Scenarios per run, measured rather than chosen.
+ * Scenarios per run. A band edge is an order statistic, so it needs enough draws to sit
+ * still; frame rate pulls the other way, since dragging a slider replays every scenario.
+ * Three thousand is where the two cross: the bands are indistinguishable from the
+ * ten-thousand ones at the size they are drawn, and both sliders stay draggable.
  *
- * A band edge is an order statistic, so it needs enough draws to sit still: at a
- * thousand scenarios the ninth decile of the fan is visibly ragged. Frame rate pulls
- * the other way. Dragging the withdrawal rate in Chromium on the development machine,
- * one value change per animation frame, runs at 48, 43, 38, 30 and 19 frames a second
- * at 1 000, 2 000, 3 000, 5 000 and 10 000 scenarios, and dragging the horizon (which
- * also replays the six calibration rows) at 48, 33, 26, 18 and 13.
- *
- * Three thousand is where the two curves cross: the bands are indistinguishable from
- * the ten-thousand ones at the size they are drawn, and both sliders stay above the
- * mid twenties. What stops this growing quietly is the budget in `monteCarlo.test.ts`,
- * which counts the growth factors a whole screen computes rather than the milliseconds
- * some machine spent computing them.
+ * What stops this growing quietly is the budget in `monteCarlo.test.ts`, which counts the
+ * growth factors a whole screen computes rather than milliseconds on some machine.
  */
 export const SCENARIOS = 3000;
 
@@ -95,11 +75,10 @@ function normal(random: () => number): number {
 }
 
 /**
- * The one draw the whole page is read off: a standard normal per scenario per year,
- * laid out year by year so a replay walks the array in order.
- *
- * Deliberately free of every assumption. The return and the volatility are applied at
- * replay time, so nothing the reader can move redraws a single number here.
+ * The one draw the whole page is read off: a standard normal per scenario per year, laid
+ * out year by year so a replay walks the array in order. Deliberately free of every
+ * assumption — the return and the volatility are applied at replay time, so nothing the
+ * reader can move redraws a single number here.
  */
 export interface Shocks {
   years: number;
@@ -116,11 +95,9 @@ export function drawShocks(years: number = MAX_YEARS): Shocks {
 }
 
 /**
- * Everything the reader has set except the rate.
- *
- * Split out from `Inputs` so the calibration table can be memoised on it: the table
- * walks the rates itself, so dragging the withdrawal slider must not re-run its six
- * replays. Leaving the rate in cost eleven frames a second, measured.
+ * Everything the reader has set except the rate, split out from `Inputs` so the
+ * calibration table can be memoised on it: the table walks the rates itself, so dragging
+ * the withdrawal slider must not re-run its replays.
  */
 export interface Conditions {
   /** Starting capital, in today's euros. */
@@ -170,12 +147,9 @@ export interface Simulation {
 
 /**
  * The k-th smallest value of `a[lo..hi]`, by partitioning rather than by sorting, and
- * leaving the range partitioned around it.
- *
- * Quickselect, because the page wants five order statistics out of every year and not
- * a sorted year. Even against a native `TypedArray.sort` the five nested selections
- * below come out at about 5 ms per thirty-year run against 12, measured at five
- * thousand scenarios, and that difference is most of what a slider drag costs.
+ * leaving the range partitioned around it. Quickselect, because the page wants five order
+ * statistics out of every year and not a sorted year, and the difference is most of what a
+ * slider drag costs.
  */
 function select(a: Float64Array, lo0: number, hi0: number, k: number): number {
   let lo = lo0;
@@ -205,11 +179,10 @@ function select(a: Float64Array, lo0: number, hi0: number, k: number): number {
 }
 
 /**
- * The five band boundaries of one column, over a scratch buffer it is free to permute.
- *
- * The median is selected first, which partitions the column in two; each quartile is
- * then selected inside its own half and each decile inside its own quarter, so the
- * work halves at every step instead of being paid five times over.
+ * The five band boundaries of one column, over a scratch buffer it is free to permute. The
+ * median is selected first, which partitions the column in two; each quartile is then
+ * selected inside its own half and each decile inside its own quarter, so the work halves
+ * at every step instead of being paid five times over.
  */
 function quantiles(column: Float64Array) {
   const n = column.length;
@@ -236,11 +209,10 @@ const factorOf = (shock: number, sigma: number) => Math.exp(DRIFT + sigma * shoc
 /**
  * Replays the shocks against one capital, one rate, one horizon and one volatility.
  *
- * The withdrawal comes out at the start of the year, before that year's return: it is
- * the unfavourable timing, and it is the one that describes somebody actually living
- * off the capital rather than finding out in December what they could have spent. It
- * is constant in today's euros, which is the 4 % rule as the course states it: the
- * initial capital sets the amount, and inflation is already out of the model.
+ * The withdrawal comes out at the start of the year, before that year's return: the
+ * unfavourable timing, and the one that describes somebody actually living off the
+ * capital. It is constant in today's euros, the initial capital setting the amount, since
+ * inflation is already out of the model.
  */
 export function simulate(shocks: Shocks, inputs: Inputs): Simulation {
   const { capital, ratePct, volatilityPct } = inputs;
@@ -312,12 +284,10 @@ export interface CalibrationRow {
 }
 
 /**
- * The same capital, the same horizon, the same shocks, one row per withdrawal rate.
- *
- * Every rate is advanced together, year by year, so the growth factor of a given
- * scenario-year is computed once and applied to all six. That `Math.exp` is most of
- * what a replay costs, and paying it once instead of six times is what keeps the
- * horizon slider draggable.
+ * The same capital, the same horizon, the same shocks, one row per withdrawal rate. Every
+ * rate is advanced together, year by year, so the growth factor of a scenario-year is
+ * computed once and applied to all of them: that `Math.exp` is most of what a replay
+ * costs.
  */
 export function calibrate(
   shocks: Shocks,
@@ -379,23 +349,19 @@ export interface Ordering {
    */
   untouched: number;
   /**
-   * The compound yearly return of the set, identical in both orders.
-   *
-   * The geometric mean and not the arithmetic one, for the reason the course gives in
-   * `arithmetique-du-long-terme#4`: only the geometric mean composes. It is also the
-   * only one comparable with the 5 % the page states, since the arithmetic mean of a
-   * lognormal draw sits above it by roughly half the variance and would read on screen
-   * as a second, contradictory assumption.
+   * The compound yearly return of the set, identical in both orders. The geometric mean
+   * and not the arithmetic one, because only the geometric mean composes, and because the
+   * arithmetic mean of a lognormal draw sits above the figure the page states and would
+   * read as a second, contradictory assumption.
    */
   compoundReturn: number;
 }
 
 /**
  * The first of the drawn futures, lived twice: worst years first, then best years first.
- *
- * Sorting one drawn set is the extreme case of the sequence, and it is stated as such
- * on screen. It is also the only honest way to hold "the same average return" fixed
- * while moving nothing but the order, which is the claim the page exists to make.
+ * Sorting one drawn set is the extreme case of the sequence and is stated as such on
+ * screen; it is also the only honest way to hold the average return fixed while moving
+ * nothing but the order.
  */
 export function orderingPair(shocks: Shocks, inputs: Inputs): Ordering {
   const { capital, ratePct, volatilityPct } = inputs;

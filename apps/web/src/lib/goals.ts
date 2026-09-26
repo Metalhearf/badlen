@@ -39,11 +39,9 @@ export interface GoalsResponse {
 /**
  * How a goal stands: what its accounts hold against what it is aiming at.
  *
- * `funded` is the plain sum of the linked accounts' values, and it is honest because
- * of the rule the API enforces on the way in: an account funds at most one goal, so
- * no euro appears in two of these figures. Nothing here compensates for a double
- * link, because there is no such thing to compensate for; `sumFunded` below is what
- * proves the sum of every goal never exceeds what the reader owns.
+ * `funded` is the plain sum of the linked accounts' values, honest because of the rule the
+ * API enforces on the way in: an account funds at most one goal, so no euro appears in two
+ * of these figures. `sumFunded` below is what proves it.
  */
 export interface Funding {
   /** Euros the linked accounts hold, as a decimal string. */
@@ -82,11 +80,9 @@ export function fundingOf(goal: Goal, accounts: AccountRow[]): Funding {
 }
 
 /**
- * Every euro claimed by every goal, counted once.
- *
- * The check the whole page rests on, and the reason it is a function rather than a
- * comment: with one account per goal, this can never exceed the value of the accounts
- * involved, and `goals.test.ts` asserts exactly that on a shared account.
+ * Every euro claimed by every goal, counted once. A function rather than a comment,
+ * because `goals.test.ts` asserts that it never exceeds the value of the accounts
+ * involved, even on a shared account.
  */
 export function sumFunded(goals: Goal[], accounts: AccountRow[]): string {
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -122,17 +118,14 @@ export interface CushionCoverage {
 /**
  * How many months of expenses the cushion covers, from the money the reader named.
  *
- * The only place the web app divides one by the other, and that is the point of it. The
- * cushion card and the Synthèse tile both read this, so one reader cannot get two answers
- * to one question. They did: the tile divided every liquid euro by a month of expenses
- * and said 99 months while this page said 66,2, because the reader had linked one of his
- * two accounts. The product asks which account funds the cushion and holds him to one; a
- * tile counting the passbook he left out answers a question he was never asked.
+ * The only place the web app divides one by the other, and that is the point: the cushion
+ * card and the Synthèse tile both read this, so one reader cannot get two answers to one
+ * question. A tile counting every liquid euro would answer a question the reader was never
+ * asked, the product having asked which account funds the cushion.
  *
- * `covered` is null rather than zero when there is nothing to divide: no linked account
- * left, or a month that costs nothing. Zero months is a statement about the reader's
- * money, and a deleted link is not that statement. An archived account is not gone: it
- * still holds what it holds and still appears in the accounts list, so it still funds.
+ * `covered` is null rather than zero when there is nothing to divide: zero months is a
+ * statement about the reader's money, and a deleted link is not that statement. An
+ * archived account still holds what it holds, so it still funds.
  */
 export function cushionCoverage(cushion: Goal, accounts: AccountRow[]): CushionCoverage {
   const funding = fundingOf(cushion, accounts);
@@ -163,17 +156,12 @@ export const BAND_COLOR: Record<CushionBand, string> = {
  * One control for two questions, because a holiday and a retirement are not the same
  * question and a reader should not have to pick a mode before answering either.
  *
- * The two shapes offered were a slider over 0 to 24 months and an annual view over the
- * long end. Building both as separate controls would put a toggle in front of the
- * reader that answers nothing; building only one loses either the near end (a slider in
- * years cannot say "in eight months") or the far end (24 months cannot say "in 30
- * years"). So it is one slider over a scale that is monthly where months matter and
- * annual past two years: positions 0 to 23 are 1 to 24 months, positions 24 to 51 are
- * 3 to 30 years. The reader drags one handle and the label under it changes form.
+ * One slider over a scale that is monthly where months matter and annual past two years:
+ * positions 0 to 23 are 1 to 24 months, positions 24 to 51 are 3 to 30 years. A slider in
+ * years cannot say "in eight months" and one in months cannot say "in 30 years".
  *
- * Thirty years is where the annual half stops, which is 360 months, and the API carries
- * the same ceiling as a `@Max` on `horizonMonths` so that a route cannot accept a figure
- * this control has no position for.
+ * The API carries the same thirty-year ceiling as a `@Max` on `horizonMonths`, so a route
+ * cannot accept a figure this control has no position for.
  */
 export const HORIZON_STEPS = 24 + 28;
 
@@ -190,19 +178,13 @@ export function horizonPositionOf(months: number): number {
 }
 
 /**
- * Whether a stored horizon is one this slider has no position for.
+ * Whether a stored horizon is one this slider has no position for: past the ceiling, or
+ * simply not on the scale, which a hand-written API call or an import can produce.
  *
- * The ceiling moved from 50 years to 30, so a goal saved under the older scale can hold
- * a figure past the last position, and `horizonPositionOf` clamps rather than inventing
- * a position for it. Clamping is the right thing for the handle and the wrong thing on
- * its own: the reader would see 30 years, the database would still hold 40, and the
- * difference would only surface once they saved and lost it.
- *
- * So the stored value is left alone, on disk and untouched by any migration, and the form
- * says out loud that it is showing something else. Nothing shortens a horizon except a
- * reader pressing save, which is a decision they took with the figure in front of them.
- * The same check catches a value that simply is not on the scale, 30 months for one,
- * which a hand-written API call or an import can produce just as easily.
+ * `horizonPositionOf` clamps rather than inventing a position, which is right for the
+ * handle and wrong on its own: the reader would see one figure and the database hold
+ * another, and the difference would surface only once they saved and lost it. So the
+ * stored value is left alone and the form says out loud that it is showing something else.
  */
 export function horizonIsOffScale(months: number): boolean {
   return horizonMonthsAt(horizonPositionOf(months)) !== months;
@@ -220,15 +202,11 @@ export function horizonDate(months: number, from: Date): Date {
 /* -------------------------------------------------------------------------- */
 
 /**
- * When the goal would be reached at the stated rhythm, if nothing else happened.
+ * When the goal would be reached at the stated rhythm, if nothing else happened:
+ * deliberately arithmetic and nothing more, assuming no return, no interest and no market
+ * at all, which the screen says beside the date rather than leaving the reader to guess.
  *
- * Deliberately arithmetic and nothing more: the missing amount divided by what one
- * month of contributions comes to. It assumes no return, no interest and no market at
- * all, which is the only honest thing a projection on this page can assume, and the
- * screen says so beside the date rather than leaving the reader to guess.
- *
- * Null when there is nothing to project: no contribution, no rhythm, or a goal that is
- * already there.
+ * Null when there is nothing to project.
  */
 export function monthsToReach(goal: Goal, funding: Funding): number | null {
   if (!goal.contributionAmount || !goal.contributionFrequency) return null;
@@ -248,11 +226,9 @@ export function monthsToReach(goal: Goal, funding: Funding): number | null {
 export type GoalStanding = 'reached' | 'overdue' | 'running' | 'undated';
 
 /**
- * The one thing a goal card says before any figure: where it is in its own life.
- *
- * Reached wins over overdue on purpose. A goal that was met and whose date has since
- * passed is a goal that was met; marking it late would be the application telling a
- * reader off for something they did.
+ * The one thing a goal card says before any figure: where it is in its own life. Reached
+ * wins over overdue, because a goal that was met and whose date has since passed is a goal
+ * that was met.
  */
 export function standingOf(goal: Goal, funding: Funding, today: Date): GoalStanding {
   if (funding.state !== 'under') return 'reached';

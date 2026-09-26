@@ -1,15 +1,13 @@
 /**
  * Copy text to the clipboard. Returns true on success, false otherwise.
  *
- * `navigator.clipboard` only exists in a secure context, which covers the two ways
- * this app is normally reached — localhost and HTTPS — but not a self-hosted instance
- * opened over plain HTTP on a LAN or VPN address. There the property is undefined, and
- * without a fallback every copy button silently does nothing, including the one offering
- * the 2FA recovery codes, which are shown once.
+ * `navigator.clipboard` only exists in a secure context, which a self-hosted instance
+ * opened over plain HTTP on a LAN address is not. Without a fallback every copy button
+ * there silently does nothing, including the one offering the 2FA recovery codes, which
+ * are shown once.
  *
- * The fallback is `execCommand('copy')`: deprecated, but the only thing that works
- * outside a secure context and supported everywhere. It is tried second, so a modern
- * browser never reaches it.
+ * The fallback is `execCommand('copy')`: deprecated, but the only thing that works outside
+ * a secure context. It is tried second, so a modern browser never reaches it.
  */
 export async function copyText(text: string): Promise<boolean> {
   if (navigator.clipboard) {

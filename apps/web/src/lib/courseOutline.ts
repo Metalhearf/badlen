@@ -1,14 +1,11 @@
 /**
- * The shape of the course, without a word of its text: which chapters exist and how
- * many sections each one holds.
+ * The shape of the course, without a word of its text: which chapters exist and how many
+ * sections each one holds.
  *
- * Everything that reads course progress inside the Learn area gets these counts for
- * free, because it is already holding the chapters (`components/learn/CourseView.tsx`
- * reads them off the `course` locale namespace). This list exists for the readers
- * that are not in the Learn area and must not drag it in: `course.json` is 228 kB per
- * language, deliberately kept out of the eager locale glob (`i18n/index.ts`), and the
- * settings card that summarises progress before offering to erase it would otherwise
- * fetch the whole course to say "14 sections out of 48".
+ * It exists for the readers outside the Learn area, which must not drag the course in:
+ * `course.json` is hundreds of kilobytes per language and deliberately kept out of the
+ * eager locale glob, and a settings card summarising progress would otherwise fetch the
+ * whole course to print two numbers.
  *
  * It is a copy, so it is inventoried: `courseOutline.test.ts` reads both `course.json`
  * files and fails the day a chapter is added, renamed, reordered or resized.

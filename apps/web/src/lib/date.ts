@@ -4,28 +4,23 @@ import { dateLocale, formatDate, readDateFormat, type DateFormat } from './prefs
 /**
  * Reading and writing the dates a reader types.
  *
- * There is no `<input type="date">` anywhere in this application. The native box follows
- * the browser locale rather than the reader's own choice, and on a French browser it is a
- * US order as often as not, so the box is a text box and this file is what turns what was
- * typed into a stored `YYYY-MM-DD` day, and back.
+ * There is no `<input type="date">` anywhere in this application: the native box follows
+ * the browser locale rather than the reader's own choice. So every date box is a text box,
+ * and this file turns what was typed into a stored `YYYY-MM-DD` day, and back.
  *
  * One rule runs through everything below: **accept every notation, write back only the one
- * the reader chose.** Badlen already displays dates in that notation everywhere else, and a
- * box that then demanded `JJ/MM/AAAA` contradicted three of the four settings on offer.
- * Somebody who reads `2026-01-12` all day and types `12/01/2026` out of habit is understood
- * rather than refused.
+ * the reader chose.** Somebody who reads `2026-01-12` all day and types `12/01/2026` out
+ * of habit is understood rather than refused.
  *
- * The price of accepting everything is ambiguity, and it is paid here rather than hidden.
- * `03/04/2026` is the 3rd of April to one reader and the 4th of March to another, and both
- * are real days: nothing about the text decides it. So the reader's own format decides it --
- * never an order of attempts, never the first reading that happens to be a valid day -- and
- * `readDateInput` says out loud, through `ambiguous`, when it had to make that call. A date
- * read the wrong way raises no error at all: it simply saves the wrong day, and the only
- * defence a reader has is seeing what was understood.
+ * The price is ambiguity, and it is paid here rather than hidden. `03/04/2026` is two real
+ * days and nothing about the text decides which, so the reader's own format decides it —
+ * never an order of attempts, never the first reading that happens to be valid — and
+ * `readDateInput` says so through `ambiguous`. A date read the wrong way raises no error
+ * at all, it saves the wrong day, and the only defence a reader has is seeing what was
+ * understood.
  *
- * A two-digit year is the one thing refused. `12/01/98` is 1998 or 2098 and no preference
- * settles which, so there is nothing here to resolve it with: guessing a century on a birth
- * date is exactly the silent mistake the rest of this file exists to prevent.
+ * A two-digit year is the one thing refused: no preference settles which century it is,
+ * and guessing one is the silent mistake the rest of this file exists to prevent.
  */
 
 /** A day as three numbers, before anything has been checked about it. */

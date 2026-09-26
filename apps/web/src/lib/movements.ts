@@ -6,17 +6,14 @@ import { formatMonthYear } from './goalDates';
  * What `GET /movements` answers, and how a perimeter is asked for.
  *
  * The three kinds are one union with a `kind` on it rather than three lists, because the
- * screen draws them in one calendar: a month of a category that holds a current account
- * and a PEA is one run of rows the reader reads down, and three arrays would have to be
- * interleaved by whoever drew them.
+ * screen draws them in one calendar and three arrays would have to be interleaved by
+ * whoever drew them.
  */
 
 /**
- * A cash flow of the perimeter.
- *
- * `TxRow` and not a shape of its own: this is the row the operation's own edit dialog reads,
- * so extending it is what lets that dialog be opened on a movement without a second fetch
- * and without a second idea of what an operation is.
+ * A cash flow of the perimeter. `TxRow` and not a shape of its own, so the operation's own
+ * edit dialog can be opened on a movement without a second fetch and without a second idea
+ * of what an operation is.
  */
 export interface CashMovement extends TxRow {
   kind: 'transaction';
@@ -52,14 +49,12 @@ export interface LotMovement {
 /**
  * What one account's balance did between two of the days somebody typed it on.
  *
- * Nothing stores a step: it is the difference between a balance and the one before it,
- * and `id` is the balance it ends on. That id is what the qualification is written
- * against, through the route that repairs a balance -- so a row here carries `accountId`
- * for the same reason it carries `id`, both halves of that address being needed.
+ * Nothing stores a step: it is the difference between a balance and the one before it, and
+ * `id` is the balance it ends on, which is what the qualification is written against.
  *
- * No `label`: what this row is called is a sentence in the reader's language, decided
- * from `changeKind` and the direction of `amount`, and a label sent from the server
- * would be a French word printed to an English reader.
+ * No `label`: what this row is called is a sentence in the reader's language, decided from
+ * `changeKind` and the direction of `amount`, and a label sent from the server would be a
+ * French word printed to an English reader.
  */
 export interface BalanceMovement {
   kind: 'balance';
@@ -103,12 +98,9 @@ export interface MovementsAnswer {
 }
 
 /**
- * The address of one perimeter's movements.
- *
- * The ids are joined rather than repeated, so the request a category makes is one
- * readable pair and the react-query key that identifies it is one string. `limit` is
- * always sent: the page raises it to ask for more history, and a request with no limit
- * would be indistinguishable from the first one.
+ * The address of one perimeter's movements. The ids are joined rather than repeated, so
+ * the react-query key that identifies the request is one string. `limit` is always sent,
+ * since the page raises it to ask for more history.
  */
 export function movementsQuery(accountIds: readonly string[], limit: number): string {
   const params = new URLSearchParams({ accounts: accountIds.join(','), limit: String(limit) });

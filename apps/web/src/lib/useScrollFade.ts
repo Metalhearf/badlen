@@ -6,27 +6,17 @@ export type ScrollFade = 'none' | 'top' | 'bottom' | 'both';
 /**
  * Which edges of the box this ref is attached to are hiding something.
  *
- * A scroller says "there is more" with its scrollbar, and a scroller that hides its
- * scrollbar says nothing at all. The sidebar's list of places is one of those
- * (`.scrollbar-none`, so a 72px rail is not half gutter), and under 910px of window
- * its last entry is below the fold while the list still ends on a section divider:
- * it reads as a finished list rather than a cut one. This is what tells the edge to
- * fade instead (`[data-scroll-fade]` in index.css).
+ * A scroller that hides its scrollbar says nothing about there being more, and the
+ * sidebar's list of places ends on a section divider, so on a short window it reads as a
+ * finished list rather than a cut one. This is what tells the edge to fade instead
+ * (`[data-scroll-fade]` in index.css).
  *
- * Three things move the answer and all three are watched, because missing any one of
- * them leaves a fade painted over a list that is already fully read:
+ * Three things move the answer and all three are watched: the reader scrolling, the box
+ * changing size, and what is inside it changing height without the box moving, which is a
+ * section being folded. The last is why the children are observed too — a `ResizeObserver`
+ * on the scroller reports its border box and never its `scrollHeight`.
  *
- *  - the reader scrolls, which is the `scroll` listener;
- *  - the box changes size, which is the window getting shorter and is the whole
- *    reason this exists;
- *  - what is inside it changes height without the box moving, which is a section of
- *    the sidebar being folded. That one is why the children are observed too: a
- *    `ResizeObserver` on the scroller reports its border box and never its
- *    `scrollHeight`, so folding a section would have gone unnoticed.
- *
- * Measured in `useLayoutEffect` and not `useEffect`, for the reason
- * `useNarrowerThan` gives: before the first paint, so no frame is drawn with the
- * wrong edge faded.
+ * Measured in `useLayoutEffect`, for the reason `useNarrowerThan` gives.
  */
 export function useScrollFade(): {
   ref: (el: HTMLElement | null) => void;

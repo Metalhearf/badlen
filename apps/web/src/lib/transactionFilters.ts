@@ -4,13 +4,11 @@ import { TRANSACTION_SEARCH_MAX_LENGTH } from '@badlen/shared';
  * What the reader is asking the transaction list for, and how that question reaches the
  * API.
  *
- * Its own module rather than state inside the page for one reason: the same object has to
- * be read three ways. The bar renders it, the query key identifies it, and the route
- * receives it as a query string. Keeping the shape in one place is what stops the third
- * from drifting from the first, which is the classic way a filter ends up drawn on screen
- * and never sent.
+ * Its own module rather than state inside the page, because the same object is read three
+ * ways: the bar renders it, the query key identifies it, and the route receives it as a
+ * query string. One shape is what stops the third from drifting from the first.
  *
- * Everything here is empty-by-default and empty means "do not ask": a blank search is not a
+ * Everything is empty-by-default and empty means "do not ask": a blank search is not a
  * search for blankness, and no direction is both directions.
  */
 export interface TransactionFilters {
@@ -44,11 +42,8 @@ export const NO_FILTERS: TransactionFilters = {
 
 /**
  * A window whose end precedes its start, which is a question with no answer rather than a
- * question with no result.
- *
- * The route refuses it, and it is reachable two ways: typing the second date before
- * correcting the first, and an address hand-edited or kept from a mistyped one. Named here
- * so the bar can say so and the page can decline to ask.
+ * question with no result. The route refuses it; naming it here is what lets the bar say
+ * so and the page decline to ask.
  */
 export function periodReversed(f: TransactionFilters): boolean {
   return f.from !== '' && f.to !== '' && f.from > f.to;
@@ -68,14 +63,12 @@ export function hasFilters(f: TransactionFilters): boolean {
 }
 
 /**
- * The filters as `GET /transactions` reads them, cursor included.
- *
- * Blank values are left out entirely rather than sent empty, so the request a reader who
- * cleared their filters makes is byte for byte the one they made before touching anything.
+ * The filters as `GET /transactions` reads them, cursor included. Blank values are left
+ * out entirely rather than sent empty, so a reader who cleared their filters makes the
+ * request they made before touching anything.
  *
  * `uncategorized` and `categoryId` cannot both be sent: the route refuses the pair, and
- * the bar already makes them exclusive on screen. The guard is repeated here so no future
- * caller of this function can build the refused request by accident.
+ * the guard is repeated here so no caller can build the refused request by accident.
  */
 export function transactionsQuery(f: TransactionFilters, after?: string): string {
   const params = new URLSearchParams();
