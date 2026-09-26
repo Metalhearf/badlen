@@ -1,8 +1,8 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import ts from 'typescript';
 import { Decimal } from 'decimal.js';
 import { AMOUNT_CEILING, fitsAmountColumn } from './decimal-input';
+import { sources } from './sources';
 
 /**
  * The guard: no amount enters this application as a JSON number.
@@ -16,9 +16,13 @@ import { AMOUNT_CEILING, fitsAmountColumn } from './decimal-input';
  * carries `@DecimalString(SHAPE)`, which takes the string form and nothing else.
  * Anything else has to be declared below with the reason it is not money, which is a
  * sentence somebody has to write rather than a check somebody can forget.
+ *
+ * Every class with decorated properties is read, wherever it is declared, and off the
+ * syntax tree. This file used to open the files called `dto.ts` and split the text on
+ * semicolons: seven DTO classes of this API are declared inside their controller, and the
+ * quality review put `@IsNumber() amount!: number` in one of them with all four cases
+ * still green.
  */
-
-const DTO_DIR = join(import.meta.dirname, '..');
 
 /** A property name that sounds like an amount, a quantity or a rate. */
 const SOUNDS_LIKE_MONEY =
@@ -58,42 +62,37 @@ interface Field {
   decorators: string;
 }
 
-/** Every DTO file under apps/api/src, whatever its depth. */
-function dtoFiles(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'generated' && entry.name !== 'node_modules') dtoFiles(full, found);
-    } else if (entry.name === 'dto.ts' || entry.name.endsWith('.dto.ts')) {
-      found.push(full);
-    }
-  }
-  return found;
-}
-
 /**
- * The declared fields of a file, each with the decorators that precede it.
+ * Every declared property of every class that decorates at least one of its properties.
  *
- * A property declaration ends at a `;`, and everything since the previous `;` or `{`
- * is what decorates it, which is true of both styles the codebase uses (one decorator
- * per line and several on the declaration's own line).
+ * That shape is what a request body is in this codebase, and it is the whole of the net:
+ * a class is a node whatever the file is called, so a DTO moved into a controller, a
+ * service or a module is read here exactly as one in `dto.ts` is.
  */
-function fields(source: string, relative: string): Field[] {
-  const clean = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+function everyField(): Field[] {
   const out: Field[] = [];
-  for (const [, name, body] of clean.matchAll(/export class (\w+)\s*\{([\s\S]*?)\n\}/g)) {
-    for (const raw of body!.split(';')) {
-      const chunk = raw.trim();
-      const declaration = /(?:^|\)\s*|\n\s*)([A-Za-z_]\w*)[?!]?\s*:\s*([^;]+)$/.exec(chunk);
-      if (!declaration) continue;
-      out.push({
-        key: `${relative}:${name}.${declaration[1]}`,
-        type: declaration[2]!.trim(),
-        // The match starts one character before the name, so the decorator it belongs
-        // to keeps the closing parenthesis that says which shape it asked for.
-        decorators: chunk.slice(0, declaration.index + 1).replace(/\s+/g, ' '),
-      });
-    }
+  for (const { file, text } of sources()) {
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node) => {
+      if (ts.isClassDeclaration(node) && node.name) {
+        const properties = node.members.filter(ts.isPropertyDeclaration);
+        const decorated = properties.filter((p) => (ts.getDecorators(p) ?? []).length > 0);
+        if (decorated.length > 0)
+          for (const property of properties) {
+            if (!ts.isIdentifier(property.name)) continue;
+            out.push({
+              key: `${file}:${node.name.text}.${property.name.text}`,
+              type: property.type ? property.type.getText(source) : '',
+              decorators: (ts.getDecorators(property) ?? [])
+                .map((d) => d.getText(source))
+                .join(' ')
+                .replace(/\s+/g, ' '),
+            });
+          }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   }
   return out;
 }
@@ -107,13 +106,6 @@ function fields(source: string, relative: string): Field[] {
 function moneyFields(): Field[] {
   return everyField().filter(
     (f) => SOUNDS_LIKE_MONEY.test(f.key.split('.').pop()!) && !/^boolean/.test(f.type),
-  );
-}
-
-/** Every declared field of every DTO, money-sounding or not. */
-function everyField(): Field[] {
-  return dtoFiles(DTO_DIR).flatMap((file) =>
-    fields(readFileSync(file, 'utf8'), file.slice(DTO_DIR.length + 1)),
   );
 }
 

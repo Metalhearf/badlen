@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import ts from 'typescript';
+import { sources } from './sources';
 
 /**
  * Every route this API declares, read off the controller sources rather than off a list
@@ -25,28 +24,13 @@ import ts from 'typescript';
  * `PATCH /accounts/:id/holdings/:holdingId`.
  */
 export function collectRoutes(): string[] {
-  const root = join(__dirname, '..');
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (entry.name.endsWith('.controller.ts')) {
-        files.push(full);
-      }
-    }
-  };
-  walk(root);
+  const controllers = sources((file) => file.endsWith('.controller.ts')).sort((a, b) =>
+    a.file.localeCompare(b.file),
+  );
 
   const routes: string[] = [];
-  for (const file of files.sort()) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+  for (const { file, text } of controllers) {
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     for (const statement of source.statements) {
       if (!ts.isClassDeclaration(statement)) continue;
       const base = decoratorArgument(statement, ['Controller']) ?? '';

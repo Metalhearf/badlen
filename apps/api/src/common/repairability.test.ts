@@ -228,15 +228,30 @@ describe('what a reader creates, and what can be repaired', () => {
   });
 
   /**
-   * The three lines a reader types most often and gets wrong most often. They are
-   * asserted by name rather than by count: this is the promise of the point, and a
-   * change that dropped one of these routes would otherwise only make the inventory
-   * disagree with itself, quietly, in the direction of "no correction available".
+   * The three lines a reader types most often and gets wrong most often. They are named
+   * rather than counted: this is the promise of the point, and a change that dropped one
+   * of these routes would otherwise only make the inventory disagree with itself, quietly,
+   * in the direction of "no correction available".
+   *
+   * Held against the controllers and not against the inventory's own shape. Asking only
+   * whether the entry is a string, which is what this used to do, is a question about the
+   * constant above and no mutation of the product can answer it wrongly.
    */
   it('the three hand-entered rows can be corrected and deleted', () => {
+    const declared = collectRoutes();
     for (const model of ['Holding', 'ManualBalance', 'Transaction'] as const) {
-      expect(typeof INVENTORY[model]!.edit, `${model}.edit`).toBe('string');
-      expect(typeof INVENTORY[model]!.remove, `${model}.remove`).toBe('string');
+      for (const [verb, entry] of [
+        ['PATCH', INVENTORY[model]!.edit],
+        ['DELETE', INVENTORY[model]!.remove],
+      ] as const) {
+        expect(typeof entry, `${model} ${verb}`).toBe('string');
+        const routes = routesOf(entry as string);
+        expect(routes.length, `${model} ${verb}`).toBeGreaterThan(0);
+        for (const route of routes) {
+          expect(declared, `${model} ${verb}`).toContain(route);
+          expect(route.startsWith(`${verb} `), route).toBe(true);
+        }
+      }
     }
   });
 });
