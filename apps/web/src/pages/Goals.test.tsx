@@ -363,11 +363,11 @@ describe('Goals: the safety cushion', () => {
   /**
    * The mark beside the heading, and the scale it reads.
    *
-   * It used to band the target itself against the course's fixed three to nine, so a
-   * reader who asked for twelve months wore the "that is a lot" colour with a bar beside
-   * it saying underfunded. It now reads what the linked account covers against the months
-   * that reader asked for, which is `emergencyFundStatus` -- the scale the Synthèse tile
-   * has drawn this same cushion with all along.
+   * It reads what the linked account covers against the months that reader asked for, which
+   * is `emergencyFundStatus` -- the scale the Synthèse tile draws this same cushion with.
+   * Banding the target itself against the course's fixed three to nine instead would make a
+   * reader who asked for twelve months wear the "that is a lot" colour beside a bar saying
+   * underfunded.
    *
    * Read off the style attribute rather than a class: the three colours are tokens picked
    * from a table, and a generated class per status would be three strings a build could

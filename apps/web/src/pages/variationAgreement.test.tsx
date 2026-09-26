@@ -89,9 +89,8 @@ const dashboard = (over: Partial<DashboardData> = {}): DashboardData =>
   }) as DashboardData;
 
 /**
- * The analytics answer behind the evolution curve, with the very points the page used to
- * do its own arithmetic on: 100 000 to 115 000, which is the 15 % the summary must no
- * longer print.
+ * The analytics answer behind the evolution curve, on the points a page doing its own
+ * arithmetic would read as 100 000 to 115 000: the 15 % the summary must not print.
  */
 const analytics = {
   rate: 5,
@@ -219,7 +218,7 @@ describe('the variation announced by the two screens of one wealth', () => {
   });
 
   it('asserts no stability when the wealth was never measured twice', async () => {
-    // One stored point: `WindowChange` is null, and both screens used to coerce that to
+    // One stored point: `WindowChange` is null, and neither screen may coerce that to
     // `+0,00 €`, which says the wealth held still over a period nobody observed twice.
     const once = dashboard({ change: null });
     serve(once);

@@ -476,8 +476,8 @@ describe('stalestQuote', () => {
   });
 
   it('judges the single date against the default threshold with no breakdown', () => {
-    // An aggregate rolled up from account rows, or a response from a build that
-    // predates the breakdown: it must keep behaving exactly as it used to.
+    // An aggregate rolled up from account rows, or a response from a build that predates
+    // the breakdown: the single date has to go on being judged on its own.
     expect(stalestQuote({ ...base, asOf: '2026-07-29' }, TODAY)).toBeNull();
     expect(stalestQuote({ ...base, asOf: '2026-07-27' }, TODAY)).toEqual({
       kind: null,

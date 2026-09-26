@@ -368,8 +368,8 @@ describe('platform fees: the three states', () => {
 
   it('lets the reader declare a fee while nothing else is measurable', async () => {
     // One checking account, no line, no operation, nothing paid: the page has nothing to
-    // report and the reader still has a fee to state. The empty state used to take the
-    // whole screen and the one field they needed with it.
+    // report and the reader still has a fee to state, so the empty state cannot take the
+    // whole screen and the one field they need with it.
     get.mockResolvedValue(
       payload({
         totalPaid: 0,

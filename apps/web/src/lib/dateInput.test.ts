@@ -12,10 +12,9 @@ const { dateInputPattern, dayFirst, parseDateInput, readDateInput, renderDateInp
 /**
  * The four notations a reader can be looking at.
  *
- * Three of them, and not one, is the whole reason this file exists: the box used to write
- * `JJ/MM/AAAA` at everybody, so every reader but one was handed a date box contradicting
- * the setting they had chosen. `locale` is two of the four because it is the language that
- * decides it.
+ * Three of them, and not one, is the whole reason this file exists: a box writing one fixed
+ * notation at everybody contradicts the setting every reader but one has chosen. `locale`
+ * is two of the four because it is the language that decides it.
  */
 const PREFERENCES: { name: string; fmt: DateFormat; lang: string; shows: string }[] = [
   { name: 'locale, in French', fmt: 'locale', lang: 'fr', shows: '12 janv. 2026' },

@@ -343,8 +343,8 @@ describe('Performance', () => {
     const scope = screen.getByRole('group', { name: 'Périmètre du calendrier' });
     expect(within(scope).getByRole('button', { name: 'Tout le patrimoine (€)' })).toBeTruthy();
     expect(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' })).toBeTruthy();
-    // Neither chip is a bare noun any more, so neither can read as a unit switch over
-    // the same data.
+    // Neither chip is a bare noun, so neither can read as a unit switch over the same
+    // data.
     expect(within(scope).queryByRole('button', { name: 'Patrimoine' })).toBeNull();
     expect(within(scope).queryByRole('button', { name: 'Investi' })).toBeNull();
 
@@ -365,18 +365,18 @@ describe('Performance', () => {
   };
 
   /**
-   * « Cascade du patrimoine » was a card of its own drawing two bars: the year's variation
-   * split into contributions and market gain. That split is the last bar of « Apports vs
-   * gains par année », and its four euro figures are the last row of the annual table, so
-   * the chart went and the figures moved into the first card, where a reader looks for a
-   * headline. The variation, the only one of them written nowhere else, is what this pins.
+   * The waterfall's split, the year's variation divided into contributions and market gain,
+   * is already the last bar of « Apports vs gains par année » and the last row of the annual
+   * table, so it has no card of its own: its figures sit in the first frame, where a reader
+   * looks for a headline. The variation, the only one of them written nowhere else, is what
+   * this pins.
    */
   it('keeps the three waterfall figures in the first frame, without the frame', async () => {
     get.mockResolvedValue(SPLIT_YEAR);
     renderPage();
     await screen.findByText('Performance des investissements');
 
-    // No heading of its own any more, in either language.
+    // No heading of its own, in either language.
     expect(screen.queryByText('Cascade du patrimoine')).toBeNull();
     expect(screen.queryByText('Net worth bridge')).toBeNull();
 

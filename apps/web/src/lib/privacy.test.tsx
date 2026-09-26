@@ -10,11 +10,10 @@ import { MoneyText, PrivacyProvider } from './privacy';
 /**
  * Privacy mode has to work in every language the app ships.
  *
- * It did not. `format.ts` lets `Intl` decide what an amount looks like — a French
- * reader gets `18 900,00 €`, an English one `€18,900.00` — and the masking used to
- * describe an amount a second time, by hand, expecting the digits and then the sign.
- * With the mode on, an English reader's amounts stayed on screen inside every sentence
- * that named one: 28 places across 13 components.
+ * `format.ts` lets `Intl` decide what an amount looks like -- a French reader gets
+ * `18 900,00 €`, an English one `€18,900.00` -- so masking that describes an amount a
+ * second time by hand, expecting the digits and then the sign, leaves an English reader's
+ * amounts on screen inside every sentence that names one.
  *
  * So no case below is typed out. Each is generated from `formatEur` itself, for every
  * locale in LOCALES and every notation the app renders, and asserts two things: the

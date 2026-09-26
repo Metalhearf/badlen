@@ -20,8 +20,8 @@ const MODE_KEY = 'badlen-theme-mode';
 const SKIN_KEY = 'badlen-skin';
 
 // Through `readStored` and not `localStorage` directly: this runs at the root of the
-// tree, before anything is drawn, so a browser that refuses site data used to answer the
-// very first read with a SecurityError and leave the reader a blank page.
+// tree, before anything is drawn, so a browser that refuses site data answers the very
+// first read with a SecurityError and leaves the reader a blank page.
 function initialMode(): ThemeMode {
   const stored = readStored(MODE_KEY);
   if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
@@ -48,7 +48,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [system, setSystem] = useState<Theme>(systemTheme);
 
   // Both arrive as plain strings, from a JSON column the server only pattern-checks, so
-  // they are validated here — which is also where an id from a build that shipped a
+  // they are validated here -- which is also where an id from a build that shipped a
   // palette this one does not have gets turned back into the default.
   const mode: ThemeMode =
     storedMode === 'light' || storedMode === 'dark' || storedMode === 'system'

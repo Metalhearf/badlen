@@ -94,9 +94,9 @@ export function CategoriesTab() {
           ? t('categories.toast.recategorized', { n: res.categorized })
           : t('categories.toast.recategorizeNone'),
       );
-      // The same run as the one the operations page offers, so the same answers expire:
-      // this card used to expire two of them and leave the budget, the curve and the
-      // insight cards showing the totals the run had just moved.
+      // The same run as the one the operations page offers, so the same answers expire.
+      // Expiring only the two obvious ones leaves the budget, the curve and the insight
+      // cards showing the totals the run has just moved.
       invalidateOperation(qc);
     },
     onError: (e) =>

@@ -145,8 +145,8 @@ describe('a session that outlives a server restart', () => {
   });
 
   it('does not leave a signed-in reader stranded on /connexion', async () => {
-    // This is where the reader lands after the failure above, and where he used to
-    // stay: the API answers 200, and the form was rendered on top of it anyway.
+    // This is where the reader lands after the failure above: the API answers 200, and
+    // the form must not be drawn on top of it.
     get.mockImplementation((path: string) =>
       path === '/auth/me'
         ? Promise.resolve(ADA)

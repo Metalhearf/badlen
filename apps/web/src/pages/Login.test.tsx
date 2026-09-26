@@ -158,10 +158,10 @@ describe('the configuration query failing', () => {
   afterEach(cleanup);
 
   /**
-   * `GET /auth/config` is what tells this screen whether sign-up is open and whether a
-   * demo account exists, and its failure used to be swallowed by a bare `.catch()`: the
-   * register link and the demo button both vanished, and nothing said why. A reader met
-   * a screen that had silently lost two of its three ways in.
+   * `GET /auth/config` is what tells this screen whether sign-up is open and whether a demo
+   * account exists. Swallowing its failure in a bare `.catch()` takes the register link and
+   * the demo button away with nothing said, leaving a reader a screen that has silently
+   * lost two of its three ways in.
    */
   it('says so, instead of quietly dropping the demo button and the register link', async () => {
     get.mockRejectedValue(new Error('net::ERR_NETWORK_CHANGED'));

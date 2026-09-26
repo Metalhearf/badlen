@@ -24,8 +24,8 @@ import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 
 installLocalStorage();
 
-/** Two categories, and one of them holding a single account: the case that used to be a
-    shortcut straight past the category. */
+/** Two categories, and one of them holding a single account: the case where the category
+    could be skipped straight past. */
 const ACCOUNTS = [
   {
     id: 'acc-1',
