@@ -9,12 +9,9 @@ import { SegmentedBar } from '../SegmentedBar';
 import { categoryTabPath, categoryTabs, type AccountCategoryGroup } from './categories';
 
 /**
- * A share of the assets, in whole percent, except when whole percent would call it
- * nothing. A 1 000 € wallet next to 375 000 € of everything else is 0.27 % and the
- * card said "0 % des actifs" over a bar that was visibly not empty: the reader is
- * being told the category weighs nothing while being shown that it does. One decimal
- * below the percent buys the honest figure and costs a character on six cards in a
- * hundred.
+ * A share of the assets, in whole percent, except when whole percent would call it nothing:
+ * "0 % des actifs" over a bar that is visibly not empty tells the reader the category
+ * weighs nothing while showing them that it does.
  */
 function sharePercent(ratio: number): string {
   const pct = ratio * 100;
@@ -22,17 +19,13 @@ function sharePercent(ratio: number): string {
 }
 
 /**
- * One category, as a card the whole of which is the click target.
+ * One category, as a card the whole of which is the click target. The figure and the count
+ * are on it rather than behind it: the reason for grouping accounts is to see the health
+ * of the group, and a card carrying only a name would make the reader open five of them.
  *
- * It is meant to be worth reading before it is opened, which is why the figure and
- * the count are on it rather than behind it: the reason for grouping accounts at all
- * is to see the health of the group, and a card carrying only a name would make the
- * reader open five of them to learn what one screen could have said.
- *
- * `assetTotal` is what the share is a share of, and it is passed in rather than
- * derived here so that every card on the screen divides by the same denominator.
- * Null share for a category worth nothing or less: a bar cannot draw a share of
- * assets for something that is not adding to them, and a 0 % bar would claim it did.
+ * `assetTotal` is passed in rather than derived here, so every card on the screen divides
+ * by the same denominator. Null share for a category worth nothing or less: a bar cannot
+ * draw a share of assets for something that is not adding to them.
  */
 export function CategoryCard({
   group,
@@ -58,10 +51,8 @@ export function CategoryCard({
         {/* `min-w-0` on the text side and `shrink-0` on the arrow: without both, a long
             category name pushes the arrow off a 390px card instead of wrapping. */}
         <div className="flex min-w-0 items-center gap-2">
-          {/* Uncoloured on purpose: the hue moved to the bar, and an icon tinted with it
-              would spend the colour twice while making the name harder to read on the
-              paler skins. `text-ink-soft` keeps it a mark beside the label rather than a
-              second heading. */}
+          {/* Uncoloured: the hue is on the bar, and an icon tinted with it would spend the
+              colour twice while reading worse on the paler skins. */}
           <Icon width={17} height={17} className="mt-px shrink-0 text-ink-soft" />
           <span className="font-medium">{group.label}</span>
         </div>

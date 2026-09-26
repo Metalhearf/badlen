@@ -20,43 +20,27 @@ export interface LineHome {
 }
 
 /**
- * Recording a dated order, from the Mouvements tab that lists the orders already there.
+ * Recording a dated order, from the Mouvements tab that lists the orders already there: an
+ * order is a movement of the account, and the reader who has just read October's four
+ * purchases is the reader who records the fifth.
  *
- * **Why here.** An order is a movement of the account, and this is the tab of movements:
- * the reader who has just read October's four purchases is the reader who records the
- * fifth. Until this dialog existed the only place in the product that created one was the
- * thread of lots inside a line's panel, which meant recording a purchase started by
- * opening the security it was a purchase of; the panel is now what a line *is* and no
- * longer what was done to it.
+ * **The line is asked for**, because on this tab an order could be about any of the lines
+ * the perimeter holds, and it is a real list rather than a typed name: an order lands on a
+ * line that already exists and on no other. Where the perimeter holds none the dialog says
+ * so and offers the way to create one, since refusing to open teaches nothing.
  *
- * **The line is asked for, because here it is not known.** In the panel the line was the
- * thing on screen. On this tab an order could be about any of the lines the perimeter
- * holds, so the first control is that choice, and it is a real list rather than a typed
- * name: an order lands on a line that already exists and on no other. When the perimeter
- * holds none, the list would be empty and the dialog says so instead, with the way to
- * create the line -- one link per account that can hold one, which is the same form the
- * Lignes tab links to. Refusing to open at all was the other option and it teaches
- * nothing: a reader on the Mouvements tab of an empty PEA has to learn that an order
- * dates onto a line, not that the tab is broken.
+ * **What the reader reads back.** The three figures the order decides — what the line
+ * holds, what it cost, what it has paid in brokerage — are on screen above the fields,
+ * before and after the write, from the `positions` answer `invalidateLots` expires on
+ * every save.
  *
- * **What the reader reads back.** The three figures the order decides -- what the line
- * holds, what it cost, what it has paid in brokerage -- are on screen above the fields,
- * before and after the write. The thread of lots gave that for free by standing under the
- * three of them; a creation that showed nothing would be the one thing this move could
- * lose, since the whole point of a dated order is those three figures. They come from the
- * `positions` answer this dialog is handed, which `invalidateLots` expires on every save,
- * so the strip is what changed and not what was fetched when the dialog opened.
+ * **The switch of the first lot.** A line whose quantity is the figure somebody typed
+ * stops being that the moment it carries one order, and it is said here at the moment it
+ * is about to happen, or a reader watches the quantity change with nothing to attribute it
+ * to.
  *
- * **The switch of the first lot.** A line whose quantity is still the figure somebody
- * typed stops being that the moment it carries one order: the lots answer from then on.
- * Said here, at the moment it is about to happen, exactly as the panel said it -- the same
- * sentence, because it is the same fact -- or a reader watches the quantity of their line
- * change and has nothing to attribute it to.
- *
- * The five boxes, what they refuse and what a write invalidates all come from
- * `lotEditing`, which the correction of an order on this same tab reads too: two ideas of
- * what a quantity may be would be two chances to disagree about the eighth decimal of a
- * crypto holding.
+ * The five boxes, what they refuse and what a write invalidates all come from `lotEditing`,
+ * which the correction of an order on this same tab reads too.
  */
 export function AddLotDialog({
   lines,
@@ -70,15 +54,13 @@ export function AddLotDialog({
   /** Where to go to create a line, for a perimeter that holds none yet. */
   homes: LineHome[];
   /**
-   * True while the lines are still on the wire. Told apart from having none, because the
-   * two say opposite things: "this compte carries no line" on a compte that carries twelve
-   * is a sentence the reader would act on.
+   * True while the lines are still on the wire, told apart from having none: "this compte
+   * carries no line" on a compte that carries twelve is a sentence the reader would act on.
    */
   loading: boolean;
   /**
-   * True when the perimeter spans several accounts, which is a category: the security
-   * alone does not tell two rows apart there. False on one compte, where naming it in
-   * every option would be one word repeated down the list.
+   * True when the perimeter spans several accounts, where the security alone does not tell
+   * two rows apart. False on one compte, where it would be one word repeated down the list.
    */
   namesAccount: boolean;
   onClose: () => void;
@@ -91,10 +73,9 @@ export function AddLotDialog({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  // The line the reader picked, found back in the current answer rather than captured when
-  // they picked it: every save expires that answer, and the three figures below are the
-  // ones the save has just moved. A line deleted from another screen falls back to the
-  // first, so the dialog is never pointing at a row that is gone.
+  // Found back in the current answer rather than captured when the reader picked it: every
+  // save expires that answer, and the figures below are the ones the save just moved. A
+  // line deleted elsewhere falls back to the first, so this never points at a gone row.
   const line = lines.find((it) => it.id === chosen) ?? lines[0] ?? null;
 
   const write = useMutation({

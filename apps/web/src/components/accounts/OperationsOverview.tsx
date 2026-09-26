@@ -116,16 +116,9 @@ export function OperationsOverview() {
   const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
 
   /**
-   * What the reader is asking the list for, kept in the address and nowhere else.
-   *
-   * The address is the store rather than a copy of one, so there is no second copy to fall
-   * out of step with it: what the bar draws is read from the same place a reload reads it,
-   * and the page cannot show a filter the URL does not carry or carry one it does not show.
-   *
-   * That is what makes a search survive. Searching, opening an operation and coming back to
-   * an empty box is the classic failure of these screens, and the fix is not to remember the
-   * search somewhere clever — it is to have put it in the one place a browser already
-   * restores. It also makes a filtered list something a reader can bookmark and reopen.
+   * What the reader is asking the list for, kept in the address and nowhere else, so there
+   * is no second copy to fall out of step with it and a filtered list is something a
+   * reader can bookmark, leave and come back to.
    *
    * `replace` and not a push, so the back button leaves the page instead of walking back
    * through every word the reader typed.
@@ -138,39 +131,32 @@ export function OperationsOverview() {
   const reversed = periodReversed(filters);
 
   /**
-   * The list, a page at a time, oldest end open.
+   * The list, a page at a time, oldest end open. Progressive rather than numbered: a reader
+   * looks for something recent and goes down until they find it, and nobody knows which
+   * numbered page holds the payment they are after.
    *
-   * Progressive rather than numbered on purpose: on a run of operations a reader looks for
-   * something recent and goes down until they find it, and nobody knows which numbered
-   * page holds the payment they are after. So the next page is asked for behind the last
-   * row already shown, and `total` is what says whether there is one.
-   *
-   * The filters are part of the key, so changing one starts a fresh walk rather than
-   * appending a filtered page under the unfiltered ones, and they are part of the request,
-   * so the answer is cut from every operation the reader owns and not from the page they
-   * happen to hold.
+   * The filters are part of the key, so changing one starts a fresh walk, and part of the
+   * request, so the answer is cut from every operation the reader owns rather than from
+   * the page they happen to hold.
    */
   const list = useInfiniteQuery({
     queryKey: qk.transactions(filters),
     queryFn: ({ pageParam }) =>
       api.get<TransactionPage>(transactionsQuery(filters, pageParam || undefined)),
     initialPageParam: '',
-    // The id of the last row of the last page, or nothing left to ask for. Both stops
-    // matter: `total` closes the button once everything is in, and an empty page closes it
-    // if the count and the rows ever disagree, so no click can come back empty forever.
+    // Both stops matter: `total` closes the button once everything is in, and an empty
+    // page closes it if the count and the rows ever disagree.
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
       if (loaded >= last.total || last.rows.length === 0) return undefined;
       return last.rows[last.rows.length - 1]!.id;
     },
-    // The previous answer stays on screen while the next filter is being fetched, rather
-    // than the table blanking on every keystroke that leaves the search box. It is stale
-    // for the length of one request and never wrong about itself: the count beside it
-    // comes from the same answer as the rows under it.
+    // The previous answer stays on screen while the next filter is fetched, rather than
+    // the table blanking on every keystroke. It is never wrong about itself: the count
+    // beside it comes from the same answer as the rows under it.
     placeholderData: keepPreviousData,
     // A window whose end precedes its start is refused by the route, and asking anyway
-    // would leave the reader looking at the previous answer under the impossible dates
-    // they just typed. The screen says what is wrong instead, and asks nothing.
+    // would leave the reader looking at the previous answer under the dates they typed.
     enabled: !reversed,
   });
   const txs = list.data?.pages.flatMap((p) => p.rows) ?? [];
@@ -182,11 +168,9 @@ export function OperationsOverview() {
   /** No operation at all and nothing being asked of the list: the first-run state. */
   const blank = !reversed && !searching && !list.isLoading && txs.length === 0;
   /**
-   * Whether an operation can be recorded at all. Every one of them sits on an account,
-   * and the dialog's account picker is a required field: with no account it opened on
-   * an empty dropdown with no option in it and a save button greyed out saying nothing.
-   * The button is withheld instead, and the card below sends the reader to the account
-   * forms, which is the step that has to come first.
+   * Whether an operation can be recorded at all: every one of them sits on an account, so
+   * with none the dialog would open on an empty dropdown and a dead save button. The
+   * button is withheld instead and the card below sends the reader to the account forms.
    */
   const canRecord = accounts != null && accounts.length > 0;
 

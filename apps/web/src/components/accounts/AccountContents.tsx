@@ -27,18 +27,14 @@ import { linesAsAssets } from './assets';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
- * What one account holds, which is the first tab of its own five.
+ * What one account holds, in the two shapes accounts come in: a PEA, an assurance vie, a
+ * CTO or a wallet hold lines, and everything else carries one figure somebody stated and
+ * the history of that figure. `holdsLines` is the same answer the tab bar asks for, so the
+ * tabs and the content cannot disagree about what kind of account this is.
  *
- * Two shapes, because accounts come in two: a PEA, an assurance vie, a CTO or a wallet
- * hold lines, and everything else carries one figure somebody stated and the history of
- * that figure. `holdsLines` is the same answer the tab bar above asks for, so the tabs
- * shown and the content below can never disagree about what kind of account this is.
- *
- * Both shapes are somewhere to act and not only somewhere to look, which is the point
- * of opening an account at all: a line can be added, corrected and deleted here, a price
- * refreshed here, a balance stated and an old one repaired here. Adding is the one act
- * that still leads out, because the form it leads to is the one that creates a line and
- * writing a second one would be a second set of rules about what a quantity may be.
+ * Both shapes are somewhere to act and not only somewhere to look. Adding a line is the
+ * one act that leads out, because writing a second form would be a second set of rules
+ * about what a quantity may be.
  */
 export function AccountContents({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
@@ -51,19 +47,15 @@ export function AccountContents({ account }: { account: AccountRow }) {
       {holdsLines(account.type) ? (
         <HeldLines account={account} onChanged={invalidate} />
       ) : (
-        /* The whole of this tab on such an account: the figure somebody stated and the
-           history of that figure. The account's own facts -- the sheet, the opening date,
-           the fees -- are on Réglages, where every account has them and not only the ones
-           holding no line. */
+        /* The whole of this tab on such an account. The account's own facts are on
+           Réglages, where every account has them and not only the ones holding no line. */
         <StatedBalance account={account} onChanged={invalidate} />
       )}
 
-      {/* No cash card any more: an envelope that carries a pocket carries it as a row of
-          the table above, and stating a new figure for it is that row's own pencil (see
-          `CashRowDialog`). What is left here is the account that holds lines AND a stated
-          balance without holding a pocket -- an assurance-vie -- where the valuation adds
-          the two, so hiding the balance would leave the figure above unexplained by
-          everything on screen. */}
+      {/* An envelope that carries a pocket carries it as a row of the table above, its own
+          pencil stating a new figure (see `CashRowDialog`). What is left here is the
+          account holding lines AND a stated balance without a pocket, where the valuation
+          adds the two and hiding the balance would leave the figure above unexplained. */}
       {holdsLines(account.type) && !hasCashPocket(account.type) && account.balanceAsOf !== null && (
         <Card>
           <p className="measure-line text-sm text-ink-soft">{t('accounts.linesAndBalance')}</p>
@@ -75,43 +67,28 @@ export function AccountContents({ account }: { account: AccountRow }) {
 }
 
 /**
- * The id of the cash row of the table below.
- *
- * A word no holding id can be, since those are cuids: it is what tells the pencil of
- * that row from the pencil of a line, and what the ring's own cash slice is keyed on.
+ * The id of the cash row of the table below: a word no holding id can be, since those are
+ * cuids.
  */
 const CASH_ROW = 'cash';
 
 /**
  * The securities held in this account, as the same table of assets the category above it
- * draws, one level down.
+ * draws, one level down. Read from the same `positions` answer the positions screen reads:
+ * one computation of what a line is worth, whichever screen is asking.
  *
- * Read from the same `positions` answer the positions screen reads, filtered to this
- * account: one computation of what a line is worth, whichever screen is asking. A line
- * with no known price says so rather than showing a zero.
+ * Two of the table's columns are answered differently here:
  *
- * Two of the table's columns are answered differently here, and both are worth saying:
+ *  - the gain is what the units are worth against what they cost, not the account's
+ *    performance, which is a rate over a period and belongs to the tab of that name;
+ *  - there is no Var. YTD at all, and the column is absent rather than empty: the stored
+ *    history breaks a day down by category and by nothing finer, so inventing a per-line
+ *    curve here would be a second valuation rule beside `historyValuer`.
  *
- *  - the gain is what the units are worth against what they cost, from the same
- *    `positions` route the accounts table draws that column from. It is not
- *    the account's performance, which is a rate over a period and belongs to the tab of
- *    that name;
- *  - there is no Var. YTD at all, and the column is absent rather than empty. The stored
- *    history breaks a day down by category and by nothing finer, so a line has no curve
- *    of its own to measure a year against, and inventing one here would be a second
- *    valuation rule beside `historyValuer`.
- *
- * Each row carries two doors and they answer two questions. The name opens the line's own
- * panel, which is a reading of it: what it has been worth, and what it is made of. The
- * pencil beside that name opens the seven figures somebody declared about it -- the
- * quantity and the amount typed by hand, the brokerage, the TER, the day it entered the
- * portfolio, the declaration that it is worth nothing, its deletion -- and it is the only
- * door onto them in the product. A dated order is neither: it is a movement of the account
- * and it is recorded, corrected and deleted on the Mouvements tab, beside the cash flows
- * of the same weeks.
- *
- * Under the table, what selling these lines would cost in tax, which is a fact about the
- * envelope before it is a fact about the lines: see `FiscalEstimate`.
+ * Each row carries two doors. The name opens the line's own panel, a reading of it; the
+ * pencil opens the figures somebody declared about it, the only door onto them in the
+ * product. A dated order is neither: it is a movement of the account, recorded and
+ * corrected on the Mouvements tab.
  */
 function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
@@ -119,11 +96,9 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
     queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
   });
-  // The line being read and the line being repaired, held here and not on the row, so one
-  // dialog of each is drawn for the list rather than one per line. The id and not the row:
-  // every write behind the repair refreshes this query, and a row captured at opening time
-  // would go on showing the figures the reader has just changed -- which is exactly what
-  // has to move when the first dated lot takes the quantity over.
+  // Held here and not on the row, so one dialog of each is drawn for the list rather than
+  // one per line. The id and not the row: every write refreshes this query, and a row
+  // captured at opening time would go on showing the figures the reader just changed.
   const [opened, setOpened] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<string | null>(null);
 

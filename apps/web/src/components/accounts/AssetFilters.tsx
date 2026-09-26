@@ -13,14 +13,13 @@ export interface FilterChoice {
 /**
  * A filter offered as a chip that grows into the list of what is actually there.
  *
- * "+ Type" rather than a dropdown reading "Tous les types": the closed state says what
- * can be added and takes the width of two words, which is what lets three of them and a
- * search box share one line above a table. Open, it is a list of checkboxes, because
- * narrowing to two types at once is the gesture this replaces and a select cannot make it.
+ * "+ Type" rather than a dropdown reading "Tous les types": the closed state takes the
+ * width of two words, which is what lets three of them and a search box share one line.
+ * Open, it is a list of checkboxes, because narrowing to two types at once is the gesture
+ * this replaces and a select cannot make it.
  *
  * The choices are built from the rows on screen and carry their counts, so a filter never
- * offers a value nothing has: an empty result is a dead end a reader has to undo, and the
- * only way to reach one here is to combine two filters that disagree.
+ * offers a value nothing has.
  */
 export function FilterChip({
   label,
@@ -43,11 +42,9 @@ export function FilterChip({
     onChange(selected.includes(key) ? selected.filter((it) => it !== key) : [...selected, key]);
 
   return (
-    // Escape closes it, from anywhere inside. Without that the only way out of an open
-    // menu is a click on the sheet behind it, which a reader working by keyboard cannot
-    // make and which leaves an invisible overlay swallowing every other control on the
-    // bar -- seen in a real browser, where the grouping switch beside it stopped
-    // answering entirely.
+    // Escape closes it, from anywhere inside. Without that the only way out is a click on
+    // the sheet behind it, which a reader on the keyboard cannot make and which leaves an
+    // invisible overlay swallowing every other control on the bar.
     <div
       className="relative inline-block"
       onKeyDown={(e) => {
@@ -56,10 +53,8 @@ export function FilterChip({
         setOpen(false);
       }}
     >
-      {/* 44px tall under a coarse pointer, like every other control a thumb has to hit
-          on this screen. The chip and its clear button are two targets and not one: pressing
-          "Type: 2" has to reopen the list, or the only way back to the list is to clear
-          the filter first. */}
+      {/* The chip and its clear button are two targets and not one: pressing the chip has
+          to reopen the list, or the only way back to it is to clear the filter first. */}
       <span
         className={clsx(
           'inline-flex items-center rounded-full border text-xs font-medium pointer-coarse:min-h-11',
@@ -127,9 +122,9 @@ export function FilterChip({
 /**
  * The search box beside those chips: one field over the three things a row says.
  *
- * Named by its placeholder alone would leave it unlabelled the moment something is typed
- * into it, so the label is there and only hidden. `type="search"` is what gives a phone
- * keyboard its "rechercher" key and the field its own clear button.
+ * A placeholder alone would leave it unlabelled the moment something is typed into it, so
+ * the label is there and only hidden. `type="search"` is what gives a phone keyboard its
+ * "rechercher" key and the field its own clear button.
  */
 export function AssetSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation('wealth');

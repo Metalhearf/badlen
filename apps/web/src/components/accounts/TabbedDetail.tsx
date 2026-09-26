@@ -8,23 +8,14 @@ import { IconArrowLeft } from '../icons';
 import type { CategoryTabKey } from './categories';
 
 /**
- * The frame a category and an account are both opened in: what the thing is worth, and
- * the tabs it answers on.
+ * The frame a category and an account are both opened in: what the thing is worth, and the
+ * tabs it answers on.
  *
- * One component and not two, because the two levels are the same screen a level apart.
- * An account carries its own pair of tabs, which only works if a tab bar means the same
- * thing wherever it is: same order, same folder look, and a
- * figure in the same corner. Written twice, the two would drift the first time one of
- * them gained a tab.
- *
- * The one label that is not the same at both levels is the first, and that is the whole
- * point of it: a category lists comptes and an account lists what it holds, so naming
- * both "Actifs" would have been one word covering two different lists. Which tabs there
- * are and what each is called is `categoryTabs`/`accountTabs`' answer; this frame only
- * draws what it is handed.
- *
- * What differs between the levels is passed in and nothing else: the trail, the name,
- * the line under it, the amount, which tabs are shown, and the panel itself.
+ * One component and not two, because a tab bar has to mean the same thing wherever it is:
+ * same order, same folder look, figure in the same corner. The one label that differs is
+ * the first, since a category lists comptes and an account lists what it holds; which tabs
+ * there are and what each is called is `categoryTabs`/`accountTabs`' answer, and this
+ * frame only draws what it is handed.
  */
 export function TabbedDetail({
   back,
@@ -37,13 +28,9 @@ export function TabbedDetail({
   children,
 }: {
   /**
-   * The immediate parent, named: an account goes back to its category.
-   *
-   * Optional because a category carries none. The sidebar leads to the section's home
-   * from every page, so from a category the home is one click away already, and a second
-   * link to it above the heading cost a row of height for a control already in reach.
-   * The account keeps its own, which is the step the sidebar names but does not make:
-   * back to *this* category by name.
+   * The immediate parent, named: an account goes back to its category. Optional because a
+   * category carries none — the sidebar already leads to the section's home from every
+   * page, while back to *this* category by name is the step it does not make.
    */
   back?: { to: string; label: string };
   title: string;
@@ -59,9 +46,8 @@ export function TabbedDetail({
     to: string;
     /**
      * Set on a tab whose address is a prefix of its sibling's, which is the category's
-     * first tab: it writes no segment of its own, so `/investissement` would
-     * otherwise stay matched from the Mouvements tab hanging off it and the bar would
-     * show two selected tabs at once.
+     * first tab: it writes no segment of its own, so without this the bar would show two
+     * selected tabs at once.
      */
     end?: boolean;
   }[];
@@ -73,10 +59,9 @@ export function TabbedDetail({
   return (
     <div className="flex flex-col gap-6">
       {/* The way back, above the heading and reachable from the keyboard: a reader who
-          opened this from the list must not need the browser's own button to leave it.
-          One step at a time and up the same path they came down, so an account leads to
-          its category. The padding is what makes it 44px tall for a thumb, and the
-          negative margins put the text back where it would sit without it. */}
+          opened this from the list must not need the browser's own button to leave it. The
+          padding is what makes it 44px tall for a thumb, and the negative margins put the
+          text back where it would sit without it. */}
       {back && (
         <Link
           to={back.to}

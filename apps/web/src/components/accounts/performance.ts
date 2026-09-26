@@ -20,12 +20,10 @@ export interface AccountVariation {
 }
 
 /**
- * Every account's variation over one window, for a table that draws one figure per row.
- *
- * A separate query from the tab's, and a separate route: this asks the same question of
- * every account at once, so a list of thirty rows costs one request rather than thirty.
- * Both rest on the same service and the same rule, which is what lets a row and the tab
- * it opens agree.
+ * Every account's variation over one window, for a table that draws one figure per row: a
+ * separate route, asking the same question of every account at once, so a list of thirty
+ * rows costs one request rather than thirty. Both rest on the same service and the same
+ * rule, which is what lets a row and the tab it opens agree.
  */
 export function useAccountVariations(window: TimeWindow) {
   return useQuery({

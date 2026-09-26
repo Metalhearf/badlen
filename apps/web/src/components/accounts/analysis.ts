@@ -3,10 +3,8 @@ import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 
 /**
- * Which of the two levels of the accounts screen is asking.
- *
- * The same two the Performance tab beside it answers for, and deliberately smaller
- * than its scope: this tab needs nothing but the address, because the server has
+ * Which of the two levels of the accounts screen is asking. Deliberately smaller than the
+ * Performance tab's scope: this one needs nothing but the address, the server having
  * already decided everything the account's type would have been asked about.
  */
 export type AnalysisScope =
@@ -34,14 +32,12 @@ export interface ScopeAnalysis {
 }
 
 /**
- * The analysis of a category or of one account, from the route that answers it.
+ * The analysis of a category or of one account. Both answer the same shape, so unlike the
+ * performance hook next door this one has nothing to reconcile: the difference between the
+ * two levels is a path segment.
  *
- * Both are one route apart and answer the same shape, so unlike the performance hook
- * next door this one has nothing to reconcile: the difference between the two levels
- * is a path segment. A stale time of an hour, because the answer moves when a price
- * moves or a reader types a TER, and the sector split behind it is cached for a week
- * on the server: refetching it on every tab change would spend a network round trip
- * to be told the same thing.
+ * A stale time of an hour, because the answer only moves when a price moves or a reader
+ * types a TER, and the sector split behind it is cached for a week on the server.
  */
 export function useScopeAnalysis(scope: AnalysisScope): {
   data: ScopeAnalysis | undefined;

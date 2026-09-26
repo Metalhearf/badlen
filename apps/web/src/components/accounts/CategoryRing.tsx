@@ -1,14 +1,12 @@
 /**
- * Small hollow donut for a share: the ring fills to it, with the percentage in the
- * centre. Pure CSS (conic-gradient), no chart lib. `pct` null (e.g. a debt) shows a
- * plain dot.
+ * Small hollow donut for a share, with the percentage in the centre. Pure CSS
+ * (conic-gradient), no chart lib. `pct` null (a debt) shows a plain dot.
  *
- * `size` and `bare` are what let a table cell borrow it. At 16px there is no room for a
- * figure inside the hole, and none is wanted: the share is written in full beside the
- * ring there, so the ring is the length and the text is the figure. It stays the same
- * mark either way, which is the point of it being one component -- the share of a
- * category and the share of one asset are the same quantity a level apart, and a second
- * way of drawing it would be a third visual language on a screen that already carries two.
+ * `size` and `bare` are what let a table cell borrow it: at 16px there is no room for a
+ * figure inside the hole and none is wanted, the share being written in full beside the
+ * ring there. It stays the same mark either way, which is the point of it being one
+ * component: the share of a category and the share of one asset are one quantity a level
+ * apart.
  */
 export function CategoryRing({
   pct,

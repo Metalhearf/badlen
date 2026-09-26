@@ -12,23 +12,18 @@ import { categoryLabel } from '../../lib/assetClasses';
 /**
  * Every category, labelled, in the order every surface shows them.
  *
- * What a reader is offered to pick from, as against `splitAccountsByCategory` below,
- * which is what a reader holds: a filter has to offer the category the reader has no
- * account in, or unticking it is the only way to discover it was never there. The list
- * is the derived one and the order is the shared one, so neither is a copy -- the
- * dashboard filter used to carry six of the ten, written out by hand, and a reader
- * holding a property, a SCPI, an object or a loan had no box for it.
+ * What a reader is offered to pick from, as against `splitAccountsByCategory` below, which
+ * is what a reader holds: a filter has to offer the category the reader has no account in,
+ * or unticking it is the only way to discover it was never there.
  */
 export function categoryOptions(): { value: string; label: string }[] {
   return ACCOUNT_CATEGORIES.map((key) => ({ value: key, label: categoryLabel(key) }));
 }
 
 /**
- * Account category key + its label in the reader's language.
- *
- * The rule itself is `accountCategoryOf` in the shared package, beside the table it
- * refines: the allocation ring on the dashboard groups the same accounts and sits on the
- * same screen as the list this feeds, so the two cannot each keep their own answer.
+ * Account category key + its label in the reader's language. The rule itself is
+ * `accountCategoryOf` in the shared package: the allocation ring groups the same accounts
+ * on the same screen, so the two cannot each keep their own answer.
  */
 function accountCategory(account: AccountRow): { key: string; label: string } {
   const key = accountCategoryOf(account);
@@ -59,36 +54,22 @@ export interface DetailTab {
 }
 
 /**
- * The first tab, in its three shapes: it is named and addressed for what it lists.
+ * The first tab, in its three shapes: it is named and addressed for what it lists. A
+ * category lists the accounts filed under it, an account holding securities lists its
+ * lines, and an account whose whole value is a typed balance lists nothing at all and is
+ * "Détails".
  *
- * A category lists the accounts filed under it, so it is "Comptes"; an account holding
- * securities lists the lines it holds, so it is "Lignes"; and an account whose whole
- * value is a balance somebody typed lists nothing at all, so it is "Détails" -- the
- * place its own facts belong, with its lines added, corrected and removed on
- * Mouvements. Calling all three "Actifs" made a category of livrets promise a list of
- * assets and hand back a list of comptes.
- *
- * "Actif" is not one of the three, and that is the second half of the same decision:
- * on this screen an actif is what the reader owns as against what they owe, which is
- * what the two headings of the home view already oppose ("Une dette n'est pas un
- * actif"). A tab named for it over a list of held lines made the word mean two things
- * one click apart, and the total under it then counted debts as assets. "Ligne" is the
- * word the rest of this section already uses for a held security -- "Vos lignes",
- * "Ajouter une ligne", "Répartition par ligne" -- so nothing here is invented.
- *
- * The name still describes the middle row alone, which is the list, and that is the
- * right thing for it to describe: the rows above and below it carry their own headings,
- * and a tab named for the sum of three blocks would be named "Comptes, sa performance,
- * sa répartition et son analyse" or else named nothing at all.
+ * "Actif" is not one of the three: on this screen an actif is what the reader owns as
+ * against what they owe, which is what the two headings of the home view oppose, so a tab
+ * named for it over a list of held lines would make the word mean two things one click
+ * apart.
  */
 const CONTENTS_ACCOUNTS: DetailTab = { key: 'assets', slug: 'comptes', labelKey: 'accounts' };
 const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'lignes', labelKey: 'lines' };
 const CONTENTS_DETAILS: DetailTab = { key: 'assets', slug: 'details', labelKey: 'details' };
-/* A fourth shape of that same first tab, for the one category whose body is not a table
-   of accounts. Every property IS an account filed under `immobilier`, but what the screen
-   draws is a card of walls -- surface, address, loan -- and calling that tab "Comptes"
-   named the storage rather than the thing. Same rule as the three above: the tab is named
-   for what it lists. */
+/* A fourth shape of that same first tab, for the one category whose body is not a table of
+   accounts: a property is an account filed under `immobilier`, but what the screen draws is
+   a card of walls, and "Comptes" would name the storage rather than the thing. */
 const CONTENTS_PROPERTIES: DetailTab = { key: 'assets', slug: 'biens', labelKey: 'properties' };
 
 /**
@@ -126,17 +107,13 @@ export const LISTS_LINES: ListedThing = {
 /**
  * The one that asks the same question of whatever is opened, so it keeps one name.
  *
- * "Mouvements" and not "Transactions", because a movement is the genus and the tab
- * lists three species of it: a cash operation, a dated order on a line, and a variation
- * between two stated balances. The body of the tab has always said so -- "Aucun
- * mouvement sur ce périmètre", "{{shown}} mouvements affichés" -- and only its own name
- * said otherwise. "Opération" is one of the three and stays that: it is what the rail's
- * ledger at /operations reads, and it reads nothing else.
+ * "Mouvements" and not "Transactions", because a movement is the genus and the tab lists
+ * three species of it: a cash operation, a dated order on a line, and a variation between
+ * two stated balances. "Opération" is one of the three, and it is what the ledger at
+ * /operations reads.
  *
- * The slug is `mouvements`, the word the tab reads: an address that says one thing while
- * the screen it opens says another is a small lie the reader has no way to check. The key
- * it switches on stays `transactions`, which is a shape of the route and not a word
- * anybody sees.
+ * The slug is the word the tab reads; the key it switches on stays `transactions`, which
+ * is a shape of the route and not a word anybody sees.
  */
 const TRANSACTIONS: DetailTab = {
   key: 'transactions',
@@ -146,34 +123,25 @@ const TRANSACTIONS: DetailTab = {
 
 /**
  * What can be set on the envelope itself, as opposed to what it holds and what has moved
- * through it. It gathers cards that were buried in the middle of the first tab and two
- * fields that lived on /frais, one screen away from the account they are a fact about.
+ * through it.
  */
 const SETTINGS: DetailTab = { key: 'settings', slug: 'reglages', labelKey: 'settings' };
 
 /**
  * What selling this account's lines would cost in tax, and what waiting out its own
- * threshold would save.
+ * threshold would save. A tab of its own because it is the one thing on this screen that
+ * is not a fact about today.
  *
- * A tab of its own, because it answers a different question from the three beside it: it
- * is the one thing on this screen that is not a fact about today. It sat under the table
- * of lines, and it was tried for a day as a second view of the performance card, where it
- * read as a reading of the curve rather than as a question of its own.
- *
- * Drawn only where it has something to say, which is the rule this file already holds for
- * the rows of the first tab: a block over nothing promises an answer and hands back an
- * apology. An account whose lines are all at a loss, or priced by nobody, has no latent
- * tax to estimate and therefore no tab -- see `hasFiscalEstimate`.
+ * Drawn only where it has something to say, the rule this file holds for the rows of the
+ * first tab too: an account whose lines are all at a loss, or priced by nobody, has no
+ * latent tax to estimate and therefore no tab (see `hasFiscalEstimate`).
  */
 const FISCAL: DetailTab = { key: 'fiscal', slug: 'fiscalite', labelKey: 'fiscal' };
 
 /**
- * What a perimeter holds, as the two questions the rows of the first tab depend on.
- *
- * Read off the accounts rather than off the category's name, which is the point: a
- * category that gains its first PEA gains its Analyse row on the same render, and a
- * type of account nobody has thought of yet gets the right screen without this file
- * being edited.
+ * What a perimeter holds, as the two questions the rows of the first tab depend on. Read
+ * off the accounts rather than off the category's name, so a category that gains its first
+ * PEA gains its Analyse row on the same render.
  */
 export interface RowsShown {
   /**
@@ -182,9 +150,8 @@ export interface RowsShown {
    */
   distribution: boolean;
   /**
-   * The ongoing charge and the sector split, which are read off held securities and
-   * off nothing else. A category of comptes courants has neither, whatever is paid
-   * into it.
+   * The ongoing charge and the sector split, read off held securities and off nothing
+   * else: a category of comptes courants has neither, whatever is paid into it.
    */
   analysis: boolean;
 }
@@ -192,18 +159,12 @@ export interface RowsShown {
 /**
  * The rows the first tab of a perimeter draws, beside the one it always draws.
  *
- * The rule is the one this file has held since the tabs were five, moved down a level
- * with them: a block drawn over nothing is worse than one that is not there, because it
- * promises an answer and hands back an apology, and the reader has no way of telling
- * that from a screen that failed to load. What changes is only what disappearing costs:
- * a missing tab left a gap in a bar, a missing row leaves the rows under it to move up,
- * which is why a compte courant comes out as its own facts and its own curve and
- * nothing else -- and that is the right screen for a compte courant.
+ * A block drawn over nothing is worse than one that is not there: it promises an answer
+ * and hands back an apology, which a reader cannot tell from a screen that failed to load.
  *
- * Performance is not in here, and its absence is a decision rather than an oversight:
- * every perimeter has a value and a history of that value, so the block always has
- * something true to say. Where the flows are not dated it withholds the percentage and
- * says why, which is an answer and not an apology (see `PerformanceTab`).
+ * Performance is not in here, and that is a decision: every perimeter has a value and a
+ * history of it, so the block always has something true to say. Where the flows are not
+ * dated it withholds the percentage and says why (see `PerformanceTab`).
  */
 export function categoryRows(accounts: AccountRow[]): RowsShown {
   return {
@@ -231,11 +192,8 @@ function detailTabs(contents: DetailTab): DetailTab[] {
 }
 
 /**
- * The tabs one category opens on: what it holds, then what has moved through it.
- *
- * The key decides the first tab's name, and only real estate answers anything but
- * "Comptes". Optional because most callers hold one category and ask about it, while
- * `CategoryCard` builds a link for each of them and passes the key it is drawing.
+ * The tabs one category opens on: what it holds, then what has moved through it. The key
+ * decides the first tab's name, and only real estate answers anything but "Comptes".
  */
 export function categoryTabs(categoryKey?: string): DetailTab[] {
   return detailTabs(categoryKey === 'immobilier' ? CONTENTS_PROPERTIES : CONTENTS_ACCOUNTS);
@@ -253,18 +211,12 @@ export function accountTabs(
 }
 
 /**
- * Where this screen's home lives. The segment is French: it is user-visible URL.
- *
- * `/patrimoine` and not `/comptes`, because the screen is called Patrimoine: it is the
- * name of the sidebar entry that opens it and of the heading it opens on, and an address
- * saying one word while the screen says another is a small lie the reader cannot check.
- * The name is not new either -- it is the one this app minted before the hub of that name
- * was folded into this screen.
+ * Where this screen's home lives. The segment is French: it is a user-visible URL, and an
+ * address saying one word while the screen says another is a lie the reader cannot check.
  *
  * Only the home: every page under it sits at the root, `/investissement` and not
- * `/patrimoine/investissement`. The section has few pages and each is named by a word no
- * other page of the app uses, so the prefix made every address longer and told nothing
- * apart. See `ACCOUNTS_SECTIONS` for the words that are this section's.
+ * `/patrimoine/investissement`, each named by a word no other page of the app uses. See
+ * `ACCOUNTS_SECTIONS`.
  */
 export const ACCOUNTS_PATH = '/patrimoine';
 
@@ -284,10 +236,8 @@ export function isDefaultCategoryTab(tabSlug: string): boolean {
 /**
  * One tab of one category, as an address. The routes in `App.tsx` mirror this shape.
  *
- * The first tab writes no segment: `/investissement` is that category on its Comptes
- * tab, and `/investissement/comptes` would say twice what the screen is for no reader's
- * benefit. Only the short form is ever written, so one address names that screen; the
- * long one is still a valid address and `Accounts` rewrites it onto this one.
+ * The first tab writes no segment, so one address names that screen; the long form is
+ * still valid and `Accounts` rewrites it onto this one.
  */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
   const category = `/${categoryKey}`;

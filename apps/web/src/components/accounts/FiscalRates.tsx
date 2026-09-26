@@ -14,42 +14,23 @@ import { Button, Card, TextField } from '../ui';
  * What Badlen assumes this account's gains are taxed at, and the reader's way to say
  * otherwise.
  *
- * The rates it shows are the shipped defaults (`@badlen/shared`, `tax.ts`) until the reader
- * corrects one, and an account nobody has touched is estimated with exactly those -- which
- * is the whole contract of this card. It exists because the ordinary case is not
- * everybody's, and because none of the facts that decide which case a reader is in is one
- * this application holds or could hold: the day each premium was paid into an
- * assurance-vie, the household the annual allowance is computed for, the total paid across
- * every contract they hold anywhere. Modelling those would be a different product; letting
- * the reader state the rate that follows from them is one field each.
+ * The rates are the shipped defaults (`@badlen/shared`, `tax.ts`) until the reader corrects
+ * one. The card exists because none of the facts that decide which case a reader is in is
+ * one this application holds or could hold — the day each premium was paid, the household
+ * an allowance is computed for, the total paid across every contract anywhere — and
+ * modelling those would be a different product.
  *
- * Three rates and not one, because they do not move together. A finance law moves the
- * social levies; an allowance that covers the whole gain moves the income tax to zero
- * without touching the levies; premiums past 150 000 EUR move the matured rate alone. Each
- * is stated on its own: a reader correcting one leaves the other two columns null, and null
- * there means "the ordinary case" and never a rate of zero -- a distinction that matters
- * here more than anywhere, since zero is a real answer a reader may want to give.
+ * Three rates and not one, because they do not move together: a finance law moves the
+ * social levies, an allowance moves the income tax without touching them, and premiums past
+ * the ceiling move the matured rate alone. A reader correcting one leaves the others null,
+ * and null means "the ordinary case" and never a rate of zero, which is a real answer a
+ * reader may want to give.
  *
- * Two gestures cut across that, and both are in the form's own docblock, below. On an
- * envelope with no threshold the matured rate travels with the income rate, because
- * `tax.ts` has the two be one number where there is no "after". And taking a correction
- * back is the opposite gesture and clears all three at once.
- *
- * It sits on the account's own tab beside the ceiling on its payments and the sheet of what
- * it is, which is where this account's facts already live, rather than in a settings screen
- * of its own: the estimate it drives is a few centimetres above.
- *
- * Absent on every account whose value is a stated balance. A livret and a flat hold no
- * line, show no latent gain and produce no estimate, so a rate there would be a setting
- * with nothing to set.
- *
- * Drawn, on the other hand, on an account that holds lines and shows no estimate today --
- * one freshly opened, one whose every line is under water -- and its sentence is written
- * to be true there. `FiscalEstimate` draws nothing without a positive latent gain, and a
- * card that pointed at "the estimate above" would then be pointing at nothing; but a rate
- * the reader can only reach once they are in the money is a rate they cannot state before
- * they buy. So the card stays and says what Badlen estimates this account with, which is
- * as true of an empty PEA as of a full one.
+ * Absent on every account whose value is a stated balance: no line, no latent gain, no
+ * estimate, so a rate there would be a setting with nothing to set. Drawn, on the other
+ * hand, on an account that holds lines and shows no estimate today, because a rate the
+ * reader can only reach once they are in the money is one they cannot state before they
+ * buy — so its sentence is written to be true there.
  */
 export function FiscalRates({
   account,
@@ -69,9 +50,8 @@ export function FiscalRates({
     account.taxSocialPct != null ||
     account.taxIncomePct != null ||
     account.taxMaturedIncomePct != null;
-  // One decimal, in the reader's punctuation, through the app's own percentage: a tax rate
-  // has exactly that much precision -- 17,2 and 18,6 and 7,5 -- and a figure written here
-  // any other way would not look like the ones the estimate above quotes.
+  // One decimal, in the reader's punctuation, through the app's own percentage: a figure
+  // written here any other way would not look like the ones the estimate above quotes.
   const pct = (value: number) => formatPercent(value, 1);
 
   return (
@@ -79,16 +59,12 @@ export function FiscalRates({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium">{t('accounts.taxRates.title')}</h2>
-          {/* Which of the two states this card is in, and -- while it is in the first --
-              the year the shipped rates are those of. A default with no millésime is a
-              figure a reader cannot date, and dating it is the difference between an
-              estimate that stands behind its number and one that merely has one.
+          {/* Which of the two states this card is in, and, in the first, the year the
+              shipped rates are those of: a default with no millésime is a figure a reader
+              cannot date.
 
-              The offer to correct them is a clause of its own, and it is dropped on a
-              closed account, where the button beside it is dropped too. An archived
-              account is read and never written -- the rule the whole tab keeps -- and a
-              sentence that went on inviting a correction would be pointing at a door that
-              is not there. */}
+              The offer to correct them is a clause of its own, dropped on a closed account
+              along with the button beside it. */}
           <p className="mt-1 measure-line text-sm text-ink-soft">
             {stated
               ? t('accounts.taxRates.stated')

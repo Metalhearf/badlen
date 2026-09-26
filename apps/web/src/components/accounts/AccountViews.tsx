@@ -62,15 +62,11 @@ function ViewChips<T extends string>({
 }
 
 /**
- * How this account is split: over its lines, or over the sectors those lines are in.
+ * How this account is split: over its lines, or over the sectors those lines are in. Both
+ * are the same question asked of the same holdings.
  *
- * Both are the same question asked of the same holdings, which is why the sector bars
- * left the bottom row: they were a third of a row of three, beside a fee scanner
- * answering something else and a geographic exposure that answered nothing at all.
- *
- * The sector view is offered only when there is a sector answer to give. The analysis
- * route says how many lines it could break down, and a selector whose second entry
- * always draws an apology is worse than a card with no selector.
+ * The sector view is offered only when there is a sector answer to give: a selector whose
+ * second entry always draws an apology is worse than a card with no selector.
  */
 export function AccountSplit({ account }: { account: AccountRow }) {
   return (
@@ -199,10 +195,9 @@ function SectorRing({
   const { t } = useTranslation('wealth');
   const complete = data.sectorCoverage >= 99.95;
 
-  /* Every sector, in the order the route ranked them, as amounts of the part of this
-     perimeter a source can break down. The fold to four is the card's own (`maxSlices`),
-     which is what puts "les autres" at the end of the legend instead of at the top: this
-     card sorts by weight, and the tail is the heaviest item of the four. */
+  /* Every sector, in the order the route ranked them. The fold to four is the card's own
+     (`maxSlices`), which is what keeps the tail at the end of the legend: this card sorts
+     by weight, and the tail is often the heaviest item. */
   const items = useMemo(
     () =>
       data.sectors.map((sector) => ({

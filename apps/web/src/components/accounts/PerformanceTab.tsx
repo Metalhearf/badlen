@@ -37,30 +37,22 @@ import { ChartTooltip } from '../ChartTooltip';
 /**
  * Which of the two readings of a *category's* curve the reader last chose.
  *
- * Its own key, never the wealth card's (`PREF_NW_VIEW_KEY`), because the two are not one
- * question asked twice. Up there the bands are the eight asset categories and the answer
- * is "how is my wealth made up"; here they are the accounts of one category and the answer
- * is "which of my passbooks is which". A reader can perfectly well want the total's curve
- * for their wealth and the bands for their savings, and one shared key would make each of
- * those two gestures silently rewrite the other.
+ * Its own key, never the wealth card's (`PREF_NW_VIEW_KEY`): up there the bands answer
+ * "how is my wealth made up", here they answer "which of my passbooks is which". A reader
+ * can want the total's curve for one and the bands for the other, and a shared key would
+ * make each gesture silently rewrite the other.
  */
 export const PREF_CATEGORY_VIEW_KEY = 'badlen:pref:categoryView';
 
 /**
  * The API's bands as the drawing wants them: named in the reader's language and coloured
- * from the product's palette.
+ * from the product's palette. Null when there is nothing to read as bands, which keeps the
+ * toggle off a curve it would decompose into itself.
  *
- * Null when there is nothing to read as bands, which is the API's own answer passed
- * through (fewer than two accounts, or fewer than two ever carrying anything over the
- * drawn days) and what keeps the toggle off a curve it would decompose into itself.
- *
- * The hue is the band's rank in the answer, which is the order the API ranked them in --
- * biggest share of the drawing first -- and `PALETTE` holds exactly `MAX_STACK_BANDS`
- * of them, so no two bands of one stack can share one. It does mean an account can change
- * hue when the reader changes window, the ranking being a ranking over the days on
- * screen; the alternative is a hue derived from the account, which on a rotating palette
- * of ten is two accounts in one colour on the same chart. A legend that names every band
- * is worth more than a colour that follows one band between two windows.
+ * The hue is the band's rank in the answer, and `PALETTE` holds exactly `MAX_STACK_BANDS`
+ * of them, so no two bands of one stack share one. It does mean an account can change hue
+ * with the window; the alternative is a hue derived from the account, which on a rotating
+ * palette is two accounts in one colour on the same chart.
  */
 function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | null {
   const { t } = useTranslation('wealth');
@@ -71,9 +63,8 @@ function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | nul
       label:
         it.name === null
           ? t('netWorth.stack.folded', { count: it.accounts })
-          : // Two accounts of one category carrying the same name is ordinary -- two
-            // Livret A, two PEL -- and the institution is the only thing that tells them
-            // apart. Joined here rather than in the API, which sends the two columns.
+          : // Two accounts of one category carrying the same name is ordinary, and the
+            // institution is the only thing that tells them apart.
             [it.name, it.institution].filter(Boolean).join(' · '),
       color: it.key === STACK_FOLD_KEY ? 'var(--c-other)' : PALETTE[i % PALETTE.length]!,
       archived: it.archived,
@@ -87,56 +78,39 @@ function useCompositionBands(accounts: StackAccount[] | null): StackBand[] | nul
  *
  * One component for a category and for one account, because it is one question asked at
  * two scales: what did this pot do, once what its owner paid into it is taken back out.
- * That is what lets a reader follow a total down from the wealth curve to Actions & Fonds
- * to their PEA and read the same figure the same way all the way, which is the whole
- * reason the frame around it is a component too (see TabbedDetail).
  *
- * **What the percentage is.** Modified Dietz, `computeWindowChange` in the shared
- * package: the value's move over the window, less the deposits and withdrawals the reader
- * made inside it, over the capital that was really at work — each flow weighted by the
- * share of the period it was there for. It is the same function, on the same flows, as
- * the variation pill under the wealth curve at the top of this screen, and as the
- * monthly returns of the Performance page. One definition, so the day it is corrected it
- * is corrected once. A reader who transfers 1 000 euros in has not performed 1 000
- * euros, and a naive difference of two values is the one thing this block must never show.
+ * **What the percentage is.** Modified Dietz, `computeWindowChange` in the shared package:
+ * the value's move over the window less the deposits and withdrawals made inside it, over
+ * the capital really at work, each flow weighted by the share of the period it was there
+ * for. The same function, on the same flows, as the pill under the wealth curve and the
+ * monthly returns of the Performance page. A reader who transfers money in has not
+ * performed it, and a naive difference of two values is what this block must never show.
  *
- * **When it is withheld.** The flows this rests on are the dated lots, and those exist
- * only on accounts whose value comes from the securities held inside them
- * (`recordsDatedFlows`, and `categoryRecordsDatedFlows` one level up, which asks it of
- * every account filed in the category). A passbook going from 7 500 to 8 000 records
- * neither a deposit nor a month of interest: on the demonstration account the naive
- * reading of the savings category is +5.84 % over a year on a passbook paying 1.7 %, the
- * difference being money paid in. So the curve and the euro variation of the value are
- * still drawn, named as a variation of a value, and the percentage is not shown at all,
- * with one sentence saying why. An honest absence beats a figure nobody can trust.
+ * **When it is withheld.** The flows this rests on are the dated lots, which exist only on
+ * accounts whose value comes from the securities held inside them (`recordsDatedFlows`,
+ * and `categoryRecordsDatedFlows` one level up). A passbook records neither a deposit nor
+ * a month of interest, so the naive reading of a savings category is the money paid into
+ * it. The curve and the euro variation are still drawn, named as a variation of a value,
+ * and the percentage is not shown at all, with one sentence saying why.
  */
 export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   const { t } = useTranslation('wealth');
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const { data, isLoading } = useScopePerformance(scope, window);
   const level = scope.kind === 'category' ? 'category' : 'account';
-  /* The reader's standing answer to "how do I read a category", and the whole of the
-     mechanism here. It is the wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of
-     its own, and with the imposition of that card deliberately absent rather than copied:
-     there, ticking a second category *is* the request to see two things apart, and the
-     card owes the reader an answer to the gesture they just made. A category page carries
-     no such gesture -- the reader opened one category, which says nothing about whether
-     they want it whole or in parts -- so there is nothing to impose and inventing a
-     condition ("impose the bands whenever there are two accounts") would be exactly the
-     silent overwrite that card's own docblock exists to refuse. One question at each
-     level, one key each, and the reader's hand is the only thing that moves either. */
+  /* The wealth card's pattern (`PREF_NW_VIEW_KEY`) under a key of its own, and with that
+     card's imposition deliberately absent: there, ticking a second category *is* the
+     request to see two things apart. Opening one category says nothing about whether the
+     reader wants it whole or in parts, so there is nothing to impose and inventing a
+     condition would be the silent overwrite the other docblock refuses. */
   const [view, setView] = usePersistentState<'line' | 'stack'>(PREF_CATEGORY_VIEW_KEY, 'line');
   // Two conditions, as one level up: the reader has asked for the composition, and the
-  // answer on screen has one to give. A stored preference outlives the data it was set
-  // on, so it is read as a wish and never as a fact about the curve now drawn.
+  // answer on screen has one to give. A stored preference outlives the data it was set on.
   const bands = useCompositionBands(data?.stackAccounts ?? null);
   const stacked = view === 'stack' && bands !== null;
-  // Which sentence explains the missing percentage, when there is one to explain: a
-  // perimeter whose value is a balance somebody typed, or one that is nothing but debt.
-  // Both withhold the ratio for the same reason -- nothing dates the money that moved --
-  // and the words are not interchangeable: the passbook sentence was being printed word
-  // for word on Prets / passifs, where it told the reader that their mortgage might have
-  // earned nothing because the difference could be a transfer.
+  // Which sentence explains the missing percentage: a perimeter whose value is a typed
+  // balance, or one that is nothing but debt. Both withhold the ratio because nothing
+  // dates the money that moved, but the words are not interchangeable.
   const nature: NoReturnNature =
     scope.kind === 'category'
       ? isLiabilityCategory(scope.categoryKey)
@@ -146,9 +120,8 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
         ? 'debt'
         : 'stated';
 
-  // The figure, its note and its curve drawn from the screen's sample answer while this
-  // perimeter's own is on the wire: the card keeps its height either way, but a ring alone
-  // in a box that fills with a figure and a chart is still the page changing shape.
+  // Drawn from the screen's sample answer while this perimeter's own is on the wire: a
+  // ring alone in a box that fills with a figure and a chart is the page changing shape.
   const asGhost = useGhostBlock(isLoading || !data);
   if (asGhost)
     return (
@@ -158,17 +131,14 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
     );
 
   return (
-    // A column, so the chart below can be told to spend whatever height the row hands
-    // this card: it shares that height with the ring beside it (`DETAIL_BAND`), and which
-    // of the two is the taller depends on the category and on the window.
+    // A column, so the chart below spends whatever height the row hands this card: which
+    // of it and the ring beside it is the taller depends on the category and the window.
     <Card className="animate-rise flex flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
-        {/* One wrapping row for both controls rather than a row each: the window chips
-            take the full width of this card on a phone, and a toggle in a box of its own
-            would cost a second 44px row before the reader reaches the figure. Left of the
-            chips, because this is the only control that changes what the drawing *is*
-            rather than which stretch of it is on screen. */}
+        {/* One wrapping row for both controls rather than a row each, which would cost a
+            second 44px row before the reader reaches the figure. Left of the chips,
+            because this is the only control that changes what the drawing *is*. */}
         <div className="flex flex-wrap items-center gap-2">
           {bands !== null && (
             <ViewToggle
@@ -189,9 +159,8 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
       {isLoading || !data ? (
         <Loading label={t('loading')} />
       ) : data.series.length < 2 ? (
-        // One point is a value, not a history: there is nothing to measure between and
-        // nothing to draw. Which of the two sentences depends on where the history of
-        // this scope would come from, because that is what the reader can act on.
+        // One point is a value, not a history. Which sentence depends on where the
+        // history of this scope would come from, since that is what the reader can act on.
         <p className="measure-line text-sm text-ink-soft">
           {t(data.flowsKnown ? 'accounts.perf.tooShort' : `accounts.perf.tooShortStated.${level}`)}
         </p>

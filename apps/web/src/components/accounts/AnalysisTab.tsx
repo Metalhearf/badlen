@@ -12,24 +12,17 @@ import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
 /**
- * The ongoing charge at or below which this row calls a scope optimised, as a
- * percentage per year.
- *
- * It is a threshold this application draws, not a rule anybody is held to, and the
- * sentence beside the badge says so in as many words. It is written here once so the
- * colour, the wording and the figure quoted in the wording cannot come apart: a badge
- * turning green at one number while the sentence under it quotes another is the exact
- * shape of a judgement nobody can check.
+ * The ongoing charge at or below which this row calls a scope optimised, per year. A
+ * threshold this application draws and not a rule anybody is held to, written here once so
+ * the colour, the wording and the figure quoted in the wording cannot come apart.
  */
 const OPTIMISED_MAX_TER = 1;
 
 /**
- * How many sectors are named before the rest is folded into one line.
- *
- * Three, because that is the number a reader can hold: the fourth onwards are what a
- * fund is diversified into rather than what it is made of. What is left is folded into
- * one explicit share and never dropped, so what is on screen still adds up to the whole
- * of what was analysed. Read by the ring that draws them (`AccountViews`).
+ * How many sectors are named before the rest is folded into one line: three is the number
+ * a reader can hold, and the fourth onwards are what a fund is diversified into rather
+ * than what it is made of. The rest is folded and never dropped, so what is on screen
+ * still adds up to the whole of what was analysed.
  */
 export const SECTORS_NAMED = 3;
 
@@ -37,44 +30,26 @@ export const SECTORS_NAMED = 3;
  * The Analyse row, at both levels of the accounts screen.
  *
  * One component for a category and for one account, on the same argument as the
- * Performance block above it: the two are one question a scale apart, and a reader
- * following a total down from Actions & Fonds to their PEA must not have to learn the
- * two figures again on the way.
+ * Performance block above it: one question a scale apart. Last of the rows, because an
+ * ongoing charge is the figure on this screen that moves least often.
  *
- * It was a tab of its own until 2026-08-19 and is the last row of the first tab now.
- * Last on purpose: an ongoing charge is the figure on this screen that moves least often,
- * so it sits under the list the reader came to read.
+ * **What it costs to hold.** The value-weighted ongoing charge of this scope's funds, ETFs
+ * and shares, and what twenty years of it come to on today's value. Both come from the
+ * rule the fees page runs on, so /frais and this row cannot disagree about the same euros.
  *
- * It answers one question and refuses another:
+ * **Not what it is made of.** The sector split answers "how is this split", which is the
+ * ring's question, so it is a view of the ring's card (`AccountViews`). The route still
+ * answers it here — `useScopeAnalysis` is what both read — and `SECTORS_NAMED` still says
+ * how many get a name.
  *
- * **What it costs to hold.** The value-weighted ongoing charge of this scope's funds,
- * ETFs and shares, and what twenty years of it come to on today's value. Both come
- * from the rule the fees page runs on, so /frais and this row cannot disagree about
- * the same euros. The badge is a judgement and is written as one.
+ * **Nothing, when there is nothing to say.** A crypto wallet holds lines carrying neither
+ * an ongoing charge nor a sector, and a securities account can be open and hold nothing.
+ * The block says which of those two it is looking at rather than drawing a zero. A
+ * perimeter holding no securities at all is not drawn this block in the first place
+ * (`categoryRows`/`accountRows` in categories.ts).
  *
- * **What it is made of, no longer.** The sector split was the second block of this row
- * until 2026-09-05. It answers "how is this split", which is the ring's question and not
- * this one, so it is a view of the ring's card now, behind that card's own selector
- * (`AccountViews`). The route still answers it here -- `useScopeAnalysis` is what both
- * read -- and `SECTORS_NAMED` still says how many of them get a name.
- *
- * **Nothing, when there is nothing to say.** A crypto wallet holds lines that carry
- * neither an ongoing charge nor a sector, and a securities account can be open and
- * still hold nothing. The block says which of those two it is looking at, in one
- * sentence, rather than drawing a zero. It does not have to explain a balance
- * somebody typed either: a perimeter holding no securities at all is not drawn this block
- * in the first place, which is `categoryRows`/`accountRows` in categories.ts, and it is
- * the same decision one step earlier. The empty sentence for a category is therefore
- * about a category that does have a PEA or an assurance vie, none of which holds a line
- * yet, and it says exactly that.
- *
- * **What it does not hold.** A geographic split. No source in this product answers that
- * question, and this row carried a full card saying so on every securities perimeter --
- * four screens on the demonstration account -- ending on "Cet onglet attend une source",
- * a sentence about a tab bar that stopped having five tabs on 2026-08-19. This file's own
- * rule is the one that took it out: a block drawn over nothing promises an answer and
- * hands back an apology, which is why a wallet of crypto gets one sentence here rather
- * than three cards of zeros. The absence is not worth a card of its own.
+ * **No geographic split**: no source in this product answers that question, and a block
+ * drawn over nothing promises an answer and hands back an apology.
  */
 export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   const { t } = useTranslation('wealth');
@@ -98,12 +73,9 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
     );
   }
 
-  // Nothing here can be read off what this scope holds, and the two reasons read
-  // differently to whoever is holding it: an empty scope, and a scope full of lines
-  // that are not securities. Neither is a reason to draw a card of zeros. This is not
-  // the same absence as a row that is not drawn at all: a securities account holding
-  // nothing yet is a place where the question has a meaning and no answer, and saying
-  // so is the answer. `accountRows` is what removes the row where it never will have one.
+  // Two reasons, and they read differently to whoever is holding it: an empty scope, and
+  // a scope full of lines that are not securities. Neither is a reason to draw a card of
+  // zeros. `accountRows` is what removes the row where the question never has an answer.
   if (data.investedLines === 0) {
     return (
       <Card>

@@ -24,31 +24,20 @@ import type { AccountCategoryGroup } from './categories';
 import { ChartFrame } from '../ChartFrame';
 
 /**
- * The ring, at both levels: what the row under it lists, as shares of one whole.
+ * The ring, at both levels: what the row under it lists, as shares of one whole. A
+ * category divides into its accounts, an account into the lines it holds, and it is the
+ * product's own donut, so a reader meets one ring rather than a third drawn its own way.
  *
- * A category divides into its accounts, an account into the lines it holds. One ring
- * and one legend for the two, because they are one question a level apart, and the
- * ring is the product's ring: the same donut, the same hover and the same tooltip as
- * the allocation on Synthèse. A third pie drawn its own way would be an inconsistency
- * two clicks wide.
+ * This legend puts the name on a line of its own, where the allocation on Synthèse keeps
+ * it inline: that one names asset classes, a closed set of labels that fit one line at
+ * every width, while these are names the reader typed. See `DETAIL_BAND` in
+ * `DetailRows.tsx`.
  *
- * The one place this legend parts from that one is the row, which puts the name on a
- * line of its own and the share and the amount under it. What it divides is what makes
- * the difference: the allocation on Synthèse names asset classes, a closed set of
- * translated labels that fit a single line at every width, while these are names the
- * reader typed -- and at 272 px of column, which is what `DETAIL_BAND` leaves this card
- * between 1030 and 1600 px of window, a one-line row left 56 px to a name needing 133.
- * See `DETAIL_BAND` in `DetailRows.tsx` for the two prices that were compared.
- *
- * A whole made of one part is still drawn, and the full disc is the answer: it says at
- * a glance that this reader has one account open in the category, which is a thing
- * worth knowing. A disc of one slice teaches that count, and a reader comparing
- * categories reads a full disc against a split one faster than they read two
- * paragraphs.
- *
- * What this row still refuses to draw is what would be a lie rather than a triviality:
- * a whole worth nothing has no shares to divide, and a share of a debt cannot be a
- * negative arc. Each of those is a sentence here, and each names the thing it is about.
+ * A whole made of one part is still drawn, and the full disc is the answer: it says at a
+ * glance that this reader has one account open in the category. What the row refuses to
+ * draw is what would be a lie rather than a triviality — a whole worth nothing has no
+ * shares to divide, and a share of a debt cannot be a negative arc — and each of those is
+ * a sentence instead.
  */
 
 /** One thing to divide, before anything is known about whether it can be a slice. */
@@ -88,26 +77,19 @@ interface Distribution {
 }
 
 /**
- * How many arcs the ring draws before it folds the rest into one.
- *
- * The slices of one category are shades of that category's single colour (see
- * `shadeAt`), so the ramp has to span them: eight steps are still told apart at a
- * glance, twenty are one smear. Folding the tail is what the expenses donut already
- * does when it runs out of palette, for the same reason and with the same wording.
+ * How many arcs the ring draws before it folds the rest into one. The slices of one
+ * category are shades of a single colour (see `shadeAt`), so the ramp has to span them:
+ * eight steps are still told apart at a glance, twenty are one smear.
  */
 const MAX_SLICES = 8;
 
 /**
  * How solid the i-th slice is drawn, over the one hue its group already has.
  *
- * This is the whole colour rule of the ring, and it exists because the obvious
- * alternative is wrong here. The accounts of a category share an asset class, so
- * colouring them by class paints the three accounts of "Actions & Fonds" in one
- * green; colouring them from a rotating palette paints the CTO purple in the ring
- * and green in the list beside it, which is two colour systems for one account on
- * one screen. So the hue is the group's own, the same one its card carries on the
- * list and its dot carries in the table beside it, and the slices are shades of it,
- * darkest first, so the ramp falls the same way the legend is ordered.
+ * The accounts of a category share an asset class, so colouring them by class paints them
+ * all one green, and a rotating palette would paint an account purple in the ring and
+ * green in the list beside it. So the hue is the group's own and the slices are shades of
+ * it, darkest first, so the ramp falls the way the legend is ordered.
  */
 function shadeAt(index: number, count: number): number {
   const FAINTEST = 0.34;
@@ -116,13 +98,10 @@ function shadeAt(index: number, count: number): number {
 }
 
 /**
- * The items sorted into what the ring can draw and what it cannot.
- *
- * `splitAllocation` decides which is which, and it is the same call the allocation on
- * Synthèse makes: one rule about what counts as a positive share and what its
- * denominator is, so two rings of the same wealth can never disagree. Debts pass
- * through it negated, which is what `owed` means below: their shares are shares of
- * what is owed, and every one of them is positive again in that frame.
+ * The items sorted into what the ring can draw and what it cannot. `splitAllocation`
+ * decides which is which, the same call the allocation on Synthèse makes, so two rings of
+ * the same wealth cannot disagree. Debts pass through it negated (`owed` below): their
+ * shares are shares of what is owed, and positive again in that frame.
  */
 function buildDistribution(
   items: DistributionItem[],
@@ -148,10 +127,9 @@ function buildDistribution(
     shade: shadeAt(index, Math.min(split.assets.length, MAX_SLICES)),
   }));
 
-  // Everything a slice cannot say: the caller's own reason where it had one (a line
-  // with no price, one declared worthless), and otherwise the two this function can
-  // tell apart on its own. Ordered like the items were, so the reader finds them
-  // where the list one row down puts them.
+  // Everything a slice cannot say: the caller's own reason where it had one, and
+  // otherwise the two this function can tell apart. Ordered like the items were, so the
+  // reader finds them where the list one row down puts them.
   const drawnKeys = new Set(split.assets.map((s) => s.key));
   const redKeys = new Set(split.overdrawn.map((s) => s.key));
   const aside = items
@@ -168,11 +146,8 @@ function buildDistribution(
 
 /**
  * The shares as the legend prints them, adding up to what the ring is the whole of.
- *
  * Rounded here rather than at each `formatPercent` call, and after the tail has been
- * folded, so the arc that stands for several shares is one share as far as the
- * apportionment is concerned. Same rule as the allocation on Synthèse, and it has to
- * be: the two rings answer one question a level apart.
+ * folded, so the arc standing for several shares is one share to the apportionment.
  */
 function shown(slices: Slice[]): Slice[] {
   const pcts = apportionPercents(slices.map((s) => s.pct));
@@ -198,12 +173,9 @@ function fold(slices: Slice[], max = MAX_SLICES): Slice[] {
 }
 
 /**
- * One category divided into its accounts.
- *
- * The debts get their own frame rather than an empty tab: a loan's share of the
- * assets is a negative arc nothing can draw, but its share of what is owed is an
- * ordinary one, and that is the only question this row can answer under "Passifs".
- * The note under the ring says which of the two the reader is looking at.
+ * One category divided into its accounts. The debts get their own frame: a loan's share of
+ * the assets is a negative arc nothing can draw, while its share of what is owed is an
+ * ordinary one, and the note under the ring says which of the two is on screen.
  */
 export function CategoryDistribution({
   group,
@@ -236,13 +208,8 @@ export function CategoryDistribution({
 }
 
 /**
- * One account divided into the lines it holds.
- *
- * The lines come from the same `positions` answer the Lignes tab reads, filtered the
- * same way: one computation of what a line is worth, whichever tab is asking. The
- * ring divides the lines and says so, which matters on an account that also carries a
- * balance stated by hand, since that balance is part of the figure in the heading and
- * of none of the arcs.
+ * One account divided into the lines it holds, from the same `positions` answer the Lignes
+ * tab reads: one computation of what a line is worth, whichever tab is asking.
  */
 export function AccountDistribution({
   account,
@@ -267,9 +234,9 @@ export function AccountDistribution({
         amount: p.value === null ? null : String(p.value),
         reason: lineReason(p, t),
       }));
-    /* The cash is a share like any other. It used to be outside the ring and named in a
-       footnote under it, which made this ring divide a whole nobody could add up on
-       screen: the heading said one figure and the arcs another. */
+    /* The cash is a share like any other: outside the ring it would make this one divide a
+       whole nobody could add up on screen, the heading saying one figure and the arcs
+       another. */
     if (!hasCashPocket(account.type)) return lines;
     const cash = account.cashEur;
     if (!cash || Number(cash) === 0) return lines;
@@ -303,9 +270,8 @@ export function AccountDistribution({
       // What the shares leave out, named as the account itself names it: cash on an
       // envelope that holds a pocket, a stated balance anywhere else.
       headerAside={headerAside}
-      /* The footnote said what the shares left out. With the cash inside the ring there
-         is nothing left out on an envelope that holds one, so it goes: a note about an
-         omission that no longer happens is a note that teaches a false caveat. */
+      /* The note says what the shares leave out, and there is nothing to say on an
+         envelope whose cash is inside the ring. */
       note={
         account.balanceAsOf === null || hasCashPocket(account.type)
           ? null
@@ -327,10 +293,9 @@ function lineReason(line: PositionRow, t: TFunction<'wealth'>): string | undefin
 }
 
 /**
- * The ring, its legend, and the sentences that replace them when a ring would lie.
- *
- * The heading stays whatever the answer is, so a reader who reached this row is told
- * what it is about before being told why it holds no circle.
+ * The ring, its legend, and the sentences that replace them when a ring would lie. The
+ * heading stays whatever the answer is, so a reader is told what the row is about before
+ * being told why it holds no circle.
  */
 export function DistributionCard({
   title,
@@ -358,25 +323,18 @@ export function DistributionCard({
   /** The selector that swaps this reading of "how is it split" for the other one. */
   headerAside?: ReactNode;
   /**
-   * A colour per slice, where the parts are not siblings inside one group.
-   *
-   * The shades of `base` are right for the accounts of a category and the lines of an
-   * account: they share a class, and the ramp says so. Sectors do not — technology and
-   * healthcare are not two shades of one thing — and the bars this view replaces gave
-   * them the rotating palette. Passing that same palette keeps a reader's colour for a
-   * sector the same before and after the change.
+   * A colour per slice, where the parts are not siblings inside one group. The shades of
+   * `base` are right for the accounts of a category and the lines of an account, which
+   * share a class; sectors do not, so they take the rotating palette instead.
    */
   colorOf?: (key: string, index: number) => string;
   /**
    * How many arcs before the tail is folded into one, when the caller knows better than
-   * the eight this card defaults to.
+   * the eight this card defaults to. The sector view passes four: three named sectors is
+   * what a reader holds, and the rest is what a fund is diversified into.
    *
-   * The sector view passes four, which is the number the bars it replaces drew and for
-   * the reason written where they were: three named sectors is what a reader holds, and
-   * the fourth onward is what a fund is diversified into rather than what it is made of.
-   * Folding here rather than before the call is what keeps "les autres" at the end of the
-   * legend: this card sorts its parts by weight, and a tail worth 42 % handed in as an
-   * ordinary item sorts to the top, where it reads as the largest sector.
+   * Folded here rather than before the call, because this card sorts its parts by weight
+   * and a heavy tail handed in as an ordinary item would sort to the top of the legend.
    */
   maxSlices?: number;
 }) {
@@ -399,11 +357,9 @@ export function DistributionCard({
   const ring = dist.slices.length > 0;
 
   return (
-    // A column when there is a ring, so the ring and its legend can be told to spend the
-    // height the row hands this card rather than to sit at the top of it. This card shares
-    // that height with the curve beside it (`DETAIL_BAND`), and which of the two asks for
-    // more is not fixed: at 1280 the curve is the taller on all four perimeters measured,
-    // at 1920 its text wraps less and the ring is the taller on the two holding securities.
+    // A column when there is a ring, so the ring and its legend spend the height the row
+    // hands this card rather than sit at the top of it. Which of this card and the curve
+    // beside it asks for more height is not fixed (`DETAIL_BAND`).
     <Card className={ring ? '@container flex flex-col' : undefined}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="font-display text-lg tracking-tight">{title}</h2>
@@ -415,17 +371,14 @@ export function DistributionCard({
       ) : dist.slices.length === 0 ? (
         <p className="measure-line text-sm text-ink-soft">{nothing}</p>
       ) : (
-        /* The width this row splits on is the card's own and not the viewport's: the
-           tab panel is full width beside a sidebar that appears at 768px, so the same
-           viewport hands this card two very different widths. Below the split the ring
-           sits above its legend, which is what a phone needs anyway.
+        /* The width this row splits on is the card's own and not the viewport's: the tab
+           panel sits beside a sidebar that appears at 768px, so one viewport hands this
+           card two very different widths.
 
-           `flex-1 justify-center` is what this card does with a height it did not ask for.
-           Sharing the row with the curve means being handed, at 1280, 28 px more than the
-           ring and its legend need on the securities category, 130 on the livrets, 162 on
-           the current accounts and 10 on a securities account. The two answers to that are
-           a hole under the legend or the pair sitting in the middle of the paper it was
-           given, and the second reads as a measure. */
+           `flex-1 justify-center` is what the card does with a height it did not ask for:
+           sharing the row with the curve means often being handed more than the ring and
+           its legend need, and a pair centred in that paper reads as a measure where a
+           hole under the legend does not. */
         <div className="flex flex-1 flex-col items-start justify-center gap-8 @[34rem]:flex-row @[34rem]:items-center">
           <div className="relative h-52 w-52 shrink-0 self-center @[34rem]:self-auto">
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -449,10 +402,9 @@ export function DistributionCard({
                   paddingAngle={2}
                   stroke="none"
                   isAnimationActive={false}
-                  /* The ring is hidden from assistive technology just above, and recharts
-                     gives the group holding the slices a `tabindex="0"` of its own, which
-                     `ChartFrame` cannot reach: it hands the tab a second stop announcing
-                     nothing. `<ChartFrame aria-hidden>` takes away the first one. */
+                  /* recharts gives the group holding the slices a `tabindex="0"` of its
+                     own, which `ChartFrame` cannot reach: on a ring already hidden from
+                     assistive technology that is a tab stop announcing nothing. */
                   rootTabIndex={-1}
                 >
                   {dist.slices.map((slice, i) => (
@@ -472,18 +424,12 @@ export function DistributionCard({
             </ChartFrame>
           </div>
 
-          {/* Capped, and not simply `flex-1`: on a 1280px screen the panel is some
-              1000px wide, and a row spread over all of it left the name at one edge
-              and its share at the other, too far apart to be read as one line. The
-              two are on separate lines now and the cap still holds: a name stretched
-              over 800px of paper is a line the eye has to travel.
+          {/* Capped, and not simply `flex-1`: a name stretched over hundreds of pixels of
+              paper is a line the eye has to travel.
 
-              And the growing is the wide orientation's alone. Below `34rem` this list is
-              stacked under the ring, so a bare `flex-1` grew it *downwards*: it swallowed
-              the whole of the height the row hands this card and pinned the ring to the top
-              of it, which is the hole `justify-center` above exists to close. Measured on
-              the current accounts category at 1280 before this line was qualified: 200 px
-              of paper under a single legend row. */}
+              The growing is the wide orientation's alone. Stacked under the ring, a bare
+              `flex-1` grows this list *downwards*, swallowing the height the row hands the
+              card and pinning the ring to the top of it. */}
           <ul className="min-w-0 self-stretch @[34rem]:max-w-xl @[34rem]:flex-1">
             {dist.slices.map((slice, i) => {
               const label = slice.folded

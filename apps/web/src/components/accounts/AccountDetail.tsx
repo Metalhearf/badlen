@@ -34,20 +34,14 @@ import {
 /**
  * One account, opened: what it is worth, what it holds, and the tabs it answers on.
  *
- * The level below a category, and deliberately the same screen: a reader following a
- * total down from the categories to Actions & Fonds to their PEA finds one bar in one
- * place all the way, which is the whole reason the frame is a component and not a
- * layout repeated twice. What changes here is what the first tab is called, since it
- * lists what this one account holds rather than a list of accounts; which rows that tab
- * draws, an account with no lines inside it having neither a ring nor an analysis, which
- * `accountRows` decides and says; and that it is somewhere to act rather than only to
+ * The level below a category and deliberately the same screen, so a reader following a
+ * total down finds one bar in one place all the way. What changes is the first tab's name,
+ * which rows it draws (`accountRows`), and that it is somewhere to act rather than only to
  * read.
  *
- * The way back names the category rather than the list, and it is the one level that
- * still carries one: the sidebar reaches the section's home and every category directly,
- * so what it does not name is the step from an account to the category it is filed in.
- * The category itself carries one all the same, back to the section's home, since the
- * account it holds is the deeper of the two.
+ * The way back names the category rather than the list, and this is the one level that
+ * carries one: the sidebar reaches the section's home and every category directly, so the
+ * step it does not name is from an account to the category it is filed in.
  */
 export function AccountDetail({
   group,
@@ -103,11 +97,9 @@ export function AccountDetail({
               foreignCurrency: account.foreignCurrency,
             }}
           />
-          {/* How old the stated figure is, and -- on an envelope that holds cash --
-              what of the amount above it is. The two belong on one line: alone under a
-              PEA worth 47 000 EUR, "il y a 11 jours" reads as an age for the whole
-              figure, when it is the age of the 312 EUR waiting inside it. Naming the
-              cash first is what gives the age something to be the age of. */}
+          {/* How old the stated figure is, and on an envelope that holds cash what part of
+              the amount above it is: an age alone under a whole portfolio reads as the age
+              of all of it, when it is the age of the cash waiting inside. */}
           {account.balanceAsOf && (
             <div className={cash === null ? undefined : 'text-ink-soft'}>
               {cash !== null && (

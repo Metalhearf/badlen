@@ -31,25 +31,20 @@ interface Estimate {
   nowPct: number;
   afterPct: number;
   /**
-   * What a gain bears while the envelope is under its threshold, in percent, whichever
-   * side of it this account is on. It is what `afterPct` has to be compared against for
-   * the threshold to be a lever rather than a date: the rates are the reader's to set,
-   * so nothing guarantees the far side of a threshold is any cheaper than this side.
+   * What a gain bears while the envelope is under its threshold, whichever side of it this
+   * account is on. What `afterPct` is compared against: the rates are the reader's to set,
+   * so nothing guarantees the far side of a threshold is any cheaper.
    */
   beforePct: number;
 }
 
 /**
- * Whether this card would draw anything at all.
- *
- * The caller needs the answer before it offers a tab onto it: a tab that opens on nothing
- * promises an answer and hands back an apology. Same call, same rule, one place: the card
- * below returns null on the very condition this reports.
+ * Whether this card would draw anything at all. The caller needs the answer before it
+ * offers a tab onto it, and the card below returns null on the very condition this
+ * reports.
  *
  * The reader's own rates are not passed and do not need to be: they change the amounts,
- * never whether there is one. A gain of zero is untaxed at any rate, and a gain above zero
- * is an estimate to draw even where every rate has been corrected to nothing -- which is
- * the reader's answer to give, and a card saying "rien" is how it is given.
+ * never whether there is one.
  */
 export function hasFiscalEstimate(
   lines: PositionRow[],
@@ -63,20 +58,15 @@ export function hasFiscalEstimate(
 /**
  * Rough tax on the positive unrealized gains of one account.
  *
- * The whole calculation turns on the envelope, which is why it belongs to the account
- * and not to a list of every line the reader holds: a PEA past five years keeps only the
- * social charges, a compte-titres ordinaire carries the lot, an assurance vie has its own
- * rate and its own threshold. One rate per screen would have been a lie about at least one
- * of them.
+ * The whole calculation turns on the envelope, which is why it belongs to the account and
+ * not to a list of every line the reader holds: a PEA, a compte-titres and an assurance
+ * vie each carry their own rate and their own threshold.
  *
- * Not one figure of the barème is written here any more. The thresholds and the three
- * rates come from `@badlen/shared`, which is the one place they are declared, with
- * whatever the reader corrected on this account laid over them -- so the amounts below,
- * the sentence under them and the advice engine's own sentence all quote one set of
- * numbers.
+ * No figure of the barème is written here: the thresholds and the rates come from
+ * `@badlen/shared` with whatever the reader corrected on this account laid over them, so
+ * this card and the advice engine quote one set of numbers.
  *
- * `now` is passed in rather than read here, so the maturity of an envelope is a fact the
- * caller can state and a test can fix.
+ * `now` is passed in rather than read here, so a test can fix it.
  */
 function estimate(
   lines: PositionRow[],
@@ -87,9 +77,8 @@ function estimate(
 ) {
   const rates = taxRatesFor(type, stated);
   const years = taxMaturityYears(type);
-  // What a gain bears today, and what it would bear on the far side of the threshold. On
-  // an envelope that has none the two are the same number by construction, because
-  // `maturedIncomePct` repeats `incomePct` there.
+  // What a gain bears today, and on the far side of the threshold. On an envelope that has
+  // none the two are the same number, `maturedIncomePct` repeating `incomePct` there.
   const beforePct = taxRateOnGains(rates, false);
   const afterPct = years === null ? beforePct : taxRateOnGains(rates, true);
 
@@ -131,23 +120,16 @@ function estimate(
  * What the reader would owe on this account's latent gains, and the argument for waiting.
  *
  * An estimate and never a declaration, which is why the word is in the heading: no
- * allowance, no deduction and no withdrawal of the reader's is known here, and a figure
- * this card is right about to the euro would be an accident.
+ * allowance, deduction or withdrawal of the reader's is known here.
  *
- * It is not a fee and it does not belong beside them. A fee is what holding this account
- * costs; this is what leaving it would cost, and adding the two would make a total of
- * neither. It sits under the lines the gain comes from instead, on the one screen that
- * knows which envelope those lines are in.
+ * It is not a fee and does not belong beside them: a fee is what holding this account
+ * costs, this is what leaving it would cost, and adding the two would make a total of
+ * neither.
  *
- * Three figures only where there is still something to wait for: today, at maturity, and
- * the gap between them, which is the whole argument for patience. One figure everywhere
- * else -- an envelope with no threshold, an envelope that has already passed its own, and
- * an envelope whose far-side rate the reader has stated no lower than today's -- because
- * there the second is the first repeated and the third a zero dressed up as a lever, or
- * worse a negative one painted green. The last of the three is reachable precisely because
- * the rates are settable: a contract past 150 000 EUR of premiums keeps 12,8 % on the far
- * side of its eight years, and the threshold it still carries then buys nothing. The
- * sentence under the tiles is what says which state the reader is looking at, so the
+ * Three figures only where there is still something to wait for — today, at maturity, and
+ * the gap between them. One figure everywhere else, because there the second would be the
+ * first repeated and the third a zero dressed up as a lever, or a negative one painted
+ * green. The sentence under the tiles says which state the reader is looking at, so the
  * missing tiles read as an answer rather than as something not loaded.
  */
 export function FiscalEstimate({
@@ -155,17 +137,14 @@ export function FiscalEstimate({
   type,
   openedAt,
   /**
-   * What the reader corrected about this account's taxation, if anything. Absent means
-   * the ordinary case, which is what every account starts out as: the shipped defaults
-   * then apply and the sentence under the tiles says so in as many words.
+   * What the reader corrected about this account's taxation, if anything. Absent means the
+   * ordinary case: the shipped defaults apply and the sentence under the tiles says so.
    */
   rates,
   /**
-   * Whether this account is closed, which decides one clause of the line at the foot of
-   * the card and nothing else. An archived account is read and not written -- that is the
-   * rule every tab of an account keeps -- so the rate card hides its button, and a
-   * sentence that went on pointing at it would send the reader to a door that is not
-   * there.
+   * Whether this account is closed, which decides one clause of the line at the foot of the
+   * card and nothing else: an archived account is read and not written, so the rate card
+   * hides its button and a sentence pointing at it would send the reader to no door.
    */
   archived = false,
   /** Fixed by the caller in tests; the day itself everywhere else. */
@@ -194,8 +173,8 @@ export function FiscalEstimate({
     social: pct(found.rates.socialPct),
   };
   // Whether this threshold moves the rate at all, which is a comparison and not a type:
-  // the far-side rate is one of the three the reader can state, and one stated at or above
-  // today's leaves a threshold that changes nothing.
+  // the far-side rate is one the reader can state, and one stated at or above today's
+  // leaves a threshold that changes nothing.
   const reduces = afterPct < beforePct;
   // Whether waiting is still worth anything here, which is the only state where the
   // second and third figures say something the first has not already said.
@@ -205,13 +184,9 @@ export function FiscalEstimate({
   // different things in each of the four states and none of them says which it is in.
   const status = (() => {
     if (years === null) return t('accounts.fiscal.noThreshold');
-    // Past the cap, in the two shapes that has: the ordinary one, where a reduced rate
-    // really did take over, and the one where the reader's own figures leave the far side
-    // at today's rate. The second dates the cap and says nothing about a rate, because the
-    // sentence that follows it says the rate did not fall -- and a card that promised a
-    // reduced rate in one clause and denied it in the next would be the false statement
-    // this whole table was written to end, one state further in. The date is one clause and
-    // the reduced rate another, so the half that is true in both states is written once.
+    // Past the cap, in its two shapes: a reduced rate really took over, or the reader's
+    // own figures leave the far side at today's rate. The second dates the cap and says
+    // nothing about a rate, so the half true in both states is written once.
     if (matured) {
       const past = t('accounts.fiscal.matured', { years });
       return reduces ? `${past} ${t('accounts.fiscal.maturedDrop')}` : past;

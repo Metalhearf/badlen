@@ -7,18 +7,14 @@ import { Button, Card } from '../ui';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 
 /**
- * What can be done to the account itself, as opposed to what it holds.
+ * What can be done to the account itself, as opposed to what it holds: close it, delete it,
+ * and, on a wallet read off a chain, fetch what it holds again. Together in one card at the
+ * end of the account's own tab rather than on its heading, because all three act on the
+ * envelope rather than on the money in it and one of them cannot be undone.
  *
- * Three gestures on the envelope itself: close an account, delete it, and -- on a wallet
- * read off a chain -- fetch what it holds again. They are together in one card at the end
- * of the account's own tab, and not on its heading beside the figures, because all three
- * act on the envelope rather than on the money in it, and one of them cannot be undone.
- *
- * Nothing here navigates. A deleted account is an account the list no longer answers
- * with, and `Accounts` already knows what that means: it sends an id it cannot find to
- * the category, and a category with nothing left in it to the list of categories. A
- * second answer written here would be the same rule kept in two places, and the one
- * that runs would be whichever happened to fire first.
+ * Nothing here navigates. `Accounts` already sends an id it cannot find to the category,
+ * and a category with nothing left in it to the list of categories; a second answer
+ * written here would be the same rule kept in two places.
  */
 export function AccountActions({
   account,
@@ -35,9 +31,8 @@ export function AccountActions({
 
   const fallback = (e: unknown, other: string) => (e instanceof ApiError ? e.message : other);
 
-  // A refresh whose source is down answers 503 naming it, and that answer has to reach
-  // the reader: a button that spins while nothing changes and nothing says why reads, on
-  // a screen of totals, as "your figures are up to date".
+  // A refresh whose source is down answers 503 naming it, and that answer has to reach the
+  // reader: a button that spins while nothing changes reads as "your figures are current".
   const syncMut = useMutation({
     mutationFn: () => {
       setSyncError(null);

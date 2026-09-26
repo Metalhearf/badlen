@@ -7,30 +7,20 @@ import { IconClose } from '../icons';
 /**
  * Repairing what was declared about one line, opened from the row that declares it.
  *
- * **Why on the row and not inside the panel.** Seven gestures live here and every one of
- * them is a repair of a statement rather than an event of the money: a quantity typed with
- * one zero too many, an amount invested, the brokerage paid, the fund's TER, the day the
- * line entered the portfolio, the declaration that it is worth nothing, and the deletion of
- * the line. None of them is a movement of a month, which is why the Mouvements tab is
- * not their home; and none of them is what a reader opens a line to *look* at, which is why
- * they are no longer at the bottom of the panel the name of the line opens. What they are
- * about is the row: the quantity being corrected is printed under the name of the security,
- * the amount invested is what the Plus-value column of that same row divides by. The
- * gesture is one reach from the figure that is wrong.
+ * **On the row and not inside the panel**, because every gesture here is a repair of a
+ * statement rather than an event of the money: none of them is a movement of a month, and
+ * none is what a reader opens a line to *look* at. The quantity being corrected is printed
+ * under the name of the security and the amount invested is what that row's Plus-value
+ * column divides by, so the gesture is one reach from the figure that is wrong.
  *
- * **The pencil, because that is what this app draws.** Every other list of the product
- * puts a correction on its row behind the same glyph -- the movements of a compte, the
- * balance history, the categories -- through `RowIconButton`, and a reader who has learnt
- * it once meets it again here. It sits beside the name rather than in a column of its own,
- * for a reason measured in a browser and written out in `AssetsTable`. The name keeps its
- * own door, which now opens what the line is worth and what it holds: two doors on one row
- * because they answer two questions, and each is named for a reader who hears them.
+ * **The pencil**, because that is what every other list of the product draws for a
+ * correction (`RowIconButton`), beside the name rather than in a column of its own, for
+ * the reason written out in `AssetsTable`. The name keeps its own door onto what the line
+ * is worth, two doors on one row because they answer two questions.
  *
- * **A dialog, and the security named in it.** The seven fields do not fit on a row at
- * 390px, and the form itself carries no name of its own on purpose: it is the frame that
- * says which line is being repaired, or a reader corrects a quantity with nothing on screen
- * saying whose. Deleting the line is inside, behind its confirmation, and closing on
- * `onDone` is what takes the row away with it.
+ * **A dialog, and the security named in it.** The fields do not fit on a row at 390px, and
+ * the form carries no name of its own: the frame is what says which line is being
+ * repaired. Deleting the line is inside, behind its confirmation.
  */
 export function LineRepairDialog({
   name,

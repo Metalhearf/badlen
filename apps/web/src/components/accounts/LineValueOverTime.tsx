@@ -8,20 +8,16 @@ import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
 /**
- * What one line has been worth, with its buys and its sells marked on the curve.
+ * What one line has been worth, with its buys and its sells marked on the curve. The first
+ * thing inside a line's panel, which is a reading of the line.
  *
- * The first thing inside a line's panel, and now one of two: the panel is a reading of the
- * line and this is what a reader opens one to look at. It is drawn wherever the lines are
- * listed -- an account's own Lignes tab, and the overview of every line at once.
+ * No quantity sits beside it, deliberately: the row the panel was opened from prints it
+ * under the name of the line, and the form behind that row's pencil carries it too. A
+ * number repeated a third time is a number three places can disagree about.
  *
- * No quantity sits beside it, and that absence is deliberate: the row the panel was opened
- * from prints it under the name of the line, and the form behind the pencil on that same
- * row carries it as a field or as a derived figure. A number repeated a third time is a
- * number three places can disagree about.
- *
- * `detail` is the answer the panel already asked for, passed in rather than fetched again.
- * Two of the nine fields of a lot are read from it and no more: the day, for where the mark
- * goes, and the side, for its colour.
+ * `detail` is the answer the panel already asked for, passed in rather than fetched again,
+ * and two fields of a lot are read from it: the day, for where the mark goes, and the
+ * side, for its colour.
  */
 export function LineValueOverTime({
   name,

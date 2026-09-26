@@ -22,20 +22,15 @@ import { LineRepairDialog } from './LineRepairDialog';
 import { linesAsAssets } from './assets';
 
 /**
- * Every held line at once, whichever account holds it.
+ * Every held line at once, whichever account holds it. The account's own Lignes tab answers
+ * the same question inside one perimeter, from the same route and through the same table;
+ * what is here and cannot be there is the account column, the filter over it, and the three
+ * figures below.
  *
- * It sits in the Patrimoine section rather than beside it because a line is held in an account, and
- * this section is the only reading of them that crosses the envelopes. The account's own
- * Lignes tab answers the same question inside one perimeter, from the same route and
- * through the same table; what is here and cannot be there is the account column, the
- * filter over it, and the three figures below -- a plus-value is a fact about the whole
- * book, and the realized half of it is not attributable to one envelope at all.
- *
- * **The three tiles are here and nowhere else.** The unrealized gain of one account is
- * the Gain total of its own table, from these very rows; the realized gain and their sum
- * are answered by `summary` on the positions route and by nothing else in the product. `/performance` names a figure called
- * "plus-value latente" and it is a different subtraction -- what the invested accounts are
- * worth minus what was paid into them -- so it could never have stood in for this one.
+ * **The three tiles are here and nowhere else.** The realized gain and the sum are answered
+ * by `summary` on the positions route and by nothing else in the product. The figure
+ * `/performance` calls "plus-value latente" is a different subtraction — what the invested
+ * accounts are worth minus what was paid into them — so it never stood in for this one.
  */
 export function HeldLinesOverview() {
   const { t } = useTranslation('wealth');
@@ -50,10 +45,9 @@ export function HeldLinesOverview() {
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  // The line being read, and the line being repaired: two states because they are two
-  // dialogs onto two questions, and the id rather than the row in both cases -- every write
-  // behind the repair refreshes this query, and a row captured at opening time would go on
-  // showing the figures the reader has just corrected.
+  // Two states because they are two dialogs onto two questions, and the id rather than the
+  // row in both: every write refreshes this query, and a row captured at opening time would
+  // go on showing the figures the reader just corrected.
   const [opened, setOpened] = useState<string | null>(null);
   const [repairing, setRepairing] = useState<string | null>(null);
 

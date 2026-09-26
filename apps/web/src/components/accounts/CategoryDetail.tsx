@@ -25,17 +25,13 @@ import {
 /**
  * One category, opened: what it is worth, and the tabs it answers on.
  *
- * No link back to the section's home above the heading: the sidebar leads there from
- * every page, and the row such a link took at the top of every category was height spent
- * on a door already in reach.
+ * No link back to the section's home above the heading: the sidebar leads there from every
+ * page, and the row it took was height spent on a door already in reach.
  *
- * Two tabs, at every category: what it holds, and what has moved through it. The three
- * that used to sit between them are the rows of the first one now (`DetailRows`), and
- * which of those are drawn depends on the category and on nothing written down about it:
- * `categoryRows` asks the accounts filed here whether the two optional rows have anything
- * to work from. A category of comptes courants therefore has no fee scanner at all, rather
- * than one explaining that a current account has no ongoing charge, and it will grow one
- * the day one of its accounts holds a security.
+ * Two tabs, at every category: what it holds, and what has moved through it. Which rows
+ * the first one draws depends on the accounts filed here and on nothing written down about
+ * the category (`categoryRows`), so a category of comptes courants has no fee scanner at
+ * all rather than one explaining that a current account has no ongoing charge.
  */
 export function CategoryDetail({
   group,

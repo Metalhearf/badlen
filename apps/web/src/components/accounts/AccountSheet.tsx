@@ -10,27 +10,20 @@ import { Button, Card, TextField } from '../ui';
 
 /**
  * What this account *is*: the bank holding it, what it is denominated in, what kind of
- * account it is, and the two identifiers a bank prints on its RIB.
+ * account it is, and the two identifiers a bank prints on its RIB. Every line is a fact
+ * rather than a figure, which is why none of them is qualified by a date.
  *
- * The split, and the reason this tab is called Détails rather than Lignes: an
- * account whose value is a balance somebody typed holds no line to list, so the first
- * tab is where its own facts live, and Mouvements is where its lines are added,
- * corrected and removed. Five lines, and every one of them is a fact rather than
- * a figure -- nothing here is computed, which is why nothing here is qualified by a date.
- *
- * Three of the five can be edited and two cannot, and the split is not an oversight:
+ * Three of the five can be edited and two cannot:
  *
  *  - the **type** is what the account is. Changing it moves the account to another
- *    category, changes which tabs it opens on and, for four types, changes where its
- *    value comes from. That is not a field, it is a different account;
+ *    category, changes which tabs it opens on and, for four types, changes where its value
+ *    comes from. That is not a field, it is a different account;
  *  - the **currency** is what the reader stated when they opened it, and nothing in this
- *    build converts money (`valuation-currency.ts` in the API says so at length). Offering
- *    to change it here would promise a conversion that does not exist and quietly move
- *    what a stated balance means.
+ *    build converts money, so offering to change it would promise a conversion that does
+ *    not exist.
  *
- * The editor is the same gesture as the balance form below it -- a button that unfolds
- * the card in place -- rather than a dialog, because on a phone a dialog over a five-line
- * card is a lot of chrome around three inputs.
+ * The editor unfolds the card in place rather than opening a dialog, because on a phone a
+ * dialog over a five-line card is a lot of chrome around three inputs.
  */
 export function AccountSheet({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
@@ -91,15 +84,10 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 }
 
 /**
- * An IBAN, masked, with the way to read the whole of it.
- *
- * Masked by default because this is a wealth dashboard: the realistic way an IBAN leaves
- * this screen is somebody glancing at it over a shoulder or a screenshot being sent on,
- * not a database being stolen. Whole on request, because an IBAN nobody can read is a
- * field nobody would fill.
- *
- * The revealed form keeps the groups of four a bank prints, which is how it is checked
- * against a paper RIB, digit group by digit group.
+ * An IBAN, masked, with the way to read the whole of it: the realistic way one leaves this
+ * screen is a glance over a shoulder or a screenshot, not a database being stolen. Whole
+ * on request, because an IBAN nobody can read is a field nobody would fill, and in the
+ * groups of four a bank prints, which is how it is checked against a paper RIB.
  */
 function Iban({ iban }: { iban: string }) {
   const { t } = useTranslation('wealth');
@@ -107,10 +95,8 @@ function Iban({ iban }: { iban: string }) {
 
   return (
     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      {/* Wrapped between groups and never inside one. `break-all` reads as `3456` split
-          into `345` and `6` on the next line, which is exactly the digit-by-digit misread
-          the grouping exists to prevent; the groups are separated by ordinary spaces, so
-          allowing a break there is all a narrow column needs. */}
+      {/* Wrapped between groups and never inside one: `break-all` would split a group
+          across two lines, which is the digit-by-digit misread the grouping prevents. */}
       <span className="tnum font-medium">{shown ? formatIban(iban) : maskIban(iban)}</span>
       <button
         type="button"
@@ -127,13 +113,12 @@ function Iban({ iban }: { iban: string }) {
 /**
  * The three fields the reader can state, and what it takes to save them.
  *
- * Both identifiers are checked here before the request rather than only by the API: the
- * checksum is in `packages/shared` precisely so the reader who mistyped one digit hears
- * it while the field is still under their cursor. The API refuses the same values with
- * the same rule, so nothing here is the only thing standing between a typo and a column.
+ * Both identifiers are checked here before the request as well as by the API: the checksum
+ * is in `packages/shared` so the reader who mistyped one digit hears it while the field is
+ * still under their cursor.
  *
  * An empty field clears the column, which is the accounts route's own contract for every
- * optional text field. So a reader who wants their IBAN gone empties the box and saves.
+ * optional text field.
  */
 function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => void }) {
   const { t } = useTranslation('wealth');

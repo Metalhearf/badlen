@@ -52,57 +52,35 @@ interface CategoryChoice {
 /**
  * What a perimeter of accounts has moved, month by month, and the way to correct it.
  *
- * Separated by month -- Mai 2026, then Avril 2026 -- each line carrying its label, its
- * amount, its performance and the way to edit or delete it. One component for the two
- * levels, because a category and a compte differ only in how many accounts they name: the category of a PEA, a CTO and an assurance vie is
- * three ids, a compte is one, and both ask the same route the same question.
+ * One component for the two levels, because a category and a compte differ only in how
+ * many accounts they name and both ask the same route the same question.
  *
- * Three decisions are settled here, and each one is visible on screen rather than only
- * in a comment:
+ * **What a movement is.** A `Transaction` is a cash flow on an account and a `Trade` is a
+ * dated order on a security; a category holding both brings back both in one calendar, and
+ * which of the two a row is decides what the row says.
  *
- * **What a movement is.** Both things the product records. A `Transaction` is a cash flow
- * on an account and a `Trade` is a dated order on a security; a current account brings back
- * the first, a PEA the second, and a category holding both brings back both in one
- * calendar. Which of the two a row is decides what the row says, so nothing is drawn as a
- * kind of thing it is not.
+ * **Which columns exist** is decided by what the perimeter actually holds, rather than by
+ * a column of blanks or a different table per kind. A category holding both natures draws
+ * all of them, and there a cash flow leaves the order columns empty rather than filling
+ * them with a dash that would read as a figure of zero. The table's minimum width is the
+ * sum of the columns actually drawn, so a short list keeps its table where a long one
+ * cannot.
  *
- * **Which columns exist.** Not every column means something to every movement: a cash flow
- * has no quantity and no unit price, an order has no performance unless it is a purchase.
- * The answer is neither a column of blanks nor a different table per kind: the columns are
- * decided by what the perimeter actually holds. A current account draws four columns and
- * never a quantity; a PEA draws the quantity, the unit price and what the purchase has done
- * since; only a category holding both natures draws all of them, and there a cash flow
- * leaves the three order columns empty rather than filling them with a dash that would read
- * as a figure of zero. The table's own minimum width is the sum of the columns actually
- * drawn, so a list of four columns keeps its table down to where a list of eight cannot.
- *
- * **What this is not.** It is not the ledger of operations, which is `OperationsOverview`
- * at /operations: that one reads cash flows only, over every account at once, and
- * carries the search, the six filters, the category box on every row, the note written in
- * place and automatic categorisation. This one reads the three natures of one perimeter and
- * carries the two gestures that correct the other two. Measured on the seeded account: a
- * compte courant brings back the same 414 rows on both, a Livret A brings back 51 balance
- * steps here and nothing there, a PEA 127 dated orders here and nothing there. Which is why one
- * account links to the other view with its account filter set, below, and a category does
- * not: the ledger narrows to one account and there is no shape of that filter naming
- * several.
+ * **What this is not.** Not the ledger of operations (`OperationsOverview` at
+ * /operations), which reads cash flows only, over every account at once, and carries the
+ * search, the filters and automatic categorisation. This one reads the three natures of
+ * one perimeter and carries the gestures that correct the other two. One account links to
+ * that view with its account filter set; a category does not, there being no shape of that
+ * filter naming several.
  *
  * **Where the correction happens.** Here, for both natures, and nowhere else. A cash flow
- * opens the dialog the operations page already uses -- the same component, so there is one
- * form and one set of rules about what an amount may be. An order opens the five fields of
- * a lot, from `lotEditing`, and so does the button above the list that records a new one:
- * three ways in and one idea of what a lot is.
+ * opens the dialog the operations page already uses, and an order opens the five fields of
+ * a lot from `lotEditing`, as does the button above the list that records a new one.
  *
- * **And where a dated order is recorded.** Here too, since this is the tab an order is a
- * movement of. That button is the reason the thread of lots could leave the panel of a
- * line: recording an order was the one thing the product did nowhere else, so as long as it
- * lived inside that panel the panel had to exist. It is drawn above the list rather than at
- * the foot of it, because a compte bought into monthly for five years puts sixty months
- * between a reader and anything under them, and it is drawn on the strength of the accounts
- * this perimeter holds rather than of the movements already recorded: the emptiest
- * Mouvements tab in the product, a PEA whose one line was typed by hand, is exactly the
- * one whose first order matters most. See `AddLotDialog` for what the dialog asks and what
- * it reads back.
+ * That button is drawn above the list rather than at its foot, because a compte bought into
+ * monthly for years puts many months between a reader and anything below, and it is drawn
+ * on the strength of the accounts this perimeter holds rather than of the movements already
+ * recorded: the emptiest Mouvements tab is the one whose first order matters most.
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
@@ -123,10 +101,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   });
 
   /**
-   * The accounts of this perimeter a dated order can even be about: a PEA, an assurance
-   * vie, a CTO, a wallet. A livret carries a balance and never an order, so its Transactions
-   * tab is offered nothing to record. A closed one is read and not written, like everywhere
-   * else in this screen.
+   * The accounts of this perimeter a dated order can even be about. A livret carries a
+   * balance and never an order, and a closed account is read and not written.
    */
   const lineAccounts = useMemo(
     () => accounts.filter((it) => holdsLines(it.type) && !it.archived),
@@ -134,9 +110,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   );
 
   /**
-   * The lines an order could land on, from the answer the Lignes tab of the same compte
-   * already holds in the cache. Asked for only where an order is possible: a category of
-   * livrets would be fetching a portfolio to draw nothing.
+   * The lines an order could land on, from the answer the Lignes tab already holds in the
+   * cache. Asked for only where an order is possible.
    */
   const { data: positions, isLoading: linesLoading } = useQuery({
     queryKey: qk.positions(),

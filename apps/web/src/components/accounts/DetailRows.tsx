@@ -103,9 +103,9 @@ export function DetailRows({
 }) {
   return (
     /* The container both bands query, declared once around all three rows so they change
-       shape at the same width. `DistributionTab`'s own card declares `@container` too
-       and that is not a conflict: a container query resolves against the nearest
-       container ancestor, so the ring's legend still asks about the ring's column. */
+       shape at the same width. `DistributionTab`'s own card declares `@container` too, and
+       that is not a conflict: a container query resolves against the nearest container
+       ancestor, so the ring's legend still asks about the ring's column. */
     <div className="@container flex flex-col gap-6">
       {distribution ? (
         <div className={DETAIL_BAND}>

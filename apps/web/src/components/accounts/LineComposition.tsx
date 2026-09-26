@@ -19,19 +19,15 @@ interface Composition {
 
 /**
  * What one line is made of: its sector weightings as a ring, and the securities it holds.
- *
- * Second inside a line's panel, right under its curve. On `/positions` it was the last
- * thing in the panel, which put it under a hundred and twenty-one rows of a monthly ETF
- * purchase: a reader who came to see what their World fund holds had to scroll past ten
- * years of orders to find out. What a line *is* comes before what was done to it.
+ * Second inside a line's panel, right under its curve, because what a line *is* comes
+ * before what was done to it.
  *
  * Fetched lazily from the keyless composition endpoint and drawing nothing at all when no
  * source has a breakdown, which is every coin and most shares. The route answers `null`
  * there, so the two lists are read off the body rather than through it.
  *
- * The same figures the Analyse tab aggregates over a whole account or category: there they
- * are weighted by what each line is worth, here they are the one line's own, and the two
- * answer different questions.
+ * The same figures the Analyse tab aggregates over a whole account or category, where they
+ * are weighted by what each line is worth: two different questions.
  */
 export function LineComposition({ holdingId }: { holdingId: string }) {
   const { t } = useTranslation('wealth');

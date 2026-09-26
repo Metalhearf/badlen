@@ -13,24 +13,15 @@ import { LoadError } from '../LoadError';
 import { Button, Card, Loading, TextField } from '../ui';
 
 /**
- * What a loan was borrowed on: the amount, the rate and the term.
+ * What a loan was borrowed on: the amount, the rate and the term — the three columns the
+ * amortization is built from, which the property dialog is otherwise the only writer of.
+ * A loan funding no property never reaches that dialog, so without this card its terms
+ * would be unwritable and no schedule could ever be built from them.
  *
- * The three columns the amortization is built from, and until now the property dialog
- * wrote them and nothing else did. A loan that funds no property never reaches that
- * dialog -- one added from Ajouter › Emprunt, one whose property was deleted, one funding
- * a SCPI -- so its terms were unwritable for ever, the real-estate page drew it read-only,
- * and its card there said "il manque le capital emprunté, la durée ou le jour de départ"
- * about three facts the reader had no way to state. The day was given its door on the card above
- * this one; these are the other two, plus the rate they are read with.
- *
- * WHICH LOANS GET THE CARD is asked of what the other door actually does, and this card
- * can ask it exactly where the one above had to approximate: `AccountRow` carries no
- * `linkedAccountId`, but `/real-estate` -- read here for the terms themselves -- names the
- * property each loan funds. So the card is withheld from a loan a property card on the
- * real-estate page is drawing, which is the door, and offered to every other loan. The
- * test is that page's own (`RealEstate.tsx`, `physical`): paper real estate has left it,
- * so a loan funding a SCPI is one of the loans with no door rather than one of the linked
- * ones.
+ * WHICH LOANS GET THE CARD is asked of what the other door actually does, which this card
+ * can do exactly where the one above it has to approximate: `AccountRow` carries no
+ * `linkedAccountId`, but `/real-estate` — read here for the terms themselves — names the
+ * property each loan funds. The test is that page's own (`RealEstate.tsx`, `physical`).
  */
 export function LoanTerms({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');

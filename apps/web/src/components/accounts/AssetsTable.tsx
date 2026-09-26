@@ -92,10 +92,9 @@ export function AssetsTable({
   /** Names the list for a reader who hears it rather than sees it. */
   label: string;
   /**
-   * What the rows are, in the one word the product uses for that thing: the total says
-   * "3 comptes" over a category and "1 ligne" over an account, and a search that finds
-   * nothing says which of the two it found none of. It comes from `categories.ts`, next
-   * to the tab names, because it is the same decision made once.
+   * What the rows are, in the one word the product uses for that thing, so the total and a
+   * fruitless search name it. From `categories.ts`, beside the tab names, because it is
+   * the same decision made once.
    */
   holds: ListedThing;
   /** Where the grouping switch and the folded groups are remembered. */
@@ -103,9 +102,8 @@ export function AssetsTable({
   /** False where every row is held in the same place, which is inside one account. */
   withInstitution?: boolean;
   /**
-   * What that filter is called, when "Établissement" is not what it lists. The overview
-   * of every line puts the account holding each one in the same slot, and a filter over
-   * four account names headed "Établissement" names something else.
+   * What that filter is called, when "Établissement" is not what it lists: the overview of
+   * every line puts the account holding each one in the same slot.
    */
   institutionLabel?: string;
   emptyLabel: string;
@@ -113,16 +111,13 @@ export function AssetsTable({
   valueNote?: (row: AssetRow) => ReactNode;
   /**
    * What pressing the name of a row does, where a row opens something instead of leading
-   * somewhere: a held line opens its own panel on this very tab. Absent leaves the name a
-   * link, or plain text on a row that has neither.
+   * somewhere. Absent leaves the name a link, or plain text on a row that has neither.
    */
   onOpenRow?: (row: AssetRow) => void;
   /**
-   * What the pencil beside a name corrects, where a row carries something to correct: a
-   * held line has seven figures somebody declared. Absent on a list of accounts, which are
-   * led to and corrected on their own sheet. A row held in a closed account keeps its name
-   * and loses its pencil, decided here rather than by each caller: a control that does
-   * nothing is worse than no control, and the flag saying so is already on the row.
+   * What the pencil beside a name corrects. Absent on a list of accounts, which are led to
+   * and corrected on their own sheet. A row held in a closed account keeps its name and
+   * loses its pencil, decided here rather than by each caller.
    */
   onRepairRow?: (row: AssetRow) => void;
   /** What the card ends on, if anything: the way to add a line, on an account. */

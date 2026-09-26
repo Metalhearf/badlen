@@ -14,24 +14,18 @@ import { LineValueOverTime } from './LineValueOverTime';
  * One held line, opened from the tab that lists it: what it has been worth, and what it is
  * made of.
  *
- * **Two things, and nothing to type.** This is a reading of a line and only that. The curve
- * comes first and the composition under it, which is the order a reader asks the two
- * questions in: what has this done, then what is it. Both are answers no other screen of
- * the product gives -- a line has no per-line curve anywhere else, and the Analyse tab
- * weights the same sectors across a whole account instead of showing one line's own.
+ * **Two things, and nothing to type.** This is a reading of a line and only that, in the
+ * order a reader asks the two questions: what has this done, then what is it. Both are
+ * answers no other screen of the product gives — a line has no per-line curve anywhere
+ * else, and the Analyse tab weights the same sectors across a whole account.
  *
- * **What left, and where it went.** The thread of dated orders, the form that added one and
- * the form that repaired the line all stood here until the three of them found homes of
- * their own. An order is a movement of the account, so it is read, recorded, corrected and
- * deleted on the Mouvements tab, month by month, beside the cash flows of the same weeks
- * (`AddLotDialog`, `lotEditing`). Repairing what was declared about the line is a gesture on
- * the row that declares it, behind the pencil `AssetsTable` draws there
- * (`LineRepairDialog`). Neither of them was a reading of the line, and stacked under one it
- * made the panel a place a reader passed a deletion on the way to a chart.
+ * The gestures live where they belong instead: a dated order is a movement of the account
+ * and is recorded and corrected on the Mouvements tab (`AddLotDialog`, `lotEditing`), and
+ * repairing what was declared about the line is behind the pencil on the row that declares
+ * it (`LineRepairDialog`).
  *
  * **Width.** `max-w-4xl` for the composition alone: a donut beside two columns of names is
- * what asks for the room, and the curve fills whatever it is given. It still scrolls inside
- * itself, because a chart plus a ring plus two lists is taller than a phone.
+ * what asks for the room, and the curve fills whatever it is given.
  */
 export function LinePanel({
   name,

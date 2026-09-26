@@ -4,25 +4,16 @@ import { Line, LineChart, ResponsiveContainer } from 'recharts';
 /**
  * Mini trend line, no axes.
  *
- * `name` is the line it belongs to, and it is not optional: recharts draws every chart
- * as a `<svg role="application" tabindex="0">`, so this lands in the tab order, and an
- * `application` announces its name and never its contents. One per row, so the row's own
- * name is what tells them apart.
+ * `name` is the line it belongs to and is not optional: recharts draws every chart as an
+ * `<svg role="application" tabindex="0">`, which lands in the tab order and announces its
+ * name and never its contents.
  *
- * `pointer-events-none` is the answer to the touch-target question this row raises: at
- * 96 x 28 it is under the 44px floor on a coarse pointer, and it is the height
- * of the row it is drawn in, so growing it grows every row. What a tap on it does was
- * measured rather than argued about: it opens nothing, navigates nowhere and changes no
- * text: there is no `Tooltip` here and no `onClick`, so the whole of it is recharts
- * drawing its own `recharts-active-dot`, a 4px circle carrying nothing. A region that
- * accepts no pointer action is not a target, and this is how it stops accepting one:
- * the press falls through to the record card, which is what the reader was aiming at
- * anyway. The keyboard layer is untouched, and `pointer-events` says nothing about focus,
- * so the trend keeps the tab stop and the name it was given.
- *
- * It lives beside the table of assets: the trend is a column of that table, and it is
- * drawn wherever the table lists held lines, which is an account's own tab and the
- * overview of every line at once.
+ * `pointer-events-none` is the answer to the touch-target question: the trend is under the
+ * 44px floor and is the height of the row it is drawn in, so growing it grows every row.
+ * It opens nothing, navigates nowhere and changes no text — no `Tooltip`, no `onClick` —
+ * so a region that accepts no pointer action is not a target, and the press falls through
+ * to the record card the reader was aiming at. `pointer-events` says nothing about focus,
+ * so the trend keeps its tab stop and its name.
  */
 export function Sparkline({ data, up, name }: { data: number[]; up: boolean; name: string }) {
   const { t } = useTranslation('wealth');
