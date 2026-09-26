@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { msg, msgWith } from './errors';
 import { currentLocale, localeContext, runWithLocale } from './request-locale';
+import { tree } from './sources';
 import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
 import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
 import { ListTransactionsQueryDto, RuleSuggestionQueryDto } from '../transactions/dto';
@@ -80,37 +81,20 @@ describe('what the request locale is really resolved from', () => {
   const WEB_SRC = join(REPO, 'apps', 'web', 'src');
   const API_SRC = join(__dirname, '..');
 
-  const sources = (root: string): string[] => {
-    const out: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-        } else if (
-          (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) &&
-          !entry.name.includes('.test.')
-        ) {
-          out.push(full);
-        }
-      }
-    };
-    walk(root);
-    return out.sort();
-  };
+  const sources = (root: string) =>
+    tree(root, (file) => /\.tsx?$/.test(file) && !file.includes('.test.'));
 
   // Comments are stripped before any of the scans below: this very file and the
   // docblock they hold to account both quote the shapes being counted.
-  const code = (file: string): string =>
-    readFileSync(file, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/[^\n]*/g, '');
+  const stripped = (text: string): string =>
+    text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const code = (file: string): string => stripped(readFileSync(file, 'utf8'));
 
   it('carries the readers own choice in the header, not the browsers setting', () => {
     // One place sets it, and it sets it from the stored preference rather than from
     // anything the browser decided. A second setter would make the claim conditional.
-    const setters = sources(WEB_SRC).filter((f) => /Accept-Language/i.test(code(f)));
-    expect(setters.map((f) => relative(WEB_SRC, f).split(sep).join('/'))).toEqual(['lib/api.ts']);
+    const setters = sources(WEB_SRC).filter(({ text }) => /Accept-Language/i.test(stripped(text)));
+    expect(setters.map(({ file }) => file)).toEqual(['lib/api.ts']);
     const api = code(join(WEB_SRC, 'lib', 'api.ts'));
     expect(api).toMatch(/'Accept-Language':\s*readLangPref\(\)/);
 
@@ -128,14 +112,17 @@ describe('what the request locale is really resolved from', () => {
     // `currentLocale()` now, which resolves the parameter first and the header second,
     // so a route resolving the language for itself is the defect and not the shape.
     const bare = sources(API_SRC)
-      .filter((f) => code(f).includes("@Query('lang')"))
-      .map((f) => relative(API_SRC, f).split(sep).join('/'));
+      .filter(({ text }) => stripped(text).includes("@Query('lang')"))
+      .map(({ file }) => file);
     expect(bare).toEqual([]);
 
     // Every handler that renders a sentence asks the middleware for the language.
     const asks = sources(API_SRC)
-      .filter((f) => f.endsWith('.controller.ts') && code(f).includes('currentLocale()'))
-      .map((f) => relative(API_SRC, f).split(sep).join('/'));
+      .filter(
+        ({ file, text }) =>
+          file.endsWith('.controller.ts') && stripped(text).includes('currentLocale()'),
+      )
+      .map(({ file }) => file);
     expect(asks.sort()).toEqual([
       'analytics/analytics.controller.ts',
       'api-keys/public-api.controller.ts',
@@ -148,8 +135,8 @@ describe('what the request locale is really resolved from', () => {
     // UpdatePreferencesDto is the body of PATCH /auth/me/preferences, not a query, and
     // is here so a fourth name showing up in this list is noticed.
     const declared: string[] = [];
-    for (const file of sources(API_SRC)) {
-      for (const m of code(file).matchAll(/export class (\w+) \{([\s\S]*?)\n\}/g)) {
+    for (const { text } of sources(API_SRC)) {
+      for (const m of stripped(text).matchAll(/export class (\w+) \{([\s\S]*?)\n\}/g)) {
         if (/^\s+(?:@[^\n]*\s)?lang\?:/m.test(m[2]!)) declared.push(m[1]!);
       }
     }
@@ -161,8 +148,8 @@ describe('what the request locale is really resolved from', () => {
 
     // And what the browser puts it on: three calls, all of them handlers above.
     const calls = new Set<string>();
-    for (const file of sources(WEB_SRC)) {
-      for (const m of code(file).matchAll(/['"`](\/[A-Za-z0-9\-/]*)\?lang=/g)) {
+    for (const { text } of sources(WEB_SRC)) {
+      for (const m of stripped(text).matchAll(/['"`](\/[A-Za-z0-9\-/]*)\?lang=/g)) {
         calls.add(m[1]!);
       }
     }
@@ -180,8 +167,8 @@ describe('what the request locale is really resolved from', () => {
     // three is a route the browser ever puts `?lang=` on: they answer rows and counts, not
     // sentences.
     const bound: string[] = [];
-    for (const file of sources(API_SRC).filter((f) => f.endsWith('.controller.ts'))) {
-      const source = code(file);
+    for (const { text } of sources(API_SRC).filter((f) => f.file.endsWith('.controller.ts'))) {
+      const source = stripped(text);
       const base = /@Controller\('([^']*)'\)/.exec(source)?.[1] ?? '';
       for (const m of source.matchAll(/@Query\(\)\s+\w+:\s*(\w+)/g)) bound.push(`${base}:${m[1]!}`);
     }

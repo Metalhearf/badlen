@@ -1,8 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { ConfigModule } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -10,6 +8,7 @@ import { SettingsService } from '../settings/settings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateEnv } from '../config/configuration';
 import { localeContext } from '../common/request-locale';
+import { API_SRC, tree } from '../common/sources';
 
 /**
  * Which address a session is recorded under, asked of a running server.
@@ -201,22 +200,11 @@ describe('behind one declared proxy', () => {
  * `X-Forwarded-For` of a docblock or of a header a test sends is not.
  */
 function filesReadingTheHeader(): string[] {
-  const root = join(__dirname, '..');
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (entry.name.endsWith('.ts') && entry.name !== 'session-ip.test.ts') {
-        if (/['"]x-forwarded-for['"]/.test(readFileSync(full, 'utf8'))) {
-          found.push(full.slice(root.length + 1));
-        }
-      }
-    }
-  };
-  walk(root);
-  return found.sort();
+  // Tests included, this one excepted: a suite that sends the header is not a reader of
+  // it, but a suite that looks it up the way the product does would be one worth seeing.
+  return tree(API_SRC, (file) => file.endsWith('.ts') && !file.endsWith('session-ip.test.ts'))
+    .filter(({ text }) => /['"]x-forwarded-for['"]/.test(text))
+    .map(({ file }) => file);
 }
 
 /**

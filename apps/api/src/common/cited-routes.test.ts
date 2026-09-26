@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { collectRoutes } from './controller-routes';
+import { tree, type Source } from './sources';
 
 /**
  * Every route named in prose, held against every route the API declares.
@@ -56,21 +57,19 @@ const TRACKED = new Set(
     .map((p) => join(REPO, p)),
 );
 
-/** Source and prose files under `dir`, skipping generated output and dependencies. */
-function scannable(dir: string, recurse = true): string[] {
-  const found: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!recurse) continue;
-      if (entry.name === 'generated' || entry.name === 'node_modules') continue;
-      if (entry.name === 'dist' || entry.name === '.git') continue;
-      found.push(...scannable(full));
-    } else if (/\.(ts|tsx|md)$/.test(entry.name) && TRACKED.has(full)) {
-      found.push(full);
-    }
-  }
-  return found;
+/**
+ * Source and prose files under `dir`. `recurse` is false for the repository root, whose
+ * subdirectories are the four trees already walked above: what is wanted there is the
+ * README and the handful of files beside it.
+ */
+function scannable(dir: string, recurse = true): Source[] {
+  return tree(
+    dir,
+    (file) =>
+      /\.(ts|tsx|md)$/.test(file) &&
+      (recurse || !file.includes('/')) &&
+      TRACKED.has(join(dir, file)),
+  );
 }
 
 /**
@@ -78,8 +77,7 @@ function scannable(dir: string, recurse = true): string[] {
  * a TypeScript file yields its block and line comments, so a path appearing in a route
  * decorator or in a fetch call is not mistaken for something somebody wrote down.
  */
-function prose(file: string): { line: number; text: string }[] {
-  const source = readFileSync(file, 'utf8');
+function prose({ file, text: source }: Source): { line: number; text: string }[] {
   if (file.endsWith('.md')) return [{ line: 1, text: source }];
   const out: { line: number; text: string }[] = [];
   for (const m of source.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g)) {
@@ -101,11 +99,11 @@ function citations(): Citation[] {
   const found: Citation[] = [];
   const seen = new Set<string>();
   for (const [i, dir] of SCANNED.entries()) {
-    for (const file of scannable(dir, i < SCANNED.length - 1)) {
-      const where = relative(REPO, file).split(sep).join('/');
+    for (const source of scannable(dir, i < SCANNED.length - 1)) {
+      const where = relative(REPO, source.path).split(sep).join('/');
       if (seen.has(where)) continue;
       seen.add(where);
-      for (const { line, text } of prose(file)) {
+      for (const { line, text } of prose(source)) {
         for (const m of text.matchAll(CITATION)) {
           const path = m[2]!.replace(/[.,;:)]+$/, '');
           found.push({ where: `${where}:${line}`, route: `${m[1]!} ${path}` });

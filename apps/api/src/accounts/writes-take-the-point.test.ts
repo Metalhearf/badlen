@@ -1,6 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { FakePrisma } from '../common/fake-prisma';
 import { runWithLocale } from '../common/request-locale';
 import { PositionsController } from '../positions/positions.controller';
@@ -10,6 +8,7 @@ import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
 import { DashboardService } from './dashboard.service';
 import type { AuthUser } from '../auth/decorators';
+import { readSource, sources } from '../common/sources';
 
 /**
  * The rule: a write that moves the figure takes a point of the curve before it answers.
@@ -314,10 +313,10 @@ describe('POST /data/import: the restore takes the point of the day', () => {
  * second walks the write routes of the controllers those files sit behind and asks each
  * one whether it takes a point; a route that does not has to say here why not, which is
  * how `PATCH /accounts/:id` stays out of it honestly rather than by nobody looking.
+ *
+ * `VALUATION_TABLES` below is what a stored point is made of: the tables
+ * `ValuationService.computeForUser` reads.
  */
-const API_SRC = join(__dirname, '..');
-
-/** The tables `ValuationService.computeForUser` reads, which is what a stored point is. */
 const VALUATION_TABLES = ['account', 'holding', 'manualBalance', 'priceHistory', 'trade', 'asset'];
 
 /** Every file that writes one of them, and what takes the point behind it. */
@@ -339,26 +338,14 @@ const EXEMPT: Record<string, string> = {
   'data-io.controller.ts wipeFinancial': 'the erasure takes the stored history with the rest',
 };
 
-function sources(dir: string, prefix = ''): Array<{ path: string; text: string }> {
-  const out: Array<{ path: string; text: string }> = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'generated') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sources(full, `${prefix}${entry.name}/`));
-    else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.'))
-      out.push({ path: `${prefix}${entry.name}`, text: readFileSync(full, 'utf8') });
-  }
-  return out;
-}
-
 describe('a write that moves the figure takes a point', () => {
   it('has a named point-taker for every file that writes the tables a point is made of', () => {
     const write = new RegExp(
       `\\.(${VALUATION_TABLES.join('|')})\\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\\(`,
     );
-    const found = sources(API_SRC)
+    const found = sources()
       .filter((f) => write.test(f.text))
-      .map((f) => f.path)
+      .map((f) => f.file)
       .sort();
     expect(found).toEqual(Object.keys(WRITERS).sort());
   });
@@ -368,7 +355,7 @@ describe('a write that moves the figure takes a point', () => {
     'positions/positions.controller.ts',
     'data-io/data-io.controller.ts',
   ])('%s: every write route takes a point or says why it does not', (file) => {
-    const text = readFileSync(join(API_SRC, file), 'utf8');
+    const text = readSource(file);
     const name = file.split('/')[1]!;
     const silent: string[] = [];
     for (const chunk of text.split(/\n {2}@(?=Get|Post|Patch|Delete|Put)/).slice(1)) {

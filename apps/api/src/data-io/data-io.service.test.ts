@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { ACCOUNT_TYPES, accountAssetClass, dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
+import { sources } from '../common/sources';
 import { CreateAccountDto } from '../accounts/dto';
 import type { SnapshotsService } from '../accounts/snapshots.service';
 import { DataIoController } from './data-io.controller';
@@ -2353,23 +2354,6 @@ describe('DataIoService, the sealed backup', () => {
   });
 });
 
-const API_SRC = join(__dirname, '..');
-
-/** Every non-generated, non-test source of the API, with its path relative to `src`. */
-function apiSources(dir = API_SRC, prefix = ''): Array<{ path: string; text: string }> {
-  const out: Array<{ path: string; text: string }> = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'generated') continue;
-    const here = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      out.push(...apiSources(join(dir, entry.name), here));
-    } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
-      out.push({ path: here, text: readFileSync(join(dir, entry.name), 'utf8') });
-    }
-  }
-  return out;
-}
-
 /** Code with its comments taken out, so a comment naming a table is not a use of it. */
 function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
@@ -2390,11 +2374,11 @@ function stripComments(text: string): string {
  */
 describe('the table an export never carries', () => {
   const writeVerbs = 'create|createMany|update|updateMany|upsert|delete|deleteMany';
-  const sources = apiSources().map((s) => ({ path: s.path, code: stripComments(s.text) }));
+  const code = sources().map((s) => ({ file: s.file, code: stripComments(s.text) }));
   const touching = (model: string, verbs: string) =>
-    sources
+    code
       .filter((s) => new RegExp(`prisma\\.${model}\\.(${verbs})\\b`).test(s.code))
-      .map((s) => s.path)
+      .map((s) => s.file)
       .sort();
 
   it('is filled from one screen and one file', () => {

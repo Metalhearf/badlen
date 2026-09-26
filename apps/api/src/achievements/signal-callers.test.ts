@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ACHIEVEMENTS, SIGNAL_KEYS, type Facts } from './registry';
+import { tree } from '../common/sources';
 
 /**
  * The guard that keeps a signal from being added without anyone reporting it.
@@ -92,24 +93,11 @@ const CALLERS: readonly SignalCaller[] = [
 ];
 
 /** Every .ts/.tsx source of a tree, tests and generated code left out. */
-function sources(root: string): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (
-        (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) &&
-        !entry.name.includes('.test.')
-      ) {
-        out.push(full);
-      }
-    }
-  };
-  walk(root);
-  return out.sort();
-}
+const sources = (root: string) =>
+  tree(root, (file) => /\.tsx?$/.test(file) && !file.includes('.test.'));
+
+/** A path as this file names one: from the repository root, forward slashes. */
+const fromRepo = (path: string) => path.slice(REPO.length + 1).replaceAll('\\', '/');
 
 /**
  * Every signal reported by a literal, keyed by the file that reports it. Two shapes
@@ -121,14 +109,12 @@ function sources(root: string): string[] {
 function reportedSignals(): Map<string, Set<string>> {
   const found = new Map<string, Set<string>>();
   const patterns = [/signalAchievement\(\s*'([^']+)'/g, /\.record\(\s*[^,()]+,\s*'([^']+)'/g];
-  for (const file of [...sources(WEB_SRC), ...sources(API_SRC)]) {
-    const source = readFileSync(file, 'utf8');
+  for (const { path, text } of [...sources(WEB_SRC), ...sources(API_SRC)]) {
     for (const pattern of patterns) {
-      for (const m of source.matchAll(pattern)) {
+      for (const m of text.matchAll(pattern)) {
         const key = m[1]!;
-        const rel = file.slice(REPO.length + 1).replaceAll('\\', '/');
         if (!found.has(key)) found.set(key, new Set());
-        found.get(key)!.add(rel);
+        found.get(key)!.add(fromRepo(path));
       }
     }
   }
@@ -170,15 +156,10 @@ describe('every signal has a caller', () => {
     // imports the store and reports a signal is a reader of it, which makes the union
     // below the count itself: a fifth criterion built on ticked sections joins it, and one
     // of the four leaving drops out.
-    const readers = sources(WEB_SRC).filter((file) =>
-      /from '[^']*courseProgress'/.test(readFileSync(file, 'utf8')),
-    );
+    const readers = sources(WEB_SRC).filter(({ text }) => /from '[^']*courseProgress'/.test(text));
     const fromStore = new Set<string>();
-    for (const file of readers) {
-      for (const m of readFileSync(file, 'utf8').matchAll(/signalAchievement\(\s*'([^']+)'/g)) {
-        fromStore.add(m[1]!);
-      }
-    }
+    for (const { text } of readers)
+      for (const m of text.matchAll(/signalAchievement\(\s*'([^']+)'/g)) fromStore.add(m[1]!);
     expect([...fromStore].sort()).toEqual([
       'course_chapter_1',
       'course_chapters_4',
@@ -193,8 +174,8 @@ describe('every signal has a caller', () => {
     // And the count cannot grow on the server side unnoticed: a derived criterion reading
     // the CourseProgress row would be a fifth reader that no browser scan can see.
     const inAchievements = sources(join(API_SRC, 'achievements'))
-      .filter((file) => readFileSync(file, 'utf8').includes('courseProgress'))
-      .map((file) => file.slice(REPO.length + 1).replaceAll('\\', '/'));
+      .filter(({ text }) => text.includes('courseProgress'))
+      .map(({ path }) => fromRepo(path));
     expect(inAchievements).toEqual([]);
   });
 

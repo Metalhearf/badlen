@@ -1,7 +1,6 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readSource, sources } from './sources';
 
 /**
  * The guard on the 240-odd schema refusals: every one of them is translated, and none
@@ -20,8 +19,6 @@ import { describe, expect, it } from 'vitest';
  * because a reader who obeys it is still refused. `saysLimit` closes that by reading the
  * figure off the decorator, and this file makes using it the only way to land.
  */
-
-const API_SRC = join(__dirname, '..');
 
 /** Decorators that can refuse, and therefore need a sentence. */
 const VALIDATING =
@@ -57,18 +54,6 @@ interface Decorator {
   name: string;
   /** The call's arguments, parentheses balanced, comments and whitespace kept. */
   args: string;
-}
-
-function sources(dir: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== 'generated' && entry.name !== 'node_modules') sources(full, found);
-    } else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts')) {
-      found.push(full);
-    }
-  }
-  return found;
 }
 
 /**
@@ -111,11 +96,9 @@ function withoutComments(source: string): string {
 }
 
 function everyDecorator(): Decorator[] {
-  return sources(API_SRC).flatMap((file) => {
-    const source = readFileSync(file, 'utf8');
-    if (!source.includes('class-validator')) return [];
-    return decorators(withoutComments(source), file.slice(API_SRC.length + 1));
-  });
+  return sources().flatMap(({ file, text }) =>
+    text.includes('class-validator') ? decorators(withoutComments(text), file) : [],
+  );
 }
 
 const refusing = (): Decorator[] =>
@@ -174,7 +157,7 @@ describe('The schema refusals', () => {
     // with the decision rather than rediscover it. Reformulating by constraint type in
     // one place cannot name the field in French, and the field name is what a reader with
     // six boxes on screen needs first.
-    const main = readFileSync(join(API_SRC, 'main.ts'), 'utf8');
+    const main = readSource('main.ts');
     expect(main).toContain('new ValidationPipe(');
     expect(main).not.toContain('exceptionFactory');
   });

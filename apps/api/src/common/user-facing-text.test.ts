@@ -1,9 +1,8 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { msg, msgWith } from './errors';
 import { READABLE_VERSIONS } from '../data-io/data-io.service';
+import { sources } from './sources';
 
 /**
  * Every sentence the API puts in front of a person exists in both languages.
@@ -16,16 +15,6 @@ import { READABLE_VERSIONS } from '../data-io/data-io.service';
  * test is the part the type system cannot do.
  */
 
-const API_SRC = join(__dirname, '..');
-
-function tsFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) return tsFiles(p);
-    return name.endsWith('.ts') && !name.endsWith('.test.ts') ? [p] : [];
-  });
-}
-
 describe('user-facing sentences', () => {
   it('are never spelled at the throw site', () => {
     // The message of an HTTP exception is serialised into the response body and
@@ -35,14 +24,9 @@ describe('user-facing sentences', () => {
     const inlineMessage = /new [A-Za-z]*Exception\(\s*(['"`])/g;
     const offenders: string[] = [];
 
-    for (const file of tsFiles(API_SRC)) {
-      const source = readFileSync(file, 'utf8');
-      const rel = file.slice(API_SRC.length + 1);
-      for (const m of source.matchAll(inlineMessage)) {
-        const line = source.slice(0, m.index).split('\n').length;
-        offenders.push(`${rel}:${line}`);
-      }
-    }
+    for (const { file, text } of sources())
+      for (const m of text.matchAll(inlineMessage))
+        offenders.push(`${file}:${text.slice(0, m.index).split('\n').length}`);
 
     expect(offenders).toEqual([]);
   });
@@ -52,14 +36,9 @@ describe('user-facing sentences', () => {
     // message has to go through the table rather than write the sentence itself.
     const offenders: string[] = [];
 
-    for (const file of tsFiles(API_SRC)) {
-      const source = readFileSync(file, 'utf8');
-      const rel = file.slice(API_SRC.length + 1);
-      for (const m of source.matchAll(/\bmessage:\s*(['"`])/g)) {
-        const line = source.slice(0, m.index).split('\n').length;
-        offenders.push(`${rel}:${line}`);
-      }
-    }
+    for (const { file, text } of sources())
+      for (const m of text.matchAll(/\bmessage:\s*(['"`])/g))
+        offenders.push(`${file}:${text.slice(0, m.index).split('\n').length}`);
 
     expect(offenders).toEqual([]);
   });
@@ -98,15 +77,9 @@ describe('user-facing sentences', () => {
     // `request-locale.ts` is where it is defined.
     const offenders: string[] = [];
 
-    for (const file of tsFiles(API_SRC)) {
-      const rel = file.slice(API_SRC.length + 1);
-      if (rel === join('common', 'request-locale.ts')) continue;
-      const source = readFileSync(file, 'utf8');
-      for (const m of source.matchAll(/\btoLocale\s*\(/g)) {
-        const line = source.slice(0, m.index).split('\n').length;
-        offenders.push(`${rel}:${line}`);
-      }
-    }
+    for (const { file, text } of sources((f) => f !== 'common/request-locale.ts'))
+      for (const m of text.matchAll(/\btoLocale\s*\(/g))
+        offenders.push(`${file}:${text.slice(0, m.index).split('\n').length}`);
 
     expect(offenders).toEqual([]);
   });

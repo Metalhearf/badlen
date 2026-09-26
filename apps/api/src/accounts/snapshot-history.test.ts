@@ -1,6 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import {
   readSnapshotPricing,
@@ -11,6 +9,7 @@ import {
 import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { fakePriceHistory } from '../common/fake-prices';
+import { sources } from '../common/sources';
 
 /** `build` reaches the performance service only under a category filter, and none of these reads sends one. */
 const unusedPerformance = null as never;
@@ -553,22 +552,9 @@ const SNAPSHOT_READERS: ReaderDecision[] = [
 
 /** Source files (tests excluded) that touch the stored net-worth history. */
 function filesReadingSnapshots(): string[] {
-  const root = join(__dirname, '..');
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
-        if (/\bnetWorthSnapshot\s*\./.test(readFileSync(full, 'utf8'))) {
-          found.push(full.slice(root.length + 1));
-        }
-      }
-    }
-  };
-  walk(root);
-  return found.sort();
+  return sources()
+    .filter(({ text }) => /\bnetWorthSnapshot\s*\./.test(text))
+    .map(({ file }) => file);
 }
 
 describe('every reader of the stored history has a stated answer on its freshness', () => {

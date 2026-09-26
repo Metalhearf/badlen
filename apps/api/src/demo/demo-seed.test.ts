@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { DemoSeedService } from './demo-seed.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
@@ -8,6 +6,7 @@ import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
 import { buildDemoModel, ETF_TER, FUND_TER, ORDER_FEE_MIN, ORDER_FEE_PCT } from './demo-model';
+import { sources } from '../common/sources';
 
 /**
  * What the two `source` columns really carry, `Trade.source` and `Transaction.source`.
@@ -27,25 +26,6 @@ import { buildDemoModel, ETF_TER, FUND_TER, ORDER_FEE_MIN, ORDER_FEE_PCT } from 
  * the product ever writes into that table, carries null: the shape the enumeration did not
  * mention at all.
  */
-
-const API_SRC = join(__dirname, '..');
-
-/** Every non-test source of the API, the generated Prisma client excluded. */
-function sources(root: string): string[] {
-  const out: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
-        out.push(full);
-      }
-    }
-  };
-  walk(root);
-  return out.sort();
-}
 
 interface Row {
   [key: string]: unknown;
@@ -132,8 +112,7 @@ describe('Trade.source, what the application writes into it', () => {
     // Each `prisma.trade.<read verb>({ ... })` in the API, with its argument object taken
     // by balancing braces from the opening one, so a nested `select` is kept whole.
     const reads: Array<{ file: string; body: string }> = [];
-    for (const file of sources(API_SRC)) {
-      const text = readFileSync(file, 'utf8');
+    for (const { file, text } of sources()) {
       // `readLots(this.prisma, {` is the same read one indirection out: the ordered
       // reads of the lot table go through it, and its `select` is still the caller's.
       const re =
@@ -146,7 +125,7 @@ describe('Trade.source, what the application writes into it', () => {
           if (text[i] === '{') depth++;
           else if (text[i] === '}') depth--;
         }
-        reads.push({ file: file.slice(API_SRC.length + 1), body: text.slice(m.index, i) });
+        reads.push({ file, body: text.slice(m.index, i) });
       }
     }
     // Not an empty guard: several readers, all but one naming their columns.
@@ -409,9 +388,9 @@ describe('Transaction.source, what the application writes into it', () => {
       text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 
     const byFile = new Map<string, string[]>();
-    for (const file of sources(API_SRC)) {
-      const code = stripComments(readFileSync(file, 'utf8'));
-      if (writes.test(code)) byFile.set(file.slice(API_SRC.length + 1), literals(code));
+    for (const { file, text } of sources()) {
+      const code = stripComments(text);
+      if (writes.test(code)) byFile.set(file, literals(code));
     }
 
     // A fifth writer joining the table fails here, and one leaving fails too.

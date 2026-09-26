@@ -1,6 +1,4 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { BadRequestException } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
@@ -12,6 +10,7 @@ import { OpenFigiService } from '../integrations/openfigi.service';
 import { FakePrisma } from '../common/fake-prisma';
 import { fakePriceHistory } from '../common/fake-prices';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { readSource, sources } from '../common/sources';
 
 /**
  * The line quoted somewhere else.
@@ -431,22 +430,9 @@ const PRICE_FILES: FileDecision[] = [
 
 /** Source files (tests excluded) that touch stored price rows. */
 function filesTouchingPrices(): string[] {
-  const root = join(__dirname, '..');
-  const found: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-      } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
-        if (/\bpriceHistory\s*\./.test(readFileSync(full, 'utf8'))) {
-          found.push(full.slice(root.length + 1));
-        }
-      }
-    }
-  };
-  walk(root);
-  return found.sort();
+  return sources()
+    .filter(({ text }) => /\bpriceHistory\s*\./.test(text))
+    .map(({ file }) => file);
 }
 
 describe('every file touching a quote has answered for its currency', () => {
@@ -470,10 +456,8 @@ describe('every file touching a quote has answered for its currency', () => {
     // The drift this whole file exists to stop: five readers each carried their own
     // `currency: 'EUR'`, so the rule they all obeyed was written nowhere and named
     // nothing. A sixth would have been added the same way.
-    const root = join(__dirname, '..');
     const offenders = PRICE_FILES.filter((f) => f.decisions.includes('reads-valuation-currency'))
-      .map((f) => ({ file: f.file, source: readFileSync(join(root, f.file), 'utf8') }))
-      .filter((f) => /currency:\s*'[A-Za-z]{3}'/.test(f.source))
+      .filter((f) => /currency:\s*'[A-Za-z]{3}'/.test(readSource(f.file)))
       .map((f) => f.file);
     expect(offenders).toEqual([]);
   });
@@ -483,10 +467,7 @@ describe('every file touching a quote has answered for its currency', () => {
    * the defect rather than the fix: an erasure has to take the dollar rows too.
    */
   it('the erasure names no currency, or it would leave a series behind', () => {
-    const root = join(__dirname, '..');
-    for (const f of PRICE_FILES.filter((x) => x.decisions.includes('deleted-regardless'))) {
-      const source = readFileSync(join(root, f.file), 'utf8');
-      expect(source, f.file).not.toMatch(/currency/);
-    }
+    for (const f of PRICE_FILES.filter((x) => x.decisions.includes('deleted-regardless')))
+      expect(readSource(f.file), f.file).not.toMatch(/currency/);
   });
 });

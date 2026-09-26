@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { SnapshotsService } from './snapshots.service';
+import { API_SRC, tree } from '../common/sources';
 
 /**
  * The three stored columns of a daily point (gross / liabilities / net) are what
@@ -1079,21 +1080,12 @@ describe('a docblock and the declaration it opens', () => {
   });
 
   it('leaves no docblock stacked on another one in the API or in shared', () => {
-    const roots = [join(__dirname, '..'), join(__dirname, '../../../../packages/shared/src')];
-    const sources: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir)) {
-        if (entry === 'generated' || entry === 'node_modules' || entry === 'dist') continue;
-        const full = join(dir, entry);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (entry.endsWith('.ts')) sources.push(full);
-      }
-    };
-    roots.forEach(walk);
+    const roots = [API_SRC, join(API_SRC, '../../../packages/shared/src')];
+    const sources = roots.flatMap((root) => tree(root, (file) => file.endsWith('.ts')));
 
     const orphans: string[] = [];
-    for (const file of sources) {
-      const lines = readFileSync(file, 'utf8').split('\n');
+    for (const { path, text } of sources) {
+      const lines = text.split('\n');
       for (let i = 0; i + 1 < lines.length; i++) {
         // A block closes on this line and the next one opens another. The one-line form
         // `/** ... */` closes on the line it opens, so both ends are tested here rather
@@ -1120,7 +1112,7 @@ describe('a docblock and the declaration it opens', () => {
         let decl = close + 1;
         while (decl < lines.length && lines[decl]!.trim() === '') decl++;
         const under = lines[decl]?.trim() ?? '(rien ne suit)';
-        orphans.push(`${file.slice(file.lastIndexOf('/src/') + 1)}  ${under}`);
+        orphans.push(`${path.slice(path.lastIndexOf('/src/') + 1)}  ${under}`);
       }
     }
     // No pair is exempt. A stacked block is one whose declaration walked away from

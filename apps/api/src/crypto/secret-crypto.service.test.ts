@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { SecretCryptoService, type EncryptedSecret } from './secret-crypto.service';
@@ -8,6 +8,7 @@ import { AuthService } from '../auth/auth.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { FakePrisma } from '../common/fake-prisma';
 import type { PrismaService } from '../prisma/prisma.service';
+import { readSource, sources } from '../common/sources';
 
 function makeService(): SecretCryptoService {
   const key = randomBytes(32).toString('base64');
@@ -40,23 +41,6 @@ describe('SecretCryptoService', () => {
 });
 
 const REPO = join(__dirname, '..', '..', '..', '..');
-const API_SRC = join(__dirname, '..');
-
-/** Every non-generated, non-test source of the API, with its path relative to `src`. */
-function apiSources(dir = API_SRC, prefix = ''): Array<{ path: string; text: string }> {
-  const out: Array<{ path: string; text: string }> = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'generated') continue;
-    const here = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      out.push(...apiSources(join(dir, entry.name), here));
-    } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
-      out.push({ path: here, text: readFileSync(join(dir, entry.name), 'utf8') });
-    }
-  }
-  return out;
-}
-
 /** Code with its comments taken out, so a docblock naming a symbol is not a use of it. */
 function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
@@ -146,11 +130,11 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
   });
 
   it('is reached by four services and no fifth', () => {
-    const users = apiSources()
-      .filter(({ path }) => path !== 'crypto/secret-crypto.service.ts')
-      .filter(({ path }) => path !== 'crypto/crypto.module.ts')
+    const users = sources(
+      (file) => file !== 'crypto/secret-crypto.service.ts' && file !== 'crypto/crypto.module.ts',
+    )
       .filter(({ text }) => stripComments(text).includes('SecretCryptoService'))
-      .map(({ path }) => path)
+      .map(({ file }) => file)
       .sort();
 
     expect(users).toEqual([
@@ -165,7 +149,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     const schema = readFileSync(join(REPO, 'apps', 'api', 'prisma', 'schema.prisma'), 'utf8');
     const cited = /provider\s+String\s+\/\/\s*([a-z_|]+)/.exec(schema)?.[1]?.split('|') ?? [];
 
-    const source = readFileSync(join(API_SRC, 'credentials', 'credentials.service.ts'), 'utf8');
+    const source = readSource('credentials/credentials.service.ts');
     const declared = [
       ...(/CREDENTIAL_PROVIDERS = \[([^\]]+)\]/.exec(source)?.[1] ?? '').matchAll(/'([^']+)'/g),
     ].map((m) => m[1]);
