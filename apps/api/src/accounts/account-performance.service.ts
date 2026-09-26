@@ -99,18 +99,13 @@ interface CompositionBand {
    * The first drawn day from which this band rests on a figure nothing will ever update,
    * and null when it rests on a measurement throughout.
    *
-   * The one case this application can prove: an account that was archived while its whole
-   * value was a balance somebody typed, and whose last typed figure is not zero. From the
-   * day after that figure the band is held flat for ever -- the valuer holds the last
-   * stated balance, by design, and no new one is coming on a closed account -- so a band
-   * a reader can name is drawn as solid as a measured one for years. An account settled
-   * before it was archived falls to zero and tells no such story, which is why a last
-   * figure of zero is left unmarked.
+   * The one case this application can prove: an account archived while its whole value was
+   * a typed balance, whose last typed figure is not zero. The valuer holds the last stated
+   * balance and none is coming on a closed account, so the band is drawn as solid as a
+   * measured one for years. A settled account falls to zero and tells no such story.
    *
-   * Deliberately not claimed of an archived account that still holds a line: its quotes
-   * keep arriving and its band keeps moving, so the figure is a valuation of held units
-   * and not a held-flat memory. The cash pocket of such an account is the one part of this
-   * that stays unsaid, and it is a part of a band rather than a band.
+   * Not claimed of an archived account still holding a line: its quotes keep arriving, so
+   * the figure is a valuation of held units and not a held-flat memory.
    */
   staleFrom: string | null;
 }
@@ -146,23 +141,15 @@ interface CompositionAccount {
  * One account's value over time, and its performance over a window.
  *
  * The stored net-worth history breaks a day down by category and by nothing finer, so
- * there is no per-account curve to read: this service values the account instead, through
- * `historyValuer`, which is the same rule the stored history itself is written with. The
- * whole point of it being that function and not a second one is that a reader following a
- * total down from the wealth curve to a category to their PEA must not meet three curves
- * that disagree.
+ * there is no per-account curve to read: this service values the account through
+ * `historyValuer`, the rule the stored history is itself written with, so a reader
+ * following a total down from the wealth curve to a category to their PEA does not meet
+ * three curves that disagree.
  *
  * The performance is `computeWindowChange` from the shared package, Modified Dietz, the
  * same function the wealth curve's variation pill rests on and with the same flows: the
- * dated lots of the account, a buy being money in and a sell money out. There is one
- * definition of performance in this application, and the day it is corrected it has to be
- * corrected once.
- *
- * Three callers of that one walk now, and the third is `compositionOf`: a category's curve
- * taken apart into the accounts filed under it. It is the same valuer over the same days
- * for the same reason as the other two -- a reader stepping from Livrets to their Livret A
- * must not be shown two figures -- and the four tables are still read once for the whole
- * set.
+ * dated lots of the account, a buy money in and a sell money out. There is one definition
+ * of performance here, and it has to be corrected once.
  */
 @Injectable()
 export class AccountPerformanceService {
@@ -203,17 +190,13 @@ export class AccountPerformanceService {
   }
 
   /**
-   * Every account of one reader, measured over the same window, in one pass.
+   * Every account of one reader, measured over the same window, in one pass: the tables
+   * are read once for the whole set and split by account in memory, rather than four round
+   * trips per row. Each account is then valued by exactly the walk above, so the figure a
+   * row carries and the figure its Performance tab draws are one answer.
    *
-   * The alternative is the table above asking `forAccount` once per row, and that is
-   * four database round trips per account for a screen that draws one figure from each:
-   * a reader with thirty accounts would pay a hundred and twenty. Here the four tables
-   * are read once for the whole set and split by account in memory, and each account is
-   * then valued by exactly the walk above -- same valuer, same days, same flows -- so the
-   * figure a row carries and the figure its Performance tab draws are one answer.
-   *
-   * An account the reader has nothing on file for comes back with `change: null` rather
-   * than a zero, which is what a table has to draw as an empty cell.
+   * An account with nothing on file comes back with `change: null` rather than a zero,
+   * which is what a table draws as an empty cell.
    */
   async forAllAccounts(userId: string, window: TimeWindow): Promise<AccountVariations> {
     const accounts = await this.prisma.account.findMany({
@@ -236,34 +219,24 @@ export class AccountPerformanceService {
    * A category's curve taken apart into the accounts filed under it, on the days that
    * curve is drawn on.
    *
-   * The question the reader asks of a category is which of their accounts it is made of:
-   * Livrets is an LDDS, a Livret A and an LEP, and Actions & Fonds is a bit of PEA beside
-   * a bit of life insurance. The stored history cannot answer it -- a point breaks a day
-   * down by category and by nothing finer -- so the accounts are valued here, by
-   * `historyValuer`, which is the rule that history is written with. The sum of the bands
-   * is therefore the category's own curve rather than a second reading of it.
+   * A stored point breaks a day down by category and by nothing finer, so the accounts are
+   * valued here by `historyValuer`, the rule that history is written with, and the sum of
+   * the bands is the category's own curve rather than a second reading of it.
    *
-   * `dates` are the days the caller is drawing, ascending, and they are the whole grid:
-   * the valuer walks forwards only (see its own docblock), and answering on the drawn days
-   * rather than on a grid of its own is what puts a band under every point of the curve it
-   * decomposes and no band anywhere else.
+   * `dates` are the days the caller draws, ascending, and they are the whole grid: the
+   * valuer walks forwards only, and answering on the drawn days puts a band under every
+   * point of the curve it decomposes and no band anywhere else.
    *
-   * Null rather than an empty answer whenever there is nothing to decompose: fewer than
-   * two accounts on file, or fewer than two that ever carry anything over the drawn days.
-   * That is the rule `DashboardService` already applies to the wealth stack one level up,
-   * and the reason is the same one written there -- a single band the width of the curve
-   * is not a decomposition, and a legend of zeros is three dead rows on a screen where the
-   * reader is reading their own figures.
+   * Null rather than an empty answer when there is nothing to decompose, the rule
+   * `DashboardService` applies to the wealth stack one level up: a single band the width
+   * of the curve is not a decomposition.
    *
-   * **Which accounts keep a band of their own, past `MAX_STACK_BANDS`.** The ones that
-   * take up the most of the drawing: each band is ranked by the largest figure it ever
-   * reaches over the drawn days, unsigned, and the top `MAX_STACK_BANDS - 1` keep their
-   * name while the rest are added into one folded band. Ranked on the peak and not on the
-   * last day, deliberately: an account that held four fifths of the category until it was
-   * emptied is worth nothing today and is most of what the reader is looking at, so
-   * ranking on today's figure would fold away the very band that explains the shape of the
-   * curve. Ties are broken by the last day, then by name, then by id, so the same window
-   * never folds a different account between two renders.
+   * Past `MAX_STACK_BANDS`, the accounts keeping a band of their own are those taking up
+   * the most of the drawing: ranked by the largest figure they ever reach over the drawn
+   * days, unsigned, the rest added into one folded band. On the peak and not on the last
+   * day, because an account emptied halfway through is worth nothing today and is most of
+   * what the reader is looking at. Ties break by the last day, then the name, then the id,
+   * so the same window never folds a different account between two renders.
    */
   async compositionOf(
     userId: string,
@@ -347,38 +320,27 @@ export class AccountPerformanceService {
 
   /**
    * What a set of categories was worth day by day, valued rather than read off the stored
-   * points -- for the categories those points cannot be read for.
+   * points, for the categories those points cannot be read for.
    *
-   * A snapshot files an account under `ACCOUNT_CATEGORY`, by its type alone, and the
-   * application files it under `accountCategoryOf`, by its type and its kind. The two
-   * disagree about exactly `papier` and `immobilier`, and summing the
-   * stored breakdown for either of them does not round, it answers a different question:
-   * `papier` is a key no stored point has ever carried, so it sums to a flat zero under a
-   * heading that names a real holding, and `immobilier` sums to the walls plus the shares
-   * the reader clicked away from the walls to look at. That flat zero is what this method
-   * exists to not draw.
+   * A snapshot files an account by its type alone and the application files it by its type
+   * and its kind, so summing the stored breakdown for either half of that disagreeing pair
+   * answers a different question: one is a key no stored point ever carried and sums to a
+   * flat zero under a heading naming a real holding, the other sums to the walls plus the
+   * shares the reader clicked away from them.
    *
-   * It rewrites nothing. The stored points stay as they were written, `WEALTH_CATEGORIES`
-   * keeps its eight members and the net-worth stack keeps counting the shares with the
-   * walls -- which is what `accountCategoryOf` asks for, and for the reason it gives: a
-   * band re-split inside the history would appear on the day of a deployment instead of
-   * the day of a purchase. A curve valued here has no such seam. It is built from the
-   * dated facts themselves -- the stated balances, the lots, the price rows -- so the
-   * shares appear on the day the reader bought them, over the whole history, on every
-   * render, with nothing stored and nothing to migrate.
+   * It rewrites nothing. The stored points stay as written, and the net-worth stack keeps
+   * counting the shares with the walls, because a band re-split inside the history would
+   * appear on the day of a deployment instead of the day of a purchase. A curve valued
+   * here is built from the dated facts, so the shares appear on the day they were bought,
+   * with nothing stored and nothing to migrate.
    *
-   * `historyValuer` and not a valuation of its own, for the reason the whole file exists:
-   * it is the rule the stored history is itself written with, so this curve and the stored
-   * one answer the same way about everything they agree about, and a reader stepping from
-   * their wealth down to Pierre-papier does not meet two arithmetics.
+   * `historyValuer` and not a valuation of its own, so this curve and the stored one
+   * answer the same way about everything they agree about.
    *
-   * `dates` are the days the caller draws, ascending -- the same grid as the stored points,
-   * so every figure on the screen still lines up day for day.
-   *
-   * Gross and net are split by the same rule the stored reading uses (`sumOfCategories`):
-   * per category, with the negative ones left out of the gross. Both figures are the same
-   * number for the two categories this serves today, and the rule is followed anyway so
-   * that the day it serves a category holding a debt it does not have to be decided again.
+   * `dates` are the days the caller draws, ascending, the same grid as the stored points.
+   * Gross and net are split by the rule the stored reading uses (`sumOfCategories`): per
+   * category, with the negative ones left out of the gross, so the day this serves a
+   * category holding a debt it does not have to be decided again.
    */
   async curveOfCategories(
     userId: string,
@@ -424,19 +386,13 @@ export class AccountPerformanceService {
   }
 
   /**
-   * One reader's accounts, filed the way that reader sees them filed.
-   *
-   * `accountCategoryOf` and not `ACCOUNT_CATEGORY[type]`, which is the correction the
-   * wealth screen's own list and its allocation ring already carry: the coarse table
-   * answers from the type alone, so it filed a share of paper real estate with a set of
-   * walls. Asked by type, `compositionOf` decomposed Immobilier into the walls *and* the
-   * share the reader had just seen listed under Pierre-papier, and decomposed Pierre-papier
-   * into nothing at all.
+   * One reader's accounts, filed the way that reader sees them filed: `accountCategoryOf`
+   * and not the coarse table, which answers from the type alone and would file a share of
+   * paper real estate with a set of walls.
    *
    * Every account read and then filtered here rather than a `where` on the type: the
-   * membership rule is a function of the row and belongs in the one place that holds it,
-   * and turning it into a query would be a second spelling of it that agrees until the
-   * next refinement. The table is one row per envelope the reader owns.
+   * membership rule is a function of the row, and a query would be a second spelling of it
+   * that agrees until the next refinement. The table is one row per envelope.
    */
   private async accountsIn(userId: string, categories: string[]): Promise<CompositionAccount[]> {
     const accounts = await this.prisma.account.findMany({
@@ -535,12 +491,9 @@ interface AccountFacts {
 
 /**
  * Which of two bands takes up more of the drawing, and a stable answer when they take up
- * the same.
- *
- * The peak first, because that is what "most of the drawing" means over a window rather
- * than on its last day. Then the last day, then the name, then the id: a comparator that
- * ends on a total order is what keeps the fold from swapping two equal accounts between
- * two renders, which on screen would be a band changing colour for no reason.
+ * the same. The peak first, because that is what "most of the drawing" means over a
+ * window; then the last day, the name and the id, so the comparator ends on a total order
+ * and the fold cannot swap two equal accounts between renders.
  */
 function rankBands(a: BandCurve, b: BandCurve): number {
   const peak = b.peak.comparedTo(a.peak);
@@ -554,13 +507,9 @@ function rankBands(a: BandCurve, b: BandCurve): number {
 
 /**
  * The first drawn day from which one account's band rests on a figure nothing will ever
- * update again, or null.
- *
- * See `CompositionBand.staleFrom` for what this claims and what it deliberately does not.
- * The three conditions, all of them provable from what is on file: the account is closed,
- * its whole value is a balance somebody typed (it holds no line whose quotes would keep
- * arriving), and the last figure typed is not zero -- a settled account falls to zero and
- * its band disappears rather than lying.
+ * update again, or null. See `CompositionBand.staleFrom` for what this claims. The three
+ * conditions are provable from what is on file: the account is closed, its whole value is
+ * a typed balance, and that last figure is not zero.
  */
 function staleFromOf(
   account: CompositionAccount,

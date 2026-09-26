@@ -6,11 +6,9 @@ import { DashboardService } from './dashboard.service';
 import { windowAsked } from './window-param';
 
 /**
- * The word that names the absence of a filter, and the one value of `category` that is
- * not a category. It stays a word rather than becoming the list of every category,
- * because "no restriction" and "all ten of them ticked" are the same answer only until
- * a category is added, and the caller would then have to recognise a list it cannot
- * predict.
+ * The word that names the absence of a filter, and the one value of `category` that is not
+ * a category. A word rather than the list of every category, because "no restriction" and
+ * "every one of them ticked" are the same answer only until a category is added.
  */
 const NO_FILTER = 'all';
 
@@ -25,26 +23,16 @@ export class DashboardController {
    * Every parameter of this route is refused when it is not understood, and none of them
    * is quietly replaced by something else.
    *
-   * All three used to fall back: an unknown window became `1y`, an unknown category
-   * became the whole wealth, and any spelling of `composition` but one became "no". The
-   * category one was a real defect for as long as the Pierre-papier screen existed --
-   * `papier` is a category `accountCategoryOf` produces and `ACCOUNT_CATEGORY` does not
-   * carry, so the route this screen asks for its own figures did not know the word and
-   * answered with the reader's entire net worth. 234 000 to 247 000 EUR, and a
-   * "+20 995,17 EUR" of variation, over the heading of one SCPI worth a fiftieth of it.
+   * A fallback is what makes a wrong answer silent: the caller asks a question, gets an
+   * answer to a different one, and nothing in the payload says so. A category the route
+   * does not know answered with the reader's entire net worth under the heading of one
+   * holding. So the parameters are validated against what the application really displays
+   * (`ACCOUNT_CATEGORIES`, derived from `accountCategoryOf`), and anything else is a 400
+   * naming the value and what was expected.
    *
-   * A fallback is what made that silent, and it is the shape and not the missing word
-   * that is the defect: the caller asked a question, got an answer to a different one,
-   * and nothing in the payload said so. On a screen where a reader decides what to do
-   * with their money, a refusal is the only honest answer to a question this route
-   * cannot answer -- so the parameters are validated against what the application really
-   * displays (`ACCOUNT_CATEGORIES`, derived from `accountCategoryOf`), and anything else
-   * is a 400 naming the value and what was expected.
-   *
-   * Absent is not unknown, and the two are deliberately not treated alike: a request
-   * that names no window is asking for this route's default, and one that names no
-   * category is asking for no filter. Only a value that was typed and is not understood
-   * is refused.
+   * Absent is not unknown: a request naming no window asks for this route's default, and
+   * one naming no category asks for no filter. Only a value that was typed and is not
+   * understood is refused.
    */
   @Get()
   async get(
@@ -58,14 +46,12 @@ export class DashboardController {
     // where that decision and the reason for it are written.
     const window: TimeWindow = windowAsked(windowParam, '1y');
 
-    // One name or several, comma-separated, because the reader can now tick more than
-    // one box: `livret,crypto` is the pair the multi-select was asked for. Order and
-    // repeats are dropped rather than honoured -- the answer is a set, and letting two
-    // spellings of one request through would split the cache in two for nothing.
+    // One name or several, comma-separated, because the reader can tick more than one
+    // box. Order and repeats are dropped: the answer is a set, and two spellings of one
+    // request would split the cache in two for nothing.
     //
-    // `all` is the whole grammar's one exception and it stands alone: `all,livret` was
-    // read as `livret`, which is a request for everything answered with one category and
-    // silent about it, so it is refused like any other list this route cannot honour.
+    // `all` is the grammar's one exception and stands alone: `all,livret` is a request
+    // for everything that would be answered with one category, so it is refused.
     const categories = ((): string[] | null => {
       if (!categoryParam || categoryParam === NO_FILTER) return null;
       const named = categoryParam.split(',');

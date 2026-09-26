@@ -1,12 +1,11 @@
 /**
  * Reading back what a stored net-worth point rested on.
  *
- * `SnapshotsService.runForUser` writes the valuation freshness of the day into
- * every point it takes (`breakdown.pricing`). A point taken while a price source
- * was down is understated for good: the lines it could not price weighed zero in
- * the total, and no later refresh goes back to fix a past day. Until now nothing
- * read that record back, so every curve drawn from the history showed the hole a
- * source left exactly as it shows a real drop.
+ * `SnapshotsService.runForUser` writes the valuation freshness of the day into every point
+ * it takes (`breakdown.pricing`). A point taken while a price source was down is
+ * understated for good, since the lines it could not price weighed zero and no later
+ * refresh fixes a past day, so without this a curve shows the hole a source left exactly
+ * as it shows a real drop.
  */
 
 /** What one stored point says about the prices its figures rested on. */
@@ -42,14 +41,10 @@ export function readSnapshotPricing(breakdown: unknown): StoredPricing {
 }
 
 /**
- * Whether one stored point is known to have been taken on an incomplete valuation.
- *
- * The same test `seriesGapOf` counts with, given a name because a curve needs it per
- * point and not only as a total: the sentence under a chart can say how many points
- * are understated, but only the drawing can say which. A point that recorded nothing
- * is false here for the same reason it is not counted below: unknown is not the same
- * as incomplete, and marking every point of every install that predates the record
- * would make the mark mean nothing.
+ * Whether one stored point is known to have been taken on an incomplete valuation. The
+ * same test `seriesGapOf` counts with, named because a curve needs it per point: the
+ * sentence under a chart says how many points are understated, only the drawing says
+ * which. A point that recorded nothing is false here, because unknown is not incomplete.
  */
 export function isIncomplete(breakdown: unknown): boolean {
   const pricing = readSnapshotPricing(breakdown);
@@ -69,14 +64,13 @@ export interface SeriesGap {
 }
 
 /**
- * Rolls the stored freshness of the points a chart actually draws into the one
- * sentence worth showing under it. `null` when no drawn point is known to be
- * incomplete, so a healthy history carries no permanent warning.
+ * Rolls the stored freshness of the points a chart draws into the one sentence worth
+ * showing under it. `null` when no drawn point is known to be incomplete, so a healthy
+ * history carries no permanent warning.
  *
- * Points with no record (pre-freshness rows, reconstructed history) are left out
- * on purpose: flagging them would put a caveat under every chart of every install
- * that predates the record, for good, which is the surest way to teach the reader
- * to stop reading the caveat. What they are is written in the docs instead.
+ * Points with no record are left out: flagging them would put a caveat under every chart
+ * of every install that predates the record, which is the surest way to teach the reader
+ * to stop reading the caveat.
  */
 export function seriesGapOf(points: { date: string; breakdown: unknown }[]): SeriesGap | null {
   let incompletePoints = 0;
