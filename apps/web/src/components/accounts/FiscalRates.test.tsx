@@ -16,32 +16,28 @@ const { FiscalEstimate } = await import('./FiscalEstimate');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Les taux que l'estimation d'impôt applique, et la façon de dire qu'ils ne sont pas les
- * vôtres.
+ * The rates the tax estimate applies, and the way to say they are not the reader's.
  *
- * Ce que la carte doit tenir, dans l'ordre : elle montre les taux en vigueur tant que
- * personne n'a rien saisi, elle dit qu'ils sont les taux en vigueur et de quelle année,
- * elle n'écrit rien sur un compte dont la valeur est un solde saisi, une correction part
- * en pourcentage sur les trois colonnes du compte, et le retour aux taux en vigueur les
- * vide au lieu de les mettre à zéro — zéro étant une vraie réponse, celle d'un foyer dont
- * l'abattement couvre toute la plus-value.
+ * What the card has to hold, in order: it shows the shipped rates while nobody has stated
+ * anything, it says they are the shipped rates and of which year, it writes nothing on an
+ * account whose value is a stated balance, a correction goes out as a percentage on the
+ * three columns of the account, and a return to the shipped rates clears them rather than
+ * zeroing them — zero being a real answer, that of a household whose allowance covers the
+ * whole gain.
  *
- * Elle se lit sur l'onglet Réglages, avec le plafond de versements et le reste de ce qui
- * se règle sur ce compte : c'est l'argument qu'elle portait déjà, « à côté du plafond
- * plutôt que dans un écran de réglages à elle », et le plafond a déménagé là. L'estimation
- * qu'elle règle est sur l'onglet Fiscalité, donc les deux cas qui vérifiaient leur
- * voisinage rendent maintenant les deux composants côte à côte, et disent lequel porte
- * quoi.
+ * It is read on the Réglages tab, beside the payment ceiling and everything else that is
+ * set on this account, while the estimate it settles is on the Fiscalité tab, so the cases
+ * about their neighbourhood render both components side by side.
  *
- * Le compte de ces cas porte une ligne en plus-value, donc une estimation réellement
- * dessinée : c'est l'état ordinaire, et une carte de réglage vérifiée sans rien à régler
- * ne prouverait pas grand-chose. L'état sans plus-value a son propre cas, plus bas.
+ * The account in these cases carries a line in gain, and so a real estimate: a settings
+ * card checked with nothing to settle would prove little. The state with no gain has its
+ * own case, further down.
  *
- * RÈGLE DE CE FICHIER, ET DE CELUI DE LA CARTE D'ESTIMATION À CÔTÉ :
+ * THE RULE OF THIS FILE, AND OF THE ESTIMATE CARD'S BESIDE IT:
  *
- * Quand un test couvre une phrase affichée conditionnellement, il doit rendre l'état où
- * cette phrase serait FAUSSE si elle était servie. Vérifier qu'elle apparaît là où elle est
- * vraie ne prouve rien : c'est la condition qu'on teste, pas la phrase.
+ * where a test covers a sentence shown conditionally, it has to render the state in which
+ * that sentence would be FALSE if it were served. Checking that it appears where it is
+ * true proves nothing: the condition is what is being tested, not the sentence.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -51,7 +47,7 @@ afterEach(() => {
   cleanup();
 });
 
-/** Une ligne du compte, telle que GET /positions la rend, et en plus-value. */
+/** A line of the account, as GET /positions answers it, and in gain. */
 const LINE = {
   id: 'h1',
   name: 'Mappemonde Actions',
@@ -86,7 +82,7 @@ const LINE = {
   },
 };
 
-/** Les lignes que la route rend pour ce compte, en plus-value sauf mention contraire. */
+/** The lines the route answers for this account, in gain unless stated otherwise. */
 function positions(lines: unknown[] = [LINE]) {
   get.mockImplementation((path: string) => {
     if (path === '/positions') {
@@ -167,7 +163,7 @@ function text(container: HTMLElement) {
   return container.textContent?.replace(/\s+/g, ' ') ?? '';
 }
 
-/** Les champs par leur id, comme les autres cartes de cet onglet les cherchent. */
+/** The fields by their id, the way the other cards of this tab look for them. */
 function field(id: string) {
   return document.querySelector(`#${id}`) as HTMLInputElement;
 }

@@ -59,7 +59,7 @@ const BANDS = [10, 40, 60, 90].map(riskBand);
 describe('the ink of the risk band', () => {
   it('measures the tile that actually draws it', () => {
     expect(RISK_SOURCE, "bloc id: 'profile:risk' introuvable").not.toBe('');
-    // Les quatre bandes et le fond contre lequel tout ce fichier mesure.
+    // The four bands and the ground everything in this file is measured against.
     expect(BANDS).toHaveLength(4);
     expect(PALETTES).toHaveLength(24);
     for (const p of PALETTES) {

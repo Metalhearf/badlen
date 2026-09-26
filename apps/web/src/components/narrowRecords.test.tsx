@@ -373,8 +373,7 @@ describe('the operations on a screen too narrow for the table', () => {
 
     const record = screen.getByRole('list', { name: 'Opérations' }).querySelector('li')!;
     expect(plain(record.textContent)).toContain('Montant -28,00 €');
-    // Au format du lecteur, comme la meme date dans le tableau que cette carte remplace:
-    // ce registre ecrivait de l ISO en dur, et il etait le seul de la section a le faire.
+    // In the reader's own format, like the same date in the table this record replaces.
     expect(plain(record.textContent)).toContain('Date 26 août 2026');
     expect(plain(record.textContent)).toContain('Compte Compte courant');
   });

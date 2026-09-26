@@ -107,15 +107,15 @@ const GROUND = '--surface';
 
 describe('the hover bubble of a chart', () => {
   it('is looked for where it is actually drawn', () => {
-    // Sans cette garde, un scanner qui ne trouve plus rien rend tout le fichier vert.
+    // Without this guard, a scanner that finds nothing turns the whole file green.
     expect(WITH_TOOLTIPS.length).toBeGreaterThanOrEqual(10);
     expect(WITH_TOOLTIPS.map(([path]) => path)).toContain('pages/Fees.tsx');
   });
 
   it("leaves no chart to recharts' own item renderer", () => {
-    // Le cœur de la mesure, et la seule forme qui porte sur la regle : un futur
-    // graphique qui poserait un `<Tooltip>` nu reprendrait la couleur de sa serie
-    // pour ecrire son montant, et c'est cette assertion qui le dirait.
+    // The heart of the measure, and the only shape that bears on the rule: a future chart
+    // laying down a bare `<Tooltip>` would take its series colour to write its amount, and
+    // this assertion is what would say so.
     for (const [path, code] of WITH_TOOLTIPS) {
       for (const tag of tooltipTags(code)) {
         expect(tag, `${path} : ${tag.replace(/\s+/g, ' ')}`).toMatch(/\bcontent=/);

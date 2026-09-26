@@ -22,18 +22,15 @@ const { AccountContents } = await import('./AccountContents');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Le panneau d'une ligne : ce qu'il montre, et ce qu'il ne porte plus.
+ * A line's panel: what it shows, and what it no longer carries.
  *
- * Il a porté trois blocs de plus -- le fil des lots datés, le formulaire qui en ajoutait
- * un, celui qui réparait la ligne -- et les trois sont partis vers des endroits à eux :
- * un ordre est un mouvement du compte et vit dans l'onglet Mouvements
- * (`OrderRecording.test.tsx`), une réparation est un geste sur la ligne et vit derrière le
- * crayon de sa rangée (`LineCorrection.test.tsx`). Ce qui reste ici est une lecture, et
- * c'est cette moitié-ci qui empêche l'un des trois de revenir s'empiler dessus : un
- * formulaire de plus dans ce panneau fait rougir ce fichier.
+ * An order is a movement of the account and lives on the Mouvements tab
+ * (`OrderRecording.test.tsx`); a repair is a gesture on the line and lives behind the
+ * pencil on its row (`LineCorrection.test.tsx`). What is left here is a reading, and this
+ * file is what stops a form coming back to stack on top of it.
  *
- * La deuxième porte du panneau, l'onglet Lignes d'un compte, est celle qui est pilotée ici.
- * L'autre, /lignes, ouvre le même composant avec les mêmes props.
+ * The door driven here is an account's Lignes tab; the other one opens the same component
+ * with the same props.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -72,7 +69,7 @@ const ACCOUNT = {
   foreignCurrency: [],
 };
 
-/** Une ligne du compte, telle que GET /positions la rend. */
+/** A line of the account, as GET /positions answers it. */
 const LINE = {
   id: 'h1',
   name: 'Mappemonde Actions',
@@ -108,7 +105,7 @@ const LINE = {
   },
 };
 
-/** Deux points de courbe et un ordre marqué dessus, ce que GET /positions/:id rend. */
+/** Two curve points and one order marked on them, which is what GET /positions/:id gives. */
 const DETAIL = {
   history: [
     { date: '2026-01-01', value: 18000 },
@@ -135,7 +132,7 @@ async function settle() {
   }
 }
 
-/** Ce qu'un lecteur fait : ouvrir la ligne par son nom, depuis l'onglet qui la liste. */
+/** What a reader does: open the line by its name, from the tab that lists it. */
 async function openPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -161,8 +158,8 @@ describe('the name of the line opens a reading of the line', () => {
 
     expect(said).toContain('Mappemonde Actions');
     expect(said).toContain('Valeur dans le temps');
-    // La composition demande sa propre route, qui n'a rien pour ce titre : elle ne dessine
-    // alors rien du tout, et c'est la réponse et non un vide inexpliqué.
+    // The composition asks its own route, which has nothing for this security: it then draws
+    // nothing at all, which is the answer and not an unexplained blank.
     expect(get.mock.calls.flat()).toContain('/positions/h1/composition');
   });
 
@@ -171,16 +168,16 @@ describe('the name of the line opens a reading of the line', () => {
     const panel = await openPanel();
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    // Le fil des lots et son formulaire d'ajout.
+    // The thread of lots and its add form.
     expect(said).not.toContain('Historique des lots');
     expect(panel.querySelector('table')).toBeNull();
     expect(document.getElementById('lot-date')).toBeNull();
-    // La réparation de la ligne, et le geste que rien ne défait.
+    // The repair of the line, and the gesture nothing undoes.
     expect(said).not.toContain('Corriger cette ligne');
     expect(document.getElementById('repair-quantity')).toBeNull();
     expect(document.getElementById('repair-ter')).toBeNull();
     expect(screen.queryByRole('button', { name: /supprimer la ligne/i })).toBeNull();
-    // Et rien n'écrit depuis ce panneau : les trois routes sont muettes.
+    // And nothing writes from this panel: all three routes stay silent.
     expect(post).not.toHaveBeenCalled();
     expect(patch).not.toHaveBeenCalled();
     expect(del).not.toHaveBeenCalled();

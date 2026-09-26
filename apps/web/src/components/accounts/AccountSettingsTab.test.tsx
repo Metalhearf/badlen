@@ -138,8 +138,8 @@ function renderTab(over: Record<string, unknown> = {}) {
 }
 
 /**
- * Le compte ouvert en entier, sur l'onglet demande: la carte Fiscalite et le champ qui la
- * date vivent sur deux onglets du meme ecran, et c'est ce lien-la qui est en jeu plus bas.
+ * The whole account, opened on the tab asked for: the Fiscalité card and the field that
+ * dates it live on two tabs of one screen, and that link is what is at stake below.
  */
 function renderDetail(over: Record<string, unknown>, tab: 'settings' | 'fiscal') {
   const row = account(over) as never;
@@ -162,13 +162,13 @@ function renderDetail(over: Record<string, unknown>, tab: 'settings' | 'fiscal')
   );
 }
 
-/** Les lignes que /positions rend pour ce compte: la carte Fiscalite n'existe qu'au-dessus
-    d'une plus-value latente positive. */
+/** The lines /positions answers for this account: the Fiscalité card only exists above a
+    positive latent gain. */
 function heldLines(positions: Record<string, unknown>[]) {
   get.mockImplementation((path: string) => answer(path, positions));
 }
 
-/** Tout ce que l'ecran dit, espaces normalises. */
+/** Everything the screen says, whitespace normalised. */
 function said() {
   return (document.body.textContent ?? '').replace(/\s+/g, ' ');
 }
@@ -183,9 +183,9 @@ async function settle() {
 }
 
 /**
- * Le mot sous lequel ce type de compte date sa colonne, lu la ou le produit le decide et
- * non recopie ici: un test qui reecrirait « Date d'achat » passerait le jour ou la carte
- * se remettrait a nommer les mots elle-meme, ce qui est justement ce qu'il tient.
+ * The word this kind of account dates its column under, read where the product decides it
+ * rather than copied here: a test that rewrote the word would pass the day the card went
+ * back to naming it itself, which is exactly what it holds.
  */
 function dateLabel(type = 'av') {
   return i18n.t(`accounts.settings.dates.${openingDateWord(type)}.label`, { ns: 'wealth' });

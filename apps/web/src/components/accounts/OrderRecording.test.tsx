@@ -25,20 +25,17 @@ type PositionRow = import('../../lib/positions').PositionRow;
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Enregistrer un ordre daté depuis l'onglet Mouvements du compte.
+ * Recording a dated order from the account's Mouvements tab.
  *
- * C'était le seul geste du produit qui n'existait qu'à un endroit : le fil des lots, au
- * fond du panneau qu'ouvrait le nom d'une ligne. Tant qu'il vivait là, le panneau devait
- * exister. Ce fichier tient la porte qui l'en a sorti, et les quatre choses qui décident
- * qu'elle vaut celle qu'elle remplace :
+ * This file holds that door, and the four things that decide it is worth the one it
+ * replaces:
  *
- *  - la ligne se choisit, puisque cet écran ne la connaît pas ;
- *  - ce que la ligne porte est à l'écran avant et après l'écriture, sans quoi un ordre
- *    s'enregistrerait à l'aveugle -- c'est la seule chose que le déplacement pouvait
- *    perdre ;
- *  - la bascule du premier lot est annoncée là où elle va se produire ;
- *  - un compte sans aucune ligne le dit et mène là où on en crée une, plutôt que d'ouvrir
- *    une liste vide.
+ *  - the line is picked, since this screen does not know it;
+ *  - what the line carries is on screen before and after the write, or an order is
+ *    recorded blind, which is the one thing the move could have lost;
+ *  - the switch of the first lot is announced where it is about to happen;
+ *  - an account with no line says so and leads where one is created, rather than opening
+ *    an empty list.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -49,7 +46,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** Les deux champs d'un compte que cet onglet lit, plus le nom qu'il montre. */
+/** The two fields of an account this tab reads, plus the name it shows. */
 function account(over: Partial<AccountRow> = {}): AccountRow {
   return {
     id: 'acc-1',
@@ -60,7 +57,7 @@ function account(over: Partial<AccountRow> = {}): AccountRow {
   } as AccountRow;
 }
 
-/** Une ligne du compte, telle que GET /positions la rend. */
+/** A line of the account, as GET /positions answers it. */
 function line(over: Partial<PositionRow> = {}): PositionRow {
   return {
     id: 'h1',
@@ -99,7 +96,7 @@ function line(over: Partial<PositionRow> = {}): PositionRow {
   } as PositionRow;
 }
 
-/** Un mois d'ordres, qui est ce qu'un PEA ramène. */
+/** A month of orders, which is what a securities account brings back. */
 const MONTHS = {
   total: 1,
   months: [
@@ -130,9 +127,9 @@ const MONTHS = {
 };
 
 /**
- * L'état du serveur pour un rendu : les mouvements du périmètre, et les lignes que
- * /positions rend. `lines` est une fonction, parce que la deuxième lecture n'est pas la
- * première : c'est elle qui porte la conséquence de l'écriture.
+ * The server state for one render: the movements of the perimeter, and the lines
+ * /positions answers. `lines` is a function, because the second read is not the first: it
+ * is the one that carries the consequence of the write.
  */
 function serve({
   lines,
@@ -175,7 +172,7 @@ async function click(name: RegExp | string) {
   await settle();
 }
 
-/** Ce qu'un lecteur fait : ouvrir la porte d'enregistrement de l'onglet. */
+/** What a reader does: open the recording door of the tab. */
 async function openDialog(accounts: AccountRow[] = [account()]) {
   renderTab(accounts);
   await settle();
@@ -183,7 +180,7 @@ async function openDialog(accounts: AccountRow[] = [account()]) {
   return screen.getByRole('dialog');
 }
 
-/** Un des cinq champs de l'ordre, par son identifiant et non par son libellé. */
+/** One of the five fields of the order, by its id and not by its label. */
 function orderField(id: string): HTMLInputElement {
   const found = document.getElementById(`lot-add-${id}`);
   expect(found).toBeTruthy();

@@ -110,9 +110,9 @@ afterEach(() => {
 });
 
 /**
- * Le premier decile Insee etait recopie a la main dans les deux fichiers de langue, a
- * cote d une echelle qui le porte deja. La prochaine vague de l enquete deplacera les dix
- * seuils ; la phrase, elle, serait restee sur l ancien.
+ * The first decile was copied by hand into both locale files, beside a ladder that already
+ * carries it. The next wave of the survey moves the thresholds, and the sentence would
+ * have stayed on the old one.
  */
 describe('Projections: the empty page names the first rung of its ladder', () => {
   it('reads the decile out of the answer rather than repeating it', async () => {
@@ -156,10 +156,10 @@ describe('Projections: the milestones say what they are worth', () => {
   });
 
   it('speaks in the present: a rung passed and lost again places nobody', async () => {
-    // `reached` est un fait sur le passe et le serveur ne le retire jamais : le mois ou
-    // l historique a touche le palier pour la premiere fois. Lu tel quel, un lecteur
-    // redescendu sous 148 100 s entendait dire, au present, qu il devance la moitie du
-    // pays. La coche sous le point dit toujours juin 2025 ; la phrase, elle, demande le
+    // `reached` is a fact about the past and the server never takes it back: the month the
+    // history first touched the rung. Read as it stands, a reader who has since fallen back
+    // under it is told in the present that they are ahead of half the country. The tick under
+    // the point still says that month; the sentence asks for the
     // chiffre d aujourd hui.
     answer(payload([decile(4600, 10, '2019-03'), decile(148100, 50, '2025-06')], 120000));
     renderPage();
@@ -167,7 +167,7 @@ describe('Projections: the milestones say what they are worth', () => {
 
     expect(screen.queryByText(/vous place devant la moitié des ménages/)).toBeNull();
     expect(screen.getByText(/vous place devant 10 % des ménages/)).toBeTruthy();
-    // Le palier reste marque atteint, avec son mois : c est l autre moitie de la regle.
+    // The rung stays marked as reached, with its month: that is the other half of the rule.
     expect(screen.getByText(/juin 2025/)).toBeTruthy();
   });
 
@@ -302,11 +302,11 @@ describe('La part du chemin entre deux jalons', () => {
   });
 
   it('encadre le central par les deux scenarios, a n importe quel taux', () => {
-    // La legende annonce « ± 2 % ». Le taux prudent etait plafonne a zero et l optimiste
-    // ne l etait pas, donc la bande ne valait ± 2 qu au-dessus de 2 %/an. A 1 % elle
+    // The legend announces a band of two points. With the cautious rate floored at zero and
+    // the optimistic one not, the band is only that wide above two points a year. Lower, it
     // valait + 2 / - 1 ; a - 3 % le prudent, ramene a 0 %, tracait une droite plate
-    // AU-DESSUS du central qui descend et de l optimiste qui descend moins vite : les
-    // trois scenarios sortaient dans l ordre inverse de leurs noms.
+    // ABOVE the central one falling and the optimistic one falling more slowly: the three
+    // scenarios then come out in the reverse order of their names.
     for (const rate of [12, 5, 2, 1, 0, -3, -20]) {
       const curve = projectionCurve(100_000, rate, 1_000_000);
       for (const point of curve) {
@@ -314,7 +314,7 @@ describe('La part du chemin entre deux jalons', () => {
         expect(point.value).toBeLessThanOrEqual(point.high);
       }
     }
-    // Et la bande est bien de deux points de part et d autre, pas d un seul.
+    // And the band really is two points either side, and not one.
     const at1 = projectionCurve(100_000, 1, 1_000_000)[10]!;
     expect(at1.value).toBe(Math.round(100_000 * 1.01 ** 10));
     expect(at1.low).toBe(Math.round(100_000 * 0.99 ** 10));
@@ -322,9 +322,9 @@ describe('La part du chemin entre deux jalons', () => {
   });
 
   it('ne fait pas changer de signe un patrimoine chaque annee', () => {
-    // En dessous de - 98 %/an le facteur prudent passerait sous zero et le patrimoine
-    // alternerait positif et negatif d une annee sur l autre. C est le facteur qui est
-    // tenu a zero, pas le taux : un portefeuille efface reste efface.
+    // Far enough below zero the cautious factor would itself go negative and the wealth would
+    // alternate positive and negative year on year. It is the factor that is floored at zero
+    // and not the rate: a wiped-out portfolio stays wiped out.
     const curve = projectionCurve(100_000, -99, 1_000_000);
     expect(curve.every((p) => p.low >= 0 && p.value >= 0 && p.high >= 0)).toBe(true);
     expect(curve[1]!.low).toBe(0);
@@ -540,7 +540,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     await openOwn();
 
     expect(screen.getByText('votre jalon')).toBeTruthy();
-    // 8 200 sur 16 400 : la moitie, dite en toutes lettres.
+    // Half of the figure, said in words.
     expect(screen.getByText('Vous êtes à 50 % de votre jalon.')).toBeTruthy();
   });
 

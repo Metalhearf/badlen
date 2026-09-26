@@ -145,7 +145,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** Trois comptes d'une meme categorie, du plus gros au plus petit une fois tries. */
+/** Three accounts of one category, largest to smallest once sorted. */
 const THREE_ACCOUNTS = [
   account({}),
   account({ id: 'acc-2', name: 'Sérénix AV', type: 'av', valueEur: '2000.00' }),
@@ -161,7 +161,7 @@ describe('the distribution of a category', () => {
     );
 
     expect(arcs(container)).toHaveLength(3);
-    // 10 000 / 20 000, 8 000 / 20 000, 2 000 / 20 000, plus grosse part en tete.
+    // The shares of the total, largest first.
     expect(
       [...container.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ')),
     ).toEqual([
@@ -177,28 +177,26 @@ describe('the distribution of a category', () => {
       <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
     );
 
-    // La meme teinte que la carte de la categorie et que les pastilles de l'onglet
-    // Lignes: une part violette a cote d'un point vert serait deux systemes de
-    // couleur pour un meme compte.
+    // The same hue as the category card and as the dots of the Lignes tab: a purple
+    // share beside a green dot would be two colour systems for one account.
     const drawn = arcs(container);
     expect(drawn.map((a) => a.fill)).toEqual([
       'var(--c-equities)',
       'var(--c-equities)',
       'var(--c-equities)',
     ]);
-    // Et trois nuances distinctes, decroissantes comme la legende.
+    // And three distinct shades, falling the way the legend is ordered.
     expect(drawn[0]!.opacity).toBe(1);
     expect(drawn[0]!.opacity).toBeGreaterThan(drawn[1]!.opacity);
     expect(drawn[1]!.opacity).toBeGreaterThan(drawn[2]!.opacity);
   });
 
   /**
-   * Le disque plein est la reponse, pas une reponse manquante.
+   * The full disc is the answer, and not a missing answer.
    *
-   * Une phrase remplacait ce camembert, au motif qu un disque d une seule part
-   * n apprend rien. Il apprend le compte: d un coup d oeil, le lecteur voit qu il n a
-   * qu un compte ouvert dans cette categorie, et il le voit dans la meme forme qu il
-   * lit ailleurs plutot qu en lisant un paragraphe.
+   * A disc of one slice teaches the count: at a glance the reader sees they have one
+   * account open in the category, in the same shape they read everywhere else rather
+   * than in a paragraph.
    */
   it('draws the full disc of a single account rather than writing a sentence', () => {
     const { container } = renderCard(
@@ -209,18 +207,16 @@ describe('the distribution of a category', () => {
     expect(drawn.length).toBe(1);
     expect(drawn[0]!.fill).toBe('var(--c-equities)');
     expect(drawn[0]!.opacity).toBe(1);
-    // Et la legende dit de qui est le disque, et qu il en fait la totalite.
+    // And the legend says whose the disc is, and that it is the whole of it.
     expect(text(container)).toContain('PEA Banque du Toucan');
     expect(text(container)).toContain('100');
   });
 
   /**
-   * L'anneau est cache aux technologies d'assistance parce que la legende dit deja tout
-   * ce qu il montre, en mots et en chiffres. recharts, lui, pose un `tabindex="0"` sur le
-   * `<svg>` qu il dessine et un autre sur le groupe des parts: la tabulation s arretait
-   * deux fois sur une image dont le lecteur d ecran a appris qu elle n existe pas, donc
-   * elle n annoncait rien du tout. Mesure par `tools/a11y.mjs` sur les 47 pages, ou c est
-   * le seul graphique dans ce cas.
+   * The ring is hidden from assistive technology because the legend already says everything
+   * it shows, in words and in figures. recharts puts a `tabindex="0"` on the `<svg>` it
+   * draws and another on the group of slices, so the tab stops twice on a picture the screen
+   * reader has been told does not exist, announcing nothing at all.
    */
   it('puts no part of a hidden ring in the tab order', () => {
     const { container } = renderCard(
@@ -229,7 +225,7 @@ describe('the distribution of a category', () => {
 
     const ring = container.querySelector('[aria-hidden="true"]')!;
     const marked = [...ring.querySelectorAll('[tabindex]')];
-    // Les deux que recharts pose lui-meme, au moins: le `<svg>` et le groupe des parts.
+    // The two recharts lays down itself, at least: the `<svg>` and the group of slices.
     expect(marked.length).toBeGreaterThanOrEqual(2);
     expect(marked.map((el) => el.getAttribute('tabindex'))).toEqual(
       Array(marked.length).fill('-1'),
@@ -268,7 +264,7 @@ describe('the distribution of a category', () => {
     expect(text(container)).toContain('Hors du camembert');
     expect(text(container)).toContain('Compte perso');
     expect(text(container)).toContain('-500,00 €');
-    // Aucune part negative n'est annoncee: 3 000 est le denominateur des deux arcs.
+    // No negative share is announced: the debt total is the denominator of both arcs.
     expect(text(container)).not.toContain('-16');
   });
 });
@@ -313,7 +309,7 @@ describe('the distribution of the liabilities', () => {
 });
 
 describe('the distribution of one account', () => {
-  /** La meme reponse un niveau plus bas: une seule ligne se dessine, elle aussi. */
+  /** The same answer one level down: a single line draws itself too. */
   it('draws the full disc of a single line', async () => {
     get.mockResolvedValue(positions([line({})]));
     const { container } = renderCard(<AccountDistribution account={account({})} />);
@@ -329,7 +325,7 @@ describe('the distribution of one account', () => {
       positions([
         line({}),
         line({ id: 'pos-2', name: 'Air Solide', value: 2000 }),
-        // La ligne d'un autre compte, qui ne doit peser dans aucune part ici.
+        // A line of another account, which must weigh in no share here.
         line({ id: 'pos-3', name: 'Bitcoin', accountId: 'acc-9', value: 50000 }),
       ]),
     );
@@ -339,7 +335,7 @@ describe('the distribution of one account', () => {
     expect(arcs(container)).toHaveLength(2);
     expect(text(container)).toContain('Air Solide');
     expect(text(container)).not.toContain('Bitcoin');
-    // La classe d'actifs du compte, qui est la pastille de sa ligne un niveau au-dessus.
+    // The asset class of the account, which is the dot of its row one level above.
     expect(arcs(container)[0]!.fill).toBe('var(--c-equities)');
   });
 
@@ -360,9 +356,8 @@ describe('the distribution of one account', () => {
     expect(text(container)).toContain('Cours indisponible');
   });
 
-  // Les especes sont une part comme une autre depuis qu elles sont dans l anneau: la
-  // somme des arcs fait le montant que le titre annonce, ce que la note d omission
-  // disait justement ne pas etre le cas.
+  // The cash is a share like any other now that it is inside the ring: the arcs add up
+  // to the amount the heading announces.
   it("gives the account's cash its share of the ring, and warns about nothing", async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
@@ -378,8 +373,8 @@ describe('the distribution of one account', () => {
     expect(said).not.toContain("qui n'entrent dans aucune");
   });
 
-  // Une poche vide n a pas de part: un arc de zero degre est un arc que personne ne voit
-  // et une entree de legende que personne ne peut lire.
+  // An empty pocket has no share: an arc of zero degrees is one nobody sees and a legend
+  // entry nobody can read.
   it('draws no share for an empty pocket', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
@@ -393,8 +388,8 @@ describe('the distribution of one account', () => {
     expect(text(container)).not.toContain('Espèces');
   });
 
-  // La meme phrase sur une enveloppe qui n a pas de poche: le solde d une assurance-vie
-  // est un solde saisi et rien d autre, et l appeler especes serait une invention.
+  // The same sentence on an account with no pocket: the balance of a life-insurance
+  // contract is a stated balance and nothing else, and calling it cash would invent one.
   it('speaks of a stated balance where the account carries no cash pocket', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),

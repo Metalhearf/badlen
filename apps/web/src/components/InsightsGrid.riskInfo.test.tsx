@@ -88,15 +88,13 @@ afterEach(() => {
 });
 
 /**
- * Ce que la marque d'information du profil de risque doit dire, et ce qu'elle ne doit
- * pas dire.
+ * What the risk profile's information mark has to say, and what it must not say.
  *
- * La tuile classe le lecteur sur 100 et sur quatre bandes. Le classement se justifie,
- * c'est de l'arithmétique et elle est ici en entier. Le rang, lui, ne se justifie pas :
- * offensif n'est pas pire que prudent, tout dépend de l'horizon et de la baisse que la
- * personne supporte de voir, et `settings:about.disclaimer` dit déjà que ce produit ne
- * conseille pas. Une phrase qui hiérarchiserait les bandes rentrerait donc en conflit
- * avec l'avertissement du produit lui-même, ce que rien d'autre ne surveille.
+ * The tile scores the reader out of a hundred and sorts them into four bands. The score is
+ * arithmetic and is written out in full. The rank is not: one band is not worse than
+ * another, it depends on the horizon and on the fall the person can sit through, and the
+ * product's own disclaimer already says it gives no advice. A sentence that ranked the
+ * bands would contradict that disclaimer, which nothing else watches.
  */
 describe('the information mark of the risk profile', () => {
   it('states the computation, its weights and its four bands', async () => {
@@ -109,11 +107,11 @@ describe('the information mark of the risk profile', () => {
     act(() => mark.focus());
     const card = screen.getByRole('tooltip');
 
-    // Les poids réels de RISK_WEIGHT, côté API, aux deux extrémités et au milieu.
+    // The real weights of RISK_WEIGHT, on the API side, at both ends and in the middle.
     expect(card.textContent).toContain('Liquidités 0');
     expect(card.textContent).toContain('Actions / ETF 85');
     expect(card.textContent).toContain('Crypto 100');
-    // Les quatre seuils de `riskBand`, avec le nom que la tuile affiche.
+    // The four thresholds of `riskBand`, with the name the tile shows.
     for (const band of ['Prudent', 'Équilibré', 'Dynamique', 'Offensif']) {
       expect(card.textContent).toContain(band);
     }
@@ -131,9 +129,9 @@ describe('the information mark of the risk profile', () => {
 
     expect(text).toContain("Aucune bande ne vaut mieux qu'une autre");
     expect(text).toContain("n'est pas un conseil en investissement");
-    // Les mots par lesquels un jugement passerait. « bon » est absent de la liste : la
-    // phrase qui renvoie le lecteur à son horizon dit « convient », et un adjectif
-    // rendu sur la bande elle-même serait l'un de ceux-ci.
+    // The words a verdict would come through. The sentence that sends the reader back to
+    // their horizon says "suits", and an adjective drawn on the band itself would be one
+    // of these.
     expect(text).not.toMatch(/meilleur|idéal|recommand|conseillé|préférable|à éviter/i);
   });
 

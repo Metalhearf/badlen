@@ -75,8 +75,8 @@ describe('PriceRefreshButton', () => {
     });
 
     expect(post).toHaveBeenCalledWith('/positions/hold-1/refresh');
-    // Aucune phrase: la cellule d a cote va montrer le nouveau chiffre et perdre sa
-    // marque d age, ce qui est deja toute la reponse.
+    // No sentence: the cell beside it will show the new figure and lose its age mark,
+    // which is the whole of the answer already.
     expect(screen.queryByRole('status')).toBeNull();
   });
 
@@ -93,9 +93,9 @@ describe('PriceRefreshButton', () => {
       fireEvent.click(button());
     });
 
-    // Le cours ecrit a deplace le patrimoine et l API a repris un point dessus: l entete,
-    // le graphe et la pastille sont aussi perimes que la rangee. Seule la rangee l etait,
-    // et le lecteur restait devant une courbe finissant sur le cours qu il venait de
+    // The written price moved the wealth and the API took a fresh point on it, so the
+    // header, the chart and the pill are as stale as the row. With only the row expired,
+    // the reader is left in front of a curve ending on the price they have just
     // remplacer.
     expect(expired).toContainEqual(['dashboard']);
     expect(expired).toContainEqual(['accounts']);
@@ -127,7 +127,7 @@ describe('PriceRefreshButton', () => {
       fireEvent.click(button());
     });
 
-    // Le bouton est desactive, et il porte le nombre de secondes qui restent.
+    // The button is disabled, and it carries the number of seconds left.
     expect((button() as HTMLButtonElement).disabled).toBe(true);
     expect(button().getAttribute('aria-label')).toContain('120 secondes');
     expect(button().textContent).toContain('120');
@@ -136,7 +136,7 @@ describe('PriceRefreshButton', () => {
       vi.advanceTimersByTime(60_000);
     });
     expect(button().getAttribute('aria-label')).toContain('60 secondes');
-    // Un clic pendant l attente ne part pas: rien de plus n a ete demande a la source.
+    // A click during the wait does not go out: nothing more was asked of the source.
     fireEvent.click(button());
     expect(post).toHaveBeenCalledTimes(1);
 
@@ -160,10 +160,10 @@ describe('PriceRefreshButton', () => {
       fireEvent.click(button());
     });
 
-    // Le navigateur avait oublie l attente (page rechargee); le serveur, non.
+    // The browser had forgotten the wait (the page was reloaded); the server had not.
     expect(screen.getByRole('status').textContent).toContain('Réessayez dans 2 minutes');
-    // Et les secondes que porte le refus relancent le decompte, plutot que de laisser
-    // le lecteur recliquer pour savoir ou il en est.
+    // And the seconds the refusal carries restart the countdown, rather than leaving the
+    // reader to click again to find out where they stand.
     expect((button() as HTMLButtonElement).disabled).toBe(true);
     expect(button().getAttribute('aria-label')).toContain('47 secondes');
   });

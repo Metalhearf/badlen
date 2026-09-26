@@ -203,8 +203,8 @@ describe('the label written inside a block', () => {
     });
   });
 
-  // Coupe plutot que deborder, et jamais sur les chiffres: un montant tronque est un
-  // montant faux, la ou un nom tronque reste un nom.
+  // Cut rather than overflow, and never on the figures: a truncated amount is a wrong
+  // amount, where a truncated name is still a name.
   it('cuts a name that is too long and drops the figures that do not fit', () => {
     expect(cellLabel({ width: 70, height: 60 }, 'Crowdlending', figures)).toEqual({
       name: 'Crowdle…',
@@ -219,7 +219,7 @@ describe('the label written inside a block', () => {
     });
   });
 
-  // La racine de l'arbre passe par le meme dessin que les blocs, sans nom ni part.
+  // The root of the tree goes through the same drawing as the blocks, with no name.
   it('writes nothing for a node with no name', () => {
     expect(cellLabel({ width: 200, height: 60 }, undefined, null)).toBeNull();
     expect(cellLabel({ width: 200, height: 60 }, '', figures)).toBeNull();

@@ -270,9 +270,8 @@ describe('ProfileTab, enregistrement explicite', () => {
  * The questionnaire is the demonstration's own figures: the salary, the fixed expenses,
  * the withholding rate and the dependents are what every projection, every budget and
  * every cushion the visitor reads is computed from. A visitor who rewrote the salary
- * would move the numbers the next visitor arrives to look at — "pour pas niquer les
- * chiffres", in the maintainer's words — which is why the eight fields go under the veil
- * and the title and the two sentences above them do not.
+ * would move the numbers the next visitor arrives to look at, which is why the eight
+ * fields go under the veil and the title and the two sentences above them do not.
  */
 describe('the personal situation on the demonstration account', () => {
   it('leaves the eight fields visible and lets none of them be reached', async () => {

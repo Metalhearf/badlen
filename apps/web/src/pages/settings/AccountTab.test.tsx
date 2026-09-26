@@ -130,15 +130,14 @@ describe('the export button takes the whole backup', () => {
     );
   }
 
-  /** Le bouton radio d'une option, qui est aussi le controle et pas seulement un mot. */
+  /** The radio of an option, which is the control and not only a word. */
   const optionOf = (title: string) =>
     screen.getByRole('radio', { name: title }) as HTMLInputElement;
 
   /**
-   * La case entiere: le cadre qui porte la bordure, la description et, du cote scelle,
-   * le champ de phrase de passe. `data-shape` plutot qu'un role: depuis que la case est
-   * un radio dans une etiquette, il n'y a plus de groupe nomme a interroger, et le
-   * cadre n'est pas l'element que le lecteur d'ecran atteint.
+   * The whole box: the frame that carries the border, the description and, on the sealed
+   * side, the passphrase field. `data-shape` rather than a role, the box being a radio
+   * inside a label and the frame not the element a screen reader reaches.
    */
   const boxOf = (shape: 'backup-plain' | 'backup-sealed') =>
     document.querySelector(`[data-shape="${shape}"]`) as HTMLElement;

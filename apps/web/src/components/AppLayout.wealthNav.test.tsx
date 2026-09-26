@@ -157,12 +157,11 @@ describe('the categories under the Patrimoine entry', () => {
   });
 
   /**
-   * Une categorie qui ne tient qu un compte mene quand meme a la categorie.
+   * A category holding a single account still leads to the category.
    *
-   * L entree menait droit a ce compte tant qu il etait seul: meme nom, meme figure, meme
-   * courbe. Mais le lien disait alors "Comptes courants" et l ecran ouvert disait "Compte
-   * courant", et laquelle des deux destinations s ouvrait dependait du nombre de comptes
-   * du lecteur. Une destination qui change de forme avec les donnees ne s apprend pas.
+   * Leading straight to the account while it is alone makes the destination depend on how
+   * many accounts the reader has, and a destination that changes shape with the data is
+   * one the reader cannot learn.
    */
   it('leads to the category even when it holds a single account', async () => {
     const container = await mount('/');
@@ -172,9 +171,9 @@ describe('the categories under the Patrimoine entry', () => {
     expect(link.getAttribute('href')).not.toContain('/compte/');
   });
 
-  /** L immobilier a un ecran a lui -- c est la seule categorie dont le corps n est pas
-      une table de comptes -- mais pas une forme d adresse a lui: une categorie du
-      patrimoine se lit a la racine, sous son propre mot, quelle qu elle soit. */
+  /** Real estate has a screen of its own, being the one category whose body is not a table
+      of accounts, but no address shape of its own: every category of the wealth section is
+      read at the root, under its own word. */
   it('addresses real estate like every other category', async () => {
     const container = await mount('/');
 
@@ -182,13 +181,12 @@ describe('the categories under the Patrimoine entry', () => {
   });
 
   /**
-   * L ordre d apparition, et d ou il vient.
+   * The order they come out in, and where it comes from.
    *
-   * Les categories sortaient de la liste par leur poids: le lecteur dont l appartement
-   * pese vingt fois son livret ouvrait sa barre sur Immobilier, et l ordre changeait le
-   * jour ou une valeur changeait. Elles sortent maintenant dans l ordre partage --
-   * `ACCOUNT_CATEGORIES` -- du plus courant au plus rare, le meme sur toutes les surfaces
-   * qui les listent.
+   * By weight, the list would reorder itself the day a value changed, and a reader whose
+   * flat is worth twenty times their passbook would open the sidebar on real estate. They
+   * come out in the shared order (`ACCOUNT_CATEGORIES`), from the commonest to the rarest,
+   * the same on every surface that lists them.
    */
   it('lists them from the commonest to the rarest, and not by their weight', async () => {
     const container = await mount('/');
@@ -221,18 +219,17 @@ describe('the fold of that list', () => {
 
     const aside = container.querySelector('aside.group') as HTMLElement;
     expect(within(aside).queryByRole('link', { name: 'Actions & Fonds' })).toBeNull();
-    // L entree elle-meme reste: c est la liste sous elle qui se replie.
+    // The entry itself stays: it is the list under it that folds.
     expect(navLink(container, 'Patrimoine')).toBeTruthy();
-    // Et le choix est ecrit la ou les en-tetes de section ecrivent le leur.
+    // And the choice is written where the section headers write theirs.
     expect(localStorage.getItem('badlen:nav:sections')).toContain('nav.entry.wealth');
   });
 
   /**
-   * Un lecteur qui est DANS la section voit ses categories, quoi qu il ait replie.
+   * A reader who is INSIDE the section sees its categories, whatever they folded.
    *
-   * Sans cela, replier la liste puis ouvrir une categorie laissait le lecteur sur un ecran
-   * dont l entree de menu ne montrait rien: la page ou il se trouve n a plus de place dans
-   * la barre.
+   * Without that, folding the list and then opening a category leaves the reader on a
+   * screen whose menu entry shows nothing: the page they are on has no place in the bar.
    */
   it('reopens the list on a route of the section, whatever fold is stored', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
@@ -242,10 +239,10 @@ describe('the fold of that list', () => {
   });
 
   /**
-   * Et l entree Patrimoine se sait ouverte sur une page qui n est pas sous son adresse.
+   * And the Patrimoine entry knows it is open on a page that is not under its address.
    *
-   * La section a son accueil a /patrimoine et chacune de ses pages a la racine: un prefixe
-   * ne suffit plus a dire qu on y est, et un lecteur dans son PEA voyait l entree eteinte.
+   * The section has its home at /patrimoine and each of its pages at the root, so a prefix
+   * match is not enough to say the reader is inside it.
    */
   it('marks the Patrimoine entry on a page of the section', async () => {
     const container = await mount('/investissement/compte/acc-1');
@@ -255,7 +252,7 @@ describe('the fold of that list', () => {
     expect(navLink(await mount('/budget'), 'Patrimoine').className).not.toContain('bg-brand-soft');
   });
 
-  /** Et sur l immobilier, qui a un ecran a lui sans avoir d adresse a lui. */
+  /** And on real estate, which has a screen of its own without an address of its own. */
   it('reopens it on the real-estate category too', async () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
     const container = await mount('/immobilier');
@@ -264,11 +261,11 @@ describe('the fold of that list', () => {
   });
 
   /**
-   * Et la poignee disparait tant que cette ouverture forcee tient.
+   * And the handle disappears for as long as that forced opening holds.
    *
-   * Elle etait dessinee, et la presser ecrivait "replie" sans rien bouger a l ecran; le
-   * groupe se refermait alors tout seul des que le lecteur quittait la section, ce qui se
-   * lit comme un pli que personne n a demande.
+   * Drawn, pressing it writes "folded" and moves nothing on screen; the group then shuts
+   * by itself the moment the reader leaves the section, which reads as a fold nobody asked
+   * for.
    */
   it('draws no handle while the route forces the list open', async () => {
     expect(foldHandle(await mount('/'))).toBeTruthy();
@@ -281,12 +278,11 @@ describe('the fold of that list', () => {
 
 describe('the account menu, at the foot of the sidebar', () => {
   /**
-   * Trois points, et non un chevron.
+   * Three dots, and not a caret.
    *
-   * Il portait le meme dessin que les poignees de pliage juste au-dessus, dans la meme
-   * colonne, alors qu il n ouvre pas un pli: il ouvre cinq actions dont la deconnexion.
-   * Pas l engrenage non plus -- promettre les reglages pour rendre aussi la deconnexion
-   * serait mentir sur le geste.
+   * A caret is the drawing of a fold, and this button folds nothing: it opens a menu of
+   * actions, sign-out among them. Nor the cog, which would promise settings while also
+   * handing back a sign-out.
    */
   it('carries no drawing of a fold', async () => {
     const container = await mount('/');

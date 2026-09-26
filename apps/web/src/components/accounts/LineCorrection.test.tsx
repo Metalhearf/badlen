@@ -21,19 +21,17 @@ const { HeldLinesOverview } = await import('./HeldLinesOverview');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Corriger une ligne depuis la rangée qui la déclare.
+ * Correcting a line from the row that declares it.
  *
- * La correction n'a jamais eu qu'une porte dans le produit, et ce fichier la tient. Elle
- * était au fond du panneau que le nom de la ligne ouvre ; elle est maintenant sur la
- * rangée elle-même, derrière le crayon que toutes les autres listes de cette application
- * dessinent, donc atteignable sans ouvrir quoi que ce soit d'autre. Sept gestes n'ont pas
- * d'autre chemin -- la quantité saisie, le montant investi, les frais, le TER, la date
- * d'entrée, la déclaration de non-valeur, la suppression de la ligne -- et c'est pour cette
- * raison qu'ils sont vérifiés ici.
+ * The correction has only ever had one door in the product, and this file holds it: the
+ * pencil on the row itself, which every other list of this application draws. Seven
+ * gestures have no other path — the typed quantity, the invested amount, the fees, the
+ * TER, the entry date, the declaration of worthlessness, the deletion of the line — which
+ * is why they are checked here.
  *
- * Les deux endroits qui listent une ligne sont tenus tous les deux : l'onglet Lignes d'un
- * compte, et /lignes qui les croise. Ce qui disparaît d'ici disparaît là-bas, et un
- * crayon posé sur une seule des deux listes serait une capacité perdue sur l'autre.
+ * Both places that list a line are held: an account's Lignes tab, and the view that
+ * crosses them. A pencil on one of the two lists alone would be a capability lost on the
+ * other.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -72,7 +70,7 @@ const ACCOUNT = {
   foreignCurrency: [],
 };
 
-/** Une ligne du compte, telle que GET /positions la rend. */
+/** A line of the account, as GET /positions answers it. */
 const LINE = {
   id: 'h1',
   name: 'Mappemonde Actions',
@@ -141,10 +139,10 @@ async function settle() {
 }
 
 /**
- * Ce qu'un lecteur fait : presser le crayon de la rangée, nommé d'après la ligne.
+ * What a reader does: press the pencil on the row, named after the line.
  *
- * Nommé d'après elle et non « Corriger » : une liste de quarante titres annoncerait
- * autrement quarante boutons portant le même mot, et rien pour les distinguer.
+ * Named after it and not simply "correct": a long list of securities would otherwise
+ * announce as many buttons carrying one word, with nothing to tell them apart.
  */
 async function openCorrection(
   node: React.ReactNode = <AccountContents account={ACCOUNT as never} />,
@@ -159,12 +157,12 @@ async function openCorrection(
 }
 
 /**
- * La quantité de la ligne, et non celle d'un ordre.
+ * The quantity of the line, and not that of an order.
  *
- * Le panneau porte les deux : la quantité détenue, que le formulaire de correction saisit
- * tant qu'aucun lot ne la décide, et la quantité d'un lot que l'on ajoute. Elles portent le
- * même mot parce qu'elles se disent avec le même mot ; c'est leur identifiant qui les
- * sépare, et la légende du groupe de champs qui le dit à qui entend l'écran.
+ * Both exist: the quantity held, which the correction form types while no lot decides it,
+ * and the quantity of a lot being added. They carry the same word because that is the word
+ * for them; their id is what tells them apart, and the fieldset legend is what says so to
+ * whoever hears the screen.
  */
 function repairQuantity(): HTMLInputElement {
   return screen.getByLabelText<HTMLInputElement>('Quantité', { selector: '#repair-quantity' });
@@ -182,14 +180,14 @@ describe("correcting a line from the row of the account's own tab", () => {
     const dialog = await openCorrection();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
-    // Les quatre chiffres saisis à la main, le jour d'entrée, la déclaration de non-valeur.
+    // The four hand-typed figures, the entry day, the declaration of worthlessness.
     expect(repairQuantity()).toBeTruthy();
     expect(screen.getByLabelText(/montant investi/i)).toBeTruthy();
     expect(screen.getByLabelText(/frais payés/i)).toBeTruthy();
     expect(screen.getByLabelText(/frais courants/i)).toBeTruthy();
     expect(screen.getByLabelText(/date d'entrée/i)).toBeTruthy();
     expect(said).toContain('Cette ligne ne vaut plus rien');
-    // Et la suppression, qui est le geste que rien ne défait.
+    // And the deletion, which is the gesture nothing undoes.
     expect(screen.getByRole('button', { name: /supprimer la ligne/i })).toBeTruthy();
   });
 
@@ -205,15 +203,15 @@ describe("correcting a line from the row of the account's own tab", () => {
     expect(patch).toHaveBeenCalledTimes(1);
     const [path, body] = patch.mock.calls[0] as [string, Record<string, unknown>];
     expect(path).toBe('/accounts/acc-1/holdings/h1');
-    // Le montant investi a suivi la quantité au prorata, ce qui laisse le prix de
-    // revient par unité intact : c'est la fausse perte que cette page ne produit plus.
+    // The invested amount followed the quantity pro rata, which leaves the cost per unit
+    // untouched: that is the false loss this page no longer produces.
     expect(body).toMatchObject({ quantity: '10', costBasis: '1500.00' });
   });
 });
 
 /**
- * La deuxième liste qui montre une ligne, et l'autre porte du panneau : ce qui vaut sur
- * l'onglet d'un compte vaut ici, sur les lignes de tous les comptes à la fois.
+ * The second list that shows a line, and the panel's other door: what holds on an
+ * account's tab holds here, over the lines of every account at once.
  */
 describe('correcting a line from the view of every line', () => {
   it('carries the same pencil, named the same way', async () => {
@@ -233,7 +231,7 @@ describe('correcting a line from the view of every line', () => {
       screen.getByRole('button', { name: /^enregistrer$/i }).click();
     });
 
-    // Le compte vient de la ligne et non de l'écran : cette vue croise les enveloppes.
+    // The account comes from the line and not from the screen: this view crosses envelopes.
     expect(patch.mock.calls[0]![0]).toBe('/accounts/acc-1/holdings/h1');
   });
 });

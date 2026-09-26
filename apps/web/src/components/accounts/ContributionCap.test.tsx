@@ -139,7 +139,7 @@ describe("the PEA's payment ceiling", () => {
     expect(said).toContain('Plafond de versements');
     expect(said).toContain('ne sait pas combien vous avez versé');
     expect(said).toContain('Renseigner mes versements');
-    // Aucun reste annoncé, puisqu'il n'y a rien à retrancher du plafond.
+    // No remainder is announced, there being nothing to subtract from the ceiling.
     expect(said).not.toContain('Il vous reste');
   });
 
@@ -184,10 +184,10 @@ describe("the PEA's payment ceiling", () => {
     const said = text(container);
     expect(said).toContain('dépassent le plafond de 3 200,00 €');
     expect(said).not.toContain('Il vous reste');
-    // Dit et non sonné : rien de cette phrase ne porte l'encre des erreurs, et rien
-    // ne s'annonce comme une alerte. Un PEA sur-versé se règle avec la banque.
-    // Sur la carte et non sur la page : l'onglet se termine par la carte des gestes du
-    // compte, dont le bouton Supprimer porte l'encre du danger à juste titre.
+    // Said and not sounded: nothing in this sentence carries the error ink, and nothing
+    // announces itself as an alert. An overpaid plan is sorted out with the bank. On the
+    // card and not on the page: the tab ends on the account's own gestures, whose delete
+    // button carries the danger ink and is right to.
     const card = screen
       .getByRole('heading', { name: i18n.t('wealth:accounts.cap.title') })
       .closest('.rounded-card')!;
@@ -202,11 +202,11 @@ describe("the PEA's payment ceiling", () => {
     const said = text(container);
     expect(said).toContain('porte sur vos versements, pas sur la valeur');
     expect(said).toContain('celui que vous déclarez');
-    // Et le plafond que Badlen n'applique pas est nommé, puisqu'un PEA-PME est rangé
-    // ici sous le même type et lirait 150 000 sans cette phrase. Le chiffre est dérivé
-    // de la constante partagée et non recopié : la phrase l'interpole désormais, et une
-    // variable mal nommée laisserait « {{peaPme}} » à l'écran sans qu'un test qui ne
-    // cherche que « PEA-PME » s'en aperçoive.
+    // And the neighbouring ceiling the product does not apply is named, since an account
+    // filed here under the same type would read the wrong figure without this sentence.
+    // The figure is interpolated from the shared constant rather than copied, and a
+    // mistyped variable would leave the placeholder on screen where a test looking only
+    // for the name would not notice.
     expect(said).toContain('PEA-PME');
     expect(said).toContain(
       formatEur(PEA_PME_CONTRIBUTION_CAP_EUR, { decimals: 0 }).replace(/\s+/g, ' '),
@@ -225,8 +225,8 @@ describe("the PEA's payment ceiling", () => {
     expect(said).toContain('37 450,00 €');
     expect(said).toContain("Ce n'est pas votre total versé");
     expect(said).toContain('ne consomme pas le plafond');
-    // Le champ reste vide tant que le lecteur n'a pas demandé ce point de départ :
-    // un chiffre proposé n'est pas un chiffre calculé.
+    // The field stays empty while the reader has not asked for that starting point: an
+    // offered figure is not a computed one.
     expect(amountField().value).toBe('');
   });
 
@@ -263,8 +263,8 @@ describe("the PEA's payment ceiling", () => {
     fireEvent.click(saveContributions());
     await settle();
 
-    // La virgule d'un clavier français arrive en point, et le montant voyage en texte:
-    // rien ici ne passe par un float.
+    // A French keyboard comma arrives as a point, and the amount travels as text: nothing
+    // here goes through a float.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '42000.50' });
   });
 

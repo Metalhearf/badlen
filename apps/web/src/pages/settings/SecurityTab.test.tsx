@@ -396,10 +396,9 @@ describe('two-factor authentication on the demonstration account', () => {
 });
 
 /**
- * The other half of the tab, and the two gestures the maintainer named by hand: signing
- * the other devices out, and the bin on each row. The list they act on is veiled with
- * them, because a bin under a veil beside a live row reads as a drawing rather than a
- * refusal.
+ * The other half of the tab, and its two gestures: signing the other devices out, and the
+ * bin on each row. The list they act on is veiled with them, because a bin under a veil
+ * beside a live row reads as a drawing rather than a refusal.
  */
 describe('the sessions on the demonstration account', () => {
   const SESSIONS = [

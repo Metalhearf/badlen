@@ -53,11 +53,10 @@ const account = (id: string, name: string, type: string, valueEur: string): Acco
   }) as AccountRow;
 
 /**
- * Les deux comptes liquides du propriétaire, dont un seul finance le matelas.
+ * Two liquid accounts, only one of which funds the cushion.
  *
- * C'est la forme exacte où les deux écrans divergeaient : la page divisait par le compte
- * lié et affichait 66,2, la tuile divisait par les deux et affichait 99, pour un lecteur
- * à qui le produit avait demandé de désigner l'un des deux.
+ * This is the exact shape where the two screens diverge: the page divides by the linked
+ * account, the tile divides by both, and the reader was asked to name one of the two.
  */
 const ACCOUNTS = [
   account('acc-pelican', 'Banque du Toucan', 'checking', '49638.00'),
@@ -79,8 +78,8 @@ const CUSHION: Goal = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-// La cible en mois vient de la ligne du matelas, que GET /profile relit : trois mois,
-// les mêmes des deux côtés.
+// The target in months comes from the cushion row, which GET /profile reads back: the
+// same figure on both sides.
 const PROFILE: ProfileData = {
   risk: { score: 40, byClass: [] },
   monthlyExpenses: 750,
@@ -135,9 +134,9 @@ describe('the cushion coverage, on both screens', () => {
 
     mount(<InsightsGrid />);
     await settled();
-    // 49 638 / 750 : le compte que le lecteur a désigné, à la virgule française près.
+    // The account the reader named, down to the French decimal comma.
     expect(screen.getByText('66,2 mois de charges couverts')).toBeTruthy();
-    // 74 617 / 750, le chiffre des deux comptes réunis, n'apparaît plus nulle part.
+    // The figure of both accounts together appears nowhere at all.
     expect(screen.queryByText(/99/)).toBeNull();
     cleanup();
 
@@ -155,7 +154,7 @@ describe('the cushion coverage, on both screens', () => {
     const invite = screen.getByText(
       'Renseignez votre matelas de sécurité pour connaître votre couverture.',
     );
-    // L'invitation mène à la page qui la lève, et aucun chiffre n'est avancé.
+    // The invitation leads to the page that answers it, and no figure is put forward.
     expect(invite.closest('a')?.getAttribute('href')).toBe('/objectifs/matelas');
     expect(screen.queryByText(/mois de charges couverts/)).toBeNull();
   });
@@ -168,7 +167,7 @@ describe('the cushion coverage, on both screens', () => {
     expect(
       screen.getByText("Le compte qui finançait votre matelas n'existe plus : liez-en un autre."),
     ).toBeTruthy();
-    // Zéro mois serait une affirmation sur l'argent du lecteur, et le lien seul a disparu.
+    // Zero months would be a statement about the reader's money, only the link being gone.
     expect(screen.queryByText(/0,0 mois/)).toBeNull();
     cleanup();
 

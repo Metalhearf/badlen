@@ -187,8 +187,8 @@ describe('Goals: the safety cushion', () => {
     ).toBeTruthy();
     expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
 
-    // Les deux champs ouvrent sur ce que le questionnaire dit déjà, plutôt que sur des
-    // chiffres écrits dans le formulaire : cinq mois, et le coût d'un mois.
+    // Both fields open on what the questionnaire already says, rather than on figures
+    // written into the form.
     expect(screen.getByLabelText('Mois couverts')).toHaveProperty('value', '5');
     expect(screen.getByLabelText('Dépenses mensuelles')).toHaveProperty('value', '1400');
   });
@@ -198,7 +198,7 @@ describe('Goals: the safety cushion', () => {
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
 
-    // Six mois enregistrés contre cinq estimés : c'est le sien qui tient le curseur.
+    // A stored figure against an estimated one: the reader's is what holds the handle.
     expect(screen.getByLabelText('Mois couverts')).toHaveProperty('value', '6');
     expect(screen.getByText('Estimation : 5 mois')).toBeTruthy();
     expect(screen.getByText(/Cible selon votre situation/)).toBeTruthy();
@@ -209,8 +209,8 @@ describe('Goals: the safety cushion', () => {
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
-    // Le barème retomberait sur « autre », et annoncer une cible « selon votre
-    // situation » à quelqu'un qui n'en a déclaré aucune serait une citation inventée.
+    // The scale would fall back on its default, and announcing a target "based on your
+    // situation" to somebody who declared none would be an invented quotation.
     expect(screen.queryByText(/Estimation :/)).toBeNull();
     expect(screen.getByText(/Renseignez votre situation/)).toBeTruthy();
     expect(screen.getByText(/à titre indicatif/)).toBeTruthy();

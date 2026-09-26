@@ -104,11 +104,11 @@ describe('the cash inside an account', () => {
     const said = text(container);
     expect(said).toContain('Espèces');
     expect(said).toContain('58,35');
-    // Et jamais la phrase du livret, qui dit que ce montant est le compte.
+    // And never the passbook sentence, which says that amount is the account.
     expect(said).not.toContain('Solde de ce compte');
 
-    // La rangée porte le crayon des autres, nommé comme elles: c'est par là qu'un solde
-    // se saisit maintenant, et non par une carte sous le tableau.
+    // The row carries the same pencil as the others, named the same way: that is where a
+    // balance is stated, and not on a card under the table.
     expect(screen.getByLabelText('Corriger la ligne Espèces')).toBeTruthy();
     // Le formulaire n'est pas sur la page tant que personne ne l'a demandé.
     expect(said).not.toContain('Saisir un solde espèces');

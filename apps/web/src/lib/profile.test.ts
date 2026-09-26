@@ -27,17 +27,16 @@ const data = (over: Partial<ProfileData> = {}): ProfileData => ({
 const sit = (over: Partial<Situation> = {}): Situation => ({ pro: 'cdi', ...over });
 
 describe('deriveProfile: the derived target', () => {
-  // Le bareme part de trois mois sur la situation la plus stable, qui est le plancher
-  // voulu : trois mois est le point ou le cours dit couvert plutot qu expose.
+  // The scale starts at three months on the steadiest situation, which is the floor: three
+  // is the point the course calls covered rather than exposed.
   it('starts from the scale of the profession', () => {
     expect(deriveProfile(data(), sit({ pro: 'cdi' })).targetMonths).toBe(3);
-    // Six mois pour un contrat court, la valeur que retient le conseil financier
-    // francais, et non le cinq qu un decalage mecanique du bareme y avait laisse.
+    // Six months for a short contract, which is the figure French financial advice states.
     expect(deriveProfile(data(), sit({ pro: 'cdd' })).targetMonths).toBe(6);
     expect(deriveProfile(data(), sit({ pro: 'interim' })).targetMonths).toBe(6);
     expect(deriveProfile(data(), sit({ pro: 'independant' })).targetMonths).toBe(7);
     expect(deriveProfile(data(), sit({ pro: 'sans_emploi' })).targetMonths).toBe(8);
-    // Une profession inconnue retombe sur le bareme 'autre'.
+    // An unknown profession falls back on the 'autre' scale.
     expect(deriveProfile(data(), sit({ pro: 'astronaute' })).targetMonths).toBe(4);
   });
 
@@ -45,16 +44,16 @@ describe('deriveProfile: the derived target', () => {
     expect(deriveProfile(data(), sit({ owner: true })).targetMonths).toBe(4);
     // 3 + 2 x 0,5 = 4
     expect(deriveProfile(data(), sit({ dependents: 2 })).targetMonths).toBe(4);
-    // Les personnes a charge sont plafonnees a 3, donc +1,5 au plus : 4,5 arrondi a 5.
+    // Dependents are capped, so they add half a month each up to that cap, then round.
     expect(deriveProfile(data(), sit({ dependents: 10 })).targetMonths).toBe(5);
     expect(deriveProfile(data(), sit({ birthDate: '1960-01-01' })).targetMonths).toBe(4);
   });
 
   /**
-   * Le seuil d age etait ecrit deux fois : une fois dans la formule qui ajoute le mois,
-   * une fois dans la phrase qui l explique. Le test lit les deux a l age exact de la
-   * constante et un an avant, donc un seuil deplace dans un seul des deux endroits
-   * rougit ici au lieu de laisser la tuile crediter un age qui n ajoute plus rien.
+   * The age threshold is read by two places, the formula that adds the month and the
+   * sentence that explains it. This reads both at the exact age of the constant and a year
+   * before, so a threshold moved in one of the two reddens here rather than leaving the tile
+   * crediting an age that adds nothing.
    */
   it('produces and explains the age month at the same threshold', () => {
     const annee = new Date().getUTCFullYear();

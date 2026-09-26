@@ -97,10 +97,9 @@ function form(fromLots: boolean, feesFromLots = fromLots) {
  */
 describe('before the first lot, the screen announces the switch', () => {
   it('warns that the quantity and the amount will stop being typed', () => {
-    // La phrase elle-même, et ses quatre clauses. Où elle est rendue est tenu ailleurs :
-    // le formulaire qui enregistre un ordre la porte tant que les lots ne décident pas
-    // encore de la ligne (`accounts/OrderRecording.test.tsx`), et cette moitié-ci existe
-    // pour que la phrase ne perde aucune de ses quatre clauses en étant réécrite.
+    // The sentence itself, and its four clauses. Where it is rendered is held elsewhere
+    // (`accounts/OrderRecording.test.tsx`); this half exists so the sentence loses none of
+    // its four clauses on being reworded.
     const said = i18n.t('wealth:positions.lotEdit.firstLotSwitch', { quantity: '10' });
     expect(said).toContain('10');
     expect(said).toMatch(/montant investi/);

@@ -25,9 +25,9 @@ afterEach(() => {
 });
 
 /**
- * Le plafond HCSF etait ecrit sept fois, et la note sous le resultat contredisait le
- * champ juste au-dessus d elle : le taux d endettement est un champ que le lecteur
- * modifie (`min=1 max=100`), et la phrase disait 35 quoi qu il ait tape.
+ * The regulatory ceiling is one shared constant: the debt-service ratio is a field the
+ * reader edits, so a note under the result that spelled the ceiling out contradicted the
+ * field right above it whatever they typed.
  */
 describe('BorrowingCapacity: the note and the field say the same rate', () => {
   const note = () => (screen.getByText(/Règle HCSF/).textContent ?? '').replace(/\s/g, ' ');

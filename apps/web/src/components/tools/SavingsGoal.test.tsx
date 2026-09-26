@@ -24,27 +24,23 @@ afterEach(() => {
 });
 
 /**
- * Ce que l outil promet, c est un montant a mettre de cote chaque mois. Ce montant depend
- * entierement de la facon dont le taux saisi est capitalise, et cet outil le lisait
- * autrement que ses deux voisins.
+ * What the tool promises is an amount to set aside each month, and that amount depends
+ * entirely on how the typed rate is compounded.
  *
- * Les trois ouvrent sur le meme chiffre, `realToNominalPct(EQUITY_REAL_RETURN_PCT)`, et
- * doivent le lire de la meme facon : un taux annuel effectif, dont le taux mensuel
- * equivalent est `(1 + r)^(1/12) - 1`. Interets composes le fait, le simulateur
- * patrimoine deflate le sien et retombe pile sur l hypothese reelle ; celui-ci divisait
- * par douze, ce qui rendait 7,1 % effectifs 7,34 % et sous-estimait l effort demande —
- * 516 EUR au lieu de 524 sur les valeurs par defaut, l ecart grandissant avec l horizon.
- * Le lecteur ne decouvre un montant trop bas qu a l arrivee.
+ * The three simulators open on the same figure and have to read it the same way: an
+ * effective annual rate, whose equivalent monthly rate is `(1 + r)^(1/12) - 1`. Dividing
+ * by twelve instead raises the effective rate and understates the effort asked, by more
+ * the longer the horizon, and the reader only finds the amount was too low at the end.
  *
- * Le chiffre epingle ci-dessous est celui de la convention effective. Une convention
- * changee dans un seul des trois outils rougit ici.
+ * The figure pinned below is the effective convention's. A convention changed in one of
+ * the three tools alone reddens here.
  */
 describe('SavingsGoal : l epargne mensuelle requise', () => {
   const required = () => screen.getByText(/Épargne mensuelle requise/).parentElement!.textContent;
 
   it('compounds the typed rate as an effective annual rate', () => {
     render(<SavingsGoal />);
-    // 100 000 EUR vises, 5 000 EUR de depart, 10 ans, 7,1 % effectifs.
+    // A target, a starting amount, ten years, and the shipped effective rate.
     expect((required() ?? '').replace(/\s/g, ' ')).toContain('523,87 €');
   });
 
@@ -53,7 +49,7 @@ describe('SavingsGoal : l epargne mensuelle requise', () => {
     const rateField = screen.getByLabelText(/Taux annuel/) as HTMLInputElement;
     fireEvent.change(rateField, { target: { value: '0' } });
 
-    // A taux nul, il ne reste que l arithmetique : (100 000 - 5 000) / 120.
+    // At a rate of zero, only the arithmetic is left: what is missing over the months.
     expect((required() ?? '').replace(/\s/g, ' ')).toContain('791,67 €');
   });
 });

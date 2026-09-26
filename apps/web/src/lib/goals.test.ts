@@ -127,10 +127,9 @@ describe('an account linked twice does not count twice', () => {
 });
 
 /**
- * Les mois que le matelas couvre, calculés une fois pour les deux écrans qui les
- * montrent. La carte du matelas et la tuile Synthèse lisent cette fonction : c'est
- * l'endroit unique qui remplace les deux divisions qui répondaient 66,2 et 99 à la même
- * question, l'une sur le compte lié, l'autre sur toutes les liquidités du lecteur.
+ * The months the cushion covers, computed once for the two screens that show them: the
+ * cushion card and the Synthèse tile read this one function, rather than each dividing
+ * their own way and answering one question with two figures.
  */
 describe('the months the cushion covers', () => {
   const cushion = (patch: Partial<Goal> = {}): Goal =>
@@ -143,7 +142,7 @@ describe('the months the cushion covers', () => {
       ...patch,
     });
 
-  // Les deux comptes liquides du propriétaire, dont un seul finance le matelas.
+  // Two liquid accounts, only one of which funds the cushion.
   const accounts = [account('courant', '49638.00'), account('livret', '24979.22')];
 
   it('divides by the linked account, and by it alone', () => {
@@ -151,13 +150,13 @@ describe('the months the cushion covers', () => {
     expect(c.covered).toBe(66.2);
     expect(c.funding.funded).toBe('49638.00');
     expect(c.target).toBe(3);
-    // 74 617,22 / 750 ferait 99,5 : le livret que le lecteur n a pas désigné ne compte pas.
+    // Counting the passbook the reader did not name would give a far larger figure.
     expect(c.covered).not.toBe(99.5);
   });
 
   it('does not count zero months when the linked account is gone', () => {
     const c = cushionCoverage(cushion({ accountIds: ['compte-efface'] }), accounts);
-    // Zéro mois est une affirmation sur l argent du lecteur ; un lien rompu n en est pas une.
+    // Zero months is a statement about the reader's money; a broken link is not one.
     expect(c.covered).toBeNull();
     expect(c.funding.missing).toBe(1);
   });

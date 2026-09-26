@@ -27,7 +27,7 @@ const { formatDate } = await import('../../lib/prefs');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * L'onglet Mouvements d'une categorie et d'un compte.
+ * The Mouvements tab of a category and of an account.
  *
  * What is under test is the four decisions this tab makes, because each of them shows on
  * screen and each could have been made the other way:
@@ -749,7 +749,7 @@ describe('the list says when it is capped', () => {
 });
 
 /**
- * L'ecart entre deux soldes saisis, et ce que le lecteur en dit.
+ * The step between two stated balances, and what the reader says about it.
  *
  * The four things that make this row worth existing, each of which could have been done
  * the other way and would have been wrong:

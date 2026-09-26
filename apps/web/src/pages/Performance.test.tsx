@@ -172,17 +172,16 @@ describe('Performance', () => {
   });
 
   /**
-   * Le squelette est cette page elle-meme, montee une seconde fois contre l echantillon
-   * de `fixtures/performance.json`. Un champ neuf dans la reponse et absent de cet
-   * echantillon n est donc pas un blanc : la tuile qui le formate lit `undefined`, et
-   * `formatNumber` leve. Sur une attente plus longue que les 200 ms du seuil -- 2,4 s en
-   * Slow 3G, ce que cette page mesure -- la page entiere disparaissait, sans error
-   * boundary pour la rattraper.
+   * The skeleton is this page itself, mounted a second time against the sample in
+   * `fixtures/performance.json`. A field new in the answer and absent from that sample is
+   * therefore not a blank: the tile that formats it reads `undefined` and the formatter
+   * throws, so on a wait longer than the delay the whole page disappears with no error
+   * boundary to catch it.
    */
   it('draws its skeleton against the sample answer while the real one is late', async () => {
     get.mockReturnValue(new Promise(() => {}));
     renderPage();
-    // Le seuil, puis la passe que React consacre au sous-arbre monte a sa fermeture.
+    // The delay, then the pass React spends on the subtree mounted when it closes.
     await act(async () => {
       await new Promise((r) => setTimeout(r, GHOST_DELAY_MS + 60));
     });
@@ -192,8 +191,8 @@ describe('Performance', () => {
 
     const ghost = document.querySelector('.ghost');
     expect(ghost).toBeTruthy();
-    // L echantillon porte le taux sans risque, donc l infobulle du Sharpe le nomme au
-    // lieu de faire tomber la page.
+    // The sample carries the risk-free rate, so the Sharpe tooltip names it rather than
+    // bringing the page down.
     const labels = [...ghost!.querySelectorAll('[aria-label]')].map(
       (n) => n.getAttribute('aria-label') ?? '',
     );
@@ -201,10 +200,10 @@ describe('Performance', () => {
   });
 
   /**
-   * L infobulle du Sharpe epelait « 2 % » dans les deux fichiers de langue, a cote d un
-   * calcul qui lisait sa propre constante : le jour ou le taux bouge, la tuile continue
-   * de nommer l ancien, sur un chiffre dont tout l interet est de dire contre quoi la
-   * performance est mesuree. La reponse porte desormais le taux vraiment employe.
+   * The Sharpe tooltip spelled the risk-free rate out in both locale files, beside a
+   * computation reading its own constant: the day the rate moves, the tile goes on naming
+   * the old one, on a figure whose whole point is to say what the performance is measured
+   * against. The answer carries the rate actually used.
    */
   it('names the risk-free rate actually used, and not a copy of it', async () => {
     get.mockResolvedValue({

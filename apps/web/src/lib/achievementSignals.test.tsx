@@ -345,7 +345,7 @@ describe('the four criteria of the course', () => {
       quiz: {},
     };
     const { CourseIndex } = await freshModules();
-    // Ce navigateur n'a rien coche: tout vient de la ligne restee cote serveur.
+    // This browser ticked nothing: it all comes from the row left on the server.
     expect(localStorage.getItem('badlen:course:read')).toBeNull();
 
     await act(async () => void mountCourse(CourseIndex));

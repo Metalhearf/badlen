@@ -53,12 +53,11 @@ describe('the category filter: what is asked of the route', () => {
 });
 
 /**
- * Ce que le filtre propose, et dans quel ordre.
+ * What the filter offers, and in what order.
  *
- * Il portait six categories sur dix, ecrites a la main dans la page: un lecteur qui tient
- * un bien, une SCPI, un objet ou un pret n avait pas de case pour lui, et donc aucun moyen
- * de lire sa courbe sur cette categorie-la. La liste est derivee maintenant, et son ordre
- * est l ordre partage -- le meme que la barre laterale et que les cartes du patrimoine.
+ * Written out by hand in the page, the list left a reader holding a property, a share of
+ * paper real estate, an object or a loan with no box of their own, and so no way to read
+ * their curve on that category. It is derived now, and its order is the shared one.
  */
 describe('the category filter: what it offers', () => {
   it('offers every category, from the commonest to the rarest', async () => {
@@ -77,7 +76,7 @@ describe('the category filter: what it offers', () => {
     ]);
   });
 
-  /* Les valeurs sont les mots que la route attend, et non les mots que le lecteur lit. */
+  /* The values are the words the route expects, and not the words the reader reads. */
   it('names every box by the category the route knows', () => {
     expect(categoryOptions().map((o) => o.value)).toEqual([...ACCOUNT_CATEGORIES]);
   });

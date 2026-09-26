@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Ce que le dialogue immobilier met sur le fil quand il cree un bien.
+ * What the real-estate dialog puts on the wire when it creates a property.
  *
- * La date d'acquisition et le debut du pret voyagent AVEC la creation du compte, dans le
- * POST et non dans le PATCH qui suit. Envoyees apres, une acquisition que la route refuse
- * -- une annee mal tapee, et les murs n'ont pas de lendemain -- repondait a un compte deja
- * cree: un bien sans categorie, sans surface et sans valeur restait en base, le dialogue
- * restait ouvert, et un second essai en laissait un deuxieme. Verifie ici sur les
- * requetes, parce que c'est la forme du defaut: deux requetes la ou il en faut une.
+ * The acquisition date and the start of the loan travel WITH the account creation, in the
+ * POST and not in the PATCH that follows. Sent afterwards, an acquisition the route
+ * refuses answers an account that already exists, leaving an untitled property behind and
+ * a second one on the next attempt. Checked here on the requests, because that is the
+ * shape of the defect: two requests where one is needed.
  */
 
 const post = vi.fn();
@@ -79,8 +78,8 @@ describe('the creation of a property', () => {
     const creations = post.mock.calls.filter((c) => c[0] === '/accounts').map((c) => c[1]);
     expect(creations).toHaveLength(2);
     expect(creations[1]).toMatchObject({ type: 'loan', openedAt: '2015-01-15' });
-    // Le PATCH qui suit ne porte plus que ce que la creation ne prend pas: les conditions
-    // du pret et le lien vers le bien.
+    // The PATCH that follows carries only what the creation does not take: the terms of the
+    // loan and the link to the property.
     expect(bodyOf('/accounts/acc-loan', patch.mock.calls)).toEqual({
       loanOriginalPrincipal: '200000',
       loanRatePct: '2.4',

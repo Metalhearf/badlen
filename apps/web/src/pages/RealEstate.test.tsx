@@ -16,18 +16,17 @@ const { formatEur } = await import('../lib/format');
 const i18n = (await import('../i18n')).default;
 
 /**
- * Ce que /immobilier affiche de la dette, et d'ou vient le chiffre.
+ * What the real-estate page shows of the debt, and where the figure comes from.
  *
- * Les trois tuiles rendent `totals` tel que l'API le calcule, et ne recomputent rien. Elles
- * recomputaient: sur les seuls prets des murs listes, ce qui manquait 45 831,43 EUR de la
- * dette d'un lecteur ordinaire (le pret de sa SCPI et deux prets sans echeancier). Un
- * total recalcule dans le navigateur est une troisieme reponse a une question qui n'en a
- * qu'une, et c'est ce qui est verifie ici: les chiffres du DOM sont ceux de la charge
- * utile. La preuve sur les six gestes qui les faisaient divergerest du cote de l'API,
- * `real-estate/who-answers-the-debt.test.ts`.
+ * The three tiles render `totals` as the API computes it and recompute nothing. Computed
+ * over the loans of the listed walls alone, they miss the loan of a share of paper real
+ * estate and every loan with no schedule. A total recomputed in the browser is a third
+ * answer to a question that has one, which is what is checked here: the figures in the DOM
+ * are the payload's. The proof about the gestures that made them diverge is on the API
+ * side, in `real-estate/who-answers-the-debt.test.ts`.
  */
 
-/** Le lecteur de l'audit, tel que GET /real-estate le rend maintenant. */
+/** A reader's whole real estate, as GET /real-estate answers it. */
 const RESPONSE = {
   properties: [
     {
@@ -129,13 +128,13 @@ const RESPONSE = {
 };
 
 beforeAll(async () => {
-  // Une langue par premier ecran: les deux espaces de noms que cette page lit, charges
-  // avant le rendu, sinon les libelles arrivent une passe plus tard que les chiffres.
+  // One language per first screen: the two namespaces this page reads, loaded before the
+  // render, or the labels arrive a pass later than the figures.
   await i18n.changeLanguage('fr');
   await i18n.loadNamespaces(['realEstate', 'wealth']);
 });
 
-/** Toute espace ramenee a l'espace ordinaire, celle que testing-library normalise deja. */
+/** Every kind of space folded to the ordinary one, which testing-library already does. */
 const plain = (s: string) => s.replace(/\s/g, ' ');
 
 async function renderPage() {
@@ -148,10 +147,9 @@ async function renderPage() {
       </QueryClientProvider>
     </MemoryRouter>,
   );
-  /* react-query notifie a travers `setTimeout(cb, 0)`, donc le rendu qui porte la reponse
-     est un macrotache derriere la promesse: deux tics et non une attente. Deux, parce que
-     cette page pose DEUX requetes -- /accounts pour l'entete de categorie et /real-estate
-     pour le corps -- et le premier tic n'en delivre qu'une. */
+  /* react-query notifies through `setTimeout(cb, 0)`, so the render carrying the answer is
+     a macrotask behind the promise: two ticks and not a wait. Two, because this page makes
+     two requests and the first tick only delivers one. */
   for (let i = 0; i < 2; i++) {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
@@ -164,48 +162,48 @@ describe('the tiles of the real-estate page', () => {
   it('render the totals of the payload, recomputing none of them', async () => {
     const { container } = await renderPage();
 
-    /* Le libelle, puis la figure a cote: `textContent` brut et non une requete par role,
-       et les espaces ramenes a l'espace ordinaire -- `formatEur` sépare les milliers par
-       une espace fine insecable, que rien ne verrait a la lecture d'un diff. */
+    /* The label, then the figure beside it: raw `textContent` rather than a query by role,
+       with the spaces folded — `formatEur` separates thousands with a narrow no-break space,
+       which nothing would see in a diff. */
     const tile = (label: string) => {
       const head = [...container.querySelectorAll('p')].find((el) => el.textContent === label);
       return plain(head?.nextElementSibling?.textContent ?? '');
     };
-    // `formatEur` et non un litteral: ce qui est verifie est le CHIFFRE, et une chaine
-    // recopiee ferait echouer ce test sur l'espace fine insecable du separateur.
+    // `formatEur` and not a literal: what is checked is the FIGURE, and a copied string would
+    // fail this test on the narrow no-break space of the separator.
     expect(tile('Valeur des biens')).toBe(plain(formatEur(300000)));
-    // 180 000 + 36 000 + 18 000: le pret de la SCPI et le pret archive compris.
+    // The three loans added up, the paper-real-estate one and the archived one included.
     expect(tile('Capital restant dû')).toBe(plain(formatEur(234000)));
     expect(tile('Valeur nette')).toBe(plain(formatEur(66000)));
   });
 
-  /* Le pret de la SCPI echappait a tout: la tuile l'ecartait comme du papier, et la carte
-     n'etait pas dessinee non plus, parce que la SCPI *est* dans `properties` et *porte* ce
-     pret. Il fallait donc que « pret sans carte » se demande des biens que cette page
-     DESSINE, et non de tous ceux qu'elle recoit. */
+  /* A loan funding paper real estate escapes everything: the tile rules it out as paper,
+     and no card is drawn either, because the property *is* in `properties` and *carries*
+     that loan. So "a loan with no card" has to be asked of the properties this page DRAWS,
+     and not of every one it receives. */
   it('draw a card for every loan no property card carries', async () => {
     await renderPage();
 
-    // Les murs, avec leur pret dedans.
+    // The walls, with their loan inside.
     expect(screen.getByText('Residence principale')).toBeTruthy();
-    // Et les deux prets sans carte de bien, chacun sous son nom.
+    // And the two loans with no property card, each under its own name.
     expect(screen.getByText('Pret SCPI')).toBeTruthy();
     expect(screen.getByText('Pret travaux')).toBeTruthy();
-    // Le pret archive est liste et marque, jamais efface: la valeur nette le soustrait
-    // toujours, et l'archivage est une etagere et non un remboursement.
+    // The archived loan is listed and marked, never erased: net worth still subtracts it, and
+    // archiving is a shelf and not a repayment.
     expect(screen.getAllByText('Archivé')).toHaveLength(1);
-    // La SCPI reste une categorie de /patrimoine: aucune carte de bien pour elle ici.
+    // Paper real estate stays a category of the wealth screen: no property card for it here.
     expect(screen.queryByRole('heading', { name: 'SCPI' })).toBeNull();
   });
 
-  /* Un pret sans echeancier a bien un capital restant du: il n'a pas de repartition. La
-     page en dessinait zero -- ni carte, ni chiffre, ni mention. */
+  /* A loan with no schedule does have an outstanding balance: what it has no repartition.
+     Drawing none of it leaves the debt on no screen at all. */
   it('show the debt of a loan with no schedule', async () => {
     await renderPage();
 
     expect(screen.getByText(plain(formatEur(180000)))).toBeTruthy();
     expect(screen.getByText(plain(formatEur(18000)))).toBeTruthy();
-    // Et disent pourquoi le reste de la fiche est absent.
+    // And say why the rest of the card is absent.
     expect(screen.getAllByText(/Aucun échéancier/).length).toBeGreaterThan(0);
   });
 });

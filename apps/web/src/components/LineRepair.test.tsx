@@ -407,7 +407,7 @@ describe('repairing a held line', () => {
         onDone={() => {}}
       />,
     );
-    // Celle par defaut, et `DateField.test.tsx` tient les quatre.
+    // The default one; `DateField.test.tsx` holds all four.
     expect(field(/date d'entrée/i).value).toBe('15 mars 2015');
   });
 
@@ -453,7 +453,7 @@ describe('repairing a held line', () => {
     await type(field(/date d'entrée/i), '15/03');
     await click(/enregistrer/i);
     expect(patch).not.toHaveBeenCalled();
-    // Le refus ne prescrit plus de notation: la boite les prend toutes.
+    // The refusal prescribes no notation: the box takes all of them.
     expect((await screen.findByRole('alert')).textContent).toContain("n'a pas été comprise");
   });
 

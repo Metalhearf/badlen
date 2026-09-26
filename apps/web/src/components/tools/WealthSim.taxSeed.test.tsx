@@ -6,18 +6,13 @@ import { WealthSim } from './WealthSim';
 import i18n from '../../i18n';
 
 /**
- * Les deux taux sur lesquels le simulateur s'ouvre, et d'où ils viennent.
+ * The two rates the simulator opens on, and where they come from.
  *
- * « Imposition autre » valait 31,4 écrit à la main, c'est-à-dire une addition que
- * quelqu'un avait déjà faite : 12,8 + 18,6. Une loi de finances qui bougeait l'un des
- * deux termes laissait donc ce champ citer le total des deux anciens, et le simulateur
- * projetait vingt ans de patrimoine net sur un taux que plus aucune autre surface
- * n'appliquait. Ce cas tient le champ à la table partagée plutôt qu'au nombre : il
- * rougit si le chiffre redevient une constante recopiée, puisqu'il compare ce que le
- * champ affiche à ce que `tax.ts` dit aujourd'hui.
- *
- * Le champ bourse a la même dette : c'est un PEA passé son seuil, donc les seuls
- * prélèvements sociaux, et le jour où ils bougeront le simulateur doit bouger avec eux.
+ * Written by hand, each of them is an addition somebody already did, so a finance law
+ * moving one of the terms leaves the field quoting the total of the old ones and the
+ * simulator projecting decades of net wealth at a rate no other surface applies. This case
+ * holds the fields to the shared table rather than to the number: it compares what the
+ * field shows to what `tax.ts` says today.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -28,7 +23,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** La valeur d'un des champs numériques du simulateur, tel que le lecteur l'y lit. */
+/** The value of one of the simulator's numeric fields, as the reader reads it. */
 function field(label: string): number {
   const box = Array.from(document.querySelectorAll('label')).find(
     (l) => l.querySelector('span')?.textContent === label,

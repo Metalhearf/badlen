@@ -39,7 +39,7 @@ function Harness({ placeholder }: { placeholder?: string }) {
 
 const field = () => screen.getByLabelText('Date') as HTMLInputElement;
 
-/** Le champ tel qu'un ecran l'utilise: le parent tient le jour ISO qu'il lui rend. */
+/** The field as a screen uses it: the parent holds the ISO day it answers with. */
 function Controlled({ initial, seen }: { initial: string; seen: string[] }) {
   const [iso, setIso] = useState(initial);
   return (
@@ -55,7 +55,7 @@ function Controlled({ initial, seen }: { initial: string; seen: string[] }) {
   );
 }
 
-/** Un retour arriere, tel qu'un navigateur l'emet: un caractere de moins. */
+/** A backspace, as a browser emits one: one character less. */
 const backspace = () =>
   fireEvent.change(field(), { target: { value: field().value.slice(0, -1) } });
 
@@ -92,15 +92,14 @@ describe('the date pattern a field spells out', () => {
 });
 
 /**
- * Ce que le champ affiche pendant que le lecteur tape.
+ * What the field shows while the reader is typing.
  *
- * Il se resynchronise sur `value`, et il le faisait sans regarder ce qu'il montrait: un
- * seul retour arriere dans « 15/01/2015 » fait tomber le jour ISO du parent a `''`, donc
- * le champ effacait les quatre caracteres restes sous le curseur. Le lecteur voyait une
- * boite vide -- exactement l'effacement qu'il avait commence -- et l'ecran qui distingue
- * un champ vide d'une saisie a demi tapee lui refusait ensuite un enregistrement au-dessus
- * d'une boite qui ne montrait rien. Le geste teste ici est le vrai: des retours arriere
- * successifs, et non une substitution que seul tout-selectionner-puis-supprimer produit.
+ * It resynchronises on `value`, and doing that without looking at what it shows is the
+ * defect: one backspace inside a complete date drops the parent's ISO day to `''`, so the
+ * field erases the characters still under the cursor. The reader then sees an empty box,
+ * and the screen that tells an empty field from a half-typed one refuses a save over a box
+ * showing nothing. The gesture tested here is the real one — successive backspaces, and
+ * not a substitution only select-all-then-delete produces.
  */
 describe('a date field while it is being typed in', () => {
   afterEach(cleanup);
@@ -127,8 +126,8 @@ describe('a date field while it is being typed in', () => {
     expect(field().value).toBe('');
   });
 
-  /* Et ce qui vient d'ailleurs continue d'arriver: un formulaire charge, une periode
-     choisie, une ligne reinitialisee remplacent bien ce qui est affiche. */
+  /* And what comes from elsewhere still arrives: a form that loads, a period that is
+     picked, a row that is reset all replace what is on screen. */
   it('still follows a value that changes from the screen', () => {
     function Outside() {
       const [iso, setIso] = useState('');

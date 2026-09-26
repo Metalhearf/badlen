@@ -20,24 +20,20 @@ const { PropertyEditDialog } = await import('./PropertyEditDialog');
 const i18n = (await import('../../i18n')).default;
 
 /**
- * Les deux dates de ce dialogue, refusees avant la premiere requete.
+ * The two dates of this dialog, refused before the first request.
  *
- * Ce formulaire ecrit le pret puis le bien. Une annee mal tapee sur « Date d'acquisition »
- * -- 2027 pour 2026, le geste le plus courant qu'il y ait sur un champ de date -- se
- * faisait refuser par la route APRES que le pret ait ete enregistre et son solde recalcule:
- * une erreur au-dessus de deux ecritures qui, elles, avaient abouti. Et « 29/02/2026 »
- * passait partout, pour finir stocke au 1er mars, tout l'echeancier decale d'une echeance.
+ * This form writes the loan and then the property, so a mistyped year is refused by the
+ * route AFTER the loan has been saved and its balance recomputed: an error above two
+ * writes that did land. And a day the calendar does not have is stored as the next one,
+ * with the whole schedule shifted by an instalment.
  *
- * Ce qui est assere ici est donc la CONDITION: rien n'est envoye. Les regles ne sont pas
- * celles de cet ecran -- elles viennent de `openingDateProblem`, la meme fonction que la
- * carte Reglages -- donc le lecteur rencontre la meme reponse par quelque porte qu'il
- * entre.
+ * What is asserted here is therefore the CONDITION: nothing is sent. The rules are not
+ * this screen's — they come from `openingDateProblem`, the same function the Réglages card
+ * asks — so the reader meets the same answer by whichever door they come in.
  *
- * La troisieme regle est celle que ce dialogue confondait: un champ vide demande de
- * retirer la date, un champ a demi tape est une date en cours de frappe. Les deux
- * arrivaient ici comme une date vide, donc la seconde effacait la colonne. Les trois
- * derniers cas tiennent la distinction dans les deux sens: le refus, et l'effacement
- * volontaire qui reste possible.
+ * The third rule is the one this dialog confused: an empty field asks for the date to be
+ * removed, a half-typed field is a date being typed. Arriving as one, the second erases
+ * the column. The last three cases hold the distinction in both directions.
  */
 
 function renderDialog(
@@ -57,7 +53,7 @@ function renderDialog(
   );
 }
 
-/** Un appartement deja enregistre, avec le pret qui le finance. */
+/** A flat already on file, with the loan that funds it. */
 function flat() {
   return {
     accountId: 'acc-flat',
@@ -85,7 +81,7 @@ function flat() {
   } as unknown as Parameters<typeof PropertyEditDialog>[0]['property'];
 }
 
-/** Un retour arriere, tel qu'un navigateur l'emet: un caractere de moins. */
+/** A backspace, as a browser emits one: one character less. */
 async function backspace(id: string) {
   const box = document.querySelector(id) as HTMLInputElement;
   await act(async () => {
