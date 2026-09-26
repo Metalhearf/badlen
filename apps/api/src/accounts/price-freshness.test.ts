@@ -69,7 +69,7 @@ const priceRow = (assetId: string, price: string, date: string) => ({
 });
 
 describe('ValuationService: an unpriced line is declared, never a silent zero', () => {
-  it('compte la ligne sans cours au lieu de la fondre dans le total', async () => {
+  it('counts the unpriced line instead of melting it into the total', async () => {
     const svc = valuationService(
       [account({ holdings: [holding('a-etf', '10'), holding('a-dead', '4')] })],
       [priceRow('a-etf', '150', '2026-07-20')],
@@ -92,7 +92,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     });
   });
 
-  it('distingue une ligne sans cours d une ligne qui vaut reellement zero', async () => {
+  it('tells an unpriced line from a line that really is worth zero', async () => {
     const worthless = valuationService(
       [account({ holdings: [holding('a-etf', '10')] })],
       [priceRow('a-etf', '0.0000001', '2026-07-20')],
@@ -105,7 +105,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     expect((await unpriced.computeForUser('u1')).pricing.unpricedHoldings).toBe(1);
   });
 
-  it('sans aucun cours, le total est zero mais toutes les lignes sont declarees', async () => {
+  it('with no quote at all the total is zero but every line is declared', async () => {
     const svc = valuationService(
       [account({ holdings: [holding('a-etf', '10'), holding('a-btc', '2')] })],
       [],
@@ -122,7 +122,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     });
   });
 
-  it('un compte a solde manuel ne declare rien: il ne depend d aucune source', async () => {
+  it('an account with a stated balance declares nothing: it depends on no source', async () => {
     const svc = valuationService(
       [
         account({
@@ -152,8 +152,8 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
  * loss is summed into the unrealised-gain figure the dashboard shows. A missing
  * price must subtract from what a total says about itself, never invent a figure.
  */
-describe('ValuationService: une ligne sans cours n invente pas une moins-value', () => {
-  it('n oppose pas le prix de revient d une ligne au zero qu elle pese', async () => {
+describe('ValuationService: an unpriced line invents no loss', () => {
+  it('does not set a line\'s cost basis against the zero it weighs', async () => {
     const svc = valuationService(
       [
         account({
@@ -172,7 +172,7 @@ describe('ValuationService: une ligne sans cours n invente pas une moins-value',
     expect(acc.unpricedHoldings).toBe(1);
   });
 
-  it('sans aucune ligne cotee, il n y a pas de plus-value a annoncer', async () => {
+  it('with no priced line at all there is no gain to announce', async () => {
     const svc = valuationService([account({ holdings: [holding('a-dead', '4', '800')] })], []);
     const acc = (await svc.computeForUser('u1')).accounts[0]!;
 
@@ -181,7 +181,7 @@ describe('ValuationService: une ligne sans cours n invente pas une moins-value',
     expect(acc.gainPct).toBeNull();
   });
 
-  it('un prix de revient porte par le compte se tait des qu une ligne manque', async () => {
+  it('a cost basis carried by the account falls silent as soon as one line is missing', async () => {
     // An account-level cost basis covers every line at once and cannot be split,
     // so it stops being comparable the moment one line is missing from the value.
     const complete = valuationService(
@@ -202,7 +202,7 @@ describe('ValuationService: une ligne sans cours n invente pas une moins-value',
     expect((await incomplete.computeForUser('u1')).accounts[0]!.gainAbs).toBeNull();
   });
 
-  it('rien ne change pour un compte dont toutes les lignes sont cotees', async () => {
+  it('nothing changes for an account whose every line is priced', async () => {
     const svc = valuationService(
       [account({ holdings: [holding('a-etf', '10', '1200'), holding('a-btc', '2', '400')] })],
       [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-btc', '300', '2026-07-20')],
@@ -214,7 +214,7 @@ describe('ValuationService: une ligne sans cours n invente pas une moins-value',
 });
 
 describe('ValuationService: the age reported is the oldest price, not the newest', () => {
-  it('un compte porte la date du plus ancien de ses cours', async () => {
+  it('an account carries the date of its oldest quote', async () => {
     const svc = valuationService(
       [account({ holdings: [holding('a-fresh', '1'), holding('a-stuck', '1')] })],
       [priceRow('a-fresh', '100', '2026-07-30'), priceRow('a-stuck', '100', '2026-03-02')],
@@ -225,7 +225,7 @@ describe('ValuationService: the age reported is the oldest price, not the newest
     expect(res.accounts[0]!.priceAsOf).toBe('2026-03-02');
   });
 
-  it('ne retient que le cours effectivement utilise, pas l historique', async () => {
+  it('keeps only the quote actually used, not the history', async () => {
     const svc = valuationService(
       [account({ holdings: [holding('a-etf', '10')] })],
       // Rows come back newest first, as the query orders them.
@@ -236,7 +236,7 @@ describe('ValuationService: the age reported is the oldest price, not the newest
     expect(res.accounts[0]!.priceAsOf).toBe('2026-07-20');
   });
 
-  it('le total du patrimoine porte la plus ancienne date de tous les comptes', async () => {
+  it('the portfolio total carries the oldest date of every account', async () => {
     const svc = valuationService(
       [
         account({ id: 'a1', holdings: [holding('a-fresh', '1')] }),
@@ -262,7 +262,7 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
     asset: { kind, currency: 'EUR' },
   });
 
-  it('separe la date du fonds de celle de la crypto dans un meme compte', async () => {
+  it('separates the fund\'s date from the crypto\'s inside one account', async () => {
     const svc = valuationService(
       [account({ holdings: [kindHolding('a-etf', 'etf'), kindHolding('a-btc', 'crypto')] })],
       [priceRow('a-etf', '100', '2026-07-28'), priceRow('a-btc', '100', '2026-07-30')],
@@ -277,13 +277,13 @@ describe('ValuationService: the oldest date is also reported per asset kind', ()
     expect(res.accounts[0]!.priceAsOf).toBe('2026-07-28');
   });
 
-  it('ne declare aucune classe pour un compte sans ligne cotee', async () => {
+  it('declares no asset kind for an account with no priced line', async () => {
     const svc = valuationService([account({ holdings: [kindHolding('a-etf', 'etf')] })], []);
     const res = await svc.computeForUser('u1');
     expect(res.accounts[0]!.priceAsOfByKind).toEqual({});
   });
 
-  it('roule la plus ancienne date de chaque classe sur tous les comptes', async () => {
+  it('rolls each kind\'s oldest date across every account', async () => {
     const svc = valuationService(
       [
         account({ id: 'a1', holdings: [kindHolding('a-btc', 'crypto')] }),
@@ -353,7 +353,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     return new DashboardService(valuation as never, prisma as never, unusedPerformance);
   }
 
-  it('sans filtre, la fraicheur est celle du patrimoine entier', async () => {
+  it('with no filter, the freshness is the whole portfolio\'s', async () => {
     const res = await dashboard().build('u1', 'all', null);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
@@ -364,7 +364,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     });
   });
 
-  it('filtre sur une categorie sans ligne cotee: plus rien a signaler', async () => {
+  it('filtered to a category with no priced line: nothing left to report', async () => {
     // The current account is shown alone: its 500 EUR rests on no price at all,
     // so carrying the portfolio's stale warning here would be a false alarm.
     const res = await dashboard().build('u1', 'all', ['courant']);
@@ -378,7 +378,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     });
   });
 
-  it('filtre sur la categorie concernee: l avertissement suit', async () => {
+  it('filtered to the category concerned: the warning follows', async () => {
     const res = await dashboard().build('u1', 'all', ['investissement']);
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
@@ -415,7 +415,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     account: { name: 'PEA', type: 'pea', openedAt: null },
   });
 
-  it('rend un cours et une valeur nuls, jamais des zeros', async () => {
+  it('serves a null quote and a null value, never zeros', async () => {
     const { svc } = positions(
       [line('h-ok', 'a-etf', '1000'), line('h-mute', 'a-dead', '1000')],
       [priceRow('a-etf', '150', '2026-07-20')],
@@ -441,7 +441,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     });
   });
 
-  it('la page positions separe elle aussi les dates par classe', async () => {
+  it('the positions page separates the dates by kind too', async () => {
     const coin = {
       ...line('h-btc', 'a-btc', null),
       asset: { name: 'BTC', ticker: 'BTC', isin: null, kind: 'crypto', ter: null },
@@ -455,7 +455,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     expect(res.pricing.asOf).toBe('2026-07-20');
   });
 
-  it('n invente pas une moins-value egale au prix de revient', async () => {
+  it('invents no loss equal to the cost basis', async () => {
     const { svc } = positions([line('h-mute', 'a-dead', '1000')], []);
     const res = await svc.computeForUser('u1');
     // Valuing the line at zero would book a 1 000 EUR loss that never happened,
@@ -467,7 +467,7 @@ describe('PositionsService: a line we cannot value says so', () => {
 });
 
 describe('FeesService: an unpriced fund does not dilute the average TER', () => {
-  it('exclut la ligne sans cours de la base investie et du cout annuel', async () => {
+  it('leaves the unpriced line out of the invested base and of the annual cost', async () => {
     const positions = {
       computeForUser: vi.fn().mockResolvedValue({
         positions: [

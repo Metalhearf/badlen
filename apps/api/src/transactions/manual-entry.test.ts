@@ -235,8 +235,8 @@ function makeStore() {
 /** A canonical line, as the import surface takes them. */
 const line = (date: string, amount: string, label: string) => ({ date, amount, label });
 
-describe('TransactionsService.create : la saisie a la main', () => {
-  it('ecrit une operation nee manuelle, avec ses centimes intacts', async () => {
+describe('TransactionsService.create: entering by hand', () => {
+  it('writes an operation born manual, with its cents intact', async () => {
     const { transactions, txs } = makeStore();
     const row = await transactions.create('u1', {
       accountId: 'acc-1',
@@ -269,7 +269,7 @@ describe('TransactionsService.create : la saisie a la main', () => {
     expect(txs[0]!.dedupHash).not.toContain('2026-07-15');
   });
 
-  it('accepte deux fois la meme operation sur le meme compte : les deux cafes', async () => {
+  it('accepts the same operation twice on one account: the two coffees', async () => {
     const { transactions, txs } = makeStore();
     const cafe = {
       accountId: 'acc-1',
@@ -288,7 +288,7 @@ describe('TransactionsService.create : la saisie a la main', () => {
     expect(txs.every((r) => r.amount === '-5.00' && r.label === 'Cafe')).toBe(true);
   });
 
-  it('refuse une categorie qui appartient a quelqu un d autre', async () => {
+  it('refuses a category belonging to somebody else', async () => {
     const { transactions, txs } = makeStore();
     await expect(
       transactions.create('u1', {
@@ -302,7 +302,7 @@ describe('TransactionsService.create : la saisie a la main', () => {
     expect(txs).toHaveLength(0);
   });
 
-  it("refuse le compte d'un autre utilisateur", async () => {
+  it('refuses another reader\'s account', async () => {
     const { transactions, txs } = makeStore();
     await expect(
       transactions.create('u1', {
@@ -328,8 +328,8 @@ async function refusedFields(payload: object): Promise<string[]> {
   return errors.map((e) => e.property).sort();
 }
 
-describe("TransactionsService.update : l'edition d'une ligne importee", () => {
-  it('modifie les sept colonnes joignables sans toucher aux quatre autres', async () => {
+describe('TransactionsService.update: editing an imported row', () => {
+  it('edits the reachable columns without touching the four others', async () => {
     const { transactions, imports, txs } = makeStore();
     await imports.importCanonical('u1', 'acc-1', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     const before = { ...txs[0]! };
@@ -362,7 +362,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
     expect(txs[0]!.currency).toBe('EUR');
   });
 
-  it('un re-import du meme releve apres edition ne cree pas de doublon', async () => {
+  it('re-importing the same statement after an edit creates no duplicate', async () => {
     const { transactions, imports, txs } = makeStore();
     const releve = [line('2026-07-01', '-42.50', 'Boulangerie')];
     await imports.importCanonical('u1', 'acc-1', releve);
@@ -381,7 +381,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
     expect(txs[0]!.label).toBe('Boulangerie Paul');
   });
 
-  it('une cle absente laisse la colonne tranquille, un null vide une colonne effaçable', async () => {
+  it('an absent key leaves the column alone, a null clears a clearable one', async () => {
     const { transactions, txs } = makeStore();
     await transactions.create('u1', {
       accountId: 'acc-1',
@@ -407,7 +407,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
    * that far: `new Date(null)` is 1970-01-01, so the operation leaves the month it
    * belonged to without a word.
    */
-  it('refuse un null sur les trois colonnes qui ne peuvent pas etre videes', async () => {
+  it('refuses a null on the three columns that cannot be cleared', async () => {
     expect(await refusedFields({ date: null })).toEqual(['date']);
     expect(await refusedFields({ amount: null })).toEqual(['amount']);
     expect(await refusedFields({ label: null })).toEqual(['label']);
@@ -420,7 +420,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
   // Through the pipe the server actually installs, because that is where the status of
   // the answer is decided, and because the date is the one whose old ending was silent:
   // a refusal here is a 400, and the epoch never reaches the column.
-  it('rend un 400 sur une date nulle plutot que de dater l operation de 1970', async () => {
+  it('answers 400 on a null date rather than dating the operation to 1970', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -445,7 +445,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
    * makes the list checkable, and what makes this test fail if a fifth column joins the
    * DTO or one of these four leaves it.
    */
-  it('refuse les quatre colonnes que l edition ne joint pas, une par une', async () => {
+  it('refuses the four columns the edit does not reach, one by one', async () => {
     expect(await refusedFields({ dedupHash: 'force' })).toEqual(['dedupHash']);
     expect(await refusedFields({ source: 'manual' })).toEqual(['source']);
     expect(await refusedFields({ accountId: 'acc-2' })).toEqual(['accountId']);
@@ -464,7 +464,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
     ).toEqual([]);
   });
 
-  it("refuse l'operation d'un autre utilisateur", async () => {
+  it('refuses another reader\'s operation', async () => {
     const { transactions, imports, txs } = makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     await expect(transactions.update('u1', txs[0]!.id, { label: 'Detourne' })).rejects.toThrow();
@@ -472,8 +472,8 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
   });
 });
 
-describe('TransactionsService.remove : la suppression et sa pierre tombale', () => {
-  it('supprime vraiment la ligne et enregistre son empreinte', async () => {
+describe('TransactionsService.remove: the deletion and its gravestone', () => {
+  it('really deletes the row and records its fingerprint', async () => {
     const { transactions, imports, txs, tombs } = makeStore();
     await imports.importCanonical('u1', 'acc-1', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     const hash = txs[0]!.dedupHash;
@@ -486,7 +486,7 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
     expect(tombs[0]).toMatchObject({ accountId: 'acc-1', dedupHash: hash });
   });
 
-  it('un re-import du meme releve ne ressuscite pas la ligne supprimee', async () => {
+  it('re-importing the same statement does not resurrect the deleted row', async () => {
     const { transactions, imports, txs } = makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
@@ -511,7 +511,7 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
     });
   });
 
-  it("l'essai a blanc annonce exactement ce que l'import ecrira", async () => {
+  it('the dry run announces exactly what the import will write', async () => {
     const { transactions, imports, txs } = makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
@@ -538,7 +538,7 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
     expect(txs).toHaveLength(2);
   });
 
-  it("l'essai a blanc et l'import s'accordent aussi quand le lot est neuf", async () => {
+  it('the dry run and the import agree on a fresh batch too', async () => {
     const { imports, txs } = makeStore();
     const releve = [
       line('2026-07-01', '-42.50', 'Boulangerie'),
@@ -556,7 +556,7 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
     expect(txs).toHaveLength(2);
   });
 
-  it('supprime une ligne saisie a la main, tombee comme les autres', async () => {
+  it('deletes a hand-entered row, which falls like the others', async () => {
     const { transactions, txs, tombs } = makeStore();
     const row = await transactions.create('u1', {
       accountId: 'acc-1',
@@ -574,7 +574,7 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
     expect(tombs[0]!.dedupHash.startsWith('manual:')).toBe(true);
   });
 
-  it("refuse l'operation d'un autre utilisateur", async () => {
+  it('refuses another reader\'s operation', async () => {
     const { transactions, imports, txs, tombs } = makeStore();
     await imports.importCanonical('u2', 'acc-2', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     await expect(transactions.remove('u1', txs[0]!.id)).rejects.toThrow();

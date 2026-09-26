@@ -94,7 +94,7 @@ const CREATED = day('2026-01-01');
 const DEEP = day('2019-01-01');
 
 describe('SnapshotsService.runForUser', () => {
-  it('ecrit les trois colonnes de la valorisation du jour', async () => {
+  it('writes the three columns of the day\'s valuation', async () => {
     const { svc, prisma } = makeService({ valuation: mortgageValuation });
     await svc.runForUser('u1');
     const args = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
@@ -113,7 +113,7 @@ describe('SnapshotsService.runForUser', () => {
     });
   });
 
-  it('regroupe les comptes par categorie, pret compris, au centime', async () => {
+  it('groups the accounts by category, loan included, to the cent', async () => {
     const { svc, prisma } = makeService({ valuation: mortgageValuation });
     await svc.runForUser('u1');
     const { breakdown } = prisma.netWorthSnapshot.upsert.mock.calls[0]![0].create;
@@ -124,7 +124,7 @@ describe('SnapshotsService.runForUser', () => {
     });
   });
 
-  it('enregistre des zeros pour un patrimoine vide', async () => {
+  it('records zeros for an empty portfolio', async () => {
     const { svc, prisma } = makeService({
       valuation: {
         netWorth: { gross: '0.00', liabilities: '0.00', net: '0.00' },
@@ -138,7 +138,7 @@ describe('SnapshotsService.runForUser', () => {
     expect(create.breakdown.byCat).toEqual({});
   });
 
-  it('ecrit un point par utilisateur et par jour', async () => {
+  it('writes one point per reader per day', async () => {
     const { svc, prisma } = makeService({ valuation: mortgageValuation });
     await svc.runForUser('u1');
     const { where } = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
@@ -148,7 +148,7 @@ describe('SnapshotsService.runForUser', () => {
   });
 });
 
-describe('SnapshotsService: reconstruction historique', () => {
+describe('SnapshotsService: rebuilt history', () => {
   // A house and its mortgage held since July 1st, plus 10 ETF units, priced on
   // two days. Two reconstructed points come out of it.
   const fixtures = () => ({
@@ -184,7 +184,7 @@ describe('SnapshotsService: reconstruction historique', () => {
   const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
     prisma.netWorthSnapshot.createMany.mock.calls[0]![0].data;
 
-  it('separe le brut du passif au lieu d ecrire brut = net', async () => {
+  it('splits gross from liabilities instead of writing gross = net', async () => {
     const { svc, prisma } = makeService(fixtures());
     const res = await svc.backfillForUser('u1');
     expect(res.points).toBe(2);
@@ -199,7 +199,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(first.gross).not.toBe(first.net);
   });
 
-  it('verifie que net = brut - passif sur chaque point reconstruit', async () => {
+  it('checks that net = gross - liabilities on every rebuilt point', async () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
     for (const row of rowsOf(prisma)) {
@@ -222,7 +222,7 @@ describe('SnapshotsService: reconstruction historique', () => {
    * `accountId` is spelt out on the holding here, unlike the shared fixture, because the
    * key looked up in that map is what is being asserted.
    */
-  it('ventile un point reconstruit par categorie, au centime', async () => {
+  it('breaks a rebuilt point down by category, to the cent', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       holdings: [
@@ -252,14 +252,14 @@ describe('SnapshotsService: reconstruction historique', () => {
     });
   });
 
-  it('value chaque date au dernier prix connu a cette date', async () => {
+  it('values each date at the last price known on that date', async () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
     const rows = rowsOf(prisma);
     expect(rows.map((r: { net: string }) => r.net)).toEqual(['121500.00', '121600.00']);
   });
 
-  it('respecte la quantite reellement detenue a la date, quand des lots existent', async () => {
+  it('respects the quantity really held on the date, when lots exist', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       trades: [
@@ -279,7 +279,7 @@ describe('SnapshotsService: reconstruction historique', () => {
   // same date (the same asset held in two accounts), a date that falls before a
   // series begins, and a date already recorded, which is skipped without the series
   // being asked about it.
-  it('value pareil quelle que soit la façon de parcourir les séries', async () => {
+  it('values the same whichever way the series are walked', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [
@@ -323,7 +323,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     ]);
   });
 
-  it('additionne les lots au fil des dates, ventes comprises', async () => {
+  it('adds up the lots as the dates advance, sales included', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [
@@ -352,14 +352,14 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(rows.map((r: { net: string }) => r.net)).toEqual(['1000.00', '1500.00', '300.00']);
   });
 
-  it('n ecrase pas un point deja enregistre', async () => {
+  it('does not overwrite a point already recorded', async () => {
     const { svc, prisma } = makeService({ ...fixtures(), existing: [{ date: day('2026-07-19') }] });
     const res = await svc.backfillForUser('u1');
     expect(res.points).toBe(1);
     expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-20'));
   });
 
-  it('ecrit combien de lignes du point reposent sur la quantite d aujourd hui', async () => {
+  it('writes how many lines of the point rest on today\'s quantity', async () => {
     // The reader of the history cannot tell afterwards: a rebuilt point looks exactly
     // like a live one. Only the writer knows which lines it had to assume, so it
     // records the count with the figure.
@@ -371,7 +371,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     }
   });
 
-  it('ne compte pas une quantite venue des lots comme supposee', async () => {
+  it('does not count a quantity coming from the lots as assumed', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       trades: [
@@ -395,11 +395,11 @@ describe('SnapshotsService: reconstruction historique', () => {
    * the reader says the line entered the portfolio, and the day the line was created
    * when they say nothing.
    */
-  describe('borne de l histoire reconstruite', () => {
+  describe('where the rebuilt history begins', () => {
     const priced = (dates: string[]) =>
       dates.map((d) => ({ assetId: 'a-etf', date: day(d), price: new Decimal('100') }));
 
-    it('ne dessine rien avant la creation de la ligne', async () => {
+    it('draws nothing before the line was created', async () => {
       const { svc, prisma } = makeService({
         valuation: mortgageValuation,
         holdings: [
@@ -422,7 +422,7 @@ describe('SnapshotsService: reconstruction historique', () => {
       ]);
     });
 
-    it('rend son passe au lecteur qui declare une date d entree', async () => {
+    it('gives its past back to the reader who states an entry date', async () => {
       // The migrant: a portfolio held since before this install, typed in today. The
       // bound alone would cost them every year of it, which is why the field exists.
       const { svc, prisma } = makeService({
@@ -444,7 +444,7 @@ describe('SnapshotsService: reconstruction historique', () => {
       expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-19'));
     });
 
-    it('ne compte pas une ligne pas encore entree comme supposee', async () => {
+    it('does not count a line not yet entered as assumed', async () => {
       // It did not weigh zero that day: it was not there. A line counted before it
       // existed would put a caveat on a point it had nothing to do with.
       const { svc, prisma } = makeService({
@@ -475,7 +475,7 @@ describe('SnapshotsService: reconstruction historique', () => {
       expect(rows[1].net).toBe('301000.00');
     });
 
-    it('laisse une ligne a lots datés commencer a son premier lot, pas a sa creation', async () => {
+    it('lets a line with dated lots start at its first lot, not at its creation', async () => {
       // A line restored from a backup carries lots that prove when it was held and a
       // `createdAt` that is the day of the restore. Bounding it there would throw away
       // the very history the lots prove, so the bound leaves lot-bearing lines alone.
@@ -501,7 +501,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     });
   });
 
-  it('ne compte pas un solde date comme suppose', async () => {
+  it('does not count a dated balance as assumed', async () => {
     // A history made of dated manual balances is exact: the reader stated a figure
     // for a date, and the reconstruction uses that date. Nothing to warn about.
     const { svc, prisma } = makeService({ ...fixtures(), holdings: [] });
@@ -511,7 +511,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     }
   });
 
-  it('efface d abord ses propres points avant de les recalculer', async () => {
+  it('clears its own points first, before recomputing them', async () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
     expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
@@ -520,7 +520,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(rowsOf(prisma)[0].breakdown.reconstructed).toBe(true);
   });
 
-  it('ne reconstruit rien sans historique de prix', async () => {
+  it('rebuilds nothing without a price history', async () => {
     const { svc, prisma } = makeService({ ...fixtures(), prices: [] });
     const res = await svc.backfillForUser('u1');
     expect(res.points).toBe(0);
@@ -530,7 +530,7 @@ describe('SnapshotsService: reconstruction historique', () => {
   // Someone underwater has a history like anyone else. A guard reading `net.lte(0)`
   // throws those dates away and starts their curve the day they surfaced, while the
   // live daily point records their net as it is.
-  it('ecrit les points d un patrimoine net negatif', async () => {
+  it('writes the points of a negative net worth', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       // The mortgage without the house it paid for: 1 500 of ETF against
@@ -556,7 +556,7 @@ describe('SnapshotsService: reconstruction historique', () => {
 
   // What the guard is actually there for: a date the price history reaches but
   // where nothing is held and no balance is known carries no information.
-  it('saute une date ou il n y a rien a enregistrer', async () => {
+  it('skips a date with nothing to record', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       holdings: [
@@ -576,7 +576,7 @@ describe('SnapshotsService: reconstruction historique', () => {
 
   // A net of exactly zero off real assets and real debts is a real point, not an
   // empty one, and the columns say so.
-  it('ecrit un point dont le net tombe pile a zero', async () => {
+  it('writes a point whose net lands exactly on zero', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       holdings: [],
@@ -603,7 +603,7 @@ describe('SnapshotsService: reconstruction historique', () => {
     });
   });
 
-  it('compte le solde d un pret comme une dette, quel que soit son signe', async () => {
+  it('counts a loan balance as a debt, whatever its sign', async () => {
     const f = fixtures();
     const { svc, prisma } = makeService({
       ...f,
@@ -627,7 +627,7 @@ describe('SnapshotsService: reconstruction historique', () => {
  * path in AccountsService stores the real currency, so the two writers would disagree
  * about the same asset and the nightly backfill would win.
  */
-describe('SnapshotsService: devise des cours reconstruits', () => {
+describe('SnapshotsService: the currency of the rebuilt quotes', () => {
   const etfAsset = [{ id: 'a-etf', kind: 'etf', ticker: 'CW8.PA', coingeckoId: null }];
   const twoCloses = [
     { date: '2026-07-19', close: 150 },
@@ -639,7 +639,7 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
     ),
   ];
 
-  it('ecrit un cours en euros sous EUR, comme avant', async () => {
+  it('writes a euro quote under EUR', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       assets: etfAsset,
@@ -649,7 +649,7 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
     expect(storedCurrencies(prisma)).toEqual(['EUR']);
   });
 
-  it('ecrit un cours en dollars sous USD, et non sous EUR', async () => {
+  it('writes a dollar quote under USD, and not under EUR', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       assets: [{ id: 'a-etf', kind: 'stock', ticker: 'FRUI', coingeckoId: null }],
@@ -661,7 +661,7 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
 
   // A London listing quoted in pence is the loudest case: taken for euros, the
   // number is out by a factor of about a hundred.
-  it('ecrit un cours en pence sous GBp', async () => {
+  it('writes a pence quote under GBp', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       assets: [{ id: 'a-etf', kind: 'etf', ticker: 'BSSL.L', coingeckoId: null }],
@@ -680,14 +680,14 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
  * that did not answer must be named, because a source that is down produces a curve
  * that starts later, which is exactly what nobody can tell from a true one.
  */
-describe('la profondeur de Binance, et la panne qui la raccourcit', () => {
+describe('how deep Binance reaches, and the outage that shortens it', () => {
   const btc = [{ id: 'a-btc', kind: 'crypto', ticker: 'BTC', coingeckoId: 'bitcoin' }];
   const storedDates = (prisma: ReturnType<typeof makeService>['prisma']) =>
     prisma.priceHistory.createMany.mock.calls.flatMap((c) =>
       (c[0].data as Array<{ date: Date }>).map((r) => r.date.toISOString().slice(0, 10)),
     );
 
-  it('garde toute la profondeur rendue par Binance, sans repasser par CoinGecko', async () => {
+  it('keeps the whole depth Binance served, without going back to CoinGecko', async () => {
     const { svc, prisma, price } = makeService({ valuation: mortgageValuation, assets: btc });
     price.getBinanceDailyEur.mockResolvedValue({
       points: [
@@ -706,7 +706,7 @@ describe('la profondeur de Binance, et la panne qui la raccourcit', () => {
     expect(res.unavailable).toEqual([]);
   });
 
-  it('nomme Binance quand il est tombe, tout en retombant sur les 365 jours', async () => {
+  it('names Binance when it is down, while falling back on the 365 days', async () => {
     const { svc, price } = makeService({ valuation: mortgageValuation, assets: btc });
     price.getBinanceDailyEur.mockResolvedValue({
       points: [],
@@ -722,7 +722,7 @@ describe('la profondeur de Binance, et la panne qui la raccourcit', () => {
 
   // A pair Binance simply has no history for is an answer, not an outage, and the
   // report must not claim a source was down when it was not.
-  it('ne declare aucune panne quand Binance repond et n a rien pour la paire', async () => {
+  it('declares no outage when Binance answers and has nothing for the pair', async () => {
     const { svc, price } = makeService({ valuation: mortgageValuation, assets: btc });
     price.getBinanceDailyEur.mockResolvedValue({ points: [], outage: null });
     price.getMarketChartEur.mockResolvedValue([{ date: '2026-07-20', price: 60000 }]);
@@ -740,8 +740,8 @@ describe('la profondeur de Binance, et la panne qui la raccourcit', () => {
  * decides where the curve starts. The union, not the intersection: aligning on the
  * shortest source would throw away everything the deep one was fetched for.
  */
-describe('la reconstruction part du plus ancien cours, pas du plus recent depart', () => {
-  it('couvre la reunion des series et non leur intersection', async () => {
+describe('the rebuild starts at the oldest quote, not at the latest start', () => {
+  it('covers the union of the series and not their intersection', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [
@@ -806,7 +806,7 @@ describe('SnapshotsService.rewriteFrom', () => {
   const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
     prisma.netWorthSnapshot.createMany.mock.calls[0]?.[0].data ?? [];
 
-  it('recalcule les points pris apres la date corrigee, et laisse les autres', async () => {
+  it('recomputes the points taken after the corrected date, and leaves the others', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [],
@@ -831,7 +831,7 @@ describe('SnapshotsService.rewriteFrom', () => {
     });
   });
 
-  it('atteint une histoire faite de soldes datés, sans un seul cours', async () => {
+  it('reaches a history made of dated balances, without a single quote', async () => {
     // The reader with two current accounts and no security at all. Their whole history
     // is live points and the price table is empty, so a rewrite that only walked the
     // dates it has prices for would silently do nothing for them.
@@ -847,7 +847,7 @@ describe('SnapshotsService.rewriteFrom', () => {
     expect(rowsOf(prisma)[0].net).toBe('1000.00');
   });
 
-  it('supprime un point dont il ne reste rien plutot que de le laisser faux', async () => {
+  it('deletes a point nothing is left of rather than leaving it wrong', async () => {
     // The balance the point rested on has been deleted: recomputing it gives nothing,
     // and writing nothing back is what leaves no stale figure behind.
     const { svc, prisma } = makeService({
@@ -865,7 +865,7 @@ describe('SnapshotsService.rewriteFrom', () => {
     });
   });
 
-  it('ne touche a rien quand la correction ne precede aucun point', async () => {
+  it('touches nothing when the correction precedes no point', async () => {
     const { svc } = makeService({
       valuation: mortgageValuation,
       holdings: [],
@@ -883,7 +883,7 @@ describe('SnapshotsService.rewriteFrom', () => {
    * So the mark is not copied over, it is earned again: a line the history can now
    * price loses it, a line the history still cannot reach keeps it.
    */
-  describe('la marque de fraicheur d un point reecrit', () => {
+  describe('the freshness mark of a rewritten point', () => {
     const held = (createdAt: string) => [
       {
         assetId: 'a-etf',
@@ -893,7 +893,7 @@ describe('SnapshotsService.rewriteFrom', () => {
       },
     ];
 
-    it('la perd quand l historique de cours couvre desormais ce jour', async () => {
+    it('loses it once the price history covers that day', async () => {
       const { svc, prisma } = makeService({
         valuation: mortgageValuation,
         holdings: held('2026-01-01'),
@@ -909,7 +909,7 @@ describe('SnapshotsService.rewriteFrom', () => {
       expect(row.breakdown.pricing).toEqual({ unpricedHoldings: 0, asOf: '2026-01-20' });
     });
 
-    it('la regagne quand l historique ne remonte toujours pas jusque la', async () => {
+    it('regains it when the history still does not reach back that far', async () => {
       const { svc, prisma } = makeService({
         valuation: mortgageValuation,
         holdings: held('2026-01-01'),
@@ -944,7 +944,7 @@ describe('SnapshotsService.rewriteFrom', () => {
  * tests below take a snapshot of: not the figure of today, but the figures of the days
  * in between.
  */
-describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
+describe('the rebuilt curve of a line declared worthless', () => {
   const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
   const DIED = day('2026-03-10');
 
@@ -998,7 +998,7 @@ describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
   const on = (prisma: ReturnType<typeof makeService>['prisma'], date: string) =>
     rowsOf(prisma).find((r) => r.date.getTime() === day(date).getTime())!;
 
-  it('cesse de valoriser la ligne des le jour de sa mort, pas le jour de la declaration', async () => {
+  it('stops valuing the line from the day it died, not the day it was declared', async () => {
     const { svc, prisma } = makeService(portfolio(DIED));
     await svc.backfillForUser('u1');
 
@@ -1011,7 +1011,7 @@ describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
     expect(on(prisma, '2026-05-20').gross).toBe('1200.00');
   });
 
-  it('tient le meme zero que la valorisation du jour, des la date portee', async () => {
+  it('holds the same zero as the live valuation, from the stated date on', async () => {
     // The stated day itself is already zero rather than the day after, because the
     // live valuation zeroes a declared line the moment the declaration exists: any
     // other rule would let a rewritten point of today contradict the total shown
@@ -1021,7 +1021,7 @@ describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
     expect(on(prisma, '2026-03-10').gross).toBe('1000.00');
   });
 
-  it('appelle cela un zero et jamais un cours manquant', async () => {
+  it('calls that a zero and never a missing quote', async () => {
     // The two zeros mean opposite things, here as in every other total: an unpriced
     // line is a hole that understates the point and earns it the outage mark, a
     // declared one is the point being right. Marking these days would put a caveat
@@ -1032,7 +1032,7 @@ describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
     expect(on(prisma, '2026-05-20').breakdown.pricing.unpricedHoldings).toBe(0);
   });
 
-  it('laisse la ligne peser tant qu elle n est pas declaree', async () => {
+  it('lets the line weigh until it is declared', async () => {
     // The same fixture without the declaration, which is what happens on any line
     // nobody declares: the last quote held flat for ever.
     const { svc, prisma } = makeService(portfolio(null));

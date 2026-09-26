@@ -110,13 +110,13 @@ async function walk(svc: TransactionsService, q: string) {
   return { seen, total };
 }
 
-describe('la recherche sur les operations', () => {
+describe('searching the operations', () => {
   /**
    * The proof the whole design rests on. The matching operation is the 448th of 600, so it
    * is not in the first page and would not be in the fifth either; a search run over what
    * the browser holds returns nothing here.
    */
-  it('trouve une operation ancienne que la page n a jamais chargee', async () => {
+  it('finds an old operation the page never loaded', async () => {
     const db = world();
 
     const page = await service(db).page(USER, { q: 'Plombier' });
@@ -127,7 +127,7 @@ describe('la recherche sur les operations', () => {
     expect(page.rows).toHaveLength(1);
   });
 
-  it('compte les operations qui correspondent, pas celles qui sont chargees', async () => {
+  it('counts the operations that match, not the ones that are loaded', async () => {
     const db = world();
 
     const page = await service(db).page(USER, { q: 'Opération' });
@@ -138,7 +138,7 @@ describe('la recherche sur les operations', () => {
     expect(page.rows.every((r) => r.label.startsWith('Opération'))).toBe(true);
   });
 
-  it('continue de paginer a l interieur d une recherche, sans repeter ni sauter de ligne', async () => {
+  it('keeps paging inside a search, without repeating or skipping a row', async () => {
     const db = world();
 
     const { seen, total } = await walk(service(db), 'Opération');
@@ -152,7 +152,7 @@ describe('la recherche sur les operations', () => {
    * order to find the operation again. A search reading only the bank's label would miss
    * exactly what the field exists for.
    */
-  it('lit la note du lecteur autant que le libelle de la banque', async () => {
+  it('reads the reader\'s note as much as the bank\'s label', async () => {
     const db = world();
     const svc = service(db);
     await svc.update(USER, 't0300', { note: 'Remboursement Camille, facture 2026-114' });
@@ -163,7 +163,7 @@ describe('la recherche sur les operations', () => {
     expect(byNote.rows[0]!.id).toBe('t0300');
   });
 
-  it('ignore la casse', async () => {
+  it('ignores case', async () => {
     const db = world();
 
     expect((await service(db).page(USER, { q: 'PLOMBIER' })).total).toBe(1);
@@ -175,7 +175,7 @@ describe('la recherche sur les operations', () => {
    * the bank writes `Cinéma` and the reader types `cinema`. Both directions are held, since
    * the fold is on both sides: an accented term also finds a row written without one.
    */
-  it('trouve une operation accentuee quand le lecteur ne tape aucun accent', async () => {
+  it('finds an accented operation when the reader types no accent', async () => {
     const db = world();
     add(db, 'cine', 'Cinéma');
     const svc = service(db);
@@ -185,7 +185,7 @@ describe('la recherche sur les operations', () => {
     expect((await svc.page(USER, { q: 'Cinéma' })).rows.map((r) => r.id)).toEqual(['cine']);
   });
 
-  it('trouve une operation sans accent quand le lecteur en tape un', async () => {
+  it('finds an unaccented operation when the reader types an accent', async () => {
     const db = world();
     add(db, 'plain', 'Cafe de la Gare');
 
@@ -193,7 +193,7 @@ describe('la recherche sur les operations', () => {
   });
 
   /** The reader's own note gets the same fold as the bank's label, or half the search lies. */
-  it('replie la note du lecteur autant que le libelle de la banque', async () => {
+  it('folds the reader\'s note as much as the bank\'s label', async () => {
     const db = world();
     add(db, 'resto', 'Restaurant Le Zinc', "Dîner d'équipe, à refacturer");
     const svc = service(db);
@@ -204,7 +204,7 @@ describe('la recherche sur les operations', () => {
   });
 
   /** `œ` survives NFD, so it is spelled out: `Au Cœur du Pain` is looked up as `coeur`. */
-  it('trouve une ligature que personne ne tape', async () => {
+  it('finds a ligature nobody types', async () => {
     const db = world();
     add(db, 'pain', 'Au Cœur du Pain');
 
@@ -217,7 +217,7 @@ describe('la recherche sur les operations', () => {
    * same question and reach the same row, in both directions: the fold spaces the hyphen
    * out on the stored side and on the typed side alike.
    */
-  it('trouve un libelle a trait d union quand le lecteur ecrit les mots separes', async () => {
+  it('finds a hyphenated label when the reader writes the words apart', async () => {
     const db = world();
     add(db, 'av', 'PRLV ASSURANCE-VIE LUXOR');
     const svc = service(db);
@@ -231,7 +231,7 @@ describe('la recherche sur les operations', () => {
    * not dropped, so the two words stay two: dropping it would store `dequipe` and answer
    * nothing to the reader who typed the words apart.
    */
-  it('trouve une apostrophe ecrite comme une espace, et l inverse', async () => {
+  it('finds an apostrophe written as a space, and the other way round', async () => {
     const db = world();
     add(db, 'resto', 'Restaurant Le Zinc', "D\u00eener d'\u00e9quipe, \u00e0 refacturer");
     const svc = service(db);
@@ -252,7 +252,7 @@ describe('la recherche sur les operations', () => {
    * same case since the fold spaces it out, and it is the one that needs the trim to happen
    * after the fold rather than only before it.
    */
-  it('rend la liste entiere quand le terme ne reste qu une marque', async () => {
+  it('serves the whole list when the term is left as a bare mark', async () => {
     const db = world();
 
     expect((await service(db).page(USER, { q: '\u0301' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
@@ -265,7 +265,7 @@ describe('la recherche sur les operations', () => {
    * would only match by running off the end of the label and into the note matches nothing,
    * because the join is a newline and no reader types one.
    */
-  it('ne laisse pas un terme chevaucher le libelle et la note', async () => {
+  it('does not let a term straddle the label and the note', async () => {
     const db = world();
     add(db, 'joint', 'Boulangerie', 'Pain de campagne');
     const svc = service(db);
@@ -278,7 +278,7 @@ describe('la recherche sur les operations', () => {
   });
 
   /** A row written a second ago is searchable without accents, not after some later pass. */
-  it('rend une operation tout juste creee trouvable sans accent', async () => {
+  it('makes an operation just created findable without accents', async () => {
     const db = world();
     const svc = service(db);
 
@@ -299,7 +299,7 @@ describe('la recherche sur les operations', () => {
     ]);
   });
 
-  it('rend une note tout juste ecrite trouvable sans accent', async () => {
+  it('makes a note just written findable without accents', async () => {
     const db = world();
     const svc = service(db);
 
@@ -316,7 +316,7 @@ describe('la recherche sur les operations', () => {
    * survive it. A label corrected after a note was written must not drop the note from the
    * search, nor the other way round.
    */
-  it('garde les deux textes trouvables quand une modification n en nomme qu un', async () => {
+  it('keeps both texts findable when an edit names only one', async () => {
     const db = world();
     const svc = service(db);
     await svc.update(USER, 't0300', { note: 'Réparation chaudière' });
@@ -328,7 +328,7 @@ describe('la recherche sur les operations', () => {
   });
 
   /** Clearing the note takes it out of the search too, rather than leaving a stale fold. */
-  it('sort la note de la recherche quand le lecteur la vide', async () => {
+  it('takes the note out of the search when the reader clears it', async () => {
     const db = world();
     const svc = service(db);
     await svc.update(USER, 't0300', { note: 'Réparation chaudière' });
@@ -338,7 +338,7 @@ describe('la recherche sur les operations', () => {
     expect((await svc.page(USER, { q: 'chaudiere' })).total).toBe(0);
   });
 
-  it('ne trouve rien plutot que tout quand le terme ne correspond a aucune operation', async () => {
+  it('finds nothing rather than everything when the term matches no operation', async () => {
     const db = world();
 
     const page = await service(db).page(USER, { q: 'notaire' });
@@ -351,14 +351,14 @@ describe('la recherche sur les operations', () => {
    * A blank box is not a search for blankness. Trimmed to nothing, the term is dropped and
    * the reader gets their list back rather than every row that contains a space.
    */
-  it('rend la liste entiere quand le terme est vide ou blanc', async () => {
+  it('serves the whole list when the term is empty or blank', async () => {
     const db = world();
 
     expect((await service(db).page(USER, { q: '   ' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
     expect((await service(db).page(USER, { q: '' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
   });
 
-  it('ne cherche que chez le lecteur qui demande', async () => {
+  it('searches only the asking reader\'s own rows', async () => {
     const db = world();
     db.seed('transaction', [
       {
@@ -384,7 +384,7 @@ describe('la recherche sur les operations', () => {
     expect(page.rows[0]!.id).toBe('t0447');
   });
 
-  it('se combine avec le compte plutot que de le remplacer', async () => {
+  it('combines with the account filter rather than replacing it', async () => {
     const db = world();
     const svc = service(db);
 

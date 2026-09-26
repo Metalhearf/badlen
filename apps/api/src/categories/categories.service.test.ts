@@ -65,7 +65,7 @@ function makeService(
 }
 
 describe('CategoriesService.createRule', () => {
-  it('cree une regle apres validation de la categorie de l utilisateur', async () => {
+  it('creates a rule after checking the reader owns the category', async () => {
     const { svc, prisma } = makeService({
       categories: [{ id: 'c1', userId: 'u1', parentId: null }],
     });
@@ -77,14 +77,14 @@ describe('CategoriesService.createRule', () => {
     expect(rule.id).toBe('rule-new');
   });
 
-  it('rejette une categorie qui n appartient pas a l utilisateur', async () => {
+  it('rejects a category the reader does not own', async () => {
     const { svc } = makeService({
       categories: [{ id: 'c1', userId: 'u2', parentId: null }],
     });
     await expect(svc.createRule('u1', 'x', 'c1')).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejette un motif vide', async () => {
+  it('rejects an empty pattern', async () => {
     const { svc } = makeService({ categories: [{ id: 'c1', userId: 'u1', parentId: null }] });
     await expect(svc.createRule('u1', '   ', 'c1')).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -98,7 +98,7 @@ describe('CategoriesService.createRule', () => {
    * Two rules on one pattern cannot both apply, so the second is refused rather than
    * added, and the refusal names where the merchant already goes.
    */
-  describe('un motif deja enregistre', () => {
+  describe('a pattern already recorded', () => {
     const withRule = {
       categories: [
         { id: 'c1', userId: 'u1', parentId: null, name: 'Loisirs et sorties' },
@@ -108,7 +108,7 @@ describe('CategoriesService.createRule', () => {
       rules: [{ id: 'r1', userId: 'u1', pattern: 'RELAY', categoryId: 'c2' }],
     };
 
-    it('est refuse, et le refus nomme la regle existante', async () => {
+    it('is refused, and the refusal names the existing rule', async () => {
       const { svc, prisma } = makeService(withRule);
       await expect(svc.createRule('u1', 'RELAY', 'c3')).rejects.toBeInstanceOf(ConflictException);
       await expect(svc.createRule('u1', 'RELAY', 'c3')).rejects.toThrow(
@@ -117,7 +117,7 @@ describe('CategoriesService.createRule', () => {
       expect(prisma.categoryRule.create).not.toHaveBeenCalled();
     });
 
-    it('est refuse quelle que soit la casse et les accents, comme le fait le moteur', async () => {
+    it('is refused whatever the case and the accents, as the matcher does', async () => {
       const { svc } = makeService({
         ...withRule,
         rules: [{ id: 'r1', userId: 'u1', pattern: 'Chez Léa', categoryId: 'c2' }],
@@ -129,7 +129,7 @@ describe('CategoriesService.createRule', () => {
       }
     });
 
-    it("laisse passer un motif proche mais different: BOULANGER n'est pas BOULANGERI", async () => {
+    it('lets a close but different pattern through: BOULANGER is not BOULANGERI', async () => {
       const { svc, prisma } = makeService({
         ...withRule,
         rules: [{ id: 'r1', userId: 'u1', pattern: 'BOULANGERI AUBEPINE', categoryId: 'c2' }],
@@ -140,7 +140,7 @@ describe('CategoriesService.createRule', () => {
       });
     });
 
-    it('ne regarde que les regles du lecteur', async () => {
+    it('looks only at the reader\'s own rules', async () => {
       const { svc, prisma } = makeService({
         ...withRule,
         rules: [{ id: 'r1', userId: 'u2', pattern: 'RELAY', categoryId: 'c2' }],
@@ -152,7 +152,7 @@ describe('CategoriesService.createRule', () => {
 });
 
 describe('CategoriesService.removeRule', () => {
-  it('supprime la regle de l utilisateur', async () => {
+  it('deletes the reader\'s rule', async () => {
     const { svc, prisma } = makeService({
       rules: [{ id: 'r1', userId: 'u1', pattern: 'x', categoryId: 'c1' }],
     });
@@ -160,7 +160,7 @@ describe('CategoriesService.removeRule', () => {
     expect(prisma.categoryRule.delete).toHaveBeenCalledWith({ where: { id: 'r1' } });
   });
 
-  it('leve 404 pour la regle d un autre utilisateur', async () => {
+  it('raises 404 for another reader\'s rule', async () => {
     const { svc, prisma } = makeService({
       rules: [{ id: 'r1', userId: 'u2', pattern: 'x', categoryId: 'c1' }],
     });
@@ -170,7 +170,7 @@ describe('CategoriesService.removeRule', () => {
 });
 
 describe('CategoriesService.create (subcategories)', () => {
-  it('cree une sous-categorie sous un parent top-level de l utilisateur', async () => {
+  it('creates a sub-category under a top-level parent of the reader\'s', async () => {
     const { svc, prisma } = makeService({
       categories: [{ id: 'p1', userId: 'u1', parentId: null }],
     });
@@ -180,12 +180,12 @@ describe('CategoriesService.create (subcategories)', () => {
     });
   });
 
-  it('rejette un parent qui n appartient pas a l utilisateur', async () => {
+  it('rejects a parent the reader does not own', async () => {
     const { svc } = makeService({ categories: [{ id: 'p1', userId: 'u2', parentId: null }] });
     await expect(svc.create('u1', 'Sous', 'p1')).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('rejette un parent qui est deja une sous-categorie (2 niveaux max)', async () => {
+  it('rejects a parent that is already a sub-category (two levels at most)', async () => {
     const { svc } = makeService({
       categories: [{ id: 'p1', userId: 'u1', parentId: 'grandparent' }],
     });
@@ -213,7 +213,7 @@ describe('CategoriesService.patch', () => {
   }
   const row = (db: FakePrisma, id: string) => db.rows('category').find((c) => c.id === id)!;
 
-  it('corrige une faute de frappe dans le nom, et rien d autre', async () => {
+  it('corrects a typo in the name, and nothing else', async () => {
     const { db, svc } = world();
     await svc.patch('u1', 'c-top', { name: '  Alimentation  ' });
     expect(row(db, 'c-top').name).toBe('Alimentation');
@@ -222,7 +222,7 @@ describe('CategoriesService.patch', () => {
     expect(row(db, 'c-child').parentId).toBe('c-top');
   });
 
-  it('range une categorie sous une autre, et la remonte sur une chaine vide', async () => {
+  it('files a category under another, and lifts it back on an empty string', async () => {
     const { db, svc } = world();
     await svc.patch('u1', 'c-other', { parentId: 'c-top' });
     expect(row(db, 'c-other').parentId).toBe('c-top');
@@ -230,7 +230,7 @@ describe('CategoriesService.patch', () => {
     expect(row(db, 'c-other').parentId).toBeNull();
   });
 
-  it('refuse de faire trois niveaux, dans les deux sens', async () => {
+  it('refuses to make three levels, in either direction', async () => {
     const { svc } = world();
     // Under a category that already has a parent.
     await expect(svc.patch('u1', 'c-other', { parentId: 'c-child' })).rejects.toBeInstanceOf(
@@ -242,14 +242,14 @@ describe('CategoriesService.patch', () => {
     );
   });
 
-  it('refuse de se prendre elle-meme pour parent', async () => {
+  it('refuses to take itself for a parent', async () => {
     const { svc } = world();
     await expect(svc.patch('u1', 'c-other', { parentId: 'c-other' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
   });
 
-  it('refuse la categorie d un autre et celle qui n existe pas de la meme facon', async () => {
+  it('refuses another reader\'s category and one that does not exist the same way', async () => {
     const { db, svc } = world();
     await expect(svc.patch('u1', 'c-theirs', { name: 'Detournee' })).rejects.toBeInstanceOf(
       NotFoundException,
@@ -270,7 +270,7 @@ describe('CategoriesService.patch', () => {
  * identical lines, and the half the index did bind answered a 500. The rule lives in the
  * service now, which is the only place that can hold both.
  */
-describe('CategoriesService: un seul nom par niveau', () => {
+describe('CategoriesService: one name per level', () => {
   function world() {
     const db = new FakePrisma();
     db.seed('category', [
@@ -282,19 +282,19 @@ describe('CategoriesService: un seul nom par niveau', () => {
     return { db, svc: new CategoriesService(db.client()) };
   }
 
-  it('refuse un homonyme a la racine, casse et espaces compris', async () => {
+  it('refuses a namesake at the root, case and spaces included', async () => {
     const { db, svc } = world();
     await expect(svc.create('u1', '  courses ')).rejects.toBeInstanceOf(ConflictException);
     expect(db.rows('category')).toHaveLength(4);
   });
 
-  it('refuse un homonyme sous le meme parent', async () => {
+  it('refuses a namesake under the same parent', async () => {
     const { db, svc } = world();
     await expect(svc.create('u1', 'Pain', 'c-top')).rejects.toBeInstanceOf(ConflictException);
     expect(db.rows('category')).toHaveLength(4);
   });
 
-  it('refuse un renommage vers le nom d une soeur, et vers celui d une racine', async () => {
+  it('refuses a rename onto a sibling\'s name, and onto a root\'s', async () => {
     const { db, svc } = world();
     await expect(svc.patch('u1', 'c-sister', { name: 'Pain' })).rejects.toBeInstanceOf(
       ConflictException,
@@ -302,7 +302,7 @@ describe('CategoriesService: un seul nom par niveau', () => {
     expect(db.rows('category').find((c) => c.id === 'c-sister')!.name).toBe('Lait');
   });
 
-  it('refuse un deplacement qui ferait deux fois le meme nom sous le parent', async () => {
+  it('refuses a move that would put the same name twice under the parent', async () => {
     const { db, svc } = world();
     db.seed('category', [{ id: 'c-elsewhere', userId: 'u1', name: 'Pain', parentId: null }]);
     await expect(svc.patch('u1', 'c-elsewhere', { parentId: 'c-top' })).rejects.toBeInstanceOf(
@@ -311,7 +311,7 @@ describe('CategoriesService: un seul nom par niveau', () => {
     expect(db.rows('category').find((c) => c.id === 'c-elsewhere')!.parentId).toBeNull();
   });
 
-  it('laisse passer le meme nom a deux niveaux differents, et chez un autre lecteur', async () => {
+  it('lets the same name through at two different levels, and for another reader', async () => {
     const { db, svc } = world();
     await svc.create('u1', 'Courses', 'c-top');
     expect(db.rows('category').filter((c) => c.name === 'Courses')).toHaveLength(3);
@@ -321,7 +321,7 @@ describe('CategoriesService: un seul nom par niveau', () => {
     expect(db.rows('category').filter((c) => c.userId === 'u2')).toHaveLength(2);
   });
 
-  it('un enregistrement sans changement de nom n est pas son propre doublon', async () => {
+  it('a save that does not change the name is not its own duplicate', async () => {
     const { db, svc } = world();
     await svc.patch('u1', 'c-child', { name: 'Pain' });
     expect(db.rows('category').find((c) => c.id === 'c-child')!.name).toBe('Pain');

@@ -82,8 +82,8 @@ function valuationService(accounts: unknown[], prices: unknown[]) {
 
 const DECLARED = new Date('2026-07-28T09:12:00.000Z');
 
-describe('ValuationService: une ligne declaree sans valeur vaut zero, et le dit', () => {
-  it('vaut zero malgre un cours en base, parce que la declaration bat la source', async () => {
+describe('ValuationService: a line declared worthless is worth zero, and says so', () => {
+  it('is worth zero despite a stored quote, because the declaration beats the source', async () => {
     const svc = valuationService(
       [
         account({
@@ -102,7 +102,7 @@ describe('ValuationService: une ligne declaree sans valeur vaut zero, et le dit'
     expect(acc.valueEur).toBe('1500.00');
   });
 
-  it('n est pas comptee parmi les lignes sans cours: le total est complet', async () => {
+  it('is not counted among the unpriced lines: the total is complete', async () => {
     const svc = valuationService(
       [
         account({
@@ -134,7 +134,7 @@ describe('ValuationService: une ligne declaree sans valeur vaut zero, et le dit'
     });
   });
 
-  it('garde la perte: le montant investi reste compte face a une valeur nulle', async () => {
+  it('keeps the loss: the amount invested still counts against a value of zero', async () => {
     const svc = valuationService(
       [
         account({
@@ -155,7 +155,7 @@ describe('ValuationService: une ligne declaree sans valeur vaut zero, et le dit'
     expect(acc.costBasis).toBeNull();
   });
 
-  it('ne met pas la devise d une ligne morte sur le compte des conversions manquantes', async () => {
+  it('does not charge a dead line\'s currency to the missing conversions', async () => {
     const svc = valuationService(
       [
         account({
@@ -176,7 +176,7 @@ describe('ValuationService: une ligne declaree sans valeur vaut zero, et le dit'
   });
 });
 
-describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
+describe('PositionsService: the dead line shows zero, not a dash', () => {
   function positions(holdings: unknown[], prices: unknown[]) {
     const prisma = {
       holding: { findMany: vi.fn().mockResolvedValue(holdings) },
@@ -202,7 +202,7 @@ describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
     ...over,
   });
 
-  it('rend une valeur de zero avec un cours absent, ce que rien d autre ne fait', async () => {
+  it('serves a value of zero with an absent quote, which nothing else does', async () => {
     const svc = positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED }), line('h-mute', 'a-mute')],
       [priceRow('a-dead', '40', '2026-07-02')],
@@ -224,7 +224,7 @@ describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
     expect(mute.worthlessAt).toBeNull();
   });
 
-  it('compte la perte entiere dans la plus-value latente', async () => {
+  it('counts the whole loss in the latent gain', async () => {
     const svc = positions([line('h-dead', 'a-dead', { worthlessAt: DECLARED })], []);
     const res = await svc.computeForUser('u1');
 
@@ -233,7 +233,7 @@ describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
     expect(res.summary.unrealized).toBe(-3000);
   });
 
-  it('separe les deux zeros dans les compteurs du total', async () => {
+  it('separates the two zeros in the total\'s counters', async () => {
     const svc = positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED }), line('h-mute', 'a-mute')],
       [],
@@ -244,7 +244,7 @@ describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
     expect(res.pricing.pricedHoldings).toBe(0);
   });
 
-  it('fait tomber la courbe de la ligne a zero au lieu de la laisser sur son dernier cours', async () => {
+  it('drops the line\'s curve to zero instead of leaving it on its last quote', async () => {
     const svc = positions(
       [line('h-dead', 'a-dead', { worthlessAt: DECLARED })],
       [priceRow('a-dead', '40', '2026-07-02'), priceRow('a-dead', '50', '2026-06-02')],
@@ -258,7 +258,7 @@ describe('PositionsService: la ligne morte affiche zero, pas un tiret', () => {
   });
 });
 
-describe('La route qui declare, et celle qui revient dessus', () => {
+describe('The route that declares, and the one that takes it back', () => {
   const USER = 'user-1';
   const unreachable = null as never;
 
@@ -316,7 +316,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     );
   const row = (db: FakePrisma) => db.rows('holding').find((h) => h.id === 'hold-x')!;
 
-  it('date la declaration du dernier cours connu, pas du jour de la saisie', async () => {
+  it('dates the declaration from the last known quote, not from the day it was entered', async () => {
     const db = world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
@@ -325,7 +325,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
   });
 
-  it('ne bouge plus la date a la sauvegarde suivante', async () => {
+  it('does not move the date again on the next save', async () => {
     const db = world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
@@ -337,7 +337,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toBe(first);
   });
 
-  it('prend le plus recent des cours connus, pas le premier venu', async () => {
+  it('takes the newest known quote, not the first one to hand', async () => {
     const db = world([
       new Date('2026-01-20T00:00:00.000Z'),
       LAST_QUOTE,
@@ -348,7 +348,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
   });
 
-  it('retombe sur aujourd hui quand la ligne n a jamais eu le moindre cours', async () => {
+  it('falls back on today when the line never had a single quote', async () => {
     // A line entered by hand that no source ever answered for has no last quote, and
     // there is nothing to deduce from. Today is not a guess: the reader really did
     // say so today. Inventing a plausible past date would be the one thing worse
@@ -360,7 +360,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toEqual(before);
   });
 
-  it('laisse tranquille une declaration deja enregistree', async () => {
+  it('leaves a declaration already recorded alone', async () => {
     // A declaration written before this rule carries the day it was written, and
     // nothing here goes back over it: rewriting stored days behind the reader would
     // move curves they never asked to move, and the day they wrote is at least a
@@ -372,7 +372,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toEqual(WRITTEN);
   });
 
-  it('recale la date quand le lecteur reprend sa declaration', async () => {
+  it('resets the date when the reader states it again', async () => {
     // Which is the way out for one of those: taking the declaration back and making
     // it again recomputes the day from the prices. The form says exactly that next
     // to the box.
@@ -383,7 +383,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
   });
 
-  it('revient sur la declaration quand le lecteur decoche', async () => {
+  it('takes the declaration back when the reader unticks it', async () => {
     const db = world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
@@ -391,7 +391,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).worthlessAt).toBeNull();
   });
 
-  it('une cle absente laisse l etat tranquille', async () => {
+  it('an absent key leaves the state alone', async () => {
     const db = world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
@@ -401,7 +401,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     expect(row(db).quantity).toBe('25');
   });
 
-  it('refuse autre chose qu un booleen', async () => {
+  it('refuses anything but a boolean', async () => {
     const bad = plainToInstance(PatchHoldingDto, { worthless: 'oui' });
     expect((await validate(bad)).length).toBe(1);
     const ok = plainToInstance(PatchHoldingDto, { worthless: true });

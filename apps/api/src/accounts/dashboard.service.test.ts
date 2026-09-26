@@ -232,7 +232,7 @@ describe('DashboardService.build', () => {
  * +23 079,55 and +28 %, which is the reader's own two transfers presented as a
  * performance.
  */
-describe('DashboardService: la variation ne compte pas les versements du lecteur', () => {
+describe('DashboardService: the variation does not count the reader\'s own deposits', () => {
   const ytd = () => [
     snap('2026-01-01', 166754.95, 0, { investissement: '82089.30', courant: '45953.73' }),
     snap('2026-05-20', 180000.0, 0, { investissement: '95000.00', courant: '47000.00' }),
@@ -245,7 +245,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
   });
   afterEach(() => vi.useRealTimers());
 
-  it('retire les achats de la periode du gain affiche sur les actions', async () => {
+  it('takes the period\'s buys out of the gain shown on equities', async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '5008.64'), buy('2026-05-20', '5001.48')]);
     const res = await svc.build('user-1', 'ytd', ['investissement']);
 
@@ -259,7 +259,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
     expect(res.changeGross!.abs).toBe('13069.43');
   });
 
-  it('lit les lots des seuls comptes de la categorie demandee', async () => {
+  it('reads the lots of the requested category\'s accounts alone', async () => {
     const svc = makeService(ytd(), []);
     await svc.build('user-1', 'ytd', ['investissement']);
     const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
@@ -277,7 +277,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
   // the buy again would subtract the same transfer twice. The household savings that
   // did come in from outside carry no date anywhere in this product; the performance
   // page is where that split is named.
-  it('ne retranche rien du patrimoine entier, ou l achat est un virement interne', async () => {
+  it('subtracts nothing from the whole portfolio, where a buy is an internal transfer', async () => {
     const svc = makeService(ytd(), [buy('2026-02-05', '5008.64')]);
     const res = await svc.build('user-1', 'ytd', null);
 
@@ -290,7 +290,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
 
   // With no flow at all, Dietz is the plain variation: a category nothing was paid into
   // reads exactly what it read before.
-  it('laisse une categorie sans mouvement exactement ou elle etait', async () => {
+  it('leaves a category with no movement exactly where it was', async () => {
     const res = await makeService(ytd(), []).build('user-1', 'ytd', ['investissement']);
     expect(res.change!.contributions).toBe('0');
     expect(res.change!.abs).toBe('23079.55');
@@ -298,7 +298,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
   });
 
   // A sale is money out, so the market made more than the value shows, not less.
-  it('compte une vente avec le signe oppose', async () => {
+  it('counts a sale with the opposite sign', async () => {
     const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build('user-1', 'ytd', [
       'investissement',
     ]);
@@ -311,8 +311,8 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
  * The second reading of the same curve: each drawn point taken apart into the asset
  * categories it is made of, so the front can stack them to the figure above.
  */
-describe('DashboardService.build: la decomposition par categorie', () => {
-  it('donne a chaque point dessine ce dont il est fait, et la somme est le brut', async () => {
+describe('DashboardService.build: the breakdown by category', () => {
+  it('gives each drawn point what it is made of, and the sum is the gross', async () => {
     const res = await makeService(history()).build('user-1', 'all', null);
 
     expect(res.stackCategories).toEqual(['courant', 'immobilier']);
@@ -324,7 +324,7 @@ describe('DashboardService.build: la decomposition par categorie', () => {
 
   // The gap between the top of the stack and the net line is the debts, and it is the
   // one place a liability shows up on a chart of what is owned.
-  it('laisse les dettes hors des bandes, comme l ecart entre la pile et la ligne', async () => {
+  it('leaves the debts out of the bands, as the gap between the stack and the line', async () => {
     const res = await makeService(history()).build('user-1', 'all', null);
     const last = res.series[res.series.length - 1]!;
 
@@ -335,7 +335,7 @@ describe('DashboardService.build: la decomposition par categorie', () => {
 
   // A curve already filtered to one category has nothing to be taken apart into, and
   // the header reads this null as "do not offer the control at all".
-  it('ne propose aucune decomposition d une courbe deja filtree sur une categorie', async () => {
+  it('offers no breakdown of a curve already filtered to one category', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['immobilier']);
 
     expect(res.stackCategories).toBeNull();
@@ -344,7 +344,7 @@ describe('DashboardService.build: la decomposition par categorie', () => {
 
   // Payload, not correctness: the whole history is thousands of points and only the
   // drawn ones are ever stacked.
-  it('ne porte la decomposition que sur les points de la fenetre affichee', async () => {
+  it('carries the breakdown only on the points of the displayed window', async () => {
     const res = await makeService(history()).build('user-1', '3m', null);
 
     expect(res.series.length).toBeLessThan(history().length);
@@ -358,8 +358,8 @@ describe('DashboardService.build: la decomposition par categorie', () => {
  * the sum of what was ticked, the pill describes that curve and not the wealth around
  * it, and the bands add back up to the figure on top.
  */
-describe('DashboardService.build: plusieurs categories a la fois', () => {
-  it('trace la somme des categories cochees, et rien d autre', async () => {
+describe('DashboardService.build: several categories at once', () => {
+  it('draws the sum of the ticked categories, and nothing else', async () => {
     const svc = makeService(history());
     const pair = await svc.build('user-1', 'all', ['courant', 'immobilier']);
     const courant = await svc.build('user-1', 'all', ['courant']);
@@ -374,7 +374,7 @@ describe('DashboardService.build: plusieurs categories a la fois', () => {
     expect(pair.series.map((s) => s.gross)).toEqual(['252000.00', '258800.00', '260500.00']);
   });
 
-  it('decoupe le sous-ensemble en ses categories, et les bandes refont le brut', async () => {
+  it('cuts the subset into its categories, and the bands rebuild the gross', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
 
     expect(res.stackCategories).toEqual(['courant', 'immobilier']);
@@ -387,7 +387,7 @@ describe('DashboardService.build: plusieurs categories a la fois', () => {
   // A category with nothing under it is a band nobody can see, so it is not offered
   // even when the reader ticked it -- and with one band left there is nothing to take
   // apart, which is the null the header reads as "do not offer the control".
-  it('ne propose pas de decomposition quand une seule categorie cochee porte quelque chose', async () => {
+  it('offers no breakdown when only one ticked category carries anything', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['courant', 'crypto']);
 
     expect(res.stackCategories).toBeNull();
@@ -396,7 +396,7 @@ describe('DashboardService.build: plusieurs categories a la fois', () => {
     expect(res.series.map((s) => s.net)).toEqual(['18000.00', '20000.00', '20500.00']);
   });
 
-  it('borne la pastille, le titre et les comptes au sous-ensemble', async () => {
+  it('bounds the pill, the heading and the accounts to the subset', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['courant', 'immobilier']);
 
     // The pill is measured on the curve that is drawn, both ends of it.
@@ -412,7 +412,7 @@ describe('DashboardService.build: plusieurs categories a la fois', () => {
 
   // The one place gross and net say different things about a set, and the reason the
   // two are summed apart: a debt is the gap between them, never a smaller asset.
-  it('separe le brut du net quand une dette est dans le lot', async () => {
+  it('splits gross from net when a debt is in the set', async () => {
     const withDebt = [
       snap('2026-07-29', 260500, 123323.87, {
         immobilier: '240000.00',
@@ -438,7 +438,7 @@ describe('DashboardService.build: plusieurs categories a la fois', () => {
  * refuses to mix dated flows with typed balances inside one category; a set of
  * categories is one pot for the same reason, and this is that rule applied to it.
  */
-describe('DashboardService: un lot melange ne retranche aucun versement', () => {
+describe('DashboardService: a mixed set subtracts no deposit', () => {
   const mixed = () => [
     snap('2026-01-01', 100000, 0, { livret: '30000.00', crypto: '10000.00' }),
     snap('2026-08-06', 130000, 0, { livret: '35000.00', crypto: '20000.00' }),
@@ -453,7 +453,7 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
   // Livrets with Crypto is the pair the reader asked for. Subtracting the coins bought
   // and none of the savings paid in would leave a figure labelled "hors vos versements"
   // that only half is.
-  it('ne demande meme pas les lots quand un livret est dans le lot', async () => {
+  it('does not even ask for the lots when a passbook is in the set', async () => {
     const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
     const res = await svc.build('user-1', 'ytd', ['crypto', 'livret']);
 
@@ -468,7 +468,7 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
 
   // Two categories that both date their movements are a pot the product can talk about,
   // and the lots of both are what it talks about it with.
-  it('retranche les versements quand toutes les categories du lot les datent', async () => {
+  it('subtracts the deposits when every category of the set dates them', async () => {
     const svc = makeService(mixed(), [buy('2026-03-01', '4000.00')]);
     const res = await svc.build('user-1', 'ytd', ['crypto', 'investissement']);
 
@@ -487,7 +487,7 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
   // The whole wealth is not a pot with an edge: its transfers are internal and already
   // netted out, which is why nothing is subtracted there either -- and why the card
   // says nothing about it. See `contributions`.
-  it('laisse le patrimoine entier hors de cette question', async () => {
+  it('leaves the whole portfolio out of this question', async () => {
     const res = await makeService(mixed(), []).build('user-1', 'ytd', null);
     expect(res.flowsKnown).toBe(false);
     expect(res.categories).toBeNull();
@@ -504,7 +504,7 @@ describe('DashboardService: un lot melange ne retranche aucun versement', () => 
  * does not draw is a band the reader cannot see; a point without one, in a stack, is a
  * hole.
  */
-describe('DashboardService.build, la composition par compte', () => {
+describe('DashboardService.build, the composition by account', () => {
   const bands = [
     {
       key: 'acc-1',
@@ -533,7 +533,7 @@ describe('DashboardService.build, la composition par compte', () => {
     return { svc, spy };
   }
 
-  it('ne demande rien et ne rend rien quand aucun ecran ne le demande', async () => {
+  it('asks for nothing and serves nothing when no screen asks for it', async () => {
     const { svc, spy } = withComposition({});
 
     const res = await svc.build('user-1', 'all', ['courant']);
@@ -545,7 +545,7 @@ describe('DashboardService.build, la composition par compte', () => {
     expect(res.series.every((s) => !('byAccount' in s))).toBe(true);
   });
 
-  it('interroge la composition sur exactement les jours dessines', async () => {
+  it('asks the composition about exactly the drawn days', async () => {
     const { svc, spy } = withComposition({});
 
     await svc.build('user-1', 'all', ['courant'], true);
@@ -559,7 +559,7 @@ describe('DashboardService.build, la composition par compte', () => {
     );
   });
 
-  it('pose une bande sous chaque point dessine, et les bandes dans la reponse', async () => {
+  it('puts a band under every drawn point, and the bands in the answer', async () => {
     const { svc } = withComposition({
       '2026-02-28': { 'acc-1': '18000.00' },
       '2026-06-30': { 'acc-1': '18500.00', 'acc-2': '1500.00' },
@@ -576,7 +576,7 @@ describe('DashboardService.build, la composition par compte', () => {
     ]);
   });
 
-  it('donne un objet vide, jamais un trou, au point que la composition ne nomme pas', async () => {
+  it('gives an empty object, never a hole, to a point the composition does not name', async () => {
     // A stack reads a missing key as a zero and a missing row as nothing at all: the
     // second would leave the bands undefined on that date and recharts drawing from the
     // point before it. So a day the answer says nothing about is an empty day.
@@ -587,7 +587,7 @@ describe('DashboardService.build, la composition par compte', () => {
     expect(res.series.map((s) => s.byAccount)).toEqual([{}, { 'acc-1': '18500.00' }, {}]);
   });
 
-  it('laisse le patrimoine entier hors de cette decomposition', async () => {
+  it('leaves the whole portfolio out of this breakdown', async () => {
     const { svc, spy } = withComposition({});
 
     // Fourteen accounts across eight categories is not a composition anybody asked for,
@@ -730,7 +730,7 @@ describe('DashboardService.build, when the bands do not land on the curve', () =
  * `category-regrouping.live.test.ts` is the same pair against a real database, with real
  * balances behind the valued curve.
  */
-describe('DashboardService.build: une part de pierre-papier n est pas un mur', () => {
+describe('DashboardService.build: a share of paper real estate is not a wall', () => {
   const accounts = [
     {
       id: 'walls',
@@ -794,7 +794,7 @@ describe('DashboardService.build: une part de pierre-papier n est pas un mur', (
     return { service, performance };
   }
 
-  it('rend la categorie du lecteur et non tout son patrimoine', async () => {
+  it('serves the reader\'s category and not their whole portfolio', async () => {
     const { service } = makeMixed();
     const papier = await service.build('user-1', 'all', ['papier']);
     const everything = await service.build('user-1', 'all', null);
@@ -807,7 +807,7 @@ describe('DashboardService.build: une part de pierre-papier n est pas un mur', (
     expect(papier.netWorth).toEqual({ gross: '7000.00', liabilities: '0.00', net: '7000.00' });
   });
 
-  it('value les jours au lieu de les lire, la ou les points stockes disent autre chose', async () => {
+  it('values the days instead of reading them, where the stored points say otherwise', async () => {
     const { service, performance } = makeMixed();
     const papier = await service.build('user-1', 'all', ['papier']);
 
@@ -825,7 +825,7 @@ describe('DashboardService.build: une part de pierre-papier n est pas un mur', (
     expect(papier.stackCategories).toBeNull();
   });
 
-  it('sort la part des murs, dont la courbe est valuee elle aussi', async () => {
+  it('takes the share out of the walls, whose curve is valued too', async () => {
     const walls = [{ date: '2026-01-01', gross: '220000.00', net: '220000.00', incomplete: false }];
     const { service, performance } = makeMixed(walls);
     const res = await service.build('user-1', 'all', ['immobilier']);
@@ -839,7 +839,7 @@ describe('DashboardService.build: une part de pierre-papier n est pas un mur', (
     expect(res.series).toEqual(walls);
   });
 
-  it('laisse toute autre categorie sur les points stockes, sans rien valuer', async () => {
+  it('leaves every other category on the stored points, valuing nothing', async () => {
     const { service, performance } = makeMixed();
     const livret = await service.build('user-1', 'all', ['livret']);
 
@@ -851,7 +851,7 @@ describe('DashboardService.build: une part de pierre-papier n est pas un mur', (
     expect(livret.netWorth.net).toBe('12000.00');
   });
 
-  it('laisse le patrimoine entier lu sur ses points, parts comptees avec les murs', async () => {
+  it('leaves the whole portfolio read off its points, shares counted with the walls', async () => {
     const { service, performance } = makeMixed();
     const everything = await service.build('user-1', 'all', null);
 

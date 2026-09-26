@@ -83,8 +83,8 @@ function controller(db: FakePrisma) {
 
 const lots = (db: FakePrisma) => db.rows('trade');
 
-describe('Saisir un lot date sur une ligne', () => {
-  it('ecrit les cinq valeurs saisies, et calcule le montant brut', async () => {
+describe('Entering a dated lot on a line', () => {
+  it('writes the five stated values, and computes the gross amount', async () => {
     const db = world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
@@ -112,7 +112,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect((lots(db)[0]!.date as Date).toISOString()).toBe('2026-02-14T00:00:00.000Z');
   });
 
-  it('garde l identite du titre sur le lot, pour le jour ou la ligne ne sera plus la', async () => {
+  it('keeps the security\'s identity on the lot, for the day the line is gone', async () => {
     const db = world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
@@ -125,7 +125,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(lots(db)[0]).toMatchObject({ isin: 'ZZWORLDETF13', securityName: 'MSCI World' });
   });
 
-  it('accepte un prix unitaire nul: une attribution gratuite a vraiment coute zero', async () => {
+  it('accepts a unit price of zero: a free allocation really did cost nothing', async () => {
     const db = world();
     await controller(db).api.addLot(me, 'hold-pea', {
       date: '2026-02-14',
@@ -136,7 +136,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(lots(db)[0]).toMatchObject({ unitPrice: '0', amount: '0.00' });
   });
 
-  it('refuse un lot de quantite nulle plutot que de le garder', async () => {
+  it('refuses a lot of zero quantity rather than keeping it', async () => {
     const db = world();
     await expect(
       controller(db).api.addLot(me, 'hold-pea', {
@@ -149,7 +149,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(lots(db)).toHaveLength(0);
   });
 
-  it('refuse une vente plus grosse que ce que la ligne a achete', async () => {
+  it('refuses a sale larger than what the line has bought', async () => {
     const db = world();
     const { api } = controller(db);
     await api.addLot(me, 'hold-pea', {
@@ -169,7 +169,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(lots(db)).toHaveLength(1);
   });
 
-  it('accepte une vente saisie avant son achat: le controle porte sur la ligne entiere', async () => {
+  it('accepts a sale entered before its buy: the check is over the whole line', async () => {
     // Filling a table in is not filling it in chronological order, so the refusal above
     // has to be about what the line adds up to and not about the running quantity at the
     // day of the lot. A sell of four with a buy of ten already there is fine whichever
@@ -191,7 +191,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(lots(db)).toHaveLength(2);
   });
 
-  it('reecrit l histoire depuis le debut de la ligne, pas seulement depuis le lot', async () => {
+  it('rewrites the history from the start of the line, not only from the lot', async () => {
     // The first lot on a line replaces every point that line was ever drawn on: it used
     // to be valued at today's quantity from the day it was created, and it is now valued
     // at what the lots say was held. Starting the rewrite at the lot's own date would
@@ -208,7 +208,7 @@ describe('Saisir un lot date sur une ligne', () => {
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
   });
 
-  it('remonte au lot quand il est anterieur a la creation de la ligne', async () => {
+  it('goes back to the lot when it predates the line\'s creation', async () => {
     // A migrated portfolio: the line was typed this year and bought years ago. The lot is
     // then the earliest day the history has to be recomputed from.
     const db = world();
@@ -223,7 +223,7 @@ describe('Saisir un lot date sur une ligne', () => {
   });
 });
 
-describe('Corriger et supprimer un lot', () => {
+describe('Correcting and deleting a lot', () => {
   async function withLot(db: FakePrisma) {
     const c = controller(db);
     const created = await c.api.addLot(me, 'hold-pea', {
@@ -238,7 +238,7 @@ describe('Corriger et supprimer un lot', () => {
     return { ...c, id: created.id };
   }
 
-  it('corrige un champ et laisse les autres, en recalculant le montant', async () => {
+  it('corrects one field and leaves the others, recomputing the amount', async () => {
     const db = world();
     const { api, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { quantity: '6' });
@@ -253,7 +253,7 @@ describe('Corriger et supprimer un lot', () => {
     });
   });
 
-  it('laisse le montant tel quel quand ni la quantite ni le prix ne sont corriges', async () => {
+  it('leaves the amount alone when neither the quantity nor the price is corrected', async () => {
     const db = world();
     const { api, id } = await withLot(db);
     // A lot as a restore can leave it: 5 units at 400, and an amount of 2010 because that
@@ -268,7 +268,7 @@ describe('Corriger et supprimer un lot', () => {
     expect(lots(db)[0]).toMatchObject({ date: day('2026-05-20'), amount: '2010.00' });
   });
 
-  it('efface les frais avec un null, et les laisse quand la cle est absente', async () => {
+  it('clears the fees with a null, and leaves them when the key is absent', async () => {
     const db = world();
     const { api, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { unitPrice: '410' });
@@ -277,7 +277,7 @@ describe('Corriger et supprimer un lot', () => {
     expect(lots(db)[0]!.fee).toBeNull();
   });
 
-  it('reecrit depuis la plus ancienne des deux dates quand le lot change de jour', async () => {
+  it('rewrites from the older of the two dates when the lot changes day', async () => {
     const db = world();
     const { api, snapshots, id } = await withLot(db);
     await api.patchLot(me, 'hold-pea', id, { date: '2026-05-20' });
@@ -285,7 +285,7 @@ describe('Corriger et supprimer un lot', () => {
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, CREATED);
   });
 
-  it('refuse de corriger un lot par une autre ligne que la sienne', async () => {
+  it('refuses to correct a lot through a line other than its own', async () => {
     const db = world();
     const { api, id } = await withLot(db);
     db.seed('asset', [
@@ -310,7 +310,7 @@ describe('Corriger et supprimer un lot', () => {
     expect(lots(db)[0]!.quantity).toBe('5');
   });
 
-  it('supprime un lot et reecrit ce qu il portait', async () => {
+  it('deletes a lot and rewrites what it carried', async () => {
     const db = world();
     const { api, snapshots, id } = await withLot(db);
     await api.removeLot(me, 'hold-pea', id);
@@ -319,7 +319,7 @@ describe('Corriger et supprimer un lot', () => {
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
   });
 
-  it('refuse de supprimer un achat que des ventes ont deja consomme', async () => {
+  it('refuses to delete a buy that sales have already consumed', async () => {
     const db = world();
     const { api, id } = await withLot(db);
     await api.addLot(me, 'hold-pea', {
@@ -341,7 +341,7 @@ describe('Corriger et supprimer un lot', () => {
  * lines by hand, and each of them is empty or false again the moment a figure stops being
  * computed from the lots.
  */
-describe('Ce que les lots saisis debloquent', () => {
+describe('What the entered lots unlock', () => {
   /** A buy, a second buy and a sell: the shape the brief asks to be proved. */
   async function threeLots(db: FakePrisma) {
     const { api } = controller(db);
@@ -366,7 +366,7 @@ describe('Ce que les lots saisis debloquent', () => {
     return api;
   }
 
-  it('la plus-value realisee cesse d etre inconnue et vaut ce que la vente a rapporte', async () => {
+  it('the realized gain stops being unknown and is what the sale brought in', async () => {
     const db = world();
     const api = controller(db).api;
     // Nothing on file: unknown, and stated as unknown rather than as zero.
@@ -380,7 +380,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(after.summary.total).toBe(after.summary.unrealized + 140);
   });
 
-  it('le prix de revient et le PRU viennent des lots, et le gain avec eux', async () => {
+  it('the cost basis and the unit cost come from the lots, and the gain with them', async () => {
     const db = world();
     const api = controller(db).api;
     // Typed by hand: ten units for 4000, so a unit cost of 400 against a price of 500.
@@ -403,7 +403,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(row.editable.costBasis).toBe('4000.00');
   });
 
-  it('rend la ligne a son montant saisi quand le dernier lot part', async () => {
+  it('hands the line back to its stated amount when the last lot goes', async () => {
     const db = world();
     const api = controller(db).api;
     await threeLots(db);
@@ -420,7 +420,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(row.costBasisUnit).toBe(400);
   });
 
-  it('la courbe de la ligne part de son premier achat, pas du premier cours connu', async () => {
+  it('the line\'s curve starts at its first buy, not at the first known quote', async () => {
     const db = world();
     const api = controller(db).api;
     // Without lots the curve is drawn over every stored price, at today's quantity: three
@@ -439,7 +439,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(after.history[2]).toEqual({ date: '2026-05-31', value: 5000 });
   });
 
-  it('ne dessine rien avant le premier lot', async () => {
+  it('draws nothing before the first lot', async () => {
     // The other half of the same fact: a line whose first lot is in May is not drawn in
     // March at all, rather than drawn at a quantity of zero or at the stated one.
     const db = world();
@@ -454,7 +454,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(detail.history.map((p) => p.date)).toEqual(['2026-05-31']);
   });
 
-  it('la vignette de tendance suit la quantite reellement detenue', async () => {
+  it('the sparkline follows the quantity really held', async () => {
     const db = world();
     const api = controller(db).api;
     await threeLots(db);
@@ -463,7 +463,7 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(row.spark).toEqual([4800, 4500, 5000]);
   });
 
-  it('rend les lots avec de quoi les corriger un par un', async () => {
+  it('serves the lots with what it takes to correct them one by one', async () => {
     const db = world();
     const api = controller(db).api;
     await threeLots(db);

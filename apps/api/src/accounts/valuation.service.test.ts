@@ -78,7 +78,7 @@ describe('ValuationService.computeForUser', () => {
     return { accounts, prices };
   }
 
-  it('value un compte a solde manuel sans plus-value', async () => {
+  it('values an account with a stated balance and no gain', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const livret = res.accounts.find((a) => a.id === 'acc-livret')!;
@@ -89,7 +89,7 @@ describe('ValuationService.computeForUser', () => {
     expect(livret.costBasis).toBeNull();
   });
 
-  it('value un compte a lignes (quantite x dernier prix) avec plus-value de la ligne', async () => {
+  it('values an account of lines (quantity times last price) with the line\'s gain', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
@@ -102,7 +102,7 @@ describe('ValuationService.computeForUser', () => {
     expect(pea.costBasis).toBeNull();
   });
 
-  it('utilise le cout de revient au niveau du compte quand aucune ligne', async () => {
+  it('uses the account-level cost basis when there is no line', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const crowd = res.accounts.find((a) => a.id === 'acc-crowd')!;
@@ -115,7 +115,7 @@ describe('ValuationService.computeForUser', () => {
     expect(crowd.costBasis).toBe('3000.00');
   });
 
-  it('retient le prix le plus recent par actif', async () => {
+  it('keeps the newest price per asset', async () => {
     const { svc, prisma } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // If the older line (140) won, we would get 1400.
@@ -128,7 +128,7 @@ describe('ValuationService.computeForUser', () => {
     );
   });
 
-  it('agrege le net worth sur tous les comptes', async () => {
+  it('aggregates the net worth over every account', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // 24979.12 + 1500 + 3362 = 29841.12, no liabilities.
@@ -137,7 +137,7 @@ describe('ValuationService.computeForUser', () => {
     expect(res.netWorth.net).toBe('29841.12');
   });
 
-  it('regroupe l allocation par classe d actif, triee par valeur', async () => {
+  it('groups the allocation by asset class, sorted by value', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // cash (24979.12) > bonds (3362, the crowdlending account) > equities (1500).
@@ -160,7 +160,7 @@ describe('ValuationService.computeForUser', () => {
    * money on one screen is not accuracy. The fixture below is that shape in miniature:
    * three lines each worth a third of a cent more than the cent they are stated at.
    */
-  it('somme les montants des comptes, ceux que la reponse affiche', async () => {
+  it('sums the account amounts, the ones the answer states', async () => {
     const holdings = ['a1', 'a2', 'a3'].map((assetId) => ({
       assetId,
       quantity: new Decimal('1'),
@@ -221,7 +221,7 @@ describe('ValuationService.computeForUser', () => {
     expect(res.netWorth.gross).toBe(summed.toFixed(2));
   });
 
-  it('renvoie zero partout sans compte', async () => {
+  it('answers zero everywhere with no account', async () => {
     const { svc } = makeService({ accounts: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.accounts).toHaveLength(0);
@@ -230,7 +230,7 @@ describe('ValuationService.computeForUser', () => {
   });
 });
 
-describe('ValuationService: cas limites et devises', () => {
+describe('ValuationService: edge cases and currencies', () => {
   const account = (over: Record<string, unknown>) => ({
     id: 'acc',
     name: 'Compte',
@@ -257,7 +257,7 @@ describe('ValuationService: cas limites et devises', () => {
   // rate source, a cache and a fourth external dependency behind Yahoo, CoinGecko
   // and OpenFIGI. Until that is worth paying for, a zero the reader can see beats a
   // figure silently off by an exchange rate.
-  it('ne lit que des prix en euros', async () => {
+  it('reads euro prices only', async () => {
     const { svc, prisma } = makeService({
       accounts: [account({ holdings: [holding()] })],
       prices: [],
@@ -271,7 +271,7 @@ describe('ValuationService: cas limites et devises', () => {
     expect(res.netWorth.net).toBe('0.00');
   });
 
-  it('laisse un compte a zero hors de l allocation', async () => {
+  it('leaves an account worth zero out of the allocation', async () => {
     const { svc } = makeService({
       accounts: [
         account({ id: 'vide', manualBalances: [{ balance: new Decimal('0') }] }),
@@ -291,7 +291,7 @@ describe('ValuationService: cas limites et devises', () => {
 
   // An overdraft is not a loan: nothing flags it, and it must still be counted
   // as a debt rather than as a negative asset.
-  it('compte un decouvert comme une dette et non comme un actif negatif', async () => {
+  it('counts an overdraft as a debt and not as a negative asset', async () => {
     const { svc } = makeService({
       accounts: [
         account({
@@ -317,7 +317,7 @@ describe('ValuationService: cas limites et devises', () => {
     expect(res.allocation.map((a) => a.assetClass)).toEqual(['real_estate']);
   });
 
-  it('additionne lignes et solde manuel sur un meme compte', async () => {
+  it('adds the lines and the stated balance of one account together', async () => {
     const { svc } = makeService({
       accounts: [
         account({ holdings: [holding()], manualBalances: [{ balance: new Decimal('250.50') }] }),
@@ -329,7 +329,7 @@ describe('ValuationService: cas limites et devises', () => {
     expect(res.accounts[0]!.valueEur).toBe('1750.50');
   });
 
-  it('arrondit la valeur d un compte au centime', async () => {
+  it('rounds an account\'s value to the cent', async () => {
     const { svc } = makeService({
       accounts: [account({ holdings: [holding({ quantity: new Decimal('3') })] })],
       prices: [
@@ -340,7 +340,7 @@ describe('ValuationService: cas limites et devises', () => {
     expect(res.accounts[0]!.valueEur).toBe('100.00');
   });
 
-  it('ne calcule pas de pourcentage de plus-value sur un cout de revient nul', async () => {
+  it('computes no gain percentage on a cost basis of zero', async () => {
     const { svc } = makeService({
       accounts: [
         account({
@@ -356,7 +356,7 @@ describe('ValuationService: cas limites et devises', () => {
     expect(res.accounts[0]!.gainPct).toBeNull();
   });
 
-  it('somme les couts de revient de plusieurs lignes', async () => {
+  it('sums the cost bases of several lines', async () => {
     const { svc } = makeService({
       accounts: [
         account({
@@ -374,7 +374,7 @@ describe('ValuationService: cas limites et devises', () => {
   });
 });
 
-describe('ValuationService: immobilier et prets', () => {
+describe('ValuationService: property and loans', () => {
   // A house (asset) and a mortgage (liability), both valued by a manual balance.
   function fixtures() {
     const accounts = [
@@ -415,7 +415,7 @@ describe('ValuationService: immobilier et prets', () => {
     return { accounts, prices: [] };
   }
 
-  it('un bien immobilier alimente le brut et la classe immobilier', async () => {
+  it('a property feeds the gross and the real-estate class', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const house = res.accounts.find((a) => a.id === 'acc-house')!;
@@ -427,7 +427,7 @@ describe('ValuationService: immobilier et prets', () => {
     expect(realEstate.valueEur).toBe('300000.00');
   });
 
-  it('un pret reduit le net (net = brut - passif) sans gonfler le brut', async () => {
+  it('a loan lowers the net (net = gross - liabilities) without inflating the gross', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const loan = res.accounts.find((a) => a.id === 'acc-loan')!;
@@ -438,7 +438,7 @@ describe('ValuationService: immobilier et prets', () => {
     expect(res.netWorth.net).toBe('140000.00');
   });
 
-  it('exclut le pret de l allocation qui somme toujours a 100%', async () => {
+  it('leaves the loan out of the allocation, which still sums to 100%', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // Only asset classes appear (cash + real_estate); the loan is excluded.

@@ -87,20 +87,20 @@ function service(db: FakePrisma) {
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
 
-describe('le filtre de categorie', () => {
+describe('the category filter', () => {
   /**
    * The decision the two-level taxonomy forces. `Logement` carries one operation of its
    * own and two under its children; a filter answering "1" here would hide the very thing
    * it was opened to show.
    */
-  it('sur un parent, rapporte aussi ce qui est classe dans ses enfants', async () => {
+  it('on a parent, brings back what is filed under its children too', async () => {
     const page = await service(world()).page(USER, { categoryId: 'c-home' });
 
     expect(ids(page.rows)).toEqual(['t1', 't2', 't3']);
     expect(page.total).toBe(3);
   });
 
-  it('sur un enfant, ne rapporte que cet enfant', async () => {
+  it('on a child, brings back that child alone', async () => {
     const page = await service(world()).page(USER, { categoryId: 'c-water' });
 
     expect(ids(page.rows)).toEqual(['t1']);
@@ -112,7 +112,7 @@ describe('le filtre de categorie', () => {
    * operation", which is a statement about the reader's money rather than about a question
    * that named a category belonging to somebody else.
    */
-  it("refuse la categorie d'un autre lecteur plutot que de repondre zero", async () => {
+  it('refuses another reader\'s category rather than answering zero', async () => {
     await expect(service(world()).page(USER, { categoryId: 'c-foreign' })).rejects.toThrow(
       BadRequestException,
     );
@@ -122,45 +122,45 @@ describe('le filtre de categorie', () => {
   });
 });
 
-describe('le filtre des operations sans categorie', () => {
-  it('rapporte exactement celles que rien ne classe', async () => {
+describe('the uncategorized filter', () => {
+  it('brings back exactly the ones nothing files', async () => {
     const page = await service(world()).page(USER, { uncategorized: true });
 
     expect(ids(page.rows)).toEqual(['t5', 't6', 't7', 't8']);
     expect(page.total).toBe(4);
   });
 
-  it('refuse d etre demande en meme temps qu une categorie', async () => {
+  it('refuses to be asked for alongside a category', async () => {
     await expect(
       service(world()).page(USER, { uncategorized: true, categoryId: 'c-home' }),
     ).rejects.toThrow(BadRequestException);
   });
 });
 
-describe('le filtre de periode', () => {
-  it('prend ses deux bornes incluses', async () => {
+describe('the period filter', () => {
+  it('takes both its bounds inclusive', async () => {
     const page = await service(world()).page(USER, { from: '2026-07-01', to: '2026-07-20' });
 
     expect(ids(page.rows)).toEqual(['t3', 't4', 't5', 't6']);
     expect(page.total).toBe(4);
   });
 
-  it('accepte une seule borne, et laisse l autre ouverte', async () => {
+  it('accepts one bound, and leaves the other open', async () => {
     const svc = service(world());
 
     expect(ids((await svc.page(USER, { from: '2026-08-01' })).rows)).toEqual(['t7', 't8']);
     expect(ids((await svc.page(USER, { to: '2026-06-30' })).rows)).toEqual(['t1', 't2']);
   });
 
-  it('refuse une periode dont la fin precede le debut', async () => {
+  it('refuses a period whose end precedes its start', async () => {
     await expect(
       service(world()).page(USER, { from: '2026-08-01', to: '2026-07-01' }),
     ).rejects.toThrow(BadRequestException);
   });
 });
 
-describe('le filtre de sens', () => {
-  it('separe les entrees des sorties sur le signe du montant', async () => {
+describe('the direction filter', () => {
+  it('separates money in from money out on the sign of the amount', async () => {
     const svc = service(world());
 
     expect(ids((await svc.page(USER, { direction: 'in' })).rows)).toEqual(['t5', 't7']);
@@ -174,7 +174,7 @@ describe('le filtre de sens', () => {
   });
 
   /** A movement of exactly zero is neither, and is claimed by neither. */
-  it('ne range une operation nulle ni dans les entrees ni dans les sorties', async () => {
+  it('files an operation of zero under neither', async () => {
     const svc = service(world());
 
     const inn = await svc.page(USER, { direction: 'in' });
@@ -184,8 +184,8 @@ describe('le filtre de sens', () => {
   });
 });
 
-describe('les filtres combines', () => {
-  it("s'ajoutent les uns aux autres plutot que de se remplacer", async () => {
+describe('the filters combined', () => {
+  it('add to each other rather than replacing each other', async () => {
     const page = await service(world()).page(USER, {
       categoryId: 'c-home',
       from: '2026-06-01',
@@ -197,14 +197,14 @@ describe('les filtres combines', () => {
     expect(page.total).toBe(2);
   });
 
-  it('gardent la recherche libre en plus du reste', async () => {
+  it('keep the free-text search alongside the rest', async () => {
     const page = await service(world()).page(USER, { q: 'facture', categoryId: 'c-home' });
 
     expect(ids(page.rows)).toEqual(['t1']);
     expect(page.total).toBe(1);
   });
 
-  it('gardent le compte demande en plus du reste', async () => {
+  it('keep the requested account alongside the rest', async () => {
     const page = await service(world()).page(USER, { accountId: 'livret', direction: 'in' });
 
     expect(ids(page.rows)).toEqual(['t7']);
@@ -216,7 +216,7 @@ describe('les filtres combines', () => {
    * question was well formed and the reader owns nothing like it. That is the case the
    * screen has to tell apart from an account with no operations at all.
    */
-  it('repondent zero sans se plaindre quand la combinaison ne trouve rien', async () => {
+  it('answer zero without complaining when the combination finds nothing', async () => {
     const page = await service(world()).page(USER, {
       categoryId: 'c-food',
       direction: 'in',

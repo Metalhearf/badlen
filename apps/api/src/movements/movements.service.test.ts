@@ -128,8 +128,8 @@ function balance(
   return { id, accountId, date, balance: amount, currency: 'EUR', changeKind, createdAt: date };
 }
 
-describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
-  it('rend la différence, signée, à la date du solde qui la ferme', async () => {
+describe('the step between two stated balances is a dated movement', () => {
+  it('serves the difference, signed, on the date of the balance that closes it', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -157,7 +157,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     expect(answer.total).toBe(1);
   });
 
-  it("le solde le plus ancien n'est le mouvement de rien", async () => {
+  it('the oldest balance is the movement of nothing', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [balance('b1', 'livret', JAN, '7500.00')]);
 
@@ -167,7 +167,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     });
   });
 
-  it('ne soustrait jamais le solde d’un compte à celui d’un autre', async () => {
+  it('never subtracts one account\'s balance from another\'s', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -181,7 +181,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     ).resolves.toEqual({ months: [], total: 0 });
   });
 
-  it('un solde re-saisi à l’identique ne bouge rien et ne dit rien', async () => {
+  it('a balance restated identically moves nothing and says nothing', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -198,7 +198,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     expect(answer.total).toBe(1);
   });
 
-  it('un écart négatif est rendu négatif', async () => {
+  it('a negative step is served negative', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -210,7 +210,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     expect(answer.months[0]!.movements[0]!.amount).toBe('-500.00');
   });
 
-  it("rend ce que le lecteur a dit de l'écart, et rien quand il n'a rien dit", async () => {
+  it('serves what the reader said about the step, and nothing when they said nothing', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -225,7 +225,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     ).toEqual(['transfer', 'earnings']);
   });
 
-  it("une valeur que ce build ne connaît pas n'est l'affirmation de personne", async () => {
+  it('a value this build does not know is nobody\'s statement', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -238,7 +238,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     expect(asKind(answer.months[0]!.movements[0]!, 'balance').changeKind).toBe(null);
   });
 
-  it("l'écart d'un autre lecteur ne remonte pas", async () => {
+  it('another reader\'s step does not come back', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       { ...balance('b1', 'theirs', JAN, '7500.00'), accountId: 'theirs' },
@@ -251,7 +251,7 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
     });
   });
 
-  it('se mêle aux flux et aux ordres dans le même calendrier', async () => {
+  it('mixes with the cash flows and the orders in one calendar', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', MAR, '2600.00', 'Salaire')]);
     db.seed('manualBalance', [
@@ -273,8 +273,8 @@ describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
   });
 });
 
-describe("ce qu'un mois a rapporté ne compte que les écarts qualifiés", () => {
-  it("somme les intérêts du mois, et laisse l'écart muet en dehors", async () => {
+describe('what a month earned counts only the qualified steps', () => {
+  it('sums the month\'s interest, and leaves the unqualified step out', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -296,7 +296,7 @@ describe("ce qu'un mois a rapporté ne compte que les écarts qualifiés", () =>
     expect(answer.months.find((m) => m.month === '2026-03')!.earned).toBe(null);
   });
 
-  it("un versement n'est pas un gain", async () => {
+  it('a deposit is not a gain', async () => {
     const { db, service } = reader();
     db.seed('manualBalance', [
       balance('b1', 'livret', JAN, '7500.00'),
@@ -314,8 +314,8 @@ describe("ce qu'un mois a rapporté ne compte que les écarts qualifiés", () =>
   });
 });
 
-describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
-  it('rend les deux, entrelacés dans un seul calendrier', async () => {
+describe('a movement is a cash flow or a dated order', () => {
+  it('serves both, interleaved in one calendar', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '2600.00', 'Virement salaire')]);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
@@ -332,7 +332,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
     expect(answer.total).toBe(2);
   });
 
-  it("ne rend que ce que le périmètre porte, sans règle sur ce qu'il aurait le droit de porter", async () => {
+  it('serves only what the perimeter carries, with no rule about what it may carry', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
@@ -344,7 +344,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
     expect(onlyLots.months[0]!.movements.map((m) => m.kind)).toEqual(['lot']);
   });
 
-  it('les mois viennent du plus récent au plus ancien', async () => {
+  it('the months come newest first', async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', JAN, '10.00', 'Janvier'),
@@ -357,7 +357,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
     expect(answer.months.map((m) => m.month)).toEqual(['2026-03', '2026-02', '2026-01']);
   });
 
-  it('un périmètre vide est une question sans mouvement, pas une erreur', async () => {
+  it('an empty perimeter is a question with no movement, not an error', async () => {
     const { service } = reader();
     await expect(service.list('u1', { accountIds: [], limit: 60 })).resolves.toEqual({
       months: [],
@@ -365,7 +365,7 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
     });
   });
 
-  it("porte le compte de chaque ligne, parce qu'une catégorie en mêle plusieurs", async () => {
+  it('carries each row\'s account, because a category mixes several', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '10.00', 'Ici')]);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '1', '100', '100.00')]);
@@ -379,8 +379,8 @@ describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
   });
 });
 
-describe('le cloisonnement entre lecteurs tient sur les deux tables', () => {
-  it('un identifiant emprunté à un autre lecteur ne ramène rien', async () => {
+describe('tenant isolation holds on both tables', () => {
+  it('an identifier borrowed from another reader brings back nothing', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'theirs', FEB_20, '2600.00', 'Leur salaire')]);
     db.seed('trade', [lot('l1', 'theirs', FEB_5, 'buy', '5', '100', '500.00')]);
@@ -390,7 +390,7 @@ describe('le cloisonnement entre lecteurs tient sur les deux tables', () => {
     expect(answer).toEqual({ months: [], total: 0 });
   });
 
-  it('un périmètre mêlant les deux ne rend que les siens', async () => {
+  it('a perimeter mixing the two serves only the reader\'s own', async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', FEB_20, '10.00', 'À moi'),
@@ -404,8 +404,8 @@ describe('le cloisonnement entre lecteurs tient sur les deux tables', () => {
   });
 });
 
-describe("les totaux d'un mois ne mélangent jamais les deux natures", () => {
-  it('le net est celui des flux, la somme investie celle des ordres', async () => {
+describe('a month\'s totals never mix the two natures', () => {
+  it('the net is the cash flows\', the invested sum the orders\'', async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', FEB_20, '2600.00', 'Salaire'),
@@ -419,7 +419,7 @@ describe("les totaux d'un mois ne mélangent jamais les deux natures", () => {
     expect(feb!.invested).toBe('500.00');
   });
 
-  it('une vente reprend ce que les achats du mois ont posé', async () => {
+  it('a sale takes back what the month\'s buys put in', async () => {
     const { db, service } = reader();
     db.seed('trade', [
       lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00'),
@@ -434,7 +434,7 @@ describe("les totaux d'un mois ne mélangent jamais les deux natures", () => {
     expect(feb!.cashNet).toBeNull();
   });
 
-  it("un mois sans ordre n'annonce aucune somme investie", async () => {
+  it('a month with no order announces no invested sum', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '-95.00', 'Facture Volt de France')]);
 
@@ -445,7 +445,7 @@ describe("les totaux d'un mois ne mélangent jamais les deux natures", () => {
   });
 });
 
-describe('la performance est celle d un achat et de rien d autre', () => {
+describe('the performance is a buy\'s and nothing else\'s', () => {
   /** Two euro closes on the line, the newer one being what a purchase is compared to. */
   const priced = (db: FakePrisma) =>
     db.seed('priceHistory', [
@@ -453,7 +453,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
       { id: 'p2', assetId: 'etf', currency: 'EUR', date: MAR, price: '120' },
     ]);
 
-  it('un achat se compare au dernier cours connu, pas au premier', async () => {
+  it('a buy is compared to the last known quote, not the first', async () => {
     const { db, service } = reader();
     priced(db);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
@@ -465,7 +465,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(row!.kind === 'lot' && row!.perfSince).toBe(20);
   });
 
-  it('une vente ne porte aucun pourcentage', async () => {
+  it('a sale carries no percentage', async () => {
     const { db, service } = reader();
     priced(db);
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'sell', '5', '100', '500.00')]);
@@ -477,7 +477,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(row!.kind === 'lot' && row!.perfSince).toBeNull();
   });
 
-  it('un flux de trésorerie ne porte pas la question', async () => {
+  it('a cash flow does not carry the question', async () => {
     const { db, service } = reader();
     db.seed('transaction', [cash('t1', 'checking', FEB_20, '500.00', 'Versement PEA')]);
 
@@ -489,7 +489,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(row).not.toHaveProperty('perfSince');
   });
 
-  it("une ligne cotée ailleurs qu'en euro reste sans performance", async () => {
+  it('a line quoted in another currency stays without a performance', async () => {
     const { db, service } = reader();
     db.seed('priceHistory', [
       { id: 'p1', assetId: 'usd', currency: 'USD', date: MAR, price: '500' },
@@ -502,7 +502,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
     expect(row!.kind === 'lot' && row!.perfSince).toBeNull();
   });
 
-  it("un jour qui est le dernier d'un titre reste un jour ordinaire pour un autre", async () => {
+  it('a day that is one security\'s last stays an ordinary day for another', async () => {
     const { db, service } = reader();
     db.seed('priceHistory', [
       // The euro line closes later than the other; matching the rows back on the security
@@ -520,8 +520,8 @@ describe('la performance est celle d un achat et de rien d autre', () => {
   });
 });
 
-describe('chaque ligne dit où elle se corrige', () => {
-  it('un ordre porte la ligne détenue qui le contient', async () => {
+describe('every row says where it is corrected', () => {
+  it('an order carries the held line that holds it', async () => {
     const { db, service } = reader();
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00')]);
 
@@ -531,7 +531,7 @@ describe('chaque ligne dit où elle se corrige', () => {
     expect(row!.kind === 'lot' && row!.holdingId).toBe('line-etf');
   });
 
-  it("un ordre qui n'est sur aucune ligne le dit plutôt que de pointer ailleurs", async () => {
+  it('an order on no line says so rather than pointing elsewhere', async () => {
     const { db, service } = reader();
     db.seed('trade', [lot('l1', 'pea', FEB_5, 'buy', '5', '100', '500.00', null)]);
 
@@ -543,7 +543,7 @@ describe('chaque ligne dit où elle se corrige', () => {
     expect(labelOf(row!)).toBe('Titre disparu');
   });
 
-  it("un flux porte tout ce que son formulaire d'édition relit", async () => {
+  it('a cash flow carries everything its edit form reads back', async () => {
     const { db, service } = reader();
     db.seed('category', [{ id: 'cat', userId: 'u1', name: 'Alimentation', parentId: null }]);
     db.seed('transaction', [
@@ -568,8 +568,8 @@ describe('chaque ligne dit où elle se corrige', () => {
   });
 });
 
-describe('la page est bornée et le dit', () => {
-  it("garde les plus récents des deux tables et compte l'ensemble", async () => {
+describe('the page is bounded and says so', () => {
+  it('keeps the newest of both tables and counts the whole set', async () => {
     const { db, service } = reader();
     db.seed('transaction', [
       cash('t1', 'checking', MAR, '10.00', 'Mars'),
@@ -591,17 +591,17 @@ describe('la page est bornée et le dit', () => {
   });
 });
 
-describe('le périmètre lu dans une adresse', () => {
-  it('laisse tomber les blancs et les doublons', () => {
+describe('the perimeter read off a URL', () => {
+  it('drops the blanks and the repeats', () => {
     expect(perimeterIds('a, b ,,a,')).toEqual(['a', 'b']);
   });
 
-  it('un périmètre absent est un périmètre vide', () => {
+  it('an absent perimeter is an empty perimeter', () => {
     expect(perimeterIds(undefined)).toEqual([]);
     expect(perimeterIds('')).toEqual([]);
   });
 
-  it("plafonne ce qu'une adresse écrite à la main peut demander", () => {
+  it('caps what a hand-written URL may ask for', () => {
     const many = Array.from({ length: MAX_PERIMETER_ACCOUNTS + 50 }, (_, i) => `a${i}`).join(',');
     expect(perimeterIds(many)).toHaveLength(MAX_PERIMETER_ACCOUNTS);
   });

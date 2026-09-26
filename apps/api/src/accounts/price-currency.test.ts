@@ -98,8 +98,8 @@ function accountOf(id: string, holdings: unknown[]) {
   };
 }
 
-describe('la devise de cotation est enregistree sur le titre, et non supposee', () => {
-  it('un titre cote en dollars est file en USD des sa premiere cotation', async () => {
+describe('the quote currency is recorded on the security, not assumed', () => {
+  it('a security quoted in dollars is filed under USD from its first quote', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
@@ -116,7 +116,7 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
     expect(db.rows('asset')[0]!.currency).toBe('USD');
   });
 
-  it('un titre cote en euros ne fait aucune ecriture de devise', async () => {
+  it('a security quoted in euros writes no currency at all', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       {
@@ -135,7 +135,7 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
     expect(db.rows('asset')[0]!.currency).toBe(VALUATION_CURRENCY);
   });
 
-  it('une cotation en pence reste en pence: aucune normalisation de casse', async () => {
+  it('a quote in pence stays in pence: no case normalisation', async () => {
     // London quotes in GBp, which is hundredths of a pound. Upper-casing it would
     // make the label say pounds about a figure that is pence.
     const { db, service } = reader();
@@ -150,8 +150,8 @@ describe('la devise de cotation est enregistree sur le titre, et non supposee', 
   });
 });
 
-describe('un rafraichissement ne compte pas comme rafraichie une ligne qui restera vide', () => {
-  it('une cotation etrangere a son propre compte, et jamais celui des lignes actualisees', async () => {
+describe('a refresh does not count a line that will stay empty as refreshed', () => {
+  it('a foreign quote has its own count, never that of the refreshed lines', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       { id: 'a1', userId: 'u1', kind: 'stock', ticker: 'FRUI', name: 'Fruitier', currency: 'EUR' },
@@ -166,7 +166,7 @@ describe('un rafraichissement ne compte pas comme rafraichie une ligne qui reste
     });
   });
 
-  it('les trois issues cohabitent sur le meme compte', async () => {
+  it('the three outcomes coexist on one account', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       {
@@ -209,7 +209,7 @@ describe('un rafraichissement ne compte pas comme rafraichie une ligne qui reste
   });
 });
 
-describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle manque', () => {
+describe('the valuation says why the line is missing, and not only that it is', () => {
   function valuation(accounts: unknown[], prices: unknown[]) {
     return new ValuationService({
       account: { findMany: vi.fn().mockResolvedValue(accounts) },
@@ -220,7 +220,7 @@ describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle
     } as never).computeForUser('u1');
   }
 
-  it('une ligne cotee en dollars n est jamais valorisee, et sa devise est nommee', async () => {
+  it('a line quoted in dollars is never valued, and its currency is named', async () => {
     // The stored row is a real, correct, recent quote. It is simply in a currency
     // no total can read, which is the whole point.
     const res = await valuation(
@@ -233,14 +233,14 @@ describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle
     expect(res.pricing.foreignCurrency).toEqual(['USD']);
   });
 
-  it('une ligne sans aucun cours ne se fait pas accuser d une devise', async () => {
+  it('a line with no quote at all is not accused of a currency', async () => {
     const res = await valuation([accountOf('acc', [holdingOf('a1', VALUATION_CURRENCY)])], []);
     expect(res.accounts[0]!.unpricedHoldings).toBe(1);
     expect(res.accounts[0]!.foreignCurrency).toEqual([]);
     expect(res.pricing.foreignCurrency).toEqual([]);
   });
 
-  it('le total nomme chaque devise une fois, triee, a travers tous les comptes', async () => {
+  it('the total names each currency once, sorted, across every account', async () => {
     const res = await valuation(
       [
         accountOf('a', [holdingOf('a1', 'USD'), holdingOf('a2', 'USD')]),
@@ -252,7 +252,7 @@ describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle
     expect(res.pricing.foreignCurrency).toEqual(['GBp', 'USD']);
   });
 
-  it('une ligne cotee ailleurs mais qui porte quand meme un cours en euros est valorisee', async () => {
+  it('a line quoted elsewhere that still carries a euro quote is valued', async () => {
     // A line whose asset moved to a foreign quote yesterday still has euro history.
     // Blaming the currency for a hole that is not there would be a second wrong
     // sentence, so the list only ever names lines actually missing from the total.
@@ -272,7 +272,7 @@ describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle
   });
 });
 
-describe('la page des positions porte la raison ligne par ligne', () => {
+describe('the positions page carries the reason row by row', () => {
   function positions(holdings: unknown[], prices: unknown[]) {
     const service = new PositionsService(
       {
@@ -296,7 +296,7 @@ describe('la page des positions porte la raison ligne par ligne', () => {
     account: { name: 'CTO', type: 'cto', openedAt: null },
   });
 
-  it('la ligne etrangere porte sa devise, la ligne muette n en porte pas', async () => {
+  it('the foreign line carries its currency, the silent line carries none', async () => {
     const res = await positions([row('a1', 'USD'), row('a2', VALUATION_CURRENCY)], []);
     const byId = new Map(res.positions.map((p) => [p.id, p]));
     expect(byId.get('h-a1')!.price).toBeNull();
@@ -305,7 +305,7 @@ describe('la page des positions porte la raison ligne par ligne', () => {
     expect(res.pricing.foreignCurrency).toEqual(['USD']);
   });
 
-  it('une ligne etrangere qui porte un cours en euros ne compte pas comme un trou', async () => {
+  it('a foreign line carrying a euro quote does not count as a hole', async () => {
     // The row keeps saying which currency it is quoted in, because that is a fact
     // about the line; the summary only names the currencies that cost the total a
     // line, so a caveat never appears above a figure that is complete.
@@ -319,8 +319,8 @@ describe('la page des positions porte la raison ligne par ligne', () => {
   });
 });
 
-describe('un compte dans une autre devise est refuse a la porte', () => {
-  it('refuse la creation en nommant la devise et la raison', async () => {
+describe('an account in another currency is refused at the door', () => {
+  it('refuses the creation naming the currency and the reason', async () => {
     const { service } = reader();
     const failure = await service
       .create('u1', { name: 'Broker US', type: 'cto', currency: 'USD' } as never)
@@ -329,7 +329,7 @@ describe('un compte dans une autre devise est refuse a la porte', () => {
     expect(String((failure as Error).message)).toContain('USD');
   });
 
-  it('accepte la devise de valorisation, quelle que soit la casse', async () => {
+  it('accepts the valuation currency, whatever the case', async () => {
     const { service } = reader();
     const created = await service.create('u1', {
       name: 'PEA',
@@ -339,7 +339,7 @@ describe('un compte dans une autre devise est refuse a la porte', () => {
     expect(created.currency).toBe(VALUATION_CURRENCY);
   });
 
-  it('un compte sans devise reste un compte en euros', async () => {
+  it('an account with no currency stays a euro account', async () => {
     const { service } = reader();
     const created = await service.create('u1', { name: 'PEA', type: 'pea' } as never);
     expect(created.currency).toBe(VALUATION_CURRENCY);
@@ -449,24 +449,24 @@ function filesTouchingPrices(): string[] {
   return found.sort();
 }
 
-describe('chaque fichier qui touche un cours a repondu sur sa devise', () => {
-  it('trouve bien les fichiers qu il pretend surveiller', () => {
+describe('every file touching a quote has answered for its currency', () => {
+  it('really finds the files it claims to watch', () => {
     // A scanner that matches nothing passes every assertion below in silence.
     expect(filesTouchingPrices().length).toBeGreaterThanOrEqual(5);
   });
 
-  it('a une decision par fichier', () => {
+  it('has one decision per file', () => {
     expect(filesTouchingPrices()).toEqual(PRICE_FILES.map((f) => f.file).sort());
   });
 
-  it('donne une raison avec chaque decision', () => {
+  it('gives a reason with each decision', () => {
     for (const f of PRICE_FILES) {
       expect(f.decisions.length, f.file).toBeGreaterThan(0);
       expect(f.why.length, f.file).toBeGreaterThan(20);
     }
   });
 
-  it('aucun lecteur ne filtre sur une devise ecrite en dur', () => {
+  it('no reader filters on a hard-coded currency', () => {
     // The drift this whole file exists to stop: five readers each carried their own
     // `currency: 'EUR'`, so the rule they all obeyed was written nowhere and named
     // nothing. A sixth would have been added the same way.
@@ -482,7 +482,7 @@ describe('chaque fichier qui touche un cours a repondu sur sa devise', () => {
    * The mirror of the test above, for the one decision where naming a currency would be
    * the defect rather than the fix: an erasure has to take the dollar rows too.
    */
-  it('l effacement ne nomme aucune devise, sinon il laisserait une serie derriere lui', () => {
+  it('the erasure names no currency, or it would leave a series behind', () => {
     const root = join(__dirname, '..');
     for (const f of PRICE_FILES.filter((x) => x.decisions.includes('deleted-regardless'))) {
       const source = readFileSync(join(root, f.file), 'utf8');

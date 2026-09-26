@@ -136,20 +136,20 @@ const AMOUNT_FAMILIES: ReadonlyArray<{
   },
 ];
 
-describe('Ce qu un formulaire lit quand son corps est refuse', () => {
-  it('nomme le champ, en francais, sur la creation d un compte', async () => {
+describe('What a form reads when its body is refused', () => {
+  it('names the field, in French, on creating an account', async () => {
     const said = await fr(CreateAccountDto, { name: '', type: 'poulailler' });
     expect(said).toContain('Le nom du compte fait 1 caractère au minimum.');
     expect(said.find((s) => s.startsWith('Le type de compte'))).toMatch(/checking/);
   });
 
-  it('nomme le meme champ en anglais quand le lecteur lit en anglais', async () => {
+  it('names the same field in English when the reader reads in English', async () => {
     const said = await en(CreateAccountDto, { name: '', type: 'poulailler' });
     expect(said).toContain('The account name is 1 character at the shortest.');
     expect(said.find((s) => s.startsWith('The account type'))).toMatch(/checking/);
   });
 
-  it('cite la longueur que le decorateur porte, et non une longueur ecrite a cote', async () => {
+  it('quotes the length the decorator carries, not one written beside it', async () => {
     // `@MaxLength(80)` on the name and `@MaxLength(200)` on the address share one key.
     // They can only say different figures because the figure comes from the decorator,
     // which is the whole reason a single key can serve both.
@@ -162,7 +162,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
     );
   });
 
-  it('dit la forme d une date, et celle d un montant, sur une operation', async () => {
+  it('states the shape of a date, and that of an amount, on an operation', async () => {
     const said = await fr(CreateTransactionDto, {
       accountId: 'a',
       date: '02/01/2026',
@@ -173,7 +173,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
     expect(said.find((s) => s.startsWith('Un montant'))).toMatch(/2 décimales au maximum/);
   });
 
-  it('dit la meme chose en anglais sur la meme operation', async () => {
+  it('says the same in English about the same operation', async () => {
     const said = await en(CreateTransactionDto, {
       accountId: 'a',
       date: '02/01/2026',
@@ -184,7 +184,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
     expect(said.find((s) => s.startsWith('An amount'))).toMatch(/2 decimals at most/);
   });
 
-  it('nomme les valeurs acceptees plutot que de dire « invalide »', async () => {
+  it('names the accepted values rather than saying "invalid"', async () => {
     expect(await fr(CreateLotDto, { date: '2026-01-02', side: 'garder' })).toContain(
       'Le sens du lot se choisit parmi: buy, sell.',
     );
@@ -196,7 +196,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
     );
   });
 
-  it('repond aussi en francais hors des formulaires du patrimoine', async () => {
+  it('answers in French outside the wealth forms too', async () => {
     expect(await fr(CreateApiKeyDto, { name: 'clé', scopes: [] })).toContain(
       'Au moins un droit est requis.',
     );
@@ -214,7 +214,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
     );
   });
 
-  it('ne laisse aucun anglais de class-validator dans une reponse francaise', async () => {
+  it('leaves no class-validator English in a French answer', async () => {
     // The default renderer's own vocabulary. One of these words in a French answer is a
     // decorator that never got a message, which is what the whole translation is for.
     const english = /\b(must|should|shorter|longer|equal to|matching)\b/;
@@ -241,7 +241,7 @@ describe('Ce qu un formulaire lit quand son corps est refuse', () => {
   });
 });
 
-describe('Le nombre JSON, refuse famille par famille', () => {
+describe('The JSON number, refused family by family', () => {
   it.each(AMOUNT_FAMILIES)('refuse un nombre sur $family', async ({ cls, valid, field }) => {
     // The valid body first, so a case that refused everything could not pass.
     expect(await fr(cls, valid)).toEqual([]);
@@ -264,7 +264,7 @@ describe('Le nombre JSON, refuse famille par famille', () => {
     );
   });
 
-  it('refuse zero et les entiers, que rien ne perd, comme le reste', async () => {
+  it('refuses zero and the integers, which nothing loses, like the rest', async () => {
     // The tempting exception: 0 and 42 survive a double intact, so a rule written on
     // "would this lose anything" would let them through and leave the shape of the field
     // depending on its value. The refusal is about the form, not about the figure.
@@ -273,7 +273,7 @@ describe('Le nombre JSON, refuse famille par famille', () => {
     }
   });
 
-  it('accepte la meme valeur des lors qu elle est ecrite en texte', async () => {
+  it('accepts the same value as soon as it is written as text', async () => {
     for (const value of ['0', '42', '-1', '0.01', '-1234.56']) {
       expect(await fr(AddBalanceDto, { balance: value })).toEqual([]);
     }
@@ -288,8 +288,8 @@ describe('Le nombre JSON, refuse famille par famille', () => {
  * qui dessine la cle de traduction. Ce que ces cas tiennent, c'est le refus explicite --
  * un silence etait le probleme -- et, tout autant, ce qui doit continuer de passer.
  */
-describe('La date d un solde est un jour, pas un instant', () => {
-  it('refuse un horodatage, qui etait accepte et rangeait le solde la veille', async () => {
+describe('A balance\'s date is a day, not an instant', () => {
+  it('refuses a timestamp, which would file the balance on the previous day', async () => {
     // La preuve de l'audit : depuis Paris, 00 h 30 le 4 devenait le 3 en UTC, avec un
     // 201 pour toute reponse, et l'upsert sur (compte, jour) ecrasait le solde du 3.
     expect(
@@ -300,12 +300,12 @@ describe('La date d un solde est un jour, pas un instant', () => {
     ]);
   });
 
-  it('accepte le jour, et l absence de jour, qui vaut aujourd hui', async () => {
+  it('accepts the day, and the absence of a day, which means today', async () => {
     expect(await fr(AddBalanceDto, { balance: '1234.56', date: '2026-09-04' })).toEqual([]);
     expect(await fr(AddBalanceDto, { balance: '1234.56' })).toEqual([]);
   });
 
-  it('tient la correction au meme format, comme elle l a toujours ete', async () => {
+  it('holds the correction to the same format', async () => {
     expect(await fr(PatchBalanceDto, { date: '2026-09-04T00:30:00+02:00' })).toEqual([
       "La date du solde s'écrit au format AAAA-MM-JJ.",
     ]);
@@ -313,8 +313,8 @@ describe('La date d un solde est un jour, pas un instant', () => {
   });
 });
 
-describe('Le type d un bien se choisit dans la liste', () => {
-  it('refuse une valeur inconnue, en nommant celles qui existent', async () => {
+describe('A property\'s kind is chosen from the list', () => {
+  it('refuses an unknown value, naming the ones that exist', async () => {
     // `chateau-fort` repondait 200 et la carte affichait « kind.chateau-fort ».
     const said = await fr(PatchAccountDto, { realEstateKind: 'chateau-fort' });
     expect(said).toEqual([
@@ -327,19 +327,19 @@ describe('Le type d un bien se choisit dans la liste', () => {
     ]);
   });
 
-  it('accepte les six que le selecteur propose', async () => {
+  it('accepts the six the selector offers', async () => {
     for (const kind of REAL_ESTATE_KINDS) {
       expect(await fr(PatchAccountDto, { realEstateKind: kind })).toEqual([]);
     }
   });
 
-  it('accepte la chaine vide, qui vide la colonne', async () => {
+  it('accepts the empty string, which clears the column', async () => {
     // La premiere option du selecteur, « Non precise », et le service la lit comme un
     // effacement. Un refus ici enleverait au lecteur le droit de se retracter.
     expect(await fr(PatchAccountDto, { realEstateKind: '' })).toEqual([]);
   });
 
-  it('refuse null, qui n est pas une deuxieme facon de dire « vide »', async () => {
+  it('refuses null, which is not a second way to say "empty"', async () => {
     // `@ValidateIf` plutot que `@IsOptional` : ce dernier passe aussi sur `null`, et un
     // champ qui accepte deux ecritures du meme effacement en accepte bientot une
     // troisieme. Rien n'envoie null : le selecteur ecrit la chaine vide.
@@ -349,7 +349,7 @@ describe('Le type d un bien se choisit dans la liste', () => {
     ]);
   });
 
-  it('laisse details libre, ce que son propre commentaire affirme', async () => {
+  it('leaves details free, which is what its own comment claims', async () => {
     // La decision prise avec le resserrement du type : une fiche riche est validee et
     // typee cote client, et la colonne est un JSON. Seul un non-objet est refuse.
     expect(

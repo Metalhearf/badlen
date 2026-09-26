@@ -111,32 +111,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('CoinGecko injoignable, lent, ou repondant n importe quoi', () => {
-  it('dit que la source est tombee plutot que de rendre une carte de prix vide', async () => {
+describe('CoinGecko unreachable, slow, or answering anything at all', () => {
+  it('says the source is down rather than serving an empty price map', async () => {
     vi.stubGlobal('fetch', refuses());
     const outage = await outageOf(coinGecko().getCryptoPricesEur(['bitcoin']));
     expect(outage.source).toBe('CoinGecko');
     expect(outage.reason).toBe('network');
   });
 
-  it('dit la meme chose devant une page HTML servie en 200', async () => {
+  it('says the same in front of an HTML page served with a 200', async () => {
     vi.stubGlobal('fetch', answersHtml());
     const outage = await outageOf(coinGecko().getCryptoPricesEur(['bitcoin']));
     expect(outage.reason).toBe('malformed');
   });
 
-  it('dit la meme chose devant un 429', async () => {
+  it('says the same in front of a 429', async () => {
     vi.stubGlobal('fetch', answers({}, { ok: false, status: 429 }));
     const outage = await outageOf(coinGecko().getCryptoPricesEur(['bitcoin']));
     expect(outage.reason).toBe('status');
   });
 
-  it('abandonne au bout du delai maximal et pas plus tard', async () => {
+  it('gives up at the timeout and not later', async () => {
     const waited = await waitedFor(() => coinGecko().getCryptoPricesEur(['bitcoin']));
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
   });
 
-  it('ecarte un zero, un nul, une chaine et un negatif au lieu de les prendre pour des prix', async () => {
+  it('drops a zero, a null, a string and a negative instead of taking them for prices', async () => {
     vi.stubGlobal(
       'fetch',
       answers({
@@ -153,7 +153,7 @@ describe('CoinGecko injoignable, lent, ou repondant n importe quoi', () => {
     expect(await coinGecko().getCryptoPricesEur(['bitcoin'])).toEqual({ polkadot: 4.2 });
   });
 
-  it('ecarte les memes valeurs dans un historique', async () => {
+  it('drops the same values inside a history', async () => {
     vi.stubGlobal(
       'fetch',
       answers({
@@ -170,7 +170,7 @@ describe('CoinGecko injoignable, lent, ou repondant n importe quoi', () => {
     ]);
   });
 
-  it('ne confond pas un historique vide avec une source tombee', async () => {
+  it('does not mistake an empty history for a source that is down', async () => {
     vi.stubGlobal('fetch', refuses());
     await outageOf(coinGecko().getMarketChartEur('bitcoin'));
     vi.stubGlobal('fetch', answers({ prices: [] }));
@@ -178,7 +178,7 @@ describe('CoinGecko injoignable, lent, ou repondant n importe quoi', () => {
   });
 });
 
-describe('Binance, source longue haleine, ne s attarde jamais', () => {
+describe('Binance, the deep source, never lingers', () => {
   /** One kline page of `n` rows, dated day by day from 2019. */
   function page(n: number) {
     return Array.from({ length: n }, (_, i) => [
@@ -190,7 +190,7 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
     ]);
   }
 
-  it('s arrete quand son budget est depense, sans parcourir ses quarante pages', async () => {
+  it('stops when its budget is spent, without walking every page', async () => {
     vi.useFakeTimers();
     try {
       const full = page(1000);
@@ -216,7 +216,7 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
     }
   });
 
-  it('garde les pages obtenues quand une page tombe, et ecarte les cloture inutilisables', async () => {
+  it('keeps the pages it got when one fails, and drops the unusable closes', async () => {
     const good = [
       [Date.UTC(2019, 0, 1), '1', '1', '1', '100'],
       [Date.UTC(2019, 0, 2), '1', '1', '1', '0'],
@@ -234,7 +234,7 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
    * Binance has nothing for and a Binance that is down both come back as a short
    * list, and only one of the two is an answer.
    */
-  it('separe « Binance n a rien pour cette paire » de « Binance est tombe »', async () => {
+  it('tells "Binance has nothing for this pair" from "Binance is down"', async () => {
     vi.stubGlobal('fetch', answers([]));
     expect(await coinGecko().getBinanceDailyEur('XYZEUR')).toEqual({ points: [], outage: null });
 
@@ -245,7 +245,7 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
     expect(down.outage?.reason).toBe('network');
   });
 
-  it('rend les pages obtenues avant la coupure, et nomme la coupure', async () => {
+  it('serves the pages it got before the cut, and names the cut', async () => {
     const first = page(1000);
     let call = 0;
     vi.stubGlobal(
@@ -266,10 +266,10 @@ function answered(body: unknown) {
   return { ok: true, status: 200, json: async () => body };
 }
 
-describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
+describe('Yahoo unreachable, slow, or answering anything at all', () => {
   const chart = (meta: unknown) => ({ chart: { result: [{ meta }] } });
 
-  it('separe « Yahoo est tombe » de « Yahoo ne connait pas ce symbole »', async () => {
+  it('tells "Yahoo is down" from "Yahoo does not know this symbol"', async () => {
     vi.stubGlobal('fetch', refuses());
     const outage = await outageOf(yahoo().getQuote('CW8.PA'));
     expect(outage.source).toBe('Yahoo Finance');
@@ -279,30 +279,30 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
     expect(await yahoo().getQuote('ZZZZ.PA')).toBeNull();
   });
 
-  it('abandonne au bout du delai maximal et pas plus tard', async () => {
+  it('gives up at the timeout and not later', async () => {
     const waited = await waitedFor(() => yahoo().getQuote('CW8.PA'));
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
   });
 
-  it('refuse un cours a zero, negatif, ou ecrit en chaine', async () => {
+  it('refuses a quote of zero, a negative one, or one written as a string', async () => {
     for (const price of [0, -3, '512.4', null, undefined]) {
       vi.stubGlobal('fetch', answers(chart({ regularMarketPrice: price, currency: 'EUR' })));
       expect(await yahoo().getQuote('CW8.PA')).toBeNull();
     }
   });
 
-  it('refuse un cours dont Yahoo ne dit pas la devise plutot que de le supposer en euros', async () => {
+  it('refuses a quote Yahoo states no currency for rather than assuming euros', async () => {
     vi.stubGlobal('fetch', answers(chart({ regularMarketPrice: 512.4 })));
     expect(await yahoo().getQuote('BSSL')).toBeNull();
   });
 
-  it('rend la devise exactement comme Yahoo l ecrit, pence compris', async () => {
+  it('serves the currency exactly as Yahoo writes it, pence included', async () => {
     vi.stubGlobal('fetch', answers(chart({ regularMarketPrice: 8123, currency: 'GBp' })));
     // "GBp" is pence. Upper-casing it to "GBP" would multiply the line by a hundred.
     expect(await yahoo().getQuote('BSSL.L')).toEqual({ price: 8123, currency: 'GBp' });
   });
 
-  it('rend un historique sans devise vide, et le dit par ce vide', async () => {
+  it('serves a history with no currency empty, and says so by that emptiness', async () => {
     vi.stubGlobal(
       'fetch',
       answers({
@@ -320,7 +320,7 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
     expect(await yahoo().getHistory('BSSL')).toEqual({ currency: null, points: [] });
   });
 
-  it('ecarte les cloture nulles ou a zero d un historique par ailleurs bon', async () => {
+  it('drops the null or zero closes of an otherwise good history', async () => {
     vi.stubGlobal(
       'fetch',
       answers({
@@ -341,8 +341,8 @@ describe('Yahoo injoignable, lent, ou repondant n importe quoi', () => {
   });
 });
 
-describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
-  it('separe « OpenFIGI est tombe » de « cet ISIN ne designe rien »', async () => {
+describe('OpenFIGI unreachable, slow, or answering anything at all', () => {
+  it('tells "OpenFIGI is down" from "this ISIN names nothing"', async () => {
     vi.stubGlobal('fetch', refuses());
     const outage = await outageOf(openFigi().resolveIsin('ZZTESTETF018'));
     expect(outage.source).toBe('OpenFIGI');
@@ -353,12 +353,12 @@ describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
     );
   });
 
-  it('abandonne au bout du delai maximal et pas plus tard', async () => {
+  it('gives up at the timeout and not later', async () => {
     const waited = await waitedFor(() => openFigi().resolveIsin('ZZTESTETF018'));
     expect(waited).toBe(SOURCE_TIMEOUT_MS);
   });
 
-  it('refuse une cotation sans ticker au lieu de fabriquer un symbole a partir de l ISIN', async () => {
+  it('refuses a listing with no ticker instead of building a symbol out of the ISIN', async () => {
     // The ISIN was used as the Yahoo symbol when OpenFIGI gave no ticker, which
     // creates a line Yahoo will never price, with nothing saying why.
     vi.stubGlobal('fetch', answers([{ data: [{ exchCode: 'FP', name: 'Un fonds' }] }]));
@@ -367,7 +367,7 @@ describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
     );
   });
 
-  it('choisit la cotation qui porte un ticker quand une autre n en a pas', async () => {
+  it('picks the listing carrying a ticker when another has none', async () => {
     vi.stubGlobal(
       'fetch',
       answers([
@@ -383,8 +383,8 @@ describe('OpenFIGI injoignable, lent, ou repondant n importe quoi', () => {
   });
 });
 
-describe('La bibliotheque Yahoo, celle qui n avait aucun delai', () => {
-  it('borne une composition que Yahoo accepte puis laisse en plan', async () => {
+describe('The Yahoo library, the one with no timeout of its own', () => {
+  it('bounds a composition Yahoo accepts and then leaves hanging', async () => {
     // yahoo-finance2 ships its request timeout commented out of its defaults, and
     // this call is on a page load. Without a deadline of ours it never returns.
     const waited = await waitedFor(() => new EtfCompositionService().fetchExpenseRatio('CW8.PA'));
@@ -411,8 +411,8 @@ function reader() {
   return { db, service };
 }
 
-describe('Ce que le lecteur lit quand une source est tombee', () => {
-  it('repond 503 en nommant OpenFIGI, et non 500, quand un ISIN ne peut pas etre resolu', async () => {
+describe('What the reader reads when a source is down', () => {
+  it('answers 503 naming OpenFIGI, and not 500, when an ISIN cannot be resolved', async () => {
     const { service } = reader();
     vi.stubGlobal('fetch', refuses());
     await expect(
@@ -420,7 +420,7 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('ne dit pas « ticker inconnu » quand c est Yahoo qui est tombe', async () => {
+  it('does not say "unknown ticker" when it is Yahoo that is down', async () => {
     const { service } = reader();
     vi.stubGlobal('fetch', refuses());
     const failure = await service
@@ -430,7 +430,7 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     expect(String((failure as Error).message)).toContain('Yahoo Finance');
   });
 
-  it('dit encore « ticker inconnu » quand Yahoo repond et ne connait pas le ticker', async () => {
+  it('still says "unknown ticker" when Yahoo answers and does not know it', async () => {
     const { service } = reader();
     vi.stubGlobal('fetch', answers({ chart: { result: [] } }));
     await expect(
@@ -438,7 +438,7 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('n ecrit aucun cours quand la source est tombee, et laisse le dernier connu en place', async () => {
+  it('writes no quote when the source is down, and leaves the last known one in place', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       { id: 'a1', userId: 'u1', kind: 'etf', ticker: 'CW8.PA', name: 'World', currency: 'EUR' },
@@ -455,7 +455,7 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     expect(db.rows('priceHistory')[0]!.price).toBe('500');
   });
 
-  it('compte les lignes restees sur leur ancien cours quand Yahoo repond sans cours', async () => {
+  it('counts the lines left on their old quote when Yahoo answers without one', async () => {
     const { db, service } = reader();
     db.seed('asset', [
       { id: 'a1', userId: 'u1', kind: 'etf', ticker: 'CW8.PA', name: 'World', currency: 'EUR' },

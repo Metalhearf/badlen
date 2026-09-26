@@ -331,8 +331,8 @@ describe('FeesService, the platform fees the reader declared', () => {
  * showed nothing at all for a portfolio whose whole fee history is brokerage -- which is
  * every portfolio of dated buys.
  */
-describe('FeesService: les frais par annee', () => {
-  it('compte le courtage des ordres dans lannee ou il a ete paye', async () => {
+describe('FeesService: the fees per year', () => {
+  it('counts an order\'s brokerage in the year it was paid', async () => {
     const r = await makeService(
       [pos({ accountId: 'a1', feesTotal: 11 })],
       [{ fee: '5', tax: null, date: new Date('2024-03-01'), account: acc('a1') }],
@@ -352,7 +352,7 @@ describe('FeesService: les frais par annee', () => {
     expect(r.totalPaid).toBe(16);
   });
 
-  it('ignore le courtage des ordres dune ligne supprimee', async () => {
+  it('ignores the brokerage of a deleted line\'s orders', async () => {
     // Deleting a held line leaves its orders on file. Their fees are in no total on this
     // page, so a bar carrying them would be a year nothing else on the page agrees with.
     const r = await makeService(
@@ -365,7 +365,7 @@ describe('FeesService: les frais par annee', () => {
   });
 
   // The same security held on two accounts is two lines, and an order names both.
-  it('rattache un ordre a la ligne, pas au seul actif', async () => {
+  it('attaches an order to the line, not to the asset alone', async () => {
     const r = await makeService(
       [],
       [],
@@ -376,7 +376,7 @@ describe('FeesService: les frais par annee', () => {
   });
 
   // The year is read in UTC for an order exactly as it is for an operation.
-  it('classe un ordre par son annee UTC', async () => {
+  it('files an order by its UTC year', async () => {
     const r = await makeService(
       [],
       [],
@@ -388,15 +388,15 @@ describe('FeesService: les frais par annee', () => {
 
   // A fee typed on a line carries no date, so it is in the totals and in no bar. The bars
   // adding up to less than what was paid is the honest answer, not a missing year.
-  it('ne date pas des frais saisis sur la ligne elle-meme', async () => {
+  it('does not date fees stated on the line itself', async () => {
     const r = await makeService([pos({ feesTotal: 80 })], []).build('u');
     expect(r.totalPaid).toBe(80);
     expect(r.byYear).toEqual([]);
   });
 });
 
-describe('FeesService: cas limites', () => {
-  it('renvoie un journal vide sans position ni transaction', async () => {
+describe('FeesService: edge cases', () => {
+  it('serves an empty journal with no position and no transaction', async () => {
     const r = await makeService([], []).build('u');
     expect(r).toMatchObject({
       totalPaid: 0,
@@ -421,7 +421,7 @@ describe('FeesService: cas limites', () => {
     });
   });
 
-  it('ignore une transaction dont les frais et la taxe s annulent', async () => {
+  it('ignores a transaction whose fee and tax cancel out', async () => {
     // A fee charged and refunded on the same line: no euro paid, so no year and
     // no account line either.
     const svc = makeService(
@@ -434,7 +434,7 @@ describe('FeesService: cas limites', () => {
     expect(r.byAccount).toEqual([]);
   });
 
-  it('soustrait un remboursement de frais du total', async () => {
+  it('subtracts a fee refund from the total', async () => {
     const svc = makeService(
       [],
       [
@@ -449,7 +449,7 @@ describe('FeesService: cas limites', () => {
 
   // The year is read in UTC, so a transaction stamped just after midnight in
   // Paris on 1 January still belongs to the year before.
-  it('classe une transaction par son annee UTC', async () => {
+  it('files a transaction by its UTC year', async () => {
     const svc = makeService(
       [],
       [
@@ -467,7 +467,7 @@ describe('FeesService: cas limites', () => {
 
   // Each total is rounded once, at the end: three half-cents are 1.5 cents in
   // the sum, which is what gets rounded, not three rounded zeros.
-  it('arrondit au centime une seule fois, sur la somme', async () => {
+  it('rounds to the cent once, on the sum', async () => {
     const svc = makeService(
       [
         pos({ id: 'h1', accountId: 'a1', feesTotal: 0.005 }),
@@ -481,7 +481,7 @@ describe('FeesService: cas limites', () => {
     expect(r.byAccount[0]!.fees).toBe(0.02);
   });
 
-  it('additionne des centimes sans derive flottante', async () => {
+  it('adds cents up without floating drift', async () => {
     // 0.1 + 0.2 is 0.30000000000000004 in floats.
     const r = await makeService(
       [pos({ id: 'h1', feesTotal: 0.1 }), pos({ id: 'h2', feesTotal: 0.2 })],
@@ -491,7 +491,7 @@ describe('FeesService: cas limites', () => {
     expect(r.totalPaid).toBe(0.3);
   });
 
-  it('ne cree pas de ligne de compte pour des frais nuls', async () => {
+  it('creates no account row for fees of zero', async () => {
     const r = await makeService(
       [pos({ feesTotal: 0 }), pos({ id: 'h2', feesTotal: null })],
       [],
@@ -501,7 +501,7 @@ describe('FeesService: cas limites', () => {
 
   // A TER entered as zero is a declared rate, not a missing one: the projection
   // must not silently replace it with the assumed 0.2 %.
-  it('respecte un TER declare a zero au lieu du taux par defaut', async () => {
+  it('respects a TER declared as zero instead of the default rate', async () => {
     const r = await makeService([pos({ value: 10000, ter: 0 })], []).build('u');
     expect(r.avgTer).toBe(0);
     expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0, terAmount: 0, platformAmount: 0 });
@@ -512,7 +512,7 @@ describe('FeesService: cas limites', () => {
   // and not zero: this reader has paid forty euros to hold five thousand, and a tile
   // reading "0,00 %" over that is the division by zero answering a figure instead of
   // saying there is nothing to divide.
-  it('compte les frais d une ligne non investie sans la mettre au denominateur', async () => {
+  it('counts an uninvested line\'s fees without putting it in the denominator', async () => {
     const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
       'u',
     );
@@ -522,12 +522,12 @@ describe('FeesService: cas limites', () => {
     expect(r.funds).toEqual([]);
   });
 
-  it('rapporte les frais a la valeur investie en pourcentage', async () => {
+  it('states the fees against the invested value as a percentage', async () => {
     const r = await makeService([pos({ value: 10000, feesTotal: 250 })], []).build('u');
     expect(r.pctOfInvested).toBe(2.5);
   });
 
-  it('ne calcule pas de TER moyen sur des lignes sans valeur', async () => {
+  it('computes no average TER over lines with no value', async () => {
     const r = await makeService([pos({ value: 0, ter: 0.3 })], []).build('u');
     expect(r.avgTer).toBeNull();
     expect(r.funds[0]!.annualCost).toBe(0);
@@ -544,8 +544,8 @@ describe('FeesService: cas limites', () => {
  * substitution would have produced, so a change of side is visible rather than a
  * changed number.
  */
-describe('FeesService: quand le taux par defaut entre dans la projection', () => {
-  it('projette les lignes sans TER au taux moyen, pas au taux par defaut', async () => {
+describe('FeesService: when the default rate enters the projection', () => {
+  it('projects the lines with no TER at the average rate, not at the default', async () => {
     const r = await makeService(
       [pos({ id: 'h1', value: 10000, ter: 0.1 }), pos({ id: 'h2', value: 30000, ter: null })],
       [],
@@ -565,7 +565,7 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     expect(r.projected.amount).not.toBe(1400);
   });
 
-  it('garde le taux moyen meme quand il depasse largement le taux par defaut', async () => {
+  it('keeps the average rate even when it far exceeds the default', async () => {
     const r = await makeService(
       [pos({ id: 'h1', value: 10000, ter: 1.5 }), pos({ id: 'h2', value: 30000, ter: null })],
       [],
@@ -581,7 +581,7 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     expect(r.projected.amount).not.toBe(4200);
   });
 
-  it('n applique le taux par defaut que si aucune ligne ne declare de TER', async () => {
+  it('applies the default rate only when no line declares a TER', async () => {
     const r = await makeService(
       [pos({ id: 'h1', value: 10000, ter: null }), pos({ id: 'h2', value: 30000, ter: null })],
       [],
@@ -596,7 +596,7 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     });
   });
 
-  it('ne devine que la projection: tout le reste est ce qui a ete saisi', async () => {
+  it('guesses only the projection: everything else is what was stated', async () => {
     const r = await makeService(
       [pos({ id: 'h1', value: 10000, ter: null, feesTotal: 12 })],
       [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
@@ -627,8 +627,8 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
  * `feesTotal` alone, and what the fund charges is `value` times `ter`, forward-looking.
  * No case above puts both on one line, which is exactly the case that tells them apart.
  */
-describe('FeesService: les deux chiffres de frais dune meme ligne', () => {
-  it('somme les frais saisis et projette le TER, sans que lun entre dans lautre', async () => {
+describe('FeesService: the two fee figures of one line', () => {
+  it('sums the stated fees and projects the TER, neither entering the other', async () => {
     const r = await makeService(
       [pos({ id: 'h1', value: 30000, ter: 0.2, feesTotal: 12 })],
       [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
@@ -669,7 +669,7 @@ describe('FeesService: les deux chiffres de frais dune meme ligne', () => {
  * screens a reader moves between. `accountCategoryOf` is the one answer both now give,
  * and `categoryLabel` is asserted beside it because the label is what the reader compares.
  */
-describe('FeesService: la categorie dun compte, la meme que partout ailleurs', () => {
+describe('FeesService: an account\'s category, the same as everywhere else', () => {
   const walls = account({
     id: 'mur',
     name: 'Studio locatif',
@@ -696,7 +696,7 @@ describe('FeesService: la categorie dun compte, la meme que partout ailleurs', (
       [walls, paper],
     ).build('u');
 
-  it('sort les parts de SCPI de la categorie des murs, dans les frais par compte', async () => {
+  it('takes the paper real estate out of the walls\' category, in the fees per account', async () => {
     const r = await built();
     expect(r.byAccount).toEqual([
       { accountId: 'mur', name: 'Studio locatif', category: 'immobilier', fees: 10 },
@@ -704,7 +704,7 @@ describe('FeesService: la categorie dun compte, la meme que partout ailleurs', (
     ]);
   });
 
-  it('dit le meme mot sur la carte des frais de plateforme', async () => {
+  it('says the same word on the platform fees card', async () => {
     const r = await built();
     // In the order the accounts were handed in: the name ordering is the database's,
     // and what this pins is the word each row carries, not where the row sits.
@@ -714,7 +714,7 @@ describe('FeesService: la categorie dun compte, la meme que partout ailleurs', (
     ]);
   });
 
-  it('affiche Pierre-papier la ou le patrimoine affiche Pierre-papier', async () => {
+  it('shows the paper real estate category where the wealth screen shows it', async () => {
     const r = await built();
     const onFees = r.byAccount.find((a) => a.accountId === 'scpi')!.category;
     // What /patrimoine files the same account under, asked of the shared answer both

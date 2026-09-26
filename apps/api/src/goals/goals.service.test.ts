@@ -20,8 +20,8 @@ function world() {
   return { db, goals: new GoalsService(db.client() as PrismaService) };
 }
 
-describe('le matelas de sécurité', () => {
-  it('naît de deux chiffres, et sa cible est leur produit', async () => {
+describe('the safety cushion', () => {
+  it('is born of two figures, and its target is their product', async () => {
     const { goals } = world();
     const after = await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 6 });
     expect(after.cushion?.targetAmount).toBe('9000.00');
@@ -30,7 +30,7 @@ describe('le matelas de sécurité', () => {
     expect(after.goals).toEqual([]);
   });
 
-  it('reste unique: le renseigner deux fois corrige la même ligne', async () => {
+  it('stays unique: stating it twice corrects the same row', async () => {
     const { db, goals } = world();
     await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 6 });
     const after = await goals.saveCushion(USER, { monthlyExpenses: '2000.00', monthsCovered: 3 });
@@ -38,14 +38,14 @@ describe('le matelas de sécurité', () => {
     expect(db.rows('goal').filter((r) => r.kind === 'cushion')).toHaveLength(1);
   });
 
-  it('accepte zéro mois, qui est une réponse et non une erreur', async () => {
+  it('accepts zero months, which is an answer and not an error', async () => {
     const { goals } = world();
     const after = await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 0 });
     expect(after.cushion?.monthsCovered).toBe(0);
     expect(after.cushion?.targetAmount).toBe('0.00');
   });
 
-  it("n'accepte que le capital garanti et disponible tout de suite", async () => {
+  it('accepts only capital that is guaranteed and available at once', async () => {
     const { goals } = world();
     await expect(
       goals.saveCushion(USER, {
@@ -63,7 +63,7 @@ describe('le matelas de sécurité', () => {
     expect(ok.cushion?.accountIds).toEqual(['acc-courant', 'acc-livret']);
   });
 
-  it('se supprime, et refuse de se supprimer deux fois', async () => {
+  it('deletes itself, and refuses to delete itself twice', async () => {
     const { goals } = world();
     await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 6 });
     expect((await goals.deleteCushion(USER)).cushion).toBeNull();
@@ -77,7 +77,7 @@ describe('le matelas de sécurité', () => {
    * nothing else: with no copy there is nothing to fall out of step, and
    * `profile.service.test.ts` covers the reading end.
    */
-  it('garde ses mois sur sa propre ligne, sans rien écrire sur le lecteur', async () => {
+  it('keeps its months on its own row, writing nothing onto the reader', async () => {
     const { db, goals } = world();
     await db
       .client()
@@ -92,8 +92,8 @@ describe('le matelas de sécurité', () => {
   });
 });
 
-describe('un objectif', () => {
-  it('se crée avec un nom, une icône, une cible et un horizon', async () => {
+describe('a goal', () => {
+  it('is created with a name, an icon, a target and a horizon', async () => {
     const { goals } = world();
     const after = await goals.create(USER, {
       name: 'Préparer des vacances',
@@ -113,7 +113,7 @@ describe('un objectif', () => {
     });
   });
 
-  it('vit sans versement régulier, et en accepte un des deux moitiés ou aucune', async () => {
+  it('lives without a regular contribution, and accepts one from either half or neither', async () => {
     const { goals } = world();
     await expect(
       goals.create(USER, { name: 'Voiture', targetAmount: '12000.00', contributionAmount: '200' }),
@@ -128,7 +128,7 @@ describe('un objectif', () => {
     expect(both.goals[0]?.contributionFrequency).toBe('month');
   });
 
-  it('accepte tout sauf une dette', async () => {
+  it('accepts anything but a debt', async () => {
     const { goals } = world();
     const ok = await goals.create(USER, {
       name: 'Apport',
@@ -142,7 +142,7 @@ describe('un objectif', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('se corrige, et un versement se reprend en passant null', async () => {
+  it('is corrected, and a contribution is taken back by passing null', async () => {
     const { goals } = world();
     const created = await goals.create(USER, {
       name: 'Voiture',
@@ -170,7 +170,7 @@ describe('un objectif', () => {
     });
   });
 
-  it('refuse de laisser un versement à moitié repris', async () => {
+  it('refuses to leave a contribution half taken back', async () => {
     const { goals } = world();
     const created = await goals.create(USER, {
       name: 'Voiture',
@@ -183,13 +183,13 @@ describe('un objectif', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('se supprime', async () => {
+  it('deletes itself', async () => {
     const { goals } = world();
     const created = await goals.create(USER, { name: 'Voiture', targetAmount: '12000.00' });
     expect((await goals.remove(USER, created.goals[0]!.id)).goals).toEqual([]);
   });
 
-  it('ne laisse pas le matelas se faire modifier ou supprimer comme un projet', async () => {
+  it('does not let the cushion be edited or deleted like an ordinary goal', async () => {
     const { goals } = world();
     const after = await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 6 });
     const id = after.cushion!.id;
@@ -207,11 +207,11 @@ describe('un objectif', () => {
  * rather than copying it. Asserted on the stored rows and on the sum they produce,
  * because the sum is what the reader actually sees.
  */
-describe("un compte ne finance qu'un objectif", () => {
+describe('an account funds one goal at most', () => {
   const value = (id: string) => (id === 'acc-livret' ? 20000 : 0);
   const funded = (ids: string[]) => ids.reduce((s, id) => s + value(id), 0);
 
-  it('quitte le matelas quand un objectif le réclame', async () => {
+  it('leaves the cushion when a goal claims it', async () => {
     const { goals } = world();
     await goals.saveCushion(USER, {
       monthlyExpenses: '1000.00',
@@ -231,7 +231,7 @@ describe("un compte ne finance qu'un objectif", () => {
     expect(total).toBe(20000);
   });
 
-  it('quitte un objectif quand un autre le réclame', async () => {
+  it('leaves a goal when another claims it', async () => {
     const { goals } = world();
     const first = await goals.create(USER, {
       name: 'Vacances',
@@ -250,7 +250,7 @@ describe("un compte ne finance qu'un objectif", () => {
     expect(after.goals.reduce((s, g) => s + funded(g.accountIds), 0)).toBe(20000);
   });
 
-  it('quitte un objectif quand le matelas le réclame', async () => {
+  it('leaves a goal when the cushion claims it', async () => {
     const { goals } = world();
     await goals.create(USER, {
       name: 'Vacances',
@@ -266,7 +266,7 @@ describe("un compte ne finance qu'un objectif", () => {
     expect(after.cushion?.accountIds).toEqual(['acc-livret']);
   });
 
-  it('ne se compte pas deux fois à l’intérieur d’un même objectif non plus', async () => {
+  it('is not counted twice inside one goal either', async () => {
     const { goals } = world();
     const after = await goals.create(USER, {
       name: 'Vacances',
@@ -277,7 +277,7 @@ describe("un compte ne finance qu'un objectif", () => {
     expect(funded(after.goals[0]!.accountIds)).toBe(20000);
   });
 
-  it('laisse tranquilles les comptes que personne ne réclame', async () => {
+  it('leaves the accounts nobody claims alone', async () => {
     const { goals } = world();
     await goals.create(USER, {
       name: 'Vacances',
@@ -293,8 +293,8 @@ describe("un compte ne finance qu'un objectif", () => {
   });
 });
 
-describe('les comptes des autres', () => {
-  it("ne se lient pas, même en connaissant l'identifiant", async () => {
+describe('other readers\' accounts', () => {
+  it('cannot be linked, even knowing the identifier', async () => {
     const { db, goals } = world();
     db.seed('user', [{ id: 'user-2', email: 'b@example.test', username: 'b', passwordHash: 'x' }]);
     db.seed('account', [
