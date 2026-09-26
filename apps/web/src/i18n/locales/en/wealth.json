@@ -11,7 +11,7 @@
     "insightsTitle": "Key figures",
     "blank": {
       "title": "Your net worth starts here",
-      "help": "This page brings together the value of everything you hold, how it splits between savings, equities, property and crypto, and where your money went over the period you pick. Open a first account, even a rough one: a current-account balance is enough to bring it to life."
+      "help": "The value of everything you hold, how it splits, and where your money went."
     },
     "categoryFilter": "Categories shown",
     "someCategories": "{{count}} categories"
@@ -21,12 +21,14 @@
     "subtitle": "Invested portfolio (Stocks & Funds)",
     "loading": "Loading performance…",
     "lots": {
-      "fromCostBasis": "None of your invested lines carries a dated lot. The amount invested and the gain are derived from the cost prices you entered, to the cent. IRR, TWR, volatility and Sharpe stay blank: they need the purchase dates, which a cost price does not carry.",
-      "missing_one": "{{count}} of your {{total}} invested lines carries no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
-      "missing_other": "{{count}} of your {{total}} invested lines carry no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
-      "unpriced_one": "{{count}} of your {{total}} invested lines is quoted by no source: its value weighs zero here, so its cost price is left out with it. The amounts invested and the gain above describe your quoted lines only — counting what an unpriced line cost against the zero it contributes would state a total loss on that line.",
-      "unpriced_other": "{{count}} of your {{total}} invested lines are quoted by no source: their value weighs zero here, so their cost prices are left out with them. The amounts invested and the gain above describe your quoted lines only — counting what an unpriced line cost against the zero it contributes would state a total loss on that line.",
-      "unpricedOnly": "None of your invested lines is quoted by any source, so their value weighs zero here. The amount paid in and the gain stay blank rather than state the total loss their cost prices would produce against that zero."
+      "fromCostBasis": "With no dated lot: the amount invested comes from your cost prices, returns stay blank.",
+      "missingWhy": "Without a dated lot what you paid in is unknown, not zero: these figures stay blank rather than state a number nothing backs.",
+      "missing_one": "{{count}} invested line of {{total}} carries no dated lot: what you paid in stays unknown.",
+      "missing_other": "{{count}} invested lines of {{total}} carry no dated lot: what you paid in stays unknown.",
+      "unpriced_one": "{{count}} invested line of {{total}} is not quoted: it counts in none of these amounts.",
+      "unpriced_other": "{{count}} invested lines of {{total}} are not quoted: they count in none of these amounts.",
+      "unpricedOnly": "None of your invested lines is quoted: the amount invested and the gain stay blank.",
+      "unpricedWhy": "An unpriced line weighs zero here, so its cost price is left out with it: counting it against that zero would state a total loss."
     },
     "invested": {
       "label": "Invested",
@@ -64,7 +66,7 @@
     "complete": "Complete your wealth",
     "assetsTitle": "Assets",
     "liabilitiesTitle": "Liabilities",
-    "liabilitiesNote": "A debt is not an asset: it is listed apart and counts towards none of the shares above. It is exactly what separates the gross figure from the net one on the chart.",
+    "liabilitiesNote": "A debt is not an asset: listed apart, it counts towards none of the shares above.",
     "accountCount_one": "{{count}} account",
     "accountCount_other": "{{count}} accounts",
     "shareOfAssets": "{{pct}} of assets",
@@ -101,18 +103,20 @@
       "noReturn": {
         "title": "No performance shown",
         "stated": {
-          "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
-          "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
+          "category": "These accounts' value is a balance you type, and nothing dates the money you pay in: a balance going from 7,500 to 8,000 may only have received a transfer. The amount above is a change in value, not a gain.",
+          "short": "No percentage here: nothing dates the money you pay in.",
+          "account": "This account's value is a balance you type, and nothing dates the money you pay in: a balance going from 7,500 to 8,000 may only have received a transfer. The amount above is a change in value, not a gain."
         },
         "debt": {
-          "category": "No percentage is shown here: this category holds nothing but debts, and a debt earns nothing. A loan going from 165,000 EUR to 153,000 EUR has produced nothing: the difference is the instalments you repaid. The amount above is therefore the change in what you owe, not a gain.",
-          "account": "No percentage is shown here: this account is a debt, and a debt earns nothing. A loan going from 165,000 EUR to 153,000 EUR has produced nothing: the difference is the instalments you repaid. The amount above is therefore the change in what you owe, not a gain."
+          "category": "These accounts are debts, and a debt earns nothing: a loan going from 165,000 to 153,000 has been repaid. The amount above is the change in what you owe.",
+          "short": "No percentage here: a debt earns nothing.",
+          "account": "This account is a debt, and a debt earns nothing: a loan going from 165,000 to 153,000 has been repaid. The amount above is the change in what you owe."
         }
       },
-      "tooShort": "Not enough history yet to measure anything over this period: comparing needs two points. Pick a wider period.",
+      "tooShort": "Not enough history over this period: it takes two points. Pick a wider one.",
       "tooShortStated": {
-        "category": "No history over this period: the accounts in this category are worth the balance you typed, on the day you typed it. Their curve builds up as you record new ones.",
-        "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
+        "category": "No history here: these accounts are worth the balances typed, on the days typed. The curve builds up.",
+        "account": "No history here: this account is worth the balance you typed, on the day typed. Its curve builds up."
       },
       "view": {
         "line": "Category as a curve",
@@ -121,12 +125,12 @@
     },
     "analysis": {
       "noLines": {
-        "category": "No account in this category holds any line: there are no ongoing charges and no sectors to read here.",
+        "category": "No account in this category holds any line: no ongoing charges and no sectors to read here.",
         "account": "This account holds no lines: there are no ongoing charges and no sectors to read here."
       },
       "noFunds": {
-        "category": "No line in this category is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros.",
-        "account": "No line in this account is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros."
+        "category": "No line in this category is a fund, an ETF or a share: nothing to show.",
+        "account": "No line in this account is a fund, an ETF or a share: nothing to show here."
       },
       "fees": {
         "title": "Ongoing charges",
@@ -138,19 +142,19 @@
         },
         "threshold": {
           "title": "Where this threshold comes from",
-          "text": "This page calls average ongoing charges of {{threshold}} a year or less “optimised”. The threshold is this application's own: neither a standard nor advice. It places an order of magnitude, a broad index ETF often costing less than 0.30 % a year and an actively managed fund often more than 1.50 %. The average is weighted by each line's value rather than by their number: a large cheap line weighs more in it than a small expensive one."
+          "text": "“Optimised” means average ongoing charges of {{threshold}} a year or less. The threshold is this application's own: neither a standard nor advice. The average is weighted by the value of the lines, not by their number."
         },
         "restsOn": {
-          "category": "Weighted by the value of the lines, over the {{amount}} of this category ({{share}} of its invested value) whose line states an ongoing charge.",
-          "account": "Weighted by the value of the lines, over the {{amount}} of this account ({{share}} of its invested value) whose line states an ongoing charge."
+          "category": "Weighted by value, over the {{amount}} of this category ({{share}}) with known charges.",
+          "account": "Weighted by value, over the {{amount}} of this account ({{share}}) with known charges."
         },
         "noneEntered": {
-          "category": "No line in this category states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page.",
-          "account": "No line in this account states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page."
+          "category": "No line in this category has an ongoing charge: enter them from the Fees page.",
+          "account": "No line in this account has an ongoing charge: enter them from the Fees page."
         },
         "projected": "in charges over {{years}} years",
-        "projectedNote": "Today's invested value, held flat and charged at {{ter}} a year for {{years}} years. It is an order of magnitude and not a sum you will pay: neither your future contributions nor the rise or fall of your lines are in it.",
-        "projectedNoteDefault": "No ongoing charge entered: the projection runs at the default rate of {{ter}} a year, applied to today's invested value held flat for {{years}} years. Enter your real charges for this figure to be about you.",
+        "projectedNote": "Your invested value held flat, charged at {{ter}} a year for {{years}} years.",
+        "projectedNoteDefault": "No charge entered: projected at the default rate of {{ter}} a year over {{years}} years.",
         "yearTick_one": "{{count}} yr",
         "yearTick_other": "{{count}} yrs",
         "yearLabel_one": "After {{count}} year",
@@ -160,16 +164,16 @@
       "sectors": {
         "title": "Sector exposure",
         "none": {
-          "category": "No source gives a sector breakdown for the lines of this category: that is the case for shares held directly and for funds the source does not cover.",
-          "account": "No source gives a sector breakdown for the lines of this account: that is the case for shares held directly and for funds the source does not cover."
+          "category": "No source gives a sector breakdown for the lines of this category.",
+          "account": "No source gives a sector breakdown for the lines of this account."
         },
         "coversAll": {
-          "category": "These shares cover the whole invested value of this category, that is {{amount}}.",
+          "category": "These shares cover this category's whole invested value, that is {{amount}}.",
           "account": "These shares cover the whole invested value of this account, that is {{amount}}."
         },
         "coversPart": {
-          "category": "These shares cover {{share}} of the invested value of this category, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover.",
-          "account": "These shares cover {{share}} of the invested value of this account, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover."
+          "category": "These shares cover {{share}} of this category's invested value ({{amount}}).",
+          "account": "These shares cover {{share}} of this account's invested value, that is {{amount}}."
         }
       }
     },
@@ -178,7 +182,7 @@
       "linesTitle": "Breakdown by line",
       "total": "Total",
       "owed": "Owed",
-      "owedNote": "A pie slice cannot be negative, so the shares above are shares of what you owe, each loan against the total owed, and not shares of your assets.",
+      "owedNote": "A slice cannot be negative: these are shares of what you owe, not of your assets.",
       "nothingAccounts": "Nothing to split: no account in this category weighs anything today.",
       "nothingLines": "Nothing to split: no line in this account weighs anything today.",
       "others_one": "{{count}} other",
@@ -186,25 +190,25 @@
       "asideTitle": "Outside the pie",
       "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
       "worthNothing": "Worth zero: there is no share to draw from it.",
-      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them."
+      "linesOnly": "Shares of the lines alone: this account also carries a balance stated by hand."
     },
     "quantityHeld": "{{qty}} held",
     "openLineOf": "Open the {{name}} line",
     "noLines": "This account holds no line yet.",
     "operations": {
       "title": "Your operations",
-      "subtitle": "Every payment in and every payment out on file, across all your accounts: to search, filter, categorize and correct."
+      "subtitle": "Every payment in and out, across all your accounts."
     },
     "lines": {
       "title": "Your lines",
-      "subtitle": "Every security and every coin you hold, across all your accounts, valued at the last known price.",
+      "subtitle": "Every security and every coin you hold, across all your accounts.",
       "blank": {
         "title": "No line yet",
-        "help": "As soon as you hold an ETF, a share, a fund or a coin, it is listed here, with its value, its gain and its trend.",
+        "help": "Your ETFs, shares, funds and coins are listed here, with their value and gain.",
         "cta": "Complete your wealth"
       }
     },
-    "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
+    "linesAndBalance": "This account also carries a balance stated by hand, added to its lines above.",
     "fiscal": {
       "title": "Tax (estimate)",
       "subtitle": "Latent tax on this account",
@@ -213,29 +217,30 @@
       "saving": "Saved by waiting",
       "savingInfo": "The gap between selling now and selling after this wrapper's {{years}}-year threshold: that is what patience is worth here.",
       "maturityRate": "The same arithmetic at the rate that will apply past the {{years}}-year threshold: {{rate}} % in all, being {{income}} % income tax and {{social}} % social charges.",
-      "assumption": "Assumption: {{rate}} % on the WHOLE gain ({{income}} % income tax, {{social}} % social charges).",
+      "assumption": "Assumption: {{rate}} % on the whole gain.",
+      "assumptionRates": "{{income}} % income tax and {{social}} % social charges.",
       "assumptionAllowance": "No allowance is deducted from it: what is really owed is lower if you have one left.",
-      "assumptionAllowanceAhead": "No allowance is deducted from the amount at maturity, nor from the saving that follows from it: past the mark, income tax bites only the part of the gain above your annual allowance, so the tax may be lower and the saving larger if you have one left.",
+      "assumptionAllowanceAhead": "No allowance is deducted: past the mark, tax bites only the part above your annual allowance, so it may be lower if you have one left.",
       "assumptionSet": "These rates are yours to set, on this account's Settings tab.",
-      "noThreshold": "This wrapper carries no holding-period threshold: waiting does not change this tax, only the size of the gain does.",
+      "noThreshold": "This wrapper carries no holding-period threshold: only the size of the gain changes this tax.",
       "matured": "The {{years}}-year threshold is behind you.",
       "maturedDrop": "The reduced rate already applies, and time has nothing left to give here.",
       "noSaving": "At the rates applied here, the rate past the threshold is no lower than today's.",
       "reachedOn": "The {{years}}-year threshold is reached on {{date}}.",
-      "openedUnknown": "Badlen does not know when this account was opened, so it cannot date the {{years}}-year threshold: state it on the Settings tab."
+      "openedUnknown": "Opening date unknown, so the {{years}}-year threshold is undated: state it on Settings."
     },
     "balanceTitle": "This account's balance",
-    "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
+    "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day stated.",
     "cash": {
       "title": "Cash",
-      "hint": "The money sitting in this envelope and invested in no line: what you paid in without placing it, or what a sale brought back. It adds to the value of the lines to make this account's amount.",
-      "none": "This envelope has a cash account, and it is empty: everything this account is worth is in its lines. State a balance on the day money is waiting there.",
+      "hint": "The money in this envelope that sits in no line. It adds to the value of the lines.",
+      "none": "This envelope's cash account is empty: everything it is worth is in its lines.",
       "add": "State a cash balance",
       "amount": "Cash balance",
       "saved": "Cash balance saved.",
       "share": "of which {{amount}} in cash",
       "historyTitle": "Cash history",
-      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the entry.",
+      "historyHint": "Every cash balance stated, with its date. The pencil corrects, the bin removes.",
       "close": "Close"
     },
     "taxRates": {
@@ -249,7 +254,7 @@
       "incomeBefore": "Income tax before {{years}} years",
       "maturedIncome": "Income tax after {{years}} years",
       "why": "Badlen does not know your tax household, which the real rate depends on.",
-      "whyLife": "On an assurance-vie it also does not know the date of each of your payments, nor the total paid into your other contracts, which the rate past the mark depends on.",
+      "whyLife": "On an assurance-vie it also ignores your payment dates and what you paid elsewhere.",
       "whyDefault": "The rates above are therefore those of the ordinary case.",
       "badRate": "A rate is entered as a percentage between 0 and 100, with at most one decimal.",
       "saved": "Rates saved.",
@@ -260,7 +265,7 @@
     "cap": {
       "title": "Payment ceiling",
       "unknown": "Badlen does not know how much you have paid into this account.",
-      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: capital gains and reinvested dividends consume none of it, and a plan worth more has overrun nothing. Badlen records no payment, only buy orders, which are not the same thing: this total is the one you state, it is not computed.",
+      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: gains and reinvested dividends consume none of it. Badlen records only buy orders: this total is the one you state, it is not computed.",
       "peaPme": "A PEA-PME has a ceiling of its own, {{peaPme}}, and Badlen does not yet tell it apart from a PEA.",
       "paid": "{{amount}} paid in",
       "left": "You have {{amount}} left",
@@ -275,18 +280,18 @@
       "cleared": "Total paid in cleared: Badlen does not know again.",
       "estimate_one": "Your recorded buy order, from {{from}}, adds up to {{amount}}.",
       "estimate_other": "Your {{count}} recorded buy orders, from {{from}} to {{to}}, add up to {{amount}}.",
-      "estimateWhy": "This is not your total paid in: an order paid for with the proceeds of a sale made inside this account consumes none of the ceiling, and a payment you have not invested yet appears in no order. If you take this estimate with the button below, adjust the amount before saving.",
+      "estimateWhy": "This is not your total paid in: an order paid for by a sale made inside this account consumes none of the ceiling, and a payment not yet invested appears in no order. Adjust the amount before saving.",
       "estimateOtherCurrency_one": "{{count}} order quoted in another currency is left out, nothing here converts.",
       "estimateOtherCurrency_other": "{{count}} orders quoted in another currency are left out, nothing here converts.",
       "estimateUse": "Start from {{amount}}",
-      "estimateNone": "No buy order recorded on this account: Badlen has nothing to offer you as a starting point."
+      "estimateNone": "No buy order on this account: nothing to offer you as a starting point."
     },
     "balanceAdd": "State a balance",
     "balanceSaved": "Balance saved.",
-    "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
+    "noBalance": "No dated balance: the figure stays at zero until you state your first.",
     "sheet": {
       "title": "Account details",
-      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Movements.",
+      "hint": "What this account is, rather than what it is worth. Everything here is optional: empty a field to clear it. The currency and the type are not editable.",
       "edit": "Edit",
       "institution": "Bank",
       "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
@@ -296,13 +301,12 @@
       "bic": "BIC",
       "ibanShow": "Show",
       "ibanHide": "Hide",
-      "ibanInvalid": "That IBAN is not valid: check its check digits, the two that follow the country.",
-      "bicInvalid": "A BIC is 8 or 11 characters: bank, country, place, and optionally branch.",
-      "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
+      "ibanInvalid": "Invalid IBAN: check its check digits, the two that follow the country.",
+      "bicInvalid": "A BIC is 8 or 11 characters: bank, country, place, and optionally branch."
     },
     "movements": {
       "allOperations": "All operations of this account",
-      "empty": "No movement in this perimeter: no cash operation, no dated order, and no change between two stated balances.",
+      "empty": "No movement here: no cash operation, no dated order, no change between two balances.",
       "net": "Net",
       "invested": "Invested",
       "earned": "Interest",
@@ -313,7 +317,8 @@
         "transferUp": "Deposit",
         "transferDown": "Withdrawal",
         "since": "since {{date}}",
-        "note": "A balance change is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
+        "note": "The application cannot know whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer. Click the taken word again to go back: the month then counts interest apart.",
+        "hint": "A balance change is not an operation: say in one click whether it is interest.",
         "say": "The change of {{date}} on {{account}} was: {{kind}}",
         "failed": "The qualification was not saved."
       },
@@ -328,24 +333,24 @@
       "correctLotOf": "Correct the order of {{date}} on {{name}}",
       "orphanLot": "On no line",
       "unnamedLot": "Unknown security",
-      "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
+      "partial": "{{shown}} movements out of {{total}}: the oldest month may be incomplete.",
       "more": "Show more months",
-      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash operation has none.",
+      "perfNote": "On a purchase, the percentage compares its unit price to the last known price: what the units bought that day are worth now. A sale carries none.",
       "colLabel": "Label",
       "colPerf": "Since",
-      "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
+      "lotDialogHint": "The dated lots decide what the line holds, what it cost and the fees it paid. Correcting it recomputes those three figures and the curves that read them.",
       "deleteLotConfirm": "Delete this order for good?",
       "order": {
         "open": "Record an order",
         "title": "Record a dated order",
-        "hint": "A dated buy or sell, on a line of this perimeter. These orders are what decide what the line holds, what it cost and the fees it paid.",
+        "hint": "A dated buy or sell, on a line of this perimeter.",
         "line": "Line",
         "lineIn": "{{name}} · {{account}}",
         "state": "What this line holds",
         "fields": "The order",
         "save": "Record the order",
         "saved": "Order recorded.",
-        "noLine": "No line here yet, and an order is dated onto a line. Create it first: its orders are then recorded from this tab.",
+        "noLine": "No line here, and an order is dated onto a line. Create it first.",
         "addLineTo": "Add a line to {{account}}"
       }
     },
@@ -377,12 +382,12 @@
     "archivedBadge": "Archived",
     "blank": {
       "title": "No account yet",
-      "help": "Your accounts sit here, grouped by family, with their most recent balance, their share of your net worth and their performance since acquisition. Start with the one you know by heart: your current account or your savings account.",
+      "help": "Your accounts, grouped by family, with their balance, share and performance.",
       "action": "Add an account or a line"
     },
     "manage": {
       "title": "Manage this account",
-      "hint": "An archived account is a closed one: still listed and still counted, greyed out, but no longer written to. Deleting it erases the account and everything in it.",
+      "hint": "An archived account stays listed and counted, greyed out, but is no longer written to. Deleting it erases everything in it.",
       "sync": "Sync",
       "syncing": "Syncing…",
       "syncFailed": "The sync failed.",
@@ -391,7 +396,7 @@
       "delete": "Delete",
       "deleting": "Deleting…",
       "deleteTitle": "Delete this account?",
-      "deleteBody": "and all its data (its lines, its balances, its operations) will be permanently deleted. This action cannot be undone."
+      "deleteBody": "and all its data will be permanently deleted. This action cannot be undone."
     },
     "settings": {
       "dates": {
@@ -429,7 +434,7 @@
       },
       "loanTerms": {
         "title": "Loan terms",
-        "hint": "The amount borrowed, the rate and the term: with the loan start above, they are what builds its schedule.",
+        "hint": "The amount borrowed, the rate and the term: with the loan start, they make the schedule.",
         "blankKeeps": "A field left blank keeps what is on record.",
         "saved": "Loan terms saved.",
         "unchanged": "Nothing changed.",
@@ -437,15 +442,14 @@
         "badRate": "{{field}}: enter a percentage between 0 and 100, like 2.4.",
         "badTerm": "{{field}}: enter a whole number of months, like 240."
       },
-      "openedAtHintTax": "It is what decides this account's tax maturity: without it, its duration threshold cannot be dated.",
+      "openedAtHintTax": "It is what dates this account's tax maturity, and so its duration threshold.",
       "openedAtEmpty": "Enter a whole date, with the year in full.",
       "openedAtEmptyRemoval": "To take away the one on record, use Remove the date.",
       "openedAtEmptyField": "{{date}}: enter a whole date, with the year in full.",
       "openedAtNotADay": "{{date}}: there is no such day in the calendar.",
       "openedAtClearedTax": "This account's duration threshold is no longer dated.",
       "openedAtClear": "Remove the date",
-      "save": "Save",
-      "note": "Everything that can be set on this account is here: what its type accepts, and nothing else. A setting that does not apply to this account has no card here."
+      "save": "Save"
     },
     "views": {
       "title": "Split",
@@ -470,7 +474,7 @@
     "institutionPlaceholder": "Grimoire, Comptoir Crypto, Coffre Malin…",
     "chain": "Chain",
     "address": "Public address",
-    "manualHint": "You will then enter your lines one by one: each ticker is priced automatically. No connection to the exchange is needed.",
+    "manualHint": "You will enter your lines one by one: each ticker is priced automatically.",
     "addressHint": "The balance is read straight from the chain and resynced: no lines to enter.",
     "submit": "Create the wallet",
     "submitting": "Creating…"
@@ -483,7 +487,7 @@
     "costBasis": "Cost basis (€)",
     "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically).",
     "entryDate": "Entry date (optional)",
-    "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the first known price.",
+    "entryDateHint": "The day this line entered your wealth. Empty, the rebuilt history starts when the line was created.",
     "badEntryDate": "This date was not understood. The year is written in full",
     "submit": "Add the line",
     "submitting": "Adding…"
@@ -500,7 +504,7 @@
     "balanceCash": "Cash balance (€)",
     "balanceDefault": "Balance (€)",
     "loanNote": "A loan is a liability: this amount is subtracted from your net worth.",
-    "cashNote": "An envelope of this type carries a cash account beside its securities: money paid in and not yet invested. Leave it empty if you have none; it can be stated from the account at any time.",
+    "cashNote": "An envelope of this type carries a cash account beside its securities. Leave it empty if you have none: it can be stated from the account at any time.",
     "submit": "Add",
     "submitting": "Adding…",
     "added": "{{name}} added. It is now part of your net worth.",
@@ -508,7 +512,7 @@
   },
   "addEtf": {
     "title": "ETF line",
-    "noTarget": "A fund line belongs in a wrapper. First create a PEA, a CTO or a life insurance account.",
+    "noTarget": "A fund line belongs in a wrapper: first create a PEA, a CTO or a life insurance.",
     "quantity": "Quantity",
     "costBasis": "Cost basis (€)",
     "fees": "Fees (€)",
@@ -516,14 +520,14 @@
     "submitting": "Adding…",
     "ter": "Ongoing charge % (TER, auto when available)",
     "entryDate": "Entry date (optional)",
-    "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the fund's inception.",
+    "entryDateHint": "The day this line entered your wealth. Empty, the rebuilt history starts when the line was created.",
     "badEntryDate": "This date was not understood. The year is written in full"
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
-    "summaryRealizedNote": "From the dated sells: proceeds less the average cost of the units sold, brokerage fees apart on both sides.",
-    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Record your orders from the Movements tab of the account holding the line.",
+    "summaryRealizedNote": "From the dated sells: proceeds less the average cost of the units sold.",
+    "summaryRealizedUnknown": "No dated lot on file: what you realized by selling is unknown, not zero.",
     "summaryTotal": "Total gain",
     "colTrend": "Trend",
     "trendOf": "Trend: {{name}}",
@@ -566,7 +570,7 @@
     "sectorsTitle": "Sectors",
     "repair": {
       "title": "Repair this line",
-      "hint": "The values typed by hand on this line. Leaving a field empty says it is unknown.",
+      "hint": "The values typed by hand on this line. An empty field means unknown.",
       "quantity": "Quantity",
       "costBasis": "Amount invested",
       "feesTotal": "Fees paid",
@@ -577,22 +581,22 @@
       "badAmount": "An amount is expected, with two decimals at most",
       "badTer": "A percentage between 0 and 100 is expected",
       "entryDate": "Entry date (optional)",
-      "entryDateHint": "The day this line entered your wealth: that is where its share of the rebuilt history begins. Empty, the history starts when the line was created. Fill it in if you are bringing over a portfolio you held before arriving here.",
+      "entryDateHint": "The day this line entered your wealth: that is where its rebuilt history begins. Empty, it begins when the line was created.",
       "badEntryDate": "This date was not understood. The year is written in full",
       "worthless": "This line is worth nothing any more",
-      "worthlessHint": "A delisted share, a wound-up fund, a dead token. The line values at zero instead of staying at its last price before the fall, and the loss keeps counting: that is what deleting it would erase.",
+      "worthlessHint": "A delisted share, a wound-up fund, a dead token: the line values at zero and the loss keeps counting.",
       "worthlessSince": "Worth nothing since {{date}}.",
-      "worthlessDated": "The date used is the last known price date, so the curve falls when the security died rather than the day you wrote it down. With no price at all, it is the day you wrote it down. A declaration recorded before this rule keeps its date: untick, save, then tick again to recompute it.",
+      "worthlessDated": "The date used is the last known price date, otherwise the day you wrote it down. A declaration made before this rule keeps its own: untick, save, tick again.",
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
-      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the order itself from the Movements tab of the account holding this line.",
-      "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
-      "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
-      "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held, brokerage fees apart. It is no longer typed here.",
-      "costBasisStatedKept": "The amount you typed ({{amount}}) is kept: it becomes the truth again if you delete every lot.",
-      "feesFromLots": "Deduced from the dated lots of this line: the fees of each order added up. They are no longer typed here.",
-      "feesStatedKept": "The fees you typed ({{amount}}) are kept: they become the truth again as soon as no lot states a fee."
+      "quantityFromLots": "Deduced from the dated lots of this line. Correct the order from the account's Movements tab.",
+      "quantityStatedKept": "The quantity you typed ({{quantity}}) becomes the truth again if you delete every lot.",
+      "costBasisScaled": "Recomputed in proportion from {{amount}}. Overwrite it if the amount was already right.",
+      "costBasisFromLots": "Deduced from the dated lots: the average cost of the units still held, brokerage apart.",
+      "costBasisStatedKept": "The amount you typed ({{amount}}) becomes the truth again if you delete every lot.",
+      "feesFromLots": "Deduced from the dated lots: the fees of each order added up.",
+      "feesStatedKept": "The fees you typed ({{amount}}) become the truth again as soon as no lot states one."
     },
     "lotEdit": {
       "fee": "Fee",
@@ -605,7 +609,8 @@
       "badQuantity": "A quantity is expected, strictly positive, 8 decimals at most",
       "badUnitPrice": "A unit price is expected, 8 decimals at most",
       "badFee": "An amount is expected, with two decimals at most",
-      "firstLotSwitch": "From your first lot on, the quantity of this line ({{quantity}}) and the amount invested in it stop being typed and are deduced from your lots: the lots decide. The values you typed are kept exactly as they are and become the truth again if you delete every lot."
+      "firstLotSwitch": "From your first lot on, the quantity ({{quantity}}) and the amount invested come from your lots.",
+      "firstLotSwitchWhy": "The lots then decide. The values you typed are kept and become the truth again if you delete every lot."
     }
   },
   "allocation": {
@@ -637,13 +642,14 @@
     },
     "stack": {
       "debts": "Of which debts",
-      "outageOnTotal": "The total is dashed around the points taken during a price outage: the composition of those days is understated.",
+      "outageOnTotal": "Total dashed over the points taken during a price outage: composition understated.",
       "archived": "closed",
       "folded": "Others ({{count}} accounts)",
-      "staleBand": "“{{band}}”: closed account. From {{date}} the band repeats its last stated figure as it stands — drawn dashed, it is no longer a measurement.",
-      "mismatch": "The bands do not add up to the curve: up to {{amount}} apart, on {{points}} of the {{of}} drawn points. The stored history does not go down to the account, so the bands are recomputed from the balances and the prices; where those do not reach as far back as the curve, the decomposition is incomplete."
+      "staleBand": "“{{band}}”: closed account. Its band repeats its last stated figure from {{date}}.",
+      "mismatch": "The bands do not add up to the curve: up to {{amount}}, on {{points}} of the {{of}} points.",
+      "mismatchWhy": "The stored history does not go down to the account: the bands are recomputed from the balances and the prices, and where those do not reach as far back, the decomposition is incomplete."
     },
-    "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation above is the move of the value, your own deposits included."
+    "flowsUnknown": "Deposits into these accounts are dated nowhere: the variation includes them."
   },
   "add": {
     "title": "Complete my wealth",
@@ -769,8 +775,8 @@
     "unpriced_other": "{{count}} lines have no known price and are left out of this total.",
     "stale_one": "The oldest price used is from {{date}}, {{count}} day ago.",
     "stale_other": "The oldest price used is from {{date}}, {{count}} days ago.",
-    "staleKind_one": "The overdue price ({{label}}) is from {{date}}, {{count}} day ago, past the {{threshold}} days allowed for that class.",
-    "staleKind_other": "The overdue price ({{label}}) is from {{date}}, {{count}} days ago, past the {{threshold}} days allowed for that class.",
+    "staleKind_one": "Overdue price ({{label}}) from {{date}}, {{count}} day, past the {{threshold}} allowed.",
+    "staleKind_other": "Overdue price ({{label}}) from {{date}}, {{count}} days, past the {{threshold}} allowed.",
     "incomplete_one": "Incomplete value: {{count}} line has no known price.",
     "incomplete_other": "Incomplete value: {{count}} lines have no known price.",
     "noPrice": "Price unavailable",
@@ -782,21 +788,22 @@
     "refreshedNothing": "No source has a price for this line.",
     "refreshFailed": "The refresh failed.",
     "asOf": "Price from {{date}}",
-    "foreignCurrency_one": "Including {{count}} line quoted in {{list}}: no currency conversion happens here, so its price is known but unusable, and no refresh will change that.",
-    "foreignCurrency_other": "Including {{count}} lines quoted in {{list}}: no currency conversion happens here, so their prices are known but unusable, and no refresh will change that.",
+    "foreignCurrency_one": "Including {{count}} line quoted in {{list}}: nothing converts here, its price is unusable.",
+    "foreignCurrency_other": "Including {{count}} lines quoted in {{list}}: nothing converts here, their prices are unusable.",
     "quotedIn": "Quoted in {{currency}}, not converted",
     "worthless": "Worth nothing, declared",
-    "worthlessOn": "Worth nothing since {{date}}: the line values at zero from that day, and the loss keeps counting.",
+    "worthlessOn": "Worth nothing since {{date}}: the line values at zero and the loss keeps counting.",
     "outageLegend": "Dashed line and hollow point: recorded during a source outage",
     "outagePoint": "Recorded while at least one line had no price: this figure is understated.",
-    "gap_one": "{{count}} point on this curve was recorded on {{from}} while at least one line had no price: it is understated, and the dip it shows may never have happened.",
-    "gap_other": "{{count}} points on this curve were recorded while at least one line had no price, from {{from}} to {{to}}: they are understated, and the dip they show may never have happened.",
-    "assumed_one": "{{count}} point on this curve, the one on {{from}}, was rebuilt from the price of the day but with the quantity held today, for want of a dated lot: it describes a portfolio you may not have owned yet.",
-    "assumed_other": "{{count}} points on this curve, from {{from}} to {{to}}, were rebuilt from the prices of the day but with the quantities held today, for want of dated lots: they describe a portfolio you may not have owned yet."
+    "gap_one": "{{count}} point from {{from}} recorded with at least one line unpriced: it is understated.",
+    "gap_other": "{{count}} points, {{from}} to {{to}}, recorded with at least one line unpriced: understated.",
+    "assumed_one": "{{count}} point rebuilt, the one on {{from}}, with the quantity held today.",
+    "assumed_other": "{{count}} points rebuilt, from {{from}} to {{to}}, with the quantities held today.",
+    "assumedWhy": "Rebuilt from the price of the day but with today's quantity, for want of a dated lot: this point describes a portfolio you may not have owned yet."
   },
   "balances": {
     "title": "Balance history",
-    "hint": "Every balance entered by hand, with its date. The pencil repairs the amount or the date, the bin removes the entry.",
+    "hint": "Every balance entered by hand, with its date. The pencil repairs, the bin removes.",
     "date": "Date",
     "amount": "Amount",
     "edit": "Repair",
@@ -813,5 +820,5 @@
   "expenses.over_one": "{{window}} · {{count}} operation",
   "expenses.over_other": "{{window}} · {{count}} operations",
   "expenses.fewOperations_one": "{{count}} operation over this period: that share describes one purchase, not your habits.",
-  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits."
+  "expenses.fewOperations_other": "{{count}} operations: those shares describe a handful of purchases, not your habits."
 }

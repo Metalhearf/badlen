@@ -112,7 +112,7 @@ describe('PriceFreshnessNote', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('1 ligne sans cours connu');
     expect(note.textContent).toContain('1 ligne cotée en USD');
-    expect(note.textContent).toContain("aucune conversion de devise n'est faite ici");
+    expect(note.textContent).toContain('rien ne convertit ici');
   });
 
   it('lists the currencies and agrees in the plural', () => {
@@ -363,7 +363,7 @@ describe('PriceFreshnessNote in English', () => {
     );
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('1 line quoted in USD');
-    expect(note.textContent).toContain('no currency conversion happens here');
+    expect(note.textContent).toContain('nothing converts here');
   });
 });
 
@@ -385,11 +385,11 @@ describe('SeriesGapNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('3 points de cette courbe');
+    expect(note.textContent).toContain('3 points');
     expect(note.textContent).toContain('02 mars 2026');
     expect(note.textContent).toContain('06 mars 2026');
     // The point of the sentence: the reader must not read the trough as a loss.
-    expect(note.textContent).toContain("peut n'avoir jamais eu lieu");
+    expect(note.textContent).toContain('sous-évalués');
   });
 
   it('agrees the sentence in the singular and names only one date', () => {
@@ -399,7 +399,7 @@ describe('SeriesGapNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('1 point de cette courbe a été relevé le 02 mars 2026');
+    expect(note.textContent).toContain('1 point du 02 mars 2026');
     // The plural form names a stretch; the singular one must not read "from X to X".
     expect(note.textContent).not.toContain('au 02 mars 2026');
   });
@@ -412,7 +412,7 @@ describe('SeriesGapNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '2 points on this curve were recorded while at least one line had no price',
+      '2 points, 02 mars 2026 to 03 mars 2026, recorded with at least one line unpriced',
     );
   });
 });
@@ -524,7 +524,7 @@ describe('PriceFreshnessNote: the sentence names the late class', () => {
     expect(note.textContent).toContain('Crypto');
     expect(note.textContent).toContain('29 juil. 2026');
     expect(note.textContent).toContain('3 jours');
-    expect(note.textContent).toContain('2 jours admis');
+    expect(note.textContent).toContain('au-delà des 2 admis');
   });
 
   it('stays quiet about a fund following its normal cadence', () => {
@@ -554,7 +554,7 @@ describe('PriceFreshnessNote: the sentence names the late class', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('The overdue price (Crypto)');
-    expect(note.textContent).toContain('3 days ago');
+    expect(note.textContent).toContain('Overdue price (Crypto)');
+    expect(note.textContent).toContain('3 days');
   });
 });

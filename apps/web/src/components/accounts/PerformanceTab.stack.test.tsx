@@ -235,10 +235,10 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/compte clos\. À partir du/);
+    const said = screen.getByText(/compte clos\. Sa bande répète/);
     expect(said.textContent).toContain('PEL · Banque du Martinet');
     expect(said.textContent).toContain('01 mars 2026');
-    expect(said.textContent).toContain('plus une mesure');
+    expect(said.textContent).toContain('dernière figure saisie');
   });
 
   it('says nothing of the sort about a band resting on a measurement', async () => {
@@ -249,7 +249,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/compte clos\. À partir du/)).toBeNull();
+    expect(screen.queryByText(/compte clos\. Sa bande répète/)).toBeNull();
     expect(screen.queryByText('clos')).toBeNull();
   });
 
@@ -314,11 +314,13 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    const said = screen.getByText(/La somme des bandes ne retombe pas sur la courbe/);
+    const said = screen.getByText(/Les bandes ne retombent pas sur la courbe/);
     // A tolerant space: `formatEur` groups thousands with a narrow no-break space, which is
     // not the one this file is typed with.
     expect(said.textContent).toMatch(/14\s983\s€/);
     expect(said.textContent).toContain('308 des 309 points');
+    // Why the two sources part company is behind the mark beside the sentence.
+    expect(screen.getByLabelText(/la décomposition est incomplète/)).toBeTruthy();
   });
 
   it('says nothing when the bands do add up to the curve', async () => {
@@ -326,7 +328,7 @@ describe("the per-account composition on a category's page", () => {
     await settled();
     fireEvent.click(stackButton());
 
-    expect(screen.queryByText(/ne retombe pas sur la courbe/)).toBeNull();
+    expect(screen.queryByText(/ne retombent pas sur la courbe/)).toBeNull();
   });
 
   it('folds the rest under a name that says how many accounts it hides', async () => {

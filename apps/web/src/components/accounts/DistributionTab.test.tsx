@@ -283,7 +283,7 @@ describe('the distribution of the liabilities', () => {
     expect(
       [...container.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ')),
     ).toEqual(['Prêt immobilier80,0 %120 k €', 'Prêt studio20,0 %30 k €']);
-    expect(text(container)).toContain('Une part de camembert ne peut pas être négative');
+    expect(text(container)).toContain('Une part ne peut pas être négative');
     expect(text(container)).toContain('150 k €');
   });
 

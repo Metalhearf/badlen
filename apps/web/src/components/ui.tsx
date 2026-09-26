@@ -341,6 +341,7 @@ export function TextField({
   id,
   className,
   trailing,
+  info,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -350,9 +351,21 @@ export function TextField({
    * sit over text without becoming a target.
    */
   trailing?: ReactNode;
+  /**
+   * What the field means, or what is done with what is typed in it, behind the same
+   * mark the rest of the app explains things with. Forms used to print this under the
+   * box as a paragraph of small grey text, and a form of five fields then read as a
+   * page of prose.
+   */
+  info?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const { t } = useTranslation('common');
+  // The label is its own element rather than a box around the field as soon as a mark
+  // sits beside it: inside the label, the mark's `aria-label` is read as part of the
+  // field's own name, and the field would announce itself as a paragraph of method.
+  const fallbackId = useId();
+  const fieldId = id ?? fallbackId;
   const isNumber = props.type === 'number';
   // Password fields get a reveal toggle and a Caps Lock warning.
   const isPassword = props.type === 'password';
@@ -379,14 +392,17 @@ export function TextField({
   };
 
   return (
-    <label htmlFor={id} className="block">
-      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
+    <div className="block">
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        <label htmlFor={fieldId} className="min-w-0">
+          {label}
+        </label>
+        {info && <InfoDot text={info} title={label} />}
       </span>
       <div className="relative">
         <input
           ref={ref}
-          id={id}
+          id={fieldId}
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
@@ -466,7 +482,7 @@ export function TextField({
       {isPassword && caps && (
         <span className="mt-1.5 block text-xs text-gold">{t('password.capsLock')}</span>
       )}
-    </label>
+    </div>
   );
 }
 
@@ -596,6 +612,7 @@ export function DateField({
   onChange,
   onBlur,
   placeholder,
+  info,
 }: {
   id?: string;
   label: string;
@@ -603,6 +620,8 @@ export function DateField({
   onChange: (iso: string, typed: string) => void;
   onBlur?: () => void;
   placeholder?: string;
+  /** What the date is used for, behind the mark. See `TextField`. */
+  info?: string;
 }) {
   const { t } = useTranslation('common');
   const fmt = useDateFormat();
@@ -627,6 +646,7 @@ export function DateField({
       <TextField
         id={id}
         label={label}
+        info={info}
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}
@@ -701,6 +721,7 @@ export function SectionTitle({
   info,
   aside,
   level = 2,
+  size = 'lg',
   className,
 }: {
   title: string;
@@ -710,15 +731,27 @@ export function SectionTitle({
   aside?: string;
   /** The heading level, for a section nested inside another. */
   level?: 2 | 3;
+  /** `sm` for a heading inside a card that already has one of its own. */
+  size?: 'lg' | 'sm';
   className?: string;
 }) {
   const Heading = level === 2 ? 'h2' : 'h3';
   return (
     <div className={clsx('flex flex-wrap items-baseline justify-between gap-x-3', className)}>
-      <Heading className="flex items-center gap-1.5 font-display text-lg tracking-tight">
-        <span className="min-w-0">{title}</span>
+      {/* The mark is beside the heading and never inside it: inside, its `aria-label` is
+          read as part of the heading's own name, and a screen reader would announce the
+          section as a paragraph of method. */}
+      <span className="flex min-w-0 items-center gap-1.5">
+        <Heading
+          className={clsx(
+            'min-w-0',
+            size === 'sm' ? 'text-sm font-medium' : 'font-display text-lg tracking-tight',
+          )}
+        >
+          {title}
+        </Heading>
         {info && <InfoDot text={info} title={title} />}
-      </Heading>
+      </span>
       {aside && <span className="text-xs uppercase tracking-wider text-ink-faint">{aside}</span>}
     </div>
   );

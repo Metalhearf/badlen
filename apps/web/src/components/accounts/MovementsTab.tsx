@@ -27,6 +27,7 @@ import {
 } from '../../lib/movements';
 import { Button, Card, Loading } from '../ui';
 import { IconEdit, IconList, IconPlus, IconTrash } from '../icons';
+import { InfoDot } from '../HoverCard';
 import { ACCOUNTS_OPERATIONS_PATH } from './categories';
 import { filtersToParams, NO_FILTERS, type TransactionFilters } from '../../lib/transactionFilters';
 import { TransactionSearchBar } from '../TransactionSearchBar';
@@ -363,20 +364,21 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   return frame(
     <>
-      {/* What the percentage on an order means, said once. On screen and not only in a
-          comment, because it is the one figure here a reader could take for something else:
-          it is not the performance of the account, and it is not what the sale of those
-          units earned. Drawn only where there is an order to explain. */}
-      {columns.lot && (
-        <p className="measure-note text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
-      )}
-
-      {/* What a step is, and why it is not called anything yet. Drawn only where there is
-          a step to explain, like the note above it: this is the one row on the page whose
-          name is a question put to the reader rather than a fact read from the data. */}
-      {columns.balance && (
-        <p className="measure-note text-xs text-ink-faint">
-          {t('accounts.movements.balance.note')}
+      {/* The one line a reader has to act on stays on screen: a balance change is not an
+          operation and they are the only one who can say what it was. What the percentage
+          on an order means, and what the application cannot know on its own, are behind
+          the mark. Drawn only where there is something of the kind to explain. */}
+      {(columns.lot || columns.balance) && (
+        <p className="measure-note flex items-baseline gap-1 text-xs text-ink-faint">
+          {columns.balance ? t('accounts.movements.balance.hint') : null}
+          <InfoDot
+            text={[
+              columns.balance ? t('accounts.movements.balance.note') : null,
+              columns.lot ? t('accounts.movements.perfNote') : null,
+            ]
+              .filter(Boolean)
+              .join('\n\n')}
+          />
         </p>
       )}
 

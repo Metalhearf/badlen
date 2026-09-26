@@ -193,8 +193,9 @@ describe("the PEA's payment ceiling", () => {
     const { container } = renderTab({ contributionsEur: '42000.00' });
     await settle();
 
-    const said = text(container);
-    expect(said).toContain('porte sur vos versements, pas sur la valeur');
+    // What the ceiling counts is behind the mark on the card's heading.
+    const said = (screen.getByLabelText(/porte sur vos versements/).getAttribute('aria-label') ?? '')
+      .replace(/\s+/g, ' ');
     expect(said).toContain('celui que vous déclarez');
     // And the neighbouring ceiling the product does not apply is named, since an account
     // filed here under the same type would read the wrong figure without this sentence.
@@ -217,8 +218,8 @@ describe("the PEA's payment ceiling", () => {
     const said = text(container);
     expect(said).toContain('24 ordres');
     expect(said).toContain('37 450,00 €');
-    expect(said).toContain("Ce n'est pas votre total versé");
-    expect(said).toContain('ne consomme pas le plafond');
+    const why = screen.getByLabelText(/Ce n'est pas votre total versé/).getAttribute('aria-label')!;
+    expect(why).toContain('ne consomme pas le plafond');
     // The field stays empty while the reader has not asked for that starting point: an
     // offered figure is not a computed one.
     expect(amountField().value).toBe('');
@@ -319,7 +320,7 @@ describe("the PEA's payment ceiling", () => {
     fireEvent.click(screen.getByText('Renseigner mes versements'));
     await settle();
 
-    expect(text(container)).toContain("Aucun ordre d'achat enregistré");
+    expect(text(container)).toContain("Aucun ordre d'achat sur ce compte");
   });
 });
 

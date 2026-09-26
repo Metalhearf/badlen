@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { formatDate } from '../lib/prefs';
+import { InfoDot } from './HoverCard';
 
 /** What the quantities behind a drawn history rested on, as the API reports it. */
 export interface SeriesAssumption {
@@ -33,12 +34,13 @@ export function SeriesAssumptionNote({
   const { t } = useTranslation('wealth');
   if (!assumption || assumption.assumedPoints < 1) return null;
   return (
-    <p role="status" className={clsx('mt-2 text-xs text-ink-soft', className)}>
+    <p role="status" className={clsx('mt-2 flex items-baseline gap-1 text-xs text-ink-soft', className)}>
       {t('freshness.assumed', {
         count: assumption.assumedPoints,
         from: formatDate(assumption.firstDate),
         to: formatDate(assumption.lastDate),
       })}
+      <InfoDot text={t('freshness.assumedWhy')} />
     </p>
   );
 }

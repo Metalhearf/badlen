@@ -238,7 +238,7 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(note).toContain('2 de vos 2 lignes investies ne portent aucun lot daté');
+    expect(note).toContain("2 lignes investies sur 2 n'ont aucun lot daté");
   });
 
   it('says where the derived figure comes from and why the others stay empty', async () => {
@@ -261,10 +261,10 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(note).toContain('déduits des prix de revient que vous avez saisis');
-    expect(note).toContain("ils demandent les dates d'achat");
+    expect(note).toContain('vient de vos prix de revient');
+    expect(note).toContain('les rendements restent vides');
     // And not the sentence that says every figure is blank, which is no longer true here.
-    expect(note).not.toContain('restent vides plutôt que');
+    expect(note).not.toContain('ce que vous avez versé reste inconnu');
   });
 
   it('says under the euro calendar that the past was rebuilt', async () => {
@@ -282,7 +282,7 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(notes).toContain('12 points de cette courbe');
+    expect(notes).toContain('12 points reconstitués');
     expect(notes).toContain('quantités détenues aujourd');
 
     // And nothing under the percentage mode, whose values are the chained returns:
@@ -294,7 +294,7 @@ describe('Performance', () => {
         .getAllByRole('status')
         .map((n) => n.textContent ?? '')
         .join(' '),
-    ).not.toContain('points de cette courbe');
+    ).not.toContain('points reconstitués');
   });
 
   it('says the same thing in English', async () => {
@@ -306,7 +306,7 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(note).toContain('2 of your 2 invested lines carry no dated buy or sell lot');
+    expect(note).toContain('2 invested lines of 2 carry no dated lot');
   });
 
   it('names both sources in English too', async () => {
@@ -319,8 +319,8 @@ describe('Performance', () => {
       .getAllByRole('status')
       .map((n) => n.textContent ?? '')
       .join(' ');
-    expect(note).toContain('derived from the cost prices you entered');
-    expect(note).toContain('they need the purchase dates');
+    expect(note).toContain('comes from your cost prices');
+    expect(note).toContain('returns stay blank');
   });
 
   /**

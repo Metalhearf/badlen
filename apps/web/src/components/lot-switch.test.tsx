@@ -86,8 +86,10 @@ describe('before the first lot, the screen announces the switch', () => {
     expect(said).toMatch(/montant investi/);
     // And what happens to what they typed, in the same breath: it is kept, and it comes
     // back. Without that sentence the warning reads as a threat to their data.
-    expect(said).toMatch(/conservée/);
-    expect(said).toMatch(/si vous supprimez tous les lots/);
+    // And what became of what they typed is one mark away, in the same breath.
+    const why = i18n.t('wealth:positions.lotEdit.firstLotSwitchWhy');
+    expect(why).toMatch(/conservées/);
+    expect(why).toMatch(/si vous supprimez tous les lots/);
   });
 
   it('and the quantity stays a field to type in', async () => {
@@ -122,28 +124,29 @@ describe('once a lot exists, the screen says where the quantity comes from', () 
     form(true);
     // No boxes: writing in any would land in a column nothing reads, and the API refuses
     // all three outright. A field over a value that has no effect is the trap this replaces.
-    expect(screen.queryByLabelText(/quantité/i)).toBeNull();
-    expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
-    expect(screen.queryByLabelText(/frais payés/i)).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /quantité/i })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /montant investi/i })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /frais payés/i })).toBeNull();
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('22 978,36 €')).toBeTruthy();
     expect(screen.getByText('24,00 €')).toBeTruthy();
-    expect(screen.getByText(/Déduite des lots datés de cette ligne/)).toBeTruthy();
-    expect(screen.getByText(/coût moyen des unités encore détenues/)).toBeTruthy();
-    expect(screen.getByText(/somme des frais de chaque ordre/)).toBeTruthy();
+    // Where each figure comes from is behind the mark beside its name.
+    expect(screen.getByLabelText(/Déduite des lots datés de cette ligne/)).toBeTruthy();
+    expect(screen.getByLabelText(/coût moyen des unités encore détenues/)).toBeTruthy();
+    expect(screen.getByLabelText(/somme des frais de chaque ordre/)).toBeTruthy();
   });
 
   it('shows the typed values, kept, and says when they will come back', () => {
     form(true);
-    const keptQty = screen.getByText(/Votre quantité saisie/);
-    expect(keptQty.textContent).toContain('10');
-    expect(keptQty.textContent).toMatch(/si vous supprimez tous les lots/);
-    const keptAmount = screen.getByText(/Votre montant saisi/);
-    expect(keptAmount.textContent).toContain('4000.00');
-    expect(keptAmount.textContent).toMatch(/si vous supprimez tous les lots/);
-    const keptFees = screen.getByText(/Vos frais saisis/);
-    expect(keptFees.textContent).toContain('9.90');
-    expect(keptFees.textContent).toMatch(/aucun lot ne porte de frais/);
+    const keptQty = screen.getByLabelText(/Votre quantité saisie/).getAttribute('aria-label')!;
+    expect(keptQty).toContain('10');
+    expect(keptQty).toMatch(/si vous supprimez tous les lots/);
+    const keptAmount = screen.getByLabelText(/Votre montant saisi/).getAttribute('aria-label')!;
+    expect(keptAmount).toContain('4000.00');
+    expect(keptAmount).toMatch(/si vous supprimez tous les lots/);
+    const keptFees = screen.getByLabelText(/Vos frais saisis/).getAttribute('aria-label')!;
+    expect(keptFees).toContain('9.90');
+    expect(keptFees).toMatch(/aucun lot n'en porte/);
   });
 
   it('sends neither quantity nor fees, and leaves the rest of the line correctable', async () => {
@@ -183,12 +186,12 @@ describe('once a lot exists, the screen says where the quantity comes from', () 
 describe('lots that say nothing about fees leave the fees field', () => {
   it('keeps the fees box while the quantity is already derived', () => {
     form(true, false);
-    expect(screen.queryByLabelText(/quantité/i)).toBeNull();
-    expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /quantité/i })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /montant investi/i })).toBeNull();
     const fees = screen.getByLabelText(/frais payés/i) as HTMLInputElement;
     expect(fees.value).toBe('9.90');
     // And no sentence claiming the lots answered about a figure they never mentioned.
-    expect(screen.queryByText(/somme des frais de chaque ordre/)).toBeNull();
+    expect(screen.queryByLabelText(/somme des frais de chaque ordre/)).toBeNull();
   });
 
   it('sends the corrected fees without sending the quantity or the amount', async () => {

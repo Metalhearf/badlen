@@ -11,6 +11,7 @@ import { formatEur, formatNumber } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import type { PositionRow } from '../../lib/positions';
 import { Card, StatTile } from '../ui';
+import { InfoDot } from '../HoverCard';
 
 /**
  * What this account would owe if its lines were sold, and what waiting would change.
@@ -323,10 +324,18 @@ export function FiscalEstimate({
           The offer to correct the rates is a clause of its own for the same reason: the
           rate and the base it is applied to are as true of a closed account as of an open
           one, and only the offer is not. */}
-      <p className="measure-note mt-1 text-xs text-ink-faint">
+      <p className="measure-note mt-1 flex items-baseline gap-1 text-xs text-ink-faint">
         {t('accounts.fiscal.assumption', shares)}
-        {allowance ? ` ${allowance}` : ''}
-        {archived ? '' : ` ${t('accounts.fiscal.assumptionSet')}`}
+        <InfoDot
+          title={t('accounts.fiscal.title')}
+          text={[
+            t('accounts.fiscal.assumptionRates', shares),
+            allowance,
+            archived ? null : t('accounts.fiscal.assumptionSet'),
+          ]
+            .filter(Boolean)
+            .join('\n\n')}
+        />
       </p>
     </Card>
   );

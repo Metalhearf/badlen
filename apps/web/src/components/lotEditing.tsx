@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, Select, TextField } from './ui';
+import { InfoDot } from './HoverCard';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
@@ -239,7 +240,9 @@ export function LotDialog({
         {/* What else the correction decides, said because nothing on this screen shows it:
             the reader is looking at one month of movements, not at the three figures of the
             line this order belongs to. */}
-        <p className="mt-3 text-xs text-ink-faint">{t('accounts.movements.lotDialogHint')}</p>
+        <p className="mt-3 text-xs text-ink-faint">
+          <InfoDot text={t('accounts.movements.lotDialogHint')} />
+        </p>
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-negative">

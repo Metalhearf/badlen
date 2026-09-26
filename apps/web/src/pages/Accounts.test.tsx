@@ -1101,8 +1101,9 @@ describe('the Performance tab of the wealth screen', () => {
     expect(panel.textContent).toContain('+500,00');
     expect(panel.textContent).toContain('de variation de la valeur sur la période');
     expect(panel.textContent).not.toContain('6,85');
-    expect(panel.textContent).toContain("Aucun pourcentage n'est affiché ici");
-    expect(panel.textContent).toContain('peut être un virement');
+    expect(panel.textContent).toContain('Aucun pourcentage ici');
+    // Why, behind the mark on the figure itself.
+    expect(within(panel).getByLabelText(/peut-être seulement reçu un virement/)).toBeTruthy();
     // Nothing claims an exclusion that did not happen.
     expect(panel.textContent).not.toContain('Hors vos versements');
     expect(panel.querySelector('svg')).toBeTruthy();
@@ -1125,7 +1126,7 @@ describe('the Performance tab of the wealth screen', () => {
 
     const panel = detailPanel();
     expect(panel.textContent).toContain('de variation de la valeur sur la période');
-    expect(panel.textContent).toContain("Aucun pourcentage n'est affiché ici");
+    expect(panel.textContent).toContain('Aucun pourcentage ici');
     expect(panel.textContent).not.toContain('10,00');
   });
 
@@ -1167,7 +1168,7 @@ describe('the Analyse tab of the wealth screen', () => {
     // what the percentage is an average of rather than leaving the reader to assume.
     expect(panel.textContent).toContain('Optimisé');
     expect(panel.textContent).toContain('par an sur les fonds et actions de cette catégorie');
-    expect(panel.textContent).toContain('80,0 % de sa valeur investie');
+    expect(panel.textContent).toContain('80,0 %');
   });
 
   it('projects the cost of those fees, at the rate and over the term it states', async () => {

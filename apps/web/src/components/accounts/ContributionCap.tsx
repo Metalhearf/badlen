@@ -17,7 +17,8 @@ import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import { Money, MoneyText } from '../../lib/privacy';
 import { ValueAgeMark } from '../ValueAge';
-import { Button, Card, Loading, TextField } from '../ui';
+import { Button, Card, Loading, SectionTitle, TextField } from '../ui';
+import { InfoDot } from '../HoverCard';
 
 /**
  * What is left of the ceiling a PEA may be paid, without pretending to know it.
@@ -62,7 +63,19 @@ export function ContributionCap({
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">{t('accounts.cap.title')}</h2>
+          {/* What the ceiling counts, and what this total is not, behind the mark: five
+              lines of method under a figure is what this card read as. */}
+          <SectionTitle
+            title={t('accounts.cap.title')}
+            info={
+              t('accounts.cap.why', { cap: capLabel }) +
+              ' ' +
+              t('accounts.cap.peaPme', {
+                peaPme: formatEur(PEA_PME_CONTRIBUTION_CAP_EUR, { decimals: 0 }),
+              })
+            }
+            size="sm"
+          />
           {paid === null ? (
             <p className="mt-1 measure-line text-sm text-ink-soft">{t('accounts.cap.unknown')}</p>
           ) : (
@@ -84,15 +97,6 @@ export function ContributionCap({
       </div>
 
       {paid !== null && <CapMeter paid={paid} cap={cap} capLabel={capLabel} over={over} />}
-
-      <p className="mt-3 measure-note text-xs text-ink-faint">
-        {t('accounts.cap.why', { cap: capLabel })}{' '}
-        {/* The neighbouring ceiling the sentence names, read from the shared table rather
-            than spelled in both locale files, which would move apart. */}
-        {t('accounts.cap.peaPme', {
-          peaPme: formatEur(PEA_PME_CONTRIBUTION_CAP_EUR, { decimals: 0 }),
-        })}
-      </p>
 
       {open && (
         <StateContributions
@@ -308,11 +312,11 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
           })}
         </MoneyText>
       </p>
-      <p className="measure-note text-xs text-ink-faint">
-        {t('accounts.cap.estimateWhy')}
-        {data.otherCurrencyOrders > 0 && (
-          <> {t('accounts.cap.estimateOtherCurrency', { count: data.otherCurrencyOrders })}</>
-        )}
+      <p className="measure-note flex items-baseline gap-1 text-xs text-ink-faint">
+        {data.otherCurrencyOrders > 0
+          ? t('accounts.cap.estimateOtherCurrency', { count: data.otherCurrencyOrders })
+          : null}
+        <InfoDot text={t('accounts.cap.estimateWhy')} title={t('accounts.cap.title')} />
       </p>
       <Button variant="outline" type="button" onClick={() => onUse(data.amountEur)}>
         <MoneyText>

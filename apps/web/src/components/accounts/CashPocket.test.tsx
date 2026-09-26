@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const { get } = await import('../../test/doubles/api');
@@ -134,9 +134,10 @@ describe('the cash inside an account', () => {
     });
     await settle();
 
-    const said = text(screen.getByRole('dialog'));
-    expect(said).toContain('compte espèces, et il est vide');
-    expect(said).toContain('Saisir un solde espèces');
+    const dialog = screen.getByRole('dialog');
+    // What an empty pocket means is behind the mark on the card's own heading.
+    expect(within(dialog).getByLabelText(/est vide : tout ce qu'elle vaut/)).toBeTruthy();
+    expect(text(dialog)).toContain('Saisir un solde espèces');
   });
 
   it('lets a life-insurance contract speak of a stated balance and never of cash', async () => {
@@ -154,7 +155,7 @@ describe('the cash inside an account', () => {
 
     const said = text(container);
     expect(said).toContain('Solde de ce compte');
-    expect(said).toContain('Aucune source ne rafraîchit ce montant');
+    expect(screen.getByLabelText(/Aucune source ne rafraîchit ce montant/)).toBeTruthy();
     expect(said).not.toContain('Espèces');
   });
 });

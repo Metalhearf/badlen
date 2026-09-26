@@ -129,11 +129,11 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             type="number"
             step="0.01"
             label={t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`)}
+            info={hasCashPocket(type) ? t('addManual.cashNote') : undefined}
             placeholder="0.00"
           />
         </div>
         {type === 'loan' && <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>}
-        {hasCashPocket(type) && <p className="text-xs text-ink-faint">{t('addManual.cashNote')}</p>}
         {error && (
           <p role="alert" className="text-sm text-negative">
             {error}

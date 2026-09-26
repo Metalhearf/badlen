@@ -408,16 +408,12 @@ describe('the opening date of an account', () => {
     renderTab({ type: 'savings', name: 'Livret A' });
     await settle();
 
-    const note = [...document.querySelectorAll('p')]
-      .map((n) => n.textContent ?? '')
-      .find((t) => t.startsWith('Tout ce qui se règle'))!;
-    expect(note).toBeTruthy();
-    // Les cartes absentes ne sont nommees que comme absentes, jamais promises.
-    expect(note).not.toMatch(/est ici[^.]*plafond/);
-    expect(note).not.toMatch(/est ici[^.]*taux d'imposition/);
-    expect(note).not.toMatch(/est ici[^.]*date d'ouverture/);
-    // Et elle ne prend aucun type pour exemple, donc rien a y rajouter demain.
-    expect(note).not.toMatch(/livret|PEA|assurance-vie|emprunt/i);
+    // Rien de l'onglet ne nomme une carte que ce type ne porte pas: ni un titre, ni une
+    // phrase, ni une explication derriere une marque.
+    const said = document.body.textContent ?? '';
+    expect(said).not.toMatch(/plafond de versements/i);
+    expect(said).not.toMatch(/taux d'imposition/i);
+    expect(said).not.toMatch(/PEA|assurance-vie|emprunt/i);
     // Et elles sont bien absentes de l'onglet.
     expect(screen.queryByRole('heading', { name: 'Plafond de versements' })).toBeNull();
     expect(screen.queryByRole('heading', { name: "Taux d'imposition" })).toBeNull();
@@ -552,7 +548,8 @@ describe('the opening date of an account', () => {
   it('promises a tax maturity only where there is one', async () => {
     renderTab({ type: 'av' });
     await settle();
-    expect(card()!.textContent).toContain('maturité fiscale');
+    // La clause fiscale est derriere la marque du titre de la carte.
+    expect(within(card()!).getByLabelText(/maturité fiscale/)).toBeTruthy();
     cleanup();
 
     for (const type of ['loan', 'object']) {
@@ -562,6 +559,7 @@ describe('the opening date of an account', () => {
       expect(shown, type).toBeTruthy();
       expect(shown.textContent, type).not.toContain('fiscale');
       expect(shown.textContent, type).not.toContain('seuil');
+      expect(within(shown).queryByLabelText(/maturité fiscale/), type).toBeNull();
       cleanup();
     }
   });
@@ -616,7 +614,7 @@ describe('the opening date of an account', () => {
     // Avant la saisie: la carte ne peut pas dater le seuil, et c'est ce qu'elle dit.
     const before = renderDetail({ type: 'av', openedAt: null }, 'fiscal');
     await settle();
-    expect(said()).toContain("ne connaît pas la date d'ouverture");
+    expect(said()).toContain("Date d'ouverture inconnue");
     before.unmount();
 
     const during = renderDetail({ type: 'av', openedAt: null }, 'settings');

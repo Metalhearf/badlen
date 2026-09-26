@@ -110,7 +110,7 @@ describe('ProfileTab, once the cushion has left', () => {
     await screen.findByLabelText('Personnes à charge');
 
     const fields = [...document.querySelectorAll('input[type="number"]')].map(
-      (el) => document.querySelector(`label[for="${el.id}"] span`)?.textContent,
+      (el) => document.querySelector(`label[for="${el.id}"]`)?.textContent,
     );
     expect(fields).toEqual([
       'Salaire net mensuel',

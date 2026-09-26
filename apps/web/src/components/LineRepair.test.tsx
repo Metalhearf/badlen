@@ -144,7 +144,6 @@ describe('repairing a held line', () => {
       // do with it. It is not an alert: nothing here is a problem to fix.
       const note = screen.getByText(/au prorata/);
       expect(note.textContent).toContain('15000.00');
-      expect(note.textContent).toContain('prix de revient unitaire ne change pas');
       expect(note.textContent).toContain('Remplacez-le');
       expect(note.getAttribute('role')).toBe(null);
     });
@@ -221,9 +220,7 @@ describe('repairing a held line', () => {
       await i18n.changeLanguage('en');
       openForm({ quantity: '100', costBasis: '15000.00' });
       await type(screen.getByLabelText(/quantity/i) as HTMLInputElement, '10');
-      expect(screen.getByText(/in proportion to the new quantity/).textContent).toContain(
-        'Overwrite it',
-      );
+      expect(screen.getByText(/in proportion from/).textContent).toContain('Overwrite it');
     });
   });
 
@@ -341,8 +338,8 @@ describe('repairing a held line', () => {
     // Where that date comes from, and what happens to one written before the rule
     // existed: the stored day is not recomputed behind the reader's back, so the
     // form has to say so and say how to redo it.
-    expect(screen.getByText(/dernier cours connu/)).toBeTruthy();
-    expect(screen.getByText(/garde sa date/)).toBeTruthy();
+    const said = screen.getByLabelText(/dernier cours connu/).getAttribute('aria-label')!;
+    expect(said).toContain('garde la sienne');
   });
 
   /**

@@ -228,7 +228,10 @@ describe('the terms of a loan that funds no property', () => {
     renderTab();
     await settle();
 
-    expect(card().textContent).toContain('Un champ laissé vide garde ce qui est enregistré.');
+    // Ce qu'un champ vide fait est derriere la marque du titre de la carte.
+    expect(
+      within(card()).getByLabelText(/Un champ laissé vide garde ce qui est enregistré/),
+    ).toBeTruthy();
 
     await type('rate', '');
     await type('term', '300');

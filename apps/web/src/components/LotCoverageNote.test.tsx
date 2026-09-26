@@ -35,8 +35,9 @@ describe('LotCoverageNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('1 de vos 3 lignes investies ne porte aucun lot');
-    expect(note.textContent).toContain('inconnu et non nul');
+    expect(note.textContent).toContain("1 ligne investie sur 3 n'a aucun lot daté");
+    // Why the figures stay blank is behind the mark beside the sentence.
+    expect(screen.getByLabelText(/inconnu et non nul/)).toBeTruthy();
   });
 
   it('agrees in the plural when several lines are missing', () => {
@@ -46,7 +47,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '3 de vos 3 lignes investies ne portent aucun lot',
+      "3 lignes investies sur 3 n'ont aucun lot daté",
     );
   });
 
@@ -65,8 +66,8 @@ describe('LotCoverageNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain("1 de vos 2 lignes investies n'est cotée par aucune source");
-    expect(note.textContent).toContain('ne décrivent que vos lignes cotées');
+    expect(note.textContent).toContain("1 ligne investie sur 2 n'est cotée");
+    expect(screen.getByLabelText(/annoncerait une perte totale/)).toBeTruthy();
     // And not the sentence about the dated lots, which is a different absence: both lines
     // carry theirs.
     expect(note.textContent).not.toContain('lot daté');
@@ -101,7 +102,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '2 de vos 3 lignes investies ne sont cotées par aucune source',
+      "2 lignes investies sur 3 ne sont cotées",
     );
   });
 
@@ -120,7 +121,7 @@ describe('LotCoverageNote', () => {
     const note = screen.getByRole('status');
     // The price first: it says which lines the row above describes at all, before what is
     // missing inside them.
-    expect(note.textContent).toMatch(/cotée par aucune source[\s\S]*ne porte aucun lot/);
+    expect(note.textContent).toMatch(/n'est cotée[\s\S]*n'a aucun lot daté/);
   });
 
   it('says the same thing in English', async () => {
@@ -131,7 +132,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '2 of your 2 invested lines carry no dated buy or sell lot',
+      '2 invested lines of 2 carry no dated lot',
     );
     cleanup();
     render(
@@ -145,7 +146,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      '1 of your 2 invested lines is quoted by no source',
+      '1 invested line of 2 is not quoted',
     );
   });
 });

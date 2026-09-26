@@ -7,6 +7,7 @@ import { invalidateValuation } from '../lib/invalidate';
 import { parseDateInput, renderDateInput } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, DateField, TextField } from './ui';
+import { InfoDot } from './HoverCard';
 
 /**
  * A figure the lots answer, in place of a field: the value, and why it is not typed here.
@@ -25,14 +26,15 @@ function DerivedValue({
 }) {
   return (
     <div>
-      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
+      {/* Where the figure comes from, and what became of the one that was typed, behind
+          the mark: two sentences under every read-only box turned this form into prose. */}
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        <span className="min-w-0">{label}</span>
+        <InfoDot text={kept ? `${why}\n\n${kept}` : why} title={label} />
       </span>
       <p className="tnum rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-2.5 text-sm">
         {value}
       </p>
-      <p className="mt-1 text-xs text-ink-soft">{why}</p>
-      {kept && <p className="mt-0.5 text-xs text-ink-faint">{kept}</p>}
     </div>
   );
 }
@@ -336,11 +338,11 @@ export function HoldingRepairForm({
         <DateField
           id="repair-entry-date"
           label={t('positions.repair.entryDate')}
+          info={t('positions.repair.entryDateHint')}
           value={parseDateInput(entryText) ?? ''}
           onChange={(_iso, typed) => setEntryText(typed)}
         />
       </div>
-      <p className="mt-2 text-xs text-ink-faint">{t('positions.repair.entryDateHint')}</p>
       {/* A state, not a value: it is the reader saying what no source can say, since
           all three answer zero when they have nothing and a zero from a source is
           refused for that very reason. */}
@@ -367,11 +369,7 @@ export function HoldingRepairForm({
               made before the rule existed: the stored day is left exactly as it was
               rather than silently recomputed, and the reader is told how to recompute
               it themselves. */}
-          {worthless && (
-            <span className="mt-0.5 block text-xs text-ink-faint">
-              {t('positions.repair.worthlessDated')}
-            </span>
-          )}
+          {worthless && <InfoDot text={t('positions.repair.worthlessDated')} />}
         </span>
       </label>
       {error && (

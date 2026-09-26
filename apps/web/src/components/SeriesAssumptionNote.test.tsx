@@ -38,10 +38,11 @@ describe('SeriesAssumptionNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('1 point de cette courbe');
+    expect(note.textContent).toContain('1 point reconstitué');
     // Date through the reader's own format preference, hence the short month.
     expect(note.textContent).toContain('31 janv. 2025');
-    expect(note.textContent).toContain('faute de lot daté');
+    // Why it was rebuilt is behind the mark beside the sentence.
+    expect(screen.getByLabelText(/faute de lot daté/)).toBeTruthy();
   });
 
   it('agrees in the plural and bounds the period', () => {
@@ -51,7 +52,7 @@ describe('SeriesAssumptionNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('48 points de cette courbe');
+    expect(note.textContent).toContain('48 points reconstitués');
     expect(note.textContent).toContain('31 janv. 2019');
     expect(note.textContent).toContain('31 déc. 2022');
   });
@@ -64,8 +65,8 @@ describe('SeriesAssumptionNote', () => {
       />,
     );
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('2 points on this curve');
-    expect(note.textContent).toContain('for want of dated lots');
+    expect(note.textContent).toContain('2 points rebuilt');
+    expect(screen.getByLabelText(/for want of a dated lot/)).toBeTruthy();
   });
 
   it('speaks in the quiet ink, and not in the alarm one', () => {

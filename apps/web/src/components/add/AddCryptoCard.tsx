@@ -126,10 +126,10 @@ export function AddCryptoCard({
           <DateField
             id="c-entry"
             label={t('addCrypto.entryDate')}
+            info={t('addCrypto.entryDateHint')}
             value={parseDateInput(entry) ?? ''}
             onChange={(_iso, typed) => setEntry(typed)}
           />
-          <p className="text-xs text-ink-faint">{t('addCrypto.entryDateHint')}</p>
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

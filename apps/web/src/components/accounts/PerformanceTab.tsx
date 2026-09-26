@@ -273,12 +273,6 @@ function PerformanceBody({
                 ? 'accounts.perf.method.text'
                 : `accounts.perf.noReturn.${nature}.${level}`,
             )}
-            // The same sentence is printed in full under the chart whenever the flows are
-            // unknown, and the mark carried it as its accessible name: a screen reader
-            // read the paragraph, then read it again off this mark. Hidden rather than
-            // removed -- with a mouse it is still the way to those words without
-            // scrolling past the curve.
-            repeatsVisibleText={!flowsKnown}
           />
         </span>
       </div>
@@ -330,7 +324,7 @@ function PerformanceBody({
               ways and a negative band in a stack of positives is drawn under the axis,
               where it reads as a debt. */}
           {data.stackMismatch && (
-            <p className="mt-2 measure-note text-xs text-ink-faint">
+            <p className="mt-2 measure-note flex items-baseline gap-1 text-xs text-ink-faint">
               <MoneyText>
                 {t('netWorth.stack.mismatch', {
                   amount: formatEur(Number(data.stackMismatch.worstEur), { decimals: 0 }),
@@ -338,6 +332,7 @@ function PerformanceBody({
                   of: data.stackMismatch.of,
                 })}
               </MoneyText>
+              <InfoDot text={t('netWorth.stack.mismatchWhy')} />
             </p>
           )}
         </>
@@ -428,10 +423,11 @@ function PerformanceBody({
       )}
 
       {/* Under the chart and not in a tooltip: a reader who cannot be shown a return has
-          to be told so where the missing figure would have been, and told once. */}
+          to be told so where the missing figure would have been. One line here, and why
+          behind the mark on the figure above, which carries the whole sentence. */}
       {!flowsKnown && (
         <p className="mt-3 measure-note text-xs text-ink-faint">
-          {t(`accounts.perf.noReturn.${nature}.${level}`)}
+          {t(`accounts.perf.noReturn.${nature}.short`)}
         </p>
       )}
       <SeriesGapNote gap={data.seriesGap} />

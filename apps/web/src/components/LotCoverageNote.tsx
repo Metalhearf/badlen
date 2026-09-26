@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
+import { InfoDot } from './HoverCard';
 
 /** What the money-in figures of the performance page rest on, as the API reports it. */
 export interface LotCoverage {
@@ -68,9 +69,15 @@ export function LotCoverageNote({
           })
       : null;
   if (!unpriced && !lots) return null;
+  // What is missing stays on screen; why the figures stay blank rather than read zero is
+  // behind the mark, where it costs no line and is one keystroke away.
+  const why = [unpriced ? t('perf.lots.unpricedWhy') : null, lots ? t('perf.lots.missingWhy') : null]
+    .filter(Boolean)
+    .join('\n\n');
   return (
-    <p role="status" className={clsx('mt-2 text-xs text-ink-soft', className)}>
+    <p role="status" className={clsx('mt-2 flex items-baseline gap-1 text-xs text-ink-soft', className)}>
       {[unpriced, lots].filter(Boolean).join(' ')}
+      <InfoDot text={why} />
     </p>
   );
 }

@@ -10,7 +10,7 @@ import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import type { LoanRow, RealEstateResponse } from '../../lib/realEstate';
 import { LoadError } from '../LoadError';
-import { Button, Card, Loading, TextField } from '../ui';
+import { Button, Card, Loading, SectionTitle, TextField } from '../ui';
 
 /**
  * What a loan was borrowed on: the amount, the rate and the term -- the three columns the
@@ -48,11 +48,14 @@ export function LoanTerms({ account, onChanged }: { account: AccountRow; onChang
 
   return (
     <Card>
-      <h2 className="text-sm font-medium">{t('accounts.settings.loanTerms.title')}</h2>
-      <p className="measure-line mt-1 text-xs text-ink-faint">
-        {t('accounts.settings.loanTerms.hint')}
-        {account.archived ? '' : ` ${t('accounts.settings.loanTerms.blankKeeps')}`}
-      </p>
+      <SectionTitle
+        title={t('accounts.settings.loanTerms.title')}
+        info={
+          t('accounts.settings.loanTerms.hint') +
+          (account.archived ? '' : ` ${t('accounts.settings.loanTerms.blankKeeps')}`)
+        }
+        size="sm"
+      />
 
       {isError && !data && (
         <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />

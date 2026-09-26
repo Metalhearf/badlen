@@ -8,7 +8,7 @@ import { formatDate } from '../lib/prefs';
 import { Money } from '../lib/privacy';
 import { IconEdit, IconTrash } from './icons';
 import { RowIconButton } from './rowActions';
-import { Button, DateField, TextField } from './ui';
+import { Button, DateField, SectionTitle, TextField } from './ui';
 
 interface BalanceRow {
   id: string;
@@ -100,8 +100,12 @@ export function BalanceHistory({
 
   return (
     <section className="mt-5 border-t border-line pt-4">
-      <h3 className="text-sm font-medium">{heading?.title ?? t('balances.title')}</h3>
-      <p className="mt-1 text-xs text-ink-faint">{heading?.hint ?? t('balances.hint')}</p>
+      <SectionTitle
+        title={heading?.title ?? t('balances.title')}
+        info={heading?.hint ?? t('balances.hint')}
+        level={3}
+        size="sm"
+      />
       {error && (
         <p role="alert" className="mt-2 text-sm text-negative">
           {error}

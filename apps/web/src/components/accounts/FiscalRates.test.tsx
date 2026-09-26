@@ -146,7 +146,15 @@ async function settle() {
   }
 }
 
+/** What the card says, printed or folded behind an information mark. */
 function text(container: HTMLElement) {
+  const marks = [...container.querySelectorAll('[aria-label]')]
+    .map((el) => el.getAttribute('aria-label') ?? '')
+    .join(' ');
+  return `${plain(container)} ${marks}`.replace(/\s+/g, ' ');
+}
+
+function plain(container: HTMLElement) {
   return container.textContent?.replace(/\s+/g, ' ') ?? '';
 }
 
@@ -311,8 +319,8 @@ describe('the tax rates of an account', () => {
     const onAv = text(life.container);
     expect(onAv).toContain('Badlen ne connaît pas votre foyer fiscal');
     expect(onAv).toContain('Sur une assurance-vie');
-    expect(onAv).toContain('la date de chacun de vos versements');
-    expect(onAv).toContain('le total versé sur vos autres contrats');
+    expect(onAv).toContain('vos dates de versement');
+    expect(onAv).toContain("ce que vous avez versé ailleurs");
     cleanup();
 
     const flat = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });

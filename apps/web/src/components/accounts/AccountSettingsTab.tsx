@@ -8,7 +8,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
 import { formatDate } from '../../lib/prefs';
-import { Button, Card, DateField, TextField } from '../ui';
+import { Button, Card, DateField, SectionTitle, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { ContributionCap } from './ContributionCap';
@@ -75,7 +75,6 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
           the end of a screen, so it has to be one. */}
       <AccountActions account={account} onChanged={invalidate} />
 
-      <p className="measure-line text-xs text-ink-faint">{t('accounts.settings.note')}</p>
     </div>
   );
 }
@@ -208,11 +207,11 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
 
   return (
     <Card>
-      <h2 className="text-sm font-medium">{dated('label')}</h2>
-      <p className="measure-line mt-1 text-xs text-ink-faint">
-        {dated('hint')}
-        {datesAThreshold ? ` ${t('accounts.settings.openedAtHintTax')}` : ''}
-      </p>
+      <SectionTitle
+        title={dated('label')}
+        info={dated('hint') + (datesAThreshold ? ` ${t('accounts.settings.openedAtHintTax')}` : '')}
+        size="sm"
+      />
 
       {/* A closed account is read and not written, which is the rule the payment ceiling
           beside this card already applies. The date it carries stays on screen -- it is a

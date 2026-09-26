@@ -158,8 +158,8 @@ describe('Fees: what the page claims', () => {
     await settle();
 
     const title = screen.getByText('Frais courants des fonds');
-    // The heading is a span inside the heading element, which is itself inside the row.
-    const row = title.closest('h2')?.parentElement;
+    // The heading sits in the span that also carries the mark, itself inside the row.
+    const row = title.closest('h2')?.parentElement?.parentElement;
     expect(row?.className).toContain('flex-wrap');
     expect(row?.textContent).toContain('Le pourcentage annuel prélevé par chaque fonds');
   });

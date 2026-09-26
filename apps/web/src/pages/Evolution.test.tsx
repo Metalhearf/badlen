@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
 
@@ -130,7 +130,7 @@ describe('Evolution', () => {
     // The loading state carries a role=status of its own, so wait for the card.
     await screen.findByText('Évolution du portefeuille');
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('1 point de cette courbe');
+    expect(note.textContent).toContain('1 point du 28 févr. 2026');
     // Date shown through the reader's own format preference, hence the short month.
     expect(note.textContent).toContain('28 févr. 2026');
   });
@@ -151,8 +151,9 @@ describe('Evolution', () => {
     renderPage();
     await screen.findByText('Évolution du portefeuille');
     const note = screen.getByRole('status');
-    expect(note.textContent).toContain('2 points de cette courbe');
-    expect(note.textContent).toContain('faute de lots datés');
+    expect(note.textContent).toContain('2 points reconstitués');
+    // Why the past was rebuilt is behind the mark beside the sentence.
+    expect(within(note).getByLabelText(/faute de lot daté/)).toBeTruthy();
     expect(note.textContent).toContain('31 janv. 2025');
   });
 

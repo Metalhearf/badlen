@@ -422,14 +422,14 @@ describe("the performance is a purchase's and nothing else's", () => {
   it('explains the percentage once, and only where there is an order', async () => {
     const { unmount } = renderTab([account('acc-2')]);
     await settle();
-    expect(screen.getAllByText(/dernier cours connu/)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/dernier cours connu/)).toHaveLength(1);
 
     // A perimeter of cash flows alone never draws the sentence: there is nothing to explain.
     unmount();
     movementsAre(CASH_ONLY);
     renderTab([account('acc-1')]);
     await settle();
-    expect(screen.queryByText(/dernier cours connu/)).toBeNull();
+    expect(screen.queryByLabelText(/dernier cours connu/)).toBeNull();
   });
 });
 
@@ -706,7 +706,7 @@ describe('the list says when it is capped', () => {
     renderTab([account('acc-1')]);
     await settle();
 
-    expect(screen.getByText(/3 mouvements affichés sur 412/)).not.toBeNull();
+    expect(screen.getByText(/3 mouvements sur 412/)).not.toBeNull();
 
     await click(screen.getByText('Afficher plus de mois'));
     const asked = get.mock.calls.map(([p]) => p).filter((p: string) => p.startsWith('/movements'));
@@ -725,7 +725,7 @@ describe('the list says when it is capped', () => {
     renderTab([account('acc-1')]);
     await settle();
 
-    expect(screen.getByText(/Aucun mouvement sur ce périmètre/)).not.toBeNull();
+    expect(screen.getByText(/Aucun mouvement ici/)).not.toBeNull();
   });
 });
 

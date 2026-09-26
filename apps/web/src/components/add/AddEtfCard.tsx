@@ -153,10 +153,10 @@ export function AddEtfCard({
           <DateField
             id="e-entry"
             label={t('addEtf.entryDate')}
+            info={t('addEtf.entryDateHint')}
             value={parseDateInput(entry) ?? ''}
             onChange={(_iso, typed) => setEntry(typed)}
           />
-          <p className="text-xs text-ink-faint">{t('addEtf.entryDateHint')}</p>
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

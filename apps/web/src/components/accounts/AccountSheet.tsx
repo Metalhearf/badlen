@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { invalidateAccount } from '../../lib/invalidate';
 import type { AccountRow } from '../../lib/accounts';
 import { accountTypeLabel } from '../../lib/assetClasses';
-import { Button, Card, TextField } from '../ui';
+import { Button, Card, SectionTitle, TextField } from '../ui';
 
 /**
  * What this account *is*: the bank holding it, what it is denominated in, what kind of
@@ -32,10 +32,11 @@ export function AccountSheet({ account }: { account: AccountRow }) {
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-medium">{t('accounts.sheet.title')}</h2>
-          <p className="mt-1 measure-line text-xs text-ink-faint">{t('accounts.sheet.hint')}</p>
-        </div>
+        <SectionTitle
+          title={t('accounts.sheet.title')}
+          info={t('accounts.sheet.hint')}
+          size="sm"
+        />
         {/* An archived account is a closed one: read, never written, exactly as the
             balance form and the lines table below decide. */}
         {!account.archived && !editing && (
@@ -186,7 +187,6 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         autoComplete="off"
         spellCheck={false}
       />
-      <p className="measure-line text-xs text-ink-faint">{t('accounts.sheet.optional')}</p>
       {error && (
         <p role="alert" className="text-sm text-negative">
           {error}

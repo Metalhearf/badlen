@@ -236,17 +236,17 @@ describe('the card under a filter: what it shows and what it withholds', () => {
   // they are, rather than letting the pill be read as a return.
   it('says the contributions are inside when the set does not date them', () => {
     card(subset());
-    expect(screen.getByText(/mouvement de la valeur/)).toBeTruthy();
+    expect(screen.getByText(/la variation les comprend/)).toBeTruthy();
   });
 
   it('says nothing of the sort of the whole wealth, where transfers are internal', () => {
     card(subset({ categories: null, category: 'all' }));
-    expect(screen.queryByText(/mouvement de la valeur/)).toBeNull();
+    expect(screen.queryByText(/la variation les comprend/)).toBeNull();
   });
 
   it('says nothing of the sort of a set whose every category dates its movements', () => {
     card(subset({ categories: ['crypto', 'investissement'], flowsKnown: true }));
-    expect(screen.queryByText(/mouvement de la valeur/)).toBeNull();
+    expect(screen.queryByText(/la variation les comprend/)).toBeNull();
   });
 
   // The chip above says a year; the answer says it measured from 17 August. Which of

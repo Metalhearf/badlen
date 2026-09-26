@@ -11,7 +11,7 @@
     "insightsTitle": "Chiffres clés",
     "blank": {
       "title": "Votre patrimoine commence ici",
-      "help": "Cette page réunit la valeur de tout ce que vous détenez, sa répartition entre livrets, actions, immobilier et crypto, et le détail de vos dépenses sur la période choisie. Ouvrez un premier compte, même approximatif : un solde de compte courant suffit à la faire vivre."
+      "help": "La valeur de tout ce que vous détenez, sa répartition, et où va votre argent."
     },
     "categoryFilter": "Catégories affichées",
     "someCategories": "{{count}} catégories"
@@ -21,12 +21,14 @@
     "subtitle": "Portefeuille investi (Actions & Fonds)",
     "loading": "Chargement des performances…",
     "lots": {
-      "fromCostBasis": "Aucune de vos lignes investies ne porte de lot daté. L'investi et la plus-value sont déduits des prix de revient que vous avez saisis, au centime près. Le TRI, le TTWR, la volatilité et le Sharpe restent vides : ils demandent les dates d'achat, qu'un prix de revient ne porte pas.",
-      "missing_one": "{{count}} de vos {{total}} lignes investies ne porte aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
-      "missing_other": "{{count}} de vos {{total}} lignes investies ne portent aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
-      "unpriced_one": "{{count}} de vos {{total}} lignes investies n'est cotée par aucune source : sa valeur pèse zéro ici, donc son prix de revient en est retiré avec elle. Les montants investis et la plus-value ci-dessus ne décrivent que vos lignes cotées — compter ce qu'une ligne sans cours a coûté contre le zéro qu'elle apporte annoncerait une perte totale sur cette ligne.",
-      "unpriced_other": "{{count}} de vos {{total}} lignes investies ne sont cotées par aucune source : leur valeur pèse zéro ici, donc leur prix de revient en est retiré avec elles. Les montants investis et la plus-value ci-dessus ne décrivent que vos lignes cotées — compter ce qu'une ligne sans cours a coûté contre le zéro qu'elle apporte annoncerait une perte totale sur cette ligne.",
-      "unpricedOnly": "Aucune de vos lignes investies n'est cotée par une source, donc leur valeur pèse zéro ici. Le total versé et la plus-value restent vides plutôt que d'annoncer la perte totale que leurs prix de revient produiraient face à ce zéro."
+      "fromCostBasis": "Sans lot daté : l'investi vient de vos prix de revient, les rendements restent vides.",
+      "missingWhy": "Sans lot daté, ce que vous avez versé est inconnu et non nul : ces figures restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
+      "missing_one": "{{count}} ligne investie sur {{total}} n'a aucun lot daté : ce que vous avez versé reste inconnu.",
+      "missing_other": "{{count}} lignes investies sur {{total}} n'ont aucun lot daté : ce que vous avez versé reste inconnu.",
+      "unpriced_one": "{{count}} ligne investie sur {{total}} n'est cotée : elle ne compte pas dans ces montants.",
+      "unpriced_other": "{{count}} lignes investies sur {{total}} ne sont cotées : elles ne comptent pas dans ces montants.",
+      "unpricedOnly": "Aucune de vos lignes investies n'est cotée : l'investi et la plus-value restent vides.",
+      "unpricedWhy": "Une ligne sans cours pèse zéro ici, donc son prix de revient en est retiré avec elle : le compter contre ce zéro annoncerait une perte totale."
     },
     "invested": {
       "label": "Investi",
@@ -64,7 +66,7 @@
     "complete": "Compléter votre patrimoine",
     "assetsTitle": "Actifs",
     "liabilitiesTitle": "Passifs",
-    "liabilitiesNote": "Une dette n'est pas un actif : elle est listée à part et n'entre dans aucune part ci-dessus. L'écart entre le brut et le net du graphe, c'est elle.",
+    "liabilitiesNote": "Une dette n'est pas un actif : listée à part, elle n'entre dans aucune part ci-dessus.",
     "accountCount_one": "{{count}} compte",
     "accountCount_other": "{{count}} comptes",
     "shareOfAssets": "{{pct}} des actifs",
@@ -101,18 +103,20 @@
       "noReturn": {
         "title": "Aucune performance affichée",
         "stated": {
-          "category": "Aucun pourcentage n'est affiché ici : cette catégorie porte des comptes dont la valeur est un solde que vous saisissez, et rien n'y date l'argent que vous y versez. Un livret qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain.",
-          "account": "Aucun pourcentage n'est affiché ici : la valeur de ce compte est un solde que vous saisissez, et rien ne date l'argent que vous y versez. Un solde qui passe de 7 500 € à 8 000 € n'a peut-être rien rapporté : la différence peut être un virement. Le montant ci-dessus est donc la variation de la valeur, et pas un gain."
+          "category": "La valeur de ces comptes est un solde que vous saisissez, et rien ne date l'argent que vous y versez : un solde passé de 7 500 € à 8 000 € a peut-être seulement reçu un virement. Le montant ci-dessus est une variation de valeur, pas un gain.",
+          "short": "Aucun pourcentage ici : rien ne date l'argent que vous versez.",
+          "account": "La valeur de ce compte est un solde que vous saisissez, et rien ne date l'argent que vous y versez : un solde passé de 7 500 € à 8 000 € a peut-être seulement reçu un virement. Le montant ci-dessus est une variation de valeur, pas un gain."
         },
         "debt": {
-          "category": "Aucun pourcentage n'est affiché ici : cette catégorie ne porte que des dettes, et une dette ne rapporte rien. Un prêt qui passe de 165 000 € à 153 000 € n'a rien produit : la différence, ce sont les mensualités que vous avez remboursées. Le montant ci-dessus est donc la variation de ce que vous devez, et pas un gain.",
-          "account": "Aucun pourcentage n'est affiché ici : ce compte est une dette, et une dette ne rapporte rien. Un prêt qui passe de 165 000 € à 153 000 € n'a rien produit : la différence, ce sont les mensualités que vous avez remboursées. Le montant ci-dessus est donc la variation de ce que vous devez, et pas un gain."
+          "category": "Ces comptes sont des dettes, et une dette ne rapporte rien : un prêt passé de 165 000 € à 153 000 € a été remboursé. Le montant ci-dessus est la variation de ce que vous devez.",
+          "short": "Aucun pourcentage ici : une dette ne rapporte rien.",
+          "account": "Ce compte est une dette, et une dette ne rapporte rien : un prêt passé de 165 000 € à 153 000 € a été remboursé. Le montant ci-dessus est la variation de ce que vous devez."
         }
       },
-      "tooShort": "Pas encore assez d'historique pour mesurer quoi que ce soit sur cette période : il faut deux points pour comparer. Choisissez une période plus large.",
+      "tooShort": "Pas assez d'historique sur cette période : il en faut deux points. Élargissez-la.",
       "tooShortStated": {
-        "category": "Aucun historique sur cette période : les comptes de cette catégorie valent le solde que vous avez saisi, à la date où vous l'avez saisi. Leur courbe se construit à mesure que vous en saisissez de nouveaux.",
-        "account": "Aucun historique sur cette période : ce compte vaut le solde que vous avez saisi, à la date où vous l'avez saisi. Sa courbe se construit à mesure que vous en saisissez de nouveaux."
+        "category": "Aucun historique ici : ces comptes valent les soldes saisis, aux jours dits. La courbe se construit à mesure.",
+        "account": "Aucun historique ici : ce compte vaut le solde saisi, au jour dit. Sa courbe se construit à mesure."
       },
       "view": {
         "line": "Courbe de la catégorie",
@@ -121,12 +125,12 @@
     },
     "analysis": {
       "noLines": {
-        "category": "Aucun compte de cette catégorie ne tient de ligne : il n'y a donc ni frais courants ni secteurs à lire ici.",
+        "category": "Aucun compte de cette catégorie ne tient de ligne : ni frais courants ni secteurs à lire ici.",
         "account": "Ce compte ne détient aucune ligne : il n'y a ni frais courants ni secteurs à lire ici."
       },
       "noFunds": {
-        "category": "Aucune ligne de cette catégorie n'est un fonds, un ETF ou une action : aucune ne porte de frais courants, aucune n'appartient à un secteur. Rien n'est affiché ici plutôt que des zéros.",
-        "account": "Aucune ligne de ce compte n'est un fonds, un ETF ou une action : aucune ne porte de frais courants, aucune n'appartient à un secteur. Rien n'est affiché ici plutôt que des zéros."
+        "category": "Aucune ligne de cette catégorie n'est un fonds, un ETF ou une action : rien à afficher.",
+        "account": "Aucune ligne de ce compte n'est un fonds, un ETF ou une action : rien à afficher ici."
       },
       "fees": {
         "title": "Frais courants",
@@ -138,19 +142,19 @@
         },
         "threshold": {
           "title": "D'où vient ce seuil",
-          "text": "Cette page appelle « optimisé » des frais courants moyens inférieurs ou égaux à {{threshold}} par an. Ce seuil est celui de cette application : ni une norme, ni un conseil. Il situe un ordre de grandeur, un ETF indiciel large coûtant souvent moins de 0,30 % par an et un fonds géré activement souvent plus de 1,50 %. La moyenne est pondérée par la valeur de chaque ligne et non par leur nombre : une grosse ligne bon marché y pèse plus qu'une petite ligne chère."
+          "text": "« Optimisé » veut dire des frais courants moyens inférieurs ou égaux à {{threshold}} par an. Ce seuil est celui de cette application : ni une norme, ni un conseil. La moyenne est pondérée par la valeur des lignes, pas par leur nombre."
         },
         "restsOn": {
-          "category": "Moyenne pondérée par la valeur des lignes, calculée sur les {{amount}} de cette catégorie ({{share}} de sa valeur investie) dont la ligne indique des frais courants.",
-          "account": "Moyenne pondérée par la valeur des lignes, calculée sur les {{amount}} de ce compte ({{share}} de sa valeur investie) dont la ligne indique des frais courants."
+          "category": "Pondérée par la valeur, sur les {{amount}} de cette catégorie ({{share}}) aux frais connus.",
+          "account": "Pondérée par la valeur, sur les {{amount}} de ce compte ({{share}}) aux frais connus."
         },
         "noneEntered": {
-          "category": "Aucune ligne de cette catégorie n'indique de frais courants : il n'y a donc rien à juger ici. Vous pouvez les saisir ligne par ligne depuis la page Frais.",
-          "account": "Aucune ligne de ce compte n'indique de frais courants : il n'y a donc rien à juger ici. Vous pouvez les saisir ligne par ligne depuis la page Frais."
+          "category": "Aucune ligne de cette catégorie n'a de frais courants : saisissez-les depuis la page Frais.",
+          "account": "Aucune ligne de ce compte n'a de frais courants : saisissez-les depuis la page Frais."
         },
         "projected": "de frais sur {{years}} ans",
-        "projectedNote": "Votre valeur investie d'aujourd'hui, tenue constante et prélevée à {{ter}} par an pendant {{years}} ans. C'est un ordre de grandeur et pas une somme que vous paierez : ni vos versements à venir ni la hausse ou la baisse de vos lignes n'y sont.",
-        "projectedNoteDefault": "Aucun frais courant saisi : la projection tourne au taux par défaut de {{ter}} par an, appliqué à votre valeur investie d'aujourd'hui tenue constante pendant {{years}} ans. Saisissez vos frais réels pour que ce montant vous concerne.",
+        "projectedNote": "Votre valeur investie tenue constante, prélevée à {{ter}} par an pendant {{years}} ans.",
+        "projectedNoteDefault": "Aucun frais saisi : projection au taux par défaut de {{ter}} par an sur {{years}} ans.",
         "yearTick_one": "{{count}} an",
         "yearTick_other": "{{count}} ans",
         "yearLabel_one": "Au bout d'{{count}} an",
@@ -160,16 +164,16 @@
       "sectors": {
         "title": "Exposition sectorielle",
         "none": {
-          "category": "Aucune source ne donne la répartition sectorielle des lignes de cette catégorie : c'est le cas des actions détenues en direct et des fonds que la source ne couvre pas.",
-          "account": "Aucune source ne donne la répartition sectorielle des lignes de ce compte : c'est le cas des actions détenues en direct et des fonds que la source ne couvre pas."
+          "category": "Aucune source ne donne la répartition sectorielle des lignes de cette catégorie.",
+          "account": "Aucune source ne donne la répartition sectorielle des lignes de ce compte."
         },
         "coversAll": {
-          "category": "Ces parts portent sur la totalité de la valeur investie de cette catégorie, soit {{amount}}.",
+          "category": "Ces parts portent sur toute la valeur investie de cette catégorie, soit {{amount}}.",
           "account": "Ces parts portent sur la totalité de la valeur investie de ce compte, soit {{amount}}."
         },
         "coversPart": {
-          "category": "Ces parts portent sur {{share}} de la valeur investie de cette catégorie, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas.",
-          "account": "Ces parts portent sur {{share}} de la valeur investie de ce compte, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas."
+          "category": "Ces parts portent sur {{share}} de la valeur investie de cette catégorie ({{amount}}).",
+          "account": "Ces parts portent sur {{share}} de la valeur investie de ce compte, soit {{amount}}."
         }
       }
     },
@@ -178,7 +182,7 @@
       "linesTitle": "Répartition par ligne",
       "total": "Total",
       "owed": "Dû",
-      "owedNote": "Une part de camembert ne peut pas être négative : les parts ci-dessus sont donc celles de ce que vous devez, chaque prêt rapporté au total dû, et non des parts de vos actifs.",
+      "owedNote": "Une part ne peut pas être négative : ce sont des parts de ce que vous devez, pas de vos actifs.",
       "nothingAccounts": "Rien à répartir : aucun compte de cette catégorie ne pèse quoi que ce soit aujourd'hui.",
       "nothingLines": "Rien à répartir : aucune ligne de ce compte ne pèse quoi que ce soit aujourd'hui.",
       "others_one": "{{count}} autre",
@@ -186,25 +190,25 @@
       "asideTitle": "Hors du camembert",
       "inTheRed": "Solde négatif : une part ne peut pas être négative, donc ce montant reste hors du cercle.",
       "worthNothing": "Vaut zéro : il n'y a pas de part à en tirer.",
-      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles."
+      "linesOnly": "Parts des lignes seules : ce compte porte aussi un solde saisi à la main."
     },
     "quantityHeld": "{{qty}} détenus",
     "openLineOf": "Ouvrir la ligne {{name}}",
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
     "operations": {
       "title": "Vos opérations",
-      "subtitle": "Chaque entrée et chaque sortie d'argent enregistrée, tous comptes confondus : à chercher, filtrer, catégoriser et corriger."
+      "subtitle": "Chaque entrée et sortie d'argent, tous comptes confondus."
     },
     "lines": {
       "title": "Vos lignes",
-      "subtitle": "Chaque titre et chaque crypto que vous détenez, tous comptes confondus, valorisés au dernier cours connu.",
+      "subtitle": "Chaque titre et chaque crypto détenus, tous comptes confondus.",
       "blank": {
         "title": "Aucune ligne pour l'instant",
-        "help": "Dès que vous détiendrez un ETF, une action, un fonds ou une crypto, ils seront listés ici, avec leur valeur, leur gain et leur tendance.",
+        "help": "Vos ETF, actions, fonds et cryptos seront listés ici, avec leur valeur et leur gain.",
         "cta": "Compléter votre patrimoine"
       }
     },
-    "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, qui s'ajoute à ses lignes dans le montant ci-dessus.",
+    "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, ajouté à ses lignes ci-dessus.",
     "fiscal": {
       "title": "Fiscalité (estimation)",
       "subtitle": "Impôt latent sur ce compte",
@@ -213,29 +217,30 @@
       "saving": "Économie en attendant",
       "savingInfo": "L'écart entre vendre maintenant et vendre après le seuil des {{years}} ans de cette enveloppe : c'est ce que la patience vous fait gagner.",
       "maturityRate": "Le même calcul au taux qui s'appliquera passé le seuil des {{years}} ans : {{rate}} % en tout, soit {{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
-      "assumption": "Hypothèse : {{rate}} % sur la TOTALITÉ de la plus-value ({{income}} % d'impôt sur le revenu, {{social}} % de prélèvements sociaux).",
+      "assumption": "Hypothèse : {{rate}} % sur toute la plus-value.",
+      "assumptionRates": "{{income}} % d'impôt sur le revenu et {{social}} % de prélèvements sociaux.",
       "assumptionAllowance": "Aucun abattement n'en est déduit : le montant réellement dû est plus bas s'il vous en reste un.",
-      "assumptionAllowanceAhead": "Aucun abattement n'est déduit du montant à maturité ni de l'économie qui en découle : passé le cap, l'impôt sur le revenu ne frappe que la part de la plus-value au-delà de votre abattement annuel, donc l'impôt peut être plus bas et l'économie plus grande s'il vous en reste un.",
+      "assumptionAllowanceAhead": "Aucun abattement n'est déduit : passé le cap, l'impôt ne frappe que la part au-delà de votre abattement annuel, donc il peut être plus bas s'il vous en reste un.",
       "assumptionSet": "Ces taux se règlent sur l'onglet Réglages de ce compte.",
-      "noThreshold": "Cette enveloppe n'a aucun seuil de durée : attendre ne change pas cet impôt, seul le montant de la plus-value le fait.",
+      "noThreshold": "Cette enveloppe n'a aucun seuil de durée : seul le montant de la plus-value change cet impôt.",
       "matured": "Le seuil des {{years}} ans est passé.",
       "maturedDrop": "Le taux réduit s'applique déjà, il n'y a plus rien à attendre de la durée.",
       "noSaving": "Aux taux appliqués ici, le taux d'après le seuil n'est pas plus bas que celui d'aujourd'hui.",
       "reachedOn": "Le seuil des {{years}} ans est atteint le {{date}}.",
-      "openedUnknown": "Badlen ne connaît pas la date d'ouverture de ce compte, donc pas la date du seuil des {{years}} ans : elle se saisit sur l'onglet Réglages."
+      "openedUnknown": "Date d'ouverture inconnue, donc seuil des {{years}} ans non daté : saisissez-la dans Réglages."
     },
     "balanceTitle": "Solde de ce compte",
-    "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, à la date où vous l'avez saisi.",
+    "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, au jour dit.",
     "cash": {
       "title": "Espèces",
-      "hint": "L'argent disponible dans cette enveloppe et investi dans aucune ligne : ce que vous y avez versé sans l'avoir placé, ou le produit d'une vente. Il s'ajoute à la valeur des lignes pour faire le montant de ce compte.",
-      "none": "Cette enveloppe a un compte espèces, et il est vide : tout ce que ce compte vaut est dans ses lignes. Saisissez un solde le jour où de l'argent y attend.",
+      "hint": "L'argent de cette enveloppe qui n'est dans aucune ligne. Il s'ajoute à la valeur des lignes.",
+      "none": "Le compte espèces de cette enveloppe est vide : tout ce qu'elle vaut est dans ses lignes.",
       "add": "Saisir un solde espèces",
       "amount": "Solde espèces",
       "saved": "Solde espèces enregistré.",
       "share": "dont {{amount}} en espèces",
       "historyTitle": "Historique des espèces",
-      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie.",
+      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige, la corbeille retire.",
       "close": "Fermer"
     },
     "taxRates": {
@@ -249,7 +254,7 @@
       "incomeBefore": "Impôt sur le revenu avant {{years}} ans",
       "maturedIncome": "Impôt sur le revenu après {{years}} ans",
       "why": "Badlen ne connaît pas votre foyer fiscal, dont dépend le taux réel.",
-      "whyLife": "Sur une assurance-vie, il ignore aussi la date de chacun de vos versements et le total versé sur vos autres contrats, dont dépend le taux d'après le cap.",
+      "whyLife": "Sur une assurance-vie, il ignore aussi vos dates de versement et ce que vous avez versé ailleurs.",
       "whyDefault": "Les taux ci-dessus sont donc ceux du cas courant.",
       "badRate": "Un taux se saisit en pourcentage, entre 0 et 100, avec au plus une décimale.",
       "saved": "Taux enregistrés.",
@@ -260,7 +265,7 @@
     "cap": {
       "title": "Plafond de versements",
       "unknown": "Badlen ne sait pas combien vous avez versé sur ce compte.",
-      "why": "Le plafond de {{cap}} porte sur vos versements, pas sur la valeur du compte : les plus-values et les dividendes réinvestis ne le consomment pas, et un plan qui vaut davantage n'a rien dépassé. Badlen n'enregistre aucun versement, seulement des ordres d'achat, qui ne sont pas la même chose : ce total est celui que vous déclarez, il n'est pas calculé.",
+      "why": "Le plafond de {{cap}} porte sur vos versements, pas sur la valeur du compte : plus-values et dividendes réinvestis ne le consomment pas. Badlen n'enregistre que des ordres d'achat : ce total est celui que vous déclarez, il n'est pas calculé.",
       "peaPme": "Un PEA-PME a son propre plafond de {{peaPme}}, et Badlen ne le distingue pas encore d'un PEA.",
       "paid": "{{amount}} versés",
       "left": "Il vous reste {{amount}}",
@@ -275,18 +280,18 @@
       "cleared": "Total versé effacé : Badlen ne sait de nouveau pas.",
       "estimate_one": "Votre ordre d'achat enregistré, du {{from}}, totalise {{amount}}.",
       "estimate_other": "Vos {{count}} ordres d'achat enregistrés, du {{from}} au {{to}}, totalisent {{amount}}.",
-      "estimateWhy": "Ce n'est pas votre total versé : un achat payé avec le produit d'une vente faite dans ce compte ne consomme pas le plafond, et un versement que vous n'avez pas encore investi n'apparaît dans aucun ordre. Si vous reprenez cette estimation avec le bouton ci-dessous, ajustez le montant avant d'enregistrer.",
+      "estimateWhy": "Ce n'est pas votre total versé : un achat payé par une vente faite dans ce compte ne consomme pas le plafond, et un versement non investi n'apparaît dans aucun ordre. Ajustez le montant avant d'enregistrer.",
       "estimateOtherCurrency_one": "{{count}} ordre libellé dans une autre devise n'est pas compté, rien ici ne convertit.",
       "estimateOtherCurrency_other": "{{count}} ordres libellés dans une autre devise ne sont pas comptés, rien ici ne convertit.",
       "estimateUse": "Partir de {{amount}}",
-      "estimateNone": "Aucun ordre d'achat enregistré sur ce compte : Badlen n'a rien à vous proposer comme point de départ."
+      "estimateNone": "Aucun ordre d'achat sur ce compte : rien à vous proposer comme point de départ."
     },
     "balanceAdd": "Saisir un solde",
     "balanceSaved": "Solde enregistré.",
-    "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un.",
+    "noBalance": "Aucun solde daté : le montant reste à zéro jusqu'à votre première saisie.",
     "sheet": {
       "title": "Fiche du compte",
-      "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Les lignes, elles, s'ajoutent et se corrigent dans Mouvements.",
+      "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Tout y est facultatif : videz un champ pour l'effacer. La devise et le type ne se modifient pas.",
       "edit": "Modifier",
       "institution": "Banque",
       "institutionPlaceholder": "Banque du Toucan, Banque Colibri…",
@@ -296,13 +301,12 @@
       "bic": "BIC",
       "ibanShow": "Afficher",
       "ibanHide": "Masquer",
-      "ibanInvalid": "Cet IBAN n'est pas valide : vérifiez sa clé de contrôle, les deux chiffres qui suivent le pays.",
-      "bicInvalid": "Un BIC compte 8 ou 11 caractères : banque, pays, place, et éventuellement agence.",
-      "optional": "Tout est facultatif ici. Videz un champ pour l'effacer. La devise et le type ne se modifient pas : rien dans cette application ne convertit une devise, et changer le type ferait de ce compte un autre compte."
+      "ibanInvalid": "IBAN invalide : vérifiez sa clé de contrôle, les deux chiffres qui suivent le pays.",
+      "bicInvalid": "Un BIC compte 8 ou 11 caractères : banque, pays, place, et éventuellement agence."
     },
     "movements": {
       "allOperations": "Toutes les opérations de ce compte",
-      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté, ni variation entre deux soldes saisis.",
+      "empty": "Aucun mouvement ici : ni opération, ni ordre daté, ni variation entre deux soldes.",
       "net": "Net",
       "invested": "Investi",
       "earned": "Intérêts",
@@ -313,7 +317,8 @@
         "transferUp": "Versement",
         "transferDown": "Retrait",
         "since": "depuis le {{date}}",
-        "note": "Une variation de solde n'est pas une opération : c'est ce que le solde a changé entre deux jours que vous avez saisis. L'application ne peut pas savoir toute seule si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement, alors elle dit « variation » tant que vous ne l'avez pas dit. Dites-le d'un clic, et recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part, et rien d'autre ne bouge.",
+        "note": "L'application ne peut pas savoir si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement. Recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part.",
+        "hint": "Une variation de solde n'est pas une opération : dites d'un clic si c'est un intérêt.",
         "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
         "failed": "La qualification n'a pas été enregistrée."
       },
@@ -328,24 +333,24 @@
       "correctLotOf": "Corriger l'ordre du {{date}} sur {{name}}",
       "orphanLot": "Sur aucune ligne",
       "unnamedLot": "Titre inconnu",
-      "partial": "{{shown}} mouvements affichés sur {{total}} : le mois le plus ancien ci-dessus est peut-être incomplet.",
+      "partial": "{{shown}} mouvements sur {{total}} : le mois le plus ancien est peut-être incomplet.",
       "more": "Afficher plus de mois",
-      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et une opération de trésorerie n'en a pas.",
+      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu : ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas.",
       "colLabel": "Libellé",
       "colPerf": "Depuis",
-      "lotDialogHint": "Cet ordre compte parmi les lots datés de sa ligne : ce sont eux qui décident de ce qu'elle détient, de ce qu'elle a coûté et des frais qu'elle a payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
+      "lotDialogHint": "Les lots datés décident de ce que la ligne détient, de ce qu'elle a coûté et des frais payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
       "deleteLotConfirm": "Supprimer cet ordre définitivement ?",
       "order": {
         "open": "Enregistrer un ordre",
         "title": "Enregistrer un ordre daté",
-        "hint": "Un achat ou une vente daté, sur une ligne de ce périmètre. Ce sont ces ordres qui décident de ce que la ligne détient, de ce qu'elle a coûté et des frais qu'elle a payés.",
+        "hint": "Un achat ou une vente daté, sur une ligne de ce périmètre.",
         "line": "Ligne",
         "lineIn": "{{name}} · {{account}}",
         "state": "Ce que porte cette ligne",
         "fields": "L'ordre",
         "save": "Enregistrer l'ordre",
         "saved": "Ordre enregistré.",
-        "noLine": "Aucune ligne ici pour l'instant, et un ordre se date sur une ligne. Créez-la d'abord : ses ordres s'enregistrent ensuite depuis cet onglet.",
+        "noLine": "Aucune ligne ici, et un ordre se date sur une ligne. Créez-la d'abord.",
         "addLineTo": "Ajouter une ligne dans {{account}}"
       }
     },
@@ -377,12 +382,12 @@
     "archivedBadge": "Archivé",
     "blank": {
       "title": "Aucun compte pour l'instant",
-      "help": "Vos comptes se rangent ici, groupés par famille, avec leur solde le plus récent, leur part du patrimoine et leur performance depuis l'acquisition. Commencez par celui que vous connaissez par cœur : votre compte courant ou votre livret.",
+      "help": "Vos comptes, groupés par famille, avec leur solde, leur part et leur performance.",
       "action": "Ajouter un compte ou une ligne"
     },
     "manage": {
       "title": "Gérer ce compte",
-      "hint": "Un compte archivé est un compte fermé : il reste listé et compté, en grisé, mais ne s'écrit plus. Le supprimer efface le compte et tout ce qu'il contient.",
+      "hint": "Un compte archivé reste listé et compté, en grisé, mais ne s'écrit plus. Le supprimer efface tout ce qu'il contient.",
       "sync": "Synchroniser",
       "syncing": "Synchronisation…",
       "syncFailed": "La synchronisation a échoué.",
@@ -391,7 +396,7 @@
       "delete": "Supprimer",
       "deleting": "Suppression…",
       "deleteTitle": "Supprimer ce compte ?",
-      "deleteBody": "et toutes ses données (ses lignes, ses soldes, ses opérations) seront définitivement supprimées. Cette action est irréversible."
+      "deleteBody": "et toutes ses données seront définitivement supprimées. Cette action est irréversible."
     },
     "settings": {
       "dates": {
@@ -429,7 +434,7 @@
       },
       "loanTerms": {
         "title": "Conditions du prêt",
-        "hint": "Le montant emprunté, le taux et la durée : avec le début du prêt ci-dessus, ce sont eux qui construisent son échéancier.",
+        "hint": "Le montant emprunté, le taux et la durée : avec le début du prêt, ils font l'échéancier.",
         "blankKeeps": "Un champ laissé vide garde ce qui est enregistré.",
         "saved": "Conditions du prêt enregistrées.",
         "unchanged": "Rien n'a changé.",
@@ -437,15 +442,14 @@
         "badRate": "{{field}} : saisissez un pourcentage entre 0 et 100, comme 2,4.",
         "badTerm": "{{field}} : saisissez un nombre entier de mois, comme 240."
       },
-      "openedAtHintTax": "C'est lui qui décide de la maturité fiscale de ce compte : sans lui, son seuil de durée ne peut pas être daté.",
+      "openedAtHintTax": "C'est lui qui date la maturité fiscale de ce compte, et donc son seuil de durée.",
       "openedAtEmpty": "Saisissez une date complète, avec l'année en quatre chiffres.",
       "openedAtEmptyRemoval": "Pour enlever celle qui est enregistrée, utilisez Retirer la date.",
       "openedAtEmptyField": "{{date}} : saisissez une date complète, avec l'année en quatre chiffres.",
       "openedAtNotADay": "{{date}} : ce jour n'existe pas au calendrier.",
       "openedAtClearedTax": "Le seuil de durée de ce compte n'est plus daté.",
       "openedAtClear": "Retirer la date",
-      "save": "Enregistrer",
-      "note": "Tout ce qui se règle sur ce compte est ici : ce que son type accepte, et rien d'autre. Un réglage qui ne s'applique pas à ce compte n'y a pas de carte."
+      "save": "Enregistrer"
     },
     "views": {
       "title": "Répartition",
@@ -470,7 +474,7 @@
     "institutionPlaceholder": "Grimoire, Comptoir Crypto, Coffre Malin…",
     "chain": "Chaîne",
     "address": "Adresse publique",
-    "manualHint": "Vous saisirez ensuite vos lignes une par une : chaque ticker est valorisé automatiquement. Aucune connexion à l'exchange n'est nécessaire.",
+    "manualHint": "Vous saisirez vos lignes une par une : chaque ticker est valorisé automatiquement.",
     "addressHint": "Le solde est lu directement sur la chaîne et resynchronisé : pas de saisie de lignes.",
     "submit": "Créer le portefeuille",
     "submitting": "Création…"
@@ -483,7 +487,7 @@
     "costBasis": "Prix de revient (€)",
     "tickerHint": "Toute crypto cotée sur Yahoo Finance (prix en EUR récupéré automatiquement).",
     "entryDate": "Date d'entrée (optionnel)",
-    "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Laissé vide, l'historique reconstruit commence à la création de la ligne au lieu de remonter au premier cours connu.",
+    "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Vide, l'historique reconstruit commence à la création de la ligne.",
     "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
     "submit": "Ajouter la ligne",
     "submitting": "Ajout…"
@@ -500,7 +504,7 @@
     "balanceCash": "Solde espèces (€)",
     "balanceDefault": "Solde (€)",
     "loanNote": "Un prêt est un passif : ce montant est soustrait de votre patrimoine net.",
-    "cashNote": "Une enveloppe de ce type porte un compte espèces à côté de ses titres : l'argent versé et pas encore investi. Laissez vide si vous n'en avez pas, cela se saisit à tout moment depuis le compte.",
+    "cashNote": "Une enveloppe de ce type porte un compte espèces à côté de ses titres. Laissez vide si vous n'en avez pas : cela se saisit à tout moment depuis le compte.",
     "submit": "Ajouter",
     "submitting": "Ajout…",
     "added": "{{name}} ajouté. Il apparaît maintenant dans votre patrimoine.",
@@ -508,7 +512,7 @@
   },
   "addEtf": {
     "title": "Ligne ETF",
-    "noTarget": "Une ligne de fonds se range dans une enveloppe. Créez d'abord un PEA, un CTO ou une assurance-vie.",
+    "noTarget": "Une ligne de fonds se range dans une enveloppe : créez d'abord un PEA, un CTO ou une AV.",
     "quantity": "Quantité",
     "costBasis": "Prix de revient (€)",
     "fees": "Frais (€)",
@@ -516,14 +520,14 @@
     "submitting": "Ajout…",
     "ter": "Frais courants % (TER, auto si dispo)",
     "entryDate": "Date d'entrée (optionnel)",
-    "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Laissé vide, l'historique reconstruit commence à la création de la ligne au lieu de remonter à la création du fonds.",
+    "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine. Vide, l'historique reconstruit commence à la création de la ligne.",
     "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres"
   },
   "positions": {
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
-    "summaryRealizedNote": "Depuis les ventes datées : prix de vente moins le coût moyen des unités vendues, frais de courtage exclus des deux côtés.",
-    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul. Enregistrez vos ordres depuis l'onglet Mouvements du compte qui porte la ligne.",
+    "summaryRealizedNote": "Depuis les ventes datées : prix de vente moins coût moyen des unités vendues.",
+    "summaryRealizedUnknown": "Aucun lot daté enregistré : ce que vous avez réalisé est inconnu, et non nul.",
     "summaryTotal": "Plus-value totale",
     "colTrend": "Tendance",
     "trendOf": "Tendance : {{name}}",
@@ -566,7 +570,7 @@
     "sectorsTitle": "Secteurs",
     "repair": {
       "title": "Corriger cette ligne",
-      "hint": "Les valeurs saisies à la main sur cette ligne. Laisser un champ vide revient à dire qu'il est inconnu.",
+      "hint": "Les valeurs saisies à la main sur cette ligne. Un champ vide vaut inconnu.",
       "quantity": "Quantité",
       "costBasis": "Montant investi",
       "feesTotal": "Frais payés",
@@ -577,22 +581,22 @@
       "badAmount": "Montant attendu, avec deux décimales au plus",
       "badTer": "Pourcentage attendu, entre 0 et 100",
       "entryDate": "Date d'entrée (optionnel)",
-      "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine : c'est là que commence sa part d'historique reconstruit. Vide, l'historique commence à la création de la ligne. Renseignez-la si vous reprenez un portefeuille détenu avant votre arrivée ici.",
+      "entryDateHint": "Le jour où cette ligne est entrée dans votre patrimoine : c'est là que commence son historique reconstruit. Vide, il commence à la création de la ligne.",
       "badEntryDate": "Cette date n'a pas été comprise. L'année s'écrit en quatre chiffres",
       "worthless": "Cette ligne ne vaut plus rien",
-      "worthlessHint": "Une action radiée, un fonds liquidé, un jeton mort. La ligne vaut zéro au lieu de rester à son dernier cours d'avant la chute, et la perte reste comptée : c'est ce que la suppression effacerait.",
+      "worthlessHint": "Action radiée, fonds liquidé, jeton mort : la ligne vaut zéro et la perte reste comptée.",
       "worthlessSince": "Sans valeur depuis le {{date}}.",
-      "worthlessDated": "La date retenue est celle du dernier cours connu, pour que la courbe tombe quand le titre est mort et non le jour de la saisie. À défaut de tout cours, c'est le jour de la saisie. Une déclaration enregistrée avant cette règle garde sa date : décochez, enregistrez, puis recochez pour la recalculer.",
+      "worthlessDated": "La date retenue est celle du dernier cours connu, sinon le jour de la saisie. Une déclaration antérieure à cette règle garde la sienne : décochez, enregistrez, recochez.",
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer",
-      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez l'ordre concerné depuis l'onglet Mouvements du compte qui porte cette ligne.",
-      "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
-      "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
-      "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues, frais de courtage exclus. Il ne se saisit plus ici.",
-      "costBasisStatedKept": "Votre montant saisi ({{amount}}) est conservé : il redevient la vérité si vous supprimez tous les lots.",
-      "feesFromLots": "Déduits des lots datés de cette ligne : somme des frais de chaque ordre. Ils ne se saisissent plus ici.",
-      "feesStatedKept": "Vos frais saisis ({{amount}}) sont conservés : ils redeviennent la vérité dès qu'aucun lot ne porte de frais."
+      "quantityFromLots": "Déduite des lots datés de cette ligne. Corrigez l'ordre depuis l'onglet Mouvements du compte.",
+      "quantityStatedKept": "Votre quantité saisie ({{quantity}}) redevient la vérité si vous supprimez tous les lots.",
+      "costBasisScaled": "Recalculé au prorata depuis {{amount}}. Remplacez-le si le montant était déjà bon.",
+      "costBasisFromLots": "Déduit des lots datés : coût moyen des unités encore détenues, frais de courtage exclus.",
+      "costBasisStatedKept": "Votre montant saisi ({{amount}}) redevient la vérité si vous supprimez tous les lots.",
+      "feesFromLots": "Déduits des lots datés : somme des frais de chaque ordre.",
+      "feesStatedKept": "Vos frais saisis ({{amount}}) redeviennent la vérité dès qu'aucun lot n'en porte."
     },
     "lotEdit": {
       "fee": "Frais",
@@ -605,7 +609,8 @@
       "badQuantity": "Quantité attendue, strictement positive, 8 décimales au plus",
       "badUnitPrice": "Prix unitaire attendu, 8 décimales au plus",
       "badFee": "Montant attendu, avec deux décimales au plus",
-      "firstLotSwitch": "Dès votre premier lot, la quantité de cette ligne ({{quantity}}) et son montant investi cessent d'être saisis et se déduisent de vos lots : ce sont eux qui font foi. Vos valeurs saisies sont conservées telles quelles et redeviennent la vérité si vous supprimez tous les lots."
+      "firstLotSwitch": "Dès votre premier lot, la quantité ({{quantity}}) et le montant investi se déduisent de vos lots.",
+      "firstLotSwitchWhy": "Ce sont alors les lots qui font foi. Vos valeurs saisies sont conservées et redeviennent la vérité si vous supprimez tous les lots."
     }
   },
   "allocation": {
@@ -637,13 +642,14 @@
     },
     "stack": {
       "debts": "Dont dettes",
-      "outageOnTotal": "Le total est tracé en pointillé autour des points relevés pendant une panne de cours : la composition de ces jours-là est sous-estimée.",
+      "outageOnTotal": "Total en pointillé sur les points relevés pendant une panne de cours : composition sous-estimée.",
       "archived": "clos",
       "folded": "Autres ({{count}} comptes)",
-      "staleBand": "« {{band}} » : compte clos. À partir du {{date}}, la bande reprend telle quelle sa dernière figure saisie — tracée en pointillé, ce n’est plus une mesure.",
-      "mismatch": "La somme des bandes ne retombe pas sur la courbe : jusqu'à {{amount}} d'écart, sur {{points}} des {{of}} points dessinés. L'historique enregistré ne descend pas au compte, donc les bandes sont recalculées depuis les soldes et les cours ; là où ceux-ci ne remontent pas aussi loin que la courbe, la décomposition est incomplète."
+      "staleBand": "« {{band}} » : compte clos. Sa bande répète sa dernière figure saisie depuis le {{date}}.",
+      "mismatch": "Les bandes ne retombent pas sur la courbe : jusqu'à {{amount}}, sur {{points}} des {{of}} points.",
+      "mismatchWhy": "L'historique enregistré ne descend pas au compte : les bandes sont recalculées depuis les soldes et les cours, et là où ceux-ci ne remontent pas aussi loin, la décomposition est incomplète."
     },
-    "flowsUnknown": "Les versements sur ces comptes ne sont datés nulle part : la variation ci-dessus est le mouvement de la valeur, vos versements compris."
+    "flowsUnknown": "Les versements sur ces comptes ne sont datés nulle part : la variation les comprend."
   },
   "add": {
     "title": "Compléter mon patrimoine",
@@ -769,8 +775,8 @@
     "unpriced_other": "{{count}} lignes sans cours connu ne sont pas comptées dans ce total.",
     "stale_one": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jour.",
     "stale_other": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jours.",
-    "staleKind_one": "Le cours en retard ({{label}}) date du {{date}}, soit {{count}} jour, au-delà des {{threshold}} jours admis pour cette classe.",
-    "staleKind_other": "Le cours en retard ({{label}}) date du {{date}}, soit {{count}} jours, au-delà des {{threshold}} jours admis pour cette classe.",
+    "staleKind_one": "Cours en retard ({{label}}) du {{date}}, {{count}} jour, au-delà des {{threshold}} admis.",
+    "staleKind_other": "Cours en retard ({{label}}) du {{date}}, {{count}} jours, au-delà des {{threshold}} admis.",
     "incomplete_one": "Valeur incomplète : {{count}} ligne sans cours connu.",
     "incomplete_other": "Valeur incomplète : {{count}} lignes sans cours connu.",
     "noPrice": "Cours indisponible",
@@ -782,21 +788,22 @@
     "refreshedNothing": "Aucune source n'a de cours pour cette ligne.",
     "refreshFailed": "Le rafraîchissement a échoué.",
     "asOf": "Cours du {{date}}",
-    "foreignCurrency_one": "Dont {{count}} ligne cotée en {{list}} : aucune conversion de devise n'est faite ici, son cours est connu mais inutilisable, et aucune actualisation n'y changera rien.",
-    "foreignCurrency_other": "Dont {{count}} lignes cotées en {{list}} : aucune conversion de devise n'est faite ici, leurs cours sont connus mais inutilisables, et aucune actualisation n'y changera rien.",
+    "foreignCurrency_one": "Dont {{count}} ligne cotée en {{list}} : rien ne convertit ici, son cours est inutilisable.",
+    "foreignCurrency_other": "Dont {{count}} lignes cotées en {{list}} : rien ne convertit ici, leurs cours sont inutilisables.",
     "quotedIn": "Coté en {{currency}}, non converti",
     "worthless": "Sans valeur, déclaré",
-    "worthlessOn": "Sans valeur depuis le {{date}} : la ligne vaut zéro à partir de ce jour, et la perte reste comptée.",
+    "worthlessOn": "Sans valeur depuis le {{date}} : la ligne vaut zéro et la perte reste comptée.",
     "outageLegend": "Trait discontinu et point creux : relevé pendant une panne de source",
     "outagePoint": "Relevé alors qu'une ligne au moins était sans cours : ce chiffre est sous-évalué.",
-    "gap_one": "{{count}} point de cette courbe a été relevé le {{from}} alors qu'une ligne au moins était sans cours : il est sous-évalué, et le creux qu'il montre peut n'avoir jamais eu lieu.",
-    "gap_other": "{{count}} points de cette courbe ont été relevés alors qu'une ligne au moins était sans cours, du {{from}} au {{to}} : ils sont sous-évalués, et le creux qu'ils montrent peut n'avoir jamais eu lieu.",
-    "assumed_one": "{{count}} point de cette courbe, celui du {{from}}, a été reconstitué au cours de l'époque mais avec la quantité détenue aujourd'hui, faute de lot daté : il décrit un portefeuille que vous ne déteniez peut-être pas encore.",
-    "assumed_other": "{{count}} points de cette courbe, du {{from}} au {{to}}, ont été reconstitués aux cours de l'époque mais avec les quantités détenues aujourd'hui, faute de lots datés : ils décrivent un portefeuille que vous ne déteniez peut-être pas encore."
+    "gap_one": "{{count}} point du {{from}} relevé sans cours sur une ligne au moins : il est sous-évalué.",
+    "gap_other": "{{count}} points, du {{from}} au {{to}}, relevés sans cours sur une ligne au moins : sous-évalués.",
+    "assumed_one": "{{count}} point reconstitué, celui du {{from}}, avec la quantité détenue aujourd'hui.",
+    "assumed_other": "{{count}} points reconstitués, du {{from}} au {{to}}, avec les quantités détenues aujourd'hui.",
+    "assumedWhy": "Reconstitué au cours de l'époque mais avec la quantité d'aujourd'hui, faute de lot daté : ce point décrit un portefeuille que vous ne déteniez peut-être pas encore."
   },
   "balances": {
     "title": "Historique des soldes",
-    "hint": "Chaque solde saisi à la main, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la saisie.",
+    "hint": "Chaque solde saisi à la main, avec sa date. Le crayon corrige, la corbeille retire.",
     "date": "Date",
     "amount": "Montant",
     "edit": "Corriger",
@@ -813,5 +820,5 @@
   "expenses.over_one": "{{window}} · {{count}} opération",
   "expenses.over_other": "{{window}} · {{count}} opérations",
   "expenses.fewOperations_one": "{{count}} opération sur cette période : cette part décrit un achat, pas vos habitudes.",
-  "expenses.fewOperations_other": "{{count}} opérations sur cette période : ces parts décrivent quelques achats, pas vos habitudes."
+  "expenses.fewOperations_other": "{{count}} opérations : ces parts décrivent quelques achats, pas vos habitudes."
 }

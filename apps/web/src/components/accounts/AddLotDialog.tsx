@@ -8,6 +8,7 @@ import { Money } from '../../lib/privacy';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
 import { Button, Select } from '../ui';
+import { InfoDot } from '../HoverCard';
 import { EMPTY_LOT, LotFields, lotBody, type LotDraft } from '../lotEditing';
 import { invalidateLots } from '../../lib/invalidate';
 
@@ -190,8 +191,9 @@ export function AddLotDialog({
             {/* The switch, said before it happens and only while it is still ahead: once
                 the lots decide, the strip above is already reading their answer. */}
             {!line.quantityFromLots && (
-              <p className="mt-3 rounded-[var(--radius-sm)] border border-line px-3 py-2 text-xs text-ink-soft">
+              <p className="mt-3 flex items-baseline gap-1 rounded-[var(--radius-sm)] border border-line px-3 py-2 text-xs text-ink-soft">
                 {t('positions.lotEdit.firstLotSwitch', { quantity: formatQty(line.quantity) })}
+                <InfoDot text={t('positions.lotEdit.firstLotSwitchWhy')} />
               </p>
             )}
 

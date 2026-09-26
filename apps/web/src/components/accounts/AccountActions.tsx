@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card } from '../ui';
+import { Button, Card, SectionTitle } from '../ui';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 
 /**
@@ -62,10 +62,11 @@ export function AccountActions({
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-medium">{t('accounts.manage.title')}</h2>
-          <p className="mt-1 measure-line text-xs text-ink-faint">{t('accounts.manage.hint')}</p>
-        </div>
+        <SectionTitle
+          title={t('accounts.manage.title')}
+          info={t('accounts.manage.hint')}
+          size="sm"
+        />
         <div className="flex flex-wrap gap-2">
           {/* Only on a wallet read off a chain: this button asks a blockchain what the
               address holds now. Everywhere else the same route only re-prices lines

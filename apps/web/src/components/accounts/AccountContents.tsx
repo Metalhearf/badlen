@@ -13,7 +13,7 @@ import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
-import { Button, Card, DateField, Loading, TextField } from '../ui';
+import { Button, Card, DateField, Loading, SectionTitle, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
@@ -493,9 +493,8 @@ function StateABalance({
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">{title}</h2>
+          <SectionTitle title={title} info={hint} size="sm" />
           {children}
-          <p className="mt-1 measure-line text-xs text-ink-faint">{hint}</p>
         </div>
         {!account.archived && (
           <Button

@@ -60,8 +60,15 @@ function draw(over: {
   );
 }
 
+/**
+ * What the card says, whether it is printed or folded behind an information mark: the
+ * caveats of this card live in both places and the reader reaches either.
+ */
 function said(container: HTMLElement) {
-  return container.textContent?.replace(/\s+/g, ' ') ?? '';
+  const marks = [...container.querySelectorAll('[aria-label]')]
+    .map((el) => el.getAttribute('aria-label') ?? '')
+    .join(' ');
+  return `${container.textContent ?? ''} ${marks}`.replace(/\s+/g, ' ');
 }
 
 describe('the latent tax of an account', () => {
@@ -225,7 +232,7 @@ describe('the latent tax of an account', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });
 
     expect(said(container)).toContain(
-      "Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value (12,8 % d'impôt sur le revenu, 18,6 % de prélèvements sociaux).",
+      "Hypothèse : 31,4 % sur toute la plus-value.",
     );
     // The rates card is on the account's Réglages tab, with everything else that is set
     // there, so the sentence names that tab rather than the foot of this one.
@@ -267,18 +274,18 @@ describe('the latent tax of an account', () => {
   it('holds the allowance back on the figures past the threshold of a young contract', () => {
     const { container } = draw({ type: 'av', openedAt: '2025-06-30' });
 
-    expect(said(container)).toContain('Hypothèse : 30,0 % sur la TOTALITÉ de la plus-value');
+    expect(said(container)).toContain('Hypothèse : 30,0 % sur toute la plus-value');
     expect(said(container)).toContain('2 470,00');
     expect(said(container)).toContain('530,00');
     // The matured contract's caveat, the one qualifying today's figure, has no business
     // here: nothing is lower today.
     expect(said(container)).not.toContain("Aucun abattement n'en est déduit");
     // The one about the figures past the threshold is owed.
-    expect(said(container)).toContain("Aucun abattement n'est déduit du montant à maturité");
+    expect(said(container)).toContain("Aucun abattement n'est déduit");
     // And it is put conditionally: the relief depends on what allowance the household has
     // left, which this application does not know.
     expect(said(container)).toContain(
-      "l'impôt peut être plus bas et l'économie plus grande s'il vous en reste un",
+      "il peut être plus bas s'il vous en reste un",
     );
     expect(said(container)).not.toContain("l'impôt sera plus bas");
     // And only one of the two: a figure qualified twice is the duplicate again.
@@ -304,7 +311,7 @@ describe('the latent tax of an account', () => {
   /** None of the three other envelopes carries an allowance, at any age. */
   it('keeps the allowance to the account that carries one', () => {
     const flat = draw({ type: 'cto' });
-    expect(said(flat.container)).toContain('Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value');
+    expect(said(flat.container)).toContain('Hypothèse : 31,4 % sur toute la plus-value');
     expect(said(flat.container)).not.toContain('abattement');
     cleanup();
 
@@ -327,7 +334,7 @@ describe('the latent tax of an account', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01', archived: true });
 
     expect(said(container)).toContain(
-      "Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value (12,8 % d'impôt sur le revenu, 18,6 % de prélèvements sociaux).",
+      "Hypothèse : 31,4 % sur toute la plus-value.",
     );
     expect(said(container)).not.toContain('Ces taux se règlent sur ce compte');
   });
@@ -340,13 +347,13 @@ describe('the latent tax of an account', () => {
    */
   it('points at no card that does not exist', () => {
     const open = draw({ type: 'pea', openedAt: null });
-    expect(said(open.container)).toContain("Badlen ne connaît pas la date d'ouverture");
+    expect(said(open.container)).toContain("Date d'ouverture inconnue");
     expect(said(open.container)).not.toContain('Renseignez-la');
     expect(said(open.container)).not.toContain('fiche de ce compte');
     cleanup();
 
     const closed = draw({ type: 'pea', openedAt: null, archived: true });
-    expect(said(closed.container)).toContain("Badlen ne connaît pas la date d'ouverture");
+    expect(said(closed.container)).toContain("Date d'ouverture inconnue");
     expect(said(closed.container)).not.toContain('Renseignez-la');
   });
 
@@ -365,7 +372,7 @@ describe('the latent tax of an account', () => {
 
     // The full rate applies, which is the cautious figure, and the reason is said.
     expect(said(container)).toContain('3 140,00');
-    expect(said(container)).toContain("Badlen ne connaît pas la date d'ouverture");
+    expect(said(container)).toContain("Date d'ouverture inconnue");
   });
 
   it('counts only the positive gains of the account', () => {
@@ -389,7 +396,7 @@ describe('the latent tax of an account', () => {
 
     // The visible line says the three rates and the base, with nothing to open: that is the
     // one that stays.
-    expect(screen.getByText(/Hypothèse : 31,4 % sur la TOTALITÉ de la plus-value/)).toBeTruthy();
+    expect(screen.getByText(/Hypothèse : 31,4 % sur toute la plus-value/)).toBeTruthy();
     // And the second copy of the same figures is gone, text and mark alike.
     expect(said(container)).not.toContain('Estimation simplifiée sur les plus-values latentes');
     expect(screen.queryByRole('img', { name: /Estimation simplifiée/ })).toBeNull();
