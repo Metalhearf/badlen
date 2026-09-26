@@ -15,14 +15,13 @@ type QuantityLot = Pick<LotRow, 'accountId' | 'assetId' | 'date' | 'side' | 'qua
  * What one account was worth on a past day, and the four things that answer says about
  * itself.
  *
- * This is the rule the rebuilt net-worth history is made of, lifted out of the walk that
- * writes it (`SnapshotsService.reconstruct`) so that a second reader can ask the same
- * question of one account without asking it a second way. The stored history breaks a day
- * down by category and by nothing finer, so a screen that wants one account's curve has
- * to value it; valuing it with a second set of rules is how two curves of one holding
- * come to disagree, and this repository has closed that family of defect more than once.
+ * The rule the rebuilt net-worth history is made of, lifted out of the walk that writes it
+ * (`SnapshotsService.reconstruct`) so a second reader can ask the same question of one
+ * account without asking it a second way. The stored history breaks a day down by category
+ * and by nothing finer, so a screen wanting one account's curve has to value it, and a
+ * second set of rules is how two curves of one holding come to disagree.
  *
- * Every judgement below is that walk's, unchanged and moved:
+ * Every judgement below is that walk's:
  *
  * - a line carrying dated lots is held in the quantity its lots say it was held in that
  *   day; one carrying none is valued at the quantity held today, which is an assumption

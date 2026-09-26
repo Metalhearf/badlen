@@ -27,20 +27,16 @@ export interface Situation {
   fixedExpenses?: number;
   taxRate?: number;
   /**
-   * Months of expenses the user chose to hold, replacing the target the web app
-   * derives.
+   * Months of expenses the reader chose to hold, replacing the target the web app derives.
    *
-   * Not a questionnaire answer, and not stored in this blob: it is the safety
-   * cushion's own `monthsCovered`, read off the goal row below on the way out. The
-   * figure therefore has one home, and the one screen that edits it is the cushion.
+   * Not a questionnaire answer and not stored in this blob: it is the safety cushion's own
+   * `monthsCovered`, read off the goal row below on the way out, so the figure has one
+   * home and one screen that edits it.
    *
-   * Mirrored here by the cushion route, it would not survive: `saveSituation` replaces
-   * the blob wholesale and the questionnaire form does not carry the key, so every save
-   * of a birth date or a salary drops the mirror, the Synthèse tile falls back to a
-   * derived target and /objectifs still shows the reader's own. Two screens, two numbers
-   * for one fact. A value left in this key is ignored rather than read as a fallback: no
-   * screen can edit it, and the cushion the reader states on /objectifs is a figure they
-   * can still change.
+   * Mirrored into the blob it would not survive, because `saveSituation` replaces the blob
+   * wholesale and the questionnaire form does not carry the key: every save of a birth
+   * date would drop the mirror and leave two screens naming one fact with two numbers. A
+   * value left in this key is ignored rather than read as a fallback.
    */
   targetMonthsOverride?: number;
 }
@@ -61,10 +57,9 @@ export interface ProfileResponse {
    * sizes an emergency fund on when the reader has stated no fixed expenses, so it is
    * advice and not just a figure.
    *
-   * Read through `averageMonthlyExpenses`, which is where the rule lives. This response
-   * used to apply half of it — the non-expense categories, never the pairing of a
-   * transfer between the reader's own accounts — and announced 151,67 € a month where
-   * /budget said 110,00 for the same reader and the same month.
+   * Read through `averageMonthlyExpenses`, which is where the rule lives. Applying half of
+   * it here, the non-expense categories without the pairing of a transfer between the
+   * reader's own accounts, announces a monthly cost the budget screen contradicts.
    */
   monthlyExpenses: number;
   loanMonthly: number;

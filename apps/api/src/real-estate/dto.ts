@@ -40,16 +40,11 @@ export interface LoanSchedule {
 /**
  * A loan account: what it owes, the terms it was typed with, and the model they imply.
  *
- * THE RULE THIS SHAPE HOLDS: the balance the reader stated is a DATUM, the schedule is a
- * MODEL, and a model never replaces a datum. `remainingBalance` is therefore the stated
- * balance and nothing else -- the very figure `ValuationService` subtracts from net worth
- * -- so the real-estate page and /patrimoine cannot come to hold two different debts. The schedule
+ * The rule this shape holds: the stated balance is a datum, the schedule is a model, and a
+ * model never replaces a datum. `remainingBalance` is therefore the stated balance and
+ * nothing else, the figure `ValuationService` subtracts from net worth, so the
+ * real-estate page and the wealth screen cannot hold two different debts. The schedule
  * answers the split, the payoff day and the chart, and answers no total.
- *
- * Measured, on the day this was one type: a reader with a mortgage partly repaid early, a
- * SCPI bought on credit, a car loan and a loan with no term stated 246 000 of debt;
- * /patrimoine said 246 000, this response said 244 516,40 and the real-estate tile said
- * 200 168,57 -- the model on one side, and two different perimeters on the other.
  */
 export interface LoanRow {
   accountId: string;
@@ -109,12 +104,10 @@ export interface RealEstateResponse {
   /**
    * The three figures that page shows, computed once here so the page adds nothing up.
    *
-   * The two sides have two perimeters, on purpose, and the docblock on
-   * `RealEstateService.computeForUser` holds the reason: the value is the WALLS this
-   * page lists, paper real estate being a category of its own now, while the debt is
-   * EVERY loan, because what a reader owes does not depend on the nature of what it
-   * funded. A third answer recomputed in the browser is what put 45 831,43 of a
-   * reader's debt on no screen at all.
+   * The two sides have two perimeters on purpose: the value is the walls this page lists,
+   * paper real estate being a category of its own, while the debt is every loan, because
+   * what a reader owes does not depend on the nature of what it funded. A third answer
+   * recomputed in the browser is how part of a reader's debt ends up on no screen at all.
    */
   totals: {
     propertyValue: number;

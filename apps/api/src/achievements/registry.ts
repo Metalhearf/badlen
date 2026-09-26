@@ -1,27 +1,20 @@
-// The achievement catalogue: four tiers the user climbs by learning the app.
+// The achievement catalogue: four tiers the reader climbs by learning the app.
 //
-// Two rules shaped this list. Nothing here can block someone: every criterion is
-// satisfied by using the app, never by owning a given product (no "fund your
-// PEA"), and never by a financial outcome (no "hold three months of expenses"),
-// which cannot be met on demand and would read as a reproach inside an
-// all-or-nothing tier. The history milestones measure the span the evolution chart
-// can actually draw: whichever is longer between the time since sign-up and the
-// distance from the oldest recorded net-worth point to the newest.
+// Nothing here can block someone: every criterion is satisfied by using the app, never
+// by owning a given product and never by a financial outcome, which cannot be met on
+// demand and would read as a reproach inside an all-or-nothing tier.
 //
-// Importing statements does not move that span. An import writes operations and
-// nothing else, and no operation is ever read when the curve is built. What reaches
-// back is `SnapshotsService`: it backfills price history for the lines a source can
-// price (a ticker, or a CoinGecko id on crypto), then values those lines at every
-// past date it holds a price for, from the day the line entered the portfolio
-// (`entryDate`, or the dated lots on a line that has them). So ten years to look at
-// comes from an old entry date on a line whose prices go back that far, and a decade
-// of statements on a current account leaves these two counting from sign-up.
+// The history milestones measure the span the evolution chart can actually draw:
+// whichever is longer between the time since sign-up and the distance from the oldest
+// recorded net-worth point to the newest. Importing statements does not move it, because
+// no operation is read when the curve is built. What reaches back is `SnapshotsService`,
+// which backfills price history for the lines a source can price and values them from
+// the day they entered the portfolio.
 //
-// A criterion is either DERIVED (recomputed from the user's own data on every
-// read, so it can never drift) or a SIGNAL: a fact only the browser knows (theme
-// picked, simulator opened, course progress) that gets reported once and stored.
-// Course criteria are signals because the course text, its section counts and its
-// quiz answers live in the web bundle, not in the API.
+// A criterion is either DERIVED, recomputed from the reader's own data on every read so
+// it cannot drift, or a SIGNAL: a fact only the browser knows, reported once and stored.
+// Course criteria are signals because the course text, its section counts and its quiz
+// answers live in the web bundle.
 
 import { categorizedShare } from '../transactions/categorized-share';
 
@@ -64,13 +57,10 @@ export interface AchievementDef {
    * True when the criterion is met only because the reader has nothing to do about it.
    * Shown as met, and deliberately never banked.
    *
-   * An earned line is kept for good (see `AchievementsService.build`), and that rule is
-   * what made this field necessary rather than what it fights. A criterion that is
-   * vacuously true on a reader who owns nothing it applies to would be banked on the
-   * first read and then hold through the day they own something and leave it undone,
-   * telling them they had already done it. Nothing is revoked by leaving it unbanked:
-   * there was never a gesture to take back, and the line reads as met right up to the
-   * moment there is something to do.
+   * An earned line is kept for good (see `AchievementsService.build`), so a criterion
+   * vacuously true today would hold through the day the reader owns something and leaves
+   * it undone. Nothing is revoked by leaving it unbanked: there was never a gesture to
+   * take back, and the line reads as met right up to the moment there is something to do.
    */
   nothingToDo?: (f: Facts) => boolean;
 }
@@ -118,17 +108,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     key: 'accounts_opened_at',
     tier: 3,
-    // Only the accounts whose date the application reads: the PEA 5-year and
-    // life-insurance 8-year tax switch, and the month a loan's schedule starts from.
-    // Asking every open account would ask for the opening day of a crypto wallet or a
-    // passbook to unlock anything, and would hold a reader who does not know that day at
-    // "6/8" for good.
+    // Only the accounts whose date the application reads: the PEA and life-insurance tax
+    // switches, and the month a loan's schedule starts from. Asking every open account
+    // would demand the opening day of a crypto wallet or a passbook and hold a reader who
+    // does not know it short of the tier for good.
     //
-    // `openAccounts >= 1` stays, and it deliberately measures a different population
-    // than the count beside it: a reader owning no PEA, no life-insurance contract and
-    // no loan has nothing to date, and the line reads as met once they own any account
-    // at all. Requiring one of the three would be a criterion met by buying a product
-    // rather than by using the application, which is the one thing this list never does.
+    // `openAccounts >= 1` measures a different population on purpose: a reader owning
+    // none of the three has nothing to date, and the line reads as met once they own any
+    // account. Requiring one of the three would be a criterion met by buying a product.
     done: (f) => f.openAccounts >= 1 && f.accountsMissingOpenedAt === 0,
     // And that reader has not earned it, so it is not banked. Without this the line is
     // taken for good on the first current account, and the day a loan arrives it sits

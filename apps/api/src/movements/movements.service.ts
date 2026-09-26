@@ -24,9 +24,9 @@ import { round2 } from '../common/num';
  *  - a `Trade` is a dated order on a security: so many units at such a price on such a day.
  *    It carries no sign, because a purchase is not a loss; its direction is `side`.
  *  - a `ManualBalance` is not a movement at all: it is what an account was worth on a day.
- *    Two of them in a row are, though. A livret that read 7 500 in December and 8 000 in
- *    January moved 500 euros between the two, on a date, and until this list existed that
- *    movement was on no screen: the reader saw two figures and had to subtract them.
+ *    Two of them in a row are, though: a livret that read 7 500 in December and 8 000 in
+ *    January moved 500 euros between the two, on a date, and without this list the reader
+ *    sees two figures and has to subtract them.
  *
  * The three are movements of the reader's money and none is a subset of the others. So the
  * answer here is their union over the accounts asked for, and which of them a perimeter

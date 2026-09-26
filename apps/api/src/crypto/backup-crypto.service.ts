@@ -7,12 +7,11 @@ import { msg, msgWith } from '../common/errors';
  * The passphrase-sealed backup: a file that carries the reader's secrets and depends on
  * nothing outside itself to be opened again.
  *
- * This is deliberately not `SecretCryptoService`. That one encrypts columns at rest with
- * `SECRET_ENCRYPTION_KEY`, a key that lives in the environment: perfect for a database
- * that sits next to its `.env`, and exactly wrong for a backup, because regenerating the
- * key turns the file into noise. This project has already lived through that, having
- * broken a TOTP secret that way. A backup whose readability depends on a secret stored
- * somewhere else is a file that looks complete and is not.
+ * Deliberately not `SecretCryptoService`, which encrypts columns at rest with
+ * `SECRET_ENCRYPTION_KEY`: a key that lives in the environment is right for a database
+ * sitting next to its `.env` and wrong for a backup, because regenerating it turns the
+ * file into noise. A backup whose readability depends on a secret stored somewhere else
+ * is a file that looks complete and is not.
  *
  * So the key is derived from a passphrase the reader chooses at export time, and every
  * parameter needed to derive it again travels inside the file.
@@ -25,17 +24,13 @@ const CIPHER = 'aes-256-gcm';
  * argon2id, and not a plain hash of the passphrase.
  *
  * A passphrase is short and typed by a person, so the derivation is the only thing
- * standing between a stolen file and its content. SHA-256 of the passphrase would be
- * billions of guesses a second on a rented GPU; argon2id is memory-hard, so the same
- * money buys orders of magnitude fewer. It won the Password Hashing Competition, it is
- * what this codebase already hashes passwords with (`auth.service.ts`), so it adds no
- * dependency and no second opinion about what "slow" means here. scrypt and PBKDF2 were
- * the alternatives: scrypt is memory-hard too and would have been defensible, PBKDF2 is
- * not memory-hard at all and was not.
+ * standing between a stolen file and its content: a plain hash is billions of guesses a
+ * second on a rented GPU, and argon2id is memory-hard. It is also what this codebase
+ * hashes passwords with, so it adds no dependency and no second opinion about what "slow"
+ * means here. scrypt would have been defensible; PBKDF2, not being memory-hard, was not.
  *
- * 64 MiB and three passes is the cost of one export or one restore, which is a gesture
- * nobody repeats in a loop, and it stays inside what a self-hosted instance on a small
- * machine can afford.
+ * The cost below is the cost of one export or one restore, a gesture nobody repeats in a
+ * loop, and stays inside what a self-hosted instance on a small machine can afford.
  */
 const KDF_NAME = 'argon2id';
 const MEMORY_COST = 65_536; // KiB, so 64 MiB
@@ -165,21 +160,18 @@ export class BackupCryptoService {
   /**
    * Open a sealed file, or refuse it in a sentence.
    *
-   * GCM is what makes the refusal honest: the tag is verified before a single byte of
-   * plaintext is handed back, so a wrong passphrase cannot produce a half-plausible file
-   * to restore from. It fails, and nothing was written.
+   * GCM makes the refusal honest: the tag is verified before a byte of plaintext is handed
+   * back, so a wrong passphrase cannot produce a half-plausible file to restore from.
    *
-   * What it cannot do is say which of the two it was. A tag that does not verify is one
-   * single event whether the passphrase was mistyped or a byte of the file rotted, and
-   * there is no second signal to break the tie, so `backup.wrongPassphrase` names both
-   * possibilities in one sentence rather than guessing at one of them. The comment on
-   * the catch below says the same thing from the other side.
+   * What it cannot do is say which of the two it was: a tag that does not verify is one
+   * event whether the passphrase was mistyped or a byte of the file rotted, so
+   * `backup.wrongPassphrase` names both rather than guessing at one.
    *
-   * The refusals that do not come from the tag are the ones a reader can act on, and
-   * they carry their own sentence: `backup.passphraseRequired` when nothing was typed,
-   * and `backup.unreadableEnvelope` when the file does not declare a derivation this
-   * build can redo, which is also where the bounds `LIMITS` puts on an attacker-supplied
-   * `kdf` land, and where a plaintext that verified but is not JSON lands too.
+   * The refusals that do not come from the tag carry their own sentence:
+   * `backup.passphraseRequired` when nothing was typed, and `backup.unreadableEnvelope`
+   * when the file declares no derivation this build can redo, which is where the bounds
+   * `LIMITS` puts on an attacker-supplied `kdf` land, and a plaintext that verified and
+   * is not JSON with them.
    */
   async open(file: EncryptedBackup, passphrase: string | undefined): Promise<unknown> {
     if (typeof passphrase !== 'string' || passphrase.length === 0) {

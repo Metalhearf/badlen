@@ -25,12 +25,10 @@ interface LoanAccount {
 /**
  * Whether this loan has a schedule at all: a principal, a term and a day to start.
  *
- * The one owner of that question, and the ONLY thing that hangs on it is whether
- * `LoanSchedule` is built -- never whether the loan is listed, and never what it owes.
- * Six gestures a reader is entitled to make turn a yes into a no here (emptying the
- * start day, the principal or the term; archiving the loan; archiving the property and
- * reactivating it; typing terms with no start day and then stating a balance), and every
- * one of them used to read as "this loan does not exist and owes nothing".
+ * The one owner of that question, and the only thing hanging on it is whether
+ * `LoanSchedule` is built, never whether the loan is listed and never what it owes.
+ * Several gestures a reader is entitled to make turn a yes into a no here, and none of
+ * them means the loan stopped existing or owing.
  */
 function carriesSchedule(loan: {
   loanOriginalPrincipal: { toString(): string } | null;
@@ -45,34 +43,29 @@ function carriesSchedule(loan: {
  * Real-estate and mortgage view: what each property is worth, what each loan owes, and
  * the amortization the loan's terms imply.
  *
- * WHO ANSWERS THE DEBT. The balance the reader stated, always -- the same figure
+ * Who answers the debt: the balance the reader stated, always, the same figure
  * `ValuationService` subtracts from net worth. The schedule this service reconstructs is
- * a MODEL: it answers the principal/interest split, the payoff day, the progress bar and
- * the chart, and it answers no total. Reading it as the debt instead put three different
- * figures for one reader's borrowings on three screens of one application, the lowest of
- * them 45 831,43 short (see `LoanRow`), and the direction of the error is not an
- * accident: the model cannot know about a repayment made ahead of schedule, an
- * outstanding balance the reader typed by hand, or terms they never filled in. A model
- * does not replace a datum, and it certainly does not do so in silence.
+ * a model. It answers the principal/interest split, the payoff day, the progress bar and
+ * the chart, and it answers no total: it cannot know about a repayment made ahead of
+ * schedule, an outstanding balance typed by hand, or terms never filled in. A model does
+ * not replace a datum, and not in silence.
  */
 @Injectable()
 export class RealEstateService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * ARCHIVED ACCOUNTS COUNT HERE, and that is this service's half of an agreement.
+   * Archived accounts count here, which is this service's half of an agreement.
    *
    * `ValuationService` reads every account of the reader, archived included, and goes on
-   * subtracting an archived loan's stated balance from net worth -- archiving is a shelf,
-   * not a settlement, and a reader who has repaid a loan says so with a balance of zero.
-   * Filtering the archived out here therefore did not make the debt smaller anywhere it
-   * was counted: it made this page unable to see it. Archiving a mortgage dropped it from
-   * `loans`, the property it funds lost its `loan` and showed its full value as equity,
-   * while /patrimoine kept subtracting the debt -- one of the six doors onto that
-   * disagreement, and the only one no reading of a single row could ever have closed.
+   * subtracting an archived loan's stated balance from net worth: archiving is a shelf and
+   * not a settlement, and a reader who has repaid says so with a balance of zero.
+   * Filtering the archived out here would not make the debt smaller where it is counted,
+   * it would make this page unable to see it, so a property would show its full value as
+   * equity while the wealth screen kept subtracting the loan.
    *
-   * So the perimeter is the same on both sides and the rows say which are archived, the
-   * way the account table has always marked them.
+   * The perimeter is therefore the same on both sides, and the rows say which are
+   * archived.
    */
   async computeForUser(userId: string): Promise<RealEstateResponse> {
     const accounts = await this.prisma.account.findMany({

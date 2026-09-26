@@ -146,12 +146,11 @@ export class RecommendationsService {
   /**
    * Emergency fund: how many months of expenses the reader's reserve covers.
    *
-   * `cashShare` arrives already answered, from `shareOfWealth`, and is the very figure the
-   * ring on /patrimoine draws: this rule both prints it ("les liquidités représentent X de
-   * votre patrimoine") and reads a threshold off it, so the two screens cannot be allowed
-   * to name one share with two numbers. It used to divide the cash by net worth here,
-   * which on a book carrying debt is a smaller denominator and therefore a larger share --
-   * the 40 % threshold below now fires later than it did, on the share the reader is shown.
+   * `cashShare` arrives already answered, from `shareOfWealth`, and is the figure the ring
+   * on the wealth screen draws. This rule both prints it and reads a threshold off it, so
+   * the two screens may not name one share with two numbers; dividing the cash by net
+   * worth here would be a smaller denominator on a book carrying debt, and the threshold
+   * would fire on a share the reader is never shown.
    */
   private async liquidity(
     userId: string,
@@ -176,20 +175,14 @@ export class RecommendationsService {
 
       if (targetMonths !== null) {
         // The reader has said how many months they want held, so that is what this card
-        // measures them against -- `emergencyFundStatus`, the same scale the Synthèse tile
-        // has drawn the cushion with since it was built, and now the one every screen
-        // reads. It used to band the covered months against the course's fixed 3 to 9
-        // whatever the reader had asked for, which put a verdict in front of them that was
-        // not about their reserve: ten months covered against a twelve-month target read
-        // "liquidités abondantes, au-delà d'un matelas de 3 à 9 mois" while /objectifs
-        // showed the same person a progress bar and euros left to fund, and five months
-        // against that same target read "une réserve saine sans excès dormant".
+        // measures them against: `emergencyFundStatus`, the scale every screen reads.
+        // Banding the covered months against the course's fixed range instead puts a
+        // verdict in front of them that is not about their reserve, and contradicts the
+        // progress bar the goals page shows the same person.
         //
-        // There is no band above the target any more. Money held past a figure its reader
-        // chose is not a surplus this service can name: only they know why it is there.
-        // What the card can still say is how much of their wealth sits in cash, which is a
-        // share and asserts nothing about months, and the met branch below says it in the
-        // same sentence as the verdict rather than in place of it.
+        // There is no band above the target: money held past a figure its reader chose is
+        // not a surplus this service can name. What the card can still say is how much of
+        // their wealth sits in cash, which asserts nothing about months.
         const status = emergencyFundStatus(shown, targetMonths);
         if (status === 'low') {
           add(
@@ -425,13 +418,9 @@ export class RecommendationsService {
 
   /**
    * The tax-maturity milestone of a PEA or of an assurance-vie: the day it is reached, and
-   * what is owed on the far side of it.
-   *
-   * Both the threshold and the rates come from the shared table (`tax.ts`) with whatever
-   * the reader corrected on that account laid over them, so this sentence and the estimate
-   * on the account screen quote one set of figures. They were written here as `5` and
-   * `18.6` until September 2026, and written again in the card, which is how the two came
-   * to disagree about a mature assurance-vie.
+   * what is owed on the far side of it. Both the threshold and the rates come from the
+   * shared table (`tax.ts`) with whatever the reader corrected on that account laid over
+   * them, so this sentence and the estimate on the account screen quote one set of figures.
    */
   private tax(
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
@@ -459,15 +448,15 @@ export class RecommendationsService {
             title: c.tax.matureTitle(a.type),
             metric: null,
             // Two sentences and not one, because a mature PEA and a mature assurance-vie
-            // do not owe the same thing. The plan's gains leave income tax behind
-            // altogether; the contract's keep a reduced share of it above an annual
-            // allowance this application does not know and does not model. One sentence
-            // said "exonérés d'impôt sur le revenu" for both, which was false for half of
-            // the accounts it was shown on. The branch is on the rate rather than on the
-            // type, so a reader whose own allowance covers their gains sets the matured
-            // rate to zero and gets the sentence that is then true for them. The reduced
-            // sentence is handed the type all the same, because what the rate applies
-            // above is the wrapper's business and not the rate's.
+            // do not owe the same thing: the plan's gains leave income tax behind, the
+            // contract's keep a reduced share of it above an annual allowance this
+            // application does not model.
+            //
+            // The branch is on the rate rather than on the type, so a reader whose own
+            // allowance covers their gains sets the matured rate to zero and gets the
+            // sentence that is then true for them. The reduced sentence is handed the
+            // type all the same, because what the rate applies above is the wrapper's
+            // business.
             detail:
               rates.maturedIncomePct === 0
                 ? c.tax.matureExempt(
@@ -550,24 +539,19 @@ export class RecommendationsService {
    * months they asked to hold.
    *
    * The cushion first, whenever they have stated one: it names the account that funds it,
-   * what a month costs them and how many of those months it is for, and those figures are
-   * the ones /objectifs/matelas and the Synthèse tile both show. Advice quoting a third
-   * figure, from every liquid account instead, would contradict both screens while wearing
-   * the same words.
+   * what a month costs them and how many months that is, the same figures the cushion page
+   * and the Synthèse tile show. Advice quoting a third figure, from every liquid account
+   * instead, would contradict both screens while wearing the same words.
    *
    * A cushion whose account has since been deleted, or which costs nothing a month, gives
-   * no figure at all rather than falling back on that liquid total: the fallback is
-   * exactly the fault being removed. The caller then judges on the cash share, which
-   * counts no months and so cannot disagree with any.
+   * no figure rather than falling back on that liquid total, since the fallback is the
+   * fault being avoided. The caller then judges on the cash share, which counts no months.
    *
-   * With no cushion, no screen states a rival figure, and the reader still gets the
-   * reserve advice they always had: everything liquid divided by what a month costs
-   * them, which `averageMonthlyExpenses` answers and this file no longer works out for
-   * itself. Its own copy applied half the rule — the non-expense categories, never the
-   * pairing of a transfer between the reader's own accounts — so the divisor came out a
-   * third too high and this card announced a reserve that runs out well before it does.
-   * On the audit's month, 20 000 € of cash read 131,9 months instead of 181,8, on the
-   * one figure a reader looks at to decide whether they can afford to invest.
+   * With no cushion, no screen states a rival figure and the reader gets the reserve
+   * advice they always had: everything liquid divided by what a month costs them, which
+   * `averageMonthlyExpenses` answers. A copy of that rule here would apply half of it, the
+   * non-expense categories without the pairing of a transfer between the reader's own
+   * accounts, and announce a reserve that runs out well before it does.
    */
   private async reserveMonths(
     userId: string,

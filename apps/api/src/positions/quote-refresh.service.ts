@@ -16,16 +16,14 @@ import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-cur
 /**
  * How long a security waits between two hand-made refreshes.
  *
- * A button on every row is a door onto Yahoo and CoinGecko from any click, and the two
- * of them count requests: without a wait, a reader with thirty lines who clicks down the
- * column hits a rate limit and gets a page full of nothing, which is worse than the
- * stale price they were trying to replace. Two minutes is long enough that clicking down
- * a column is pointless and short enough that a reader who really is watching one line
- * on a moving day is not locked out of it.
+ * A button on every row is a door onto the price sources from any click, and they count
+ * requests: without a wait, a reader clicking down a column of thirty lines hits a rate
+ * limit and gets a page full of nothing, which is worse than the stale price they were
+ * replacing. Long enough that clicking down a column is pointless, short enough that a
+ * reader watching one line on a moving day is not locked out of it.
  *
- * This is the single place the number lives. Anything else that offers to fetch a quote
- * on demand reads it here rather than choosing a second value: two different waits on
- * two buttons pointing at the same source would be one wait too many.
+ * The single place the number lives: anything else offering to fetch a quote on demand
+ * reads it here rather than choosing a second value.
  */
 export const QUOTE_REFRESH_COOLDOWN_MS = 120_000;
 
@@ -66,23 +64,20 @@ class TooSoonException extends HttpException {
 }
 
 /**
- * Refreshing one security's price, from its own row.
+ * Refreshing one security's price, from its own row: the warning that a price is stale
+ * sits on the row, so the way out of it has to be there too.
  *
- * The warning that a price is stale sits on the row, so the way out of it has to be on
- * the row too: without this route the reader can only resynchronise the whole account.
- *
- * It is deliberately narrow. It refreshes the quote of one asset and writes nothing
- * else: no chain sync, no TER backfill, no reaching back for history this line never
- * had. Those belong to the account refresh, which does all of it.
+ * Deliberately narrow. It refreshes the quote of one asset and writes nothing else: no
+ * chain sync, no TER backfill, no reaching back for history the line never had. Those
+ * belong to the account refresh.
  *
  * What it cannot skip is the point of the day, because a quote is what a line, its
  * account and the net worth are valued from. It says whether one was written, and the
  * route takes the point.
  *
  * The wait is held in memory, per asset, like the rate-limiter counters in
- * `throttling.ts` and for the same reason: one process, no Redis to run, and a restart
- * is not something an attacker triggers. The cost of losing it on a restart is one extra
- * request to Yahoo.
+ * `throttling.ts`: one process, no Redis to run, and losing it on a restart costs one
+ * extra request.
  */
 @Injectable()
 export class QuoteRefreshService {
@@ -100,11 +95,10 @@ export class QuoteRefreshService {
    * Refresh the quote of the security behind one held line.
    *
    * The line is read on its owner first, so another reader's line is a 404 before any
-   * network call is made, and the cooldown is checked next, so a click during the wait
-   * costs nothing at all. The wait is only started when the fetch was actually made,
-   * and there are three ways it is not: a call refused for being too soon must not push
-   * its own deadline further away, a source that did not answer leaves nothing to wait
-   * for, and a line no source can price never reached one to begin with.
+   * network call, and the cooldown is checked next, so a click during the wait costs
+   * nothing. The wait starts only when a fetch was actually made: a call refused for
+   * being too soon must not push its own deadline further away, and a source that did
+   * not answer leaves nothing to wait for.
    */
   async refreshForHolding(
     userId: string,

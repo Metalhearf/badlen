@@ -5,25 +5,18 @@ import { dirname, join } from 'node:path';
  * Which version of Badlen this installation is running, read off the `VERSION` file at
  * the root of the repository.
  *
- * Not `git rev-parse --short HEAD` evaluated at build time: that works on a checkout and
- * nowhere else, because `.dockerignore` leaves `.git` out of the build context on
- * purpose. Every image built from this repository would call itself `dev`, and so would
- * every instance anybody self-hosts, on the one screen that answers "which version are
- * you running".
+ * Not the git revision at build time: `.dockerignore` leaves `.git` out of the build
+ * context, so every image and every self-hosted instance would call itself `dev` on the
+ * one screen that answers which version it is running. A committed file is also what a
+ * downloaded source archive carries, which a build argument passed by compose is not.
  *
- * A file that is committed is what a downloaded archive carries too, which a build
- * argument passed by compose is not: somebody who unpacks a source tarball has no git
- * history and no compose file of ours, and must still end up with a truthful figure.
- * That is why this is a file and not a stamp applied at build time.
+ * One marker for the whole product: the web app reads the same file at build time (see
+ * apps/web/vite.config.ts), the About screen shows what it read, and the update notice
+ * compares it against what this route serves.
  *
- * There is one such marker for the whole product. The web app reads the same file at
- * build time (see apps/web/vite.config.ts), the About screen shows what it read, and the
- * update notice compares it against what this route serves. Two notions of version would
- * disagree the first day one of them was forgotten.
- *
- * How the file is kept honest is a human gesture, written down in CONTRIBUTING.md under
- * "Cutting a release", and checked on the day it matters: the release job in
- * .github/workflows/ci.yml refuses a `v*` tag whose name does not match this file.
+ * Keeping the file honest is a human gesture, written down in CONTRIBUTING.md under
+ * "Cutting a release" and checked on the day it matters, since the release job refuses a
+ * `v*` tag whose name does not match it.
  */
 
 /** The name of the committed file, at the repository root and, in the image, at /app. */

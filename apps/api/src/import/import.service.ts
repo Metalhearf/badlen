@@ -248,11 +248,10 @@ export class ImportService {
    * deleted after an earlier import, which the commit refuses to write.
    *
    * The hashes come from `batchDedupKeys`, the same call the commit makes on the same
-   * batch, which is what keeps the dry run's report and the write in step. It also means
-   * no two lines of one batch can share a fingerprint: identical lines are ranked apart,
-   * so there is no such thing as an intra-batch duplicate. A statement carrying
-   * the same operation twice carries it twice on purpose, and the account has to show it
-   * twice or it no longer matches the bank.
+   * batch, which keeps the dry run's report and the write in step. It also means no two
+   * lines of one batch can share a fingerprint: identical lines are ranked apart, so a
+   * statement carrying the same operation twice carries it twice and the account shows it
+   * twice, or it no longer matches the bank.
    */
   private async buildItems(
     accountId: string,

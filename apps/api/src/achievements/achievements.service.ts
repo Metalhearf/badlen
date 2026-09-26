@@ -81,22 +81,15 @@ export class AchievementsService {
     const states: AchievementState[] = ACHIEVEMENTS.map((def) => {
       const progress = def.progress?.(facts);
       const derived = def.done ?? (progress ? () => progress.current >= progress.target : null);
-      // Earned once, kept for good. A stored row wins over what the criterion says
-      // today, and a criterion satisfied today earns the row: the two are an OR and
-      // never a replacement.
+      // Earned once, kept for good: a stored row and a criterion satisfied today are an
+      // OR and never a replacement, which makes progression a history rather than a state
+      // of the account. Re-evaluated on every read, a derived criterion is taken back by
+      // deleting an account or turning 2FA off, and a congratulation withdrawn for a
+      // legitimate act reads as a punishment.
       //
-      // This is what makes progression a history rather than a state of the account.
-      // Before, a derived criterion was re-evaluated on every read and could therefore
-      // be taken back: deleting every account unticked "first account", turning 2FA off
-      // unticked "2FA enabled", importing a batch of uncategorized operations unticked
-      // "80% categorized". Making a line the reader has already been congratulated for
-      // disappear reads as a punishment for a legitimate act, and none of those acts is
-      // one the application wants to discourage.
-      //
-      // The consequence is stated rather than hidden: an account with nothing in it can
-      // show "first account" ticked. That is not a bug, it is the sentence "you have
-      // done this once" and it stays true. Starting over is a deliberate gesture, the
-      // reset below, and it is the only thing that empties the list.
+      // The consequence, stated rather than hidden: an empty account can show "first
+      // account" ticked, because "you have done this once" stays true. The reset below is
+      // the only thing that empties the list.
       const done = stored.has(def.key) || (derived ? derived(facts) : false);
       if (!stored.has(def.key) && def.nothingToDo?.(facts)) unearned.add(def.key);
       const row = stored.get(def.key);
@@ -120,21 +113,17 @@ export class AchievementsService {
     if (fresh.length) {
       const now = new Date();
       // An existing reader can satisfy a dozen criteria the first time the page opens,
-      // and being greeted by a burst of celebrations for their own past is what this
-      // guards against. Two things have to be told apart, and a row count tells neither.
+      // and a burst of celebrations for their own past is what this guards against. Two
+      // things have to be told apart and a row count tells neither.
       //
-      // A first read is what a stored *derived* key answers. It cannot be `stored.size`:
-      // `record` writes a signal row before this method has ever run whenever the reader
-      // picks a theme on their way in, and one such row makes the very first read look
-      // like a later one, so the whole retroactive burst fires after all. Only this
-      // method writes a derived key, and it always writes at least `account_created`,
-      // so one derived key on file is exactly "this has run before".
+      // A first read is what a stored derived key answers, not `stored.size`: `record`
+      // writes a signal row before this method has ever run, and one such row would make
+      // the first read look like a later one. Only this method writes a derived key, and
+      // it always writes at least `account_created`.
       //
-      // And a genuinely new account is welcomed rather than silenced. It walks the same
-      // path as an old one, so without the second test "create your account" is silenced
-      // on the one day it means something. The registration date is what separates an
-      // account created minutes ago from an old one being read for the first time, and
-      // on a new one nothing found here is retroactive: it all happened today.
+      // And a genuinely new account is welcomed rather than silenced, since it walks the
+      // same path as an old one. The registration date is what separates the two, and on
+      // a new account nothing found here is retroactive.
       const firstRead = ![...stored.keys()].some((key) => !SIGNAL_KEYS.has(key));
       const newcomer = now.getTime() - user.createdAt.getTime() < WELCOME_WINDOW_MS;
       const seenAt = firstRead && !newcomer ? now : null;
@@ -202,26 +191,18 @@ export class AchievementsService {
   /**
    * Forgets every recorded unlock, and the only thing in the application that does.
    *
-   * A criterion the user's own data still satisfies is re-earned on the very next read
-   * (its date restarts, that is all), so there is no way to end up owing a step that
-   * cannot be redone: "create your account" comes back ticked by itself.
+   * A criterion the reader's own data still satisfies is re-earned on the next read, its
+   * date restarting, so there is no way to end up owing a step that cannot be redone.
    *
-   * The four course criteria come back too, although they are signals and not derived,
-   * and they are the exception worth naming: this deletes the unlocks and never the
-   * progress they were reported from, which lives in its own row that this deletion
-   * never joins. Emptying it is a separate gesture, `DELETE /course/progress`, and a
-   * restore can overwrite it. The browser reports `course_first_section`,
-   * `course_chapter_1`, `course_chapters_4` and `course_done` again from that stored
-   * progress the next time the reader lands on the course, with no section to tick a
-   * second time.
+   * The course criteria come back too although they are signals: this deletes the unlocks
+   * and never the progress they were reported from, which lives in its own row and is
+   * emptied by `DELETE /course/progress`. The browser reports them again from that stored
+   * progress, with no section to tick a second time.
    *
-   * What goes back to zero for good is the rest of the reported facts (theme picked,
-   * privacy tried, pages visited, simulator opened, data exported), each of which waits
-   * for its own gesture to be made again, and the criteria that were true once and are
-   * not any more.
-   *
-   * That last part is why this is a deliberate gesture behind a confirmation rather
-   * than something the application does on its own: nothing else takes a line back.
+   * What goes back to zero for good is the rest of the reported facts, each waiting for
+   * its own gesture to be made again, and the criteria that were true once and are not
+   * any more. Which is why this sits behind a confirmation: nothing else takes a line
+   * back.
    */
   async reset(userId: string): Promise<{ cleared: number }> {
     const { count } = await this.prisma.userAchievement.deleteMany({ where: { userId } });

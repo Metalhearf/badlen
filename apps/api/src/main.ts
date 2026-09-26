@@ -14,22 +14,17 @@ import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
 
 /**
- * How loud the framework is allowed to be.
+ * How loud the framework is allowed to be. A first production start otherwise writes
+ * hundreds of lines of Nest mapping its own routes, which is a debugging aid for whoever
+ * is adding one and noise for a self-hoster looking for the line that says why the
+ * container restarted.
  *
- * A first production start used to write 153 lines here and 232 on a fuller instance,
- * almost all of it Nest mapping its own routes and announcing each module it wired.
- * That is a debugging aid for whoever is adding a route, and noise for whoever
- * self-hosts and is looking, at three in the morning, for the one line that says why
- * the container restarted. So production keeps only what it would want to read then:
- * warnings and errors.
+ * Two costs, accepted: the route map is gone on the day it is wanted, and the two
+ * environments no longer behave the same. Development stays verbose, which is where the
+ * map is read.
  *
- * Two costs, both accepted. The route map is gone on the day it is wanted, and the two
- * environments no longer behave the same. Development stays verbose, which is where
- * the map is actually read. Rejected: keeping a one-line route summary, which means
- * replacing Nest's logger instead of configuring it.
- *
- * Read from `process.env` and not from the validated config, because the logger has to
- * be chosen before the application that holds the config exists.
+ * Read from `process.env` and not from the validated config, because the logger has to be
+ * chosen before the application that holds the config exists.
  */
 const PRODUCTION = process.env.NODE_ENV === 'production';
 const LOG_LEVELS: LogLevel[] = ['warn', 'error'];

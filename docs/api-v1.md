@@ -470,7 +470,7 @@ Response:
 
 ### GET /api/v1/transactions
 
-The most recent operations, as a bare array, which is what this route has always answered and what it keeps answering.
+The most recent operations, as a bare array: a documented shape held by API keys outside this repository, where the app's own route answers `{ rows, total }` instead.
 
 Scope: `transactions:read`
 

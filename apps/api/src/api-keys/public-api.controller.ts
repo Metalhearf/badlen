@@ -18,53 +18,32 @@ import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import { ymd } from '../common/date-utc';
 
 /**
- * Programmatic surface, authenticated by a scoped API key: eight reads, and the four
- * POSTs below them that write.
+ * Programmatic surface, authenticated by a scoped API key: the reads, and the POSTs
+ * below them that write for the MCP import path. `POST /v1/import/reconcile` is the one
+ * POST that writes nothing, so a caller can see the duplicates before committing.
  *
- * It was read-only when it was written and stopped being so when the MCP import tools
- * arrived. `POST /v1/accounts` creates an account, `POST /v1/import` writes operations
- * into one, `POST /v1/accounts/:id/balance` records a dated balance and
- * `POST /v1/accounts/:id/holdings` adds a line. `POST /v1/import/reconcile` is the one
- * POST that writes nothing, on purpose, so a caller can see the duplicates before
- * committing to them.
+ * Nothing here deletes, which is the property worth keeping: what a leaked key can do is
+ * additive, and additive damage is damage a reader can still see and sort out. It does
+ * not mean nothing is overwritten: `balance` upserts on (account, day), and `holdings`
+ * writes the fund's TER onto the Asset, which every line of that fund then reads.
  *
- * Nothing here deletes, and that is the property worth keeping: what a leaked key can
- * do is additive, and additive damage is damage a reader can still see and sort out.
- * It does not mean nothing is overwritten. `balance` upserts on (account, day), so a
- * second call for a day already recorded replaces the amount rather than stacking a
- * row, and `holdings` writes the fund's TER onto the Asset, which every line of that
- * fund then reads.
+ * The writes are behind write scopes of their own, so a key issued for reading cannot
+ * reach them, and `public-api.controller.test.ts` holds that route by route.
  *
- * The four are behind write scopes of their own (`accounts:write`,
- * `transactions:write`), so a key issued for reading cannot reach them.
- * `public-api.controller.test.ts` holds that route by route.
+ * Each route is `@Public()`, so the global JwtAuthGuard skips it and no JWT cookie is
+ * ever consulted; ApiKeyGuard is the only authenticator, verifying the bearer key,
+ * checking the `@Scopes` and setting `req.user` from the key's owner.
  *
- * Each route is marked @Public() so the global JwtAuthGuard skips it entirely
- * (no JWT cookie is ever consulted here), and then ApiKeyGuard is the only
- * authenticator: it verifies the bearer key, checks the required @Scopes and
- * sets req.user from the key's owner. A logged-in browser session cannot reach
- * these routes without also presenting a valid bearer key.
+ * ReadOnlyGuard is named again beside it, second, and that order is the point: Nest runs
+ * every global guard before a controller-scoped one, so the global pass sees no
+ * `req.user` on a `@Public()` route and concludes there is nothing to protect. Declared
+ * here it runs after ApiKeyGuard, on the user that guard resolved, and refuses a
+ * read-only account exactly what the session surface refuses it, `import/reconcile`
+ * included, since that list is an allow list. An ordinary key holder pays one indexed
+ * lookup on the POSTs and none on the reads.
  *
- * ReadOnlyGuard is named again beside it, second, and that order is the whole point.
- * It is one of the three global guards in app.module.ts, Nest runs every global guard
- * before a controller-scoped one, and it reads `req.user` -- which nothing has set at
- * that moment on a @Public() route. So the global pass concluded "public route, nothing
- * to protect" and the four writes below were outside it entirely: a demonstration
- * account holding a key created accounts and imported operations by bearer while the
- * same writes were refused to it by session. Declared here it runs after ApiKeyGuard,
- * on the user that guard resolved from the key, and the refusal is the same one the
- * session surface gets. `demo-read-only.test.ts` boots a real application to hold that
- * ordering, because a hand-built ExecutionContext cannot see it.
- *
- * That refusal covers `import/reconcile` too, which writes nothing. The guard's list of
- * what a read-only account may still POST is an allow list, and a route stays off it
- * until somebody argues it on; nothing asks for a demonstration to dry-run an import.
- * An ordinary key holder is untouched: the guard reads `isDemo` off the key's owner and
- * returns, one indexed lookup on the five POSTs and none at all on the reads.
- *
- * Full URL under the global "api" prefix: /api/v1/...
- * These are static bearer credentials: serve over HTTPS in production. The app
- * defaults to cleartext localhost (COOKIE_SECURE=false, WEB_ORIGIN localhost).
+ * Full URL under the global prefix: /api/v1/... These are static bearer credentials, so
+ * serve over HTTPS in production; the app defaults to cleartext localhost.
  */
 @Public()
 @UseGuards(ApiKeyGuard, ReadOnlyGuard)
@@ -116,14 +95,10 @@ export class PublicApiController {
   }
 
   /**
-   * The `pricing` block travels with every total this controller returns.
-   *
-   * On screen a total that rests on a missing price wears a marker and a sentence
-   * saying so; here the reader is a program, and a bare `net` is the one thing it
-   * will restate as a fact. A line with no known price weighs zero in these figures,
-   * so a source outage reads exactly like a portfolio that shrank. `pricing` is what
-   * makes the two distinguishable: how many lines are priced, how many are not, and
-   * the oldest price date the figures rest on.
+   * The `pricing` block travels with every total this controller returns. On screen a
+   * total resting on a missing price wears a marker; here the reader is a program, and a
+   * bare `net` is the one thing it will restate as a fact. A line with no known price
+   * weighs zero, so a source outage reads exactly like a portfolio that shrank.
    */
   @Get('net-worth')
   @Scopes('dashboard:read')
@@ -151,15 +126,10 @@ export class PublicApiController {
   }
 
   /**
-   * The most recent operations, as a bare array, which is what this route has always
-   * answered and what it keeps answering.
-   *
-   * The app's own route now returns `{ rows, total }` instead, because the screen printing
-   * a slice's length as a total was lying to a reader. Nothing forces the same change
-   * here: this is a documented shape held by API keys outside the repository, `limit` was
-   * already a parameter a caller could raise, and `TransactionsService.list` still cuts
-   * the same slice it always did. Should this route ever need to say how many there are,
-   * `page` is the method that knows.
+   * The most recent operations, as a bare array: a documented shape held by API keys
+   * outside this repository, where the app's own route answers `{ rows, total }` instead.
+   * `limit` is a parameter a caller can raise, and should this route ever need to say how
+   * many there are, `page` is the method that knows.
    */
   @Get('transactions')
   @Scopes('transactions:read')
@@ -226,22 +196,17 @@ export class PublicApiController {
 }
 
 /**
- * Parse an optional rate query param to a finite number, mirroring how this
- * controller parses its other raw query strings by hand.
+ * Parse an optional rate query param to a finite number, the way this controller parses
+ * its other raw query strings by hand.
  *
- * Not because the controller sits outside the ValidationPipe: `main.ts` installs one
- * globally, with `whitelist` and `forbidNonWhitelisted`, and it is what answers 400 on
- * an unknown key in any of the five POST bodies above. The pipe simply has nothing to
- * check a query string against. `rate` is declared `string`, and String is one of the
- * native types the pipe never validates; with `transform` on it only re-stringifies the
- * value and hands it over as it came.
+ * Not because the controller sits outside the global ValidationPipe, which answers 400 on
+ * an unknown key in any of the POST bodies above: the pipe has nothing to check a query
+ * string against, since String is one of the native types it never validates.
  *
- * Declaring it `number` would not move the check into the pipe either, it would only
- * make the failure quieter: on a query param the pipe coerces with `+value`, so
- * `?rate=abc` would arrive as NaN and travel on into the service's arithmetic rather
- * than being refused. The finiteness test below is the whole of the validation this
- * param gets, and returning undefined on a bad one is what lets the service apply its
- * own default instead. `public-api.controller.test.ts` pins both halves.
+ * Declaring it `number` would only make the failure quieter, because the pipe coerces a
+ * query param with `+value` and `?rate=abc` would arrive as NaN and travel into the
+ * service's arithmetic. The finiteness test below is the whole validation, and returning
+ * undefined lets the service apply its own default.
  */
 function parseRate(rate?: string): number | undefined {
   if (rate === undefined) return undefined;
