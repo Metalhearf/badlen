@@ -114,7 +114,7 @@ describe('Projections: the empty page names the first rung of its ladder', () =>
 
     // Intl separates the thousands with a narrow no-break space, so the sentence is
     // compared with its spaces flattened rather than with a hand-typed one.
-    const help = (screen.getByText(/date au passage les jalons/).textContent ?? '').replace(
+    const help = (screen.getByText(/au rythme que vous choisissez/).textContent ?? '').replace(
       /\s/g,
       ' ',
     );
@@ -228,7 +228,7 @@ describe('Projections: the milestones say what they are worth', () => {
     // line of its own. A reader who never opens anything still cannot make the mistake.
     expect(screen.getByText('Patrimoine brut des ménages par âge')).toBeTruthy();
 
-    const warning = screen.getByLabelText(/ne se lisent pas comme les paliers/);
+    const warning = screen.getByLabelText(/ne se comparent pas terme à terme/);
     const said = warning.getAttribute('aria-label')!;
     expect(said).toContain('patrimoines bruts');
     expect(said).toContain('résidence principale comprise');

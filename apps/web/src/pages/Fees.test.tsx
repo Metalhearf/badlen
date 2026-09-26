@@ -125,7 +125,7 @@ describe('Fees: what the page claims', () => {
     renderPage();
     await settle();
 
-    expect(screen.getByText(/dans aucune barre/)).toBeTruthy();
+    expect(screen.getByText(/ils ne forment aucune barre/)).toBeTruthy();
   });
 
   it('says nothing of the sort when every euro paid carries a date', async () => {
@@ -158,7 +158,8 @@ describe('Fees: what the page claims', () => {
     await settle();
 
     const title = screen.getByText('Frais courants des fonds');
-    const row = title.parentElement;
+    // The heading is a span inside the heading element, which is itself inside the row.
+    const row = title.closest('h2')?.parentElement;
     expect(row?.className).toContain('flex-wrap');
     expect(row?.textContent).toContain('Le pourcentage annuel prélevé par chaque fonds');
   });
@@ -193,7 +194,7 @@ describe('platform fees: the three states', () => {
     expect(screen.getAllByText('Non renseigné')).toHaveLength(2);
     // And the card says it once more as the state of the whole reading: not that the
     // accounts cost nothing, but that it does not know.
-    expect(screen.getByText(/elle dit qu'elle ne le sait pas/)).toBeTruthy();
+    expect(screen.getByText(/ils sont inconnus, pas nuls/)).toBeTruthy();
     // Two empty fields per account, and their placeholder is a dash: an amount, a unit or
     // a range written in grey there would be a rate this application suggested.
     const fields = screen.getAllByRole('textbox');
@@ -256,8 +257,8 @@ describe('platform fees: the three states', () => {
 
     // Said twice, in the two places it changes what the reader should conclude: under the
     // projection it makes the tile a floor, and in the card it names what is missing.
-    expect(screen.getByText(/ce montant est un plancher/)).toBeTruthy();
-    expect(screen.getByText(/ses frais sont inconnus et non nuls/)).toBeTruthy();
+    expect(screen.getByText(/sans frais de plateforme : c'est un plancher/)).toBeTruthy();
+    expect(screen.getByText(/sans frais renseignés : ces totaux sont un plancher/)).toBeTruthy();
   });
 
   it('counts a per-operation fee without projecting it or counting it as paid', async () => {
@@ -280,10 +281,11 @@ describe('platform fees: the three states', () => {
 
     expect(screen.getByText('22,50 €')).toBeTruthy();
     expect(screen.getByText(/Vos 15 opérations enregistrées/)).toBeTruthy();
-    // The two places it is deliberately absent from, said on the page rather than only in
-    // the API's comment: the paid total and the projection.
-    expect(screen.getByText(/n'entre pas dans « Frais payés »/)).toBeTruthy();
-    expect(screen.getByText(/il n'entre pas dans la projection/)).toBeTruthy();
+    // The two places it is deliberately absent from, said behind the information mark
+    // beside the figure rather than only in the API's comment.
+    expect(
+      screen.getByLabelText(/n'entre ni dans « Frais payés » ni dans la projection/),
+    ).toBeTruthy();
     // No annual amount is declared, so the projection is the funds' own and says nothing
     // about a platform.
     expect(screen.getByText('6 000,00 €')).toBeTruthy();

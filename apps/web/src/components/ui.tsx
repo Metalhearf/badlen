@@ -686,6 +686,44 @@ export function Card({
   );
 }
 
+/**
+ * The name of a card or of a section inside one, with the explanation of what it holds
+ * folded behind the app's information mark rather than printed under the heading.
+ *
+ * Both halves matter. Pages used to draw their own heading and then a paragraph of small
+ * grey text under it, which is what made a screen unreadable at a glance; `info` sends
+ * that paragraph to `InfoDot`, the one bubble the whole app explains things with. `aside`
+ * stays visible, for the handful of words that say what the card is rather than how it
+ * works.
+ */
+export function SectionTitle({
+  title,
+  info,
+  aside,
+  level = 2,
+  className,
+}: {
+  title: string;
+  /** Sent behind the mark. Nothing is drawn when it is absent. */
+  info?: string;
+  /** A few words kept visible on the same line, opposite the title. */
+  aside?: string;
+  /** The heading level, for a section nested inside another. */
+  level?: 2 | 3;
+  className?: string;
+}) {
+  const Heading = level === 2 ? 'h2' : 'h3';
+  return (
+    <div className={clsx('flex flex-wrap items-baseline justify-between gap-x-3', className)}>
+      <Heading className="flex items-center gap-1.5 font-display text-lg tracking-tight">
+        <span className="min-w-0">{title}</span>
+        {info && <InfoDot text={info} title={title} />}
+      </Heading>
+      {aside && <span className="text-xs uppercase tracking-wider text-ink-faint">{aside}</span>}
+    </div>
+  );
+}
+
 /** A small spinning ring, sized to the current font. For inline button busy states. */
 export function Spinner({ className }: { className?: string }) {
   return (

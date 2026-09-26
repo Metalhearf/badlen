@@ -348,7 +348,9 @@ describe('Performance', () => {
     // The note the chips point at stays, and the invested one says where its grid
     // starts, which is the question the labels alone cannot answer.
     fireEvent.click(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' }));
-    expect(screen.getByText(/La grille commence au premier mois investi/)).toBeTruthy();
+    expect(screen.getByText(/Rendement mensuel en %, hors apports/)).toBeTruthy();
+    // Where the grid starts is behind the mark on the heading, read once.
+    expect(screen.getByLabelText(/La grille commence au premier mois investi/)).toBeTruthy();
   });
 
   /**
@@ -475,17 +477,17 @@ describe('Performance', () => {
     it('names the fund actually read, and not only the index', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
-      const card = (await screen.findByText('Performance vs indice')).closest(
-        'div.card, div',
-      )!.parentElement!;
+      const card = (await screen.findByText('Performance vs indice')).closest('.rounded-card')!;
 
-      // The note carries the whole sentence: the base month of the comparison, the fund,
-      // its symbol, and the index it replicates.
-      const note = within(card).getByText(/Base 100 en/);
-      expect(note.textContent).toContain('janvier 2025');
-      expect(note.textContent).toContain('Mappemonde Actions Swap UCITS ETF EUR Acc');
-      expect(note.textContent).toContain('CW8.PA');
-      expect(note.textContent).toContain('MSCI World');
+      // The base month stays under the chart; the fund, its symbol and the index it
+      // replicates are behind the mark on the heading.
+      expect(within(card).getByText(/Base 100 en janvier 2025/)).toBeTruthy();
+      const said = within(card)
+        .getByLabelText(/Portefeuille investi en base TWR/)
+        .getAttribute('aria-label')!;
+      expect(said).toContain('Mappemonde Actions Swap UCITS ETF EUR Acc');
+      expect(said).toContain('CW8.PA');
+      expect(said).toContain('MSCI World');
       // And the drawn line is labelled by what is drawn.
       expect(within(card).getByText('MSCI World (CW8.PA)')).toBeTruthy();
     });

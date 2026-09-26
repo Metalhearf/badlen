@@ -19,14 +19,16 @@
       "you": "Vous",
       "yourPortfolio": "Votre portefeuille",
       "index": "Indice",
-      "note": "Base 100 en {{month}}. Portefeuille investi (base TWR, hors apports) comparé au cours du fonds {{proxy}} ({{ticker}}), coté en euros, qui réplique l'indice {{label}} : le cours du fonds porte ses frais de gestion, l'indice non."
+      "note": "Base 100 en {{month}}.",
+      "info": "Portefeuille investi en base TWR, hors apports, comparé au cours du fonds {{proxy}} ({{ticker}}) coté en euros : ce cours porte les frais de gestion du fonds, l'indice {{label}} non."
     },
     "drawdown": {
       "title": "Baisse depuis le sommet",
       "current": "Aujourd'hui",
       "max": "Pire baisse",
       "label": "Drawdown",
-      "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau. « Aujourd'hui » : l'écart actuel avec ce sommet (0 % = au plus haut). « Pire baisse » : la plus forte chute déjà traversée. Mesuré sur la performance, hors versements."
+      "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau.",
+      "info": "« Aujourd'hui » : l'écart actuel avec le sommet, 0 % au plus haut. « Pire baisse » : la plus forte chute traversée. Mesuré sur la performance, hors versements."
     },
     "contrib": {
       "title": "Apports vs gains par année",
@@ -37,7 +39,7 @@
       "title": "Performances mensuelles",
       "year": "Année",
       "annualTotal": "Total de l'année",
-      "note": "Rendement mensuel en % (hors apports, base TWR). La grille commence au premier mois investi.",
+      "note": "Rendement mensuel en %, hors apports.",
       "months": [
         "JANV",
         "FÉVR",
@@ -57,7 +59,8 @@
       "modeLabel": "Périmètre du calendrier",
       "modeInvested": "Portefeuille investi (%)",
       "modeNet": "Tout le patrimoine (€)",
-      "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus)."
+      "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus).",
+      "info": "En pourcentage : rendement chaîné du portefeuille investi, hors apports. En euros : variation du patrimoine net, apports compris. La grille commence au premier mois investi."
     },
     "annual": {
       "title": "Bilan annuel",
@@ -67,10 +70,11 @@
         "end": "Fin",
         "gain": "Gain marché",
         "netContributions": "Épargne / apports",
-        "gainInfo": "Performance de marché de vos placements sur l'année (montant, et % de la valeur de début).",
-        "netContributionsInfo": "Ce que vos revenus et votre épargne ont ajouté au patrimoine (montant, et % de la valeur de début), hors marché."
+        "gainInfo": "Performance de marché sur l'année : montant, et % de la valeur de début.",
+        "netContributionsInfo": "Ce que revenus et épargne ont ajouté, hors marché : montant, et % de la valeur de début."
       },
-      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports. Chaque colonne montre le montant et sa part de la valeur de début; les deux % additionnés donnent la croissance de l'année. Frais dans la carte Coût de détention."
+      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports.",
+      "info": "Chaque colonne montre le montant et sa part de la valeur de début ; les deux % additionnés donnent la croissance de l'année. Les frais sont dans la carte Coût de détention."
     },
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation sur la période",
@@ -78,9 +82,9 @@
     "summaryDrawdownInfo": "Plus forte baisse depuis un sommet sur la période affichée.",
     "blank": {
       "title": "Pas encore d'historique",
-      "help": "Cette page dessine la valeur de votre patrimoine dans le temps, sa plus forte baisse, et la façon dont sa répartition entre livrets, actions, immobilier et crypto se déforme au fil des mois. Elle se nourrit d'un relevé quotidien de vos comptes : il faut d'abord qu'il y en ait un.",
+      "help": "Votre patrimoine dans le temps : sa valeur, sa plus forte baisse, sa répartition.",
       "cta": "Ajouter un compte",
-      "footnote": "Le premier point apparaît dès le lendemain, et la courbe se lit vraiment après quelques mois."
+      "footnote": "Le premier point apparaît dès demain ; la courbe se lit après quelques mois."
     }
   },
   "projections": {
@@ -92,11 +96,11 @@
     "milestone": "Jalon",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
-    "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport.",
+    "note": "Jalons non atteints : projetés à croissance annuelle constante, sans nouvel apport.",
     "leg": {
       "toNext": "Vous êtes à {{pct}} % du chemin vers {{amount}}.",
       "allPassed": "Tous les jalons de l'échelle sont derrière vous.",
-      "method": "La portion colorée entre deux jalons est la part du chemin déjà parcourue. Elle se compte comme la projection compte les dates : à croissance constante, c'est la part du temps déjà passé entre les deux montants, quel que soit le taux choisi."
+      "method": "La portion colorée est la part du temps déjà passé entre les deux montants, à croissance constante."
     },
     "scale": {
       "share": "devant {{share}} % des ménages",
@@ -105,14 +109,14 @@
       "own": "votre jalon",
       "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
-      "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, situation début 2024, France hors Mayotte, ménages en logement ordinaire.",
-      "caveat": "Un patrimoine de ménage compte une ou plusieurs personnes, et il est surtout composé de la résidence principale. Si vous êtes locataire, ou si votre logement n'est pas suivi ici, vous n'êtes pas en retard : vous n'êtes simplement pas composé pareil."
+      "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, début 2024, France hors Mayotte.",
+      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, vous n'êtes pas en retard : vous n'êtes pas composé pareil."
     },
     "own": {
       "title": "Votre jalon",
       "add": "Ajouter votre jalon",
       "edit": "Votre jalon : {{amount}}",
-      "help": "Un objectif que vous vous fixez, ajouté à l'échelle. Il suit votre compte, pas ce navigateur.",
+      "help": "Un objectif que vous vous fixez, ajouté à l'échelle. Il suit votre compte.",
       "label": "Montant en euros",
       "placeholder": "25000",
       "save": "Enregistrer",
@@ -123,17 +127,18 @@
     },
     "byAge": {
       "title": "Patrimoine brut des ménages par âge",
-      "warning": "Attention, ces montants ne se lisent pas comme les paliers ci-dessus : ce sont des patrimoines bruts, résidence principale comprise et dettes non déduites, quand l'échelle ci-dessus et votre patrimoine sont nets. Les deux ne se comparent pas terme à terme, et un ménage de ces lignes peut devoir une bonne part de la somme affichée.",
+      "warning": "Ce sont des patrimoines bruts, résidence principale comprise et dettes non déduites, quand l'échelle ci-dessus et votre patrimoine sont nets : les deux ne se comparent pas terme à terme.",
       "under30": "Avant 30 ans",
       "from30": "30 à 39 ans",
       "from40": "40 à 49 ans",
       "from50": "50 à 59 ans",
       "from60": "60 à 69 ans",
       "from70": "70 ans et plus",
-      "source": "Patrimoine brut médian selon l'âge de la personne de référence du ménage, Insee, même enquête, situation début 2024."
+      "source": "Patrimoine brut médian selon l'âge (Insee, même enquête, début 2024)."
     },
     "curveTitle": "Projection du patrimoine",
-    "curveNote": "Projection à taux constant, sans nouveaux apports. Chaque point est l'anniversaire du dernier relevé de votre patrimoine, pas le 1er janvier de l'année affichée. Les pointillés marquent vos jalons.",
+    "curveNote": "Projection à taux constant, sans nouveaux apports ; les pointillés marquent vos jalons.",
+    "curveInfo": "Chaque point est l'anniversaire de votre dernier relevé, pas le 1er janvier de l'année affichée.",
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
     "scenarioHigh": "Optimiste",
@@ -143,20 +148,21 @@
       "subtitle": "Règle des {{rate}} %",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Le retrait est appliqué à votre patrimoine net entier, résidence principale et biens qui ne versent rien compris : la part réellement mobilisable est plus petite.",
+      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Appliqué au patrimoine net entier, résidence principale comprise : la part mobilisable est plus petite.",
       "number": "Nombre FIRE",
       "numberInfo": "Capital cible = {{multiple}}× vos dépenses annuelles (retrait sûr de {{rate}} %).",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
       "reached": "Atteint",
-      "note": "Estimation depuis votre patrimoine et le total réellement enregistré sur vos comptes courants ces douze derniers mois (dépenses et épargne) : un historique plus court se lit comme une année moins chère. Années calculées au taux choisi ci-dessous, apports constants."
+      "note": "Estimé sur votre patrimoine et vos douze derniers mois de comptes courants.",
+      "info": "Dépenses et épargne réellement enregistrées sur vos comptes courants : un historique plus court se lit comme une année moins chère. Années calculées au taux choisi, apports constants."
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",
-      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : {{first}}, le patrimoine médian d'un ménage français, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
+      "help": "Votre patrimoine projeté au rythme que vous choisissez : {{first}}, le patrimoine médian, le million.",
       "cta": "Ajouter un compte",
-      "footnote": "Le capital à atteindre et le nombre d'années se calculent en plus à partir de vos dépenses, lues sur les opérations de vos comptes courants."
+      "footnote": "Le capital à atteindre se calcule aussi sur vos dépenses, lues sur vos comptes courants."
     }
   },
   "insights": {
@@ -173,9 +179,9 @@
     "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi.",
     "empty": {
       "title": "Pas encore de performance à mesurer",
-      "help": "Cette page compare votre portefeuille investi à un indice mondial, calcule son TRI, sa volatilité et sa pire baisse, et récapitule chaque mois et chaque année en euros. Tout cela se chaîne sur les valeurs de fin de mois : elle se remplit d'elle-même dès qu'un compte est valorisé, puis s'étoffe à chaque nouveau mois.",
+      "help": "Votre portefeuille investi face à un indice : TRI, volatilité, pire baisse, mois par mois.",
       "cta": "Ajouter un compte",
-      "footnote": "Les mesures du portefeuille investi (TRI, volatilité, comparaison à l'indice) demandent en plus des lots datés d'achat et de vente, saisis ligne par ligne : ouvrez une ligne depuis l'onglet Actifs de son compte, ou depuis Vos lignes."
+      "footnote": "TRI, volatilité et comparaison demandent en plus des lots datés, saisis ligne par ligne."
     }
   },
   "bridge": {

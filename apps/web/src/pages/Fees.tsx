@@ -7,7 +7,7 @@ import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, eurTooltip } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
-import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
+import { Button, Card, EmptyState, SectionTitle, StatTile, Loading } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
@@ -340,13 +340,12 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
   return (
     <Card className="@container animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="px-5 pt-5">
-        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 className="font-display text-lg tracking-tight">{t('platform.title')}</h2>
-          <span className="text-xs uppercase tracking-wider text-ink-faint">
-            {t('platform.subtitle')}
-          </span>
-        </div>
-        <p className="mb-4 measure-note text-xs text-ink-faint">{t('platform.hint')}</p>
+        <SectionTitle
+          className="mb-4"
+          title={t('platform.title')}
+          info={t('platform.info')}
+          aside={t('platform.subtitle')}
+        />
       </div>
 
       {narrow ? (
@@ -407,13 +406,14 @@ function PlatformCard({ platform }: { platform: FeesData['platform'] }) {
           </p>
         )}
         {platform.perOperationToDate !== null && (
-          <p className="measure-note">
+          <p className="measure-note flex items-baseline gap-1">
             <Money>
               {t('platform.totalToDate', {
                 count: platform.operations,
                 amount: formatEur(platform.perOperationToDate),
               })}
             </Money>
+            <InfoDot text={t('platform.totalToDateInfo')} title={t('platform.toDate')} />
           </p>
         )}
         {/* The unanswered accounts, said as a count and never as a zero. `role="status"`
@@ -607,13 +607,12 @@ function FundsCard({ funds }: { funds: FeesData['funds'] }) {
             beside a subtitle broken over three of its own, and the two read as one
             block of interleaved text. Wrapping puts the subtitle underneath instead,
             and leaves every width that already had the room untouched. */}
-        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 className="font-display text-lg tracking-tight">{t('funds.title')}</h2>
-          <span className="text-xs uppercase tracking-wider text-ink-faint">
-            {t('funds.subtitle')}
-          </span>
-        </div>
-        <p className="mb-4 text-xs text-ink-faint">{t('funds.hint')}</p>
+        <SectionTitle
+          className="mb-4"
+          title={t('funds.title')}
+          info={t('funds.terInfo')}
+          aside={t('funds.subtitle')}
+        />
       </div>
       {funds.length === 0 ? (
         <p className="px-5 pb-4 text-sm text-ink-faint">{t('funds.empty')}</p>

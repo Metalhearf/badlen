@@ -27,7 +27,7 @@ import {
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, GRID, IN_FRONT } from '../lib/chart';
-import { Button, Card, Chip, EmptyState, Select, StatTile } from '../components/ui';
+import { Button, Card, Chip, EmptyState, SectionTitle, Select, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/performance.json';
@@ -398,7 +398,14 @@ function BenchmarkCard({
   return (
     <Card className="animate-rise">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('evolution.benchmark.title')}</h2>
+        <SectionTitle
+          title={t('evolution.benchmark.title')}
+          info={t('evolution.benchmark.info', {
+            label: benchmark.label,
+            proxy: benchmark.proxy,
+            ticker: benchmark.proxyTicker,
+          })}
+        />
         <Select
           value={selected}
           onChange={onSelect}
@@ -525,7 +532,7 @@ function DrawdownCard({
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('evolution.drawdown.title')}</h2>
+        <SectionTitle title={t('evolution.drawdown.title')} info={t('evolution.drawdown.info')} />
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
             {t('evolution.drawdown.current')}{' '}
@@ -732,7 +739,7 @@ function MonthlyHeatmapCard({
   return (
     <Card className="animate-rise overflow-hidden">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h2>
+        <SectionTitle title={t('evolution.monthly.title')} info={t('evolution.monthly.info')} />
         {/* The two chips were "Patrimoine" and "Investi": two nouns side by side in one
             selector, which reads as the same data in two units. They are not. They swap
             the scope (the whole net worth against the invested portfolio alone), the
@@ -878,7 +885,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="border-b border-line px-5 py-4">
-        <h2 className="font-display text-lg tracking-tight">{t('evolution.annual.title')}</h2>
+        <SectionTitle title={t('evolution.annual.title')} info={t('evolution.annual.info')} />
       </div>
       {narrow ? (
         /* Five columns of euros in 342px put the last two off the card. As a record the

@@ -19,14 +19,16 @@
       "you": "You",
       "yourPortfolio": "Your portfolio",
       "index": "Index",
-      "note": "Base 100 in {{month}}. Invested portfolio (TWR basis, excluding contributions) compared with the price of {{proxy}} ({{ticker}}), quoted in euros, which tracks the {{label}} index: the fund's price carries its ongoing charges, the index does not."
+      "note": "Base 100 in {{month}}.",
+      "info": "Invested portfolio on a TWR basis, excluding contributions, against the price of {{proxy}} ({{ticker}}) quoted in euros: that price carries the fund's ongoing charges, the {{label}} index does not."
     },
     "drawdown": {
       "title": "Decline from the peak",
       "current": "Today",
       "max": "Worst dip",
       "label": "Drawdown",
-      "note": "How far your investments have dropped from their best level. “Today”: the current gap to that peak (0% = at the high). “Worst dip”: the deepest fall so far. Measured on performance, not counting deposits."
+      "note": "How far your investments have dropped from their best level.",
+      "info": "“Today”: the current gap to the peak, 0 % at the high. “Worst dip”: the deepest fall so far. Measured on performance, not counting deposits."
     },
     "contrib": {
       "title": "Contributions vs gains per year",
@@ -37,7 +39,7 @@
       "title": "Monthly performance",
       "year": "Year",
       "annualTotal": "Year total",
-      "note": "Monthly return in % (excluding contributions, TWR basis). The grid starts at the first invested month.",
+      "note": "Monthly return in %, excluding contributions.",
       "months": [
         "JAN",
         "FEB",
@@ -57,7 +59,8 @@
       "modeLabel": "Calendar scope",
       "modeInvested": "Invested portfolio (%)",
       "modeNet": "Whole net worth (€)",
-      "noteNet": "Month-over-month change of net worth in euros (contributions and savings included)."
+      "noteNet": "Month-over-month change of net worth in euros (contributions and savings included).",
+      "info": "In percent: the invested portfolio's chained return, excluding contributions. In euros: the change in net worth, contributions included. The grid starts at the first invested month."
     },
     "annual": {
       "title": "Annual summary",
@@ -67,10 +70,11 @@
         "end": "End",
         "gain": "Market gain",
         "netContributions": "Savings / added",
-        "gainInfo": "Market performance of your investments over the year (amount, and % of the starting value).",
-        "netContributionsInfo": "What your income and savings added to net worth (amount, and % of the starting value), excluding the market."
+        "gainInfo": "Market performance over the year: amount, and % of the starting value.",
+        "netContributionsInfo": "What income and savings added, excluding the market: amount, and % of the starting value."
       },
-      "note": "* partial year. End = Start + Market gain + Savings / added. Each column shows the amount and its share of the starting value; the two %s add up to the year growth. Fees are in the Cost of ownership card."
+      "note": "* partial year. End = Start + Market gain + Savings / added.",
+      "info": "Each column shows the amount and its share of the starting value; the two %s add up to the year growth. Fees are in the Cost of ownership card."
     },
     "summaryNow": "Current net worth",
     "summaryChange": "Change over the period",
@@ -78,9 +82,9 @@
     "summaryDrawdownInfo": "Biggest drop from a peak over the shown period.",
     "blank": {
       "title": "No history yet",
-      "help": "This page draws your net worth over time, its worst drawdown, and the way its split between savings, equities, property and crypto drifts month after month. It feeds on a daily reading of your accounts: there has to be one first.",
+      "help": "Your net worth over time: its value, its worst drawdown, its split.",
       "cta": "Add an account",
-      "footnote": "The first point appears the next day, and the curve really starts reading after a few months."
+      "footnote": "The first point appears tomorrow; the curve reads after a few months."
     }
   },
   "projections": {
@@ -92,11 +96,11 @@
     "milestone": "Milestone",
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
-    "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
+    "note": "Milestones not yet reached: projected at constant annual growth, no new contributions.",
     "leg": {
       "toNext": "You are {{pct}} % of the way to {{amount}}.",
       "allPassed": "Every milestone on the scale is behind you.",
-      "method": "The coloured part between two milestones is the share of the way already covered. It is counted the way the projection counts its dates: at constant growth, it is the share of the time already spent between the two amounts, whatever rate you pick."
+      "method": "The coloured part is the share of the time already spent between the two amounts, at constant growth."
     },
     "scale": {
       "share": "ahead of {{share}} % of households",
@@ -105,14 +109,14 @@
       "own": "your milestone",
       "standing": "Your net worth puts you ahead of {{share}} % of French households.",
       "standingHalf": "Your net worth puts you ahead of half of all French households.",
-      "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, situation at the start of 2024, France excluding Mayotte, households in ordinary housing.",
-      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or if your home is not tracked here, you are not behind: you are simply made up differently."
+      "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, early 2024, France excluding Mayotte.",
+      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, you are not behind: you are made up differently."
     },
     "own": {
       "title": "Your milestone",
       "add": "Add your milestone",
       "edit": "Your milestone: {{amount}}",
-      "help": "A goal you set for yourself, added to the scale. It follows your account, not this browser.",
+      "help": "A goal you set for yourself, added to the scale. It follows your account.",
       "label": "Amount in euros",
       "placeholder": "25000",
       "save": "Save",
@@ -123,17 +127,18 @@
     },
     "byAge": {
       "title": "Gross household wealth by age",
-      "warning": "Careful: these do not read like the milestones above. They are gross wealth, main home included and debts not deducted, where the scale above and your own net worth are net. The two do not compare term for term, and a household on these lines may owe a good part of the figure shown.",
+      "warning": "These are gross wealth, main home included and debts not deducted, where the scale above and your own net worth are net: the two do not compare term for term.",
       "under30": "Under 30",
       "from30": "30 to 39",
       "from40": "40 to 49",
       "from50": "50 to 59",
       "from60": "60 to 69",
       "from70": "70 and over",
-      "source": "Median gross wealth by the age of the household's reference person, Insee, same survey, situation at the start of 2024."
+      "source": "Median gross wealth by age (Insee, same survey, early 2024)."
     },
     "curveTitle": "Wealth projection",
-    "curveNote": "Projection at a constant rate, without new contributions. Each point is the anniversary of your latest net worth reading, not 1 January of the year shown. The dashed lines mark your milestones.",
+    "curveNote": "Projection at a constant rate, without new contributions; dashed lines mark your milestones.",
+    "curveInfo": "Each point is the anniversary of your latest reading, not 1 January of the year shown.",
     "scenarioMid": "Central",
     "scenarioLow": "Conservative",
     "scenarioHigh": "Optimistic",
@@ -143,20 +148,21 @@
       "subtitle": "The {{rate}} % rule",
       "passive": "Passive income",
       "perMonth": "mo",
-      "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}} %/yr withdrawal). The withdrawal is applied to your whole net worth, main home and anything else that pays nothing included: the part you could actually draw on is smaller.",
+      "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}} %/yr withdrawal). Applied to your whole net worth, main home included: the part you could draw on is smaller.",
       "number": "FIRE number",
       "numberInfo": "Target capital = {{multiple}}x your annual expenses ({{rate}} % safe withdrawal).",
       "progress": "Progress",
       "years": "Independence in",
       "yearsUnit": "yrs",
       "reached": "Reached",
-      "note": "Estimated from your net worth and the total actually recorded on your current accounts over the last twelve months (expenses and savings): a shorter history reads as a cheaper year. Years computed at the rate below, constant contributions."
+      "note": "Estimated from your net worth and your last twelve months of current accounts.",
+      "info": "Expenses and savings actually recorded on your current accounts: a shorter history reads as a cheaper year. Years computed at the rate you pick, constant contributions."
     },
     "nothing": {
       "title": "Nothing to project yet",
-      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: {{first}}, the median French household's net wealth, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
+      "help": "Your net worth projected at the rate you pick: {{first}}, the median household, a million.",
       "cta": "Add an account",
-      "footnote": "The capital to reach and the number of years additionally come from your expenses, read off the transactions on your current accounts."
+      "footnote": "The capital to reach also comes from your expenses, read off your current accounts."
     }
   },
   "insights": {
@@ -173,9 +179,9 @@
     "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio.",
     "empty": {
       "title": "No performance to measure yet",
-      "help": "This page compares your invested portfolio to a world index, works out its IRR, its volatility and its worst drawdown, and sums up every month and every year in euros. All of it is chained from month-end values: it fills in on its own as soon as one account is valued, then grows with every new month.",
+      "help": "Your invested portfolio against an index: IRR, volatility, worst drawdown, month by month.",
       "cta": "Add an account",
-      "footnote": "The invested-portfolio metrics (IRR, volatility, index comparison) additionally need dated buy and sell lots, entered line by line: open a line from the Assets tab of the account holding it, or from Your lines."
+      "footnote": "IRR, volatility and the comparison additionally need dated lots, entered line by line."
     }
   },
   "bridge": {

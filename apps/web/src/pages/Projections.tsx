@@ -16,7 +16,7 @@ import { DEFAULT_GROWTH_RATE_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/share
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis } from '../lib/chart';
-import { Button, Card, EmptyState, StatTile } from '../components/ui';
+import { Button, Card, EmptyState, SectionTitle, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
@@ -402,12 +402,12 @@ export function Projections() {
 
       {fireNumber > 0 && (
         <Card className="animate-rise">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-display text-lg tracking-tight">{t('projections.fire.title')}</h2>
-            <span className="text-xs uppercase tracking-wider text-ink-faint">
-              {t('projections.fire.subtitle', { rate: swrRate })}
-            </span>
-          </div>
+          <SectionTitle
+            className="mb-4"
+            title={t('projections.fire.title')}
+            info={t('projections.fire.info')}
+            aside={t('projections.fire.subtitle', { rate: swrRate })}
+          />
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
             <StatTile
               label={t('projections.fire.passive')}
@@ -450,9 +450,11 @@ export function Projections() {
 
       {projection.length > 1 && (
         <Card className="animate-rise">
-          <h2 className="mb-4 font-display text-lg tracking-tight">
-            {t('projections.curveTitle')}
-          </h2>
+          <SectionTitle
+            className="mb-4"
+            title={t('projections.curveTitle')}
+            info={t('projections.curveInfo')}
+          />
           <ChartFrame className="h-72" name={t('projections.curveTitle')}>
             <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
