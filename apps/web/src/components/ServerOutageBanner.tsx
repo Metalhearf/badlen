@@ -8,22 +8,18 @@ import { dateLocale, formatDate } from '../lib/prefs';
 /**
  * One line in the shell saying the figures on screen are older than they look.
  *
- * A page that already holds its data keeps it when the API stops answering: throwing
- * away a portfolio because one request failed is the worse of the two mistakes, and
- * every page here does the right thing. Saying so is the other half, and without it a
- * net worth from twenty minutes ago is indistinguishable from a net worth from now. This
- * is that sentence, once for the whole app rather than on each of the twenty-six
- * pages, and it names the moment the figures were last true.
+ * A page that already holds its data keeps it when the API stops answering, and without
+ * this sentence a net worth from twenty minutes ago is indistinguishable from one from
+ * now. Once for the whole app, naming the moment the figures were last true.
  *
  * It says nothing when a page has nothing to show: that page draws `LoadError`, which
  * already says what happened and offers the same way out.
  */
 
 /**
- * Whether a failed query means the server stopped answering, rather than refusing
- * this one request. The rule is the query client's own retry rule (see
- * lib/queryClient.ts): a 4xx is an answer about this request, and a 403 on one route
- * is no reason to tell a reader their figures are stale.
+ * Whether a failed query means the server stopped answering, rather than refusing this one
+ * request. The rule is the query client's own retry rule: a 4xx is an answer about this
+ * request, and a 403 on one route is no reason to tell a reader their figures are stale.
  */
 function isServerDown(error: unknown): boolean {
   return !(error instanceof ApiError) || error.status >= 500;
@@ -32,15 +28,13 @@ function isServerDown(error: unknown): boolean {
 /**
  * The moment the cache was last filled, or 0 when there is nothing to warn about.
  *
- * The question is not "is any query in error" but "was the last thing we heard from
- * the server a failure": a query that failed and was then left behind by a route
- * change keeps its error state for ever, and asking the first question keeps the
- * banner up over an app that has been answering happily for minutes. Comparing the
- * newest failure against the newest success answers the second, and clears itself the
- * moment anything succeeds.
+ * The question is not "is any query in error" but "was the last thing we heard from the
+ * server a failure": a query left behind by a route change keeps its error state for ever.
+ * Comparing the newest failure against the newest success clears itself the moment
+ * anything succeeds.
  *
- * A single number rather than an object because `useSyncExternalStore` compares
- * snapshots by identity: a fresh object every call is an endless re-render.
+ * A single number rather than an object because `useSyncExternalStore` compares snapshots
+ * by identity: a fresh object every call is an endless re-render.
  */
 function staleSince(client: QueryClient): number {
   let lastFailure = 0;

@@ -19,30 +19,21 @@ export interface LotCoverage {
 /**
  * The sentence under a card whose figures do not all come from the same place.
  *
- * Nothing in the product writes a lot: they arrive with a restored backup or with
- * the demo seed. A reader who typed their lines by hand therefore has none, and a
- * contribution read as zero turns the whole value of the portfolio into a gain.
+ * Two absences, and they do not cost the same thing. A book with no lot at all still
+ * states what it cost line by line, so the money-in and the gain are answered off those
+ * amounts while everything needing a date stays blank — a derived figure sitting
+ * unannounced beside a dash invites the reader to take the whole row for one measurement.
+ * A book only half covered by lots is answered nothing at all, since the two sources would
+ * have to be added together.
  *
- * Two absences, and they do not cost the same thing. A book with no lot at all
- * still states what it cost, line by line, so the money-in and the gain are answered
- * off those amounts while everything that needs a date stays blank: that is the case
- * this has to name, because a derived figure sitting unannounced beside a dash invites
- * the reader to take the whole row for one measurement. A book only half covered by
- * lots is answered nothing at all, since the two sources would have to be added
- * together.
+ * A third absence reaches the figures that *are* shown: a line nothing quotes weighs zero
+ * in the invested value, so its cost is left out with it and the tile above describes the
+ * quoted lines only. Said here and not left to `SeriesGapNote`, which is about the
+ * freshness of the curve's points and not about which lines a plus-value covers.
  *
- * A third absence, and the one that reaches the figures that are shown rather than the
- * ones that are not: a line nothing quotes weighs zero in the invested value, so its
- * cost is left out with it and the tile above describes the quoted lines only. Said here
- * and not left to `SeriesGapNote`, which is about the freshness of the curve's points: a
- * warning that a point is understated is not a reserve on which lines a plus-value covers,
- * and on the sequence that produced this the two notes disagreed by 10 000 euros and a
- * sign. With every line unpriced there is nothing left to count and the money-in is a
- * dash, which needs its own sentence rather than the lot one.
- *
- * In the quiet ink rather than the alarm ink: it describes what the product does
- * not know about the past, which no refresh will fix, and a permanent alarm is one
- * the reader learns to stop seeing.
+ * In the quiet ink rather than the alarm ink: it describes what the product does not know
+ * about the past, which no refresh will fix, and a permanent alarm is one the reader
+ * learns to stop seeing.
  */
 export function LotCoverageNote({
   coverage,

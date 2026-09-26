@@ -6,20 +6,15 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * Confirmation before a deletion that cannot be undone.
  *
- * Its own component because two screens now delete the same operation: the operations
- * list, and the movements of a compte. A second dialog written beside this
- * one would be a second answer to "is this really gone", and the two would say different
- * things the first time one of them was reworded.
+ * Its own component because two screens delete the same operation, and a second dialog
+ * beside this one would be a second answer to "is this really gone".
  *
  * What differs between callers is the question and the name of the thing, so both are
- * passed in; the wording about what deletion means stays with the caller that knows, which
- * is why the body is a suffix after the name rather than a sentence built here.
+ * passed in, and the body is a suffix after the name rather than a sentence built here.
  *
- * `facts` is for the caller whose name does not identify a row on its own. Sixty months of
- * a compte hold four operations called "Virement", and the reader who clicked one bin too
- * far down the list reads the same name here as on the row they meant: this is the last
- * screen before the row is gone, so what tells two rows apart -- the date it happened, the
- * amount it moved -- belongs on it.
+ * `facts` is for the caller whose name does not identify a row on its own: a reader who
+ * clicked one bin too far down a list of four "Virement" reads the same name here as on
+ * the row they meant, so what tells two rows apart belongs on this screen.
  */
 export function ConfirmDeleteDialog({
   title,

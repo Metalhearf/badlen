@@ -56,17 +56,15 @@ export interface HoldingRepairProps {
   editable: EditableHolding;
   /**
    * True when the line carries dated lots, which are then what it holds and what it cost.
-   * Both are shown and not offered in that state: writing to either would land in a column
-   * nothing reads, and the API refuses both outright rather than store a figure no total
-   * would pick up.
+   * Both are shown and not offered in that state: a write would land in a column nothing
+   * reads, and the API refuses it outright.
    */
   fromLots: boolean;
   /**
-   * The same, for the brokerage alone, and it is a second flag because it is a second
-   * question. A lot always carries a quantity and an amount and only carries a fee when
-   * whoever filed it had one, so a line whose lots decide what it holds can still owe its
-   * fees to the box below. Locked on `fromLots`, this form showed a dash where the reader
-   * had typed the only fee figure on file and gave them no way to correct it.
+   * The same, for the brokerage alone, and a second flag because it is a second question:
+   * a lot always carries a quantity and an amount but only carries a fee when whoever
+   * filed it had one, so a line whose lots decide what it holds can still owe its fees to
+   * the box below.
    */
   feesFromLots: boolean;
   /** The quantity, the amount and the fees the lots answer, ready to display. */
@@ -80,21 +78,12 @@ export interface HoldingRepairProps {
 /**
  * Repair a line already held, or delete it.
  *
- * The four things a reader types by hand when adding a line are the four things that
- * come back wrong: a quantity, what it cost, the fees paid on it, the fund's TER. Until
- * this form existed only the TER could be corrected, so a quantity typed with one zero
- * too many left the account as the only thing that could be deleted.
- *
- * The fields and nothing around them: no heading, no rule above, no name of the line it
- * is about. `LinePanel` is what frames it, over the Détails tab of the compte holding the
- * line, and it is the frame that names the security and heads this block; the form that
- * carried its own frame arrived in that panel with a rule across the middle of nothing.
- * The thread of dated orders sits under it in the same panel, which is what the sentence
- * below the derived quantity points at.
+ * The fields and nothing around them: no heading, no rule above, no name of the line it is
+ * about. `LinePanel` is the frame that names the security and heads this block.
  *
  * Every value travels as the string that was typed, punctuation normalised, and lands in
- * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of
- * a crypto quantity do not survive one.
+ * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of a
+ * crypto quantity do not survive one.
  */
 export function HoldingRepairForm({
   accountId,
@@ -121,11 +110,9 @@ export function HoldingRepairForm({
   const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
   const [ter, setTer] = useState(editable.ter ?? '');
   const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
-  // The raw text and not the ISO day `DateField` hands back: an empty box means the
-  // reader takes the statement back, a half-typed date means they are still typing,
-  // and `DateField` answers the empty string for both. Telling them apart is the
-  // difference between an error next to the field and silently dropping a date. The
-  // text is whatever notation they used; what it means is asked of `parseDateInput`.
+  // The raw text and not the ISO day `DateField` hands back: an empty box means the reader
+  // takes the statement back, a half-typed date means they are still typing, and
+  // `DateField` answers the empty string for both.
   const [entryText, setEntryText] = useState(renderDateInput(editable.entryDate));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);

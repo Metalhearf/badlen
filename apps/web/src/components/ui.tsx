@@ -22,17 +22,12 @@ import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
 /**
- * `size` is a prop rather than a padding class passed through `className`, because
- * the two would land in the same Tailwind utility layer and the winner would be
- * whichever the stylesheet happens to emit last, not the caller's. `sm` is for a
- * control that must read as secondary next to a full-size button: shorter (32 px
- * against 40 px), tighter and one type step down, while keeping enough of a box to
- * stay tappable.
- *
- * "Enough of a box" was true of a pointer and not of a thumb: 40px at `md` and 32px
- * at `sm`, both under the platform floor. Both take a 44px minimum under a coarse
- * pointer and neither changes under a fine one, so the two sizes still read as
- * primary and secondary side by side on a desktop, at exactly the heights they had.
+ * `size` is a prop rather than a padding class passed through `className`, because the
+ * two would land in the same Tailwind utility layer and the winner would be whichever the
+ * stylesheet emits last, not the caller's. `sm` is for a control that must read as
+ * secondary next to a full-size button; both sizes take the 44px floor under a coarse
+ * pointer and neither changes under a fine one, so the pair still reads as primary and
+ * secondary on a desktop.
  */
 export function Button({
   variant = 'primary',
@@ -43,11 +38,10 @@ export function Button({
   variant?: 'primary' | 'outline' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
   /**
-   * The element itself, for the callers that have to put the focus back on it. A
-   * disclosure closing under the keyboard is the case: the panel it opened goes away with
-   * the focus inside it, and a focus that falls to the body sends the reader back to the
-   * top of the page. Declared here because a function component's `ref` is an ordinary
-   * prop since React 19, but `ButtonHTMLAttributes` still does not carry one.
+   * The element itself, for the callers that have to put the focus back on it: a
+   * disclosure closing under the keyboard takes the focus away with its panel, and a
+   * focus that falls to the body sends the reader back to the top of the page. Declared
+   * here because `ButtonHTMLAttributes` does not carry a `ref`.
    */
   ref?: Ref<HTMLButtonElement>;
 }) {
@@ -62,12 +56,11 @@ export function Button({
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
         variant === 'outline' && 'border text-ink hover:bg-surface-2',
         variant === 'ghost' && 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-        // What opens a gesture that cannot be undone: the ink of a refusal, and no fill,
-        // so it never competes with the button the reader is meant to press. A variant
-        // rather than `ghost` plus a colour class, which is two utilities for one
-        // property racing on stylesheet order. Its hover is the house grey and not a wash
-        // of its own ink: `--negative` on ten percent of `--negative` reads 4.18:1 on the
-        // palettes where the accent already sits at its floor.
+        // The ink of a refusal and no fill, so it never competes with the button the
+        // reader is meant to press. A variant rather than `ghost` plus a colour class,
+        // which would be two utilities for one property racing on stylesheet order. Its
+        // hover is the house grey and not a wash of its own ink, which would not clear
+        // 4.5:1 on the palettes where the accent already sits at its floor.
         variant === 'danger' && 'text-negative hover:bg-surface-2',
         className,
       )}
@@ -77,98 +70,61 @@ export function Button({
 }
 
 /**
- * Shared "folder" tab bar: bordered tabs sitting on a base line, the active one
- * filled and connected to the content below. One consistent pattern for both
- * URL-driven tabs (pass `to`) and state-driven tabs (pass `active`/`onSelect`).
+ * Shared "folder" tab bar: bordered tabs sitting on a base line, the active one filled and
+ * connected to the content below. One pattern for both URL-driven tabs (pass `to`) and
+ * state-driven tabs (pass `active`/`onSelect`).
  *
- * The base line lives on an outer wrapper and the folder row one level in, and
- * that split is the whole reason the wrapper exists. When the row also carried
- * the line, the tabs' `-mb-px` (what makes the active one cover it) left one
- * pixel of content below the scrollport, and `overflow-x: auto` turns the other
- * axis from `visible` into `auto`: that one pixel was permanently scrollable, so
- * a system with classic scrollbars drew a vertical bar next to seven tabs that
- * fit with 361 px to spare.
+ * The base line lives on an outer wrapper and the folder row one level in, which is the
+ * whole reason the wrapper exists: with the line on the row, the tabs' `-mb-px` leaves one
+ * pixel of content below the scrollport, and `overflow-x: auto` turns the other axis from
+ * `visible` into `auto`, so that pixel is permanently scrollable and a system with classic
+ * scrollbars draws a vertical bar beside tabs that fit.
  *
- * Under `sm` it is not a folder row at all: it is the two-column grid `TabsRail`
- * becomes at the same width, and for the same reason. The folder row's answer to
- * tabs that do not fit was to scroll, and a scroller with no visible edge hides
- * whatever it holds: measured on a 390 px phone, `/patrimoine` carried five tabs
- * then and they ran 514 px wide inside 358 px, so "Transactions" was severed
- * mid-word and "Distribution" sat 63 px past the edge, on all 13 pages of that
- * screen, with nothing on screen to say so. So the row wraps instead of
- * scrolling, and the form it wraps into is the one this app already uses for a
- * tab list with no room: every entry visible, no horizontal scrolling, targets
- * around 172 px wide. That screen is down to two tabs since, which the grid draws
- * side by side at 179 px each; the shape stays because it is the one that holds
- * whatever it is handed, and `/apprendre` still hands it three.
- *
- * The folder look starts at `sm` and nothing above it moves: 608 px of content at
- * 640 px holds the widest of these bars with room to spare, and `overflow-x-auto`
- * stays there as the last resort of a bar nobody has measured yet.
+ * Under `sm` it is not a folder row at all but the two-column grid `TabsRail` becomes at
+ * the same width: a scroller with no visible edge hides whatever it holds, so the row
+ * wraps instead, every entry visible and nothing scrolled sideways.
  */
 export interface TabItem<T extends string> {
   key: T;
   /**
-   * Usually a string, and a node when the entry carries more than its name: the
-   * simulators rail names each calculator beside its icon. The entry is a flex row
-   * either way, so a fragment of an icon and a label lays itself out.
+   * Usually a string, and a node when the entry carries more than its name. The entry is a
+   * flex row either way, so a fragment of an icon and a label lays itself out.
    */
   label: ReactNode;
   to?: string;
   end?: boolean;
   /**
    * This entry opens a second kind of destination, and the rail says so above it.
-   * Honoured by `TabsRail` in its `wrap` shape, which is the accounts screen: its
-   * debts followed its assets with nothing between them, while the page the last
-   * asset entry opens separates the two under two headings and a paragraph saying
-   * why. Ignored by the bar and by the `grid` rail, neither of which has a group.
+   * Honoured by `TabsRail` in its `wrap` shape; ignored by the bar and by the `grid`
+   * rail, neither of which has a group.
    */
   startsGroup?: boolean;
 }
 /**
- * One entry of the rail beside the content, which is also what a tab of the bar
- * above draws below `sm`. The same shape as the app's own sidebar entry, because
- * it is the same kind of thing: a list of places, one of them the one you are on.
+ * One entry of the rail beside the content, which is also what a tab of the bar above
+ * draws below `sm`. The same shape as the app's own sidebar entry, because it is the same
+ * kind of thing: a list of places, one of them the one you are on.
  */
 const railTab = (isActive: boolean) =>
   clsx(
-    // The gap is what separates an entry's icon from its name, and it costs nothing
-    // to an entry that is only a name: a flex row of one child has no gap to draw.
     'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-    // 38px of tab is a mouse target, not a thumb one, so it takes the 44px floor.
+    // `pointer-coarse:` is what turns the 44px floor on, here and at every other target
+    // of the app: the floor protects a finger, and a finger is a pointing device, not a
+    // width, so a breakpoint gets it wrong in both directions — a narrow laptop window is
+    // handed the thumb size, and a 1366px tablet in landscape keeps the pointer sizes.
     //
-    // `pointer-coarse:` is what turns that floor on, here and at every one of the
-    // app's other forty-odd targets, and it is the whole rule: the floor protects a
-    // finger, and a finger is a pointing device, not a width. A breakpoint gets it
-    // wrong in both directions: a 900px window on a laptop, driven by a mouse, is
-    // narrow enough to be handed the thumb size, and a tablet in landscape is 1366px
-    // wide, so it sits above `lg` and every one of these targets comes back at its
-    // pointer size under a thumb.
-    //
-    // `pointer: coarse` is the browser's word for the primary pointing device, which
-    // is exactly the question being asked. `any-pointer: coarse` was the other
-    // candidate and is the wrong one: it is true of every touch-screen laptop, so it
-    // would hand the 44px floor back to the mouse that started this and move the
-    // mistake rather than lift it. The cost of the choice is a convertible held as a
-    // tablet with its mouse still attached, which reports a fine pointer and keeps
-    // the pointer sizes; the trade is deliberate, and it favours the common reading.
-    //
-    // The sidebar's collapse toggle in AppLayout already read the pointer, for this
-    // reason and in these words. This is the rest of the app agreeing with it.
+    // `pointer: coarse` and not `any-pointer: coarse`, which is true of every touch-screen
+    // laptop and would hand the floor back to the mouse. The cost is a convertible held as
+    // a tablet with its mouse still attached; the trade favours the common reading.
     'pointer-coarse:min-h-11',
     isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
   );
 /**
  * A tab of the bar: the rail's entry on a phone, the folder tab from `sm` up.
  *
- * Written as the rail entry plus what `sm` puts over it rather than as two class
- * lists chosen by a ternary, so the two forms cannot drift apart and the phone
- * form is literally the rail's. Every `sm:` here overrides exactly one utility
- * from the line above it, which is why the folder tab draws today what it drew
- * before: `inline-flex` is what lets the 44px minimum grow the box around a
- * centred label rather than leave it sitting on the top edge, the border and the
- * wider padding are the folder's own, and `rounded-b-none` is what turns the
- * rail's four rounded corners into the folder's two.
+ * Written as the rail entry plus what `sm` puts over it rather than as two class lists
+ * chosen by a ternary, so the two forms cannot drift apart and the phone form is literally
+ * the rail's. Every `sm:` here overrides exactly one utility from the line above it.
  */
 const barTab = (isActive: boolean) =>
   clsx(
@@ -192,9 +148,8 @@ export function TabsBar<T extends string>({
 }) {
   return (
     <div className={clsx('sm:border-b sm:border-line', className)}>
-      {/* A grid on a phone and the folder row from `sm` up. The base line and the
-          `-mb-px` that covers it belong to the row only: there is no line to cover
-          under a grid, and the tabs of its last row would be the only ones sitting
+      {/* The base line and the `-mb-px` that covers it belong to the folder row only:
+          under a grid there is no line to cover, and only the last row's tabs would sit
           on one. */}
       <div role="tablist" className="grid grid-cols-2 gap-1 sm:-mb-px sm:flex sm:overflow-x-auto">
         {items.map((it) =>
@@ -222,28 +177,19 @@ export function TabsBar<T extends string>({
 type RailLayout = 'grid' | 'wrap';
 
 /**
- * The two shapes, each written out whole rather than assembled from knobs.
+ * The two shapes, each written out whole rather than assembled from knobs: a width passed
+ * by the caller would land in the same cascade layer as the one here, where which of the
+ * two wins is Tailwind's ordering and not the caller's intent.
  *
- * 208px is what the longest entry any of these rails holds asks for. At 176px,
- * measured at 1280px, the simulators rail drew "Intérêts composés" on two lines
- * (56px tall against its seven neighbours' 36px) because an entry's icon and the gap
- * beside it take 27px off the room a settings entry has for its name. One width for
- * every rail rather than a prop: a second value would be a class from the caller
- * landing in the same cascade layer as this one, where which of the two wins is
- * Tailwind's ordering and not the caller's intent. That is also why these are two
- * complete strings and not one string plus overrides.
+ * `grid` is the default: a two-column grid on a phone, a column of full-width entries from
+ * `sm` up. It suits a rail whose panel is a form or a calculator, where a fixed column
+ * costs the content nothing.
  *
- * `grid` is the original and the default: a two-column grid on a phone, a column of
- * full-width entries from `sm` up. It suits a rail whose panel is a form (settings)
- * or a calculator (the simulators hub), where 208px off the content costs nothing at
- * 640px.
- *
- * `wrap` is for a rail whose panel holds a table of figures; no screen asks for it today.
- * The app's own sidebar is 248px from `lg` up and a 72px rail from `md` to `lg`, so a
- * second column costs such a panel 232px on top of that, which is where a table of
- * figures starts losing its columns. So below `xl` this rail is a row of chips that
- * wraps: every entry visible, nothing scrolled sideways, and fewer rows than a grid
- * because a chip is as wide as its own name.
+ * `wrap` is for a rail whose panel holds a table of figures, which is the accounts screen.
+ * A second column there costs the content the width at which the assets table starts
+ * losing its own, on top of what the app's sidebar already takes. So below `xl` this rail
+ * is a row of chips that wraps: every entry visible, nothing scrolled sideways, and a chip
+ * is only as wide as its own name.
  */
 const RAIL_LAYOUTS: Record<RailLayout, string> = {
   grid: 'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-52 sm:flex-col sm:gap-0.5',
@@ -253,38 +199,22 @@ const RAIL_LAYOUTS: Record<RailLayout, string> = {
 /**
  * A column of tabs beside the content, rather than a strip above it.
  *
- * A separate component from TabsBar rather than an `orientation` prop on it, and
- * deliberately: the folder look is horizontal to the bone (rounded top corners, a
- * transparent bottom border, `-mb-px` covering a base line held by an outer wrapper
- * whose whole documented reason is a scrollport that has no meaning here) and a
- * column wants none of it. One prop would have made TabsBar two components stitched
- * together with ternaries, with a comment true of one branch only. What they do
- * share, they share by name and not by prop: `TabItem`, `TabLink`, and `railTab`,
- * which is this rail's entry and also what a tab of the bar draws on a phone.
+ * A separate component from `TabsBar` rather than an `orientation` prop on it: the folder
+ * look is horizontal to the bone (rounded top corners, a transparent bottom border,
+ * `-mb-px` covering a base line) and a column wants none of it, so one prop would have
+ * made `TabsBar` two components stitched together with ternaries. What they do share, they
+ * share by name: `TabItem`, `TabLink`, and `railTab`.
  *
- * What the column buys is that the overflow question stops existing. A column
- * lengthens, it never overflows, so no scrollbar can appear beside entries that fit.
+ * What the column buys is that the overflow question stops existing: a column lengthens,
+ * it never overflows. Where it stops and what it becomes there is `RAIL_LAYOUTS` above,
+ * one whole class list per shape; both keep the two properties the rail exists for, every
+ * entry visible and no horizontal scrolling.
  *
- * Where the column stops and what it becomes there is `RAIL_LAYOUTS` above, one whole
- * class list per shape. Both shapes keep the two properties that matter and that the
- * rail exists for: every entry visible, and no horizontal scrolling. `/outils` had a
- * rail of its own that scrolled sideways under `md`, and eight calculators do not sit
- * side by side on a phone: measured at 390 px, the row ran 904 px past its own edge
- * with six of the eight entirely outside it and nothing on screen to say they were
- * there. Nothing about that answer was specific to settings, so the simulators hub and
- * the accounts screen use this component rather than a fifth way of drawing a
- * navigation with no room.
- *
- * Arrow-key navigation is implemented here, and it is new: the ARIA tab pattern
- * calls for it and this project's tab bars never had it (checked in a browser, both
- * before and after the scrollbar fix: ArrowRight moves no focus in the horizontal
- * bar). A vertical list of six is exactly where it pays, and this is a new component
- * rather than an existing one being disturbed. Up/Down as the orientation asks, plus
- * Left/Right for the grid the same list becomes on a phone, Home and End, wrapping
- * at both ends. Focus moves without following the link: activation stays manual
- * because each entry is a route, and automatic activation would push a history
- * entry per arrow press. The tab order holds one stop for the whole rail, which is
- * what a roving tabindex is for.
+ * Arrow-key navigation is the ARIA tab pattern: Up/Down as the orientation asks, plus
+ * Left/Right for the grid the same list becomes on a phone, Home and End, wrapping at both
+ * ends. Focus moves without following the link, because each entry is a route and
+ * automatic activation would push a history entry per arrow press. The tab order holds one
+ * stop for the whole rail, which is what a roving tabindex is for.
  */
 export function TabsRail<T extends string>({
   items,
@@ -294,10 +224,9 @@ export function TabsRail<T extends string>({
 }: {
   items: TabItem<T>[];
   /**
-   * What a screen reader calls this list. Worth setting when the page carries a
-   * second tablist inside the rail's own panel, which is the accounts screen: a
-   * category is an outer tab and its two detail tabs are inner ones, and two
-   * unnamed lists of tabs on one page are two lists a reader cannot tell apart.
+   * What a screen reader calls this list. Worth setting when the page carries a second
+   * tablist inside the rail's own panel: two unnamed lists of tabs on one page are two
+   * lists a reader cannot tell apart.
    */
   label?: string;
   /** Which of the two documented shapes below; see `RAIL_LAYOUTS`. */
@@ -339,16 +268,13 @@ export function TabsRail<T extends string>({
     >
       {items.map((it, i) => (
         <Fragment key={it.key}>
-          {/* Where one kind of destination stops and the next begins (`startsGroup`).
-              Two shapes, because the rail has two: a rule across the column at `xl`, and
-              below it, where the rail is a row of chips that wraps, an upright hairline
-              between two chips. Not a forced line break there, which was the other
-              candidate and reads better: it cost a whole row of rail -- 48 px on a
-              390 px screen, where this navigation already stands between the reader and
-              the first figure of the page -- to say what one pixel says.
+          {/* Where one kind of destination stops and the next begins (`startsGroup`). Two
+              shapes, because the rail has two: a rule across the column at `xl`, and an
+              upright hairline between two chips below it, rather than a forced line break
+              that would cost a whole row of rail to say the same thing.
 
               `role="presentation"` because a `tablist` owns tabs: this is a drawing
-              between two of them and must not be counted as an eleventh. */}
+              between two of them and must not be counted as one. */}
           {it.startsGroup && layout === 'wrap' && (
             <div
               role="presentation"

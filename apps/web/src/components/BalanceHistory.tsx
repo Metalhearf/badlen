@@ -20,14 +20,13 @@ interface BalanceRow {
 /**
  * The dated balances of one account, and the two ways to repair one: its amount and its
  * date. Both are typed by hand, and a balance entered on the wrong day would otherwise be
- * permanent, quietly moving a step of an account's history to a day it never had.
+ * permanent.
  *
  * Renders nothing when the account has no manual balance, which is the case of every
  * account valued from its held lines.
  *
- * The two gestures are the pencil and the bin every other list of this app draws, and the
- * bin asks before it writes: a word could just about carry a deletion on the first click,
- * a silent glyph cannot.
+ * The bin asks before it writes: a word could just about carry a deletion on the first
+ * click, a silent glyph cannot.
  */
 export function BalanceHistory({
   accountId,
@@ -37,10 +36,8 @@ export function BalanceHistory({
   accountId: string;
   onChanged: () => void;
   /**
-   * What this run of balances is called, when the caller knows something the rows do
-   * not. On an envelope these same rows are the cash of the account rather than the
-   * account, and a list headed "Historique des soldes" under a card headed "Espèces"
-   * would make the reader wonder which of the two words is the wrong one.
+   * What this run of balances is called, when the caller knows something the rows do not:
+   * on an envelope these same rows are the cash of the account rather than the account.
    */
   heading?: { title: string; hint: string };
 }) {

@@ -17,28 +17,20 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { ChartFrame } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
 
-/**
- * Which of the two readings of the curve the reader last chose, kept where the
- * window preference is kept: the period selector beside it survives a reload, and a
- * control that forgets what it was set to teaches the reader to set it again every
- * time rather than to trust it.
- */
+/** Which of the two readings of the curve the reader last chose, kept where the window
+ * preference is kept: the selector beside it survives a reload too. */
 export const PREF_NW_VIEW_KEY = 'badlen:pref:netWorthView';
 
 /**
- * The reading the reader asked for *against* an imposition, and the selection it was
- * asked against, as `{ selection, view }`.
+ * The reading the reader asked for *against* an imposition, and the selection it was asked
+ * against, as `{ selection, view }`.
  *
- * Kept apart from the key above and never folded into it, because the two are not the
- * same statement. `PREF_NW_VIEW_KEY` is how this reader likes to read a curve; this is
- * how they want to read *this* selection, answered while the selection was already
- * deciding for them. Folding the second into the first would let one filter rewrite a
- * standing preference the reader made elsewhere, which is the silent overwrite the
- * imposition exists to avoid.
+ * Never folded into the key above, because the two are not the same statement: one is how
+ * this reader likes to read a curve, the other how they want to read *this* selection.
+ * Folding them would let one filter rewrite a standing preference made elsewhere.
  *
- * It needs no cleaning up: it names the selection it belongs to, so it stops applying
- * the moment the reader ticks another set, and applies again if that same set comes
- * back.
+ * It needs no cleaning up: naming the selection it belongs to is what makes it stop
+ * applying the moment the reader ticks another set.
  */
 export const PREF_NW_VIEW_OVERRIDE_KEY = 'badlen:pref:netWorthViewFor';
 
@@ -71,11 +63,9 @@ export function NetWorthChartCard({
   /**
    * The gain: what the value did over the window, less the two figures below.
    *
-   * Null when there is no measured change to state -- a portfolio with a single stored
-   * point has not been flat, it has not been observed twice. It used to arrive here as
-   * `Number(change?.abs ?? 0)`, which wrote `+0,00 €` over a curve that had never
-   * been measured: an absence asserted as a stability. `SignedFigure` writes it as a
-   * dash, and rule 5 there is why.
+   * Null when there is no measured change to state — a portfolio with a single stored
+   * point has not been flat, it has not been observed twice, and `+0,00 €` would assert an
+   * absence as a stability. `SignedFigure` writes null as a dash.
    */
   changeAbs: number | null;
   /**
@@ -85,10 +75,9 @@ export function NetWorthChartCard({
    */
   changePct: number | null;
   /**
-   * What the reader themselves paid in over the window (negative when they took
-   * money out), already excluded from the two figures above. Named under them when
-   * there is one, because the pair is not the pair the reader saw yesterday and a
-   * number that changes without saying why is a number that stops being believed.
+   * What the reader themselves paid in over the window (negative when they took money
+   * out), already excluded from the two figures above, and named under them when there is
+   * one: a number that changes without saying why stops being believed.
    */
   changeContributions?: number;
   /**
@@ -105,21 +94,19 @@ export function NetWorthChartCard({
    */
   chartData: { date: string; value: number; incomplete: boolean; byCat?: Record<string, number> }[];
   /**
-   * The asset categories the drawn points can be taken apart into, in the order the
-   * API lists them. Null or shorter than two means there is nothing to decompose (a
-   * curve already filtered to one category, a history with a single kind of account),
-   * and the second reading is not offered rather than offered and empty.
+   * The asset categories the drawn points can be taken apart into, in the order the API
+   * lists them. Null or shorter than two means there is nothing to decompose, and the
+   * second reading is not offered rather than offered and empty.
    */
   stackCategories?: string[] | null;
   /**
    * The categories the drawn curve is filtered to, as the answer reports them, and null
-   * for the whole wealth. Ticking a second one is a request to see the two apart, which
-   * is what `imposedBy` below reads it for.
+   * for the whole wealth. Ticking a second one is a request to see the two apart, which is
+   * what `imposedBy` below reads it for.
    *
-   * The set and not a boolean, and not a key either: "more than one is a request" is a
-   * rule about the reader's gesture, so it is decided here, once, rather than by each
-   * page that draws this card -- a caller handing down a key it had computed itself could
-   * state a single category as a selection, and nothing here could tell.
+   * The set and not a boolean or a key: "more than one is a request" is a rule about the
+   * reader's gesture, so it is decided here once rather than by each page that draws this
+   * card.
    */
   selectedCategories?: string[] | null;
   gradientId: string;
@@ -132,30 +119,19 @@ export function NetWorthChartCard({
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
-  /* Three states, and keeping them apart is the whole of this block. It is the sidebar's
-     wealth fold done once more (`AppLayout.tsx`, `WEALTH_FOLD`): a choice that persists,
-     and an imposition drawn on top of it while a condition holds.
+  /* Three states, and keeping them apart is the whole of this block: `chosen` is what the
+     reader decided freely and what survives a reload, `imposedBy` is the selection that
+     decides for them (ticking a second category is asking to see the categories apart),
+     and `overridden` is the reader's hand *during* that imposition.
 
-     `chosen` is what the reader decided freely and what survives a reload. `imposedBy`
-     is the selection that decides for them: ticking a second category is asking to see
-     the categories apart, and a single added-up curve does not answer that. `overridden`
-     is the reader's hand *during* that imposition.
+     The imposition must not become the choice, so `setChosen` is only reached when nothing
+     is imposing: otherwise filtering to two categories for a minute would leave bands on
+     the whole wealth for ever after.
 
-     The imposition must not become the choice: a reader who prefers the total's curve
-     and filters to two categories for a minute would otherwise find that preference
-     rewritten, and get bands for ever after on the whole wealth without ever having
-     asked for them. So `setChosen` is only reached when nothing is imposing.
-
-     Where this parts company with the sidebar's fold, and deliberately: there the handle
-     is hidden while the override holds, because pressing it moved nothing on screen. Here
-     it moves everything -- pressing it lifts the imposition -- so the control stays drawn
-     and the reader's hand wins. It wins for as long as that selection lasts, reload
-     included, because the selection itself is a stored preference on the dashboard: an
-     override that expired on reload would put the bands back under a selection the reader
-     had already answered about. Changing the selection is a new question, so the answer
-     to the old one stops applying rather than following it -- which is why the override
-     is filed under the selection it answers, sorted so that the same two boxes ticked in
-     either order are the same question. */
+     The override wins for as long as that selection lasts, reload included, because the
+     selection is itself a stored preference. Changing the selection is a new question, so
+     the override is filed under the selection it answers, sorted so that the same two
+     boxes ticked in either order are the same question. */
   // The composition until the reader says otherwise: asked for on 2026-09-24, because the
   // wealth taken apart is what this card is read for. The key is unchanged, so a reader who
   // had already chosen the line keeps it.
@@ -164,9 +140,8 @@ export function NetWorthChartCard({
     selection: string;
     view: 'line' | 'stack';
   } | null>(PREF_NW_VIEW_OVERRIDE_KEY, null);
-  // Two conditions, not one: the reader has asked for the composition, and the answer
-  // on screen has one to give. A stored preference outlives the data it was set on, so
-  // it is read as a wish rather than as a fact about the current curve.
+  // Two conditions, not one: the reader has asked for the composition, and the answer on
+  // screen has one to give. A stored preference outlives the data it was set on.
   const decomposable = !!stackCategories && stackCategories.length > 1;
   // Nothing is imposed on a curve that decomposes into fewer than two bands, whatever
   // the reader ticked: two categories of which one holds nothing is one band.
@@ -184,9 +159,8 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
-  // What the axis covers, now that it frames the data instead of starting at zero: an
-  // axis a few hundred euros tall on a six-figure wealth would draw the same compact
-  // label twice. See `eurAxis`.
+  // The axis frames the data instead of starting at zero, and an axis a few hundred euros
+  // tall on a six-figure wealth would draw the same compact label twice. See `eurAxis`.
   const span = useMemo<[number, number]>(() => {
     const values = chartData.map((p) => p.value);
     return values.length ? [Math.min(...values), Math.max(...values)] : [0, 0];
@@ -196,11 +170,9 @@ export function NetWorthChartCard({
     () => chartData.map((p) => ({ ...p, parts: p.byCat ?? {} })),
     [chartData],
   );
-  /* What a band is, at this level: one asset category, in the product's own hue for it
-     and under the name the domain gives it. Built here rather than inside the drawing
-     because the drawing answers at two levels now -- a category's own curve divides into
-     accounts -- and a component that knew a category from an account would be two
-     drawings sharing a file. */
+  /* Built here rather than inside the drawing, because the drawing answers at two levels
+     — a category's own curve divides into accounts — and a component that knew a category
+     from an account would be two drawings sharing a file. */
   const stackBands = useMemo<StackBand[]>(
     () =>
       (stackCategories ?? []).map((key) => ({

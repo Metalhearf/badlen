@@ -10,12 +10,8 @@ export interface DonutShare {
 }
 
 /**
- * What a hovered slice says: its name, its amount and its share.
- *
- * One component rather than one per ring. The allocation on Synthèse and the
- * distribution of a category both hand Recharts a `<Tooltip content={…}>`, and two
- * copies of these six lines would be two rings whose hover looks alike until the day
- * one of them gains a decimal.
+ * What a hovered slice says: its name, its amount and its share. One component rather than
+ * one per ring, or the two would look alike until the day one of them gains a decimal.
  */
 export function DonutTooltip({
   active,

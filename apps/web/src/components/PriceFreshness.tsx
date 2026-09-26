@@ -18,9 +18,8 @@ export interface Pricing {
   asOfByKind?: Record<string, string>;
   /**
    * Currencies, other than the euro, that some of the unpriced lines are quoted in.
-   * Nothing converts money, so those lines have a stored quote no total can read: they
-   * are missing for a reason no refresh will ever fix, which is worth saying out loud
-   * instead of letting the reader press the sync button forever.
+   * Nothing converts money, so those lines are missing for a reason no refresh will fix,
+   * which is worth saying rather than letting the reader press the sync button forever.
    */
   foreignCurrency?: string[];
 }
@@ -28,23 +27,14 @@ export interface Pricing {
 /**
  * How old a quote may be, per asset kind, before it is worth saying so.
  *
- * One threshold for everything cannot be right, because the cadences behind the
- * dates are not comparable. A coin quotes around the clock, so a two-day-old coin
- * price is already the sign that something stopped; a fund publishes one net asset
- * value per business day and often a day late, so a week-old one over a long
- * weekend is unremarkable. A single five-day rule therefore stays silent on the
- * coin exactly when it should speak, and speaks about the fund when there is
- * nothing to say, and a caveat that fires for nothing is a caveat nobody reads.
+ * One threshold for everything cannot be right, because the cadences behind the dates are
+ * not comparable: a coin quotes around the clock, so two days old already means something
+ * stopped, while a fund publishes one value per business day and often a day late. A
+ * caveat that fires for nothing is a caveat nobody reads.
  *
- * The cost accepted here is this table: four numbers to keep in step with the
- * kinds the product prices. It is worth it because the alternative that is more
- * correct still, deriving each line's threshold from the cadence it is observed
- * to have, is a rule that cannot be stated in one sentence to the reader who sees
- * its result.
- *
- * Shares and ETFs keep the five days the single threshold had: markets close for
- * the weekend and the odd bank holiday, so a Friday close read on a Tuesday
- * morning is normal, and four days would fire on a long weekend.
+ * The cost is this table, a number per kind the product prices. The alternative that is
+ * more correct still — deriving each line's threshold from the cadence it is observed to
+ * have — cannot be stated in one sentence to the reader who sees its result.
  */
 export const PRICE_STALE_AFTER_DAYS: Record<AssetKind, number> = {
   crypto: 2,
@@ -54,9 +44,8 @@ export const PRICE_STALE_AFTER_DAYS: Record<AssetKind, number> = {
 };
 
 /**
- * Threshold for a date whose kind is not known: an aggregate rolled up from rows
- * that carry only one date, or a response from a build that predates the
- * breakdown. Deliberately the share and ETF figure.
+ * Threshold for a date whose kind is not known: an aggregate rolled up from rows that
+ * carry only one date. Deliberately the share and ETF figure.
  */
 export const PRICE_STALE_AFTER_DAYS_DEFAULT = 5;
 
@@ -117,17 +106,14 @@ export interface StaleQuote {
 }
 
 /**
- * The single quote worth naming under a total: the one furthest past the
- * threshold of its own kind, which is not always the oldest one. A coin priced
- * three days ago is four days late against its two-day rule; a fund priced six
- * days ago is two days early against its eight. The older date is the fund's and
- * the fault is the coin's, so naming the oldest would point at the wrong line.
+ * The single quote worth naming under a total: the one furthest past the threshold of its
+ * own kind, which is not always the oldest one — a coin three days old is late against its
+ * two-day rule while a fund six days old is early against its eight, so naming the oldest
+ * date would point at the wrong line.
  *
- * Ties go to the older date, so the sentence stays stable rather than flipping
- * between two equally late kinds from one render to the next.
- *
- * Falls back to `asOf` against the default threshold when no breakdown came with
- * the figure, which keeps every caller that only has one date working.
+ * Ties go to the older date, so the sentence does not flip between two equally late kinds
+ * from one render to the next. Falls back to `asOf` against the default threshold when no
+ * breakdown came with the figure.
  */
 export function stalestQuote(pricing: Pricing, now: Date = new Date()): StaleQuote | null {
   const entries = Object.entries(pricing.asOfByKind ?? {});
@@ -158,10 +144,10 @@ export function stalestQuote(pricing: Pricing, now: Date = new Date()): StaleQuo
 }
 
 /**
- * A short token beside a figure, with the sentence it stands for. A `span`
- * carries no role, so an `aria-label` on one is a name nothing is obliged to
- * read: the sentence goes into the flow instead, visually hidden, and the token
- * itself is hidden from the reader who hears it.
+ * A short token beside a figure, with the sentence it stands for. A `span` carries no
+ * role, so an `aria-label` on one is a name nothing is obliged to read: the sentence goes
+ * into the flow instead, visually hidden, and the token is hidden from the reader who
+ * hears it.
  */
 function InlineMark({
   token,

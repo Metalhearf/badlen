@@ -32,13 +32,9 @@ interface InsightCard {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-// A fitting emoji per spending category, keyed by the category name the API
-// returns (stored data, not identifiers); falls back to 💸.
-//
-// The breakdown answers with top-level categories, so these are the parents of the
-// default tree. The flat names underneath them are the ones an older account still
-// carries: they are its data, this podium is where the reader meets it, and dropping
-// them would leave every line of such an account on the fallback.
+// A fitting emoji per spending category, keyed by the category name the API returns
+// (stored data, not identifiers); falls back to 💸. The flat names beside the parents are
+// the ones an account made before the default tree still carries.
 const CATEGORY_EMOJI: Record<string, string> = {
   'Abonnements et téléphonie': '📶',
   'Auto et moto': '🚗',
@@ -62,7 +58,7 @@ const CATEGORY_EMOJI: Record<string, string> = {
   // Not a category of the tree: the breakdown names the operations filed nowhere
   // under this, and nothing is ever seeded under it.
   'Non catégorisé': '📦',
-  // The ten flat names, and the four the categorization used to invent.
+  // The flat names an account made before the default tree still carries.
   Alimentation: '🛒',
   Transport: '🚗',
   Loisirs: '🎉',
@@ -96,12 +92,9 @@ interface Item {
   title: string;
   body: ReactNode;
   /**
-   * What the tile's figure is, for a tile whose figure is not self-explanatory.
-   *
-   * Shown behind the same information mark the rest of the app uses, hanging off the
-   * title rather than sitting under the body: a tile is a few lines tall by design, and
-   * a paragraph of explanation in it would be the tile. The insight cards leave this
-   * unset, since their titles already name what they count.
+   * What the tile's figure is, for a tile whose figure is not self-explanatory. It hangs
+   * off the title rather than sitting under the body: a tile is a few lines tall by
+   * design, and a paragraph of explanation in it would be the tile.
    */
   info?: string;
 }

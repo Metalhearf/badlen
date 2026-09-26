@@ -4,39 +4,25 @@ import { Row, TooltipShell } from './analytics/chartKit';
 /**
  * The hover bubble of every chart that hands Recharts one or more plain series.
  *
- * It exists because Recharts' own bubble decides the colour of its text from the
- * series: `DefaultTooltipContent` writes each item with `color: entry.color`, and
- * `entry.color` is the `stroke` of a line or area and the `fill` of a bar. So the
- * amount was painted in the hue of the thing being measured, and the twenty-four
- * palettes were never consulted: `--c-bonds` on `--surface` is 2.08:1 in ayu light,
- * against the 4.5:1 a figure owes a reader (WCAG 1.4.3). Worse where the series
- * declares no colour of its own -- bars coloured per `<Cell>`, a pie whose slices
- * are `<Cell>`s -- because Recharts then falls back to a literal `#000`: 1.08:1 to
- * 1.90:1 on the twelve dark appearances, which is a black amount on a black card.
- * That is what was read on « Frais payés par an » in tokyo-night dark.
+ * It exists because Recharts' own bubble paints each item with `color: entry.color`, the
+ * stroke of a line or the fill of a bar, so the amount takes the hue of the thing being
+ * measured and no palette is ever consulted. Where the series declares no colour — bars or
+ * slices coloured per `<Cell>` — Recharts falls back to a literal `#000`, which on a dark
+ * appearance is a black amount on a black card.
  *
- * `contentStyle` cannot repair it. It styles the wrapper, and the colour that hides
- * the amount is an inline style on the item inside it, so `color: var(--ink)` there
- * reaches the date at the top of the bubble and nothing under it.
+ * `contentStyle` cannot repair it: it styles the wrapper, and the colour that hides the
+ * amount is an inline style on the item inside it.
  *
- * So the series colour goes where a colour says something and costs no legibility --
- * the dot -- and the words take theme ink: `--ink-soft` for the name, `--ink` for the
- * figure, both over 4.5:1 on all twenty-four (5.14 and 5.61 at their worst).
- * `chartTooltip.test.ts` measures that and refuses a chart that goes back to
- * Recharts' own element.
+ * So the series colour goes on the dot, where it says something and costs no legibility,
+ * and the words take theme ink. `chartTooltip.test.ts` measures that and refuses a chart
+ * that goes back to Recharts' own element.
  *
- * The drawing is `TooltipShell` and `Row`, which is to say the one this app already
- * drew by hand in a dozen tooltips of its own -- the allocation blocks, the stacked
- * curve, the drawdowns, the calculators. A thirteenth variant would have been one
- * more bubble to keep in step; this is the twelve of them, offered to the rest.
- *
- * A drop-in for `contentStyle`: every prop it reads is one Recharts already passes
- * down to a `content` element, so a chart adopts it by swapping the prop and keeps
- * its own `formatter` and `labelFormatter` untouched.
+ * A drop-in for `contentStyle`: every prop it reads is one Recharts already passes to a
+ * `content` element, so a chart adopts it by swapping the prop and keeps its own
+ * `formatter` and `labelFormatter`.
  *
  * A formatter here writes amounts plainly and never asks about the privacy switch:
- * `TooltipCard`, under `TooltipShell`, is what hides them. `typedInPage` travels to it
- * and is documented there.
+ * `TooltipCard` is what hides them.
  */
 type ChartTooltipProps = Pick<
   DefaultTooltipContentProps,

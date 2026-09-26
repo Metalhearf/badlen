@@ -1,21 +1,16 @@
 import { useTranslation } from 'react-i18next';
 
 /**
- * Drawing the points that were taken while a source was down.
+ * Drawing the points that were taken while a source was down. The sentence under a curve
+ * says how many were understated but cannot say *which*, so the dip an outage leaves reads
+ * as a fall that never happened.
  *
- * The freshness of the day travels with every stored point, and the sentence under a
- * curve says how many of them were understated. It cannot say *which*: a sentence has
- * no way to point at a day. So the curve drew a point taken during an outage exactly
- * like every other one, and the dip it leaves reads as a fall that never happened.
+ * The mark is a shape and a stroke, never a hue: a cue carried by colour alone is no cue
+ * for a reader who cannot separate the two colours, and the dash and the ring survive a
+ * greyscale print and a dark theme alike.
  *
- * The mark is a shape and a stroke, never a hue: a dashed segment on either side of
- * the point and a hollow ring on the point itself. This project audits its own
- * contrast, and a cue carried by colour alone is no cue at all for a reader who
- * cannot separate the two colours. The dash and the ring survive a greyscale print,
- * a colour-blind eye and a dark theme, and they are what the legend describes.
- *
- * Nothing here is permanent: `outageSplit` leaves every value on the solid side when
- * no drawn point is incomplete, so a healthy history carries neither mark nor legend.
+ * Nothing here is permanent: `outageSplit` leaves every value on the solid side when no
+ * drawn point is incomplete, so a healthy history carries neither mark nor legend.
  */
 
 /** A drawn point that knows whether the valuation behind it was complete. */
@@ -27,13 +22,11 @@ export interface FreshnessPoint {
 const OUTAGE_DASH = '2 4';
 
 /**
- * Splits one value of a series in two: what a solid line may draw, and what has to be
- * drawn dashed.
- *
- * A segment joins two points, so it belongs to the dashed side as soon as *either* end
- * is incomplete. That is why the dashed side keeps the neighbours of a marked point
- * and the solid side drops the marked point itself: with `connectNulls` off on both
- * lines, every segment is drawn exactly once, by whichever of the two owns it.
+ * Splits one value of a series in two: what a solid line may draw, and what has to be drawn
+ * dashed. A segment joins two points, so it belongs to the dashed side as soon as *either*
+ * end is incomplete — which is why the dashed side keeps the neighbours of a marked point
+ * and the solid side drops the point itself. With `connectNulls` off on both lines, every
+ * segment is drawn exactly once.
  */
 export function outageSplit<T extends FreshnessPoint>(
   rows: T[],
@@ -58,11 +51,9 @@ export function hasOutagePoint(rows: FreshnessPoint[]): boolean {
 export const outageDash = OUTAGE_DASH;
 
 /**
- * The ring drawn on a marked point, and nothing at all on the others.
- *
- * Hollow rather than filled, and larger than the line is thick, so it reads as a
- * different kind of point and not as a slightly different colour. Recharts clones this
- * element per point with the coordinates and the row it belongs to.
+ * The ring drawn on a marked point, and nothing at all on the others. Hollow rather than
+ * filled, and larger than the line is thick, so it reads as a different kind of point and
+ * not as a slightly different colour.
  */
 export function OutageDot(props: {
   cx?: number;
@@ -85,11 +76,9 @@ export function OutageDot(props: {
 }
 
 /**
- * What the mark means, in words, beside a drawing of the mark itself.
- *
- * A list item like the other legend entries, so it sits in the same `<ul>` and reads
- * in the same voice. The swatch is the very shape used on the curve rather than a
- * colour chip: the reader compares a picture to a picture.
+ * What the mark means, in words, beside a drawing of the mark itself. The swatch is the
+ * very shape used on the curve rather than a colour chip, so the reader compares a picture
+ * to a picture.
  */
 export function OutageLegendItem({ color = 'var(--ink-faint)' }: { color?: string }) {
   const { t } = useTranslation('wealth');

@@ -5,23 +5,17 @@ import { Select, type SelectOption } from './ui';
 import { IconArrowUp, IconArrowDown } from './icons';
 
 /**
- * The shape the money tables of this app take when their box is too narrow to be
- * a table.
+ * The shape the money tables of this app take when their box is too narrow to be a table.
  *
- * The rule the whole thing exists to keep: **the amount is readable in full**. A
- * table with a minimum width puts the figure past the right edge of a phone, inside
- * a card that scrolls sideways with nothing on screen saying so, and a reader meets
- * their own balance as "285 0". So the record turns the row on its side. The name
- * and the amount share the first line, the name taking whatever is left and the
- * amount taking exactly what it needs; everything the table said in its other
- * columns drops underneath, in the reading order the columns had.
+ * The rule it exists to keep: **the amount is readable in full**. A table with a minimum
+ * width puts the figure past the right edge of a phone inside a card that scrolls sideways
+ * with nothing saying so. So the record turns the row on its side, the name and the amount
+ * sharing the first line and the other columns dropping underneath in their reading order.
  *
- * Nothing here is a `<table>`, and nothing here pretends to be one. A list of
- * records is a list: `<ul>` and `<li>`, with each figure carrying the name of the
- * column it came from for a reader who hears the row rather than sees it. The
- * alternative, a `<table>` restyled with `display: block`, drops the table roles in
- * every browser that does it, and then the semantics have to be written back by
- * hand on top of markup that no longer matches them.
+ * Nothing here is a `<table>`, and nothing pretends to be one: a list of records is `<ul>`
+ * and `<li>`, each figure carrying the name of the column it came from. A `<table>`
+ * restyled with `display: block` drops the table roles in every browser that does it, and
+ * the semantics then have to be written back by hand.
  */
 export function RecordList({ children, label }: { children: ReactNode; label: string }) {
   return (
@@ -34,9 +28,9 @@ export function RecordList({ children, label }: { children: ReactNode; label: st
 /**
  * One record: its name, its amount, and what the table's other columns said.
  *
- * `title` may wrap onto a second line, `amount` may not shrink and may not break:
- * that pair of rules is what keeps a euro figure whole, since fr-FR separates its
- * thousands with a non-breaking space and the number is one unbreakable word.
+ * `title` may wrap onto a second line, `amount` may not shrink and may not break: that
+ * pair is what keeps a euro figure whole, fr-FR separating its thousands with a
+ * non-breaking space.
  */
 export function RecordCard({
   title,
@@ -86,10 +80,9 @@ export function RecordCard({
 }
 
 /**
- * A figure the table would put under a column header, carrying that header with
- * it where only a screen reader hears it. "Valeur 285 000,00 €" rather than a
- * number in a run of numbers: the card can afford to show the name of every
- * column, but showing them would turn a glance into a form.
+ * A figure the table would put under a column header, carrying that header with it where
+ * only a screen reader hears it: the card cannot afford to print every column name, but a
+ * number in a run of numbers is not a fact.
  */
 export function RecordFact({
   label,
@@ -109,12 +102,9 @@ export function RecordFact({
 }
 
 /**
- * The sort the column headers carry, for a list that has no column headers.
- *
- * Same keys, same labels, same state as the table's headers: this only changes
- * where the reader presses. The direction is a button of its own rather than a
- * second press on the same control, because a dropdown that also toggles on
- * re-selection is a gesture nobody discovers.
+ * The sort the column headers carry, for a list that has no column headers. The direction
+ * is a button of its own rather than a second press on the same control, because a
+ * dropdown that also toggles on re-selection is a gesture nobody discovers.
  */
 export function SortMenu<K extends string>({
   options,

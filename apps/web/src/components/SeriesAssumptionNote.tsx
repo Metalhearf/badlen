@@ -14,18 +14,14 @@ export interface SeriesAssumption {
 /**
  * The sentence under a curve whose oldest points were never really held.
  *
- * The history reaches back as far as the price of a line goes, which for a fund is
- * its inception. Before the first stored snapshot there is nothing to draw from, so
- * the past is rebuilt: each date takes the price of that day and, for want of a
- * dated buy or sell lot, the quantity held *today*. Nothing in the product writes a
- * lot, so for a reader who typed their lines by hand the whole rebuilt stretch says
- * they have always owned what they own now, and the change pill measured from its
- * left end reads years of price appreciation on shares bought last month as growth
- * of their wealth.
+ * Before the first stored snapshot there is nothing to draw from, so the past is rebuilt:
+ * each date takes the price of that day and, for want of a dated lot, the quantity held
+ * *today*. The rebuilt stretch therefore says the reader has always owned what they own
+ * now, and a change measured from its left end reads years of price appreciation on shares
+ * bought last month as growth of their wealth.
  *
- * In the quiet ink, like the two notes it sits beside: it describes what the product
- * cannot know about a past that will not change, and a permanent alarm is one the
- * reader learns to stop seeing.
+ * In the quiet ink, like the notes it sits beside: it describes what the product cannot
+ * know about a past that will not change.
  */
 export function SeriesAssumptionNote({
   assumption,

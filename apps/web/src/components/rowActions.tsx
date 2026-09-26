@@ -1,22 +1,16 @@
 import type { MouseEvent, ReactNode } from 'react';
 
 /**
- * One gesture on one row, drawn as an icon.
- *
- * The shape this app gives a row action, in one place: a 16 px glyph, the surface it
- * lifts onto under the pointer, and 44 square wherever a thumb is the pointer. It was
- * written out by hand in each list before, and the copies drifted: the movements of a
- * compte had pencils while the balance history beside them still spelt "Corriger" out,
- * which is what a reader reported. A fourth copy would be a fourth chance to drift.
+ * One gesture on one row, drawn as an icon: a 16px glyph, the surface it lifts onto under
+ * the pointer, and 44 square wherever a thumb is the pointer.
  *
  * `label` is what a screen reader announces, and it names the row rather than only the
  * gesture: ten identical "Corriger" buttons down a list name nothing to tell them apart.
- * `title` keeps the short word for the pointer, which reads it beside the icon it
- * belongs to.
+ * `title` keeps the short word for the pointer.
  *
- * `hoverFill` exists because the hover surface has to differ from the row's own. A list
- * whose rows are already `surface-2` lifts its buttons onto `surface`, or the hover
- * lands on the colour that is there and shows nothing.
+ * `hoverFill` exists because the hover surface has to differ from the row's own: a list
+ * whose rows are already `surface-2` lifts its buttons onto `surface`, or the hover lands
+ * on the colour that is there and shows nothing.
  */
 export function RowIconButton({
   label,

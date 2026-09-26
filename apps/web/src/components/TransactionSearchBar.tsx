@@ -16,11 +16,9 @@ export interface AccountChoice {
 }
 
 /**
- * The trigger of a dropdown, drawn as the date boxes beside it are drawn.
- *
- * `Select` defaults to a smaller trigger, which is right in a page header and wrong in a
- * row of form controls: bottom-aligned against a taller field, a shorter control leaves its
- * own label riding above the others and the row reads as three rows.
+ * The trigger of a dropdown, drawn as the date boxes beside it are drawn. `Select` defaults
+ * to a smaller trigger, which is right in a page header and wrong in a row of form
+ * controls, where the shorter control leaves its label riding above the others.
  */
 const CONTROL =
   'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink pointer-coarse:min-h-11';
@@ -31,15 +29,13 @@ const TYPING_PAUSE_MS = 300;
 /**
  * The search box and the filters above the transaction list.
  *
- * Everything here narrows what the API is asked for, never what the browser draws, and
- * that is the whole reason the component takes a `filters` object and gives it back rather
- * than holding the rows: the list is paged, so a control that sifted the loaded rows would
- * answer "no such payment" about an operation the reader owns and has simply not scrolled
- * to. See `transactionFilters.ts`.
+ * Everything here narrows what the API is asked for, never what the browser draws, which
+ * is why it takes a `filters` object and gives it back rather than holding the rows: the
+ * list is paged, so a control that sifted the loaded rows would answer "no such payment"
+ * about an operation the reader owns and has simply not scrolled to.
  *
- * The bar is drawn whether or not the list has anything in it. A reader whose filters match
- * nothing is exactly the reader who needs the controls, and hiding them with the table
- * would leave them holding an empty screen and no way out of it.
+ * The bar is drawn whether or not the list has anything in it: a reader whose filters
+ * match nothing is exactly the reader who needs the controls.
  */
 export function TransactionSearchBar({
   filters,
@@ -60,11 +56,8 @@ export function TransactionSearchBar({
   const set = (patch: Partial<TransactionFilters>) => onChange({ ...filters, ...patch });
 
   /**
-   * The text as it is being typed, which is not yet the search.
-   *
-   * Each keystroke would otherwise be a request over the whole table, and the reader would
-   * watch counts flicker through the prefixes of the word they are writing. It leaves after
-   * a pause, or straight away on Enter.
+   * The text as it is being typed, which is not yet the search: each keystroke would
+   * otherwise be a request over the whole table. It leaves after a pause, or on Enter.
    */
   const [typed, setTyped] = useState(filters.q);
   const committed = useRef(filters.q);
@@ -78,9 +71,8 @@ export function TransactionSearchBar({
     }
   }, [filters.q]);
   // Read through a ref rather than closed over, so the pause is restarted by a keystroke
-  // and by nothing else: closing over `filters` would make every other filter change
-  // rewind the timer, and a reader who typed a word and then picked an account would keep
-  // pushing their own search away.
+  // and by nothing else: a reader who typed a word and then picked an account would
+  // otherwise keep pushing their own search away.
   const latest = useRef({ filters, onChange });
   latest.current = { filters, onChange };
   useEffect(() => {
@@ -101,11 +93,9 @@ export function TransactionSearchBar({
   );
 
   /**
-   * The picker, with the parents kept apart from their children by name.
-   *
-   * `categoryOptions` is not reused here because this list has one entry the row picker
-   * cannot have: `''` for every category. It shares the naming rule, which is the part that
-   * matters — a child listed as `Eau` alone is a word, not a category.
+   * The picker, with the parents kept apart from their children by name. `categoryOptions`
+   * is not reused because this list has one entry the row picker cannot have, `''` for
+   * every category; it shares the naming rule, which is the part that matters.
    */
   const categoryOptions = useMemo(
     () => [

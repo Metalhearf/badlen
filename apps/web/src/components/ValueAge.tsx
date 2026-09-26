@@ -6,39 +6,25 @@ import { formatDate } from '../lib/prefs';
 /**
  * How old a value somebody typed is, said plainly beside it.
  *
- * The freshness marks next to it (`PriceFreshness`) speak about quotes, and speak
- * only when a quote is late: a share priced last Friday is normal and gets nothing,
- * a coin priced last month is a fault and gets its date. That whole idea rests on a
- * cadence — the thing should have been refreshed by now — and a flat, a share of a
- * property fund or a crowdlending account has none. Nobody publishes what a flat is
- * worth on Tuesday. So there is no threshold here, no colour and no badge: an old
- * stated value is not a fault to be repaired, and a permanent warning on an account
- * that can never satisfy it is the surest way to teach the reader to stop reading
- * every warning on the page, including the ones that mean something.
+ * The freshness marks next to it (`PriceFreshness`) speak only when a quote is late, which
+ * rests on a cadence the thing should have been refreshed by. A flat, a share of a
+ * property fund and a crowdlending account have none, so there is no threshold here, no
+ * colour and no badge: a permanent warning on an account that can never satisfy it teaches
+ * the reader to stop reading every warning on the page.
  *
- * What is left is the fact, always shown and never judged: a balance typed in 2021
- * weighs in today's net worth with the same authority as an ETF refreshed this
- * morning, and the only thing the reader needs is to be able to see which of the
- * two they are looking at.
+ * What is left is the fact, always shown and never judged: a balance typed years ago
+ * weighs in today's net worth with the same authority as an ETF refreshed this morning.
  *
- * Deliberately not the same shape as a stale quote either. That one is a date in
- * brackets; this one is an age in words. Same quiet ink and same small size, so
- * they read as one family, and no reader has to work out whether "(12 mars 2021)"
- * beside a flat is an accusation.
+ * Deliberately not the same shape as a stale quote either — that one is a date in
+ * brackets, this one an age in words — so no reader has to work out whether a date beside
+ * a flat is an accusation.
  */
 export function ValueAgeMark({
   date,
-  // The size travels with the caller and is never merged with a default here:
-  // nothing in this app reconciles two Tailwind text sizes on one element, so a
-  // default would quietly win or lose depending on the stylesheet order. A table
-  // row wants the smallest ink there is; a property card sits under a 2xl figure
-  // and would lose it.
-  //
-  // The phone floor rides in the default rather than beside it, for that same
-  // reason: it is one string, so a caller that passes its own size replaces both
-  // halves and no two sizes ever meet on this element. Callers that pass `text-xs`
-  // are already at the floor and lose nothing. The default is what "aujourd'hui"
-  // was rendered at on a phone, 10px, in every money table that shows an age.
+  // The size travels with the caller and is never merged with a default: nothing in this
+  // app reconciles two Tailwind text sizes on one element, so a default would win or lose
+  // depending on stylesheet order. The phone floor rides inside the default string for the
+  // same reason, so a caller that passes its own size replaces both halves.
   className = 'text-[10px] max-md:text-xs',
 }: {
   date: string | null;

@@ -9,12 +9,9 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two forms fill one in, and both are on the Mouvements tab of a compte: the dialog
- * below, which corrects the order a reader met inside the month it happened in, and
- * `accounts/AddLotDialog`, which records a new one. They must not be two ideas of what a lot
- * is: the same five fields, the same normalisation, the same shapes refused, and the same
- * list of screens whose figures the write has just invalidated. Written twice, the second
- * copy is where the eighth decimal of a crypto quantity quietly stops being accepted.
+ * Two forms fill one in — the dialog below and `accounts/AddLotDialog` — and they must not
+ * be two ideas of what a lot is: the same five fields, the same normalisation, the same
+ * shapes refused, and the same list of screens the write invalidates.
  *
  * Nothing here goes through a float. Every value travels as the string that was typed,
  * punctuation normalised, and lands in its Decimal column untouched.
@@ -67,10 +64,8 @@ const LOT = /^\d{1,30}(\.\d{1,8})?$/;
 const AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 /**
- * A typed draft, as the body of a write or as the field it is wrong on.
- *
- * The problem comes back as a key rather than as a sentence, so the caller translates it in
- * its own namespace and the two callers cannot end up wording the same refusal differently.
+ * A typed draft, as the body of a write or as the field it is wrong on. The problem comes
+ * back as a key rather than a sentence, so two callers cannot word one refusal differently.
  */
 export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProblem } {
   const iso = draft.date;
@@ -91,11 +86,9 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
 }
 
 /**
- * The five boxes of a lot, wherever they are being filled in.
- *
- * `idPrefix` because two of these can be on screen in one document -- the dialog that
- * records an order and the one that corrects a row of the list behind it -- and a duplicated
- * id would point every label at whichever box rendered first.
+ * The five boxes of a lot, wherever they are being filled in. `idPrefix` because two of
+ * these can be on screen in one document, and a duplicated id would point every label at
+ * whichever box rendered first.
  */
 export function LotFields({
   draft,

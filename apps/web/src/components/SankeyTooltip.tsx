@@ -2,9 +2,8 @@ import { formatEur } from '../lib/format';
 import { TooltipCard } from './analytics/chartKit';
 
 /**
- * What recharts hands over for a hovered Sankey band: a link has both ends, a node has
- * a name. Not exported: nothing outside this file draws one, and a cleanup that leaves
- * a new export nobody reaches would be undoing itself.
+ * What recharts hands over for a hovered Sankey band: a link has both ends, a node has a
+ * name.
  */
 interface SankeyHover {
   name?: string;
@@ -17,8 +16,8 @@ interface SankeyHover {
  * What a hovered flow says: where it comes from and where it goes, then its amount.
  *
  * One component for the two diagrams. The Budget page draws real transactions and the
- * budget simulator draws amounts the holder typed himself, which is the whole of the
- * difference between them and is the `typedInPage` prop `TooltipCard` reads.
+ * simulator draws amounts typed in the page, which is the whole of the difference between
+ * them and is the `typedInPage` prop `TooltipCard` reads.
  */
 export function SankeyTooltip({
   active,

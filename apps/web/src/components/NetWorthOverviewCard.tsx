@@ -15,32 +15,25 @@ export interface DashboardData {
   /** The filter as it was asked for: the ticked categories joined, or `all`. */
   category: string;
   /**
-   * The same answer as a set, and null for the whole wealth. What tells this block it
-   * is describing a part of the portfolio rather than the portfolio, which is the
-   * difference between a transfer that nets itself out and one that comes in from
-   * somewhere the reader cannot see on this curve.
+   * The same answer as a set, and null for the whole wealth. What tells this block it is
+   * describing a part of the portfolio rather than the portfolio, which is the difference
+   * between a transfer that nets itself out and one that comes in from outside the curve.
    */
   categories: string[] | null;
   netWorth: { gross: string; liabilities: string; net: string };
   // What that figure rests on: lines it could not value, and the age of the
   // oldest price behind it. The headline number says neither on its own.
   pricing: Pricing;
-  // The payload also carries `allocation`, the split by asset class that the risk and
+  // The payload also carries `allocation`, the split by asset class the risk and
   // dominant-class tiles read. The allocation card is not fed from it: it needs three
-  // groupings, only one of which is by asset class, so it applies the shared rule
-  // (`splitAllocation`) to `accounts` instead.
+  // groupings, only one of which is by asset class, so it applies `splitAllocation` to
+  // `accounts` instead.
   //
-  // Same rule and same denominator, but not the same items, and the difference is a
-  // decision rather than an accident. `allocation` is built from positions: one per line
-  // held, classed by what the security is, and one per stated balance, classed by what
-  // the account is. The ring is built from accounts: one per account, classed by what the
-  // account is, whatever it holds. So a coin held inside a securities account counts as
-  // equities on the ring and as crypto in `allocation`, and an account that holds shares
-  // while its cash pocket is in the red is one netted asset on the ring where
-  // `allocation` counts the shares in full and the overdraft as a debt. Neither reading
-  // is wrong: one answers "what is my wealth made of", the other "where is my wealth".
-  // Measured on two whole portfolios the two agree to the cent, because on both of them
-  // every kind of asset sits in the account type made for it.
+  // Same rule and same denominator, not the same items, and that is a decision.
+  // `allocation` groups positions, classed by what each security is; the ring groups
+  // accounts, classed by what the account is whatever it holds. So a coin inside a
+  // securities account counts as equities on the ring and as crypto in `allocation`.
+  // Neither is wrong: one answers "what is my wealth made of", the other "where is it".
   accounts: {
     id: string;
     name: string;
@@ -49,25 +42,21 @@ export interface DashboardData {
     assetClass: AssetClass;
     valueEur: string;
     gainPct: number | null;
-    /* Which of the six sorts of property a `real_estate` account is, when it is one.
-       The ring groups by category, and one category is decided by this rather than by
-       the type: a share of paper real estate is not a set of walls (`accountCategoryOf`
-       in the shared package). The route already answered it; only this contract had not
-       named it. */
+    /* Which sort of property a `real_estate` account is, when it is one. The ring groups
+       by category, and one category is decided by this rather than by the type: a share of
+       paper real estate is not a set of walls (`accountCategoryOf` in the shared
+       package). */
     realEstateKind: string | null;
   }[];
-  // `incomplete` is what that point recorded about the day it was taken: false when
-  // every line had a price, true when at least one did not and the figure is
-  // understated for good. `seriesGap` counts them; this names which ones, which is
-  // what the drawing needs to set them apart.
-  // `byCat` is what that point was made of: gross assets per category, in euros, the
-  // same reading of the same stored point the allocation drift divides into shares.
-  // Absent when the curve is already filtered to one category, since a stack of one
-  // band decomposes nothing.
-  // `byAccount` is the other decomposition of the same point, one level finer: what each
-  // account of the filtered categories was worth that day. Present only where a screen
-  // asked for it (`composition=accounts`), because the whole wealth taken apart into
-  // fourteen accounts is a chart nobody asked for and four table reads nobody needs.
+  // `incomplete` is what the point recorded about the day it was taken: true when at
+  // least one line had no price and the figure is understated for good. `seriesGap` counts
+  // them; this names which ones, which is what the drawing needs to set them apart.
+  // `byCat` is what the point was made of, gross assets per category in euros. Absent when
+  // the curve is already filtered to one category, since a stack of one band decomposes
+  // nothing.
+  // `byAccount` is the same point one level finer, and only where a screen asked for it
+  // (`composition=accounts`): the whole wealth taken apart into every account is a chart
+  // nobody asked for and several table reads nobody needs.
   series: {
     date: string;
     net: string;
@@ -86,25 +75,23 @@ export interface DashboardData {
   stackAccounts: StackAccount[] | null;
   /**
    * How far those bands fail to add up to the curve they decompose, when that is worth
-   * saying, and null when they add up. See `mismatchOf` in the API's dashboard service for
-   * the thresholds and what they were measured against.
+   * saying, and null when they add up. See `mismatchOf` in the API's dashboard service.
    */
   stackMismatch: { points: number; of: number; worstEur: string } | null;
   // What the drawn curve rests on: points taken while a source was down are
   // understated for good. Null when every drawn point was complete.
   seriesGap: SeriesGap | null;
-  // What the drawn curve was never really made of: its rebuilt stretch values a
-  // line with no dated lot at the quantity held today, so the pill below can read
-  // years of price rise on shares bought last month as growth of the wealth.
+  // The rebuilt stretch of the curve values a line with no dated lot at the quantity held
+  // today, so the pill below can read years of price rise on shares bought last month as
+  // growth of the wealth.
   seriesAssumption: SeriesAssumption | null;
   // One change per curve: the pill has to describe the curve on screen.
   change: WindowChange | null;
   changeGross: WindowChange | null;
   /**
-   * Whether every movement of the period behind that change was handed to it. False
-   * on a filter whose accounts hold typed balances -- a livret records no dated
-   * deposit -- and the reason the two figures then describe the move of the value
-   * rather than a gain. See `contributions` in the API's dashboard service.
+   * Whether every movement of the period behind that change was handed to it. False on a
+   * filter whose accounts hold typed balances — a livret records no dated deposit — and
+   * the reason the two figures then describe the move of the value rather than a gain.
    */
   flowsKnown: boolean;
 }
@@ -113,9 +100,8 @@ export interface DashboardData {
  * One band of a category's composition, as the API names it.
  *
  * `name` is null on the one band that stands for several accounts, and the institution
- * travels apart from the name on purpose: two accounts of one category carrying the same
- * name is ordinary -- two Livret A, two PEL -- so a legend that printed the name alone
- * would draw the same row twice.
+ * travels apart from the name: two accounts of one category carrying the same name is
+ * ordinary, so a legend printing the name alone would draw the same row twice.
  */
 export interface StackAccount {
   /** The account's id, or `autres` for the band standing for the folded rest. */
@@ -127,8 +113,8 @@ export interface StackAccount {
   archived: boolean;
   /**
    * The first drawn day from which the band rests on a figure nothing will ever update
-   * again -- a closed account whose whole value was a typed balance that was not zero.
-   * The drawing marks that stretch rather than leaving it as solid as a measurement.
+   * again. The drawing marks that stretch rather than leaving it as solid as a
+   * measurement.
    */
   staleFrom: string | null;
 }
@@ -138,9 +124,8 @@ export interface WindowChange {
   startValue: string;
   endValue: string;
   /**
-   * The day the figures are really measured from, when the history does not reach back
-   * to the start of the window asked for; null when it does. See `from` on the shared
-   * `WindowChange`.
+   * The day the figures are really measured from, when the history does not reach back to
+   * the start of the window asked for; null when it does.
    */
   from: string | null;
   /** What the reader paid in over the window, already out of `abs` and `pct`. */
@@ -149,20 +134,18 @@ export interface WindowChange {
   /**
    * The capital `pct` divides `abs` by. What makes two of these addable: a column of
    * returns totals as the sum of the gains over the sum of this, never as an average of
-   * the percentages. See `computeWindowChange` in the shared package.
+   * the percentages.
    */
   invested: string;
   pct: number;
 }
 
 /**
- * The one query behind the wealth curve, so that two pages drawing the same curve
- * ask for it the same way and share one cache entry rather than each holding their
- * own copy of the key.
+ * The one query behind the wealth curve, so that two pages drawing the same curve share
+ * one cache entry rather than each holding their own copy of the key.
  *
- * `enabled` is for the caller that has two possible sources and knows which one it
- * wants: a hook cannot be called conditionally, so the one that is not wanted is
- * declared and left idle rather than moved behind an `if`.
+ * `enabled` is for the caller with two possible sources: a hook cannot be called
+ * conditionally, so the one that is not wanted is declared and left idle.
  */
 export function useDashboardData(
   window: TimeWindow,
@@ -173,8 +156,7 @@ export function useDashboardData(
 ) {
   return useQuery({
     // The flag is part of the key: two callers asking the same window and category for
-    // two different answers must not share one cache entry, or whichever asked first
-    // decides whether the other gets its bands.
+    // two different answers must not share one cache entry.
     queryKey: qk.dashboard(window, category, composition),
     queryFn: () =>
       api.get<DashboardData>(

@@ -18,18 +18,14 @@ export function useMonthTick() {
 export const oneDecimal = (n: number) => formatNumber(n, { decimals: 1 });
 
 /**
- * A cell painted in its own polarity: green for a gain, terracotta for a loss, the
- * strongest cell of the grid at `--tint-max` of the accent and every other one at its
- * share of that.
+ * A cell painted in its own polarity, the strongest cell of the grid at `--tint-max` of
+ * the accent and every other one at its share of that.
  *
- * The ceiling is a token and not a number written here because it is not a taste, it is
- * an arithmetic bound: figures are drawn on these cells in `--ink`, and the accent mixed
- * into `--surface` walks the ground towards the middle of the luminance scale, which is
- * exactly where an ink holds least. A flat 50% put the strongest cell at 1.31:1 on the
- * twenty-four palettes. `--tint-max` is, per palette, the largest share that still leaves
- * `--ink` 4.5:1 on both accents, never above 50%; ten palettes keep
- * that 50% untouched and solarized, whose ink has the least room, comes down to 13%.
- * `tintedCells.test.ts` holds the arithmetic.
+ * The ceiling is a token and not a number written here because it is an arithmetic bound,
+ * not a taste: figures are drawn on these cells in `--ink`, and the accent mixed into
+ * `--surface` walks the ground towards the middle of the luminance scale, which is exactly
+ * where an ink holds least. `--tint-max` is, per palette, the largest share that still
+ * leaves `--ink` 4.5:1 on both accents. `tintedCells.test.ts` holds the arithmetic.
  *
  * `strength` is 0 to 1, `null` for a cell with no value, which stays untinted.
  */

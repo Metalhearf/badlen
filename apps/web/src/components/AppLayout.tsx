@@ -43,17 +43,11 @@ import {
 /** The key the wealth entry's fold is remembered under, beside the section headers'. */
 const WEALTH_FOLD = 'nav.entry.wealth';
 
-/** Demo marker, as a chip right-aligned in the account button, just left of the
- * caret: one word is enough, and it sits on the account it describes, in the
- * same spot on desktop and in the mobile drawer.
+/** Demo marker, as a chip right-aligned in the account button.
  *
- * Explained by the app's own hover card, like every other passing explanation, and
- * the chip itself takes no `tabIndex`: it lives inside the account button, and a
- * focus stop inside a button is not a thing HTML allows. So the card here opens on
- * hover only, which is exactly what the native `title` it replaces did, and nothing
- * a reader could reach before has become unreachable -- the chip's own word is on
- * screen at all times, and the account is named as a demonstration again on the
- * pages that refuse to be written to. */
+ * The chip takes no `tabIndex`: it lives inside the account button, and a focus stop
+ * inside a button is not a thing HTML allows, so its card opens on hover only. The
+ * word itself is on screen at all times, so nothing is only reachable through it. */
 function DemoBadge() {
   const { t } = useTranslation();
   return (
@@ -67,18 +61,12 @@ function DemoBadge() {
       <span
         className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase max-md:text-xs"
         style={{
-          // Mixed towards `--surface` and not towards `transparent`: the chip sits inside
-          // the account button, and that button paints itself `--surface-2` on hover and
-          // for as long as its menu is open. A translucent wash takes whichever ground is
-          // behind it, and `--ink` is at its exact floor against `--surface-2`, so the word
-          // read 3.85:1 on three palettes for as long as the pointer rested there. Opaque,
-          // the chip is the same colour in every state, and it is the colour it already had
-          // at rest, since the button's resting ground is `--surface`.
+          // Mixed towards `--surface` and not towards `transparent`: a translucent wash
+          // takes whichever ground is behind it, and the button under this chip paints
+          // itself `--surface-2` on hover, where `--ink` is already at its contrast floor.
           background: 'color-mix(in srgb, var(--c-cash) 15%, var(--surface))',
-          // Ink rather than the accent itself. `--c-*` are the chart colours, mid
-          // luminance and never tuned to carry text: the accent on a 15% wash of itself
-          // clears 4.5:1 in 7 of 23 palettes, ink in 22. The wash stays, so the badge
-          // still reads as blue; only the letters stop being the accent.
+          // Ink rather than the accent itself: `--c-*` are chart colours, mid luminance
+          // and never tuned to carry text. The wash stays, so the chip still reads as blue.
           color: 'var(--ink)',
         }}
       >
@@ -93,12 +81,6 @@ function DemoBadge() {
  * The navigation list, shared by the desktop sidebar and the mobile drawer.
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
- *
- * Each prop therefore comes from exactly one of the two call sites, and neither
- * site passes both: the aside passes `collapsed` off the `sidebarCollapsed`
- * preference and no `onNavigate`, since a desktop link has no drawer to close;
- * the drawer passes `onNavigate` and no `collapsed`, so the default `false` is
- * what makes "always expanded" true rather than anything inside this function.
  */
 function NavList({
   collapsed = false,
@@ -111,20 +93,12 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
-  /* The fold of the wealth entry's own categories lives in the map the section headers
-     already use: one place remembers what this list is folded to, so a reader who folds
-     it pays once. `true` means folded, like every other entry of that map. */
-  // This list scrolls and hides its scrollbar, so nothing said it did. Re-measured at
-  // 1280px of window, the list having lost entries since: open it is 576px against the
-  // `windowHeight - 261` the shell leaves it, so the last entry goes under the fold at
-  // 837px and lower; folded to the rail it is 492px against `windowHeight - 237`, which
-  // is 729px. A laptop is routinely shorter than either, and the list ends on a section
-  // divider, so it read as finished rather than as cut.
+  // The list hides its scrollbar and ends on a section divider, so on a short window it
+  // reads as finished rather than as cut. The fade is what says it is cut.
   const { ref: navRef, fade } = useScrollFade();
-  // Nothing here unlocks: achievements nudge, they never hide an entry.
-  /* The wealth entry answers for pages that are not under its address: the home of the
-     section is /patrimoine and each of its pages sits at the root under its own word, so a
-     prefix would leave the entry unmarked, and its categories folded, inside a PEA. */
+  // The wealth entry answers for pages that are not under its address: each of its pages
+  // sits at the root under its own word, so a prefix match would leave the entry unmarked,
+  // and its categories folded, while the reader is inside a PEA.
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
       ? pathname === '/'
@@ -162,29 +136,13 @@ function NavList({
               <button
                 type="button"
                 onClick={() => setOpen((p) => ({ ...p, [section.titleKey!]: !isOpen }))}
-                // 20px is the smallest control in the shell and the one a thumb has
-                // to hit exactly, since the entries it folds sit 2px below it. Under
-                // a coarse pointer the box takes the 44px floor and the caret stays
-                // put; under a fine one the header keeps the 20px the section list
-                // was spaced for.
+                // The two floors ask different questions on purpose. A target is about
+                // reaching the control, so it asks what is doing the reaching; the type
+                // step is about reading it, so it stays a width.
                 //
-                // The two floors ask different questions on purpose. A target is
-                // about reaching the control, so it asks what is doing the reaching
-                // (see `railTab` in ui.tsx); the type step is about reading it, and
-                // 10.4px on a tablet held at arm's length is not the 10.4px on a
-                // phone, so it stays a width.
-                //
-                // The text floor is the `max-md:` variant and not a mobile-first
-                // pair, which is not a style choice: `text-xs` carries a line-height
-                // *ratio*, and `text-xs md:text-[0.65rem]` restores the desktop size
-                // while leaving that ratio behind it, which takes every section header
-                // from 19.61px to 17.88px and walks the whole column up with it. As a variant the desktop
-                // declaration is the one that was already there, untouched.
-                /* `justify-between` and a full width, so this caret sits in the same
-                   column as the one on the Patrimoine entry below it: one fold gesture,
-                   one drawing, one column. That column is 4px in from the right edge,
-                   which is `pr-1` here and the handle's own `pr-1` there; the label
-                   keeps the entries' `pl-3`. */
+                // The text floor is `max-md:` and not a mobile-first pair because
+                // `text-xs` carries a line-height *ratio*: `text-xs md:text-[0.65rem]`
+                // would restore the desktop size while leaving that ratio behind it.
                 className="flex w-full items-center justify-between gap-1 pl-3 pr-1 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
@@ -209,26 +167,16 @@ function NavList({
                     end={end}
                     onClick={onNavigate}
                     // Folded, the icon is the whole of the entry and lucide hides it
-                    // from the accessibility tree, so without this the link has no
-                    // name at all. It used to borrow one from the `title` the hover
-                    // card replaced, and a card that only exists while the pointer
-                    // rests on it is not somewhere a name can live: this is the name,
-                    // and `RailTip` only draws it.
+                    // from the accessibility tree, so without this the link has no name
+                    // at all. `RailTip` only draws that name; it does not carry it.
                     aria-label={collapsed ? text : undefined}
                     className={({ isActive }) =>
                       clsx(
                         'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-                        // The most-used control in the app, at 36px on every one of
-                        // the 26 pages, and 34px once the sidebar folds to its rail.
-                        // The rows are 8px apart at 44px instead of 36px and the nav
-                        // already scrolls (`overflow-y-auto`), so the list lengthens
-                        // rather than crowds, in the drawer and in the rail alike.
                         'pointer-coarse:min-h-11',
-                        // `w-full` because the entry is no longer a block-level child
-                        // of the column: folded it sits inside `RailTip`'s wrapper,
-                        // which lays its child out in a row, and a row's items are as
-                        // wide as their contents. Without it the target, and the pill
-                        // the active entry is painted in, shrink to the 18px icon.
+                        // Folded, the entry sits inside `RailTip`'s wrapper, which lays
+                        // its child out in a row; without `w-full` the target and the
+                        // active pill shrink to the width of the 18px icon.
                         collapsed && 'w-full justify-center px-0',
                         isActive || (to === ACCOUNTS_PATH && itemActive(to))
                           ? 'bg-brand-soft font-medium text-brand'
@@ -242,30 +190,15 @@ function NavList({
                 );
                 // Only folded: open, the entry spells its own name out, and a card
                 // repeating a label the reader is already looking at is noise.
-                /* The one entry of this list that opens a level of its own: the wealth
-                   categories, which used to be a rail beside the content of /patrimoine and
-                   are nested under the entry they belong to now. */
                 if (to === ACCOUNTS_PATH && !collapsed) {
-                  /* The one entry of this list that carries a level of its own, so the
-                     one that gets a handle of its own. The rule is the section headers':
-                     what is named folds, and what holds the current route is drawn open
-                     whatever the stored state says — a reader inside their PEA never has
-                     to unfold the list to see where they are. */
-                  /* Two states, and keeping them apart is the whole of this block.
+                  /* `chosen` is what the reader decided and what persists; `inside` is an
+                     override drawn on top while the route is in this section, so a reader
+                     who folded the categories still sees where they are inside one.
 
-                     `chosen` is what the reader decided and what persists: absent means
-                     they never touched it, and the group is open. `inside` is an override
-                     drawn on top while the route is in this section, so a reader who
-                     folded the categories still sees where they are when they open one —
-                     and finds them folded again on the way out.
-
-                     The override must not become the choice. With the handle drawn while
-                     the override held, pressing it wrote "folded" and moved nothing on
-                     screen, and the group then shut by itself the moment the reader
-                     navigated away, which reads as a fold nobody asked for. So the handle
-                     is not drawn while the override holds: a control that cannot change
-                     what is on screen is worse than no control, which is the rule this
-                     screen already applies to a block over nothing. */
+                     The override must not become the choice, which is why no handle is
+                     drawn while it holds: pressing it would write "folded" and move
+                     nothing on screen, and the group would then shut by itself on the way
+                     out, reading as a fold nobody asked for. */
                   const chosen = open[WEALTH_FOLD] ?? false;
                   const inside = itemActive(to);
                   const shut = chosen && !inside;
@@ -281,15 +214,9 @@ function NavList({
                             }
                             aria-expanded={!shut}
                             aria-label={t(shut ? 'menu.expandWealth' : 'menu.collapseWealth')}
-                            /* Same drawing, same size, same column as the section headers'
-                             caret: one fold gesture, drawn once. What tells the two apart
-                             is what they are attached to — an uppercase label is a
-                             section, a link with its own mark is an entry — and not a
-                             second kind of handle.
-
-                             `justify-end` is what holds the column: the coarse-pointer
-                             floor widens this box to 44px, and left to itself the caret
-                             stayed at the box's left, 24px away from the headers' one. */
+                            /* `justify-end` because the coarse-pointer floor widens this
+                               box to 44px, and left to itself the caret sat at its left
+                               edge rather than against the sidebar's. */
                             className="inline-flex shrink-0 items-center justify-end rounded-[var(--radius-sm)] p-1 text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                           >
                             <IconCaretUp
@@ -320,20 +247,17 @@ function NavList({
 }
 
 /**
- * The categories of the wealth section, nested one level in.
- *
- * Read off the reader's own accounts through `splitAccountsByCategory`, so a reader
- * who buys their first bitcoin gains the entry on the same render. Only the categories:
- * the accounts under them would be thirteen more rows in a column that already scrolls.
+ * The categories of the wealth section, nested one level in. Only the categories: the
+ * accounts under them would be a dozen more rows in a column that already scrolls.
  */
 function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
   const { data: accounts } = useQuery({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  /* `Array.isArray` and not `?? []`: this list is the skeleton of every screen, and an
-     answer that is not the array expected here must leave the reader their navigation
-     rather than take the whole shell down with it. */
+  /* `Array.isArray` and not `?? []`: this list is part of the shell, so an answer that is
+     not the array expected here must leave the reader their navigation rather than take
+     the whole app down with it. */
   const split = useMemo(
     () => splitAccountsByCategory(Array.isArray(accounts) ? accounts : []),
     [accounts],
@@ -345,15 +269,9 @@ function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
     <div className="ml-3 flex flex-col gap-0.5 border-l border-line pl-2">
       {groups.map((group) => {
         const Icon = CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!;
-        /* Always the category, never the one account inside it.
-           This entry led straight to that account while a category held only one -- same
-           name, same figure, same curve, so the category page was a stop with nothing on
-           it. What that cost was measured by walking the sidebar: the link said "Comptes
-           courants" and the screen it opened said "Compte courant", "Pierre-papier"
-           opened "SCPI Pierre Tranquille", and which of the two happened depended on how many
-           accounts the reader had. A destination that changes shape with the data is one
-           the reader cannot learn, so the entry names a category and opens that
-           category. */
+        /* Always the category, never the one account inside it, even when a category
+           holds only one: a destination that changes shape with the data is one the
+           reader cannot learn. */
         /* Every category under the one address shape, real estate included: it has a
            screen of its own (see `RealEstate`) but not a path of its own. */
         const href = categoryTabPath(group.key, categoryTabs(group.key)[0]!.slug);
@@ -375,10 +293,6 @@ function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
             <span className="flex-1 truncate">{group.label}</span>
           </NavLink>
         );
-        /* The accounts are NOT nested under their category, and that is measured rather
-           than assumed: with the thirteen of a full demonstration the drawer went from
-           1 089 px to 1 503 px for 583 px of screen, and the sidebar's own list from
-           797 px to 1 136 for 639. The categories alone are what fits. */
         return link;
       })}
     </div>
@@ -406,13 +320,9 @@ function UserMenu({
   const account = (
     <button
       onClick={() => setMenuOpen((v) => !v)}
-      // The one thing this button owed a reader and did not say: that it opens
-      // something, and whether that something is open (WCAG 4.1.2). Everything else
-      // here is a disclosure written the same way and already saying it.
       aria-expanded={menuOpen}
-      // Folded, the button is one letter in a circle, and "B" is not the name of an
-      // account. The name the rail's card draws is the name the button carries, for
-      // the reason the navigation entries above give.
+      // Folded, the button is one letter in a circle, which is not the name of an
+      // account; same reason as the navigation entries above.
       aria-label={collapsed ? name : undefined}
       className={clsx(
         'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
@@ -425,18 +335,13 @@ function UserMenu({
       </span>
       {!collapsed && (
         <>
-          {/* The name gives way (ellipsis) rather than the chip, and the
-                  spacer pushes the chip and the mark to the right whatever the
-                  name's length. The chip sits just left of the mark, so the mark
-                  stays the button's outermost affordance; neither of them shrinks,
-                  so a long name ellipsises instead of squashing it.
+          {/* The spacer pushes the chip and the mark right whatever the name's length,
+                  and neither of them shrinks, so a long name ellipsises rather than
+                  squashing them.
 
-                  The mark is three dots and not a caret: a caret is the drawing of a
-                  fold, and this button folds nothing — it opens five actions on the
-                  account. With the folds of this sidebar aligned in one right-hand
-                  column, a caret here read as a fifth fold. Three dots is the convention
-                  for "more actions", and it does not turn: there is no open and closed
-                  state to draw, only a menu that is or is not on screen. */}
+                  Three dots and not a caret: a caret draws a fold, and this button folds
+                  nothing, it opens a menu. Nor does it turn, since there is no open and
+                  closed state to draw. */}
           <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
           <span className="flex-1" />
           {user?.isDemo && <DemoBadge />}
@@ -506,9 +411,7 @@ function UserMenu({
               {privacyLabel}
             </button>
             <div className="my-1 border-t border-line" />
-            {/* Below the divider, with Settings rather than with Add: this link goes to
-                `/reglages/administration`, so it is a Settings tab and belongs beside
-                the entry that opens the others. Admins only. */}
+            {/* Beside Settings rather than Add: it opens a Settings tab. Admins only. */}
             {user?.role === 'admin' && (
               <NavLink
                 to="/reglages/administration"
@@ -562,14 +465,11 @@ function UserMenu({
 
 /**
  * Wide enough for the sidebar to be there at all, too narrow for it to be wide: Tailwind's
- * `md` up to, and not including, its `lg`. That is the tablet in portrait, and the phone in
- * landscape.
+ * `md` up to, and not including, its `lg`.
  *
- * Written in rem and as `not (min-width: …)`, for two reasons. The units are the ones
- * Tailwind states its own breakpoints in, so a reader who enlarges their default font size
- * moves this line exactly where it moves `md:flex`'s. And negating the upper bound leaves no
- * gap at a fractional viewport width, which `max-width: 1023px` would: 1023.5 px is a real
- * width on a scaled display, and it belongs on the narrow side of the same line `lg` draws.
+ * In rem, so a reader who enlarges their default font size moves this line exactly where it
+ * moves `md:flex`'s, and as `not (min-width: …)` rather than `max-width: 1023px`, which
+ * would leave 1023.5px — a real width on a scaled display — matching neither side.
  */
 const NARROW_VIEWPORT = '(min-width: 48rem) and (not (min-width: 64rem))';
 
@@ -590,21 +490,14 @@ function useMediaQuery(query: string): boolean {
 /**
  * Folded or open, and which of the two is the default here.
  *
- * The sidebar appears at `md`, which is 768 px, and it kept its 248 px there: a tablet in
- * portrait was left 520 px of content for pages drawn for far more, and ten families of
- * text were measurably cut, amounts losing their € among them. The narrow rail already
- * exists and carries the same navigation in 72 px, so it is the better default at that
- * width — worth 176 px of content, where the widest of those cuts was 142 px.
- *
- * A default is not a choice, though, and the two have to be told apart. `sidebarCollapsed`
- * is absent from the store until the reader works the toggle; once it is there it wins at
- * every width, so a reader who opens the sidebar at 800 px keeps it open, and one who opens
- * it at their desk does not find it folded on returning. Only the never-chosen case reads
- * the viewport, and above `lg` that answers false, which is what it always was.
+ * The sidebar appears at `md` and takes 248px of a viewport that has barely 768, so the
+ * rail is the better default in that band. A default is not a choice, though:
+ * `sidebarCollapsed` is absent from the store until the reader works the toggle, and once
+ * it is there it wins at every width, so a sidebar opened on a tablet stays open and one
+ * opened at a desk is not found folded later. Only the never-chosen case reads the
+ * viewport.
  */
 function useSidebarCollapsed(): [boolean, (next: boolean) => void] {
-  // Follows the account, seeded from the same `badlen-sidebar` key it always used so the
-  // sidebar opens in the state it was left in, on the very first paint.
   const chosen = useSyncExternalStore(
     subscribeToPreferences,
     () => getPreferences().sidebarCollapsed,
@@ -646,23 +539,15 @@ export function AppLayout() {
       >
         {/* Collapse toggle, hidden until the sidebar is hovered.
          *
-         * Two ways in besides hovering, and the rail default is what makes them matter:
-         * this is now the only way back to the wide sidebar between md and lg, and that
-         * band is the tablet and the phone in landscape, where there is no pointer to
-         * hover with. Tailwind compiles `group-hover:` under `@media (hover: hover)`, so
-         * on a touch screen the reveal never fires and the control would stay at opacity
-         * 0 — invisible, yet still taking the tap. `pointer-coarse:` shows it outright
-         * there, and `focus-visible:` does the same for the keyboard, which could reach it
-         * by tab and see nothing either. */}
+         * Tailwind compiles `group-hover:` under `@media (hover: hover)`, so on a touch
+         * screen the reveal never fires and the control would stay at opacity 0 —
+         * invisible, yet still taking the tap. `pointer-coarse:` shows it outright there,
+         * and `focus-visible:` does the same for the keyboard. */}
         <button
           onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
-          // 24px of button, and the one control here whose floor is a pointer query
-          // rather than a width. It is only ever shown to a coarse pointer or to the
-          // keyboard, so `pointer-coarse:` reaches exactly the readers who have to
-          // hit it, and it is the same query the reveal above already turns on. The
-          // offset moves with the size so the circle stays centred on the sidebar
-          // edge, and the chevron inside keeps its 14px.
+          // The offset moves with the size so the circle stays centred on the sidebar
+          // edge whichever floor applies.
           className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:-right-[22px] pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:opacity-100"
         >
           <IconChevronLeft
@@ -673,9 +558,8 @@ export function AppLayout() {
         </button>
 
         <div className={clsx('flex items-center gap-2 px-2', collapsed && 'justify-center px-0')}>
-          {/* 32 by 16px once the sidebar is a rail: the "B" is the whole target, and
-              it is the way home from every page. The variant carries the display too,
-              so under a fine pointer the anchor is the `inline-block` it always was. */}
+          {/* Folded, the "B" is the whole target and the way home from every page, so the
+              coarse-pointer variant carries the display as well as the size. */}
           <Link
             to="/"
             aria-label="Badlen"
@@ -689,11 +573,6 @@ export function AppLayout() {
           </Link>
         </div>
         {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
-        {/* The 24px that used to sit under the add button now sits under this block:
-            what the spacing separates is the shell's own header from the list of
-            places, and the add button was only ever the last thing inside that
-            header. Folded, the rail never had it, and `NavList`'s own `mt-6` is what
-            answers there. */}
         <ProgressBlock collapsed={collapsed} className={collapsed ? 'mt-4' : 'mx-2 mb-6 mt-4'} />
 
         <NavList collapsed={collapsed} />
@@ -721,12 +600,9 @@ export function AppLayout() {
           )}
         >
           <div className="mb-4 flex items-center justify-between gap-2">
-            {/* The wordmark is a link home and was 28px of it. The baseline that
-                sets the brand dot against the word moves to an inner span so the
-                link itself can be a 44px box: aligning to the baseline inside a
-                taller box would have pinned the pair to the top edge. The drawer
-                only exists below `md`, so this box is never drawn on a desktop and
-                needs no breakpoint of its own. */}
+            {/* The baseline that sets the brand dot against the word lives on an inner
+                span so the link itself can be a 44px box: aligning to the baseline
+                inside a taller box pins the pair to its top edge. */}
             <Link
               to="/"
               aria-label="Badlen"
@@ -755,12 +631,9 @@ export function AppLayout() {
       <main className="bg-grain min-w-0 flex-1">
         {/* Mobile top app bar, below md only */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
-          {/* Hamburger on the left, where the drawer slides in from. */}
-          {/* The bar is `md:hidden`, so everything in it is a thumb target by
-              construction and takes the 44px floor outright rather than under a
-              breakpoint. The icon keeps its 22px and its 8px of padding; only the
-              box around it grows, and `justify-center` is what holds the glyph
-              where it already sat. */}
+          {/* Hamburger on the left, where the drawer slides in from. The bar is
+              `md:hidden`, so everything in it is a thumb target by construction and takes
+              the 44px floor outright rather than under a pointer query. */}
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label={t('menu.openMenu')}
@@ -778,19 +651,14 @@ export function AppLayout() {
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
-          {/* Above the route and outside its error boundary, so the one sentence about
-              the server outliving the page it was noticed on survives a route change
-              and a thrown render alike. */}
+          {/* Above the route and outside its error boundary, so the sentence about the
+              server survives a route change and a thrown render alike. */}
           <ServerOutageBanner />
           <RouteErrorBoundary resetKey={location.pathname}>
-            {/* Nothing drawn while a page's code is on the wire, and that is a decision.
-                This used to be a heading and three cards, the same four blocks for every
-                route, and no page of the app opens like that: every cold load showed a
-                layout that the page, then its skeleton, then its data each replaced with
-                another. What is known before the code arrives is not the page's shape, so
-                nothing claims one; the page's own skeleton (`ghost/GhostPage.tsx`) takes
-                over as soon as its code is in, and a screen reader is told from the first
-                frame that something is coming. */}
+            {/* Nothing drawn while a page's code is on the wire: what is known before the
+                code arrives is not the page's shape, so nothing claims one. The page's own
+                skeleton (`ghost/GhostPage.tsx`) takes over as soon as its code is in, and
+                a screen reader is told from the first frame that something is coming. */}
             <Suspense
               fallback={
                 <span role="status" className="sr-only">
@@ -806,8 +674,7 @@ export function AppLayout() {
 
       {/* Unlock announcements, above everything and out of the layout flow. */}
       <AchievementToasts />
-      {/* The one line saying the server is serving a newer build than this page. Out of
-          the layout flow for the same reason, and below the dialogs rather than above
+      {/* Out of the layout flow like the toasts, but below the dialogs rather than above
           them: it must never land over a form somebody is filling in. */}
       <UpdateNotice />
     </div>

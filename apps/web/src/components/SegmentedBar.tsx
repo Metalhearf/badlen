@@ -1,18 +1,12 @@
 /**
  * How many segments the rail is cut into, and how much of one is gutter.
  *
- * Twenty is what makes the count readable rather than merely visible: a segment is five
- * percent, so a reader who counts four segments has read twenty percent without dividing
- * by anything. On the cards this bar is drawn on, the rail is 280 to 330 px wide, which
- * puts a segment at 14 to 16 px and leaves 11 to 13 px of colour once the gutter is taken
- * off. At 2 px of colour for 2 px of gutter the eye reads a texture laid over a length
- * rather than a row of units, which is the whole of what this grid is against.
+ * Twenty makes the count readable rather than merely visible: a segment is five percent,
+ * so a reader who counts four segments has read twenty without dividing by anything.
  *
  * The gutter is a share of the segment rather than a fixed number of pixels, because the
  * whole grid is expressed against the rail's own width and one absolute length among the
- * relative ones would have to be written `calc()`. Roughly a quarter of the segment holds
- * the gap open at every width this bar is drawn at: 3 to 4 px on a card, 1.5 px on a rail
- * half that size, still a gap.
+ * relative ones would have to be written `calc()`.
  */
 const SEGMENT_COUNT = 20;
 const GUTTER_SHARE = 0.24;

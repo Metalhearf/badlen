@@ -6,16 +6,11 @@ import { Button, Card } from './ui';
 /**
  * What a page shows when the data it is made of did not arrive.
  *
- * There is one of these rather than one per page, because the eight pages that
- * needed it invented eight different silences: five sat on "Chargement…" for ever,
- * three printed their empty state — "Aucune opération pour l'instant" over a
- * database holding four hundred — and one drew nothing at all. None of them said a
- * request had failed, and none offered a way to ask again.
- *
- * Three things are owed to the reader here and this says all three: what happened,
- * that their data is not gone, and what they can do next. The retry is the page's
- * own `refetch`, so the reader stays where they are instead of losing their filters
- * to a full reload.
+ * One of these rather than one per page, because a page left to itself invents a silence:
+ * "Chargement…" for ever, or an empty state over a database that is not empty. Three
+ * things are owed to the reader and this says all three — what happened, that their data
+ * is not gone, and what they can do next. The retry is the page's own `refetch`, so the
+ * reader keeps their filters instead of losing them to a full reload.
  */
 
 /** Whether the browser thinks it has a network, now and on every later change. */
@@ -35,14 +30,10 @@ function useOnline(): boolean {
 }
 
 /**
- * Which of the two sentences fits, and the browser is the only thing asked.
- *
- * The failure itself cannot tell them apart: a dev proxy with nothing behind it
- * answers 502, a machine back from sleep rejects the fetch outright, and both are
- * "the data did not come". `navigator.onLine` is the one signal that means something
- * to the reader, because it names something they can go and fix. Everything else is
- * the server, whatever its status, since nobody can act on the difference between a
- * 500 and a 502.
+ * Which of the two sentences fits, and the browser is the only thing asked. The failure
+ * itself cannot tell them apart, and `navigator.onLine` is the one signal that names
+ * something the reader can go and fix; nobody can act on the difference between a 500 and
+ * a 502.
  */
 function cause(online: boolean): 'offline' | 'server' {
   return online ? 'server' : 'offline';

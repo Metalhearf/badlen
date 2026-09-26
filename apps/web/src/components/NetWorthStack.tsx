@@ -12,25 +12,18 @@ import { ChartFrame } from './ChartFrame';
 /**
  * One curve taken apart: one band per part, stacked to the whole, in euros.
  *
- * Two callers ask it two questions of two different grains. The wealth curve of the
- * dashboard divides into asset categories -- the same decomposition the allocation drift
- * of /evolution draws in percentages, from the same reading of the same stored points.
- * A category's own curve divides into the accounts filed under it, which is the question
- * a reader asks of Livrets ("which of these is the LDDS and which the LEP") and cannot
- * ask of a total. Both are the figure above them taken apart, so both are kept in euros:
- * a share tells the reader that property is three quarters of what they own, and only an
- * amount tells them whether that quarter grew because the rest fell.
+ * Two callers ask it two questions of two different grains — the wealth curve divides into
+ * asset categories, a category's own curve into the accounts filed under it. Both stay in
+ * euros: a share says property is three quarters of what the reader owns, and only an
+ * amount says whether that quarter grew because the rest fell.
  *
- * What a band *is* therefore belongs to the caller, and is handed in as `bands`: its key,
- * the words that name it, its colour, and what has to be said about the figure behind it.
- * Nothing here knows a category from an account, which is what lets one drawing answer at
- * both levels rather than two drawings drifting apart.
+ * What a band *is* therefore belongs to the caller and is handed in as `bands`. Nothing
+ * here knows a category from an account, which is what lets one drawing answer at both
+ * levels rather than two drawings drifting apart.
  *
- * A debt is not a band. The bands are what is owned, so their top is the gross total; the
- * total line drawn over them is the curve the header is set to, and on the net side it
- * runs below the stack by exactly the outstanding debts. That gap is the one honest place
- * a liability can be read on a chart of assets, and the tooltip names it in words rather
- * than leaving it to be measured by eye.
+ * A debt is not a band: the bands are what is owned, so their top is the gross total, and
+ * on the net side the total line runs below the stack by exactly the outstanding debts.
+ * The tooltip names that gap in words rather than leaving it to be measured by eye.
  */
 
 /** A drawn point, with what it was made of when the API could say. */
@@ -45,13 +38,10 @@ export interface StackPoint {
 /**
  * One band, as the caller declares it.
  *
- * `staleFrom` is the one thing a band may have to confess about itself, and it exists
- * because a stacked band is read far more literally than a total is. A stretch drawn flat
- * on a total is a stretch the eye cannot impute to anything; the same stretch inside a
- * band called "Livret A · Banque du Martinet" is a claim about that account. So a band whose
- * figure can no longer be updated -- a closed account whose whole value was a balance
- * somebody typed -- says from which day, and the drawing marks that stretch instead of
- * drawing it as solid as a measured one.
+ * `staleFrom` exists because a stacked band is read far more literally than a total is: a
+ * flat stretch on a total is one the eye cannot impute to anything, while the same stretch
+ * inside a named band is a claim about that account. So a band resting on a figure nothing
+ * will update again says from which day, and the drawing marks that stretch.
  */
 export interface StackBand {
   key: string;
@@ -69,19 +59,13 @@ export interface StackBand {
 }
 
 /**
- * The order the bands are laid out in, heaviest at the bottom.
+ * The order the bands are laid out in, heaviest at the bottom: sorted by what each band is
+ * worth at the last drawn point, so the base is the steadiest part of the stack and the
+ * thin bands are not squeezed between two masses. Ties keep the order they arrived in, so
+ * two equal bands never swap places between renders.
  *
- * Not the order they were handed in, which for the wealth would put the two cash
- * categories under the property that is three quarters of the drawing: the thin bands
- * would then be squeezed between two masses, where a band worth one percent is a line
- * nobody can follow. Sorted by what each band is worth at the last drawn point, so the
- * base is the steadiest part of the stack and the fine bands surface where there is room
- * to see them. Ties keep the order they arrived in, so two equal bands never swap places
- * between two renders.
- *
- * Which bands there *are* is not decided here and deliberately: at the account level the
- * caller has already folded whatever did not fit (see `MAX_STACK_BANDS`), because that
- * choice needs the figures of every day and not only of the last one.
+ * Which bands there *are* is not decided here: the caller has already folded whatever did
+ * not fit (see `MAX_STACK_BANDS`), a choice that needs the figures of every day.
  */
 function stackOrder(bands: StackBand[], points: StackPoint[]): StackBand[] {
   const last = points[points.length - 1]?.parts ?? {};
@@ -148,25 +132,18 @@ export function NetWorthStack({
   const pf = usePrivacyFormat();
   const order = useMemo(() => stackOrder(bands, points), [bands, points]);
   /**
-   * The band the pointer is resting on in the legend, dimmed away from everywhere
-   * else. Four of six bands can be a couple of pixels thick on a real portfolio, and
-   * "which one is the crowdlending" is then a question the eye cannot answer.
+   * The band the pointer is resting on in the legend, dimmed away from everywhere else:
+   * most bands can be a couple of pixels thick on a real portfolio.
    *
-   * Decoration and nothing else, on purpose: it carries no figure and reveals no
-   * value, so a thumb with no hover and a reader on the keyboard lose nothing by
-   * never triggering it. Every amount it could have shown is already printed on the
-   * very row that triggers it.
+   * Decoration and nothing else, on purpose, so a thumb with no hover and a reader on the
+   * keyboard lose nothing: every amount it could show is already printed on the very row
+   * that triggers it.
    */
   const [focus, setFocus] = useState<string | null>(null);
-  // The total line is split the same way the plain curve is: the stretches between
-  // two complete points, and the stretches that touch a point taken while a source
-  // was down. Same mark, same meaning, on both views of one curve.
-  //
-  // The same rows carry one more key per band that has something to confess: the height
-  // of that band's own top edge, on the days its figure is a memory rather than a
-  // measurement. A stacked `Area` cannot be dashed over part of itself, so the marked
-  // stretch is redrawn as a line on top of it -- which is exactly how the outage mark
-  // rides the filled curve of the plain reading (`OutageMark`).
+  // The total line is split the same way the plain curve is, so the outage mark means the
+  // same thing on both views. The rows carry one more key per band that has something to
+  // confess: a stacked `Area` cannot be dashed over part of itself, so the marked stretch
+  // is redrawn as a line on top of it.
   const rows = useMemo(() => {
     const stale = order.filter((b) => b.staleFrom);
     return outageSplit(points, (p) => p.value).map((row) => {
@@ -190,32 +167,17 @@ export function NetWorthStack({
       <ChartFrame className={chartHeightClass} name={name}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
-            {/* One gradient per band rather than one flat fill: the fill runs from
-                the band's own top edge to its own bottom edge (the gradient box is
-                the band, not the chart), so each ribbon is lit along the line that
-                bounds it and the boundary between two neighbours reads as an edge
-                instead of a change of tint.
+            {/* One gradient per band rather than one flat fill: the gradient box is the
+                band, not the chart, so each ribbon is lit along the line that bounds it and
+                the boundary between two neighbours reads as an edge instead of a change of
+                tint.
 
-                The line is what is read, and the fill only says which side of it a
-                band is on. That is why the stops are this low: in a stack every
-                boundary already *is* a band's own stroke, so a fill dense enough to
-                be a surface does not draw the frontiers, it drowns them. Measured
-                over the twenty-four palettes on the seeded portfolio's six bands,
-                the stroke against what sits immediately above it was under 3:1 on
-                108 of 144 frontiers when the band was filled from 0.9 down to 0.55
-                — one of them at 1.00:1, a boundary that was not there at all — and
-                on 20 of 144 with the values below, and not one of the 144 reads worse
-                than it did. So no palette asks for stops of its own.
-
-                The middle stop is what makes it a glow under the line rather than a
-                wash. A straight ramp between the same two ends still sits near a
-                sixth of the hue halfway down, which on the property that is three
-                quarters of the drawing is a filled surface five hundred pixels tall;
-                bending it here spends the colour in the first third of the band and
-                leaves the rest to the card. And because the gradient box is the band,
-                that first third is measured on the band: a sliver a few pixels thick
-                is lit over the whole of itself and keeps the share of hue a mass gets
-                only just beneath its line. */}
+                The stops are low because in a stack every boundary already *is* a band's
+                own stroke, and a fill dense enough to be a surface drowns the frontiers
+                rather than drawing them. The middle stop is what makes it a glow under the
+                line rather than a wash: a straight ramp still sits near a sixth of the hue
+                halfway down, which on a band that is most of the drawing is a filled
+                surface hundreds of pixels tall. */}
             {order.map((band) => (
               <linearGradient
                 key={band.key}

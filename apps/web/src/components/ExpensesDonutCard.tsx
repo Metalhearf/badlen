@@ -24,13 +24,9 @@ interface SummaryRow {
 }
 
 /**
- * Below this many operations the ring describes purchases rather than habits, and
- * says so in a note under itself.
- *
- * The number is a judgement, not a measurement: four operations is a plausible week
- * and an implausible year, and no threshold tells those apart. What the note has to
- * prevent is the reading a short window invites, "Logement 100 %" off one rent
- * payment, so it fires where the ring is at its most confident and least informed.
+ * Below this many operations the ring describes purchases rather than habits, and says so
+ * in a note under itself. A judgement, not a measurement: what the note prevents is the
+ * reading a short window invites, "Logement 100 %" off one rent payment.
  */
 const FEW_OPERATIONS = 5;
 
@@ -40,14 +36,10 @@ const sliceKey = (r: SummaryRow) => r.categoryId ?? 'none';
 /**
  * Where the reader's money went, over the window the page is already set to.
  *
- * The window is a prop and the page owns it: a period selector of its own here would be
- * two selectors disagreeing on one screen, and the page offers 24h/7J/1M/3M/YTD/1A/Tout.
- *
- * That hands the ring windows as short as 24h and 7J, where the honest answer is often
- * "not enough happened to divide". Hence the two branches below and the note: a window
- * with nothing in it says so in words, and a
- * window with a handful of operations draws its ring but refuses to let it pass for
- * a description of the reader's spending.
+ * The window is a prop and the page owns it: a period selector of its own would be two
+ * selectors disagreeing on one screen. That hands the ring windows as short as 24h, where
+ * the honest answer is often "not enough happened to divide", so a window with nothing in
+ * it says so in words and one with a handful of operations draws its ring under a note.
  */
 export function ExpensesDonutCard({
   window,

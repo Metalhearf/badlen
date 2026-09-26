@@ -50,12 +50,9 @@ const GROUP_LABEL_KEY: Record<Grouping, string> = {
 /**
  * Ring segments plus what the ring cannot draw, for one grouping.
  *
- * The rule (what an asset is, what the shares divide by, what happens to a
- * balance in the red) comes from `splitAllocation` in the shared package: the
- * same call the API makes to build the allocation it serves. A second
- * implementation here would be free to disagree with it: an overdrawn account
- * dropped rather than counted makes the ring announce a total the API does not
- * serve, short by the amount of the overdraft.
+ * The rule — what an asset is, what the shares divide by, what happens to a balance in the
+ * red — comes from `splitAllocation`, the same call the API makes. A second implementation
+ * here would be free to disagree with it.
  */
 function buildSegments(
   accounts: AllocAccount[],
@@ -81,12 +78,10 @@ function buildSegments(
     if (group === 'actif') return nameOf.get(key) ?? key;
     return group === 'type' ? categoryLabel(key) : assetClassLabel(key);
   };
-  // The shares are shown at one decimal, and the legend is a column of them under a
-  // ring that is all of the assets: they have to add up to a hundred, which rounding
-  // each on its own does not guarantee. `apportionPercents` is the one rule for that,
-  // applied to the drawn shares only (a balance in the red is not part of the hundred
-  // and keeps its own rounding). The arcs are drawn from `value`, so what the ring
-  // shows is untouched by this.
+  // The legend is a column of shares under a ring that is all of the assets, so they have
+  // to add up to a hundred, which rounding each on its own does not guarantee.
+  // `apportionPercents` is the one rule for that, applied to the drawn shares only. The
+  // arcs are drawn from `value`, so what the ring shows is untouched by this.
   const decorate = (
     shares: { key: string; valueEur: string; pct: number }[],
     color: (key: string, index: number) => string,

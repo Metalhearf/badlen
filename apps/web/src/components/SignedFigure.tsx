@@ -5,53 +5,35 @@ import { Money } from '../lib/privacy';
 import { IconCaretUp } from './icons';
 
 /**
- * "This amount went up or down, and here is how to write that." One module, because it
- * was five.
+ * "This amount went up or down, and here is how to write that", decided once for every
+ * screen that draws a signed figure. Two screens showing the same number in two drawings
+ * is a reader wondering which one to believe.
  *
- * The wealth curve's pill, the Performance tab's headline, the assets table's move
- * column, the held-lines gain tiles and the evolution page's summary all drew the same
- * sentence, and each of them had decided the six questions below for itself. They
- * disagreed on all six: whether a gain carries a `+` or a rotating caret, whether the
- * euros take the colour or stay neutral, whether the percentage is coloured by its own
- * sign or by the euros', what an exact zero looks like, what an absent figure looks
- * like, and how many decimals a percentage gets. Two screens showing the same number in
- * two drawings is a reader wondering which one to believe.
+ * 1. The sign is written out: `+` on a rise, the formatter's own `-` on a fall, nothing on
+ *    a flat figure. A caret rides beside the percentage too, so the direction survives a
+ *    reader who cannot separate the two colours; `caret` turns it off where there is no
+ *    room for it.
+ * 2. The colour is `signClass`, and each figure takes it from its own value. Colouring a
+ *    percentage by the euros beside it puts green on a negative number the day the two
+ *    disagree.
+ * 3. Zero is neutral and unsigned: a flat period is not a gain.
+ * 4. Zero is decided at the precision the figure is written in (`signAtPrecision`), not on
+ *    the raw value, so the sign a reader sees comes from the figure a reader sees.
+ * 5. Null is not zero. A dash where the figure stands alone, nothing at all where it is
+ *    one pill in a row: "nobody knows" and "it did not move" are two different sentences.
+ * 6. Two decimals throughout, so two screens describing one period cannot disagree by a
+ *    tenth of a point with no way for the reader to know it was rounding.
  *
- * The six rules, each decided once and here:
- *
- * 1. The sign is written out: `+` on a rise, `-` on a fall (the formatter's own), and
- *    nothing at all on a flat figure. A caret rides beside the percentage as well, so
- *    the direction survives a reader who cannot separate the two colours -- but only
- *    where there is room for it, which is why `caret` can be turned off and why the one
- *    place that does it says what it measured.
- * 2. The colour is `signClass`, the app's one ink rule for a signed figure, and each
- *    figure takes it from its own value. Colouring a percentage by the euros beside it
- *    is how green ends up on a negative number the day the two disagree.
- * 3. Zero is neutral and unsigned. A flat period is not a gain, and `+0,00 €` in green
- *    tells a reader they made money.
- * 4. Zero is decided at the precision the figure is written in (`signAtPrecision`), not
- *    on the raw value: four tenths of a cent is a rise that prints as `0,00 €`, and the
- *    sign a reader sees has to come from the figure a reader sees.
- * 5. Null is not zero. It is a dash where the figure stands alone and nothing at all
- *    where it is a pill in a row of pills, but it is never a `0` and never a colour:
- *    "nobody knows" and "it did not move" are two different sentences.
- * 6. Two decimals, on the euros and on the percentage alike. A tenth of a point of
- *    difference between two screens describing the same period reads as a
- *    disagreement between them, and the reader has no way to find out it was rounding.
- *
- * What this module does *not* decide is which number arrives: there is one definition of
- * performance in this application (`computeWindowChange` in the shared package, and the
- * note at the top of `account-performance.service.ts`), and a caller that recomputes a
- * variation of its own is a defect this module cannot see.
+ * Which number arrives is not decided here: there is one definition of performance in this
+ * application (`computeWindowChange` in the shared package), and a caller that recomputes
+ * a variation of its own is a defect this module cannot see.
  */
 type SignedTone = 'up' | 'down' | 'flat' | 'unknown';
 
 /**
- * The two shapes an amount reaches a screen in: the decimal string it travelled the
- * wire as, and the number a chart coordinate or a local sum already turned it into.
- * Both are accepted and neither is converted to the other here -- `signAtPrecision`
- * reads them in Decimal, so a string amount never passes through a float on its way
- * to a sign.
+ * The two shapes an amount reaches a screen in: the decimal string it travelled the wire
+ * as, and the number a chart coordinate already turned it into. Neither is converted to
+ * the other, so a string amount never passes through a float on its way to a sign.
  */
 type Amount = string | number;
 
@@ -63,10 +45,8 @@ const PCT_DECIMALS = 2;
 const ABSENT = '—';
 
 /**
- * The three inks, taken from the app's one rule rather than restated.
- *
- * `unknown` borrows the neutral: the dash is not an amount, and the two coloured inks
- * are claims about a direction nobody measured.
+ * The three inks, taken from the app's one rule rather than restated. `unknown` borrows
+ * the neutral: the two coloured inks are claims about a direction nobody measured.
  */
 const TONE_CLASS: Record<SignedTone, string> = {
   up: signClass(1),

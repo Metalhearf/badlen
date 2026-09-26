@@ -49,10 +49,9 @@ interface RuleSuggestion {
 }
 
 /**
- * An amount as typed, turned into the decimal string the API takes. A comma is what a
- * French keyboard produces and the only thing normalised here; everything else has to be
- * digits, because nothing on this path is allowed to go through Number(). Returns null
- * when the text is not an amount, which is what puts the error under the field.
+ * An amount as typed, turned into the decimal string the API takes. A comma is the only
+ * thing normalised; everything else has to be digits, because nothing on this path is
+ * allowed to go through Number(). Null when the text is not an amount.
  */
 function toDecimal(text: string, signed: boolean): string | null {
   const cleaned = text.trim().replace(',', '.');
@@ -61,13 +60,11 @@ function toDecimal(text: string, signed: boolean): string | null {
 }
 
 /**
- * Enter an operation, or edit one that already exists. Same form both ways: the full
- * field set rather than a reduced one for imported rows, so an imported line is as
- * editable as a hand-entered one.
+ * Enter an operation, or edit one that already exists. The full field set both ways, so an
+ * imported line is as editable as a hand-entered one.
  *
- * Two fields are not here and cannot be reached from here: the fingerprint, frozen at
- * birth so a re-import still recognises an edited row, and the provenance, which keeps
- * saying where the row came from. Both rules live in the API's TransactionsService.
+ * Two fields cannot be reached from here: the fingerprint, frozen at birth so a re-import
+ * still recognises an edited row, and the provenance. Both rules live in the API.
  */
 export function TransactionDialog({
   tx,
@@ -101,23 +98,18 @@ export function TransactionDialog({
 
   /* ---- Remembering the merchant --------------------------------------------
    *
-   * Filing an operation by hand teaches the app something, and that knowledge must
-   * not die with the one row: the owner's account holds 495 distinct merchants among
-   * its uncategorized operations and 490 of them appear exactly once, so no keyword
-   * ruleset will ever reach that tail. What reaches it is that a merchant filed once
-   * stays filed.
+   * Filing an operation by hand teaches the app something, and no keyword ruleset reaches
+   * the long tail of merchants that appear exactly once. What reaches it is that a
+   * merchant filed once stays filed.
    *
-   * Two rules on this block, and neither is negotiable:
+   * Two rules, neither negotiable:
    *
-   *  - It is only ever shown for an operation that had NO category. A row already
-   *    filed was filed by the reader or by a rule, and offering to re-file it (or
-   *    its siblings) is how a categorization feature loses its reader's trust.
-   *  - The pattern is always visible and always editable before it is saved. A bank
-   *    label is not a merchant name, the extraction is a guess, and two different
-   *    things sometimes arrive under one label (`Café de Paris` reaches the
-   *    statement as `CAF DE PARIS`, which is also the family-benefit agency). A
-   *    pattern derived and stored without being read would file the wrong thing
-   *    silently.
+   *  - Only ever shown for an operation that had NO category. A row already filed was
+   *    filed by the reader or by a rule, and offering to re-file it is how a
+   *    categorization feature loses its reader's trust.
+   *  - The pattern is always visible and always editable before it is saved. A bank label
+   *    is not a merchant name, the extraction is a guess, and two different things
+   *    sometimes arrive under one label.
    */
   const hadNoCategory = tx === null || tx.categoryId === null;
   const [remember, setRemember] = useState(true);
@@ -125,11 +117,9 @@ export function TransactionDialog({
   /** The pattern as the reader typed it, or null while it is still the offered one. */
   const [patternDraft, setPatternDraft] = useState<string | null>(null);
   /**
-   * The pattern the count and the duplicate check were asked about.
-   *
-   * Committed when the field is left rather than on every keystroke: the figure the
-   * offer quotes is worth a round trip, and worth not flickering through the counts of
-   * every prefix of what is being typed.
+   * The pattern the count and the duplicate check were asked about, committed when the
+   * field is left rather than on every keystroke: the figure the offer quotes should not
+   * flicker through the counts of every prefix of what is being typed.
    */
   const [askedPattern, setAskedPattern] = useState<string | null>(null);
 

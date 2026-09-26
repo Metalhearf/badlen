@@ -15,17 +15,12 @@ interface RefreshResult {
 }
 
 /**
- * The door the staleness warning was missing.
+ * The way out of a stale price, on the row where the staleness warning sits.
  *
- * Until now the only way out of a stale price was to resynchronise the whole account,
- * while the warning that the price was stale sat on the row: the reader had to guess
- * which of the two things to do. This is on the row, next to the warning.
- *
- * The wait after a refresh is shown and never silent. Inside it the button is disabled
- * and counts down in seconds, so a reader who wonders why nothing happens reads the
- * answer instead of clicking again. A click that gets through anyway, because the page
- * was reloaded and the browser forgot the wait, is refused by the server: the sentence
- * it answers with is shown here, and the seconds it carries restart the countdown.
+ * The wait after a refresh is shown and never silent: the button is disabled and counts
+ * down in seconds, so a reader who wonders why nothing happens reads the answer instead of
+ * clicking again. A click that gets through anyway, the page having been reloaded, is
+ * refused by the server, and the seconds that refusal carries restart the countdown.
  */
 export function PriceRefreshButton({
   holdingId,

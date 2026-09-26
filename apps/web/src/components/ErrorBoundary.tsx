@@ -5,11 +5,9 @@ import { Button } from './ui';
 interface Props {
   children: ReactNode;
   /**
-   * Changes when the reader goes somewhere else. A caught error belongs to the page
-   * that threw it, and leaving that page has to clear it: without this the card stayed
-   * up for the rest of the session, so one failed chunk on /frais turned every later
-   * click in the sidebar into the same "Une erreur est survenue", and the only way out
-   * of the app was to reload it by hand.
+   * Changes when the reader goes somewhere else. A caught error belongs to the page that
+   * threw it, and leaving that page has to clear it, or one failed chunk turns every later
+   * click in the sidebar into the same card with no way out but a reload.
    */
   resetKey: string;
 }
@@ -38,12 +36,10 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   override render() {
     if (!this.state.hasError) return this.props.children;
-    // A route whose code has not been fetched yet cannot be fetched at all without a
-    // network, and that is the commonest way to land here: the reader walks into a
-    // tunnel and clicks a sidebar entry. "La page n'a pas pu se charger. Réessayez."
-    // is true and unhelpful there, so the offline sentence, the same one every failed
-    // load uses, takes its place. The reload stays: it is what to do once the network
-    // is back, and it is the only thing that can recover a chunk that never arrived.
+    // A route whose code has not been fetched yet cannot be fetched without a network,
+    // which is the commonest way to land here, so the offline sentence every failed load
+    // uses takes the generic one's place. The reload stays: it is the only thing that can
+    // recover a chunk that never arrived.
     const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     return (
       <div className="grid min-h-[50vh] place-items-center">

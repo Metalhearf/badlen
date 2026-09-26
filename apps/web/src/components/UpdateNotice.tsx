@@ -11,38 +11,26 @@ import {
 /**
  * One quiet line saying the interface on screen has been replaced on the server.
  *
- * A self-hosted instance is updated by rebuilding the image under whoever is using it.
- * A tab that keeps the build it loaded talks to an API that has moved on, and the first
- * thing the reader sees is the error screen a stale chunk produces. The rule is to offer
- * the reload and never force it.
+ * A self-hosted instance is updated by rebuilding the image under whoever is using it, and
+ * a tab that keeps the build it loaded talks to an API that has moved on. The rule is to
+ * offer the reload and never force it, which constrains every detail here, because this
+ * can appear while somebody is halfway through typing an operation:
  *
- * Which is a constraint on every detail here, because this can appear while somebody is
- * halfway through typing an operation:
+ *  - it takes no focus. `role="status"` is announced in the pause between the reader's own
+ *    actions; an alert, or anything focused, would cut into what they were doing.
+ *  - it can be waved away, and the dismissal is remembered by version rather than by
+ *    session, so a third version arriving is a different piece of news and says so.
+ *  - it sits below the dialogs, so a reader in the middle of a form does not get it over
+ *    the field they are filling.
  *
- *  - it takes no focus. `role="status"` is announced by a screen reader in the pause
- *    between the reader's own actions; an alert, or anything focused, would cut into what
- *    they were doing. Nothing here is auto-focused and nothing is a modal.
- *  - it can be waved away, and once waved away for a version it does not come back for
- *    that version, in this tab or in the next one: the dismissal is remembered by
- *    version, not by session. A third version arriving is a different piece of news and
- *    says so.
- *  - it sits below the dialogs (`z-40` against their `z-50`), so a reader in the middle
- *    of the transaction form does not get it over the field they are filling. It is still
- *    there when they close the form.
- *  - it never reappears once the reload has happened, because the reloaded page carries
- *    the version the server is serving and the comparison below is then an equality.
- *
- * Anchored bottom centre rather than in the page flow: a banner above the route would
- * push the form down under the reader's hands, which is a small version of the
- * interruption this is meant to avoid.
+ * Anchored bottom centre rather than in the page flow: a banner above the route would push
+ * the form down under the reader's hands.
  */
 
 /**
- * How often a tab that stays open asks. A self-hosted instance is updated rarely, a
- * handful of times a year, so the cost of asking sooner is real requests against nothing
- * and the cost of asking later is a reader staying on an old build for another half hour.
- * The check also runs when the tab comes back to the foreground, which is what makes the
- * laptop reopened the next morning notice straight away rather than half an hour later.
+ * How often a tab that stays open asks. A self-hosted instance is updated rarely, so
+ * asking sooner is requests against nothing. The check also runs when the tab comes back
+ * to the foreground, which is what makes a laptop reopened the next morning notice at once.
  */
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
