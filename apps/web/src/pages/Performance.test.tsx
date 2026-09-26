@@ -180,12 +180,12 @@ describe('Performance', () => {
   it('draws its skeleton against the sample answer while the real one is late', async () => {
     get.mockReturnValue(new Promise(() => {}));
     renderPage();
-    // The delay, then the pass React spends on the subtree mounted when it closes.
+    // The delay, then the frame the subtree mounted when it closes asks for.
     await act(async () => {
       await new Promise((r) => setTimeout(r, GHOST_DELAY_MS + 60));
     });
     await act(async () => {
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
     });
 
     const ghost = document.querySelector('.ghost');

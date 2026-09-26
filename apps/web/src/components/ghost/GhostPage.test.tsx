@@ -30,6 +30,12 @@ const tick = (ms: number) =>
     await new Promise((r) => setTimeout(r, ms));
   });
 
+/** The frame the word wrapper asked for, rather than an amount of time around it. */
+const frame = () =>
+  act(async () => {
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  });
+
 /**
  * Past the 200 ms threshold and past the answer that follows it, in two `act` calls and
  * not one.
@@ -38,13 +44,15 @@ const tick = (ms: number) =>
  * the *end* of an `act`, so the skeleton's subtree only mounts as the first one closes,
  * and the query it starts there resolves on a microtask after that. A single 400 ms wait
  * therefore leaves the page reading "pending" for ever, which looks exactly like a broken
- * mechanism and is a property of the test. The second wait also covers the frame the word
- * wrapper takes to catch up with the text that arrived with the answer. Neither call is a
- * poll: both are one pass each.
+ * mechanism and is a property of the test. The second wait is that frame: the word
+ * wrapper catches up with the text that arrived with the answer inside a
+ * `requestAnimationFrame`, so what is waited for is the frame it asked for, where a wait
+ * of so many milliseconds is a bet on that frame being quicker than the wait. Neither
+ * call is a poll: both are one pass each.
  */
 const settle = async () => {
   await tick(GHOST_DELAY_MS + 60);
-  await tick(50);
+  await frame();
 };
 
 /**

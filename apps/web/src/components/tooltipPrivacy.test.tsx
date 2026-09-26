@@ -92,9 +92,14 @@ async function renderFees(amountsHidden: boolean) {
  * The pointer is moved rather than placed once: recharts answers a move by comparing
  * it to the last position it was told about, and that position outlives the chart that
  * saw it, so the second chart of a file is handed a move it considers already answered
- * and draws an empty bubble. Each step moves further and settles, and the loop is
- * bounded and spends no wall clock -- never a `waitFor`, whose 1000 ms on this machine
- * is an unpredictable amount of CPU.
+ * and draws an empty bubble.
+ *
+ * What each step then waits for is the frame, never a number of ticks. recharts hands
+ * a pointer move to a `requestAnimationFrame` and cancels that frame as soon as the
+ * next move arrives, so a step that only yields a macrotask reads a bubble the chart
+ * has not been asked to fill yet: it is a bet on a frame boundary falling inside the
+ * step, won on an idle machine and lost on a loaded one, and that is what made the
+ * case below red on the GitHub runners and green here.
  */
 async function hover(container: HTMLElement): Promise<HTMLElement> {
   const wrapper = container.querySelector('.recharts-wrapper');
@@ -105,11 +110,22 @@ async function hover(container: HTMLElement): Promise<HTMLElement> {
       fireEvent.mouseOver(wrapper!, { clientX: 300 + step * 4, clientY: 100 });
       fireEvent.mouseMove(wrapper!, { clientX: 300 + step * 4, clientY: 100 });
     });
-    await settle(1);
-    bubble = container.querySelector('.recharts-tooltip-wrapper');
+    bubble = await drawn(container);
   }
   expect(bubble?.textContent, 'the hover bubble is open and says something').toBeTruthy();
   return bubble as HTMLElement;
+}
+
+/** Answers on the frame that fills the bubble, and gives up after a few empty ones. */
+async function drawn(container: HTMLElement): Promise<Element | null> {
+  let bubble = container.querySelector('.recharts-tooltip-wrapper');
+  for (let frame = 0; frame < 4 && !bubble?.textContent; frame += 1) {
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+    });
+    bubble = container.querySelector('.recharts-tooltip-wrapper');
+  }
+  return bubble;
 }
 
 /** react-query hands its answer over a macrotask later; ticks rather than a poll. */
