@@ -25,8 +25,8 @@ const i18n = (await import('../../i18n')).default;
  *
  * The correction has only ever had one door in the product, and this file holds it: the
  * pencil on the row itself, which every other list of this application draws. Seven
- * gestures have no other path — the typed quantity, the invested amount, the fees, the
- * TER, the entry date, the declaration of worthlessness, the deletion of the line — which
+ * gestures have no other path -- the typed quantity, the invested amount, the fees, the
+ * TER, the entry date, the declaration of worthlessness, the deletion of the line -- which
  * is why they are checked here.
  *
  * Both places that list a line are held: an account's Lignes tab, and the view that

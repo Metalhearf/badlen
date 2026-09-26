@@ -163,7 +163,7 @@ describe('the tiles of the real-estate page', () => {
     const { container } = await renderPage();
 
     /* The label, then the figure beside it: raw `textContent` rather than a query by role,
-       with the spaces folded — `formatEur` separates thousands with a narrow no-break space,
+       with the spaces folded -- `formatEur` separates thousands with a narrow no-break space,
        which nothing would see in a diff. */
     const tile = (label: string) => {
       const head = [...container.querySelectorAll('p')].find((el) => el.textContent === label);

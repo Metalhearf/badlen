@@ -16,7 +16,7 @@ import { PALETTES, contrast } from '../../test/paletteContrast';
  * filled chips beside its two lists, and the words in the box.
  *
  * The thickness is not decoration. --brand against --surface is plainly visible, but
- * --brand against --line — the entire difference between the two borders — collapses on
+ * --brand against --line -- the entire difference between the two borders -- collapses on
  * the high-contrast palettes, where both tokens are the same black and a hue-only
  * highlight does not exist at all.
  */

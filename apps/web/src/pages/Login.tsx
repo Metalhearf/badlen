@@ -36,8 +36,8 @@ export function Login() {
   // The other language is a chunk to fetch, so the switch above the form can fail.
   const [langError, setLangError] = useState(false);
   // Sign-up only, and only so the note under the password field can say "« ada » se
-  // devine" while it is still being typed. The three fields stay uncontrolled — the
-  // submit reads the form, not this — and these are a copy kept for the note alone.
+  // devine" while it is still being typed. The three fields stay uncontrolled -- the
+  // submit reads the form, not this -- and these are a copy kept for the note alone.
   const [typed, setTyped] = useState({ email: '', username: '', password: '' });
   const noteOn = (field: 'email' | 'username' | 'password') => (e: { target: { value: string } }) =>
     setTyped((was) => ({ ...was, [field]: e.target.value }));

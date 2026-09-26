@@ -63,7 +63,7 @@ export function NetWorthChartCard({
   /**
    * The gain: what the value did over the window, less the two figures below.
    *
-   * Null when there is no measured change to state — a portfolio with a single stored
+   * Null when there is no measured change to state -- a portfolio with a single stored
    * point has not been flat, it has not been observed twice, and `+0,00 €` would assert an
    * absence as a stability. `SignedFigure` writes null as a dash.
    */
@@ -132,9 +132,9 @@ export function NetWorthChartCard({
      selection is itself a stored preference. Changing the selection is a new question, so
      the override is filed under the selection it answers, sorted so that the same two
      boxes ticked in either order are the same question. */
-  // The composition until the reader says otherwise: asked for on 2026-09-24, because the
-  // wealth taken apart is what this card is read for. The key is unchanged, so a reader who
-  // had already chosen the line keeps it.
+  // The composition until the reader says otherwise, the wealth taken apart being what
+  // this card is read for. The key is unchanged, so a reader who had already chosen the
+  // line keeps it.
   const [chosen, setChosen] = usePersistentState<'line' | 'stack'>(PREF_NW_VIEW_KEY, 'stack');
   const [override, setOverride] = usePersistentState<{
     selection: string;
@@ -171,7 +171,7 @@ export function NetWorthChartCard({
     [chartData],
   );
   /* Built here rather than inside the drawing, because the drawing answers at two levels
-     — a category's own curve divides into accounts — and a component that knew a category
+     -- a category's own curve divides into accounts -- and a component that knew a category
      from an account would be two drawings sharing a file. */
   const stackBands = useMemo<StackBand[]>(
     () =>

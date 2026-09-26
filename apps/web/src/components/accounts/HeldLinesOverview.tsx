@@ -29,8 +29,8 @@ import { linesAsAssets } from './assets';
  *
  * **The three tiles are here and nowhere else.** The realized gain and the sum are answered
  * by `summary` on the positions route and by nothing else in the product. The figure
- * `/performance` calls "plus-value latente" is a different subtraction — what the invested
- * accounts are worth minus what was paid into them — so it never stood in for this one.
+ * `/performance` calls "plus-value latente" is a different subtraction -- what the invested
+ * accounts are worth minus what was paid into them -- so it never stood in for this one.
  */
 export function HeldLinesOverview() {
   const { t } = useTranslation('wealth');

@@ -21,7 +21,7 @@ export interface LotCoverage {
  *
  * Two absences, and they do not cost the same thing. A book with no lot at all still
  * states what it cost line by line, so the money-in and the gain are answered off those
- * amounts while everything needing a date stays blank — a derived figure sitting
+ * amounts while everything needing a date stays blank -- a derived figure sitting
  * unannounced beside a dash invites the reader to take the whole row for one measurement.
  * A book only half covered by lots is answered nothing at all, since the two sources would
  * have to be added together.

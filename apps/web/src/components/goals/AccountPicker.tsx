@@ -21,7 +21,7 @@ import { Select } from '../ui';
  *
  * The rule is the rest of what this exists for: an account funds one goal at a time. One
  * already claimed elsewhere is shown, named with the goal holding it, and choosing it
- * moves it here — hiding it would leave a reader hunting for an account they can see, and
+ * moves it here -- hiding it would leave a reader hunting for an account they can see, and
  * taking it in silence would move their cushion's funding without a word.
  */
 export function AccountPicker({

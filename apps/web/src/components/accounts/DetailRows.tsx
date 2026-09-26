@@ -1,65 +1,25 @@
 import type { ReactNode } from 'react';
 
-/* ---------------------------------------------------------------------------------
- * The one width the rows of this screen change shape at: `45rem`, of the panel.
- *
- * **Why a container query and not a breakpoint.** What decides whether blocks fit side by
- * side is the width of the panel, and the panel is not the viewport: it sits beside the
- * app's sidebar, which appears at 768 px. A viewport breakpoint tuned on one window width
- * is wrong on another.
- *
- * **Why 45rem.** 720 px is what the top row's two blocks need together: the ring is 208 px
- * inside a card whose padding is 20 px a side, so its column cannot go under 272 px and
- * stay a circle, and the curve beside it wants the rest. It is also, measured, the width
- * at which the bottom row's three thirds stop being a joke: 720 px of panel gives each of
- * them 224 px, which is the narrowest of them (the sector bars) at its own comfortable
- * width and the widest (the fee scanner) still holding a legible chart. Below it every row
- * is one column, which is also what a phone gets.
- * --------------------------------------------------------------------------------- */
-
 /**
  * The band the top row of two blocks lays itself out on: about three quarters, then the
  * rest.
  *
- * **Why `minmax(17rem, 1fr)` rather than a bare `1fr`.** A quarter of 752 px is 188 px,
- * which is under the ring's own width: three quarters is what a wide enough screen gives
- * (measured at 1920 px of window, 1026 px against 342 px), but under 1152 px of panel the
- * narrow column stops at its floor and the wide one takes what is left -- 456 px against
- * 272 px at 1280, 616 against 272 at 1440. The alternative was a ring drawn smaller in a
- * narrow column, which is redrawing the ring.
+ * A container query and not a breakpoint, because what decides whether two blocks fit side
+ * by side is the width of the panel and the panel is not the viewport: the app's sidebar
+ * comes out of it, so two viewport widths a breakpoint apart can leave the panel within a
+ * few pixels of each other. 45rem is what the top row's two blocks need together, the ring
+ * having a width it cannot go under and stay a circle.
  *
- * **The legend's names cost this row nothing, and that is a decision.** The floor above
- * leaves the ring's column 272 px between 1030 and 1600 px of window, and a legend row
- * that spent that width on a dot, a share and an amount before the name got any left the
- * name 56 px: "Résidence principale" needs 133 and read "Réside…" at every width measured
- * up to and including 1920, where 126 px was still one glyph short. Measured on the whole
- * of a category rather than on one name, the two ways out were not the same price:
+ * `minmax(17rem, 1fr)` rather than a bare `1fr` because a quarter of the panel is under
+ * the ring's own width at every ordinary window: past the floor the narrow column stops
+ * and the wide one takes what is left. The alternative was a ring drawn smaller, which is
+ * redrawing the ring. The legend's names cost this row nothing, `DistributionTab` giving
+ * each name a line of its own rather than widening this floor.
  *
- * - widening this floor to the 22 rem the longest name needs makes the band 51,6/48,4 at
- *   1280 and 66,4/33,6 at 1600, which is the curve giving up 80 px and a date graduation;
- * - giving the name a line of its own inside the legend buys it 200 px at 1280, leaves
- *   every track of this band untouched to the pixel, and costs the ring's card a second
- *   line per share -- measured, 30 px of row height at 1600 and at 1920, and nothing at
- *   all at 1280, where the curve is the taller of the two anyway and the ring's card was
- *   only filling height it had been handed.
- *
- * The second is what `DistributionTab` does, so this band keeps its proportion and the
- * names are whole. Note that the three quarters are not what 1280 px shows and never
- * were: at that width the floor already binds and the band reads 62,6/37,4. It is three
- * quarters from about 1900 px of window up.
- *
- * Not exported, unlike its sibling below: the only row laid out this way is the one
- * `DetailRows` draws a few lines down. The bottom row's three thirds are a different shape
- * and live in a different file, so they get the export and this one does not.
- *
- * **No `items-start`.** The two blocks share the row's height and finish on the same line,
- * which is the whole reason this is a grid: at 1280 the curve is the taller of the two on
- * all four perimeters measured (514 px against 422 on the securities category, 584 against
- * 358 on the current accounts), so `items-start` left between 92 and 226 px of empty paper
- * under the ring. Each block spends the row's height rather than being stretched into a
- * hole: the curve grows into it (`min-h` and `flex-1` on its chart) and the ring centres
- * itself in it. Neither block is told a height in pixels, and neither can be: the
- * securities category draws three legend rows where the savings one draws two.
+ * No `items-start`: the two blocks share the row's height and finish on the same line,
+ * which is the whole reason this is a grid. The curve grows into that height and the ring
+ * centres itself in it; neither can be told a height in pixels, since the number of legend
+ * rows depends on the perimeter.
  */
 const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1fr)]';
 

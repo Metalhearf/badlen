@@ -98,7 +98,7 @@ describe('the date pattern a field spells out', () => {
  * defect: one backspace inside a complete date drops the parent's ISO day to `''`, so the
  * field erases the characters still under the cursor. The reader then sees an empty box,
  * and the screen that tells an empty field from a half-typed one refuses a save over a box
- * showing nothing. The gesture tested here is the real one — successive backspaces, and
+ * showing nothing. The gesture tested here is the real one -- successive backspaces, and
  * not a substitution only select-all-then-delete produces.
  */
 describe('a date field while it is being typed in', () => {

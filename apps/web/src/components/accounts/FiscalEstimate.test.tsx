@@ -258,7 +258,7 @@ describe('the latent tax of an account', () => {
    * The allowance only opens at the threshold, so today's figure must promise nothing. The
    * other two tiles are by construction amounts from PAST it, computed without the
    * allowance, so without a caveat the card overstates the future tax and understates the
-   * saving — which weakens the very argument those tiles exist to carry.
+   * saving -- which weakens the very argument those tiles exist to carry.
    *
    * And the caveat qualifies, it does not promise: the annual allowance is counted across
    * every contract of the household, which this application does not know. A reader whose
@@ -336,7 +336,7 @@ describe('the latent tax of an account', () => {
   /**
    * The other gesture this card offered, which does not exist: a sheet to state the date in.
    * The card is only drawn inside an account that holds lines, and there `AccountContents`
-   * draws no sheet. The finding — why the threshold is not dated — stays written, and the
+   * draws no sheet. The finding -- why the threshold is not dated -- stays written, and the
    * invitation goes, in both states.
    */
   it('points at no card that does not exist', () => {
@@ -382,8 +382,8 @@ describe('the latent tax of an account', () => {
    * Carried both behind the first tile's mark and in the assumption line, they were the same
    * values served twice. The visible line is what stays, because a reader who never opens a
    * tooltip still has to be told at what rate and on what base the amount was computed. The
-   * second tile's mark explains a DIFFERENT figure — the rate past the threshold, which
-   * nothing else cites — and stays in place.
+   * second tile's mark explains a DIFFERENT figure -- the rate past the threshold, which
+   * nothing else cites -- and stays in place.
    */
   it("writes the rates behind today's figure only once", () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });

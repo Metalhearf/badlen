@@ -22,8 +22,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * is elsewhere would never see the `Tab` that has to be brought back in. Capture also puts
  * it ahead of the field-level handlers that answer `Escape` in a few places.
  *
- * Only the topmost open dialog answers: two can be mounted at once — a confirmation opened
- * from inside a form dialog — and without the stack below one `Escape` would close both.
+ * Only the topmost open dialog answers: two can be mounted at once -- a confirmation opened
+ * from inside a form dialog -- and without the stack below one `Escape` would close both.
  *
  * What comes back is a ref *callback* over a piece of state and not a plain ref, for the
  * reason `useNarrowerThan` gives: the work has to happen when the node arrives, and

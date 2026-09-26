@@ -13,8 +13,8 @@ import { dateLocale, formatDate, readDateFormat, type DateFormat } from './prefs
  * of habit is understood rather than refused.
  *
  * The price is ambiguity, and it is paid here rather than hidden. `03/04/2026` is two real
- * days and nothing about the text decides which, so the reader's own format decides it —
- * never an order of attempts, never the first reading that happens to be valid — and
+ * days and nothing about the text decides which, so the reader's own format decides it --
+ * never an order of attempts, never the first reading that happens to be valid -- and
  * `readDateInput` says so through `ambiguous`. A date read the wrong way raises no error
  * at all, it saves the wrong day, and the only defence a reader has is seeing what was
  * understood.

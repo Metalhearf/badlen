@@ -11,14 +11,14 @@ import { riskBand } from '../lib/profile';
  *
  * `riskBand` answers the asset-class ramp, which is right for a measure. What must not go
  * with that decision is the band's *name*: painted in the band's colour, a `--c-*` hue
- * becomes the ink of a 20px line of text, and those hues are built for the opposite job —
+ * becomes the ink of a 20px line of text, and those hues are built for the opposite job --
  * vivid against a surface is 3:1, the floor a graphical object clears, not the 4.5:1 an
  * ordinary line of text does. At weight 600 and 20px this is ordinary text, WCAG's
  * large-text exemption starting higher.
  *
  * The ink is `--ink`, the ink of every other headline, measured here rather than chosen
  * here. The ramp keeps its place on the bar underneath, which carries nothing the text
- * does not — the band's name and the score sit directly above it — so nothing below asks
+ * does not -- the band's name and the score sit directly above it -- so nothing below asks
  * 3:1 of it.
  */
 

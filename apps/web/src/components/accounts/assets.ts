@@ -116,7 +116,7 @@ export interface AssetSort {
 
 /**
  * The rows the filter leaves, in the order the sort asks for. The search reads the three
- * things written on a row — the name, the subtitle and the type — because a reader is
+ * things written on a row -- the name, the subtitle and the type -- because a reader is
  * looking for what the row says, not for a column they have to pick first.
  */
 export function selectAssets(rows: AssetRow[], filter: AssetFilter, sort: AssetSort): AssetRow[] {

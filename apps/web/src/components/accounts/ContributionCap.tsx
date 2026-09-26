@@ -37,7 +37,7 @@ import { Button, Card, Loading, TextField } from '../ui';
  * they add up to, says in what two directions that sum is wrong, and fills the field only
  * when the reader asks.
  *
- * Absent on every account whose type has no ceiling — `contributionCapEur` decides.
+ * Absent on every account whose type has no ceiling -- `contributionCapEur` decides.
  */
 export function ContributionCap({
   account,

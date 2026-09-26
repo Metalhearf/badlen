@@ -15,8 +15,8 @@ import { formatDate } from '../lib/prefs';
  * What is left is the fact, always shown and never judged: a balance typed years ago
  * weighs in today's net worth with the same authority as an ETF refreshed this morning.
  *
- * Deliberately not the same shape as a stale quote either — that one is a date in
- * brackets, this one an age in words — so no reader has to work out whether a date beside
+ * Deliberately not the same shape as a stale quote either -- that one is a date in
+ * brackets, this one an age in words -- so no reader has to work out whether a date beside
  * a flat is an accusation.
  */
 export function ValueAgeMark({

@@ -10,8 +10,8 @@ installLocalStorage();
 /**
  * Two preferences a settings form can offer without either of them taking effect.
  *
- * Both readers compare the raw stored string — one against TIME_WINDOWS, the other against
- * its three literals — so anything that JSON encodes on the way in leaves `"3m"` in
+ * Both readers compare the raw stored string -- one against TIME_WINDOWS, the other against
+ * its three literals -- so anything that JSON encodes on the way in leaves `"3m"` in
  * storage, with the quotes, matching nothing: the dashboard then opens on 1y and the
  * charts format dates as `locale` whatever the reader chose. `readLangPref` has a
  * tolerance for exactly this; the two below need their own.

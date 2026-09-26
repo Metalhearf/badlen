@@ -110,7 +110,7 @@ const railTab = (isActive: boolean) =>
     'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
     // `pointer-coarse:` is what turns the 44px floor on, here and at every other target
     // of the app: the floor protects a finger, and a finger is a pointing device, not a
-    // width, so a breakpoint gets it wrong in both directions — a narrow laptop window is
+    // width, so a breakpoint gets it wrong in both directions -- a narrow laptop window is
     // handed the thumb size, and a 1366px tablet in landscape keeps the pointer sizes.
     //
     // `pointer: coarse` and not `any-pointer: coarse`, which is true of every touch-screen

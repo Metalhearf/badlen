@@ -180,8 +180,8 @@ describe('AllocationCard', () => {
  * Through `cellLabel` and not through a render: recharts lays a treemap out from the
  * size its `ResponsiveContainer` measures, and under jsdom that size is zero, so no
  * block is ever drawn here. The decision is what can be tested, and it is the decision
- * that carries the rules -- the order the owner asked for on 2026-09-20, and a label
- * that has to behave deliberately rather than run over the block next to it.
+ * that carries the rules -- the order the owner asked for, and a label that has to behave
+ * deliberately rather than run over the block next to it.
  *
  * The sizes below are the inner box, the block minus its gutter, which is what
  * `TreeCell` hands over.

@@ -78,7 +78,7 @@ const settle = async () => {
  * Waits for a text to be on screen, in a bounded run of macrotask turns.
  *
  * `findByText` carries a wall clock of its own, which is a budget nobody declared and one
- * a fast test can exhaust while its own is barely spent — so the test that fails is a
+ * a fast test can exhaust while its own is barely spent -- so the test that fails is a
  * different test from the one that is slow. It also sleeps between tries, so its shortest
  * wait costs more than the render it is waiting for.
  *

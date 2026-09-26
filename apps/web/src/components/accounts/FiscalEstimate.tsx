@@ -126,7 +126,7 @@ function estimate(
  * costs, this is what leaving it would cost, and adding the two would make a total of
  * neither.
  *
- * Three figures only where there is still something to wait for — today, at maturity, and
+ * Three figures only where there is still something to wait for -- today, at maturity, and
  * the gap between them. One figure everywhere else, because there the second would be the
  * first repeated and the third a zero dressed up as a lever, or a negative one painted
  * green. The sentence under the tiles says which state the reader is looking at, so the

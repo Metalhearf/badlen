@@ -6,8 +6,8 @@ import { Row, TooltipShell } from './analytics/chartKit';
  *
  * It exists because Recharts' own bubble paints each item with `color: entry.color`, the
  * stroke of a line or the fill of a bar, so the amount takes the hue of the thing being
- * measured and no palette is ever consulted. Where the series declares no colour — bars or
- * slices coloured per `<Cell>` — Recharts falls back to a literal `#000`, which on a dark
+ * measured and no palette is ever consulted. Where the series declares no colour -- bars or
+ * slices coloured per `<Cell>` -- Recharts falls back to a literal `#000`, which on a dark
  * appearance is a black amount on a black card.
  *
  * `contentStyle` cannot repair it: it styles the wrapper, and the colour that hides the

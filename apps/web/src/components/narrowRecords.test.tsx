@@ -48,7 +48,7 @@ const i18n = (await import('../i18n')).default;
  * it looks inside a scrolling card.
  *
  * What is checked here is what jsdom *can* answer: which of the two shapes was chosen, and
- * whether that shape kept everything the table offered — the whole amount as one string,
+ * whether that shape kept everything the table offered -- the whole amount as one string,
  * the sort, the fold and the actions. The pixels themselves are measured against a running
  * instance, by a Range over every euro amount on the page.
  */

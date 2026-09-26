@@ -16,8 +16,8 @@ import { Button, Card, TextField } from '../ui';
  *
  * The rates are the shipped defaults (`@badlen/shared`, `tax.ts`) until the reader corrects
  * one. The card exists because none of the facts that decide which case a reader is in is
- * one this application holds or could hold — the day each premium was paid, the household
- * an allowance is computed for, the total paid across every contract anywhere — and
+ * one this application holds or could hold -- the day each premium was paid, the household
+ * an allowance is computed for, the total paid across every contract anywhere -- and
  * modelling those would be a different product.
  *
  * Three rates and not one, because they do not move together: a finance law moves the
@@ -30,7 +30,7 @@ import { Button, Card, TextField } from '../ui';
  * estimate, so a rate there would be a setting with nothing to set. Drawn, on the other
  * hand, on an account that holds lines and shows no estimate today, because a rate the
  * reader can only reach once they are in the money is one they cannot state before they
- * buy — so its sentence is written to be true there.
+ * buy -- so its sentence is written to be true there.
  */
 export function FiscalRates({
   account,

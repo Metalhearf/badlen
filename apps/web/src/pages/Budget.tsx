@@ -43,7 +43,7 @@ const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
 // a direction, so asking for less than the floor still draws the floor. That is why the
 // block can look like it ignored the chip, and why it names the span it is showing.
 //
-// A custom period is not on this scale at all — it can be a fortnight or a decade — so it
+// A custom period is not on this scale at all -- it can be a fortnight or a decade -- so it
 // keeps a fixed span, and says that too.
 const TREND_FLOOR_MONTHS = 6;
 const TREND_CUSTOM_MONTHS = 24;
@@ -97,7 +97,7 @@ interface BudgetData {
 
 /**
  * The three nodes this flow names, in the same colours the budget simulator gives the same
- * three things, and in none the expense rotation below can reach — otherwise a structural
+ * three things, and in none the expense rotation below can reach -- otherwise a structural
  * node comes out the same hue as a spending category beside it.
  *
  * Not `--brand` for the trunk either: that is the accent this product speaks in and not a

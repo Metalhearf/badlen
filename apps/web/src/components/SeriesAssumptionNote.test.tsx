@@ -6,8 +6,8 @@ import { SeriesAssumptionNote } from './SeriesAssumptionNote';
 /**
  * The sentence that qualifies the oldest stretch of every curve. Before the first
  * stored point there is nothing to draw from, so the past is rebuilt: the price of
- * each day, and — for want of a dated buy or sell lot, which nothing in the product
- * writes — the quantity held today. Silence here reads as a wealth history the
+ * each day, and -- for want of a dated buy or sell lot, which nothing in the product
+ * writes -- the quantity held today. Silence here reads as a wealth history the
  * reader never had, and the change pill measured from its left end reads years of
  * price appreciation as growth.
  */

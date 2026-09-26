@@ -440,8 +440,8 @@ describe('the sessions on the demonstration account', () => {
     isDemo = true;
     const { container } = mount();
 
-    // The devices are still legible — that is the point of a veil rather than a
-    // removal — and so are the two controls.
+    // The devices are still legible -- that is the point of a veil rather than a
+    // removal -- and so are the two controls.
     expect(await screen.findByText(/Firefox/)).toBeTruthy();
     const bin = screen.getByRole('button', { name: i18n.t('settings:sessions.revoke') });
     const others = screen.getByRole('button', {

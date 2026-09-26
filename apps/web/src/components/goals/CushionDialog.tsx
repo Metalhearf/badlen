@@ -165,7 +165,7 @@ export function CushionDialog({
                 The band's colour is spent on a dot in front of its label and on nothing
                 else: a tint of it behind this block cannot carry the two pieces of text,
                 since two of the three bands write their own accent here and the ground
-                would be a tint of the ink standing on it — the case `--tint-max` cannot
+                would be a tint of the ink standing on it -- the case `--tint-max` cannot
                 solve. The dot is an inline style because a generated class per band would
                 be three strings a build could not see. */}
             <div

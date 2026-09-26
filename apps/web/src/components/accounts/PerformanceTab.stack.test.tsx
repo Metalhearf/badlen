@@ -37,14 +37,12 @@ class ResizeObserverStub {
 globalThis.ResizeObserver ??= ResizeObserverStub as never;
 
 /**
- * Ce que la page d'une catégorie montre quand le lecteur demande la composition.
+ * What a category's page shows when the reader asks for the composition.
  *
- * The maintainer asked for the bands on the pages where the curve already is, at the grain
- * of the account: LDDS against Livret A against LEP, a bit of PEA against a bit of life
- * insurance. The drawing itself is `NetWorthStack`, tested one level up on categories;
- * what is asserted here is everything around it that is new -- the control and its
- * persistence, the words a band is named with, and the one confession the whole thing
- * turns on.
+ * The bands are drawn on the pages where the curve already is, at the grain of the
+ * account. The drawing itself is `NetWorthStack`, tested one level up on categories; what
+ * is asserted here is everything around it -- the control and its persistence, the words a
+ * band is named with, and the one confession the whole thing turns on.
  *
  * recharts draws into a box jsdom gives no width, so as up there the assertions are on
  * what the tab writes in HTML: the control, its state, and the legend under the drawing.
@@ -167,8 +165,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('La composition par compte sur la page d une categorie', () => {
-  it('demande la decomposition avec la courbe, en une seule requete', async () => {
+describe("the per-account composition on a category's page", () => {
+  it('asks for the decomposition with the curve, in one request', async () => {
     mount();
     await settled();
 
@@ -179,7 +177,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(get.mock.calls[0]![0]).toContain('category=livret');
   });
 
-  it('ouvre sur la courbe, et le dit dans l etat du bouton', async () => {
+  it("opens on the curve, and says so in the button's state", async () => {
     mount();
     await settled();
 
@@ -189,15 +187,15 @@ describe('La composition par compte sur la page d une categorie', () => {
 
   // A control that would do nothing is worse than none: on a category holding one account,
   // or whose other accounts never carried anything, the route answers null and there is
-  // nothing to offer. That is the maintainer's own savings category over a short window.
-  it('ne propose rien quand la reponse n a pas deux bandes a montrer', async () => {
+  // nothing to offer.
+  it('offers nothing when the answer has no two bands to show', async () => {
     mount(answer({ stackAccounts: null }));
     await settled();
 
     expect(toggle()).toBeNull();
   });
 
-  it('nomme chaque bande par son compte et son etablissement, jamais par le nom seul', async () => {
+  it('names every band by its account and its institution, never by the name alone', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -211,7 +209,7 @@ describe('La composition par compte sur la page d une categorie', () => {
   // The same drawing as on the dashboard, and the same entry for its line -- named with
   // the category's own word for its curve, because here the line and the bands are one
   // quantity read twice and calling it a net worth would name the wrong thing.
-  it('nomme la courbe tracee sur les bandes par la valeur, jamais par un patrimoine net', async () => {
+  it('names the line drawn over the bands by the value, and never as a net wealth', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -224,7 +222,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(screen.queryByText(/Patrimoine net/)).toBeNull();
   });
 
-  it('imprime le montant et la part de chaque bande au dernier point dessine', async () => {
+  it('prints the amount and the share of every band at the last drawn point', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -237,7 +235,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(screen.getByText('5,7 %')).toBeTruthy();
   });
 
-  it('dit qu un compte clos est clos, puisque le total le compte encore', async () => {
+  it('says a closed account is closed, the total still counting it', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -246,7 +244,7 @@ describe('La composition par compte sur la page d une categorie', () => {
   });
 
   /**
-   * Le cœur du risque, et la seule chose que ce chantier avait à inventer.
+   * The heart of the risk, and the one thing here that had to be invented.
    *
    * A band drawn flat for months reads as a measurement. On the total the eye can impute
    * it to nothing; inside a band called "PEL · Banque du Martinet" it is a claim about that
@@ -254,7 +252,7 @@ describe('La composition par compte sur la page d une categorie', () => {
    * ever -- the valuer holds the last balance, by design, and no new one is coming -- so
    * the band has to say so in words, not only in a dash on the drawing.
    */
-  it('avoue la bande qui repose sur une figure que rien ne mettra plus a jour', async () => {
+  it('confesses the band resting on a figure nothing will update again', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -265,7 +263,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(said.textContent).toContain('plus une mesure');
   });
 
-  it('ne dit rien de tel de la bande qui repose sur une mesure', async () => {
+  it('says nothing of the sort about a band resting on a measurement', async () => {
     mount({
       ...answer(),
       stackAccounts: BANDS.map((b) => ({ ...b, staleFrom: null, archived: false })),
@@ -285,7 +283,7 @@ describe('La composition par compte sur la page d une categorie', () => {
    * their wealth and the bands for their savings, and one shared key would make each of
    * those two gestures rewrite the other.
    */
-  it('garde son etat au dela du montage, sous sa cle propre', async () => {
+  it('keeps its state beyond one mounting, under a key of its own', async () => {
     const { unmount } = mount();
     await settled();
     fireEvent.click(stackButton());
@@ -303,7 +301,7 @@ describe('La composition par compte sur la page d une categorie', () => {
    * The wish outlives the answer it was made on: a stored preference is read as a wish
    * about how to read a curve and never as a fact about the curve now drawn.
    */
-  it('retombe sur la courbe quand la reponse n a plus rien a decomposer', async () => {
+  it('falls back on the curve when the answer has nothing left to decompose', async () => {
     localStorage.setItem(PREF_CATEGORY_VIEW_KEY, '"stack"');
     mount(answer({ stackAccounts: null }));
     await settled();
@@ -312,7 +310,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(screen.queryByText('Livret A · Banque du Toucan')).toBeNull();
   });
 
-  it('rend la courbe des que le lecteur la redemande', async () => {
+  it('gives the curve back as soon as the reader asks for it again', async () => {
     localStorage.setItem(PREF_CATEGORY_VIEW_KEY, '"stack"');
     mount();
     await settled();
@@ -333,7 +331,7 @@ describe('La composition par compte sur la page d une categorie', () => {
    * company with the line over it, and the reader has to be told which drawing they are
    * looking at rather than left to measure the gap by eye.
    */
-  it('dit que les bandes ne retombent pas sur la courbe, avec l ecart et sa portee', async () => {
+  it('says the bands do not add up to the curve, with the gap and its reach', async () => {
     mount(answer({ stackMismatch: { points: 308, of: 309, worstEur: '14983.48' } }));
     await settled();
     fireEvent.click(stackButton());
@@ -345,7 +343,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(said.textContent).toContain('308 des 309 points');
   });
 
-  it('ne dit rien quand les bandes retombent sur la courbe', async () => {
+  it('says nothing when the bands do add up to the curve', async () => {
     mount();
     await settled();
     fireEvent.click(stackButton());
@@ -353,7 +351,7 @@ describe('La composition par compte sur la page d une categorie', () => {
     expect(screen.queryByText(/ne retombe pas sur la courbe/)).toBeNull();
   });
 
-  it('replie le reste sous un nom qui dit combien de comptes il cache', async () => {
+  it('folds the rest under a name that says how many accounts it hides', async () => {
     mount(
       answer({
         stackAccounts: [

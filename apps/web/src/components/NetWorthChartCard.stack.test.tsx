@@ -72,7 +72,7 @@ const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') ===
 /** The three categories of `POINTS`, as the dashboard filter would ask for them. */
 const THREE = ['courant', 'investissement', 'immobilier'];
 
-describe('NetWorthChartCard: la bascule courbe / composition', () => {
+describe('NetWorthChartCard: the curve / composition toggle', () => {
   beforeAll(async () => {
     localStorage.setItem(PREF_LANG_KEY, 'fr');
     await i18n.changeLanguage('fr');
@@ -85,26 +85,26 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
 
   // A control that would do nothing is worse than no control: the two cases where the
   // answer carries no decomposition are the two where it must not be on screen.
-  it('ne propose rien a decomposer quand la courbe est deja une seule categorie', () => {
+  it('offers nothing to decompose when the curve is already one category', () => {
     render(card(null));
     expect(toggle()).toBeNull();
   });
 
-  it('ne propose rien non plus pour un patrimoine d une seule categorie', () => {
+  it('offers nothing either for a wealth made of one category', () => {
     render(card(['courant']));
     expect(toggle()).toBeNull();
   });
 
-  // The maintainer's call of 2026-09-24: the wealth opens taken apart, and the reading it
-  // opens on is the first button of the pair.
-  it('ouvre sur la composition, et le dit dans l etat du bouton', () => {
+  // The wealth opens taken apart, and the reading it opens on is the first button of the
+  // pair.
+  it("opens on the composition, and says so in the button's state", () => {
     render(card(['courant', 'investissement', 'immobilier']));
     expect(pressed(stackButton())).toBe(true);
     expect(pressed(lineButton())).toBe(false);
     expect(screen.getByText('Immobilier')).toBeTruthy();
   });
 
-  it('met la composition en premier bouton', () => {
+  it('puts the composition on the first button', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     const buttons = within(toggle()!).getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
@@ -113,7 +113,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
     ]);
   });
 
-  it('garde la courbe au lecteur qui l avait deja choisie', () => {
+  it('keeps the curve for the reader who had already chosen it', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     render(card(['courant', 'investissement', 'immobilier']));
     expect(pressed(lineButton())).toBe(true);
@@ -124,7 +124,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * would reveal at any date is printed for the latest one. Every band is named, with
    * its amount and its share of the gross wealth the bands add up to (349 069,33).
    */
-  it('nomme chaque bande, son montant et sa part, sous le dessin', () => {
+  it('names every band, its amount and its share, under the drawing', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     fireEvent.click(stackButton());
 
@@ -155,7 +155,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
 
   // The window chips beside it survive a reload; a reading of the chart that forgets
   // what it was set to teaches the reader to set it again rather than to trust it.
-  it('garde son etat au dela du montage', () => {
+  it('keeps its state beyond one mounting', () => {
     const { unmount } = render(card(['courant', 'investissement', 'immobilier']));
     fireEvent.click(stackButton());
     expect(localStorage.getItem(PREF_NW_VIEW_KEY)).toBe('"stack"');
@@ -171,7 +171,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * composition and then filters the curve down to one category must get the curve,
    * not an empty stack, and must get the composition back when the filter is lifted.
    */
-  it('retombe sur la courbe quand la reponse n a plus rien a decomposer', () => {
+  it('falls back on the curve when the answer has nothing left to decompose', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     render(card(null));
 
@@ -184,7 +184,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * does not answer that. So the selection brings the composition, whatever reading the
    * reader had stored beside it.
    */
-  it('amene la composition des que la selection porte deux categories', () => {
+  it('imposes the composition as soon as the selection carries two categories', () => {
     render(card(THREE, ['courant', 'livret']));
 
     expect(pressed(stackButton())).toBe(true);
@@ -196,7 +196,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * nothing about the bands may be written down as their preference. This is the whole
    * point of the two keys, and the assertion is the stored value rather than the screen.
    */
-  it('ne recrit pas le choix du lecteur en l amenant', () => {
+  it("does not rewrite the reader's choice by imposing on it", () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     render(card(THREE, ['courant', 'livret']));
 
@@ -209,7 +209,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * what they had chosen -- one category and every category alike, since neither is a
    * request to see anything apart.
    */
-  it('rend la vue choisie des que la selection retombe a une seule categorie', () => {
+  it('gives the chosen view back as soon as the selection falls to one category', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     expect(pressed(stackButton())).toBe(true);
@@ -220,7 +220,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
     expect(screen.queryByText('Immobilier')).toBeNull();
   });
 
-  it('rend la vue choisie aussi bien quand le lecteur revient a toutes les categories', () => {
+  it('gives it back as well when the reader goes back to every category', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"line"');
     render(card(THREE, null));
 
@@ -232,7 +232,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * can be answered, and a reader who says "no, the total's curve" about a selection is
    * not asked again on their next keystroke on that same selection.
    */
-  it('laisse le geste du lecteur gagner pendant que la selection multiple dure', () => {
+  it("lets the reader's own gesture win for as long as the selection lasts", () => {
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     fireEvent.click(lineButton());
     expect(pressed(lineButton())).toBe(true);
@@ -248,7 +248,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * And that answer is about the selection, not about the reader: it stays out of the
    * standing choice, which is handed back untouched the moment the selection lets go.
    */
-  it('garde ce geste hors du choix persistant', () => {
+  it('keeps that gesture out of the persisted choice', () => {
     localStorage.setItem(PREF_NW_VIEW_KEY, '"stack"');
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     fireEvent.click(lineButton());
@@ -262,7 +262,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
 
   // The same two boxes in the other order are the same question, and the answer to it
   // holds: the selection is filed sorted, the way the route is asked for it.
-  it('reconnait la meme selection quel que soit l ordre des clics', () => {
+  it('recognises the same selection whatever the order of the clicks', () => {
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     fireEvent.click(lineButton());
     unmount();
@@ -276,7 +276,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * stops applying instead of following the reader around: they get the composition the
    * new selection asks for, and would have to say so again if they still disagree.
    */
-  it('reimpose la composition quand la selection change', () => {
+  it('imposes the composition again when the selection changes', () => {
     const { unmount } = render(card(THREE, ['courant', 'livret']));
     fireEvent.click(lineButton());
     unmount();
@@ -290,7 +290,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * band, and the answer says so by sending fewer than two stack categories. Nothing is
    * imposed there, because there is nothing to impose and no control to answer with.
    */
-  it('n impose rien quand la reponse ne porte qu une seule bande', () => {
+  it('imposes nothing when the answer carries a single band', () => {
     render(card(['courant'], ['courant', 'livret']));
 
     expect(toggle()).toBeNull();
@@ -303,7 +303,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * tallest control in a header a mouse reads, so the variant is the assertion: a bare
    * `min-h-11` also contains the string a looser check looks for.
    */
-  it('demande ses 44 px au pointeur, et reste carre a 28 px sans lui', () => {
+  it('asks the pointer for its 44px, and stays square at 28px without it', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     for (const name of ['Courbe du total', 'Composition par catégorie']) {
       const className = screen.getByRole('button', { name }).className;

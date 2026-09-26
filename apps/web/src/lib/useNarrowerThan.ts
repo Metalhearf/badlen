@@ -8,7 +8,7 @@ import { useLayoutEffect, useState } from 'react';
  * width. What a table needs to know is how wide *it* is.
  *
  * Answered in JavaScript rather than by a container query, because a container query can
- * only hide one of two layouts and both would still be in the document — two hundred rows
+ * only hide one of two layouts and both would still be in the document -- two hundred rows
  * built twice, every phone row a second copy of a name a search lands on. This returns a
  * boolean, and the caller renders one layout.
  *

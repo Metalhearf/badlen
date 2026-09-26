@@ -23,8 +23,8 @@ interface Group {
  * corner of the screen, covering the page underneath.
  *
  * And one card per tier across reads too, not only within one. The answer is asked for
- * again the moment a write lands, and a single gesture is often several writes — adding an
- * account with a value is two or three — so each would raise a card of its own. A group
+ * again the moment a write lands, and a single gesture is often several writes -- adding an
+ * account with a value is two or three -- so each would raise a card of its own. A group
  * whose tier already has a card on screen joins that card instead, and the card reads what
  * it has always read for several criteria at once: the count, and the tier to look in.
  */

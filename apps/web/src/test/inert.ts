@@ -6,11 +6,10 @@
  * and still throws it away. So the assertion worth writing is not "the veil is drawn"
  * but "nothing focusable is left outside it".
  *
- * jsdom does not implement `inert` — measured on jsdom 30, 2026-09-04: `focus()` on a
- * button inside an `inert` div still moves `document.activeElement`, and the button
- * still answers `getByRole`. So this reads the attribute rather than trusting the
- * environment to honour it, and the browser half of the proof is a real Chromium
- * pressing Tab.
+ * jsdom does not implement `inert`: `focus()` on a button inside an `inert` div still
+ * moves `document.activeElement`, and the button still answers `getByRole`. So this reads
+ * the attribute rather than trusting the environment to honour it, and the browser half of
+ * the proof is a real Chromium pressing Tab.
  */
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';

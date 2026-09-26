@@ -9,8 +9,8 @@ import { PALETTES, contrast } from '../test/paletteContrast';
  * Where a chart's hover bubble takes the colour of its words, held as a rule rather than as
  * a list of today's charts.
  *
- * Recharts' own bubble writes each item with `color: entry.color` — the `stroke` of a line,
- * the `fill` of a bar — and with a literal `#000` when the series declares no colour of its
+ * Recharts' own bubble writes each item with `color: entry.color` -- the `stroke` of a line,
+ * the `fill` of a bar -- and with a literal `#000` when the series declares no colour of its
  * own, which a bar or a pie coloured per `<Cell>` both do. So the amount takes the hue of
  * the thing measured, and no palette is ever consulted. `index.css` states the invariant
  * that breaks: the `--c-*` set are fills and strokes and not ink.

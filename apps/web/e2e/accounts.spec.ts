@@ -14,9 +14,6 @@ import { hasDevCredentials, login, wealthFr } from './helpers';
  * Every step is a click and none is a request: what is being proved is that the screen
  * can do these things, which is exactly what a call to the API would not prove.
  */
-// Out of quarantine, 2026-09-07: it was `test.fixme` because its last assertion waited
-// for `/comptes/courant/comptes`, an address the screen had stopped writing. It waits
-// for the category's own address now.
 test('opens an account, archives it, reopens it, then deletes it', async ({ page }) => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write path');
   await login(page);

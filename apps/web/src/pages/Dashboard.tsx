@@ -20,7 +20,7 @@ import ghostFixture from '../components/ghost/fixtures/dashboard.json';
  * is kept: a filter the reader finds reset on every reload is one they stop setting.
  *
  * Local rather than an account preference synced to the server, because this is a reading
- * of one screen and not a setting of the account — and because the demonstration account
+ * of one screen and not a setting of the account -- and because the demonstration account
  * refuses every write, so a server-backed filter would 403 on the one account a visitor
  * tries the product with.
  */

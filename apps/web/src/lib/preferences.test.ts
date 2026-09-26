@@ -15,7 +15,7 @@ vi.mock('./api', () => ({ api: { patch: vi.fn(async () => ({})) } }));
  * readers' browsers.
  *
  * The module is re-imported per test because it seeds itself from localStorage at import
- * time — which is exactly the behaviour under test, and cannot be observed any other way.
+ * time -- which is exactly the behaviour under test, and cannot be observed any other way.
  */
 async function freshStore(seed: Record<string, string> = {}) {
   localStorage.clear();

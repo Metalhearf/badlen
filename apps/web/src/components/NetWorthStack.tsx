@@ -12,7 +12,7 @@ import { ChartFrame } from './ChartFrame';
 /**
  * One curve taken apart: one band per part, stacked to the whole, in euros.
  *
- * Two callers ask it two questions of two different grains — the wealth curve divides into
+ * Two callers ask it two questions of two different grains -- the wealth curve divides into
  * asset categories, a category's own curve into the accounts filed under it. Both stay in
  * euros: a share says property is three quarters of what the reader owns, and only an
  * amount says whether that quarter grew because the rest fell.

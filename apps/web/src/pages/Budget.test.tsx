@@ -205,7 +205,7 @@ describe('Budget: the recurring expenses', () => {
  * format preference; this one built its own `Intl.DateTimeFormat` and so answered "janv.
  * 26" to a reader who had asked for ISO everywhere else.
  */
-describe('Budget : les mois du bloc Tendances', () => {
+describe('Budget: the months of the trends block', () => {
   // jsdom lays nothing out, so recharts' responsive container measures a box of zero
   // and draws no axis at all. Both halves are needed, and both are put back after: the
   // observer it builds on mount, and the size it reads before observing.
@@ -257,7 +257,7 @@ describe('Budget : les mois du bloc Tendances', () => {
     });
   }
 
-  it('suit le format de date du lecteur', async () => {
+  it("follows the reader's date format", async () => {
     localStorage.setItem('badlen:pref:date', '"iso"');
     get.mockImplementation(route);
     renderPage();
@@ -268,7 +268,7 @@ describe('Budget : les mois du bloc Tendances', () => {
     expect(drawn.filter((l) => SHORT_MONTH.test(l))).toEqual([]);
   });
 
-  it('garde la forme courte quand le lecteur n a rien demande', async () => {
+  it('keeps the short form when the reader asked for nothing', async () => {
     get.mockImplementation(route);
     renderPage();
     await screen.findByText('Tendances');

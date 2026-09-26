@@ -95,8 +95,8 @@ export type GhostFixture = Record<string, unknown>;
  * The fixture entry a react-query key asks for: its first one or two segments.
  *
  * Two segments so `['categories', 'summary', '1y']` and `['categories']` stay apart, and
- * no more than two so that what a page varies at runtime — a window, a category, a
- * language, a filter — is not part of the match. The text is transparent anyway, and the
+ * no more than two so that what a page varies at runtime -- a window, a category, a
+ * language, a filter -- is not part of the match. The text is transparent anyway, and the
  * alternative is a fixture that stops matching the moment a reader changes a dropdown.
  */
 function fixtureKey(key: readonly unknown[]): [string, string] {

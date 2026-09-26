@@ -19,7 +19,7 @@ describe('stackSpan', () => {
 
   // The demonstration's shape: a net wealth near 221 k then 242 k under a gross stack
   // near 400 k, of which property is 285 k. The net line is the lowest thing drawn.
-  it('part de la ligne la plus basse, jamais de zero', () => {
+  it('starts from the lowest line, and never from zero', () => {
     const span = stackSpan(
       [
         point(221155, { immobilier: 280000, investissement: 80000, courant: 2000 }),
@@ -31,7 +31,7 @@ describe('stackSpan', () => {
   });
 
   // A gross curve rides the top of the stack, so the bottom band's own edge is the floor.
-  it('descend au bord de la bande du bas quand elle est sous le total', () => {
+  it('comes down to the edge of the bottom band when it sits under the total', () => {
     const span = stackSpan(
       [
         point(362000, { immobilier: 280000, investissement: 80000, courant: 2000 }),
@@ -43,7 +43,7 @@ describe('stackSpan', () => {
   });
 
   // Debts heavier than what is owned: the net line runs below zero and the frame follows.
-  it('suit un patrimoine net negatif sous zero', () => {
+  it('follows a negative net wealth below zero', () => {
     const span = stackSpan(
       [
         point(-12000, { immobilier: 150000, courant: 3000 }),
@@ -56,12 +56,12 @@ describe('stackSpan', () => {
 
   // A window where nothing moved: a stretch of no height, which the axis widens around its
   // value through recharts' nice ticks rather than drawing an axis zero pixels tall.
-  it('rend une plage plate sans l inventer', () => {
+  it('answers a flat range without inventing one', () => {
     const flat = point(1000, { immobilier: 1000 });
     expect(stackSpan([flat, flat], [band('immobilier')])).toEqual([1000, 1000]);
   });
 
-  it('rend zero a zero sans point', () => {
+  it('answers zero to zero with no point at all', () => {
     expect(stackSpan([], ORDER)).toEqual([0, 0]);
   });
 });

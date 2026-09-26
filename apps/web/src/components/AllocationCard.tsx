@@ -50,8 +50,8 @@ const GROUP_LABEL_KEY: Record<Grouping, string> = {
 /**
  * Ring segments plus what the ring cannot draw, for one grouping.
  *
- * The rule — what an asset is, what the shares divide by, what happens to a balance in the
- * red — comes from `splitAllocation`, the same call the API makes. A second implementation
+ * The rule -- what an asset is, what the shares divide by, what happens to a balance in the
+ * red -- comes from `splitAllocation`, the same call the API makes. A second implementation
  * here would be free to disagree with it.
  */
 function buildSegments(

@@ -73,7 +73,7 @@ await i18n
     lng: initialLng,
     // The namespaces the language that just came down actually carries. i18next wants
     // the list up front, and deriving it from the bundle keeps "add a namespace" at
-    // "drop a JSON file" — the parity test is what holds the two languages level.
+    // "drop a JSON file" -- the parity test is what holds the two languages level.
     ns: Object.keys(initialBundle),
     defaultNS: 'common',
     // No fallback language, which is what keeps the second one out of the first screen:

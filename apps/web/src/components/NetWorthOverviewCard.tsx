@@ -90,7 +90,7 @@ export interface DashboardData {
   changeGross: WindowChange | null;
   /**
    * Whether every movement of the period behind that change was handed to it. False on a
-   * filter whose accounts hold typed balances — a livret records no dated deposit — and
+   * filter whose accounts hold typed balances -- a livret records no dated deposit -- and
    * the reason the two figures then describe the move of the value rather than a gain.
    */
   flowsKnown: boolean;

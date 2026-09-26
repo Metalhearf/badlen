@@ -16,8 +16,8 @@ const DIMMED = 0.3;
  * the two legends are laid out differently, and a component covering both would be the
  * thing that diverges instead.
  *
- * The dimming carries no information of its own — every name, colour, share and amount is
- * on screen at rest and stays there — so a reader with no pointer loses nothing, and the
+ * The dimming carries no information of its own -- every name, colour, share and amount is
+ * on screen at rest and stays there -- so a reader with no pointer loses nothing, and the
  * legend rows stay non-interactive rather than becoming tab stops that change an opacity.
  */
 export function useActiveSegment(): {

@@ -18,7 +18,7 @@
  *   the interface.
  * - Category, the `--c-*` set: one member among several, distinguished from its
  *   neighbours and from nothing else. Fills and strokes, deliberately vivid against any
- *   surface, and not ink — most of them sink under 4.5:1 on a third of the palettes or
+ *   surface, and not ink -- most of them sink under 4.5:1 on a third of the palettes or
  *   more, so a label is never painted in one.
  *
  * Two tokens holding one value is normal and mostly harmless, as long as the two are
@@ -415,7 +415,7 @@
 }
 
 /* Rosé Pine, light (Dawn) + dark (Moon).
-   Chart hues: the six published accents, with two nudged at constant hue —
+   Chart hues: the six published accents, with two nudged at constant hue --
    `foam` for cash (pine and foam share a hue, so the two biggest slices would
    otherwise read as one colour) and `rose` for bonds (it sits next to iris).
    Both stay within ΔE 4.4 of the published value. `collectible` has no accent
@@ -1005,7 +1005,7 @@ body {
  * The ceiling above protects the return sweep: the jump the eye makes from
  * the end of one line to the start of the next, which is what goes wrong
  * on a line of 110 characters. A subtitle under a heading has no sweep to
- * protect — it is one sentence, and nobody goes line to line on it. Held
+ * protect -- it is one sentence, and nobody goes line to line on it. Held
  * to 68ch it does not read better; it reads as three ragged lines in a
  * card three times its width.
  *
@@ -1018,11 +1018,11 @@ body {
  * two lines the moment the ceiling was lifted, and 2 stayed over two lines.
  * The 26 are subtitles. Sorted in the source by the length of the French
  * string they print (`tools/measure-classify.mjs`), the line being 250
- * characters — two full lines at the ceiling below.
+ * characters -- two full lines at the ceiling below.
  *
  * Why 135ch and not the width of the card. 135ch delivers about 170
  * characters of French, and that is the number that makes the longest
- * subtitle of this section — the opening-date hint, 171 characters — fit on
+ * subtitle of this section -- the opening-date hint, 171 characters -- fit on
  * ONE line at 1912px. One line is the whole point: a sentence with no return
  * has no sweep to get wrong, which is the only thing the measure protects.
  * The few that still take two lines (the settings note, 224 characters) have
@@ -1040,7 +1040,7 @@ body {
  * ## The three, and how a block is sorted between them
  *
  * The width a block of text gets is decided by what the block IS, once,
- * here — never by the page it happens to be on:
+ * here -- never by the page it happens to be on:
  *
  *   .measure       68ch   running prose, read line to line: an explanation
  *                         somebody reads through, where the return sweep is
@@ -1060,7 +1060,7 @@ body {
  * prose: the "no percentage is shown here" note under a category's curve
  * is 345 characters, the platform hint is 437, and both were `.measure`
  * for it. Length is the wrong question. A note is not read through, it is
- * consulted — the reader has just met a figure that surprised them and
+ * consulted -- the reader has just met a figure that surprised them and
  * comes here for the reason. It is also, unlike every paragraph the
  * measure was written for, alone: nothing stands beside it, and the box it
  * is in is as wide as the chart or the table over it.
@@ -1190,8 +1190,8 @@ body {
  *
  * Drawn from `--ink`, so it follows the palette rather than carrying a colour of its
  * own, and kept faint on purpose: the reader has to still make out the field or the
- * button underneath. It is a texture and never a message — the sentence above the veil
- * is the message — so it is `aria-hidden` at the call site and takes no pointer.
+ * button underneath. It is a texture and never a message -- the sentence above the veil
+ * is the message -- so it is `aria-hidden` at the call site and takes no pointer.
  *
  * The stops are all in `px` and none of them is a `calc()`: a stop the engine cannot
  * parse takes the whole gradient with it, and jsdom drops a `calc()` inside one
@@ -1307,7 +1307,7 @@ input[type='number'],
  *
  * Not a `filter: grayscale()` on the container, which would make that container the
  * containing block of everything inside it, and the wave below is positioned against the
- * viewport — the filter would turn one page-wide wave back into one wave per block.
+ * viewport -- the filter would turn one page-wide wave back into one wave per block.
  * Redeclaring the tokens works because this app paints from tokens and never from a copy
  * of one, so no component has to be named here.
  */

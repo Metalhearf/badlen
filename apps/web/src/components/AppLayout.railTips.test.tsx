@@ -11,7 +11,7 @@ import { achievementsFixture } from '../test/achievements';
  * How the folded sidebar says the name of a control that has been reduced to its icon.
  *
  * A `title` breaks two promises at once: it draws the browser's own tooltip, the one thing
- * on screen the app has no say over, and it names nothing at all until the pointer rests —
+ * on screen the app has no say over, and it names nothing at all until the pointer rests --
  * lucide hides an icon from the accessibility tree, so an entry whose only text was in its
  * `title` was a link with no name.
  *

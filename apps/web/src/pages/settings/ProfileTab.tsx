@@ -87,7 +87,7 @@ export function ProfileTab() {
    * Saving on click rather than on blur protects the stored value from a mistyped figure,
    * and this closes the hole that opens: a reader who types and walks away to another
    * settings tab. The query cache is the store because it lives exactly as long as it
-   * should — emptied on logout, so a second reader on the same browser never inherits the
+   * should -- emptied on logout, so a second reader on the same browser never inherits the
    * first one's unsaved figures. `beforeunload` below covers the tab going away entirely.
    */
   const restored = qc.getQueryData<Draft>(DRAFT_KEY) ?? null;

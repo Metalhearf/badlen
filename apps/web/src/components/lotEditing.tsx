@@ -9,7 +9,7 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two forms fill one in — the dialog below and `accounts/AddLotDialog` — and they must not
+ * Two forms fill one in -- the dialog below and `accounts/AddLotDialog` -- and they must not
  * be two ideas of what a lot is: the same five fields, the same normalisation, the same
  * shapes refused, and the same list of screens the write invalidates.
  *

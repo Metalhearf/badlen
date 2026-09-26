@@ -39,7 +39,7 @@ export const SECTORS_NAMED = 3;
  *
  * **Not what it is made of.** The sector split answers "how is this split", which is the
  * ring's question, so it is a view of the ring's card (`AccountViews`). The route still
- * answers it here — `useScopeAnalysis` is what both read — and `SECTORS_NAMED` still says
+ * answers it here -- `useScopeAnalysis` is what both read -- and `SECTORS_NAMED` still says
  * how many get a name.
  *
  * **Nothing, when there is nothing to say.** A crypto wallet holds lines carrying neither

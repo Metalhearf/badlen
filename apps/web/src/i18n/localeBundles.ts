@@ -7,7 +7,7 @@
  * dynamic import, so only the one being read comes down.
  *
  * Each language gathers its own namespaces in `locales/<lng>/index.ts`, and this
- * module reaches for those rather than for the JSON directly — see that file for why.
+ * module reaches for those rather than for the JSON directly -- see that file for why.
  * Adding a namespace is still just dropping a JSON file.
  *
  * Nothing here touches the i18next store: it only fetches and remembers. The store is

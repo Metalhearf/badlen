@@ -13,14 +13,14 @@ import { LoadError } from '../LoadError';
 import { Button, Card, Loading, TextField } from '../ui';
 
 /**
- * What a loan was borrowed on: the amount, the rate and the term — the three columns the
+ * What a loan was borrowed on: the amount, the rate and the term -- the three columns the
  * amortization is built from, which the property dialog is otherwise the only writer of.
  * A loan funding no property never reaches that dialog, so without this card its terms
  * would be unwritable and no schedule could ever be built from them.
  *
  * WHICH LOANS GET THE CARD is asked of what the other door actually does, which this card
  * can do exactly where the one above it has to approximate: `AccountRow` carries no
- * `linkedAccountId`, but `/real-estate` — read here for the terms themselves — names the
+ * `linkedAccountId`, but `/real-estate` -- read here for the terms themselves -- names the
  * property each loan funds. The test is that page's own (`RealEstate.tsx`, `physical`).
  */
 export function LoanTerms({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
