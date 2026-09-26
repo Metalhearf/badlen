@@ -357,6 +357,32 @@ describe('a movement is a cash flow or a dated order', () => {
     expect(answer.months.map((m) => m.month)).toEqual(['2026-03', '2026-02', '2026-01']);
   });
 
+  /**
+   * The tie a day carries, and why the identifier has to break it.
+   *
+   * A day ties on every operation it carries, and a `createMany` -- a restore, an import,
+   * a seed -- ties on `createdAt` as well, so `date, createdAt` still leaves a whole
+   * imported month free to come back in whichever order the scan happened to take. The
+   * newest N is then not a stable N, and the same perimeter read twice shows two
+   * calendars. The third key is arbitrary on purpose: what matters is that it is the same
+   * arbitrary answer every time.
+   *
+   * The rows are seeded in an order the identifier does not give, so a walk that stops at
+   * the first two keys keeps the order they were written in and this case sees it.
+   */
+  it('breaks a tie on the identifier, so the same month reads the same way twice', async () => {
+    const { db, service } = reader();
+    db.seed('transaction', [
+      cash('t-c', 'checking', FEB_5, '10.00', 'Trois'),
+      cash('t-a', 'checking', FEB_5, '10.00', 'Un'),
+      cash('t-b', 'checking', FEB_5, '10.00', 'Deux'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['checking'], limit: 60 });
+
+    expect(answer.months[0]!.movements.map(labelOf)).toEqual(['Trois', 'Deux', 'Un']);
+  });
+
   it('an empty perimeter is a question with no movement, not an error', async () => {
     const { service } = reader();
     await expect(service.list('u1', { accountIds: [], limit: 60 })).resolves.toEqual({

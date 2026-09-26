@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import ts from 'typescript';
 import { VALUATION_CURRENCY, isValuationCurrency } from './valuation-currency';
+import { sources } from './sources';
 
 /**
  * Which reads of `PriceHistory` keep a non-euro row out of their answer, and which one
@@ -17,9 +17,13 @@ import { VALUATION_CURRENCY, isValuationCurrency } from './valuation-currency';
  * every read call is listed with whether its argument names the constant, and every
  * entry that does not carries the reason. A read losing its filter flips its flag, a new
  * read that nobody thought about is absent from the list, and both are red.
+ *
+ * Read off the syntax tree. The version that scanned the text for a balanced `)` was a
+ * bracket counter over a file it did not parse, so it was sensitive to how the characters
+ * were spelled rather than to what they mean: the quality review rewrote one raw NUL byte
+ * of data-io.service.ts as `\u0000`, which is the same string at runtime, and this file
+ * turned red on a change that changes nothing.
  */
-
-const API_SRC = join(__dirname, '..');
 
 /** Prisma verbs that answer with rows, as opposed to the ones that write them. */
 const READ_VERBS = new Set([
@@ -44,52 +48,44 @@ interface Read {
 /**
  * Every read of `prisma.priceHistory` in the product sources, in walk order.
  *
- * A read is "filtered" when the constant appears inside the call's own argument, which
+ * A read is "filtered" when the constant is named inside the call's own argument, which
  * is why `latestPriceMap`'s second statement counts as unfiltered here even though the
  * triples it narrows on were built from a groupBy that named it. Recording the raw fact
  * and giving the reason next to it is what keeps the list checkable.
  */
 function priceHistoryReads(): Read[] {
   const found: Read[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir).sort()) {
-      if (entry === 'generated') continue;
-      const full = join(dir, entry);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-        continue;
-      }
-      if (!entry.endsWith('.ts') || entry.includes('.test.')) continue;
-      const source = readFileSync(full, 'utf8');
-      for (const match of source.matchAll(/priceHistory\.(\w+)\(/g)) {
-        const verb = match[1]!;
-        if (!READ_VERBS.has(verb)) continue;
-        found.push({
-          file: full.slice(API_SRC.length + 1),
-          verb,
-          filters: callArgument(source, match.index + match[0].length).includes(
-            'VALUATION_CURRENCY',
-          ),
-        });
-      }
-    }
-  };
-  walk(API_SRC);
+  for (const { file, text } of sources().sort((a, b) => a.file.localeCompare(b.file))) {
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node) => {
+      const verb = readVerbOf(node);
+      if (verb) found.push({ file, verb, filters: namesTheConstant(node as ts.CallExpression) });
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
   return found;
 }
 
-/** The text between an opening `(` already consumed and the `)` that closes it. */
-function callArgument(source: string, from: number): string {
-  let depth = 0;
-  for (let i = from; i < source.length; i++) {
-    const c = source[i]!;
-    if (c === '(' || c === '{' || c === '[') depth++;
-    else if (c === ')' || c === '}' || c === ']') {
-      if (depth === 0) return source.slice(from, i);
-      depth--;
-    }
-  }
-  throw new Error(`unbalanced call argument at ${from}`);
+/** `<anything>.priceHistory.<verb>(...)`, when the verb answers with rows. */
+function readVerbOf(node: ts.Node): string | undefined {
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression))
+    return undefined;
+  const access = node.expression;
+  const owner = access.expression;
+  if (!ts.isPropertyAccessExpression(owner) || owner.name.text !== 'priceHistory') return undefined;
+  return READ_VERBS.has(access.name.text) ? access.name.text : undefined;
+}
+
+/** Whether the constant is named anywhere inside the call's own arguments. */
+function namesTheConstant(call: ts.CallExpression): boolean {
+  let found = false;
+  const visit = (node: ts.Node) => {
+    if (ts.isIdentifier(node) && node.text === 'VALUATION_CURRENCY') found = true;
+    else ts.forEachChild(node, visit);
+  };
+  for (const argument of call.arguments) visit(argument);
+  return found;
 }
 
 /** Why a read does not name the constant in its own argument. */
@@ -144,12 +140,15 @@ describe('who reads a price filed in another currency', () => {
   });
 
   it('sees the export, which the list above has to reach', () => {
-    const source = readFileSync(join(API_SRC, 'data-io/data-io.service.ts'), 'utf8');
     // The longest file of the API, and the one whose read of the price table is
     // deliberately unfiltered: an export carries what the reader stored, currency
-    // included, and narrowing it would drop rows off a backup.
-    expect(source).toContain('priceHistory.findMany');
-    expect(source).not.toContain('VALUATION_CURRENCY');
+    // included, and narrowing it would drop rows off a backup. It also holds a raw NUL
+    // byte, which makes every grep in this repository call it binary and say nothing, so
+    // it is the one file whose presence in the walk is worth asserting on its own.
+    const exportRead = priceHistoryReads().filter((r) => r.file === 'data-io/data-io.service.ts');
+    expect(exportRead).toEqual([
+      { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
+    ]);
   });
 
   it('answers no on a quote the valuation cannot read', () => {
