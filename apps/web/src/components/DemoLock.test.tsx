@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
@@ -7,7 +7,6 @@ import { focusable, reachable } from '../test/inert';
 installLocalStorage();
 
 let isDemo = false;
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo } }));
 const { DemoLock } = await import('./DemoLock');

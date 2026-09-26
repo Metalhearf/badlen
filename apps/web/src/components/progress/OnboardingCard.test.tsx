@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
@@ -11,7 +11,6 @@ installLocalStorage();
 
 let payload: AchievementsData = achievementsFixture();
 
-vi.mock('../../lib/achievements', () => import('../../test/doubles/achievements'));
 const { stubAchievements } = await import('../../test/doubles/achievements');
 stubAchievements(() => ({ data: payload, isLoading: false }));
 const mount = () =>

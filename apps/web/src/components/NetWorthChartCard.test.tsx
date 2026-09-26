@@ -20,14 +20,6 @@ async function speak(locale: 'fr' | 'en') {
   await i18n.changeLanguage(locale);
 }
 
-/** recharts measures its box on mount; jsdom lays nothing out and has no observer. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-
 function card(changeContributions: number) {
   return (
     <NetWorthChartCard

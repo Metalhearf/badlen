@@ -6,16 +6,6 @@ import { AllocationCard, cellLabel } from './AllocationCard';
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');
 
-// jsdom has no ResizeObserver, which recharts' ResponsiveContainer constructs on
-// mount. The ring itself has no size to measure here; what this file asserts on is
-// the legend, the centre label and the note, all plain DOM.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-
 const account = (
   id: string,
   name: string,

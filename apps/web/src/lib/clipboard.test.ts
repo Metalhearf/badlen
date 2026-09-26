@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { copyText } from './clipboard';
+
+// Past the double the setup file installs for every other suite.
+const { copyText } = await vi.importActual<typeof import('./clipboard')>('./clipboard');
 
 /**
  * The case that mattered: `navigator.clipboard` is absent outside a secure context,

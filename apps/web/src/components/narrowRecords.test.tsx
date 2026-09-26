@@ -7,7 +7,6 @@ import type { AssetRow } from './accounts/assets';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 const { AssetsTable } = await import('./accounts/AssetsTable');

@@ -8,7 +8,6 @@ import { decimalInput, optionalDecimalInput } from '../lib/decimal';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { post, patch, ApiError } = await import('../test/doubles/api');
 
 beforeEach(() => {

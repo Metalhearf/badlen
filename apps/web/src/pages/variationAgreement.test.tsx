@@ -5,21 +5,13 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 import { PREF_LANG_KEY } from '../lib/prefs';
 import type { DashboardData } from '../components/NetWorthOverviewCard';
+import { stubElementRect } from '../test/rect';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
-/** recharts measures its container, and jsdom lays nothing out. See Evolution.test.tsx. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
+stubElementRect(640, 288);
 
 const { Evolution } = await import('./Evolution');
 const { NetWorthOverviewCard } = await import('../components/NetWorthOverviewCard');

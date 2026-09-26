@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 import { SKINS } from '../theme/skins';
+import { reloadModuleGraph } from '../test/modules';
 
 /**
  * One proof per signal key: the surface named by the guard is really the one that
@@ -36,7 +37,6 @@ let storedCourse: { read: Record<string, number[]>; quiz: Record<string, unknown
 };
 // The account under test has done nothing yet: exactly the payload a fresh reader's
 // first `/achievements` read returns.
-vi.mock('./api', () => import('../test/doubles/api'));
 const { get, post, del } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -49,7 +49,6 @@ beforeEach(() => {
   del.mockImplementation((_path: string) => Promise.resolve({}));
 });
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** Keys the surface under test has reported since the last reset. */
@@ -66,7 +65,7 @@ const signalled = (): string[] =>
  * from the old registry is a different object, and the component would not find it.
  */
 async function freshModules() {
-  vi.resetModules();
+  await reloadModuleGraph();
   post.mockClear();
   return {
     Tools: (await import('../pages/Tools')).Tools,

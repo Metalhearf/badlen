@@ -21,10 +21,8 @@ const storage = installLocalStorage();
  * the figures are wanted at the moment of the decision.
  */
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, put, del } = await import('../../test/doubles/api');
 
-vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({
   user: { username: 'ada', isDemo: false },

@@ -4,16 +4,6 @@ import { cleanup, render } from '@testing-library/react';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
 import { ChartFrame } from './ChartFrame';
 
-// jsdom has no ResizeObserver, which recharts' ResponsiveContainer constructs on
-// mount. It measures a box of zero here either way; what is compared below is the
-// markup around the chart, which is the whole point of the component.
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-
 const chart = (
   <AreaChart data={[{ x: 1, value: 10 }]} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
     <Area dataKey="value" />

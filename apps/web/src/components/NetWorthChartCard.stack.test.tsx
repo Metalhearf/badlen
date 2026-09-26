@@ -9,14 +9,6 @@ const { NetWorthChartCard, PREF_NW_VIEW_KEY, PREF_NW_VIEW_OVERRIDE_KEY } =
 const { PREF_LANG_KEY } = await import('../lib/prefs');
 const i18n = (await import('../i18n')).default;
 
-/** recharts measures its box on mount; jsdom lays nothing out and has no observer. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-
 /**
  * Two dates of a wealth made of three categories, one of which is the reader's
  * property and three quarters of the whole. The bands themselves are drawn by

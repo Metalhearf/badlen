@@ -28,14 +28,11 @@ installLocalStorage();
 
 const logout = vi.fn();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, del } = await import('../../test/doubles/api');
 
-vi.mock('../../lib/download', () => import('../../test/doubles/download'));
 /** Flipped by the suite that reads the card as the demonstration visitor. */
 let demo = false;
 
-vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo: demo }, logout, refresh: vi.fn() }));
 const { DangerZoneCard } = await import('./DangerZone');

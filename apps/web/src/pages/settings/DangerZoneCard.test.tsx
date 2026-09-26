@@ -14,10 +14,8 @@ installLocalStorage();
  * through, so this file checks the warning and the refusal separately.
  */
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, del } = await import('../../test/doubles/api');
 
-vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo: false }, logout: vi.fn() }));
 const { DangerZoneCard } = await import('./DangerZone');

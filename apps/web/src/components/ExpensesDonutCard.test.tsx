@@ -6,7 +6,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 // recharts is heavy enough that a `lazy` boundary over it costs most of a test's

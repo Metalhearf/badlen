@@ -6,13 +6,11 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, patch, ApiError } = await import('../../test/doubles/api');
 
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
 let isDemo = false;
-vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo } }));
 const { CategoriesTab } = await import('./CategoriesTab');

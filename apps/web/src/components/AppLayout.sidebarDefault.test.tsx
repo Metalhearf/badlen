@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
+import { reloadModuleGraph } from '../test/modules';
 
 /**
  * Which sidebar the reader gets before they have said, and that saying so wins.
@@ -22,7 +23,6 @@ import { achievementsFixture } from '../test/achievements';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, patch } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -33,7 +33,6 @@ beforeEach(() => {
   patch.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 });
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** `badlen-sidebar` holds the word, not a boolean: this is what the app already wrote. */
@@ -49,7 +48,7 @@ const CACHE_KEY = 'badlen-sidebar';
  */
 async function mount(narrow: boolean) {
   installMatchMedia(narrow);
-  vi.resetModules();
+  await reloadModuleGraph();
   const { AppLayout } = await import('./AppLayout');
   const { ThemeProvider } = await import('../theme/ThemeProvider');
   const { PrivacyProvider } = await import('../lib/privacy');

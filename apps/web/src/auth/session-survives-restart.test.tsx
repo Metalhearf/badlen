@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import i18n from '../i18n';
@@ -26,7 +26,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, post, ApiError } = await import('../test/doubles/api');
 
 // Imported after the mock so both halves of the chain pick it up.

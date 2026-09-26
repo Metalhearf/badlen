@@ -3,19 +3,11 @@ import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { stubElementRect } from '../../test/rect';
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get } = await import('../../test/doubles/api');
 
-/** recharts measures its container, and jsdom lays nothing out. See Evolution.test.tsx. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 320, height: 208, top: 0, left: 0, right: 320, bottom: 208, x: 0, y: 0 }) as DOMRect;
+stubElementRect(320, 208);
 
 const { AccountDistribution, CategoryDistribution } = await import('./DistributionTab');
 const { splitAccountsByCategory } = await import('./categories');

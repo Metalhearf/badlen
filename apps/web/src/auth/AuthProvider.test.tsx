@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
 /**
@@ -10,7 +10,6 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
  * the sign-in page with no error shown, which reads like a broken login and is not.
  */
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, post, ApiError } = await import('../test/doubles/api');
 
 // Imported after the mock so the provider picks it up.

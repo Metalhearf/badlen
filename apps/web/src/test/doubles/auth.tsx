@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { onDoubleReset } from './registry';
+import { onDoubleReload, onDoubleReset } from './registry';
 
 /**
  * The one double of `auth/AuthProvider`.
@@ -11,8 +11,13 @@ import { onDoubleReset } from './registry';
  * test the provider itself need, and `stubSession` is how every other suite says who
  * is signed in for the length of its own file.
  */
-const actual =
-  await vi.importActual<typeof import('../../auth/AuthProvider')>('../../auth/AuthProvider');
+const load = () =>
+  vi.importActual<typeof import('../../auth/AuthProvider')>('../../auth/AuthProvider');
+
+// A binding rather than a constant: a suite staging a page load re-imports the provider
+// expecting it to be bound to the preferences store it just re-imported too, and a
+// frozen copy would leave the two talking past each other.
+let actual = await load();
 
 type AuthCtx = ReturnType<typeof actual.useAuth>;
 
@@ -57,4 +62,8 @@ export function stubSession(session: () => object): void {
 
 onDoubleReset(() => {
   store.session = null;
+});
+
+onDoubleReload(async () => {
+  actual = await load();
 });

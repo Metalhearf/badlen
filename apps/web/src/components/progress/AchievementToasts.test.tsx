@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
@@ -9,7 +9,6 @@ import { AchievementToasts } from './AchievementToasts';
 
 installLocalStorage();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { post } = await import('../../test/doubles/api');
 
 beforeEach(() => {
@@ -18,7 +17,6 @@ beforeEach(() => {
 
 let payload: AchievementsData = achievementsFixture();
 
-vi.mock('../../lib/achievements', () => import('../../test/doubles/achievements'));
 const { stubAchievements } = await import('../../test/doubles/achievements');
 stubAchievements(() => ({ data: payload, isLoading: false }));
 /** The payload an account gets right after earning `keys`, none of them seen yet. */

@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
+import { reloadModuleGraph } from '../test/modules';
 
 /**
  * Two controls, one truth.
@@ -21,7 +22,6 @@ import { achievementsFixture } from '../test/achievements';
 installLocalStorage();
 installMatchMedia();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, post } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -32,7 +32,6 @@ beforeEach(() => {
   post.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 });
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /**
@@ -45,7 +44,7 @@ stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, log
  * last test asserts happens.
  */
 async function shellModules() {
-  vi.resetModules();
+  await reloadModuleGraph();
   return {
     AppLayout: (await import('./AppLayout')).AppLayout,
     NetWorthChartCard: (await import('./NetWorthChartCard')).NetWorthChartCard,

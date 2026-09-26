@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, afterAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
 import {
@@ -325,11 +325,10 @@ describe('PriceFreshnessMark', () => {
 });
 
 describe('PriceFreshnessNote in English', () => {
-  beforeAll(async () => {
+  // Per test rather than once for the block: the language is put back to French after
+  // every test, so that it is the one thing a file cannot leave behind.
+  beforeEach(async () => {
     await i18n.changeLanguage('en');
-  });
-  afterAll(async () => {
-    await i18n.changeLanguage('fr');
   });
   beforeEach(() => {
     vi.useFakeTimers();

@@ -19,7 +19,6 @@ installLocalStorage();
 const ADA = { username: 'ada', email: 'ada@exemple.fr', isDemo: false };
 let currentUser: typeof ADA | null = null;
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({
   get user() {
@@ -30,13 +29,7 @@ stubSession(() => ({
   demoLogin: vi.fn(),
   refresh: vi.fn(),
 }));
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, post } = await import('../test/doubles/api');
-
-vi.mock('../../lib/api', async () => ({
-  api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
-  ApiError: class ApiError extends Error {},
-}));
 
 const { Login } = await import('../pages/Login');
 const { ResetPassword } = await import('../pages/PasswordReset');

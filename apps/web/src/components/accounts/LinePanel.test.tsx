@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, post, patch, del } = await import('../../test/doubles/api');
 
 const { AccountContents } = await import('./AccountContents');

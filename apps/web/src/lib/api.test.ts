@@ -6,7 +6,9 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-const { api, ApiError, onSessionExpired } = await import('./api');
+// Past the double the setup file installs for every other suite: what is under test
+// here is the transport itself.
+const { api, ApiError, onSessionExpired } = await vi.importActual<typeof import('./api')>('./api');
 
 /**
  * What happens to a request whose cookies have stopped being accepted.

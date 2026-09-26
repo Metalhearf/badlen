@@ -3,10 +3,10 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installLocalStorage } from '../test/localStorage';
+import { reloadModuleGraph } from '../test/modules';
 
 installLocalStorage();
 
-vi.mock('./api', () => import('../test/doubles/api'));
 const { patch } = await import('../test/doubles/api');
 
 /**
@@ -21,7 +21,7 @@ const { patch } = await import('../test/doubles/api');
 async function freshStore(seed: Record<string, string> = {}) {
   localStorage.clear();
   for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
-  vi.resetModules();
+  await reloadModuleGraph();
   return import('./preferences');
 }
 
@@ -165,7 +165,7 @@ describe('the preferences store: writing', () => {
     }
     // And the seed a reload runs finds nothing left, which is the actual guarantee: the
     // module is re-imported here for the same reason as above, because that is the reload.
-    vi.resetModules();
+    await reloadModuleGraph();
     expect((await import('./preferences')).getPreferences()).toEqual({});
   });
 

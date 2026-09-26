@@ -1,9 +1,8 @@
-import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get } = await import('../../test/doubles/api');
 
 const { AccountContents } = await import('./AccountContents');

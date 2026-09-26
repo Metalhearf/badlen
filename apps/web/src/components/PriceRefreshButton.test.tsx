@@ -6,7 +6,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { post, ApiError } = await import('../test/doubles/api');
 
 const { PriceRefreshButton } = await import('./PriceRefreshButton');

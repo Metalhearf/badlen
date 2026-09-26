@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
@@ -7,14 +7,11 @@ import { reachable } from '../../test/inert';
 
 installLocalStorage();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, post, del } = await import('../../test/doubles/api');
 
-vi.mock('../../lib/clipboard', () => import('../../test/doubles/clipboard'));
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
 let isDemo = false;
-vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', isDemo } }));
 // Imported after the mocks so the component picks them up.

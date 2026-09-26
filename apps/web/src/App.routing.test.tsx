@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import i18n from './i18n';
 import { installLocalStorage } from './test/localStorage';
@@ -20,7 +20,6 @@ import { achievementsFixture } from './test/achievements';
 
 installLocalStorage();
 
-vi.mock('./lib/api', () => import('./test/doubles/api'));
 const { get } = await import('./test/doubles/api');
 
 beforeEach(() => {
@@ -33,7 +32,6 @@ beforeEach(() => {
 
 /* Signed in, without the round trip: what this file is about starts once the shell is
    mounted, and an unauthenticated reader is sent to /connexion before any of it. */
-vi.mock('./auth/AuthProvider', () => import('./test/doubles/auth'));
 const { stubSession } = await import('./test/doubles/auth');
 stubSession(() => ({
   user: { id: 'u1', username: 'lecteur', isDemo: false },

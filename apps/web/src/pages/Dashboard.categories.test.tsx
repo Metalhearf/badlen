@@ -16,14 +16,6 @@ const { PREF_LANG_KEY } = await import('../lib/prefs');
 const { usePersistentState } = await import('../lib/usePersistentState');
 const i18n = (await import('../i18n')).default;
 
-/** recharts measures its box on mount; jsdom lays nothing out and has no observer. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-
 /**
  * The wealth filter, now that it takes more than one answer.
  *

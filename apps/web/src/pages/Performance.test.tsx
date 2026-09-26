@@ -8,7 +8,6 @@ installLocalStorage();
 
 // The preference write, which the store fires without awaiting it: the reader's choice is
 // stored server side, so this is the assertion that it leaves the browser at all.
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, patch } = await import('../test/doubles/api');
 
 beforeEach(() => {

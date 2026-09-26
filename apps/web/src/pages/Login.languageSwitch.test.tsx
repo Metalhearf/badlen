@@ -7,10 +7,8 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ login: vi.fn(), register: vi.fn(), demoLogin: vi.fn() }));
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 
 /**
  * The switch above the sign-in form, where a language is a fetch.
@@ -23,7 +21,6 @@ vi.mock('../lib/api', () => import('../test/doubles/api'));
  * than left clicking a button that does nothing.
  */
 const switchLanguage = vi.fn<(lng: string, onLoaded?: () => void) => Promise<boolean>>();
-vi.mock('../i18n', () => import('../test/doubles/i18n'));
 const { stubSwitchLanguage } = await import('../test/doubles/i18n');
 stubSwitchLanguage((lng, onLoaded) => switchLanguage(lng, onLoaded));
 

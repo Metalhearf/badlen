@@ -1,30 +1,17 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { stubElementRect } from '../test/rect';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 const { Evolution } = await import('./Evolution');
 const i18n = (await import('../i18n')).default;
 
-/**
- * jsdom lays nothing out, so recharts' responsive container measures a box of zero
- * and draws no SVG at all. Both halves are needed: the observer it constructs on
- * mount, and the size it reads from the element before observing. Without them the
- * assertions below on the drawing would pass on an empty document.
- */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
+stubElementRect(640, 288);
 
 /**
  * The page draws eight years of net worth from stored points, and a point taken
@@ -186,13 +173,21 @@ describe('Evolution', () => {
     expect(notes[1]!.textContent).toContain('quantité détenue aujourd');
   });
 
-  it('says it in English too', async () => {
-    await i18n.changeLanguage('en');
-    serve(payload(null, { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }));
-    renderPage();
-    await screen.findByText('Portfolio evolution');
-    expect(screen.getByRole('status').textContent).toContain('the quantity held today');
-    await i18n.changeLanguage('fr');
+  // In a block of its own, so the switch happens before anything is mounted and the
+  // language is put back by the teardown rather than by the test: switching inside a
+  // test re-renders what is on screen, and what the next test then reads depends on
+  // when that settles.
+  describe('in English', () => {
+    beforeEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    it('says it in English too', async () => {
+      serve(payload(null, { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' }));
+      renderPage();
+      await screen.findByText('Portfolio evolution');
+      expect(screen.getByRole('status').textContent).toContain('the quantity held today');
+    });
   });
 
   /**

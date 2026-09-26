@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
 import { ACCOUNT_CATEGORIES } from '@badlen/shared';
+import { reloadModuleGraph } from '../test/modules';
 
 /**
  * The categories, nested under the one entry that opens the wealth screen.
@@ -62,7 +63,6 @@ const ACCOUNTS = [
   },
 ];
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -73,7 +73,6 @@ beforeEach(() => {
   });
 });
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /**
@@ -82,7 +81,7 @@ stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, log
  */
 async function mount(at: string) {
   installMatchMedia(false);
-  vi.resetModules();
+  await reloadModuleGraph();
   const { AppLayout } = await import('./AppLayout');
   const { ThemeProvider } = await import('../theme/ThemeProvider');
   const { PrivacyProvider } = await import('../lib/privacy');

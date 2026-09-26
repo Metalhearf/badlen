@@ -6,6 +6,8 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { ALL_KEYS, SIGNAL_KEYS, achievementsFixture } from '../test/achievements';
 import type { AchievementsData } from './achievements';
+import { reloadModuleGraph } from '../test/modules';
+import { del, get, patch, post, put } from '../test/doubles/api';
 
 /**
  * The answer being asked for again the moment a write earns a criterion.
@@ -22,7 +24,6 @@ import type { AchievementsData } from './achievements';
 
 installLocalStorage();
 
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** Every request the page made, in order: the path and the verb. */
@@ -79,11 +80,23 @@ afterEach(() => {
  * twice here: the subscription to the write layer is taken when `lib/achievements`
  * loads, and both halves have to come from the same copy of `lib/api` for the listener
  * to be the one that request notifies.
+ *
+ * And the transport has to be the real one, since what is under test is the announcement
+ * `request()` makes on an accepted write. The setup file puts a double of the module in
+ * front of every suite, so here that double is pointed straight back at the copy of the
+ * real transport this page load just took: the pages under test call the double, the
+ * double calls `request()`, and the listener notified is the one this graph subscribed.
  */
 async function freshModules() {
-  vi.resetModules();
+  await reloadModuleGraph();
+  const real = (await vi.importActual<typeof import('./api')>('./api')).api;
+  get.mockImplementation((path) => real.get(path));
+  post.mockImplementation((path, body) => real.post(path, body));
+  put.mockImplementation((path, body) => real.put(path, body));
+  patch.mockImplementation((path, body) => real.patch(path, body));
+  del.mockImplementation((path, body) => real.del(path, body));
   return {
-    api: (await import('./api')).api,
+    api: real,
     achievements: await import('./achievements'),
     queryClient: (await import('./queryClient')).queryClient,
     AchievementToasts: (await import('../components/progress/AchievementToasts')).AchievementToasts,

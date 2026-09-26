@@ -6,7 +6,6 @@ import type { DashboardData } from '../NetWorthOverviewCard';
 
 installLocalStorage();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
@@ -14,14 +13,6 @@ const { PREF_LANG_KEY } = await import('../../lib/prefs');
 // Loaded before anything renders: recharts is a large module graph, and a `lazy` boundary
 // that has to transform it inside a test body spends most of a `waitFor` budget on it.
 const { PerformanceTab, PREF_CATEGORY_VIEW_KEY } = await import('./PerformanceTab');
-
-/** recharts measures its box on mount; jsdom lays nothing out and has no observer. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
 
 /**
  * What a category's page shows when the reader asks for the composition.

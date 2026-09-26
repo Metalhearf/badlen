@@ -12,7 +12,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * shape of the defect: two requests where one is needed.
  */
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, post, patch } = await import('../../test/doubles/api');
 
 const { saveProperty } = await import('./saveProperty');

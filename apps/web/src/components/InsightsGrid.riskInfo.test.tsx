@@ -9,7 +9,6 @@ import type { ProfileData } from '../lib/profile';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 const i18n = (await import('../i18n')).default;

@@ -1,7 +1,10 @@
 // @vitest-environment node
 // Nothing here renders; the two globals it touches are stubbed outright.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchServedVersion, reloadToLatest } from './version';
+// Past the double the setup file installs for every other suite: the reload is what
+// is under test here, not something to be stood in for.
+const { fetchServedVersion, reloadToLatest } =
+  await vi.importActual<typeof import('./version')>('./version');
 
 /**
  * The two halves the notice rests on: what counts as an answer about the served build,

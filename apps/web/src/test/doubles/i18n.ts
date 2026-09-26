@@ -11,6 +11,15 @@ const actual = await vi.importActual<typeof import('../../i18n')>('../../i18n');
 
 export default actual.default;
 
+declare global {
+  var __badlenI18n: typeof actual.default | undefined;
+}
+
+// Named on `globalThis` so the setup file can put the language back after every test
+// without importing this module, which would build an i18next for a suite that never
+// renders a word.
+globalThis.__badlenI18n = actual.default;
+
 type Switch = typeof actual.switchLanguage;
 
 interface Store {

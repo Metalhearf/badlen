@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { installLocalStorage } from '../test/localStorage';
@@ -16,11 +16,9 @@ installLocalStorage();
 
 // The real ApiError is kept: the 403 branch of signalAchievement recognises the
 // demo account with an `instanceof` check.
-vi.mock('./api', () => import('../test/doubles/api'));
 const { get, post, del } = await import('../test/doubles/api');
 
 let demo = true;
-vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', isDemo: demo } }));
 /** Two tiers, one earned: enough to watch a single tick land. */

@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
+import { stubElementRect } from '../test/rect';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, patch } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -17,15 +17,7 @@ const { Projections, legShare, projectionCurve } = await import('./Projections')
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
-/** recharts measures a box jsdom never lays out; without these it draws nothing. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
+stubElementRect(640, 288);
 
 interface Rung {
   threshold: number;

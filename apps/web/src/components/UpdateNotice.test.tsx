@@ -18,7 +18,6 @@ import { APP_VERSION } from '../lib/version';
  * does about the worker's precache belongs to lib/version.ts.
  */
 
-vi.mock('../lib/version', () => import('../test/doubles/version'));
 const { reloadToLatest: reloaded } = await import('../test/doubles/version');
 const { UpdateNotice } = await import('./UpdateNotice');
 

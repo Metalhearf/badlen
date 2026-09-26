@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { post, patch, del, ApiError } = await import('../../test/doubles/api');
 
 const { AccountActions } = await import('./AccountActions');

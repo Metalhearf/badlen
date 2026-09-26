@@ -1,6 +1,7 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { reloadModuleGraph } from '../test/modules';
 
 installLocalStorage();
 
@@ -15,7 +16,6 @@ installLocalStorage();
  */
 // Resolving rather than bare: `setPreference` chains `.catch` on what this returns, so a
 // preference written from a page under test must not trip over an undefined.
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get, post, patch, ApiError } = await import('../test/doubles/api');
 
 beforeEach(() => {
@@ -42,7 +42,7 @@ const OWNER = {
 async function mount(seed: Record<string, string> = {}) {
   localStorage.clear();
   for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v);
-  vi.resetModules();
+  await reloadModuleGraph();
   const { AuthProvider, useAuth } = await import('./AuthProvider');
   const store = await import('../lib/preferences');
 

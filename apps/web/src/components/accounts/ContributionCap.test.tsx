@@ -1,11 +1,10 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PEA_PME_CONTRIBUTION_CAP_EUR } from '@badlen/shared';
 import { formatEur } from '../../lib/format';
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, patch } = await import('../../test/doubles/api');
 
 const { AccountSettingsTab } = await import('./AccountSettingsTab');

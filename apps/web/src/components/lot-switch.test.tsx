@@ -6,7 +6,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { patch } = await import('../test/doubles/api');
 
 const { HoldingRepairForm } = await import('./HoldingRepairForm');

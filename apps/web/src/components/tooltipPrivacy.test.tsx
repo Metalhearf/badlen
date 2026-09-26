@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
+import { stubElementRect } from '../test/rect';
 
 /**
  * What the reader sees on a hover with the privacy switch on.
@@ -21,7 +22,6 @@ import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
-vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 
 const { Fees } = await import('../pages/Fees');
@@ -33,15 +33,7 @@ const { adoptServerPreferences, clearPreferences } = await import('../lib/prefer
 const { formatEur, maskedEur } = await import('../lib/format');
 const i18n = (await import('../i18n')).default;
 
-/** recharts measures a box jsdom never lays out; without these it draws nothing. */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 640, height: 224, top: 0, left: 0, right: 640, bottom: 224, x: 0, y: 0 }) as DOMRect;
+stubElementRect(640, 224);
 
 /** Figures a reader would never mistake for a year, a count or a percentage. */
 const FEES_2025 = 4242;

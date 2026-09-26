@@ -5,29 +5,17 @@ import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
 import toolsFr from '../../i18n/locales/fr/tools.json';
 import toolsEn from '../../i18n/locales/en/tools.json';
+import { stubElementRect } from '../../test/rect';
 
 installLocalStorage();
 
-vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get } = await import('../../test/doubles/api');
 
 const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');
 const { MonteCarlo } = await import('./MonteCarlo');
 
-/**
- * jsdom lays nothing out, so recharts' responsive container measures a box of zero
- * and draws no SVG at all. Nothing here asserts on a path, but a container that never
- * mounts would also swallow whatever throws inside one.
- */
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= ResizeObserverStub as never;
-Element.prototype.getBoundingClientRect = () =>
-  ({ width: 640, height: 208, top: 0, left: 0, right: 640, bottom: 208, x: 0, y: 0 }) as DOMRect;
+stubElementRect(640, 208);
 
 function renderPage(net: string) {
   get.mockResolvedValue({ netWorth: { net } });
