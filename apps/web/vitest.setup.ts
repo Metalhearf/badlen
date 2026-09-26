@@ -25,7 +25,7 @@ vi.mock('./src/i18n', () => import('./src/test/doubles/i18n'));
 
 /**
  * recharts' ResponsiveContainer constructs a `ResizeObserver` on mount and jsdom has
- * none, so eighteen suites each declared the same do-nothing stub. It carries no state
+ * none, so sixteen suites each declared the same do-nothing stub. It carries no state
  * and every copy was identical, so it is installed once here for every file that has a
  * document. What a chart is *measured* as is a different matter and stays per file:
  * see src/test/rect.ts.
@@ -82,11 +82,10 @@ afterEach(() => {
 /**
  * French, which is what the application boots in with nothing stored.
  *
- * `lib/format` reads the stored language rather than i18next's, so a suite that never
- * mentions a language can still be handed English figures; and a suite that switched to
- * English inside a test leaves the next one reading its own keys. Unconditional rather
- * than guarded on `i18n.language`: what a reader sees comes off the resources, and those
- * are what a switch left mid-flight puts back.
+ * i18next is one instance for every file a worker runs, so a suite that switched to
+ * English leaves the next one reading its own keys; and `lib/format` reads the stored
+ * language rather than i18next's, so a suite that never mentions a language can still be
+ * handed English figures. Both are put back here.
  *
  * A file that wants English says so in its own `beforeEach`, which runs after this one.
  */
@@ -94,11 +93,6 @@ async function inFrench() {
   const i18n = globalThis.__badlenI18n;
   if (!i18n) return;
   await i18n.changeLanguage('fr');
-  // And one macrotask past it. `changeLanguage` resolves as the resources land, but what
-  // it queues behind that -- the `languageChanged` subscribers, and the React work they
-  // schedule -- runs after, and a test that renders inside the same tick reads the
-  // language it was switched away from.
-  await new Promise((r) => setTimeout(r, 0));
 }
 
 /**

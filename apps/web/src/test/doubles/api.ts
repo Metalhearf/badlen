@@ -4,7 +4,7 @@ import { onDoubleReset } from './registry';
 /**
  * The one double of `lib/api`, shared by every suite that replaces the transport.
  *
- * Sixty-two files used to write their own, each closing over its own `vi.fn()`s. Under
+ * Sixty-four files used to write their own, each closing over its own `vi.fn()`s. Under
  * `isolate: false` that cannot work: the first file served a module keeps it for the
  * whole worker, so whichever suite ran first imposed its doubles on everyone after it,
  * and which suite that was depended on how the files were shared out between workers.
@@ -41,7 +41,7 @@ declare global {
 }
 
 /**
- * Held on `globalThis` rather than in module scope, because eight suites stage a page
+ * Held on `globalThis` rather than in module scope, because ten suites stage a page
  * load between tests (`reloadModuleGraph()`). That empties the registry this module
  * lives in too, so a second copy of it would be handed to the code under test while the
  * test kept its handles on the first, and every assertion on a call would read an

@@ -5,7 +5,7 @@ import { onDoubleReload, onDoubleReset } from './registry';
 /**
  * The one double of `auth/AuthProvider`.
  *
- * Twenty-three suites replaced this module to say who is reading, and under a shared
+ * Two dozen suites replaced this module to say who is reading, and under a shared
  * module registry only one of those replacements can win. So this one delegates: with
  * no session stubbed it *is* the real provider, which is what the three suites that
  * test the provider itself need, and `stubSession` is how every other suite says who
