@@ -39,15 +39,12 @@ const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
 
 // How many months of history the trend block draws for each period chip.
 //
-// It follows the selector, but only down to a floor: one month of history is a single
-// point and three months are three, and neither reads as a direction, so asking the
-// selector for less than the floor still draws the floor. That is why the block can
-// look like it ignored the chip, and why it now names the span it is showing
-// underneath its title rather than leaving the reader to guess.
+// It follows the selector, but only down to a floor: a handful of points does not read as
+// a direction, so asking for less than the floor still draws the floor. That is why the
+// block can look like it ignored the chip, and why it names the span it is showing.
 //
-// A custom period is not on this scale at all. It can be a fortnight or a decade, and
-// it says nothing about how many months of history to trend over, so it keeps the
-// two-year span the block has always had, and says that too.
+// A custom period is not on this scale at all — it can be a fortnight or a decade — so it
+// keeps a fixed span, and says that too.
 const TREND_FLOOR_MONTHS = 6;
 const TREND_CUSTOM_MONTHS = 24;
 const TREND_WINDOW_MONTHS: Record<Exclude<Window, 'custom'>, number> = {
@@ -69,9 +66,9 @@ function trendSpan(w: Window): { months: number; reason: 'follows' | 'floor' | '
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
 /**
- * The second reading of one side of the flow: the same money per month, and the gap
- * between that and the last month of the period. Both are decimal strings the API
- * divided and subtracted; nothing here does arithmetic on an amount.
+ * The second reading of one side of the flow: the same money per month, and the gap between
+ * that and the last month of the period. Both are decimal strings the API divided and
+ * subtracted; nothing here does arithmetic on an amount.
  */
 interface AverageRow {
   perMonth: string;
@@ -99,16 +96,13 @@ interface BudgetData {
 }
 
 /**
- * The three nodes this flow names, in the same colours the budget simulator gives the
- * same three things, and in none that the expense rotation below can reach.
+ * The three nodes this flow names, in the same colours the budget simulator gives the same
+ * three things, and in none the expense rotation below can reach — otherwise a structural
+ * node comes out the same hue as a spending category beside it.
  *
- * `available` was `--c-equities`, which is `PALETTE[0]`: the leftover therefore wore the
- * first expense category's colour in every palette, and "Disponible" and "Logement" came
- * out the same green on the seeded demonstration. `budget` was `--brand`, which equals
- * `--c-equities` in three palettes and `--c-cash` in four, so the trunk joined one end
- * or the other. `--brand` is the accent this product speaks in, not a series; the trunk
- * is a sum, so it takes the neutral residual grey, and the leftover takes the
- * savings-book hue.
+ * Not `--brand` for the trunk either: that is the accent this product speaks in and not a
+ * series, and on several palettes it equals one of the chart hues. The trunk is a sum, so
+ * it takes the neutral residual grey.
  */
 const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
   income: 'var(--c-cash)',
@@ -117,13 +111,10 @@ const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
 };
 
 /**
- * The rotation the expense nodes turn through: the shared palette, less the three
- * colours the named nodes hold.
- *
- * Seven rather than ten, so a reader with more than seven spending categories sees the
- * eighth repeat the first. That is what a rotation does, and each of those nodes carries
- * its category's name beside it; a structural node sharing a category's colour carries
- * nothing to tell them apart, which is what this trades away.
+ * The rotation the expense nodes turn through: the shared palette, less the colours the
+ * named nodes hold. A reader with more categories than colours sees one repeat, which is
+ * what a rotation does and costs nothing, each node carrying its category's name beside
+ * it; a structural node sharing a category's colour would carry nothing to tell them apart.
  */
 const EXPENSE_PALETTE = PALETTE.filter((c) => !Object.values(KIND_COLOR).includes(c));
 
@@ -151,10 +142,9 @@ export function Budget() {
   // For a custom window, hold the query until both bounds are provided.
   const customReady = !custom || (Boolean(start) && Boolean(end));
 
-  // The synthetic buckets this page draws ("Non catégorisé", the Sankey's Budget and
-  // Disponible nodes) are named by the API in the language of the request, which
-  // `budget.controller.ts` reads off the header. The key carries the language so a
-  // switch refetches them; the URL cannot, since BudgetQueryDto would reject `lang`.
+  // The synthetic buckets this page draws are named by the API in the language of the
+  // request, read off the header. The key carries the language so a switch refetches them;
+  // the URL cannot, since BudgetQueryDto would reject `lang`.
   const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: qk.budget(window, accountId, monthAligned, start, end, lang),

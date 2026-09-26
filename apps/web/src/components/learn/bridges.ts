@@ -1,28 +1,24 @@
 import { TOOLS, type ToolDef } from '../tools/registry';
 
 /**
- * A bridge from a passage of the Learn area to the simulators that let a reader
- * try what the passage just described.
+ * A bridge from a passage of the Learn area to the simulators that let a reader try what
+ * the passage just described.
  *
- * Bridges live here rather than in the locale files on purpose. A bridge states
- * a fact about the content ("this passage is what the withdrawal-rate simulator
- * computes") that does not change with the language, so it is authored once and
- * only its wording is translated. A translator editing course text can neither
- * break a link nor forget to port one, and there is no markup or URL inside a
- * translated string.
+ * Bridges live here rather than in the locale files: a bridge states a fact about the
+ * content that does not change with the language, so it is authored once and only its
+ * wording is translated. A translator editing course text can neither break a link nor
+ * forget to port one.
  *
- * Tools are named by their registry slug, the same identifier the `/outils/:slug`
- * route resolves, so there is no parallel list of tools to keep in step with
- * `components/tools/registry.tsx`.
+ * Tools are named by their registry slug, the same identifier `/outils/:slug` resolves, so
+ * there is no parallel list of tools to keep in step.
  */
 export interface Bridge {
   /** Registry slugs, in the order they should be offered to the reader. */
   tools: string[];
   /**
-   * French and English titles of the passage this bridge was written for. Never
-   * rendered: it is an integrity anchor, so that inserting, reordering or
-   * retitling a section fails `bridges.test.ts` instead of silently moving the
-   * link onto a neighbouring passage.
+   * French and English titles of the passage this bridge was written for. Never rendered:
+   * an integrity anchor, so that inserting, reordering or retitling a section fails
+   * `bridges.test.ts` instead of silently moving the link onto a neighbouring passage.
    */
   anchor: [fr: string, en: string];
 }
@@ -44,13 +40,9 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     tools: ['erosion-monetaire'],
     anchor: ["Nominal, réel, pouvoir d'achat", 'Nominal, real, purchasing power'],
   },
-  // The withdrawal rule of `SAFE_WITHDRAWAL_RATE_PCT`: a target capital of annual
-  // expenses divided by that rate, then living off it. The figure is not spelled
-  // out here, and neither is the multiple it inverts to: writing "25 times" made
-  // this comment a second copy of the rule with the division already done by hand.
-  // The patrimony simulator carries the withdrawal rate and turns a projected
-  // capital into a monthly income; the savings goal answers the effort to reach
-  // that target.
+  // The withdrawal rule of `SAFE_WITHDRAWAL_RATE_PCT`. The figure is not spelled out here
+  // and neither is the multiple it inverts to, which would be a second copy of the rule
+  // with the division already done by hand.
   'risque-horizon-allocation#5': {
     tools: ['simulateur-patrimoine', 'objectif-epargne'],
     anchor: ['Consommer le capital', 'Spending the capital'],

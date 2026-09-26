@@ -16,12 +16,9 @@
 export type LocaleBundle = Record<string, Record<string, unknown>>;
 
 /**
- * The two languages, named. A glob would find them by itself, but it goes through a
- * generated re-export module per match: the browser fetches a 100-byte file and only
- * then learns which chunk to fetch, so every language costs two round trips in a row
- * instead of one. Two lines are worth a round trip, and a
- * third language already has to declare itself in `Locale` in the shared package
- * and to add a `locales/<lng>/index.ts` — this is the third place, next to them.
+ * The two languages, named. A glob would find them by itself, but through a generated
+ * re-export module per match: the browser fetches a tiny file and only then learns which
+ * chunk to fetch, so every language costs two round trips instead of one.
  */
 const loaders: Record<string, () => Promise<{ default: LocaleBundle }>> = {
   fr: () => import('./locales/fr'),
@@ -40,10 +37,9 @@ export function peekLocale(lng: string): LocaleBundle | undefined {
 }
 
 /**
- * Fetches a language once. Two switches in a row, or a switch racing i18next's own
- * namespace loading, share the one in-flight promise rather than fetching twice. A
- * failure drops that promise, so a later attempt is a real retry and not a replay of
- * the same rejection.
+ * Fetches a language once: two switches in a row share the one in-flight promise rather
+ * than fetching twice. A failure drops that promise, so a later attempt is a real retry
+ * and not a replay of the same rejection.
  */
 export function loadLocale(lng: string): Promise<LocaleBundle> {
   const hit = loaded.get(lng);

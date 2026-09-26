@@ -47,12 +47,9 @@ export function CushionCard({
     covered,
   } = cushionCoverage(cushion, accounts);
   // The mark reads the reserve against the months the reader asked for, which is the only
-  // scale that is theirs. It used to read the target alone through `cushionBand`, against
-  // the course's fixed three to nine: a reader who asked for twelve wore the "that is a
-  // lot" colour while the bar beside it said underfunded, and one who asked for two wore
-  // the exposed colour with their own target met. It says nothing at all when there is no
-  // reserve to place -- no linked account, or a target of zero months, which is a reader
-  // saying they hold nothing rather than a figure anything can be measured against.
+  // scale that is theirs: read against the course's fixed band instead, a reader who asked
+  // for twelve months wears the "that is a lot" colour while the bar beside it says
+  // underfunded. It says nothing at all when there is no reserve to place.
   const status = covered === null || target <= 0 ? null : emergencyFundStatus(covered, target);
 
   return (

@@ -40,35 +40,22 @@ import { ChartTooltip } from '../ChartTooltip';
 /**
  * "And what if the markets do not average out?"
  *
- * The eighth simulator, and it sits with the others rather than in the Learn area for
- * the reason every one of them does: it answers "what happens to my money if", from
- * the reader's own net worth and from a rate and a horizon they set. A lesson does not
- * change when your figures change; this does.
+ * A simulator and not a lesson, which is why it sits with the others: it answers "what
+ * happens to my money if", from the reader's own net worth and from a rate and a horizon
+ * they set. What it teaches is the course's business, and the course is where it is
+ * offered from (see `learn/crossRefs.ts`); it links back at the foot.
  *
- * What it teaches is still the course's business, and the course is where it is offered
- * from: the section on spending the capital, the one on horizon and sequence, and the
- * two glossary terms all carry a link to it (see `learn/crossRefs.ts`), and it links
- * back to them at the foot.
+ * Every number on it is drawn by `lib/monteCarlo`, from assumptions the course states and
+ * the page repeats on screen. Deliberately not a forecast: the success rate is presented
+ * as a comparison between withdrawal rates and says so twice.
  *
- * The 4 % rule rests on an average return. Here the reader finds out that the average
- * almost never happens and that the *order* of the good and the bad years decides the
- * outcome as much as their mean does.
+ * Laid out to stay short: the two charts share a row rather than stacking, and the fan and
+ * the ruin curve carry the same year axis so a year read on one is found on the other.
  *
- * Every number on it is drawn by `lib/monteCarlo`, from assumptions the course already
- * states and the page repeats on screen. It is deliberately not a forecast: the success
- * rate is presented as a comparison between withdrawal rates and says so twice, once
- * under the figure and once in the section that lists what the model gets wrong.
- *
- * Laid out to stay short. The two charts share a row rather than stacking, the two
- * text-heavy blocks at the foot share another, and the fan and the ruin curve carry the
- * same year axis so a year read on one is found on the other.
- *
- * Three things keep a slider drag smooth, and the third is the one that mattered.
- * The markets are drawn once per horizon and volatility and only replayed after that.
- * The results are deferred, so the thumb follows the finger and the charts catch up.
- * And every chart is memoised on its own data: without that, the urgent render that
- * moves the thumb rebuilt three recharts trees per frame and the page ran at 7 fps
- * however cheap the arithmetic behind it was.
+ * Three things keep a slider drag smooth. The markets are drawn once per horizon and
+ * volatility and only replayed after that; the results are deferred, so the thumb follows
+ * the finger; and every chart is memoised on its own data, without which the urgent render
+ * that moves the thumb rebuilds every recharts tree per frame.
  */
 
 /** The rates the calibration table walks, around the 4 % the course teaches. */
@@ -87,9 +74,9 @@ const toneOf = (rate: number) =>
   rate >= 0.9 ? 'text-positive' : rate >= 0.75 ? 'text-gold' : 'text-negative';
 
 /**
- * Read off the whole percentage the reader is shown, not the fraction behind it: at a
- * success rate of 0.849 the figure rounds to 85 % and a threshold on the fraction put
- * the sentence for a worse band next to it.
+ * Read off the whole percentage the reader is shown, not the fraction behind it: a
+ * threshold on the fraction puts the sentence for a worse band next to a rounded figure
+ * that has already crossed it.
  */
 const verdictOf = (rate: number) => {
   const shown = Math.round(rate * 100);
@@ -105,9 +92,9 @@ const EURO = { decimals: 0 } as const;
 const MARGIN = { top: 4, right: 4, bottom: 0, left: 0 } as const;
 
 /**
- * The year axis, shared by the three charts so that a year read on one is found on the
- * others. Five marks including both ends: left to recharts they landed on 1, 5, 9, 13
- * and the fan and the ruin curve read as two unrelated axes.
+ * The year axis, shared by the three charts so a year read on one is found on the others.
+ * Five marks including both ends: left to recharts the fan and the ruin curve read as two
+ * unrelated axes.
  */
 function useYearAxis(years: number) {
   const { t } = useTranslation('tools');

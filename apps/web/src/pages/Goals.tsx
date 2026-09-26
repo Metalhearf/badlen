@@ -22,11 +22,8 @@ import { GoalGlyph } from '../components/goals/goalIcons';
  * Two subpages under one heading: the projects, and the safety cushion, which is a goal
  * like any other and only differs in how its target is produced.
  *
- * The cushion moved here whole from the settings, and the settings kept none of it: one
- * place to maintain, and the reader meets it beside the projects it competes with for
- * the same accounts. That competition is the reason the two live together: the rule
- * that an account funds one goal at a time only makes sense on a page that shows both
- * ends of it.
+ * They live together because they compete for the same accounts: the rule that an account
+ * funds one goal at a time only makes sense on a page that shows both ends of it.
  */
 export function Goals() {
   const { pathname } = useLocation();

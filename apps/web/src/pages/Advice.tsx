@@ -32,12 +32,10 @@ interface RecommendationsResponse {
 /**
  * The three severities, and the tokens they are drawn in.
  *
- * `info` cannot be a chart hue such as `--c-cash`: those are tuned to stay apart from
- * their neighbours in a series, never to hold text. As `info`, `--c-cash` puts the icon
- * at 2.42:1 against the card on five palettes and the metric at 2.72:1 on eleven, under
- * floors of 3 and 4.5. An
- * informational line has no polarity to announce, so it takes the body ink the rest of
- * the card is written in, which is the same answer `CushionDialog` already gives.
+ * `info` cannot be a chart hue: those are tuned to stay apart from their neighbours in a
+ * series, never to hold text, and several palettes put them well under the contrast floor.
+ * An informational line has no polarity to announce, so it takes the body ink the rest of
+ * the card is written in.
  */
 const SEVERITY = {
   warning: { icon: IconAlert, color: 'var(--negative)' },
@@ -46,24 +44,17 @@ const SEVERITY = {
 } as const;
 
 /**
- * How long is left, beside the day itself.
+ * How long is left, beside the day itself: the reader wants to know when, and how long
+ * that is. It takes the body ink and the smaller size of the detail sentence below, so
+ * the date stays the figure of the card and this qualifies it. No badge and no colour of
+ * its own, a delay having no polarity the severity has not announced already.
  *
- * The card already carried the date and left the reader to do the subtraction. The
- * delay joins it rather than replacing it: the reader wants to know when, and how long
- * that is. It takes the body ink and the smaller size the detail sentence below is
- * written in, so the date stays the figure of the card and this qualifies it, which is
- * the same hierarchy the score caption and the disclaimer already use. No badge and no
- * colour of its own: a delay has no polarity to announce that the severity has not
- * announced already.
+ * The two complete each other and repeat nothing, so neither needs hiding from a screen
+ * reader.
  *
- * Read one after the other, the two say "01/08/2027" then "Dans 487 jours", which
- * complete each other and repeat nothing, so neither needs to be hidden from a screen
- * reader or relabelled for one.
- *
- * `now` is passed in rather than read here so that every card of one render counts from
- * the same instant, and it is not memoised anywhere: the response it belongs to sits in
- * the query cache and can be a day older than the reader's screen, which is exactly how
- * a delay rendered once comes to tell the past.
+ * `now` is passed in rather than read here, so every card of one render counts from the
+ * same instant, and it is memoised nowhere: the response it belongs to sits in the query
+ * cache and can be a day older than the reader's screen.
  */
 function Delay({ day, now }: { day: string; now: Date }) {
   const { t } = useTranslation('advice');

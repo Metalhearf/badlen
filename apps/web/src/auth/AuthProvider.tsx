@@ -44,11 +44,10 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null);
 
 /**
- * Backoff for the boot-time /auth/me while the API does not answer at all. It does not
- * run out on purpose: a fixed budget is a guess about how long a restart takes, and a
- * guess that expires puts the reader back on the sign-in screen for a session that is
- * perfectly alive. `unreachable` below says what is happening instead, so the wait is
- * a stated wait rather than a silent sign-out.
+ * Backoff for the boot-time /auth/me while the API does not answer at all. It does not run
+ * out on purpose: a fixed budget is a guess about how long a restart takes, and a guess
+ * that expires puts the reader back on the sign-in screen for a session that is alive.
+ * `unreachable` below is what makes the wait a stated one rather than a silent sign-out.
  */
 const BOOT_RETRY_DELAYS = [500, 1_500, 4_000, 8_000];
 const nextDelay = (attempt: number) => BOOT_RETRY_DELAYS[attempt] ?? 8_000;
@@ -82,19 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // Every path that sets a user — the initial /auth/me, a sign-in, a registration, the
-  // demo account — lands here, and so does signing out. One effect rather than a call
-  // beside each setUser, which would be four places to forget.
+  // Every path that sets a user lands here, and so does signing out: one effect rather
+  // than a call beside each setUser, which would be several places to forget.
   //
-  // `null` means two different things here and only one of them is a sign-out: the state
-  // also starts null while /auth/me is still in flight. Clearing then would empty the store
-  // the local cache had just seeded synchronously, and the answer that follows cannot put it
-  // back — the adopt wins only on keys the server actually holds, and an account whose
-  // `preferences` column the migration left null holds none. So the clear waits for someone
-  // to have genuinely been signed in during this page's life: leaving is what forgets the
-  // preferences. `loading` alone would not do, since it settles false on a signed-out load
-  // too, and clearing there erases the palette and language of a reader looking at the
-  // sign-in page — the same erasure, one step later.
+  // `null` means two different things and only one of them is a sign-out, the state also
+  // starting null while /auth/me is in flight. Clearing then would empty the store the
+  // local cache had just seeded, and the answer that follows cannot put it back, the adopt
+  // winning only on keys the server actually holds. So the clear waits for someone to have
+  // genuinely been signed in during this page's life. `loading` alone would not do: it
+  // settles false on a signed-out load too, which erases the palette and language of a
+  // reader looking at the sign-in page.
   const wasSignedIn = useRef(false);
   useEffect(() => {
     if (user) {
@@ -111,14 +107,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      // A 401 is an answer: the API looked at the cookies and says nobody is signed
-      // in. Anything else — a 502 from the dev proxy while the API recompiles, a
-      // refused connection, a machine coming back from sleep — is the absence of an
-      // answer, and it must not be read as a sign-out. Read as one, it lands the
-      // reader on /connexion with two perfectly valid cookies, and since that route
-      // has no way back they retype their password *and* their 2FA code for nothing.
-      // So those failures are retried, and `loading` stays true meanwhile, which is
-      // what ProtectedRoute renders as a stated wait instead of navigating away.
+      // A 401 is an answer: the API looked at the cookies and says nobody is signed in.
+      // Anything else is the absence of an answer and must not be read as a sign-out, or
+      // the reader lands on /connexion with two perfectly valid cookies and retypes their
+      // password and their 2FA code for nothing. So those failures are retried, and
+      // `loading` stays true meanwhile, which ProtectedRoute renders as a stated wait.
       for (let attempt = 0; !cancelled; attempt++) {
         try {
           const me = await api.get<User>('/auth/me');
@@ -146,12 +139,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               if (!cancelled) setUnreachable(false);
               queryClient.clear();
             }
-            // Nothing to clear here. The state starts at null, so the only thing this
-            // branch could ever do is undo a sign-in that happened while the silent
-            // refresh above was in flight: the sign-in page renders immediately, so a
-            // click on "Découvrir la démo" or on Se connecter lands well before a slow
-            // refresh answers, and clearing the user then sends the reader straight back
-            // to the sign-in page with no error to explain it.
+            // Nothing to clear here: the state starts at null, so the only thing this
+            // branch could do is undo a sign-in that happened while the silent refresh
+            // above was in flight.
             break;
           }
           if (!cancelled && attempt === 0) setUnreachable(true);
@@ -198,10 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api.post<User>('/auth/demo'));
   };
   const logout = async () => {
-    // The local half happens whatever the server answers. Waiting on the server
-    // instead, with the API down, does nothing at all: the promise rejects, the reader
-    // stays on a dashboard bearing their figures, and the only trace is a console
-    // error. The cookies are the server's to revoke, but leaving the screen is ours.
+    // The local half happens whatever the server answers: waiting on the server with the
+    // API down leaves the reader on a dashboard bearing their figures, with a console
+    // error for a trace. The cookies are the server's to revoke, the screen is ours.
     try {
       await api.post('/auth/logout');
     } catch {

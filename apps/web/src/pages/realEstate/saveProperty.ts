@@ -30,16 +30,11 @@ export interface PropertyDraft {
 /**
  * Store a property, creating it first when there is none yet.
  *
- * WHAT THIS NO LONGER DOES is write an outstanding balance over the one on record.
- * Saving an existing property used to re-read the recomputed amortization and post it
- * onto the loan account, to keep net worth (which reads the stated balance) in step with
- * what the real-estate page displayed. That was the disagreement solved from the wrong side: the
- * balance is the reader's DATUM and the schedule a MODEL, and a reader who had repaid
- * 30 000 ahead of time found their 180 000 replaced by the model's 200 168,57 the next
- * time they corrected an address. The real-estate page reads the stated balance now
- * (`RealEstateService`), so there is nothing left to keep in step and nothing here may
- * state a balance on the reader's behalf -- except once, on a loan that has none at all;
- * see `stateOpeningBalance`.
+ * Nothing here writes an outstanding balance over the one on record: the balance is the
+ * reader's DATUM and the schedule a MODEL, so a reader who repaid ahead of time must not
+ * find their figure replaced by the model's the next time they correct an address. The
+ * real-estate page reads the stated balance (`RealEstateService`), and the one exception
+ * is a loan that has no balance at all; see `stateOpeningBalance`.
  */
 export async function saveProperty(
   existing: PropertyRow | null,
@@ -56,16 +51,12 @@ export async function saveProperty(
     loanTermMonths: parseDecimal(d.loan.term),
   };
 
-  // Create mode: POST the account with everything the creation route takes -- the date
-  // included -- then PATCH the rich sheet it does not (`CreateAccountDto`) and set the
-  // value.
+  // Create mode: POST the account with everything the creation route takes, the date
+  // included, then PATCH the rich sheet it does not (`CreateAccountDto`).
   //
   // The date travels with the creation and not in the PATCH that follows, on both accounts
-  // written here. An acquisition day the route refuses -- a mistyped year, and the walls
-  // have no tomorrow -- answered an account that already existed: an untitled property
-  // with no kind, no surface and no value, the dialog still open, and a second attempt
-  // left a second property. Checked once, before anything is written, nothing is left
-  // behind when it falls.
+  // written here: a day the route refuses would otherwise answer an account that already
+  // exists, leaving an untitled property behind and a second one on the next attempt.
   if (!existing) {
     const created = await api.post<{ id: string }>('/accounts', {
       name: d.name,

@@ -5,38 +5,24 @@ import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
 
 /**
  * The mark a goal wears, chosen from a dropdown rather than from a grid laid out in the
- * form.
+ * form: open on the page the grid took two fifths of the dialog's height for a field most
+ * readers leave alone, and pushed the name away from the mark it goes with.
  *
- * The grid is unchanged, five by four; what moved is where it lives. Open on the page it
- * took some two fifths of the dialog's height for a field most readers leave alone, and
- * it pushed the name away from the mark it goes with. Folded into a square the size of
- * the input beside it, the reader sees the pair the way the card will show it, and the
- * twenty choices are one press away.
+ * The square is built from the input's own recipe rather than from a chosen number, so the
+ * two align because they are the same sum and keep aligning if that sum changes.
  *
- * The square is built from the input's own recipe rather than from a chosen number,
- * `p-2.5` around a 20px glyph inside a 1px border, which is how a `text-sm` input's
- * 42px comes about: the two align because they are the same sum, and they keep aligning
- * if that sum ever changes.
+ * Still a radio group inside, which is what makes it walkable: arrow keys move through the
+ * choices, each announces its own name, and a screen reader hears one control with a
+ * chosen value instead of twenty unrelated toggles.
  *
- * Still a radio group inside, which is what makes it walkable: arrow keys move through
- * the twenty, each announces its own name, and a screen reader hears one control with a
- * chosen value instead of twenty unrelated toggles. That is also why selecting does not
- * always close the panel. A keyboard arrow moves the selection, and the browser
- * dispatches a click for it with `detail` at 0; closing on that would end the walk on
- * its first step. So the panel closes on a click that a pointer really made, or on
- * Enter, or on Escape, and arrow keys are free to wander.
- *
- * The two paths name the choice in two different places, and that split is the point.
- * A pointer click closes the panel, and closing unmounts the input inside the same
- * gesture: measured in Chromium, the label's own click handler runs first, the panel
- * leaves the document while that very click is still being dispatched, and the label's
- * activation then flips the radio's `checked` on a node React has already removed. No
- * `change` is emitted at all there, not on the input and not at the document, so a
- * selection left to `onChange` never reaches the group and no mark is ever set. The
- * pointer therefore names its own choice in the label's click, before the close. The
- * keyboard unmounts nothing, so it keeps the radio's own `change`, which is what makes
- * an arrow walk announce itself; `detail` at 0 tells the two apart, so neither fires
- * twice.
+ * That is also why selecting does not always close the panel, and why the two paths name
+ * the choice in two different places. A keyboard arrow moves the selection through a click
+ * the browser dispatches with `detail` at 0, and closing on that would end the walk on its
+ * first step. A pointer click does close the panel, which unmounts the input inside the
+ * same gesture: the label's activation then flips `checked` on a node React has already
+ * removed and no `change` is emitted at all, so a selection left to `onChange` never
+ * reaches the group. The pointer therefore names its own choice in the label's click,
+ * before the close, while the keyboard keeps the radio's own `change`.
  */
 export function IconPicker({
   value,

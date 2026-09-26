@@ -14,52 +14,31 @@ import { AdminTab } from './settings/AdminTab';
 import { CategoriesTab } from './settings/CategoriesTab';
 
 /**
- * Eight tabs, one subject each, so a reader looking for something has one place to
- * look rather than a guess between two.
+ * Eight tabs, one subject each, so a reader looking for something has one place to look
+ * rather than a guess between two.
  *
- * The word "Profile" is deliberately absent, as a tab name and as a section title:
- * it names two unrelated things at once, the investor questionnaire and the name/email
- * card. Grouping by subject is what resolves that, so nothing here may reintroduce it
- * under another heading.
+ * The word "Profile" is deliberately absent, as a tab name and as a section title: it
+ * names two unrelated things at once, the investor questionnaire and the name/email card.
+ * Nothing here may reintroduce it under another heading.
  *
- * What sits where, and why: the name and email join the questionnaire under "You", since
- * both answer "who am I"; the password joins the second factor and the sessions
- * under "Security", which is the one question "is this account still mine"; the
- * backup, the progress reset, the erasure and the deletion gather
- * under "Data", with the backup at the top of them, because exporting before
- * destroying is the sequence and reading down the tab is what makes it obvious. The
- * four are in order of what they cost: nothing, the course progress, every figure, the
- * account itself. Both destructive cards also offer the backup inside their own
- * confirmation, where the offer is adjacent to the gesture rather than to the tab.
+ * What sits where: the name and email join the questionnaire under "You", both answering
+ * "who am I"; the password joins the second factor and the sessions under "Security",
+ * which is "is this account still mine"; the backup, the progress reset, the erasure and
+ * the deletion gather under "Data", in order of what they cost, with the backup at the top
+ * because exporting before destroying is the sequence. Both destructive cards also offer
+ * the backup inside their own confirmation.
  *
- * "Categories" is here by the same rule: the tree of categories and the rules that file
- * operations into it are how the reader asks the app to sort their money, which is a
- * setting they choose and not a figure it computes. The spending donut is analysis
- * rather than a setting and lives in the synthesis; App.tsx redirects `/categories`
- * here.
+ * "Categories" is here by the same rule: the tree and the rules that file operations into
+ * it are how the reader asks the app to sort their money, which is a setting they choose
+ * and not a figure it computes.
  *
- * "Access" stands apart from "Security" for the same rule that built the rest
- * of this list. It holds every key that crosses the edge of the instance: the
- * programmatic keys a script or an assistant presents to come in, and the three
- * provider keys this instance presents to go out. They are credentials, which is
- * what kept them under "Security" for a while, but a reader does not arrive looking
- * for a credential; they arrive looking for the key they handed a script, and
- * finding it meant scrolling past a password and a second factor every time. The
- * word is French, singular, and names the question the tab answers rather than the
- * objects on it: what may reach your figures, and how far in. "API" and "tokens"
- * were the other candidates and are neither French nor a subject.
+ * "Access" stands apart from "Security" because a reader does not arrive looking for a
+ * credential, they arrive looking for the key they handed a script. The word names the
+ * question the tab answers rather than the objects on it.
  *
- * "About" keeps a tab of its own as a still-open question rather than a settled
- * placement, so it stays one entry to move elsewhere later. "Administration" stays
- * inside the settings for the reason recorded in AppLayout.tsx; the account menu
- * entry is only a shortcut to it.
- *
- * Each one is a real route, `/reglages/<segment>`, the way the learning space
- * already does it with /apprendre/concepts and its siblings, rather than a ?tab=
- * query the page reads back into state. The segments stay French: they are
- * user-visible URL. "You" is the landing tab, so it is /reglages itself and its
- * segment is empty. App.tsx mounts one route per line below; adding a tab means
- * adding both.
+ * Each one is a real route, `/reglages/<segment>`, rather than a `?tab=` query the page
+ * reads back into state. The segments stay French, being user-visible URL. "You" is the
+ * landing tab, so its segment is empty. App.tsx mounts one route per line below.
  */
 const TABS = [
   { id: 'you', segment: '' },

@@ -21,9 +21,8 @@ import { DemoLock } from '../../components/DemoLock';
 import { SecondFactorFields, useSecondFactor, useTotpEnabled } from './SecondFactor';
 
 /**
- * Signed up, and nothing more: this one is ticked for every account that exists, so
- * counting it would let a reader who has done nothing yet see a ring at 4% and a
- * first achievement they never worked for.
+ * Signed up, and nothing more: ticked for every account that exists, so counting it would
+ * show a reader who has done nothing yet an achievement they never worked for.
  */
 const GIVEN_ON_SIGN_UP = 'account_created';
 
@@ -40,9 +39,9 @@ interface AccountDeletion {
 }
 
 /**
- * What a confirmation asks for on top of the click that opened it. `confirm` is not one
- * of them and is never declared: it is what a row with no demand at all still gets, and
- * the reason no button on this card destroys anything on a single press.
+ * What a confirmation asks for on top of the click that opened it. `confirm` is not one of
+ * them and is never declared: it is what a row with no demand at all still gets, and the
+ * reason no button on this card destroys anything on a single press.
  */
 type Demand = 'password' | 'username' | 'secondFactor';
 
@@ -54,12 +53,9 @@ interface Proof {
 }
 
 /**
- * One destructive gesture, as data.
- *
- * The whole card is a list of these and reads nothing else, which is the point: a fifth
- * thing that destroys something is an entry in the array below, not a component. What a
- * row owes the reader is fixed here — what disappears, what stays, what it will ask for,
- * and how to do it — so no future entry can quietly ship without one of them.
+ * One destructive gesture, as data. The whole card is a list of these and reads nothing
+ * else, so what a row owes the reader is fixed here — what disappears, what stays, what it
+ * will ask for, and how to do it — and no entry can ship without one of them.
  */
 interface DangerAction {
   id: string;
@@ -94,24 +90,20 @@ interface DangerAction {
  * Where the reader stands, inside the confirmation that would erase it. Nobody decides to
  * start over without knowing how far they had got.
  *
- * It shows what those two rows touch and nothing else: the tier reached, the share of
- * achievements, and the place in the course. Their "what stays" line promises that
+ * It shows what those rows touch and nothing else: their "what stays" line promises that
  * accounts, transactions and settings are untouched, and a recap that spoke of them would
  * make that promise read as a warning about figures that are not at risk.
  *
- * The ring is the one the sidebar chip and the progression page already draw, at the size
- * that page uses. This is deliberately the third place a reader meets the same object
- * rather than a third way of drawing the same idea, and the two lines beside it are that
- * page's summary card, minus the next step, plus the course.
+ * The ring is the one the sidebar chip and the progression page draw, so this is a third
+ * place a reader meets the same object rather than a third way of drawing the same idea.
  *
  * The course counts come from `courseOutline.ts` rather than from the course text: this
- * card is not in the Learn area and must not pull a quarter of a megabyte of prose into
- * the settings chunk to divide by 48.
+ * card is not in the Learn area and must not pull the whole course into the settings chunk
+ * to print two numbers.
  *
- * It hangs inside the open confirmation rather than on the row, and that moved with the
- * merge: four rows each carrying a ring would be a dashboard where the reader is meant to
- * be comparing four sentences, and the figures matter at the moment of the decision
- * rather than while the list is being read.
+ * It hangs inside the open confirmation rather than on the row: a ring on every row would
+ * be a dashboard where the reader is meant to be comparing sentences, and the figures
+ * matter at the moment of the decision.
  */
 function ProgressRecap() {
   const { t } = useTranslation('settings');

@@ -69,10 +69,9 @@ const DRAFT_KEY = qk.profileDraft();
  * Settings > You: only the personal situation questionnaire, stored server-side.
  *
  * The safety cushion is not asked here as a number of months: it is a goal, and it lives
- * on /objectifs with its own two figures, its funding account and its states. What it
- * writes, `targetMonthsOverride`, is what the Synthèse tile reads, so this form carries
- * no field for it and the tile still has its number. The derived risk, emergency-fund
- * and debt views stay on the Dashboard.
+ * on /objectifs with its own figures and its funding account. What it writes,
+ * `targetMonthsOverride`, is what the Synthèse tile reads, so this form carries no field
+ * for it and the tile still has its number.
  */
 export function ProfileTab() {
   const { t } = useTranslation('profile');
@@ -85,14 +84,11 @@ export function ProfileTab() {
   /**
    * The typing that has not been saved yet, kept for as long as the session lasts.
    *
-   * Saving on click instead of on blur protects the stored value, which was the point:
-   * a mistyped figure no longer overwrites the good one. It opens the opposite hole,
-   * though — the reader who types and walks away to another settings tab used to have
-   * their value kept, and would now lose it — and this closes that one. The query cache
-   * is the store because it is already the thing that lives exactly as long as it should:
-   * emptied on logout, so a second reader signing in to the same browser never inherits
-   * the first one's unsaved figures. `beforeunload` below covers what it cannot, the tab
-   * going away entirely.
+   * Saving on click rather than on blur protects the stored value from a mistyped figure,
+   * and this closes the hole that opens: a reader who types and walks away to another
+   * settings tab. The query cache is the store because it lives exactly as long as it
+   * should — emptied on logout, so a second reader on the same browser never inherits the
+   * first one's unsaved figures. `beforeunload` below covers the tab going away entirely.
    */
   const restored = qc.getQueryData<Draft>(DRAFT_KEY) ?? null;
   const [form, setForm] = useState<Form>(restored?.form ?? EMPTY_FORM);
@@ -140,12 +136,8 @@ export function ProfileTab() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  /**
-   * Every field of this card used to save on blur, with nothing to click and nothing to
-   * confirm, so a refusal that said nothing left a reader believing a value was kept —
-   * which is what the demonstration account met on all of them. There is a button now,
-   * and a refusal stops on the card next to it, in the state the reader typed.
-   */
+  /** A refusal stops on the card next to the button, in the state the reader typed: saved
+   * on blur, a refusal that says nothing leaves them believing the value was kept. */
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMsg, setSavedMsg] = useState(false);
 
@@ -199,17 +191,14 @@ export function ProfileTab() {
   return (
     <Card>
       <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
-      {/* What these fields are for, before where they are kept. On a new account this
-          card is eight empty boxes asking for a salary and a birth date, and the only
-          line above them answered a question nobody had yet: which device they sync to.
-          The reason to fill them is the one a reader needs first. */}
+      {/* What these fields are for, before where they are kept: on a new account this card
+          is a row of empty boxes asking for a salary and a birth date, and the reason to
+          fill them is what a reader needs first. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
-      {/* The title and the two sentences above stay outside the veil: they are what
-          this card is for, and `inert` would take them out of the accessibility tree
-          along with the fields. What is locked here is the eight figures and the
-          button, because they are the demonstration's own numbers — a visitor who
-          rewrote the salary would move every projection the next visitor reads. */}
+      {/* The title and the two sentences stay outside the veil: `inert` would take them
+          out of the accessibility tree along with the fields. What is locked is the
+          figures and the button, which are the demonstration's own numbers. */}
       <DemoLock className="mt-4">
         <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
           <TextField

@@ -21,15 +21,14 @@ import type { LoanRow } from '../../lib/realEstate';
 import { ChartTooltip } from '../../components/ChartTooltip';
 
 /**
- * A loan read the way the API answers it: what it OWES, and -- when its terms can build
- * one -- the schedule they imply.
+ * A loan read the way the API answers it: what it OWES, and, when its terms can build one,
+ * the schedule they imply.
  *
- * The debt at the top is the balance the reader stated, and the whole card is arranged
- * around the difference between that datum and the model beside it. Everything below the
- * debt comes from the schedule, so a loan whose reader never filled in a term, or emptied
- * its start day, draws the debt and stops there: it has a capital restant du, it has no
- * repartition. That the card once drew nothing at all for such a loan is how 18 000 EUR
- * of one reader's borrowings reached no screen of the application.
+ * The debt at the top is the balance the reader stated, and the card is arranged around
+ * the difference between that datum and the model beside it. Everything below the debt
+ * comes from the schedule, so a loan whose terms are incomplete draws the debt and stops
+ * there: it has a capital restant dû, it has no repartition. Drawing nothing at all for
+ * such a loan is how a reader's borrowings reach no screen of the application.
  */
 export function LoanBlock({ loan }: { loan: LoanRow }) {
   const { t } = useTranslation('realEstate');
@@ -55,10 +54,10 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
   const year = (iso: string) => new Date(iso).getUTCFullYear().toString();
   const eur0 = (v: number) => formatEur(v, { compact: true });
   const todayYear = new Date().getUTCFullYear().toString();
-  /* What the model says today, said out loud only where it differs from the datum. A
-     reader who repaid 30 000 ahead of time sees 180 000 owed and reads why the curve
-     below sits higher; every other reader reads one figure and no arithmetic. Half a
-     euro of tolerance, because the two are computed from different numbers. */
+  /* What the model says today, said out loud only where it differs from the datum: a
+     reader who repaid ahead of time reads why the curve below sits higher, and every other
+     reader reads one figure and no arithmetic. Half a euro of tolerance, because the two
+     are computed from different numbers. */
   const modelDiffers =
     sched !== null && Math.abs(sched.modelledBalance - loan.remainingBalance) > 0.5;
 

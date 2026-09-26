@@ -31,18 +31,12 @@ import {
 /**
  * The real-estate category, at its own short address.
  *
- * Its properties had two screens until 2026-09-05: this one, with the surface, the
- * address and the loan, and the category's page, with the generic table of accounts --
- * the same asset shown twice, once badly.
+ * This page *is* the category: the standard header at the top — its value, its performance
+ * and its ring, through the very same components every other category draws — and under it
+ * a body specialised for what this class of asset is. The other categories keep the same
+ * shape, with a table where this one has property cards.
  *
- * So this page is the category: the standard header at the top -- its value, its
- * performance and its ring, through the very same components Livrets and Actions & Fonds
- * draw -- and under it a body specialised for what this class of asset is. That is the
- * shape the other categories keep too: they have a table where this one has property
- * cards, and nothing about them has to move.
- *
- * The address is `/immobilier`, the same shape as every other category's: `/<category>`,
- * at the root, the home of the section being the one page under `/patrimoine`.
+ * The address is `/immobilier`, the same `/<category>` shape as every other category's.
  */
 export function RealEstate() {
   const { t } = useTranslation('realEstate');
@@ -99,11 +93,10 @@ export function RealEstate() {
     data?.properties.filter(
       (p) => accountCategoryOf({ type: 'real_estate', realEstateKind: p.kind }) !== 'papier',
     ) ?? [];
-  /* Every loan whose card no property card above is drawing -- against `physical` and not
-     against `data.properties`, which is the whole difference. A SCPI bought on credit is
-     in `properties` and carries its loan, so asking the wider list answered "this loan has
-     a card" about a card this page does not draw: 36 000 of a reader's debt appeared on no
-     screen of the application. */
+  /* Every loan whose card no property card above is drawing — against `physical` and not
+     against `data.properties`, which is the whole difference: paper real estate carries
+     its loan too, so asking the wider list answers "this loan has a card" about a card
+     this page does not draw, and the debt appears on no screen at all. */
   const unlinkedLoans =
     data?.loans.filter((l) => !physical.some((p) => p.loan?.accountId === l.accountId)) ?? [];
 
@@ -226,10 +219,9 @@ export function RealEstate() {
     </>
   );
 
-  /* The retained form: the standard header of a category, then this body. Through the
-     very same components every other category draws — `DetailRows` for the band, and
-     `TabbedDetail` for the frame — so "it looks like the others" is not a resemblance
-     somebody maintains, it is the same code. */
+  /* The standard header of a category, then this body, through the very same components
+     every other category draws — `DetailRows` for the band, `TabbedDetail` for the frame —
+     so "it looks like the others" is the same code rather than a maintained resemblance. */
   if (group) {
     const onTab: CategoryTabKey = tabSlug === tabs[1]!.slug ? 'transactions' : 'assets';
     return (

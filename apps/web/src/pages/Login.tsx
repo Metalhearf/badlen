@@ -28,10 +28,9 @@ export function Login() {
   const [canRegister, setCanRegister] = useState(true);
   // Whether a read-only demo account is seeded; shows a one-click "try the demo" button.
   const [demoAvailable, setDemoAvailable] = useState(false);
-  // The two flags above never got their answer. They then hold their closed value and
-  // the screen quietly offers less than the instance does: no register link, no demo
-  // button, and not a word saying why -- which is a reader clicking on nothing and
-  // concluding the page is broken. So the failure is said out loud and can be retried.
+  // With no answer the two flags above hold their closed value, and the screen quietly
+  // offers less than the instance does with not a word saying why. So the failure is said
+  // out loud and can be retried.
   const [configFailed, setConfigFailed] = useState(false);
   const [configRetrying, setConfigRetrying] = useState(false);
   // The other language is a chunk to fetch, so the switch above the form can fail.
@@ -83,9 +82,9 @@ export function Login() {
   function changeLang(l: 'fr' | 'en') {
     setLangError(false);
     // The strings for `l` are fetched before anything is written down: the stored
-    // preference has to name a language the app was actually able to show, or the
-    // next reload starts by failing again. It is written as they land and before
-    // they are applied, because the figures on screen read that key and not i18next.
+    // preference has to name a language the app was able to show, or the next reload
+    // starts by failing again. Written as they land and before they are applied, because
+    // the figures on screen read that key and not i18next.
     void switchLanguage(l, () => void writeStored(PREF_LANG_KEY, l)).then((ok) =>
       setLangError(!ok),
     );
@@ -141,12 +140,10 @@ export function Login() {
     }
   }
 
-  // A reader who is already signed in has no business on this screen, and they do not
-  // always arrive here on purpose: ProtectedRoute rewrites the URL to /connexion the
-  // moment the boot-time /auth/me fails. Rendering the form whatever the API answers
-  // afterwards leaves the sign-in screen outliving the failure that produced it, with
-  // /auth/me answering 200 behind it and no exit but signing in again — password and
-  // 2FA code.
+  // A reader who is already signed in does not always arrive here on purpose:
+  // ProtectedRoute rewrites the URL to /connexion the moment the boot-time /auth/me fails.
+  // Rendering the form regardless leaves the sign-in screen outliving that failure, with
+  // /auth/me answering 200 behind it and no exit but signing in again.
   if (user) return <Navigate to="/" replace />;
 
   return (
@@ -174,16 +171,11 @@ export function Login() {
       <div className="relative grid place-items-center px-6 py-12">
         {/* Language switch, reachable before signing in. */}
         <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
-          {/* The framed group every view switch in the app is drawn in, chips and all:
-              the seven windows over the wealth curve, the allocation ring's two
-              readings, the appearance modes in Preferences. This pair was the last one
-              still naming its choice with a `--brand` fill, on the first screen anyone
-              sees. `Chip` in ui.tsx holds why the chosen one is a 1px box and not a
-              fill, and `chipContrast.test.ts` measures it; `bg-surface` here is what
-              puts these two on the ground those figures were measured against, since
-              this panel is `--paper` and the rest of the app asks the same question
-              from inside a card. Nothing else on the screen moves: the brand panel,
-              its accent and the layout are this page's own. */}
+          {/* The framed group every view switch in the app is drawn in. `Chip` in ui.tsx
+              holds why the chosen one is a 1px box and not a fill, and
+              `chipContrast.test.ts` measures it; `bg-surface` here is what puts these two
+              on the ground those figures were measured against, this panel being
+              `--paper` where the rest of the app asks from inside a card. */}
           <div
             className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
             role="group"
@@ -232,11 +224,10 @@ export function Login() {
                 : t('subtitle.register')}
           </p>
 
-          {/* Why the reader is looking at this screen, when they did not ask to be.
-              A session that dies mid-use used to end on a dashboard emptying itself,
-              and a sign-in form is a bewildering thing to be handed with no reason
-              given. Above the form rather than in its error slot: it is the state
-              this page was entered in, not something the reader just did wrong. */}
+          {/* Why the reader is looking at this screen, when they did not ask to be: a
+              sign-in form is a bewildering thing to be handed with no reason given. Above
+              the form rather than in its error slot, being the state this page was entered
+              in and not something the reader just did wrong. */}
           {sessionExpired && !pending && (
             <div
               role="status"
@@ -248,12 +239,9 @@ export function Login() {
           )}
 
           {/* The query that failed is the one deciding whether sign-up and the demo are
-              offered, so swallowing it left a screen quietly missing two of its three
-              ways in, with nothing to read and nothing to try. Above the form rather
-              than in its error slot, for the same reason as the notice above: it is the
-              state the server is in, not something the reader just did wrong. And
-              signing in stays offered -- credentials that work are still worth a try,
-              which this screen has no way of ruling out. */}
+              offered, so swallowing it leaves a screen quietly missing two of its three
+              ways in. Signing in stays offered: credentials that work are still worth a
+              try, which this screen has no way of ruling out. */}
           {configFailed && (
             <div
               role="status"
@@ -288,10 +276,8 @@ export function Login() {
                 id="recovery-code"
                 // No `name`, and none on the code field above: Firefox keys its form
                 // history on it and offers a dropdown of codes that are spent by
-                // definition. Both fields are controlled and the form is submitted by
-                // a handler that reads state, so the attribute carried no behaviour.
-                // `autoComplete="one-time-code"` stays: it is the standard token, and
-                // it is what lets a phone offer the code.
+                // definition. `autoComplete="one-time-code"` stays, being what lets a
+                // phone offer the code.
                 label={t('field.recoveryCode')}
                 autoComplete="one-time-code"
                 spellCheck={false}

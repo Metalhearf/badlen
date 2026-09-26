@@ -15,28 +15,18 @@ interface Group {
 }
 
 /**
- * Announces unlocks the user has not seen yet, then tells the API they were shown
- * so they never come back.
+ * Announces unlocks the user has not seen yet, then tells the API they were shown so they
+ * never come back.
  *
- * One card per tier, not per criterion. The API only spares a burst on the very
- * first read (an existing user who already satisfies a dozen criteria has them
- * marked seen straight away); after that, everything earned between two reads
- * arrives in one answer. So finishing a tier, or just adding an account and giving it
- * a value in the same sitting, would otherwise stack a card per criterion down the
- * corner of the screen, seven of them on a freshly completed tier, covering the page
- * underneath.
+ * One card per tier, not per criterion: finishing a tier, or adding an account and giving
+ * it a value in the same sitting, would otherwise stack a card per criterion down the
+ * corner of the screen, covering the page underneath.
  *
- * And one card per tier across reads too, not only within one, which is what the
- * grouping alone stopped being enough for. The answer used to be refetched once a
- * minute, so everything one gesture earned reached this component together whatever
- * shape the gesture had; it is now asked for again the moment a write lands, and a
- * single gesture is often several writes. Adding an account with a value is two of them
- * (`POST /accounts`, then `POST .../balance`), three when the form also dates it, and
- * each carries its own read: `first_account` raised a card, then `account_valued` raised
- * a second one under it, for one click on Enregistrer. So a group whose tier already has
- * a card on screen joins that card instead, and the card then reads what it has always
- * read for several criteria at once — the count, and the tier to look in. Measured in
- * chromium: one card saying "2 succès dans « Découverte »", 994 ms after the click.
+ * And one card per tier across reads too, not only within one. The answer is asked for
+ * again the moment a write lands, and a single gesture is often several writes — adding an
+ * account with a value is two or three — so each would raise a card of its own. A group
+ * whose tier already has a card on screen joins that card instead, and the card reads what
+ * it has always read for several criteria at once: the count, and the tier to look in.
  */
 export function AchievementToasts() {
   const { t } = useTranslation('progress');
@@ -69,8 +59,8 @@ export function AchievementToasts() {
 
     // Only the tiers with no card up yet are scheduled to leave: a group folded into a
     // visible card leaves with it, on the timer that card already has. Extending that
-    // timer instead was the other option and is worse — a reader earning something
-    // every few seconds would keep a card alive indefinitely.
+    // timer instead would let a reader earning something every few seconds keep a card
+    // alive indefinitely.
     const fresher = new Set<number>();
     setShown((s) => {
       const next = [...s];

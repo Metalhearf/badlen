@@ -16,12 +16,10 @@ const DATE_SAMPLE = new Date(Date.UTC(2026, 0, 31));
 /**
  * Start fetching the course text for the language the reader is not on.
  *
- * The import is dynamic so this page never links to the Learn chunk, and it is fired
- * from hover or focus rather than on idle: that is the moment the intent to switch is
- * known. It returns immediately unless the current language's course is already in
- * the store, which only happens once Learn has been opened — so a reader who never
- * opens the course pays nothing, and one who has finds the chapter translated instead
- * of watching i18next fall back on the way back to it.
+ * The import is dynamic so this page never links to the Learn chunk, and it is fired from
+ * hover or focus rather than on idle: that is the moment the intent to switch is known. It
+ * returns immediately unless the current language's course is already in the store, so a
+ * reader who never opens the course pays nothing.
  */
 function prefetchOtherCourse(): void {
   void import('../../i18n/courseBundles').then(({ courseLoaded, registerCourse }) => {
@@ -53,29 +51,21 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h2>
       <div className="flex flex-col gap-6">
-        {/* The twelve palettes as one labelled dropdown, with the selected one drawn
-            next to it. The row reads Palette [preview] [list], left to right, and the
-            preview sits beside the control rather than under it so the setting stays one
-            line: 58px instead of 38px, and that is the whole cost.
+        {/* The palettes as one labelled dropdown, with the selected one drawn beside the
+            control rather than under it, so the setting stays one line.
 
-            Native <select> rather than the hand-rolled Select used by the rows below, and
-            deliberately so: this project carries no component library, and a native
-            control brings keyboard handling, the platform picker on a phone and screen
-            reader support with it, where a hand-rolled listbox asks for every one of
-            those back. Its cost is that the open list is drawn by the browser and so
-            cannot carry the colours, which is what the preview beside it is for. The
-            entries are the proper nouns alone: the row's own label already says which
-            kind of thing is being picked, so repeating "Palette" twelve times only
-            widens the list. */}
+            Native `<select>` rather than the hand-rolled Select used by the rows below:
+            this project carries no component library, and a native control brings keyboard
+            handling, the platform picker on a phone and screen reader support with it. Its
+            cost is that the open list is drawn by the browser and cannot carry the
+            colours, which is what the preview beside it is for. */}
         <Pref
           htmlFor="pref-skin"
           label={t('preferences.skin.label')}
           help={t('preferences.skin.help')}
         >
-          {/* `min-w-0`, or this pair keeps the width of its contents: `max-w-full`
-              on the select measures itself against this row, so without it the row
-              stayed 322px wide inside a 230px column and the list ran off the page
-              at 768px. With it the select gives back what the preview does not use. */}
+          {/* `min-w-0`, or this pair keeps the width of its contents and the list runs off
+              a narrow page: `max-w-full` on the select measures itself against this row. */}
           <div className="flex min-w-0 items-center gap-2">
             <SkinPreview />
             <select
@@ -116,12 +106,8 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           </div>
         </Pref>
         <Pref label={t('preferences.language.label')} help={t('preferences.language.help')}>
-          {/* Reaching for the selector is the one moment the intent to switch is known,
-              so the other language's course text is fetched here rather than on idle.
-              Guarded on the course already being loaded, which only happens once Learn
-              has been opened: a reader who never opens it downloads nothing extra, and
-              one who has finds the chapter already translated instead of watching
-              i18next fall back. Hover and focus both, so the keyboard path is covered. */}
+          {/* Reaching for the selector is the one moment the intent to switch is known.
+              Hover and focus both, so the keyboard path is covered. */}
           <div onMouseEnter={prefetchOtherCourse} onFocus={prefetchOtherCourse}>
             <Select
               value={lang}
@@ -194,14 +180,13 @@ const PREVIEW_ALLOCATION = [
 ];
 
 /**
- * Three illustrative figures, the same in every palette: a total, a gain and a loss.
- * The total is drawn compact: the digits of an invented fortune say nothing about a
- * palette, and the width they took is what the loss needed to sit on the same line.
+ * Three illustrative figures, the same in every palette: a total, a gain and a loss. The
+ * total is drawn compact, the digits of an invented fortune saying nothing about a palette
+ * and the width they took being what the loss needs to sit on the same line.
  *
- * The loss is the reason the pair is here at all. A palette's red is the hardest colour
- * to place: it has to carry polarity against a surface that is sometimes paper and
- * sometimes near-black, and it is the one that has gone wrong most often. Seeing it next
- * to the gain, small, before choosing, is worth more than any label around it.
+ * The loss is the reason the pair is here: a palette's red has to carry polarity against a
+ * surface that is sometimes paper and sometimes near-black, and seeing it next to the gain
+ * before choosing is worth more than any label around it.
  */
 const PREVIEW_TOTAL = 184_320;
 const PREVIEW_GAIN = 7.4;
@@ -209,38 +194,25 @@ const PREVIEW_LOSS = -1.8;
 
 /**
  * A palette, drawn small: a figure and its two variations, the curve under them, and the
- * allocation strip below. 104px against the list's 210, so the control still has the
- * width, and the reason the row is 58px rather than 38.
+ * allocation strip below.
  *
- * No labels: this is a swatch, not a card. Everything in it is there because a colour
- * needs somewhere to land: ink for the figure, the positive and negative tokens for the
- * pair, the brand accent for the curve, four asset hues for the strip. A word that does
- * not help judge one of those has nothing to do in 104 pixels.
+ * No labels: this is a swatch, not a card. Everything in it is there because a colour needs
+ * somewhere to land — ink for the figure, the positive and negative tokens for the pair,
+ * the brand accent for the curve, four asset hues for the strip.
  *
- * The curve is `--brand`, which is the token `NetWorthChartCard` draws its own curve and
- * its own gradient with. This box is that card in miniature — a total, its variation, the
- * curve under them — so the accent is what it has to show. Not `--c-equities`, an
- * asset-class hue whose home is the strip below and the Evolution chart, and which the
- * headline card never draws: the swatch would promise a green curve on twelve palettes
- * that go on to draw the accent. That token also sinks under 3:1 against its own
- * surface in ayu, catppuccin and solarized light (2.42, 2.75, 2.97), where `--brand`
- * clears it in all twenty-four combinations, 5.14 at its worst. `skinPreviewContrast.test.ts`
- * measures that against the stylesheet and fails under the floor.
+ * The curve is `--brand`, the token `NetWorthChartCard` draws its own curve with, since
+ * this box is that card in miniature. Not an asset-class hue, which the headline card never
+ * draws and which sinks under 3:1 against its own surface on several palettes;
+ * `skinPreviewContrast.test.ts` measures that against the stylesheet.
  *
  * Every colour comes from `index.css`, none from this file. The box carries `data-skin`
  * and the reader's own `data-theme`, so the palette's block for the appearance they are
- * actually in applies to it: those are attribute selectors, so a `[data-skin='<id>']`
- * pair of blocks paints one box the same way it paints the document. Showing the light
- * variant to a reader in dark means twelve white boxes that match nothing they will go
- * on to see. The theme comes from the provider rather
- * than from the DOM, so flipping the appearance repaints the preview in the same render.
+ * actually in applies to it: showing the light variant to a reader in dark means boxes
+ * that match nothing they will go on to see. The theme comes from the provider rather than
+ * from the DOM, so flipping the appearance repaints the preview in the same render.
  *
- * It shows what a name cannot: whether a palette's curve and its red hold up against its
- * own surface. Some do that better than others, and seeing it before choosing is the point.
- *
- * Decorative, and marked so. The `select` next to it is the control, it carries the
- * whole meaning of the row, and a screen reader has nothing to gain from a drawing of
- * colours it cannot convey.
+ * Decorative, and marked so: the `select` next to it is the control, and a screen reader
+ * has nothing to gain from a drawing of colours it cannot convey.
  */
 function SkinPreview() {
   const { skin, theme } = useTheme();
@@ -260,13 +232,9 @@ function SkinPreview() {
           both locales, so 104px will break "+7,4 %" across two lines given the chance,
           and a swatch two lines tall stops being a swatch. */}
       <div className="flex items-baseline justify-between gap-[2px] whitespace-nowrap px-[4px] pt-[3px] text-[8px] leading-tight">
-        {/* The one place the 12px phone floor is refused. This is not text to read,
-            it is a drawing of the app at 104 by 58px, marked `aria-hidden` because a
-            screen reader has nothing to get from a picture of colours. The three
-            figures are `nowrap` inside 104px, which the comment above says is
-            already tight: at 12px the total alone runs the row past the box and
-            `overflow-hidden` cuts it. Raising it would mean redrawing the swatch,
-            which is a decision about the palette preview, not about a text floor. */}
+        {/* The one place the phone type floor is refused: this is not text to read but a
+            drawing of the app at 104 by 58px, and at 12px the total alone runs the row
+            past the box. Raising it would mean redrawing the swatch. */}
         <span className="text-[10px] font-medium tracking-tight text-ink">
           {formatEur(PREVIEW_TOTAL, { compact: true, decimals: 0 })}
         </span>

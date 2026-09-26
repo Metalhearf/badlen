@@ -11,22 +11,18 @@ import { Select } from '../ui';
  * One account picker, two filters and two modes, because the difference between the
  * cushion and a goal is which accounts qualify and how many of them may be named.
  *
- * The cushion takes only what meets both of its requirements, no risk to the capital
- * and money available immediately, and the list says so above itself rather than
- * silently offering a shorter list. A goal takes everything but a loan, a loan being a
- * debt whose balance subtracts.
+ * The cushion takes only what meets both of its requirements, no risk to the capital and
+ * money available immediately, and the list says so above itself rather than silently
+ * offering a shorter one. A goal takes everything but a loan.
  *
- * `mode` is the other half. A goal is funded by as many accounts as the reader names,
- * so it gets the ticked list. The cushion is funded by exactly one, so it gets a
- * dropdown: splitting a safety cushion across four accounts buys nothing, and a list of
- * boxes grows a dialog by one row per account where a closed dropdown costs one line
- * whatever the reader holds.
+ * `mode` is the other half: a goal is funded by as many accounts as the reader names and
+ * gets the ticked list, while the cushion is funded by exactly one and gets a dropdown,
+ * which costs one line whatever the reader holds.
  *
- * The other half of what this component exists for is the rule: an account funds one
- * goal at a time. An account already claimed elsewhere is shown, named with the goal
- * holding it, and choosing it moves it here. Hiding it would leave a reader hunting for
- * an account they can see on /patrimoine, and letting it be taken in silence would move
- * their cushion's funding without a word.
+ * The rule is the rest of what this exists for: an account funds one goal at a time. One
+ * already claimed elsewhere is shown, named with the goal holding it, and choosing it
+ * moves it here — hiding it would leave a reader hunting for an account they can see, and
+ * taking it in silence would move their cushion's funding without a word.
  */
 export function AccountPicker({
   filter,
@@ -102,10 +98,9 @@ export function AccountPicker({
           onChange={(id) => onChange(id ? [id] : [])}
           options={options}
         />
-        {/* The rule, and what it is about to do. Short here rather than the full
-            sentence the ticked list carries: the reader asked for a dialog that does
-            not grow, and the consequence only needs spelling out once an account that
-            belongs to something else is actually the one chosen. */}
+        {/* The rule, and what it is about to do. Short here rather than the full sentence
+            the ticked list carries: the consequence only needs spelling out once an
+            account that belongs to something else is actually the one chosen. */}
         <p className="mt-1.5 text-xs text-ink-faint">
           {taken ? t('rule.movedFrom', { name: taken.name }) : t('rule.short')}
         </p>

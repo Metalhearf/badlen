@@ -18,17 +18,13 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
 /**
  * The two figures the cushion is made of, and nothing else.
  *
- * The target is not a field: it is the product of the two, shown live under the slider
- * so the reader watches it move rather than being told afterwards. The band message
- * changes with the handle for the same reason, and the top band carries the link out to
- * the passage that says why a guaranteed capital still loses ground.
+ * The target is not a field: it is the product of the two, shown live under the slider so
+ * the reader watches it move rather than being told afterwards. The band message changes
+ * with the handle for the same reason.
  *
- * Both figures open on what the profile already knows, and both stay the reader's to
- * change. The months start on the estimate `lib/profile` derives from the situation,
- * which is the same number the Synthèse tile targets and the same sentence it explains
- * it with; the monthly cost starts on the questionnaire's own answer. Nothing here
- * computes either one: a second scale beside the one in `lib/profile` is exactly how the
- * app would come to show two targets for one cushion.
+ * Both figures open on what the profile already knows and both stay the reader's to
+ * change. Nothing here computes either one: a second scale beside the one in `lib/profile`
+ * is how the app would come to show two targets for one cushion.
  */
 export function CushionDialog({
   cushion,
@@ -53,20 +49,17 @@ export function CushionDialog({
   // The estimate explains itself by the factors that produced it, so it is asked for
   // the derived figure rather than for whichever figure won: see targetWhy.
   const why = targetWhy(tp, situation, { age: derived.age, targetIsCustom: false });
-  // An estimate only means something once the reader has said something. With no
-  // employment status on file the scale falls back to its own "autre", and printing
-  // "based on your situation" over that would be the app quoting a situation it was
-  // never told.
+  // An estimate only means something once the reader has said something: with no
+  // employment status on file the scale falls back to its own default, and "based on your
+  // situation" over that would be the app quoting a situation it was never told.
   const estimated = situation.pro !== undefined;
 
   const [expenses, setExpenses] = useState(
     cushion?.monthlyExpenses ?? (derived.monthlyNeed > 0 ? String(derived.monthlyNeed) : ''),
   );
   const [months, setMonths] = useState(cushion?.monthsCovered ?? derived.derivedMonths);
-  // The cushion is funded by one account, so the form opens on one. `slice` is the same
-  // rule the migration applied to the rows that predate it, keep the first: a cushion
-  // that still carries several here is one the migration never saw, and it is corrected
-  // the same way rather than a second way.
+  // The cushion is funded by one account, so the form opens on one. `slice` keeps the
+  // first, the same rule the migration applied to the rows that predate it.
   const [accountIds, setAccountIds] = useState<string[]>((cushion?.accountIds ?? []).slice(0, 1));
   const [error, setError] = useState<string | null>(null);
 
@@ -125,9 +118,8 @@ export function CushionDialog({
             </label>
 
             {/* What the app would have suggested, and why, above the handle that is free
-                to disagree with it. Read straight off lib/profile so the figure and the
-                sentence are the ones the Synthèse tile shows, and said to be indicative
-                because the number the reader leaves below is the one that counts. */}
+                to disagree with it. Read straight off lib/profile, so the figure and the
+                sentence are the ones the Synthèse tile shows. */}
             <div className="mb-3 rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5">
               {estimated ? (
                 <>
@@ -168,28 +160,21 @@ export function CushionDialog({
 
             {/* The band message. A live region because the handle changes it without
                 moving focus, so a reader listening rather than looking would otherwise
-                drag the slider through three different pieces of advice in silence. */}
-            {/* The band's colour is spent on a dot in front of its label, and on nothing
-                else. It used to tint this block as well, at 10% of the band's colour over
-                `--surface-2`, and that ground cannot carry the two pieces of text on it:
-                measured on the twenty-four palettes, the label lands at 3.80:1 and the
-                sentence under it at 3.86:1, and no share of the colour clears 4.5:1 either
-                (the largest that does is 0.2% on seven palettes, which is no tint at all).
-                Two of the three bands write their own accent here, so the ground is a tint
-                of the ink standing on it: the case `--tint-max` cannot solve, since the
-                accents sit at their own floor against this exact surface.
-                The dot is an inline style rather than a class because the value is one of
-                three read from a table, and a generated class per band would be three
-                strings a build could not see. */}
+                drag the slider through three pieces of advice in silence.
+
+                The band's colour is spent on a dot in front of its label and on nothing
+                else: a tint of it behind this block cannot carry the two pieces of text,
+                since two of the three bands write their own accent here and the ground
+                would be a tint of the ink standing on it — the case `--tint-max` cannot
+                solve. The dot is an inline style because a generated class per band would
+                be three strings a build could not see. */}
             <div
               aria-live="polite"
               className="mt-3 rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5"
             >
-              {/* The colour is carried by the dot, not by the words. `--c-cash` is a
-                  chart colour, mid luminance and never tuned to hold text, which
-                  AppLayout already learned the hard way; the two bands that do have a
-                  semantic token use it, and the third stays body ink beside a coloured
-                  dot rather than being drawn in a blue that reads as a link. */}
+              {/* The colour is carried by the dot, not by the words: a chart colour is
+                  mid luminance and never tuned to hold text. The two bands with a semantic
+                  token use it, and the third stays body ink beside a coloured dot. */}
               <p
                 className={clsx(
                   'flex items-center gap-2 text-sm font-medium',

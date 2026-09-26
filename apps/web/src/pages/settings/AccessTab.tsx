@@ -25,18 +25,16 @@ interface CredentialInfo {
 const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
 
 /**
- * "Access": every key that crosses the boundary of this instance, in both
- * directions, and nothing else.
+ * "Access": every key that crosses the boundary of this instance, in both directions, and
+ * nothing else.
  *
- * A tab of its own, and not the bottom two thirds of "Security", under a password, a
- * second factor and a session list. Those three answer "is my account mine"; these
- * answer "what can reach my figures, and how far in". Both are credentials, which is
- * what would hold them together, but a reader does not arrive looking for a credential:
- * they arrive looking for the key they gave a script, and finding it under "Security"
- * means scrolling past the second factor every time.
+ * A tab of its own and not the bottom of "Security": those cards answer "is my account
+ * mine", these answer "what can reach my figures, and how far in". Both are credentials,
+ * but a reader does not arrive looking for a credential, they arrive looking for the key
+ * they gave a script.
  *
- * The programmatic keys come first because they are the ones a reader comes here to
- * make or revoke; the provider keys follow, since they are set once and forgotten.
+ * The programmatic keys come first because they are the ones a reader comes here to make
+ * or revoke; the provider keys follow, being set once and forgotten.
  */
 export function AccessTab() {
   const { t } = useTranslation('settings');
@@ -46,13 +44,11 @@ export function AccessTab() {
   });
   return (
     <div className="flex flex-col gap-4">
-      {/* Two halves, each named, because "a key" means two opposite things on this
-          page and a reader who mixes them up types a Moralis key into a field that
-          hashes it. The headings say the direction rather than the object.
+      {/* Two halves, each named, because "a key" means two opposite things on this page
+          and a reader who mixes them up types a provider key into a field that hashes it.
+          The headings say the direction rather than the object.
 
-          They are text and not <h2>: the cards below each already carry one, and
-          promoting these would leave the tab with two heading levels where the
-          reader gains nothing from the outline. */}
+          Text and not `<h2>`: the cards below each carry one already. */}
       <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
         {t('access.inboundSection')}
       </p>
@@ -62,13 +58,10 @@ export function AccessTab() {
           {t('access.outboundSection')}
         </p>
         <p className="mt-2 text-sm text-ink-soft">{t('access.outboundHelp')}</p>
-        {/* What used to be half of the whole screen's subtitle, said beside the keys
-            it describes and said true: `exportSecrets` in data-io.service.ts decrypts
-            these rows into a sealed backup, so "never leaves your server" was a
-            promise the export breaks by design. It sits here, above the three provider
-            cards, and not at the top of the tab: the sentence is about these rows
-            only, and the API keys above it are hashed rather than encrypted and no
-            backup carries them. */}
+        {/* Above the three provider cards and not at the top of the tab, because the
+            sentence is about these rows only: the API keys above are hashed rather than
+            encrypted and no backup carries them, while `exportSecrets` decrypts these into
+            a sealed backup. */}
         <p className="mt-2 text-sm text-ink-soft">{t('providers.encryption')}</p>
       </div>
       {PROVIDER_KEYS.map((key) => (
@@ -96,32 +89,25 @@ interface CreatedApiKey extends ApiKeyInfo {
 }
 
 /**
- * A scope either reads or writes, and the suffix is the whole test: the shared list
- * in api-keys.ts spells every one of them `<subject>:read` or `<subject>:write`, and
- * the API validates against that same list. Splitting on the suffix rather than on a
- * second hand-kept list is what makes a scope added there turn up in the right group
- * here without anyone remembering to say so.
+ * A scope either reads or writes, and the suffix is the whole test: the shared list in
+ * api-keys.ts spells every one of them `<subject>:read` or `<subject>:write`. Splitting on
+ * the suffix rather than on a second hand-kept list is what makes a scope added there turn
+ * up in the right group here.
  */
 const isWriteScope = (scope: string) => scope.endsWith(':write');
 const READ_SCOPES = API_KEY_SCOPES.filter((s) => !isWriteScope(s));
 const WRITE_SCOPES = API_KEY_SCOPES.filter(isWriteScope);
 
 /**
- * What a key is allowed to do, in one line, before its scopes are read one by one.
+ * What a key is allowed to do, in one line, before its scopes are read one by one: read
+ * scopes and write scopes drawn as the same grey pill make answering "is this key
+ * read-only" a matter of knowing which labels mean writing, and a key whose reach cannot
+ * be read is a key nobody dares use.
  *
- * The owner of this instance asked out loud whether his API was read-only. It is
- * not, and it had no way of saying so: the seven read scopes and the two write ones
- * were the same grey pill in the same wrapped row, so answering the question meant
- * knowing which of nine French labels means writing. A key you cannot read the reach
- * of is a key you do not dare use.
- *
- * The two states differ by shape first, an eye against a pencil, which survives
- * greyscale and colour blindness, with the colour seconding it. `--negative` is the
- * ink and there is no filled pill under it, for the reason measured in AdminTab.tsx:
- * on `--surface` the colour clears 4.5:1 in all twenty-four palette-and-mode
- * combinations, on the pill's `--surface-2` fifteen of them fall under it. Red is not
- * saying "wrong" here, it is saying "this is the one whose leak writes into your
- * accounts", which is the same thing the scope list itself says in words.
+ * The two states differ by shape first, an eye against a pencil, which survives greyscale
+ * and colour blindness, with the colour seconding it. `--negative` is the ink with no
+ * filled pill under it, for the reason measured in AdminTab.tsx. Red is not saying "wrong"
+ * here, it is saying "this is the one whose leak writes into your accounts".
  */
 function KeyReach({ scopes, className }: { scopes: string[]; className?: string }) {
   const { t } = useTranslation('settings');

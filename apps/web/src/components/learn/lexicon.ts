@@ -3,27 +3,19 @@ import { termSlug } from './crossRefs';
 /**
  * Which idea each word of the vocabulary belongs to.
  *
- * The vocabulary is filed under the ideas and not under the alphabet. Two lists of the
- * same subject -- concept cards that explain an idea, alphabetical rows that define a
- * word -- send a reader who meets "assurance-vie" on a card off to find it under A on
- * another tab, and put "duration" between "droits de mutation" and "écart de suivi",
- * which is an order that carries no meaning at all. The alphabet is only a good order
- * when you already know the word you are looking for, and someone learning what a PEA is
- * does not.
+ * The vocabulary is filed under the ideas and not under the alphabet: the alphabet is only
+ * a good order when you already know the word you are looking for, and someone learning
+ * what a PEA is does not.
  *
  * So one page, and this file is the join: each concept card carries the terms that belong
- * under it, and every one of the sixty is filed exactly once. Nothing is left out, which
- * is what `lexicon.test.ts` is there to keep true: a term added to `learn.json` and
- * forgotten here fails the build rather than quietly ceasing to exist on screen. Five of
- * the cards exist for the terms that had no idea to sit under, rather than leaving them
- * in a leftovers pile.
+ * under it, and every term is filed exactly once. `lexicon.test.ts` keeps that true, so a
+ * term added to `learn.json` and forgotten here fails the build rather than quietly
+ * ceasing to exist on screen.
  *
  * Written in code and not in the locale files, and keyed by the term in both languages,
- * for the two reasons `crossRefs.ts` gives next door: what belongs under what is a fact
- * about the content and not a translation, and the two lists are each sorted for their
- * own language, so the same term sits at different positions in `fr` and in `en`. Naming
- * both wordings also makes the pair its own integrity anchor: retitling a term on one
- * side alone fails the test instead of silently emptying a card in one language.
+ * for the two reasons `crossRefs.ts` gives: what belongs under what is a fact about the
+ * content and not a translation, and each list is sorted for its own language. Naming both
+ * wordings also makes the pair its own integrity anchor.
  *
  * The order inside a group is the order a reader meets the ideas, not the alphabet: the
  * wrapper before the tax on it, the loan before the rate that prices it.
@@ -145,11 +137,9 @@ export function conceptVocabulary(index: number, lang: string): string[] {
 }
 
 /**
- * The card a term is filed under, found by the slug a link carries.
- *
- * Both wordings are tried, because the slug in a link is derived from the term as the
- * reader who copied it saw it: an English reader shares `withdrawal-rate`, and opening
- * that link in French still has to land on the card that holds "Taux de retrait".
+ * The card a term is filed under, found by the slug a link carries. Both wordings are
+ * tried, because the slug is derived from the term as the reader who copied it saw it, and
+ * opening that link in the other language still has to land on the right card.
  */
 export function conceptOfTermSlug(slug: string): number | undefined {
   const at = CONCEPT_VOCABULARY.findIndex((group) =>

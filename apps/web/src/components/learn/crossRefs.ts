@@ -1,25 +1,20 @@
 /**
- * Cross references between the surfaces of the Learn area, for the ideas that more than
- * one of them covers.
+ * Cross references between the surfaces of the Learn area, for the ideas that more than one
+ * of them covers.
  *
- * The sibling of `bridges.ts`, and deliberately built the same way. A cross reference
- * states a fact about the content ("this card is the short form of that course section")
- * which does not change with the language, so it is authored once, in code, and only its
- * wording is translated. A translator can neither break a link nor forget to port one,
- * and no locale string carries markup or a URL.
+ * The sibling of `bridges.ts`, built the same way: a cross reference states a fact about
+ * the content which does not change with the language, so it is authored once, in code,
+ * and only its wording is translated. A translator can neither break a link nor forget to
+ * port one, and no locale string carries markup or a URL.
  *
- * The reason it exists: the 4 % rule was covered on the course, the concept cards and the
- * glossary alike, the concept card was the most visible and the least careful of them, and
- * none of the three cited the others. So a reader who met the rule on the card had no way
- * of reaching the section that develops it, or the two glossary terms that qualify it,
- * except by knowing they were there. Pointing at them is cheaper and more honest than
- * copying them, because the copy is what goes stale. The Monte Carlo tab joined them as a
- * fourth place the same rule is covered, and is wired the same way in both directions.
+ * It exists because the same rule is covered on several surfaces at once, and a reader who
+ * meets it on one has no way of reaching the others. Pointing at them is cheaper and more
+ * honest than copying them, since the copy is what goes stale.
  *
- * Each entry carries the target's title in both languages. That does double duty: it is
- * the visible label of the link, and it is the integrity anchor, so retitling or
- * reordering the passage a reference was written for fails `crossRefs.test.ts` instead of
- * quietly moving the link onto its neighbour.
+ * Each entry carries the target's title in both languages, which does double duty: the
+ * visible label of the link, and the integrity anchor, so retitling or reordering the
+ * passage a reference was written for fails `crossRefs.test.ts` instead of quietly moving
+ * the link onto its neighbour.
  */
 
 /** A place in the Learn area a passage can point at. */
@@ -33,9 +28,8 @@ export type CrossRef =
       title: [fr: string, en: string];
     }
   /**
-   * A term of the vocabulary, by its wording in both languages. Still called `glossary`
-   * after the tab of that name was folded into the concept cards, because that is what
-   * the reference means: a definition, wherever the page chooses to render it.
+   * A term of the vocabulary, by its wording in both languages: a definition, wherever the
+   * page chooses to render it.
    */
   | { to: 'glossary'; term: [fr: string, en: string] }
   /**
@@ -66,13 +60,13 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
   title: ['Horizon, séquence et désensibilisation', 'Horizon, sequence and de-risking'],
 };
 /**
- * The Monte Carlo simulator, offered from every passage that states the 4 % rule or
- * names the sequence. Those passages say that the order of the returns decides the
- * outcome; that is where a reader watches it happen on their own net worth.
+ * The Monte Carlo simulator, offered from every passage that states the 4 % rule or names
+ * the sequence: that is where a reader watches the order of the returns decide the outcome
+ * on their own net worth.
  *
  * A reference rather than a bridge (`bridges.ts`), even though it points at a tool,
- * because the two glossary terms have to offer it as well and a bridge only knows how
- * to hang off a course section or a concept card.
+ * because the glossary terms have to offer it too and a bridge only knows how to hang off
+ * a course section or a concept card.
  */
 const MONTE_CARLO: CrossRef = {
   to: 'tool',
@@ -86,10 +80,9 @@ export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
   // long one, which is the claim the simulator draws: the spread of where a portfolio
   // lands, and how much of it the horizon closes.
   6: [MONTE_CARLO],
-  // "La règle des 4 %". The card states the rule and now its 3 % counterpart; the section
-  // is where the arithmetic is worked, the two terms are where the withdrawal rate is
-  // defined and where the reason 3 % is safer already lives, and the Monte Carlo page is
-  // where the "without depleting it" of the card stops being an assertion.
+  // "La règle des 4 %": the section is where the arithmetic is worked, the two terms are
+  // where the withdrawal rate is defined, and the Monte Carlo page is where the "without
+  // depleting it" of the card stops being an assertion.
   10: [SPENDING_THE_CAPITAL, WITHDRAWAL_RATE, SEQUENCE_RISK, MONTE_CARLO],
 };
 
@@ -100,19 +93,16 @@ export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
 };
 
 /**
- * The two passages the Objectifs page points at, and the only references in this file
- * that are read from outside the Learn area.
+ * The two passages the Objectifs page points at, and the only references in this file read
+ * from outside the Learn area.
  *
- * They are declared here rather than beside the page for one reason: this file carries
- * the integrity check, so retitling either passage fails `crossRefs.test.ts` instead of
- * quietly moving the link onto a neighbouring section. The page renders them with its
- * own small link, since the Learn area's renderer reads the lazily loaded `learn`
- * namespace and the Objectifs chunk has no business pulling the course text in.
+ * Declared here rather than beside the page, because this file carries the integrity
+ * check. The page renders them with its own small link, the Learn area's renderer reading
+ * the lazily loaded `learn` namespace that the Objectifs chunk has no business pulling in.
  *
- * `CUSHION_INFLATION` is where the top band of the slider sends a reader: the section
- * that states a guarantee covers the nominal and never the value, which is exactly what
- * "part of that savings could be better invested" means. `CUSHION_RESERVE` is the
- * section the whole feature is about, and it is what the under-funded case links to.
+ * `CUSHION_INFLATION` is where the top band of the slider sends a reader, the section
+ * stating that a guarantee covers the nominal and never the value; `CUSHION_RESERVE` is
+ * the section the whole feature is about, and what the under-funded case links to.
  */
 export const CUSHION_INFLATION: CrossRef = {
   to: 'course',
@@ -144,9 +134,9 @@ export const GLOSSARY_CROSS_REFS: { term: [fr: string, en: string]; refs: CrossR
 ];
 
 /**
- * What the Monte Carlo page itself points back at, so the fifth surface is not a dead
- * end either. The two passages that state the rule it puts to the test, and the term
- * that names the effect it draws.
+ * What the Monte Carlo page points back at, so it is not a dead end either: the two
+ * passages that state the rule it puts to the test, and the term that names the effect it
+ * draws.
  */
 export const MONTE_CARLO_SOURCES: CrossRef[] = [
   SPENDING_THE_CAPITAL,

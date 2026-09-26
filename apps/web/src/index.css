@@ -9,41 +9,32 @@
 /*
  * What the three families of colour token mean, and what follows from it.
  *
- * - Polarity, `--positive` and `--negative`: the direction of a figure. It is read as a
+ * - Polarity, `--positive` and `--negative`: the direction of a figure, read as a
  *   verdict, so it goes on gains and losses and on nothing that is merely a measurement.
  *   Both are text colours first, and every palette keeps them over 4.5:1 against
  *   `--surface`; `skinPreviewContrast.test.ts` holds that floor.
  * - Identity, `--brand`: the product speaking. Buttons, links, the headline curve, the
- *   focus ring. Never a series in a chart: a data node painted in the accent claims to
- *   be the interface, and it is what put two nodes of one flow in one colour twice over.
+ *   focus ring. Never a series in a chart: a data node painted in the accent claims to be
+ *   the interface.
  * - Category, the `--c-*` set: one member among several, distinguished from its
- *   neighbours and from nothing else. These are fills and strokes, deliberately vivid
- *   against any surface, and they are not ink: eight of the nine sink under 4.5:1
- *   against `--surface` in a third of the palettes or more, which is the floor ordinary
- *   text has to clear. A label is never painted in one.
+ *   neighbours and from nothing else. Fills and strokes, deliberately vivid against any
+ *   surface, and not ink — most of them sink under 4.5:1 on a third of the palettes or
+ *   more, so a label is never painted in one.
  *
- * Two tokens holding one value is normal and mostly harmless: `--gold` equals
- * `--c-bonds` in twelve of the twenty-four combinations and the two are never drawn in
- * one view, so nothing says anything twice. What is not allowed is two of them meeting
- * in one view meaning different things, and that is a property of the components, not of
- * the palettes: `tokenRoles.test.ts` measures every such meeting against this file. So a
- * palette is free to give equities the brand green, and a component is not free to put
- * that green next to `--positive` and expect a reader to tell a holding from a gain.
+ * Two tokens holding one value is normal and mostly harmless, as long as the two are
+ * never drawn in one view. What is not allowed is two of them meeting in one view meaning
+ * different things, and that is a property of the components rather than of the palettes:
+ * `tokenRoles.test.ts` measures every such meeting against this file.
  */
 
 /*
  * The default palette, and `badlen` named explicitly next to it.
  *
- * The skins below are attribute selectors, so any element carrying
- * `data-skin='<id>'` gets that palette's tokens, not just the document. The
- * palette preview in Settings leans on exactly that: a box marked with a skin
- * and the reader's own `data-theme` draws itself in that skin's tokens for the
- * appearance they are in, whichever palette the document is wearing. `badlen`
- * needs the second selector here to join that game, since without it the
- * default is only reachable through `:root` and a preview box asking for it
- * would keep the tokens of the skin around it. One list, two selectors:
- * nothing is duplicated, and the cascade is unchanged because
- * `[data-theme='dark']` below still wins by source order.
+ * The skins below are attribute selectors, so any element carrying `data-skin='<id>'`
+ * gets that palette's tokens and not just the document, which is what the palette preview
+ * in Settings leans on. `badlen` needs the second selector to join that game: reachable
+ * only through `:root`, a preview box asking for it would keep the tokens of the skin
+ * around it.
  */
 :root,
 [data-skin='badlen'] {
@@ -64,14 +55,10 @@
   --negative: #b4462f;
   --gold: #886627;
 
-  /* Categorical palette for asset-class charts. Distinct, saturated hues chosen
-     so adjacent series stay separable in normal and colour-blind vision
-     (validated with the dataviz palette checker). Equities keeps the brand green;
-     cash is blue (not a second green); "other" stays a neutral residual grey.
-     Liabilities get their own hue (--c-liability): they are a stacked band on the
-     allocation-drift chart, and reusing --negative there put the loss colour a
-     ΔE 2 away from crypto under simulated colour blindness. --negative stays for
-     polarity (losses, drawdown, negative months). */
+  /* Categorical palette for asset-class charts: saturated hues chosen so adjacent series
+     stay separable in normal and colour-blind vision. Liabilities get a hue of their own
+     rather than borrowing --negative, which is polarity and lands too close to crypto
+     under simulated colour blindness. */
   --c-cash: #2a78d6;
   --c-bonds: #eda100;
   --c-equities: #1f6f53;
@@ -89,15 +76,12 @@
   /*
    * The loading skeleton's two colours: the bar behind a word, and the crest of the wave
    * that crosses it. Both are shares of the palette's own ink, so a skin gets them by
-   * declaring `--ink` and nothing else; `skeletonWave.test.ts` measures the pair on all
-   * twenty-four.
+   * declaring `--ink` and nothing else; `skeletonWave.test.ts` measures the pair.
    *
-   * In a light appearance the wave *darkens*, and that is a bound rather than a setting:
-   * `--surface-2` is #f0ede4 here and #f4f4f5 in minimal, so a white band has nowhere to
-   * go. Measured across the palettes, white at 16 % gives 1,018 to 1,081 against the bar
-   * it crosses -- under the ~1,1:1 where an edge of luminance starts being seen at all,
-   * which is to say invisible. Ink at 13 % is seen everywhere. Dark appearances have the
-   * room to go the other way and take it below.
+   * In a light appearance the wave *darkens*, which is a bound rather than a setting: the
+   * surface it crosses is already near white, so a lighter band has nowhere to go and
+   * measures under the ratio at which an edge of luminance is seen at all. Dark
+   * appearances have the room to go the other way and take it below.
    */
   --skeleton-fill: color-mix(in srgb, var(--ink) 11%, transparent);
   --skeleton-wave: color-mix(in srgb, var(--ink) 13%, transparent);
@@ -810,23 +794,19 @@
 /*
  * The one border that is not a separator, and has a floor because of it.
  *
- * A field here paints `bg-surface` inside a card that paints `bg-surface`, so its border
- * is the entire visual statement that there is somewhere to type. WCAG 1.4.11 asks 3:1 of
- * exactly that, and `--line` gave it 1.10:1 on twenty-two of the twenty-four palettes:
- * measured on a running instance by `tools/contrast.mjs`, on every field of the app, which
- * is what `--line-field` exists for. Every other border in the app stays `--line`: a rule
- * separating two rows carries no information and has no floor.
+ * A field paints `bg-surface` inside a card that paints `bg-surface`, so its border is the
+ * entire visual statement that there is somewhere to type, and WCAG 1.4.11 asks 3:1 of
+ * exactly that. Every other border stays `--line`: a rule separating two rows carries no
+ * information and has no floor.
  *
- * It sits here, unlayered and right under the `*` above, because that rule is the reason
- * `border-line-strong` never landed on a single field (an unlayered declaration beats every
+ * It sits here, unlayered and right under the `*` above, because that rule is why
+ * `border-line-strong` never lands on a field: an unlayered declaration beats every
  * layered one whatever its specificity, so Tailwind's border-colour utilities are all
- * dead). One element selector is enough to win, and `.field-border` carries the same value
- * to the two controls that draw a field box without being one: the custom `Select` trigger,
- * whose neighbour in a form is a native field.
+ * dead. One element selector is enough to win, and `.field-border` carries the same value
+ * to the controls that draw a field box without being one.
  *
  * The value is each palette's own ink diluted into its own surface, at the smallest
- * percentage that clears 3:1 against that palette's `--surface`, `--surface-2` and
- * `--paper`. Forty per cent on badlen dark, eighty-five on solarized: the floor is one
+ * percentage that clears 3:1 against that palette's three grounds: the floor is one
  * number, the dilution that reaches it is not.
  */
 input,
@@ -854,23 +834,17 @@ textarea,
 /*
  * The ring a field draws when a keyboard lands on it.
  *
- * It has to live here for the same reason `--line-field` does, and the two halves of the
- * accident are worth spelling out. Six fields of this app asked for their focus indicator
- * with `focus:border-brand focus:outline-none`: the first half was dead on arrival, beaten
- * by the unlayered rule right above, and the second half worked, so the browser's own ring
- * was removed and nothing replaced it. `tools/keyboard.mjs` photographed those fields
- * focused and unfocused on fifty-four routes and found the two images identical: thirteen
- * tab stops across four components where a visitor without a mouse cannot see where they
- * are (WCAG 2.4.7).
+ * It lives here for the same reason `--line-field` does. A field asking for its indicator
+ * with `focus:border-brand focus:outline-none` gets only the second half: the first is
+ * beaten by the unlayered rule above, so the browser's own ring goes and nothing replaces
+ * it, which is a tab stop a visitor without a mouse cannot see (WCAG 2.4.7).
  *
- * An `outline` rather than a border colour, because an outline is the one thing the
- * unlayered rule above cannot swallow, and because it is what every button of this app
- * already draws (`focus-visible:outline-2 outline-offset-2 outline-brand`, in `ui.tsx`).
- * `:focus-visible` and not `:focus`, so a click does not draw it.
+ * An `outline` rather than a border colour, because an outline is the one thing that
+ * unlayered rule cannot swallow, and because it is what every button of this app already
+ * draws. `:focus-visible` and not `:focus`, so a click does not draw it.
  *
- * Checkboxes, radios and range sliders are left out: they never asked for
- * `outline-none`, they still carry the browser's ring, and this is a repair rather than a
- * repaint.
+ * Checkboxes, radios and range sliders are left out: they never asked for `outline-none`
+ * and still carry the browser's ring.
  */
 input:not([type='checkbox'], [type='radio'], [type='range']):focus-visible,
 select:focus-visible,
@@ -1003,52 +977,23 @@ body {
  * The measure: how wide a paragraph of running text is allowed to get.
  *
  * Written once, here, rather than as a utility class copied onto every
- * explanation. Twenty-two paragraphs across the wealth section carried Tailwind's
- * `max-w-prose` (65ch), which is a number none of them chose and none of them
- * could be tuned away from: a twenty-third would have inherited it by copy and
- * the next reader would have had no single place to argue with it.
+ * explanation, so there is one place to argue with the number.
  *
- * 68ch is deliberately a ceiling and not a width. On a phone the box is
- * narrower than the measure and nothing here applies; it only bites on a wide
- * screen, which is where an unbounded paragraph runs to 114 characters a line
- * (the balance hint on a livret did, at 1600 px) and the eye loses the start of
- * the next line.
+ * A ceiling and not a width: on a phone the box is narrower than the measure and
+ * nothing here applies. It only bites on a wide screen, where an unbounded
+ * paragraph runs past a hundred characters a line and the eye loses the start of
+ * the next one.
  *
- * `ch` and not `rem` on purpose: it is a count of characters, so it tracks the
- * font size of the paragraph it is put on. The same class therefore reads the
- * same on a 12 px note and on a 14 px explanation.
+ * `ch` and not `rem`: it is a count of characters, so it tracks the font size of
+ * the paragraph it is put on, and the same class reads the same on a 12px note and
+ * on a 14px explanation. It delivers rather more characters than it names, `ch`
+ * being the width of the digit zero: counted in Chromium, 68ch runs 84 to 93.
  *
- * ## What 68ch is worth, counted rather than estimated
- *
- * This paragraph used to claim "about eighty characters on a line". It is not:
- * the lines were counted one by one in Chromium at 1280 and at 1600, on the
- * paragraphs of the wealth section, and they run **84 to 93 characters**. `ch` is the
- * width of the digit zero, 0.6 em in IBM Plex Sans, while a line of French
- * averages 0.44 to 0.49 em a character, so a count expressed in `ch` delivers a
- * quarter to a third more characters than it names.
- *
- *   /lignes, the page's own lead, 14 px ............... 84 (571 px wide)
- *   /passif, the note under the curve, 12 px .......... 91 (490 px)
- *   an account's Transactions, the order note, 12 px  88, 91 (490 px)
- *   a livret's four notes, 12 px ................... 90, 91, 92, 93 (490 px)
- *
- * The comfortable band for continuous text is 45 to 75 characters, and about 90
- * is the ceiling past which the return sweep starts missing the next line. This
- * ceiling therefore already sits at the top of the band, and the 12 px notes sit
- * at the very top of it: they carry the longest lines in the app, on the
- * tightest leading it has (16 px on 12 px, against 20 on 14).
- *
- * So this number does not go up. It was asked to, because a 490 px paragraph
- * inside a 1062 px card leaves half the card empty and that reads like a
- * mistake; the measurement is the answer to that request, and it says the
- * paragraphs are not narrow, the cards are wide. Which is the paragraph below,
- * and it has not moved.
- *
- * What it does NOT fix is a paragraph alone in a card four times its width.
- * That is the card being too wide, not the text being too narrow, and it is
- * answered where the card is laid out, never by widening this. Or the block
- * was never a paragraph: see `.measure-note` two blocks below, which is what
- * a text alone under a chart or a table turned out to be.
+ * The comfortable band for continuous text is 45 to 75 characters and about 90 is
+ * where the return sweep starts missing the next line, so this number does not go
+ * up. A paragraph that leaves half its card empty is a card that is too wide, which
+ * is answered where the card is laid out; or it was never a paragraph, which is
+ * what `.measure-note` two blocks below is for.
  * ------------------------------------------------------------------ */
 .measure {
   max-width: 68ch;
@@ -1166,30 +1111,18 @@ body {
 /* The edge that says there is more, for a scroller that hid its scrollbar above.
    Driven by `lib/useScrollFade.ts`, which writes the attribute.
 
-   A mask and not an overlay, so it takes whichever ground the scroller is standing
-   on and needs no colour of its own: the sidebar is `--surface` and the drawer is
-   the same, but neither is named here and a skin moving either one moves this with
-   it. The four states are one attribute rather than a class per side so a reader
-   can check the whole table at a glance, and `none` deliberately draws no mask at
-   all: at the end of the list the last entry is at full ink, which is the point.
+   A mask and not an overlay, so it takes whichever ground the scroller is standing on
+   and needs no colour of its own. The four states are one attribute rather than a
+   class per side, and `none` draws no mask at all: at the end of the list the last
+   entry is at full ink, which is the point.
 
-   2.5rem, and the size is the whole difference between a fade that says something
-   and one that does not. A sidebar row is 36px of box holding about 16px of ink in
-   the middle of it, and where the fold lands is not ours to choose: at 820px of
-   window the list is cut 15px of blank after "Projections", so a 24px fade covered
-   that blank and the bottom 9px of a row whose letters stop 10px higher, and nothing
-   on screen changed at all. 40px reaches the ink of the last row while leaving its
-   top at full strength, which is what a reader reads as "this continues".
+   The size has to reach the ink of the row the fold cuts, not only the blank above
+   it: a row is a box more than twice the height of the letters in the middle of it,
+   and where the fold lands is not ours to choose.
 
-   And it stops at 40% rather than at nothing, which is the other half of the same
-   sentence. A fade that reaches zero at the edge does not dim the row it lands on,
-   it deletes it: measured at 1280 x 820, the wide sidebar hides 17px of a 36px row,
-   so 19px of "Simulateurs" is on screen and every one of those pixels sits inside a
-   40px ramp ending at zero -- the entry is drawn, and there is nothing there to see.
-   A floor keeps the ramp (60 points of it, which still reads as a fade) and leaves
-   the cut row legible, which is what tells a reader there is a row to scroll to. The
-   scrollbar handed back below says the same thing from the other side; neither is
-   asked to carry the message alone. */
+   And it stops at 40% rather than at nothing, because a fade that reaches zero does
+   not dim the row it lands on, it deletes it. A floor keeps the ramp and leaves the
+   cut row legible, which is what tells a reader there is a row to scroll to. */
 [data-scroll-fade] {
   --scroll-fade-size: 2.5rem;
   /* The ink left where the fade has run its course. Black at 40% opacity in a mask
@@ -1205,12 +1138,10 @@ body {
 }
 /* And the bar itself comes back with it, for the reason `components/ui.tsx` gives
    about the tab row that scrolled: a scroller with no visible edge hides whatever it
-   holds. A fade alone is not enough here, because where the fold lands is not ours to
-   choose: at 820px of window the sidebar cuts between two sections, so the fade has
-   only a divider and a gap to work on and says almost nothing. The bar is taken away
-   above so a 72px rail is not half gutter, and it is given back thin for exactly as
-   long as there is something behind an edge, which is the only time it has anything
-   to say. */
+   holds. A fade alone is not enough, because a fold that lands between two sections
+   leaves it only a divider and a gap to work on. The bar is taken away above so a
+   72px rail is not half gutter, and given back thin for exactly as long as there is
+   something behind an edge. */
 [data-scroll-fade]:not([data-scroll-fade='none']) {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -1361,11 +1292,9 @@ input[type='number'],
  * the mechanism worth having.
  *
  * `color` is taken globally rather than on leaf elements, and `!important` is what makes
- * that hold against the utility classes every component carries. An earlier version
- * painted leaves only, and anything mixing text with children -- a button with an icon, a
- * badge inside a badge -- escaped it: the dashboard skeleton left "10,41 %" legible in
- * green and the axis ticks readable, which is a figure handed to a reader as true before
- * it is known.
+ * that hold against the utility classes every component carries: painting leaves only
+ * lets anything mixing text with children escape, which hands a reader a sample figure as
+ * though it were true.
  * ------------------------------------------------------------------ */
 .ghost,
 .ghost * {
@@ -1373,19 +1302,14 @@ input[type='number'],
   -webkit-text-fill-color: transparent !important;
 }
 /*
- * Every colour that means something, taken out for the length of the wait.
+ * Every colour that means something, taken out for the length of the wait: a green button
+ * and a violet dot say "this is what your data looks like" before any of it has arrived.
  *
- * Not a `filter: grayscale()` on the container, which would be one line and would also
- * make that container the containing block of everything inside it -- and the wave below
- * is positioned against the viewport, so the filter would quietly turn one page-wide wave
- * back into one wave per block. Redeclaring the tokens costs nothing at paint time and
- * cannot have that effect, and it works because this app paints from tokens and never
- * from a copy of one: an accent-filled button, a category dot in a legend and a badge all
- * go neutral together, with no component naming any of them here.
- *
- * They are taken out because they are claims. A green button and a violet dot in a
- * skeleton say "this is what your data looks like" before any of it has arrived, and the
- * figures they sit beside are sample figures.
+ * Not a `filter: grayscale()` on the container, which would make that container the
+ * containing block of everything inside it, and the wave below is positioned against the
+ * viewport — the filter would turn one page-wide wave back into one wave per block.
+ * Redeclaring the tokens works because this app paints from tokens and never from a copy
+ * of one, so no component has to be named here.
  */
 .ghost {
   --brand: color-mix(in srgb, var(--ink) 20%, transparent);
@@ -1422,25 +1346,20 @@ input[type='number'],
 /*
  * One wave for the whole page, not one per block.
  *
- * `background-attachment: fixed` is what buys that: the gradient is positioned against
- * the viewport, so every block shows the slice of one page-wide wave that falls on it,
- * and nothing lights up in the gutters between them. The alternative the app's older
- * `.skeleton` uses -- a gradient of its own inside each block -- puts a crest in every
- * block at the same relative place, so they line up in columns, and `translateX(100%)`
- * crosses the width of the block: a 96px bar runs at 128px/s beside a 1160px card
- * running at 1546px/s, twelve times faster, thirty waves at thirty speeds.
+ * `background-attachment: fixed` is what buys that: the gradient is positioned against the
+ * viewport, so every block shows the slice of one page-wide wave that falls on it. A
+ * gradient of its own inside each block, which is what the older `.skeleton` does, puts a
+ * crest at the same relative place in every block and crosses each one at its own width,
+ * so a narrow bar and a wide card run at speeds an order of magnitude apart.
  *
- * 1,8 s a cycle, left to right. The wave travels 155vw in that time, so it crosses the
- * visible field in 0,9 s, about 1240px/s on a 1440px window: a skeleton that lives 2,2 s
- * under Slow 3G shows two full crossings, and one that lives 200 ms shows a fifth of one,
- * which still reads as movement. Faster reads as nervous, and past 2,6 s a cycle the
- * crossing is never seen whole.
+ * The cycle crosses the visible field in about a second: fast enough that even the
+ * shortest skeleton reads as movement, slow enough not to read as nervous, and short
+ * enough that a long wait shows the crossing whole more than once.
  *
- * `--ghost-x` is the fallback, and it is zero here: iOS Safari mishandles
+ * `--ghost-x` is the fallback, zero here: iOS Safari mishandles
  * `background-attachment: fixed`, so `GhostPage` measures each block's distance from the
- * left of the viewport and subtracts it, which draws the same single wave with the
- * gradient attached to the block. One keyframe serves both because the offset defaults
- * to nothing.
+ * left of the viewport and subtracts it, drawing the same single wave with the gradient
+ * attached to the block. One keyframe serves both, the offset defaulting to nothing.
  */
 .ghost-word,
 .ghost [data-ghost-block] {
@@ -1468,10 +1387,9 @@ input[type='number'],
     background-position-x: calc(100vw - var(--ghost-x, 0px));
   }
 }
-/* The wave stops a third of the way across rather than disappearing. A reader who refuses
-   motion still gets the shape of the page that is coming, a band lying across it, and the
-   sentence the `role="status"` above the skeleton says from the first frame; a grid of
-   still grey boxes with none of that reads as a page that has broken. */
+/* The wave stops a third of the way across rather than disappearing: a reader who refuses
+   motion still gets the shape of the page that is coming and a band lying across it, where
+   a grid of still grey boxes reads as a page that has broken. */
 @media (prefers-reduced-motion: reduce) {
   .ghost-word,
   .ghost [data-ghost-block] {

@@ -70,20 +70,13 @@ interface DrawdownPoint {
 }
 
 /**
- * The widths under which the two tables of this page stop being tables.
+ * The widths under which the two tables of this page stop being tables, measured on the box
+ * the table sits in and never on the window, for the reason the hook's own comment gives.
  *
- * Both are measured on the box the table sits in and never on the window, for the reason
- * the hook's own comment gives: the sidebar appears at `md` and takes 248px, so a 768px
- * window leaves that box narrower than a 767px one does.
- *
- * The monthly one is 60rem and not 46rem, because 46rem is not true. Fourteen columns of
- * compact euros measure 954px on the demonstration account, so a table declaring 736
- * overflows its own card at 1024px by 268px. A minimum that lies is a minimum nothing can
- * be decided from: this one is the width the table actually takes.
- *
- * A consequence worth stating rather than discovering: a 1280px window gives this grid
- * 942px, which is 18px short, so at that width it is the list that is drawn. The table
- * comes back at about 1300px.
+ * The monthly one is the width fourteen columns of compact euros actually take: a minimum
+ * that lies is a minimum nothing can be decided from, and a table declaring less overflows
+ * its own card. A window of 1280px is a little short of it, so at that width it is the
+ * list that is drawn.
  */
 const MONTHLY_MIN_WIDTH = 60 * 16;
 const ANNUAL_MIN_WIDTH = 42 * 16;
@@ -91,24 +84,17 @@ const ANNUAL_MIN_WIDTH = 42 * 16;
 /**
  * The month x-axis of the two charts that share a row, so the pair reads as one figure.
  *
- * The gap is 44 px rather than the 40 px a full-width chart can afford. Half a row is
- * about 350 px of plot for sixteen years of month-end points, and a tick is not always the
- * short "juin 17" of the locale format: the date-format preference can set it to 30/06/2017,
- * half again as wide. Recharts measures the rendered label before it thins, so one number
- * covers both formats, and 44 is what keeps four ticks in the short one and three in the
- * long one with neither touching its neighbour.
+ * The gap is wider than a full-width chart can afford, because half a row is little plot
+ * for years of month-end points and a tick is not always the short locale format: the
+ * date-format preference can set it half again as wide. Recharts measures the rendered
+ * label before it thins, so one number covers both formats.
  */
 const MONTH_AXIS = { dataKey: 'date', ...AXIS, minTickGap: 44 } as const;
 
 /**
- * Whether this page has literally nothing to draw.
- *
- * Every card below rests on a month-end series, and on a book that owns nothing there
- * is none: the drawdown drew an empty 256px plot with one flat rule through it, the
- * monthly grid a row of twelve month names over no row at all, and the annual table
- * five column heads followed by a footnote explaining columns that were not there.
- * Three empty frames and a metric grid of dashes is not an answer to "what is this
- * page", so the whole thing is replaced by one card that answers it.
+ * Whether this page has literally nothing to draw. Every card below rests on a month-end
+ * series, and on a book that owns nothing there is none: three empty frames and a metric
+ * grid of dashes is not an answer to "what is this page", so one card answers it instead.
  */
 function hasNothingToShow(perf: PerformanceData): boolean {
   return (
@@ -124,10 +110,9 @@ export function Performance() {
   const { t } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
   const lang = useUiLocale();
-  // The reference index this reader chose, kept with their other preferences so it
-  // survives a reload and follows them onto another browser. Normalized through the
-  // shared catalogue rather than trusted: the value is cached in this browser, and a key
-  // from another build would otherwise be sent to an API that refuses it.
+  // The reference index this reader chose, kept with their other preferences. Normalized
+  // through the shared catalogue rather than trusted: the value is cached in this browser,
+  // and a key from another build would be sent to an API that refuses it.
   const [storedBenchmark, chooseBenchmark] = usePreference('benchmark', DEFAULT_BENCHMARK);
   const benchmarkKey = benchmarkOf(storedBenchmark).key;
   const {
@@ -137,9 +122,8 @@ export function Performance() {
     refetch,
   } = useQuery({
     // `lang` stays the first parameter: errors.test.ts finds the calls that carry it by
-    // matching `?lang=` right after the path, so moving it costs that inventory its list.
-    // The index rides beside it so a reader who changes it is answered the matching curve
-    // without waiting on the preference write, which the store fires without awaiting.
+    // matching `?lang=` right after the path. The index rides beside it so a reader who
+    // changes it is answered the matching curve without waiting on the preference write.
     queryKey: qk.analytics('performance', lang, benchmarkKey),
     queryFn: () =>
       api.get<PerformanceData>(`/analytics/performance?lang=${lang}&benchmark=${benchmarkKey}`),

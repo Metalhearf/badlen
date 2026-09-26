@@ -41,17 +41,15 @@ const fold = (s: string) =>
     .toLowerCase();
 
 /**
- * How this account files its own spending: the rules that do the filing, and the tree
- * they file into.
+ * How this account files its own spending: the rules that do the filing, and the tree they
+ * file into.
  *
- * A page of its own, `/categories`, is three unrelated blocks and 3975 px tall. The
- * donut that answers "where does my money go" is analysis and lives in the synthesis;
+ * The donut that answers "where does my money go" is analysis and lives in the synthesis;
  * these two answer "how should the app sort things", which is a setting the reader
- * chooses, so they are here.
+ * chooses.
  *
  * The order is deliberate: the rules act, the tree is inventory, and rules sitting below
- * 2600 px of inventory are rules nobody reaches. Everything a reader comes to this tab
- * to *do* is above the fold.
+ * screens of inventory are rules nobody reaches.
  */
 export function CategoriesTab() {
   const { t } = useTranslation('settings');
@@ -69,20 +67,18 @@ export function CategoriesTab() {
   const { data: rules, isLoading: rulesLoading } = rulesQuery;
 
   /**
-   * What each card shows instead of its empty state when its request failed. Both
-   * empty states here are sentences about a reader who has set nothing up yet
-   * ("Aucune règle", "Aucune catégorie pour le moment"), and printing them over a
-   * hundred and six categories the API simply could not answer for is how a reader
-   * comes to believe their settings were wiped.
+   * What each card shows instead of its empty state when its request failed: both empty
+   * states here are sentences about a reader who has set nothing up yet, and printing one
+   * over categories the API could not answer for is how a reader believes theirs were
+   * wiped.
    */
   const failureOf = (q: typeof cats | typeof rulesQuery): LoadFailure | null =>
     q.isError && !q.data ? { onRetry: () => void q.refetch(), retrying: q.isFetching } : null;
 
   /**
-   * The one banner these cards answer with, for their six mutations alike. It carries
-   * whether it is a refusal: a plain `div` announces nothing, so the 409 that says a
-   * category already bears that name was seen by the eye only. A failure speaks as
-   * `alert` (interrupting), a success as `status` (polite).
+   * The one banner these cards answer with, for all their mutations alike. It carries
+   * whether it is a refusal, a plain `div` announcing nothing: a failure speaks as `alert`
+   * (interrupting), a success as `status` (polite).
    */
   const [toast, setToast] = useState<{ text: string; failed: boolean } | null>(null);
   const notify = useCallback(

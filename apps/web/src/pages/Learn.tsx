@@ -26,17 +26,10 @@ interface Term {
   def: string;
 }
 
-// Learning space: one page, three tabs (Course, Concepts, Pyramid), URL-driven so
-// each is deep-linkable. The course is the landing tab since it is the substance of
-// the section. Reading a chapter (/apprendre/cours/:slug) drops the page title and
-// the tab strip: the chapter carries its own compact bar, so the reader is not three
-// levels deep in chrome.
-//
-// There were four. The Glossary tab held sixty definitions in alphabetical order, an
-// order that only helps a reader who already knows the word, and it repeated on its
-// own terms what the concept cards said as ideas. Its content moved under the cards
-// (`components/learn/lexicon.ts`) and its address redirects, so nothing was lost but
-// the tab.
+// Learning space: one page, three tabs (Course, Concepts, Pyramid), URL-driven so each is
+// deep-linkable. The course is the landing tab, being the substance of the section.
+// Reading a chapter drops the page title and the tab strip, the chapter carrying its own
+// compact bar, so the reader is not three levels deep in chrome.
 export function Learn() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
@@ -94,19 +87,16 @@ interface Shown {
 }
 
 /**
- * The one page of the Learn area that is not the course: the ideas, and the words each
- * idea is made of, in the same place.
+ * The one page of the Learn area that is not the course: the ideas, and the words each idea
+ * is made of, in the same place.
  *
- * A glossary of its own, sixty definitions deep and sorted A to Z, answers "where is the
- * word I already know" and nothing else, so a reader who has just met "enveloppe fiscale"
- * on a card has to guess which of PEA, PER, CTO, assurance-vie or fonds euro to look up,
- * one at a time, on another screen. Filing each term under the idea it belongs to answers
- * the question they actually had, and it costs the reader who does know the word nothing,
- * because the search reads the cards as well as the definitions.
+ * A glossary sorted A to Z answers "where is the word I already know" and nothing else,
+ * where filing each term under the idea it belongs to answers the question a reader
+ * actually had. It costs the reader who does know the word nothing, the search reading the
+ * cards as well as the definitions.
  *
- * Collapsed by default, and that is what keeps the page a page: sixteen cards with their
- * vocabulary open is four screens. Closed, the whole thing fits in about a third of that
- * height on a phone, and a search opens exactly the groups it found something in.
+ * Collapsed by default, which is what keeps the page a page, and a search opens exactly
+ * the groups it found something in.
  */
 function ConceptsView() {
   const { t, i18n } = useTranslation('learn');
@@ -127,10 +117,9 @@ function ConceptsView() {
   const target = useRef<HTMLDivElement>(null);
 
   // Folded on both sides through the function the operation search uses, so "epargne"
-  // finds "Épargne" and "assurance vie" finds "assurance-vie". Trimmed after the fold and
-  // not before it, because the fold turns a separator into a space: a lone hyphen would
-  // otherwise be a term that matches every card. No debounce: the whole thing is in memory
-  // and the filter is a substring test over sixteen cards and sixty rows.
+  // finds "Épargne". Trimmed after the fold and not before it, because the fold turns a
+  // separator into a space and a lone hyphen would match every card. No debounce: the
+  // whole thing is in memory and the filter is a substring test.
   const [query, setQuery] = useState('');
   const needle = foldForSearch(query).trim();
 

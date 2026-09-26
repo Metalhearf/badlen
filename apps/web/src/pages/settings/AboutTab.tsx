@@ -9,25 +9,19 @@ export function AboutCard() {
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('about.title')}</h2>
       {/* `minmax(0, 1fr)` rather than `1fr`: a `1fr` track never shrinks below the
-          min-content of what it holds, and the repository address in the last row
-          is one unbreakable word. The track held its 217px inside a 230px card and
-          carried every value in the column off the page at 768px. */}
+          min-content of what it holds, and the repository address in the last row is one
+          unbreakable word, which carries every value in the column off a narrow page. */}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt className="text-ink-faint">{t('about.application')}</dt>
         {/* Composed from the tagline the shell already shows under the product name,
-            rather than written out a second time here. There was a second sentence
-            describing the same product, "Badlen, gestionnaire de patrimoine" against
-            "Votre bas-de-laine numérique", and two descriptions of one thing can only
-            drift. One source now, and this line follows whatever the tagline becomes. */}
+            rather than written out a second time: two descriptions of one thing drift. */}
         <dd className="font-medium">
           {t('about.applicationValue', { tagline: t('app.tagline', { ns: 'common' }) })}
         </dd>
         <dt className="text-ink-faint">{t('about.version')}</dt>
         {/* The committed VERSION file, compiled in at build time, and the same figure the
-            API serves at GET /version. It used to be the short git commit, which no
-            installation could produce: the image is built without a history to ask, so
-            every self-hosted instance printed `dev` here and nobody opening a ticket
-            could say what they were running. See apps/web/src/lib/version.ts. */}
+            API serves at GET /version. Not the git commit, which a self-hosted image is
+            built without a history to ask for. See apps/web/src/lib/version.ts. */}
         <dd className="tnum font-medium">{APP_VERSION}</dd>
         <dt className="text-ink-faint">{t('about.license')}</dt>
         <dd className="font-medium">AGPL-3.0</dd>

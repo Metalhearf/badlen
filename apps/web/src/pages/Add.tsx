@@ -34,10 +34,9 @@ import {
 type IconType = ComponentType<{ width?: number; height?: number }>;
 
 /**
- * Every wealth category the hub can add. `id` is the English identity (locale key,
- * form selection); `slug` is the French segment of the sub-page URL /ajouter/:kind,
- * user-visible and bookmarked, so it stays French on purpose: do not "fix" a slug
- * to match its id. `todo` marks categories not built yet (no sub-page, no slug).
+ * Every wealth category the hub can add. `id` is the English identity (locale key, form
+ * selection); `slug` is the French segment of /ajouter/:kind, user-visible and bookmarked,
+ * so it stays French on purpose. `todo` marks categories not built yet.
  */
 interface Category {
   id: string;
@@ -47,10 +46,9 @@ interface Category {
 }
 
 /**
- * The hub is split by what you are actually creating, because the two are not
- * the same act: a container (an account you open once) versus a line inside one
- * (a fund, a coin, added and re-added over time). Physical assets sit apart:
- * each one is its own sheet, there is no container to fill.
+ * The hub is split by what is actually being created, because the two are not the same
+ * act: a container opened once, against a line inside one, added and re-added over time.
+ * Physical assets sit apart, each being its own sheet with no container to fill.
  */
 interface Group {
   key: 'accounts' | 'lines' | 'assets';

@@ -38,10 +38,9 @@ export function ProfileCard() {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h2>
-      {/* The heading stays outside the veil deliberately. `inert` takes its subtree out
-          of the accessibility tree along with the tab order, so a reader who cannot see
-          the blur would otherwise meet a card with a name and nothing inside it: the
-          name comes first, then the sentence saying why the rest is locked. */}
+      {/* The heading stays outside the veil: `inert` takes its subtree out of the
+          accessibility tree along with the tab order, so the name comes first, then the
+          sentence saying why the rest is locked. */}
       <DemoLock>
         <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
           <TextField
@@ -181,9 +180,8 @@ export function PasswordCard() {
 
 /**
  * What POST /data/import answers with: what it wrote, table by table, and everything it
- * declined to write with the reason. The second list is the point of the shape: a
- * restore that came back short has to say so somewhere, and here is where a reader
- * looks.
+ * declined to write with the reason. The second list is the point of the shape — a restore
+ * that came back short has to say so somewhere.
  */
 interface RestoreReport {
   schemaVersion: number;
@@ -204,43 +202,29 @@ function isSealed(file: unknown): boolean {
 }
 
 /**
- * One side of the choice a passphrase makes, and the control that makes it: what the
- * file this option produces holds, what it does not, and the radio that picks it.
+ * One side of the choice a passphrase makes, and the control that makes it: what the file
+ * this option produces holds, what it does not, and the radio that picks it.
  *
- * The description and the control are one object. Splitting them, with a switch above
- * deciding and these boxes describing what it decided, scatters one decision over two
- * widgets and leaves a box that can be read but not picked, with the reader clicking
- * beside the thing they are choosing.
+ * The description and the control are one object. A switch above deciding and these boxes
+ * describing what it decided would scatter one decision over two widgets and leave a box
+ * that can be read but not picked.
  *
- * It is a real radio inside a real label, and not a div with an onClick, because the
- * whole keyboard contract falls out of that structure and has to be hand-written the
- * other way: one tab stop for the pair, arrows moving between them, Space and Enter
- * choosing, and "1 of 2" plus the option's name and state announced. Written by hand,
- * those are four things to get right and four things to lose.
+ * A real radio inside a real label, and not a div with an onClick, because the whole
+ * keyboard contract falls out of that structure: one tab stop for the pair, arrows moving
+ * between them, Space and Enter choosing, and "1 of 2" plus the option's name and state
+ * announced. The radio is `sr-only` rather than hidden, only a focusable control carrying
+ * that contract.
  *
- * The radio is `sr-only` rather than `hidden` or absent: only a focusable control
- * carries that contract, so it stays in the tree and the box is drawn around it.
+ * The `+` and the `-` mean present and absent, and nothing else. The same absence is the
+ * reader's protection on the left and the same presence is their exposure on the right, so
+ * a hue read as *good* and *bad* would mean opposite things in the two boxes at once. The
+ * word above each list says which, and it is what a screen reader reaches; the glyph stays
+ * out of the accessible tree and stays drawn, so the two lists tell themselves apart with
+ * the colour removed.
  *
- * The `+` and the `-` mean present and absent, and nothing else. In the picked box the
- * chip they sit in takes --positive or --negative accordingly, and the reason to write
- * that down is that it was refused here once, on an argument worth keeping: the same
- * absence is the reader's protection on the left (no provider key in a file anyone can
- * open) and the same presence is their exposure on the right (every provider key,
- * behind one passphrase), so a hue read as *good* and *bad* would mean opposite things
- * in the two boxes at once. What the colour claims is narrower and is the only thing it
- * is allowed to claim: polarity of containment, present against absent, the same pair
- * of tokens this app spends on a gain against a loss. The word above each list says
- * which, and the word is what a screen reader reaches; the glyph stays out of the
- * accessible tree because "plus" read aloud before every line is noise where
- * "Contains" is already said. It also stays *drawn*, which is the load-bearing half:
- * remove the colour entirely and the two lists still tell themselves apart, because
- * the sign was never the colour's to carry.
- *
- * Only the picked box is coloured, and the quiet one keeps the grey chip it has today,
- * untouched: this is the third channel of the same promotion the border and the "what
- * you will get" pill already perform, and the option not taken loses nothing by not
- * receiving it. Colouring both would spend the emphasis on the comparison instead of
- * on the file about to be written.
+ * Only the picked box is coloured: this is the third channel of the same promotion the
+ * border and the pill already perform, and colouring both would spend the emphasis on the
+ * comparison instead of on the file about to be written.
  */
 function BackupChoice({
   id,
@@ -260,12 +244,9 @@ function BackupChoice({
   note: string;
   /**
    * Whether this is the file the export button would produce right now. Promoting the
-   * picked one rather than dimming the other is deliberate: the comparison is the whole
-   * point, so the option that was not taken has to stay as readable as it was. It is
-   * put in retreat by the other being lifted, never by an opacity or a grey that would
-   * take its contrast with it. Its title steps back to --ink-soft, which is the body
-   * ink of this app and clears 4.5:1 against --surface in all twenty-four palettes
-   * (worst: ayu light at 5.14).
+   * picked one rather than dimming the other: the comparison is the whole point, so the
+   * option not taken is put in retreat by the other being lifted, never by an opacity or a
+   * grey that would take its contrast with it.
    */
   selected: boolean;
   onSelect: () => void;
@@ -283,19 +264,13 @@ function BackupChoice({
               aria-hidden
               className={clsx(
                 'mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] font-mono text-xs leading-none',
-                // Filled in the sign's colour with the glyph knocked out in --surface,
-                // rather than the colour on the glyph over a grey chip. Filled, the two
-                // tokens are measured against --surface, where the floor across all
-                // twenty-four palettes is 4.95:1 (nord dark); the other arrangement
-                // measures them against --surface-2, where it is 4.50:1, and a glyph
-                // this size needs 4.5:1. Both clear it, so the choice between them is
-                // not a contrast one: the chip stays filled because it gains weight
-                // where the quiet box keeps its grey, which is the direction this
-                // screen promotes in.
+                // Filled in the sign's colour with the glyph knocked out, rather than the
+                // colour on the glyph over a grey chip. Both clear the contrast floor, so
+                // the choice is not a contrast one: the chip stays filled because it gains
+                // weight where the quiet box keeps its grey.
                 //
-                // Every figure lives in backupChoiceContrast.test.ts, which reads them
-                // off the stylesheet rather than off this comment, so a palette moving
-                // under them fails there instead of drifting into prose.
+                // The figures live in backupChoiceContrast.test.ts, which reads them off
+                // the stylesheet, so a palette moving under them fails there.
                 selected
                   ? clsx('text-surface', sign === '+' ? 'bg-positive' : 'bg-negative')
                   : 'bg-surface-2 text-ink',
@@ -313,24 +288,18 @@ function BackupChoice({
     <div
       data-shape={id}
       style={{
-        // Set here rather than by a `border-brand` class, for the same reason the
-        // Switch's knob sets its ring: index.css closes with an unlayered
-        // `* { border-color: var(--line) }`, and unlayered CSS beats every layered
-        // rule whatever its specificity. The class version drew --line on both boxes,
-        // so the picked one and the other were the same measured colour in Chromium.
-        // Undefined leaves that global rule to supply --line, which is what the quiet
-        // option wants.
+        // Set here rather than by a `border-brand` class: index.css closes with an
+        // unlayered `* { border-color: var(--line) }`, and unlayered CSS beats every
+        // layered rule whatever its specificity, so the class version draws --line on both
+        // boxes. Undefined leaves that global rule to supply --line, which is what the
+        // quiet option wants.
         borderColor: selected ? 'var(--brand)' : undefined,
-        // The second pixel, and it is what actually carries the choice. --brand clears
-        // 3:1 against --surface everywhere (worst: ayu light at 5.14), so the picked
-        // border is visibly *there*; but --brand against --line, which is the whole
-        // difference between the two borders, falls to 1.03:1 in high-contrast light,
-        // where both tokens are black. In that palette a hue-only highlight does not
-        // exist at all, in colour or in greyscale. A ring hugging the border doubles
-        // its thickness instead, which is a difference of form and survives the
-        // palette that has no hues to spend. Not a wider `border-2`, which would
-        // reflow the box by a pixel every time the reader changes their mind; a shadow
-        // takes no space. Measured in backupChoiceContrast.test.ts.
+        // The second pixel, and what actually carries the choice: --brand against --line
+        // is the whole difference between the two borders, and on a high-contrast palette
+        // where both tokens are black a hue-only highlight does not exist at all. A ring
+        // hugging the border doubles its thickness, which is a difference of form. Not a
+        // wider `border-2`, which would reflow the box every time the reader changes their
+        // mind. Measured in backupChoiceContrast.test.ts.
         boxShadow: selected ? '0 0 0 1px var(--brand)' : undefined,
       }}
       className={clsx(
@@ -348,11 +317,9 @@ function BackupChoice({
           className="sr-only"
           checked={selected}
           onChange={onSelect}
-          // The name is the title alone, and not everything the label wraps: the
-          // label is ten lines of comparison, and a radio that announces all of it
-          // before saying "selected, 1 of 2" is unusable. aria-labelledby outranks
-          // the wrapping label, and the detail follows as the description, which a
-          // reader can take or skip.
+          // The name is the title alone and not everything the label wraps, which is ten
+          // lines of comparison: `aria-labelledby` outranks the wrapping label, and the
+          // detail follows as the description, which a reader can take or skip.
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-lists ${id}-note`}
         />

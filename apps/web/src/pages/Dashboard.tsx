@@ -16,15 +16,13 @@ import { GhostFixtureProvider, GhostPage } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/dashboard.json';
 
 /**
- * Which categories the curve is filtered to, kept where the card's own line/stack
- * choice is kept and for the same reason: a filter the reader set two clicks ago and
- * finds reset on every reload is a filter they stop setting.
+ * Which categories the curve is filtered to, kept where the card's own line/stack choice
+ * is kept: a filter the reader finds reset on every reload is one they stop setting.
  *
- * Local, like `PREF_NW_VIEW_KEY` beside it, rather than an account preference synced
- * to the server. Two reasons, and the second is the decisive one: this is a reading of
- * one screen and not a setting of the account, and the demonstration account refuses
- * every write it makes (see the read-only guard), so a server-backed filter would 403
- * on the one account a visitor tries the product with.
+ * Local rather than an account preference synced to the server, because this is a reading
+ * of one screen and not a setting of the account — and because the demonstration account
+ * refuses every write, so a server-backed filter would 403 on the one account a visitor
+ * tries the product with.
  */
 export const PREF_DASHBOARD_CATEGORIES_KEY = 'badlen:pref:dashboardCategories';
 
@@ -32,13 +30,11 @@ export const PREF_DASHBOARD_CATEGORIES_KEY = 'badlen:pref:dashboardCategories';
  * What the API is asked for, from what is ticked.
  *
  * The empty set is the whole wealth, and that is a decision rather than a fallback: a
- * filter is a restriction, no restriction is everything, and the alternative -- an
- * empty chart under an empty pill -- costs a reader who unticked their last box the
- * whole page for one click, with nothing on screen saying how to get it back. The
- * route makes the same reading of an empty list, so the two ends agree.
+ * filter is a restriction and no restriction is everything, where an empty chart would
+ * cost a reader who unticked their last box the whole page for one click. The route makes
+ * the same reading of an empty list, so the two ends agree.
  *
- * Sorted, so ticking Livrets then Crypto and ticking them the other way round are one
- * cache entry and one request rather than two.
+ * Sorted, so ticking two categories either way round is one cache entry and one request.
  */
 export function categoryParam(picked: string[]): string {
   return picked.length === 0 ? 'all' : [...picked].sort().join(',');
@@ -64,11 +60,10 @@ export function Dashboard() {
   // the API down this page sat on "Chargement…" for ever, and it is the one every
   // session opens on.
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  // The page itself, rendered against sample answers with its ink taken away, rather
-  // than a spinning ring alone on an empty screen for the 2,3 s this wait lasts under
-  // Slow 3G. It renders *this* component, which is the point: a skeleton that cannot
-  // drift from the page it stands for. Nothing is drawn for the first 200 ms, and the
-  // nested copy meets `GhostContext` before it can ask for a skeleton of its own.
+  // The page itself, rendered against sample answers with its ink taken away, rather than
+  // a spinning ring on an empty screen. It renders *this* component, which is the point: a
+  // skeleton that cannot drift from the page it stands for. The nested copy meets
+  // `GhostContext` before it can ask for a skeleton of its own.
   if (isLoading || !data)
     return (
       <GhostPage fixture={ghostFixture} label={t('loading')}>
@@ -81,10 +76,8 @@ export function Dashboard() {
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
         <OnboardingCard />
-        {/* Straight to the forms, not to /patrimoine. The button under the very first
-            sentence a new reader is shown used to land on an accounts page that was
-            itself empty, where the way in was a second button further down: two clicks
-            and one dead page for the one gesture this card exists to ask for. */}
+        {/* Straight to the forms, not to /patrimoine: the button under the first sentence
+            a new reader is shown must not land on a page that is itself empty. */}
         <EmptyState
           title={t('dashboard.blank.title')}
           help={t('dashboard.blank.help')}
@@ -103,11 +96,9 @@ export function Dashboard() {
   return (
     <GhostFixtureProvider fixture={ghostFixture}>
       <div className="flex flex-col gap-6">
-        {/* The page's heading, announced but not drawn. Unlike every other page this one
-          shows no title of its own — the design leads with the net-worth figure — so
-          the only h1 lived in the empty-state branch above and the populated dashboard
-          had no heading at all. The key is the one that branch already displays, so
-          nothing new is worded and nothing on screen moves. */}
+        {/* The page's heading, announced but not drawn: this page leads with the net-worth
+          figure rather than a title, so without this the populated dashboard has no
+          heading at all. The key is the one the empty-state branch above displays. */}
         <h1 className="sr-only">{t('dashboard.title')}</h1>
         {/* First-run guide, gone on its own once the first tier is complete */}
         <OnboardingCard />
@@ -151,12 +142,10 @@ export function Dashboard() {
           />
         </div>
 
-        {/* Where the money went, over the same window the row above is set to.
-          A row of its own rather than a third card beside the allocation: the two
-          rings answer different questions on different denominators, one a stock of
-          what is owned today and the other a flow over a period, and side by side
-          they read as two halves of one split. The window selector on the net-worth
-          card drives both, which is why this sits directly under it. */}
+        {/* Where the money went, over the same window the row above is set to. A row of
+          its own rather than a third card beside the allocation: the two rings answer
+          different questions on different denominators, one a stock and the other a flow,
+          and side by side they read as two halves of one split. */}
         <ExpensesDonutCard window={window} />
 
         {/* Investor profile + headline figures (one personalizable grid) */}

@@ -4,26 +4,20 @@ import { readLangPref } from '../lib/prefs';
 import { loadLocale, peekLocale, type LocaleBundle } from './localeBundles';
 import { renderBootFailureScreen } from './bootFailureScreen';
 
-// Locale files live in locales/<lng>/<namespace>.json and are auto-registered by the
-// glob in locales/<lng>/index.ts, so adding a namespace is still just dropping a JSON
-// file (no central edit). The `course` and `learn` namespaces are the exception: they
-// hold the course text and the glossary, hundreds of kilobytes that only the Learn
-// area reads, and they register themselves from the lazily loaded Learn chunk (see
-// components/learn/bundles.ts).
+// Locale files live in locales/<lng>/<namespace>.json and are auto-registered by the glob
+// in locales/<lng>/index.ts, so adding a namespace is dropping a JSON file. The `course`
+// and `learn` namespaces are the exception: hundreds of kilobytes only the Learn area
+// reads, registering themselves from the lazily loaded Learn chunk.
 //
-// One eager glob over every language would put both of them in the first-screen
-// bundle: a French reader would pay 108,8 kB raw for the whole English translation on
-// every cold load, and the other way round. A language is a chunk, fetched through
-// this backend when it is the one being read.
+// One eager glob over every language would put both in the first-screen bundle, so each
+// language is a chunk, fetched through this backend when it is the one being read.
 const bundleBackend: BackendModule = {
   type: 'backend',
   init: () => {},
   read(lng: string, ns: string, callback: ReadCallback) {
-    // Namespaces this backend does not carry are answered with nothing at all, and
-    // `null` rather than `{}` is the whole of it: i18next stores what a backend
-    // hands back, so an empty object would register `course` as present-and-empty
-    // and `hasResourceBundle` would say the Learn text is in when it is not.
-    // `courseBundles.ts` owns those two and puts them in itself.
+    // `null` rather than `{}`: i18next stores what a backend hands back, so an empty
+    // object would register `course` as present-and-empty and `hasResourceBundle` would
+    // say the Learn text is in when it is not.
     const answer = (bundle: LocaleBundle) => callback(null, bundle[ns] ?? null);
     // Already fetched: answer without a promise, so i18next's own init stays a
     // single tick and the first paint is not pushed behind a microtask chain.
@@ -44,15 +38,13 @@ const bundleBackend: BackendModule = {
 /**
  * The language the first paint is in.
  *
- * It is fetched *before* i18next is initialised, so the reader never sees French
- * defaults flash past on the way to English, an empty screen, or raw `common.save`
- * keys. The cost is one round trip added to the boot, and it buys back the 108,8 kB
- * the other language would otherwise add to the entry bundle.
+ * Fetched *before* i18next is initialised, so the reader never sees the other language's
+ * defaults flash past, an empty screen, or raw keys. The cost is one round trip added to
+ * the boot, and it buys back what the other language would add to the entry bundle.
  *
- * If that fetch fails, French is tried once: the two languages are separate chunks,
- * so one can be missing (a deploy mid-session, a broken cache entry) while the
- * other is fine. If neither can be had there is nothing to render an interface
- * with, so the reader is told in plain words rather than left with a blank page.
+ * If that fetch fails, French is tried once: the two languages are separate chunks, so one
+ * can be missing while the other is fine. If neither can be had, the reader is told in
+ * plain words rather than left with a blank page.
  */
 async function fetchInitialLanguage(): Promise<[string, LocaleBundle]> {
   const preferred = readLangPref();
@@ -84,35 +76,28 @@ await i18n
     // "drop a JSON file" — the parity test is what holds the two languages level.
     ns: Object.keys(initialBundle),
     defaultNS: 'common',
-    // No fallback language, and that is what keeps the second language out of the
-    // first screen: i18next preloads its fallback, so `fallbackLng: 'fr'` would have
-    // an English reader fetch French too. It was covering nothing anyway — the two
-    // files are held key-for-key level by i18n/parity.test.ts, which fails on a key
-    // that exists on one side only.
+    // No fallback language, which is what keeps the second one out of the first screen:
+    // i18next preloads its fallback. It covers nothing anyway, the two files being held
+    // key-for-key by i18n/parity.test.ts.
     fallbackLng: false,
     interpolation: { escapeValue: false },
     returnNull: false,
   });
 
 /**
- * Switching language, which now means fetching one.
+ * Switching language, which means fetching one.
  *
- * i18next only emits `languageChanged` once the resources are in, so the interface
- * stays in the language it was in for the duration rather than flashing raw keys.
- * Two switches in a row share one fetch (`loadLocale`), and only the last one asked
- * for is applied: a reader who clicks EN then FR back lands on FR even if EN was
- * the slower fetch.
+ * i18next only emits `languageChanged` once the resources are in, so the interface stays
+ * in the language it was in rather than flashing raw keys. Two switches in a row share one
+ * fetch, and only the last one asked for is applied.
  *
- * Returns false when the language could not be fetched. Nothing changes then, and
- * the caller is expected to say so — a switch that silently does nothing is the
- * failure mode this file has to avoid.
+ * Returns false when the language could not be fetched, and the caller is expected to say
+ * so: a switch that silently does nothing is the failure mode this file has to avoid.
  *
- * `onLoaded` runs once the language is in and before it is applied, and that order
- * is load-bearing: the stored preference is what `lib/format.ts` reads for figures,
- * dates and window labels, not i18next. Written after the switch instead, those
- * would render one pass behind — "Default period: 1 an" on an otherwise English
- * screen — because nothing re-renders their owner a second time. It does not run
- * when the fetch fails, so a language that never arrived is never recorded either.
+ * `onLoaded` runs once the language is in and before it is applied, and that order is
+ * load-bearing: `lib/format.ts` reads the stored preference and not i18next, so a write
+ * after the switch would render figures and dates one pass behind. It does not run when
+ * the fetch fails, so a language that never arrived is never recorded either.
  */
 let wantedLng = initialLng;
 

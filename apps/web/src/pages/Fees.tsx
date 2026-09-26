@@ -27,9 +27,8 @@ interface FeesData {
   pctOfInvested: number | null;
   avgTer: number | null;
   // `amount` is the funds' ongoing charges and the declared platform fees together, and
-  // it is the only one of the three a tile prints; the two parts travel so the note under
-  // it can name what it is made of. See the API's own comment for why the per-operation
-  // fee is in none of them.
+  // the only one of the three a tile prints; the two parts travel so the note under it can
+  // name what it is made of.
   projected: {
     years: number;
     amount: number;
@@ -74,22 +73,15 @@ interface FeesData {
 const num2 = (n: number) => formatNumber(n, { decimals: 2 });
 
 /**
- * What the funds table needs before it is worth drawing as a table.
- *
- * Three of its four columns cannot give any width back: a 64px TER field and two
- * euro amounts, which mean nothing shortened. Measured at 390px, where the card
- * left the table 316px and it asked for 340: it drew itself 24px wider than the box
- * holding it and put "Coût annuel" half over the card's own edge. 26rem is what the
- * four columns and the card's own 20px edges take with a fund name on two lines.
+ * What the funds table needs before it is worth drawing as a table: three of its four
+ * columns cannot give any width back, being a TER field and two euro amounts, which mean
+ * nothing shortened.
  */
 const FUNDS_MIN_WIDTH = 26 * 16;
 
 /**
- * What the platform-fee table needs before it is worth drawing as a table.
- *
- * Five columns, of which four give nothing back: two 64px fields, a count and a euro
- * amount. Wider than the funds table by one column and by the two words its heads take,
- * measured against the same card edges, so the rows turn on their side sooner.
+ * What the platform-fee table needs before it is worth drawing as a table: five columns, of
+ * which four give nothing back, so its rows turn on their side sooner than the funds'.
  */
 const PLATFORM_MIN_WIDTH = 34 * 16;
 /**
@@ -118,12 +110,10 @@ const FIGURE_COL = '@[66rem]:w-[18%]';
 const FUNDS_FIGURE_COL = '@[66rem]:w-[22%]';
 
 /**
- * The shape a declared platform fee is accepted in, and the whole of it: a positive
- * amount with at most two decimals, which is `POSITIVE_AMOUNT` on the API's side.
- *
- * No bareme is checked against and none is suggested. This application does not know what
- * any platform charges, so there is no plausible range to hold a figure to -- only the
- * shape of the column it lands in.
+ * The shape a declared platform fee is accepted in, and the whole of it: a positive amount
+ * with at most two decimals, which is `POSITIVE_AMOUNT` on the API's side. This application
+ * does not know what any platform charges, so there is no plausible range to hold a figure
+ * to, only the shape of the column it lands in.
  */
 const PLATFORM_AMOUNT = /^\d{1,36}(\.\d{1,2})?$/;
 
@@ -141,9 +131,6 @@ export function Fees() {
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
   if (!data) return <Loading label={t('loading')} />;
 
-  /* Nothing declared and nothing to declare it on: no fee, no operation, no fund line
-     and no invested value. Three large tiles reading 0,00 €, 0,00 % and a twenty-year
-     projection of 0,00 € are three claims about a portfolio that does not exist. */
   /* Whether any euro of what was paid carries no date, to the cent: the bars hold the
      dated brokerage and the fees and taxes of the operations, the tile holds those plus
      every amount typed on a line, and only the second knows about the difference. */
@@ -194,11 +181,10 @@ export function Fees() {
               subClass="text-ink-faint"
             />
             {/* A ratio with no base is a dash and a sentence, never a zero: a reader
-                holding coins and a livret has paid fees and holds no fund, and "0,00 %"
-                over that portfolio says their money costs them nothing. The note under
-                the figure says what the ratio is made of, because one percentage on a
-                tile reads as an annual rate and this one is years of fees over the value
-                of one day. */}
+                holding no fund at all has still paid fees, and 0,00 % over that portfolio
+                says their money costs them nothing. The note under the figure says what
+                the ratio is made of, one percentage on a tile otherwise reading as an
+                annual rate where this is years of fees over the value of one day. */}
             <StatTile
               card
               large

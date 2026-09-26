@@ -65,14 +65,11 @@ const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
 /**
  * A tier's fill, and how strong it is allowed to be.
  *
- * The label of every tier is written on top of its own fill in `--ink`, and a flat
- * `55%` of a chart hue put it at 2.04:1 on fourteen palettes: mixing a vivid hue into
- * `--surface` walks the ground towards the middle of the luminance scale, which is
- * exactly where ink holds least, in either appearance. The ceiling is the palette's own
- * `--tint-max`, taken down by the share below because that token is calibrated on the
- * accents and the chart hues need a little more room than they do: on rose-pine dark
- * ink holds 36% of the worst hue where `--tint-max` says 48%. `pyramidTint.test.ts`
- * holds the whole grid at 4.5:1.
+ * The label of every tier is written on top of its own fill in `--ink`, and mixing a vivid
+ * hue into `--surface` walks the ground towards the middle of the luminance scale, which
+ * is exactly where ink holds least. The ceiling is the palette's own `--tint-max`, taken
+ * down by the share below because that token is calibrated on the accents and the chart
+ * hues need a little more room. `pyramidTint.test.ts` holds the whole grid at 4.5:1.
  */
 const ACTIVE_SHARE = 0.76;
 const RESTING_SHARE = 0.2;
