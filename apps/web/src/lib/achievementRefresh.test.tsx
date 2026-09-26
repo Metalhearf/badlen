@@ -22,10 +22,9 @@ import type { AchievementsData } from './achievements';
 
 installLocalStorage();
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** Every request the page made, in order: the path and the verb. */
 let calls: { path: string; method: string }[] = [];
 

@@ -31,10 +31,9 @@ vi.mock('../../lib/download', () => ({
 /** Flipped by the one suite that signs in as the demonstration visitor. */
 let demo = false;
 
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }),
-}));
-
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }));
 const { ProfileCard, PasswordCard, DataCard } = await import('./AccountTab');
 const { DangerZoneCard } = await import('./DangerZone');
 const { ApiError } = await import('../../lib/api');

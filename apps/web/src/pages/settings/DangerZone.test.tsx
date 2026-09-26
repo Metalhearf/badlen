@@ -36,10 +36,9 @@ vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
 /** Flipped by the suite that reads the card as the demonstration visitor. */
 let demo = false;
 
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo: demo }, logout, refresh: vi.fn() }),
-}));
-
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', isDemo: demo }, logout, refresh: vi.fn() }));
 const { DangerZoneCard } = await import('./DangerZone');
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${key}`, opts ?? {});

@@ -32,10 +32,9 @@ beforeEach(() => {
   post.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 });
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /**
  * The shell's modules, fresh.
  *

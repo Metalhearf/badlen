@@ -49,10 +49,9 @@ beforeEach(() => {
   del.mockImplementation((_path: string) => Promise.resolve({}));
 });
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** Keys the surface under test has reported since the last reset. */
 const signalled = (): string[] =>
   post.mock.calls

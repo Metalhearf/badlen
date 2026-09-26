@@ -13,10 +13,9 @@ const { get, post, ApiError } = await import('../../test/doubles/api');
 // Which account is reading. Mutable, because the whole point of the demonstration test
 // below is that one component answers two ways.
 let isDemo = false;
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo } }),
-}));
-
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', isDemo } }));
 vi.mock('../../lib/clipboard', () => ({ copyText: vi.fn(async () => true) }));
 vi.mock('../../lib/download', () => ({ downloadBlob: vi.fn() }));
 

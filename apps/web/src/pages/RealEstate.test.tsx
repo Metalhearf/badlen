@@ -5,8 +5,9 @@ import { act, render, screen } from '@testing-library/react';
 
 vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
-vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { isDemo: false } }) }));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { isDemo: false } }));
 const { RealEstate } = await import('./RealEstate');
 const { formatEur } = await import('../lib/format');
 const i18n = (await import('../i18n')).default;

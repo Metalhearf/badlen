@@ -25,14 +25,13 @@ installLocalStorage();
 vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, del } = await import('../../test/doubles/api');
 
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({
-    user: { username: 'ada', isDemo: false },
-    logout: vi.fn(),
-    refresh: vi.fn(),
-  }),
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({
+  user: { username: 'ada', isDemo: false },
+  logout: vi.fn(),
+  refresh: vi.fn(),
 }));
-
 const { DangerZoneCard } = await import('./DangerZone');
 
 const t = (key: string, opts?: Record<string, unknown>) => i18n.t(`settings:${key}`, opts ?? {});

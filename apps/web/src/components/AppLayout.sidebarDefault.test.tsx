@@ -33,10 +33,9 @@ beforeEach(() => {
   patch.mockImplementation((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
 });
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /** `badlen-sidebar` holds the word, not a boolean: this is what the app already wrote. */
 const CACHE_KEY = 'badlen-sidebar';
 

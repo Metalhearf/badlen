@@ -14,13 +14,12 @@ const refresh = vi.fn();
 // Which account is reading. Mutable, because the demonstration suite at the foot of
 // this file asks the same card to answer the other way.
 let isDemo = false;
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({
-    user: { id: 'u1', firstName: 'Demo', lastName: 'Compte', isDemo },
-    refresh,
-  }),
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({
+  user: { id: 'u1', firstName: 'Demo', lastName: 'Compte', isDemo },
+  refresh,
 }));
-
 const i18n = (await import('../../i18n')).default;
 const { ProfileTab } = await import('./ProfileTab');
 

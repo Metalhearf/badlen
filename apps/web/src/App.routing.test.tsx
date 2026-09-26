@@ -1,6 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import i18n from './i18n';
 import { installLocalStorage } from './test/localStorage';
 import { installMatchMedia } from './test/matchMedia';
@@ -34,16 +33,14 @@ beforeEach(() => {
 
 /* Signed in, without the round trip: what this file is about starts once the shell is
    mounted, and an unauthenticated reader is sent to /connexion before any of it. */
-vi.mock('./auth/AuthProvider', () => ({
-  AuthProvider: ({ children }: { children: ReactNode }) => children,
-  useAuth: () => ({
-    user: { id: 'u1', username: 'lecteur', isDemo: false },
-    loading: false,
-    unreachable: false,
-    logout: () => {},
-  }),
+vi.mock('./auth/AuthProvider', () => import('./test/doubles/auth'));
+const { stubSession } = await import('./test/doubles/auth');
+stubSession(() => ({
+  user: { id: 'u1', username: 'lecteur', isDemo: false },
+  loading: false,
+  unreachable: false,
+  logout: () => {},
 }));
-
 /** Enter by URL, then read where the router settled. */
 async function enterAt(address: string) {
   window.history.pushState({}, '', address);

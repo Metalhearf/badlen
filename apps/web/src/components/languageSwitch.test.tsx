@@ -6,8 +6,9 @@ import { ArchivedBadge } from './accounts/AssetsTable';
 import { ProtectedRoute } from './ProtectedRoute';
 
 // The gate only reads `loading`; the provider itself would want a fetch.
-vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: true }) }));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: null, loading: true }));
 /**
  * Two strings that were written straight into the markup and so stayed French for
  * every reader. They are here rather than left to the sweep in i18n/parity.test.ts

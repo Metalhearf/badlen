@@ -8,10 +8,9 @@ installLocalStorage();
 
 const login = vi.fn();
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ login, register: vi.fn(), demoLogin: vi.fn() }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ login, register: vi.fn(), demoLogin: vi.fn() }));
 vi.mock('../lib/api', () => import('../test/doubles/api'));
 const { get } = await import('../test/doubles/api');
 

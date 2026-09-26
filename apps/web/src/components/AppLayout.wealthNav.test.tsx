@@ -73,10 +73,9 @@ beforeEach(() => {
   });
 });
 
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
 /**
  * Mount the shell on one address. The wide sidebar, because the rail draws the entries
  * as icons and this file is about what the words say.

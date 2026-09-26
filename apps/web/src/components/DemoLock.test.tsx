@@ -7,10 +7,9 @@ import { focusable, reachable } from '../test/inert';
 installLocalStorage();
 
 let isDemo = false;
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo } }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', isDemo } }));
 const { DemoLock } = await import('./DemoLock');
 
 function mount() {

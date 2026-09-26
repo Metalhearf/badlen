@@ -20,10 +20,9 @@ vi.mock('./api', () => import('../test/doubles/api'));
 const { get, post, del } = await import('../test/doubles/api');
 
 let demo = true;
-vi.mock('../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { id: 'u1', isDemo: demo } }),
-}));
-
+vi.mock('../auth/AuthProvider', () => import('../test/doubles/auth'));
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', isDemo: demo } }));
 /** Two tiers, one earned: enough to watch a single tick land. */
 const snapshot = (): AchievementsData => ({
   tiers: [

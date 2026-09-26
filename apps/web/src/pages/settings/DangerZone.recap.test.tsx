@@ -24,10 +24,13 @@ const storage = installLocalStorage();
 vi.mock('../../lib/api', () => import('../../test/doubles/api'));
 const { get, put, del } = await import('../../test/doubles/api');
 
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo: false }, refresh: vi.fn(), logout: vi.fn() }),
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({
+  user: { username: 'ada', isDemo: false },
+  refresh: vi.fn(),
+  logout: vi.fn(),
 }));
-
 const { DangerZoneCard } = await import('./DangerZone');
 const { setChapterRead } = await import('../../lib/courseProgress');
 const { COURSE_OUTLINE, COURSE_SECTIONS } = await import('../../lib/courseOutline');

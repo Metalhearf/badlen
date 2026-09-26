@@ -12,10 +12,9 @@ const { get, patch, ApiError } = await import('../../test/doubles/api');
 // Which account is reading. Mutable, because the demonstration suite below asks the
 // same components to answer the other way.
 let isDemo = false;
-vi.mock('../../auth/AuthProvider', () => ({
-  useAuth: () => ({ user: { username: 'ada', isDemo } }),
-}));
-
+vi.mock('../../auth/AuthProvider', () => import('../../test/doubles/auth'));
+const { stubSession } = await import('../../test/doubles/auth');
+stubSession(() => ({ user: { username: 'ada', isDemo } }));
 const { CategoriesTab } = await import('./CategoriesTab');
 const i18n = (await import('../../i18n')).default;
 
