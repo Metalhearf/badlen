@@ -38,11 +38,6 @@ export function readSource(file: string): string {
   return readFileSync(join(ROOT, file), 'utf8');
 }
 
-/** The absolute path of a file under `apps/api/src`, for the few callers that need one. */
-export function sourcePath(file: string): string {
-  return join(ROOT, file);
-}
-
 /** Where `apps/api/src` is, for a caller walking a sibling tree beside it. */
 export const API_SRC = ROOT;
 
