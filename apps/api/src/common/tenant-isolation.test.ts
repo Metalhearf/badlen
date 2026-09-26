@@ -25,8 +25,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
-import { AnalysisController } from '../analysis/analysis.controller';
-import { AnalysisService } from '../analysis/analysis.service';
+import { ScopeAnalysisController } from '../scope-analysis/scope-analysis.controller';
+import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 
 /**
  * Tenant isolation between accounts, route by route.
@@ -638,8 +638,8 @@ describe('Tenant isolation: /analysis', () => {
         return Promise.resolve(null);
       },
     } as never;
-    return new AnalysisController(
-      new AnalysisService(db.client(), new PositionsService(db.client(), composition)),
+    return new ScopeAnalysisController(
+      new ScopeAnalysisService(db.client(), new PositionsService(db.client(), composition)),
     );
   }
 

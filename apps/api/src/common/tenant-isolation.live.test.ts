@@ -29,8 +29,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
-import { AnalysisController } from '../analysis/analysis.controller';
-import { AnalysisService } from '../analysis/analysis.service';
+import { ScopeAnalysisController } from '../scope-analysis/scope-analysis.controller';
+import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
 
 /**
  * Tenant isolation between accounts, played against a real PostgreSQL.
@@ -328,8 +328,8 @@ async function world() {
     // one double answers "nothing known" rather than staying `unreachable`: what has to
     // hold is that a foreign scope never gets that far, and a scope of one's own weighs
     // one's own lines only.
-    analysis: new AnalysisController(
-      new AnalysisService(db, new PositionsService(db, { fetch: () => null } as never)),
+    analysis: new ScopeAnalysisController(
+      new ScopeAnalysisService(db, new PositionsService(db, { fetch: () => null } as never)),
     ),
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),

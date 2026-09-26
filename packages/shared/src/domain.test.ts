@@ -313,7 +313,7 @@ describe('labels', () => {
    * Two doors and not three: the table both answers are built from stays inside the module.
    *
    * It was exported, and being exported is what made it reachable by the readers that meant
-   * the other answer -- `analysis.service.ts` and the three category columns of the fees
+   * the other answer -- `scope-analysis.service.ts` and the three category columns of the fees
    * screen all indexed it while their own comments promised the grouping the rest of the
    * product uses. A table indexed by a type carries no claim about which question it
    * answers; the two functions do, in their names. So the surface offers only those, and

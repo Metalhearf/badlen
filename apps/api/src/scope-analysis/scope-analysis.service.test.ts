@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Nothing here renders.
 import { describe, expect, it, vi } from 'vitest';
-import { AnalysisService } from './analysis.service';
+import { ScopeAnalysisService } from './scope-analysis.service';
 import type { PositionsService } from '../positions/positions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -47,7 +47,7 @@ function makeService(
     },
   } as unknown as PrismaService;
   return {
-    service: new AnalysisService(prisma, positionsService),
+    service: new ScopeAnalysisService(prisma, positionsService),
     compositionForAsset,
   };
 }
@@ -67,7 +67,7 @@ const world = () => ({
   },
 });
 
-describe('AnalysisService: what a scope costs', () => {
+describe('ScopeAnalysisService: what a scope costs', () => {
   it('reads the fee projection over the scope, not over the portfolio', async () => {
     const { service } = makeService(
       [
@@ -113,7 +113,7 @@ describe('AnalysisService: what a scope costs', () => {
   });
 });
 
-describe('AnalysisService: what a scope is made of', () => {
+describe('ScopeAnalysisService: what a scope is made of', () => {
   it('weighs each fund by its value and adds the sectors they share', async () => {
     const { service } = makeService(
       [pos({ id: 'h1', value: 30000 }), pos({ id: 'h2', accountType: 'cto', value: 10000 })],

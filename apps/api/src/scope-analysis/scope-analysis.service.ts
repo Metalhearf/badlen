@@ -80,7 +80,7 @@ const LOOKUP_CONCURRENCY = 4;
  * or its domicile would put an unsupported number on somebody's money.
  */
 @Injectable()
-export class AnalysisService {
+export class ScopeAnalysisService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly positions: PositionsService,

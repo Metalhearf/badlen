@@ -25,7 +25,7 @@ import { DataIoModule } from './data-io/data-io.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { PositionsModule } from './positions/positions.module';
 import { FeesModule } from './fees/fees.module';
-import { AnalysisModule } from './analysis/analysis.module';
+import { ScopeAnalysisModule } from './scope-analysis/scope-analysis.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
 import { RealEstateModule } from './real-estate/real-estate.module';
 import { ProfileModule } from './profile/profile.module';
@@ -65,7 +65,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     ApiKeysModule,
     PositionsModule,
     FeesModule,
-    AnalysisModule,
+    ScopeAnalysisModule,
     RecommendationsModule,
     RealEstateModule,
     ProfileModule,
