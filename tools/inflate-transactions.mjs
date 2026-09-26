@@ -5,13 +5,12 @@
  * ## Why this exists
  *
  * The question it serves is "at how many rows does the operations list stop being
- * pleasant", and the seeded demonstration account holds 414 of them. The recipe that
- * used to answer it was thirteen SQL copies of those 414, each shifted back thirty days,
- * which produces the right row count and the wrong page: thirteen rows carry the same
- * label, the same amount and the same category, so a search matches in multiples of
- * thirteen, a filter selects in multiples of thirteen, and every string the browser
- * draws is one of forty-three. A list is measured for what it draws, so what it draws
- * has to look like a statement.
+ * pleasant", and the seeded demonstration account holds a few hundred of them. Copying
+ * those rows in SQL, each copy shifted back a month, produces the right row count and the
+ * wrong page: every copy carries the same label, the same amount and the same category,
+ * so a search matches in multiples of the copy count and every string the browser draws
+ * is one of a handful. A list is measured for what it draws, so what it draws has to look
+ * like a statement.
  *
  * So this generates instead of copying. The shape it aims at is the one a real reader's
  * database has: a spine of monthly commitments (the salary, the rent, the loan, the

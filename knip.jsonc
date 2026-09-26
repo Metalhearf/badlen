@@ -1,41 +1,35 @@
 {
-  // Dead-code detection. `pnpm knip` from the root walks the four workspaces and
-  // reports files, exports and dependencies nothing reaches.
+  // Dead-code detection. `pnpm knip` from the root walks the workspaces and reports
+  // files, exports and dependencies nothing reaches.
   //
-  // It is a report, not a gate, and that is a deliberate choice rather than a
-  // consequence of it being red: a gate would refuse every export added before its
-  // first caller unless that export is tagged, and the call was made not to spend
-  // that friction. What the configuration below buys instead is silence: with the
-  // nine benign findings silenced at their declaration, `pnpm knip` prints nothing,
-  // so the next real one is visible on sight.
-  //
-  // The count is checkable rather than asserted. Run knip against an empty
-  // configuration and it prints those nine and nothing else -- one file, one
-  // dependency, one devDependency, four unlisted dependencies and two exports:
+  // A report and not a gate, deliberately: a gate would refuse every export added before
+  // its first caller unless that export is tagged, and that friction was not worth
+  // spending. Which is what makes the configuration below worth its lines: with the
+  // benign findings silenced at their declaration, `pnpm knip` prints nothing, so the
+  // next real one is visible on sight rather than being one more line of a list nobody
+  // reads. What it silences is checkable rather than asserted:
   //
   //   printf '{}' > /tmp/knip-bare.json && pnpm exec knip -c /tmp/knip-bare.json
   //
-  // Everything else is default on purpose. Knip already finds every entry point of
-  // this repo through its plugins: nest for the API, vite and playwright for the web
-  // app (specs under e2e/ included), the `bin` field for the MCP server, and vitest
-  // for the three test suites.
+  // Everything else is default on purpose: knip finds every entry point of this repo
+  // through its plugins. The entries below are the dependencies its analysis cannot see,
+  // and the configuration constants that are exported deliberately.
   //
-  // On dependencies specifically, the silence has been checked by hand rather than
-  // trusted. Before deleting a package.json line nothing imports, check it is not
-  // (a) a binary a script calls, which is how `nest`, `vite`, `prisma`, `playwright`,
-  // `eslint`, `prettier`, `knip` and the two tsc aliases are used; (b) named by a
-  // config file, like `@nestjs/schematics` in nest-cli.json or `jsdom` as vitest's
-  // environment; (c) a peer another package loads at runtime, the trap being `rxjs`,
-  // which nothing in apps/api imports and which @nestjs/common and @nestjs/core both
-  // require at every boot; or (d) a types-only package, read by the compiler and
-  // cited by no line.
+  // A dependency nothing imports is usually reached another way, so before deleting one
+  // check it is not (a) a binary a script calls, which is how the compilers, the
+  // bundlers and the linters are used; (b) named by a config file; (c) a peer another
+  // package loads at runtime, the trap being `rxjs`, which nothing in apps/api imports
+  // and which Nest requires at every boot; or (d) a types-only package, read by the
+  // compiler and cited by no line.
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Two constants are exported without anyone importing them, and that is the intent
-  // rather than an oversight: each states the set its own module accepts, next to the
-  // reader that consumes it -- `BUDGET_WINDOWS` sits two lines above the `@IsIn`,
-  // `TIER_MARKS` one line above the function that indexes it. The line drawn here is
-  // that a constant nothing reads at all is dead and loses its `export`, while one its
-  // own module reads is that module's stated contract and keeps it.
+  // Some constants are exported without anyone importing them, and that is the intent:
+  // each states the set its own module accepts, next to the validator or the type that
+  // reads it. A type nobody imports is noise and loses its `export`; a configuration
+  // constant is the module's stated contract and keeps it.
+  //
+  // Each one is read by its own file, which is the half a tag cannot say: an export
+  // nothing imports and nothing beside it uses is dead rather than stated, and a grep for
+  // the name in its own module is what tells the two apart.
   "tags": ["-contract"],
   "workspaces": {
     ".": {

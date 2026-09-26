@@ -42,8 +42,8 @@
  *
  * ## The states
  *
- * Rest is not the whole story: the defect that started this night was in a *selected*
- * state. `STATES` picks what to measure. `rest` is the page as it sits; `hover` and
+ * Rest is not the whole story: a defect can live in a selected state alone. `STATES`
+ * picks what to measure. `rest` is the page as it sits; `hover` and
  * `focus` re-measure the interactive elements with `:hover` and `:focus-visible` forced
  * on, through CDP (`Emulation.forceCSSState` is not exposed, so this uses the protocol's
  * `CSS.forcePseudoStates`), which is the only way to read a hover colour without moving a

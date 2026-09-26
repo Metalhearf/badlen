@@ -389,65 +389,29 @@ jobs:
   # run by hand. They are separate jobs on purpose, so a lint error still fails in a
   # couple of minutes instead of waiting behind an image build.
   #
-  # They no longer run on every push. Together they were the bulk of the runner minutes
-  # a single push cost on a private repository -- what each of them takes is measured
-  # further down -- for an answer that rarely changes between two commits of the same
-  # afternoon. `check` stays the gate; these four doors open them:
+  # They no longer run on every push. Together they were the bulk of the runner minutes a
+  # single push cost on a private repository, for an answer that rarely changes between
+  # two commits of the same afternoon. `check` stays the gate; four doors open these two:
   #
   #   - a `v*` tag, so cutting a release exercises the whole thing;
   #   - the Actions tab, on any branch, when you want them;
-  #   - an `e2e` label on a pull request, for a change that touches the interface
-  #     and deserves the proof before it lands;
+  #   - an `e2e` label on a pull request, for a change that touches the interface and
+  #     deserves the proof before it lands;
   #   - the nightly schedule, which is the one nobody has to remember.
   #
-  # The fourth door was added on 2026-09-06 and paid for itself the same day. The
-  # first three all need somebody to act: tag, click, or label. `main` needs none of
-  # them, so nothing ever ran this suite on `main`. What one full run measured that
-  # day, with the three repairs that came with this change already applied: 12 failed,
-  # 33 passed and 3 skipped, of 48 tests. That run was a local one, in the pinned
-  # Playwright image against the same API and the same database, like the green figures
-  # further down: no runner ever ran the suite in that state, which is why this one
-  # figure carries no run number. What the suite scored before those three repairs was
-  # never measured, so no figure is given for it. Every one of the twelve landed through
-  # a green pull request, because the job that would have caught them was *skipped*.
-  #
-  # Eleven of those twelve were marked `test.fixme` for a day and were rewritten on
-  # 2026-09-07 against the screens that replaced the pages they walked. The twelfth was
-  # never quarantined, because it walks a live route and is right, so a night can still
-  # go red on it -- which is the honest state of the suite rather than a green one
-  # bought by switching a good test off. Nothing is quarantined today.
-  #
-  # What the fourth door costs. Every figure below was measured; where it came from is
-  # written beside it.
-  #
-  #   - the suite itself, green, run end to end four consecutive times in the pinned
-  #     Playwright image, locally: 6m50, 7m00, 7m12, 7m30.
-  #   - the End-to-end job on GitHub, on runs 34008590381 and 34006846774: 10m05 and
-  #     12m26, of which 8m42 was the suite. Both had red tests in them, and a red test
-  #     costs its 30s timeout.
-  #   - the Production image job, on those same two runs: 3m14 and 3m51.
-  #   - one night is those two jobs and nothing else, and it costs 12m11 of machine:
-  #     `check` and `live` sit the schedule out. Read off run 34072864346, a
-  #     `workflow_dispatch` green on both, 2026-09-07 at 01:23 UTC -- End-to-end 8m28,
-  #     of which 6m48 was the suite at 34 passed and 14 skipped of 48 (the eleven then
-  #     quarantined, plus the three), and the Production image job 3m43 beside it. This
-  #     is the one measurement that is a whole night, green, on a runner: the two
-  #     figures above it are red runs, and the local ones are not a runner at all.
-  #   - on every push to `main` instead, those same two jobs would be paid 6.7 times a
-  #     day. Read on 2026-09-06 from the Actions run history rather than from the commit
-  #     log: 100 CI runs triggered by a push to `main`, spread over 15 active calendar
-  #     days. Those are pushes and not commits, which is why `git log` answers something
-  #     else. Rebuild it with `gh api
-  #     'repos/Metalhearf/badlen/actions/runs?per_page=100&branch=main&event=push'`.
-  #   - keeping it on the label alone costs nothing and answers nothing: it is what was
-  #     in place while the suite rotted.
+  # The fourth door is the one that matters: the first three all need somebody to act,
+  # and `main` needs none of them, so nothing ever ran this suite on the branch
+  # everything lands on. A suite nothing runs rots, and it did.
   #
   # A nightly failure names a night rather than a commit. At this cadence that is a
   # handful of commits to look through, and re-running the job from the Actions tab on
   # any of them settles it.
   #
-  # Locally they are `pnpm --filter @badlen/web test:e2e` against a running dev
-  # stack; CONTRIBUTING.md has the details.
+  # Locally they are `pnpm --filter @badlen/web test:e2e` against a running dev stack;
+  # CONTRIBUTING.md has the details.
+  #
+  # `QUARANTINE` in apps/web/e2e/helpers.ts keeps the record of what is switched off and
+  # the bar a new entry has to clear; it is not copied here.
   #
   # The condition is spelled out on both jobs rather than shared through a YAML
   # anchor: an anchor has to be declared somewhere, and every spot available here is

@@ -36,9 +36,8 @@
  * outside the card, cut mid-figure: the reader sees "285 0". Amounts are measured where they
  * are actually painted, with a `Range`.
  *
- * It does not sign in at every width: it signs in once and replays that storage state.
- * (Not because of the rate limiter, which this line used to blame; `signInOnce` in
- * `lib/badlen-page.mjs` holds why that was never it.) Nor does it choose its sign-in path
+ * It does not sign in at every width: it signs in once and replays that storage state
+ * (`signInOnce` in `lib/badlen-page.mjs` holds why). Nor does it choose its sign-in path
  * with `if (await demo.count())` right after `networkidle`, because the demo button only
  * exists once `GET /auth/config` has answered: a count of 0 means no click, every route
  * measured as the login form, and a report shaped exactly like a good one. Signing in is a

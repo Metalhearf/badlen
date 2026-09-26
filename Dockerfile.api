@@ -31,15 +31,12 @@ RUN pnpm --filter @badlen/shared build
 FROM deps AS apibuild
 COPY apps/api apps/api
 # Three things about the steps below:
-#   - the runtime closure carries the Prisma CLI whole, because the container applies
-#     its own migrations before it serves (see the runtime stage's CMD). Since Prisma 7
-#     that CLI brings Prisma Studio, `@prisma/dev` and a driver for every database
-#     Prisma supports, which is what takes the image from 324 MB to 534 MB.
-#     That is the price of not running a second container just to migrate, and it is
-#     paid deliberately: pruning the CLI means deleting parts of somebody else's
-#     package, and this project would rather carry the megabytes than that maintenance.
-#   - `--no-optional` drops the optional dependencies nothing here loads: `typescript`,
-#     `pg-cloudflare` and `@types/react-dom`, 23 MB of them.
+#   - the runtime closure carries the Prisma CLI whole, because the container applies its
+#     own migrations before it serves (see the runtime stage's CMD). That CLI brings
+#     Prisma Studio and a driver for every database Prisma supports, which is most of the
+#     image's size. It is the price of not running a second container just to migrate:
+#     pruning the CLI means deleting parts of somebody else's package.
+#   - `--no-optional` drops the optional dependencies nothing here loads.
 #   - one generate is enough, and it has to come before the compile: the generator writes
 #     TypeScript into apps/api/src/generated/prisma, so `nest build` compiles it along
 #     with the rest into dist and `pnpm deploy` carries the compiled client. Nothing
@@ -62,12 +59,11 @@ RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=apibuild /app /app
-# The version this image runs, committed at the root of the repository. It has to be
-# copied in because `pnpm deploy` only carries the API's own closure, and it has to be a
-# file in the first place because `.git` is not in the build context: `git rev-parse`
-# reached nothing here, which is why every image ever built called itself `dev`. The API
-# reads it from beside its `dist` (see src/version/version.ts) and serves it; the
-# `webbuild` stage above compiled the same file's contents into the app shell.
+# The version this image runs, committed at the root of the repository. Copied in because
+# `pnpm deploy` carries the API's own closure alone, and a file in the first place because
+# `.git` is not in the build context, so a git revision would call every image `dev`. The
+# API reads it from beside its `dist` (see src/version/version.ts); the `webbuild` stage
+# compiled the same file's contents into the app shell.
 COPY VERSION /app/VERSION
 # The compiled SPA, served by the API from /app/public. `resolveWebRoot` looks for it
 # one directory up from the compiled entry point (/app/dist/main.js), so the layout

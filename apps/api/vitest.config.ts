@@ -11,16 +11,16 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     root: './',
     // Every test file paying for its own module graph is where this suite's time went,
-    // and nothing here asks for a fresh registry per file, so one context is shared
-    // across a worker's files.
+    // and nothing here asks for a fresh registry per file. Sharing one context across a
+    // worker's files takes most of the import phase out of the run.
     //
-    // The price of sharing a registry is a module with mutable top-level state leaking
-    // from one file to the next. What holds that is teardown hygiene: no `vi.mock`
-    // anywhere in this suite, every `stubGlobal` matched by an `unstubAllGlobals`, every
-    // `Logger.prototype` spy restored -- and it is what a new test file has to keep.
+    // The price is a module with mutable top-level state leaking from one file to the
+    // next, and what holds it is teardown hygiene this suite already has: no `vi.mock`
+    // anywhere in it, every `stubGlobal` matched by an `unstubAllGlobals`, every spy
+    // restored. That is what a new test file has to keep.
     //
-    // The web suite is the counter-example and keeps its isolation: its files reach for
-    // `vi.mock`, each mocking the API its own way, and the same flag there fails them.
+    // The web suite is the counter-example and keeps its isolation: most of its files
+    // reach for `vi.mock`, each mocking the API its own way.
     isolate: false,
   },
   plugins: [
