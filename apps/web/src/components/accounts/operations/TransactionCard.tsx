@@ -1,0 +1,82 @@
+import { useTranslation } from 'react-i18next';
+import { formatEur, signClass } from '../../../lib/format';
+import { formatDate } from '../../../lib/prefs';
+import { Money } from '../../../lib/privacy';
+import { RecordCard, RecordFact } from '../../recordList';
+import type { TxRow } from '../../TransactionDialog';
+import {
+  CategorySelect,
+  NoteEditor,
+  TransactionButtons,
+  TransactionCharges,
+  type OperationActions,
+} from './operationControls';
+
+/**
+ * One operation, as a record rather than a table row.
+ *
+ * The label and the amount share the first line, and that is the whole repair: the
+ * amount column of this table sat 250px past the right edge of a phone, so a reader
+ * scrolling their operations could see what they spent money on and never how much.
+ * The date and the account go underneath, and the category box gets the full width
+ * of the record, which is the first time on a phone it has been wide enough to read
+ * `Loisirs et sorties > Restaurants` without cutting it in half.
+ */
+export function TransactionCard({
+  tx,
+  categories,
+  actions,
+}: {
+  tx: TxRow;
+  categories: { value: string; label: string }[];
+  actions: OperationActions;
+}) {
+  const { t } = useTranslation('pages');
+  return (
+    <RecordCard
+      title={<span className="text-sm font-medium">{tx.label}</span>}
+      amount={
+        <RecordFact
+          label={t('transactions.form.amount')}
+          className={`tnum text-sm font-medium ${signClass(Number(tx.amount))}`}
+        >
+          <Money>{formatEur(tx.amount)}</Money>
+        </RecordFact>
+      }
+      meta={
+        <span className="min-w-0 break-words">
+          <RecordFact label={t('transactions.form.date')} className="tnum">
+            {formatDate(tx.date)}
+          </RecordFact>
+          {' · '}
+          <RecordFact label={t('transactions.form.account')}>{tx.accountName}</RecordFact>
+        </span>
+      }
+    >
+      <TransactionCharges tx={tx} />
+      {actions.noting === tx.id ? (
+        <NoteEditor tx={tx} onClose={actions.onNoteClose} onSaved={actions.onNoteSaved} />
+      ) : (
+        tx.note && <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{tx.note}</p>
+      )}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        {/* Tall enough to be pressed with a thumb, and given the whole width of the
+          record: it is the first time on a phone this box has been wide enough to read
+          `Loisirs et sorties > Sorties culturelles` without cutting it in half. */}
+        <CategorySelect
+          tx={tx}
+          options={categories}
+          onChange={(categoryId) => actions.onCategory(tx, categoryId)}
+          className="min-h-11 min-w-0 flex-1 py-2"
+        />
+        <TransactionButtons
+          tx={tx}
+          roomy
+          onNote={() => actions.onNote(tx)}
+          onEdit={() => actions.onEdit(tx)}
+          onDelete={() => actions.onDelete(tx)}
+        />
+      </div>
+    </RecordCard>
+  );
+}

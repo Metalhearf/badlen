@@ -83,7 +83,10 @@ describe('the 44px touch floor', () => {
    */
   it.each([
     ['components/rowActions.tsx', 'the row action every list is supposed to use'],
-    ['components/accounts/OperationsOverview.tsx', "the operations table's own copy of it"],
+    [
+      'components/accounts/operations/operationControls.tsx',
+      "the operations table's own copy of it",
+    ],
     ['pages/settings/CategoriesTab.tsx', 'the rename, add and delete of a category'],
     ['pages/settings/SecurityTab.tsx', 'revoking a session'],
     ['components/accounts/AssetsTable.tsx', 'the sortable column headers'],
