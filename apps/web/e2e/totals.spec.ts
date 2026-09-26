@@ -70,8 +70,8 @@ function categoryOf(type: string): string {
 
 /** The row of one account, inside the category the accounts screen files it under. */
 async function openAccountRow(page: Page, type: string, name: string): Promise<Locator> {
-  // One click and not two: the categories hang off the wealth entry in the sidebar, so
-  // the category is reached directly instead of through the screen that used to list it.
+  // One click and not two: the categories hang off the wealth entry in the sidebar, so a
+  // category is reached directly rather than through the screen that lists them.
   await page.getByRole('link', { name: categoryOf(type), exact: true }).click();
   return page.getByRole('row').filter({ hasText: name });
 }
@@ -143,7 +143,7 @@ async function addManualAccount(
     .click();
   await expect(page.getByRole('heading', { name: wealthFr.add.title })).toBeVisible();
   // Scoped to the page: a tile of this hub and a category entry of the sidebar carry the
-  // same name, the categories hanging off the wealth entry since 2026-09-06.
+  // same name, the categories hanging off the wealth entry.
   await page
     .getByRole('main')
     .getByRole('link', { name: fromLocale(wealthFr.add.tiles, tile).title })

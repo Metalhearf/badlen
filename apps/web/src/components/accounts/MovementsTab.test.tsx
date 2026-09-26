@@ -29,22 +29,15 @@ const i18n = (await import('../../i18n')).default;
 /**
  * The Mouvements tab of a category and of an account.
  *
- * What is under test is the four decisions this tab makes, because each of them shows on
- * screen and each could have been made the other way:
+ * What is under test is the decisions this tab makes, each of which shows on screen and
+ * could have been made the other way: both natures of movement are drawn and each says
+ * what it is; the columns are the ones the perimeter has something to put in; the
+ * percentage is on a purchase and on nothing else; both natures are corrected here rather
+ * than on another page; and the one link out is the ledger narrowed to this account, drawn
+ * on a compte alone.
  *
- *  - both natures of movement are drawn, and each says what it is rather than borrowing the
- *    other's shape: a purchase has no sign and a cash flow does;
- *  - the columns are the ones the perimeter has something to put in, so a current account
- *    draws no quantity and a PEA draws no dash where a category would;
- *  - the percentage is on a purchase and on nothing else;
- *  - both natures are corrected here, in a form that opens on the movement clicked, and
- *    neither sends the reader to another page to do it;
- *  - the one link out is the ledger of operations narrowed to this account, and it is drawn
- *    on a compte alone, because that list has no filter naming several accounts.
- *
- * The month figures are asserted as coming from the answer rather than as computed here: an
- * amount summed in the browser is a cent waiting to be lost, so this screen must not be
- * doing it.
+ * The month figures are asserted as coming from the answer rather than as computed here:
+ * an amount summed in the browser is a cent waiting to be lost.
  */
 
 /** The one field of an account row this tab reads. The rest of `AccountRow` is not its business. */

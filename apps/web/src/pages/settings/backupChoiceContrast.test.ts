@@ -4,35 +4,21 @@ import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../../test/paletteContrast';
 
 /**
- * What the picked backup option is allowed to look like, measured rather than asserted
- * in prose.
+ * What the picked backup option is allowed to look like, measured rather than asserted in
+ * prose.
  *
- * The two boxes are a radio group now, so one of them is always the answer and it has
- * to look like the answer. The rule it has to keep is the repository's own: the
- * highlight may not rest on hue alone, because a reader who cannot tell --brand from
- * --line still has to see which of the two files the export button is about to write.
+ * One of the two boxes is always the answer and has to look like the answer, and the
+ * highlight may not rest on hue alone: a reader who cannot tell --brand from --line still
+ * has to see which of the two files the export button is about to write.
  *
- * Four things carry it, and the words are the only one not measured here:
+ * Four things carry it: the border of the picked box, its thickness (a 1px ring hugging
+ * the border rather than a wider border, so changing one's mind costs no reflow), the
+ * filled chips beside its two lists, and the words in the box.
  *
- *  - The border of the picked box, --brand where the other keeps --line.
- *  - Its thickness, two pixels where the other has one. Drawn as a 1px ring hugging
- *    the 1px border rather than as a wider border, so choosing the other option costs
- *    no reflow.
- *  - The chips beside its two lists, filled --positive for `+` and --negative for `-`
- *    where the other box keeps --surface-2. A colour, therefore a channel some readers
- *    do not have, which is why the glyph inside it is not allowed to move: take the
- *    fill away and `+` and `-` still say present and absent. What is measured below is
- *    that the fill is legible where it is spent, in every palette.
- *  - The words "what you will get" in the box, which no palette can take away.
- *
- * The middle one is not decoration, and the numbers below are the reason. --brand
- * against --surface never drops under 5.14:1, so the picked border is plainly visible
- * against the card. But --brand against --line, which is the entire difference between
- * the two borders, collapses to 1.03:1 in high-contrast light and 1.56:1 in
- * high-contrast dark: in that palette the two tokens are the same black, and a
- * hue-only highlight does not exist at all, in colour or in greyscale. Thickness is
- * what still says it there. Contrast is a ratio of relative luminances, so every
- * figure here is already the greyscale one.
+ * The thickness is not decoration. --brand against --surface is plainly visible, but
+ * --brand against --line — the entire difference between the two borders — collapses on
+ * the high-contrast palettes, where both tokens are the same black and a hue-only
+ * highlight does not exist at all.
  */
 
 /** WCAG 1.4.11: a part of a control that carries meaning needs this against what it touches. */

@@ -30,21 +30,18 @@ const i18n = (await import('../../i18n')).default;
 /**
  * The day an envelope was opened, as the Réglages tab lets it be stated.
  *
- * This card writes to the account and the column it writes is the one the Fiscalité tab
- * computes a threshold from, so what is held here is what it refuses to send, and that it
- * says so. The refusal that matters most is the empty one: `DateField` answers `''` for
- * anything it cannot parse, the route reads `''` as "erase this column", and a press of
- * Enregistrer halfway through typing therefore wiped a date nobody meant to touch --
- * silently, since nothing read the answer either.
+ * The column this card writes is the one the Fiscalité tab computes a threshold from, so
+ * what is held here is what it refuses to send, and that it says so. The refusal that
+ * matters most is the empty one: `DateField` answers `''` for anything it cannot parse and
+ * the route reads `''` as "erase this column", so a save halfway through typing wipes a
+ * date nobody meant to touch.
  *
- * Clearing on purpose is still reachable, by its own button, and that is asserted too: a
- * refusal that also removes the way out would make the first typo permanent.
+ * Clearing on purpose is still reachable by its own button, and that is asserted too: a
+ * refusal that also removed the way out would make the first typo permanent.
  *
- * Two more things are held here, and they are the reason the card exists at all: it is
- * offered on the accounts -- not the types -- where the date is useful and no other screen
- * writes it; and a date typed on this tab is what makes the Fiscalité tab date the
- * threshold, which is asserted on the whole account screen rather than on the two cards
- * side by side.
+ * Two more things are held here: the card is offered on the accounts — not the types —
+ * where the date is useful and no other screen writes it, and a date typed on this tab is
+ * what makes the Fiscalité tab date the threshold.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');

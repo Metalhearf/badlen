@@ -8,28 +8,18 @@ import { describe, expect, it } from 'vitest';
  * Every chart box owns a height, and a floor is not one.
  *
  * `ChartFrame` puts a `<ResponsiveContainer height="100%">` inside the box its caller
- * classes, so the box has to give that percentage something to resolve against. A
- * `height` does. A `min-height` does not, and it is worse than not doing it: the box is
- * drawn at the floor, so the card is exactly as tall as it would be with a chart in it,
- * and the chart inside is 0 px. The reader gets a titled card, its period chips, its
- * amount, and 224 px of blank paper where the curve is.
+ * classes, so the box has to give that percentage something to resolve against. A `height`
+ * does; a `min-height` does not, and is worse than nothing: the card is exactly as tall as
+ * it would be with a chart in it, and the chart inside is 0px.
  *
- * The pair that produces it is `min-h-*` together with `flex-1`. `flex-1` is
- * `flex-basis: 0`, and a flex item whose basis is zero has no definite main size unless
- * its own flex container has one; the box then resolves `100%` against nothing. Where the
- * card is stretched by a row it sits in -- the Performance curve beside a distribution
- * ring, the fee scanner in its row of three -- the container does have a height and the
- * chart appears, which is exactly what let this survive: it worked on every screen but
- * the ones where the card stands alone. On the demonstration account those are the
- * passbooks, whose Performance card is the only drawing on their screen; measured in
- * Chromium at 1280, 768, 390 and 1600, the box 700 x 224 and the container inside it
- * 700 x 0, with no `<svg>` at all.
+ * The pair that produces it is `min-h-*` together with `flex-1`, whose basis of zero
+ * leaves the box no definite main size unless its own container has one. Where a row
+ * stretches the card the container does have a height and the chart appears, which is why
+ * it survives on every screen but the ones where the card stands alone.
  *
- * `h-* grow` is the fix and keeps every measurement the floor was chosen for: the box is
- * the height where nothing stretches it (224 px on a passbook) and grows past it where
- * something does (244 px on the securities category at 1280, the same figure `flex-1`
- * gave). So this refuses the pair rather than the floor: a `min-h` on a box that does not
- * flex is a different thing and answers for itself.
+ * `h-* grow` is the fix and keeps every measurement the floor was chosen for. So this
+ * refuses the pair rather than the floor: a `min-h` on a box that does not flex is a
+ * different thing and answers for itself.
  */
 describe('the box a chart is drawn in', () => {
   const root = join(__dirname, '..');

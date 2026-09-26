@@ -8,32 +8,17 @@ import { PALETTES, contrast } from '../test/paletteContrast';
 /**
  * What the chosen chip is allowed to look like, measured rather than asserted in prose.
  *
- * `Chip` is the one drawing behind every view switch in the app: the seven windows over
- * the wealth curve, the two readings of that curve, the two readings of the allocation
- * ring beside it, net against invested on Performance, the three appearances in
- * Preferences. So whatever names the chosen one is spent everywhere at once, and it has
- * two obligations. Its label is text, so 4.5:1 against the ground behind it. And it may
- * not rest on hue alone, because a reader who cannot separate two colours still has to
- * see which period the curve is drawn over.
+ * `Chip` is the one drawing behind every view switch in the app, so whatever names the
+ * chosen one is spent everywhere at once, and it has two obligations: its label is text,
+ * so 4.5:1 against the ground behind it, and it may not rest on hue alone.
  *
  * A fill is the obvious answer and it is the one this measures away. Legibility is not
- * what rules it out: `--surface-2` is the app's own recessed grey, and `--ink` on it reads
- * 4.53:1 at its worst of the twenty-four palettes (solarized light), over the 4.5 floor,
- * so a fill would be readable.
+ * what rules it out — a fill would be readable — but a fill has to be seen to say
+ * anything, and none of the three grounds shows itself against the card. So the
+ * distinction stays on a 1px `--ink` box, which is a shape and not a colour.
  *
- * What rules it out is the other obligation. A fill has to be seen
- * to say anything, and none of the three grounds shows itself against the card: 1.06:1
- * for `--surface-2` on `--surface` at its widest, 1.00:1 for `--paper`, against the 3:1
- * a meaningful part of a control owes. So there is still no fill that both stays legible
- * and shows itself, and the distinction stays on a 1px `--ink` box, which is 5.61:1 at
- * its floor and is a shape, not a colour.
- *
- * The classes are read out of `ui.tsx` rather than listed here. A copy has no way to
- * stay in step with what it copied, and a contrast test measuring a treatment the
- * component stopped drawing passes while the screen regresses.
- *
- * Contrast is a ratio of relative luminances and nothing else, so every figure below is
- * already the greyscale answer: it does not move when the hue is taken away.
+ * The classes are read out of `ui.tsx` rather than listed here: a contrast test measuring
+ * a treatment the component stopped drawing passes while the screen regresses.
  */
 
 /** WCAG 1.4.3: what a label has to clear against whatever is behind it, at this size. */

@@ -9,34 +9,17 @@ import { riskBand } from '../lib/profile';
 /**
  * The risk tile's headline is text, and this is the floor text has to clear.
  *
- * `riskBand` answers the asset-class ramp, which is right: the score is an exposure
- * computed from an allocation, so a measure gets a ramp and not a traffic light, and the
- * legend under the tile paints those same classes. What must not go with that decision
- * is the band's name: painted in the band's colour, a `--c-*` hue becomes the ink of a
- * 20px line of text.
+ * `riskBand` answers the asset-class ramp, which is right for a measure. What must not go
+ * with that decision is the band's *name*: painted in the band's colour, a `--c-*` hue
+ * becomes the ink of a 20px line of text, and those hues are built for the opposite job —
+ * vivid against a surface is 3:1, the floor a graphical object clears, not the 4.5:1 an
+ * ordinary line of text does. At weight 600 and 20px this is ordinary text, WCAG's
+ * large-text exemption starting higher.
  *
- * Those hues are built for the opposite job. `index.css` says so in as many words —
- * chart hues stay vivid so curves read against any surface — and vivid against a surface
- * is 3:1, the floor a graphical object has to clear, not the 4.5:1 an ordinary line of
- * text does. `.font-display` is weight 600 and `text-xl` is 20px, and WCAG's large-text
- * exemption starts at 24px, or at 18.66px only when the text is bold, which 600 is not
- * under the reading every audit tool applies. So this is ordinary text.
- *
- * Measured across the twenty-four palettes and the four bands:
- *
- * - painted in the ramp, 43 of the 96 combinations sit under 4.5:1, worst `--c-bonds`
- *   in ayu light at 2.08;
- * - painted in `--positive` and `--negative`, 22 of 96.
- *
- * The ink is `--ink`, the ink of every other headline, which clears the floor in all
- * twenty-four: 5.61 at its worst, in solarized dark. That figure is the whole
- * application's body text and not this tile's, which is why it is measured here rather
- * than chosen here. The ramp keeps its place on the bar underneath, and that bar is the
- * one graphical object in the tile. It carries nothing the text does not:
- * the band's name and the score sit directly above it, so a reader who cannot separate
- * its fill from its track has lost no information, which is the exemption WCAG 1.4.11
- * states for a graphic whose content is available in text. That is why nothing below
- * asks 3:1 of it.
+ * The ink is `--ink`, the ink of every other headline, measured here rather than chosen
+ * here. The ramp keeps its place on the bar underneath, which carries nothing the text
+ * does not — the band's name and the score sit directly above it — so nothing below asks
+ * 3:1 of it.
  */
 
 /** WCAG 1.4.3 AA: 20px at weight 600 is ordinary text, not large. */

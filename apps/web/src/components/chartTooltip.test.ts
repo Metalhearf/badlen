@@ -6,39 +6,22 @@ import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../test/paletteContrast';
 
 /**
- * Where a chart's hover bubble takes the colour of its words, held as a rule rather
- * than as a list of today's charts.
+ * Where a chart's hover bubble takes the colour of its words, held as a rule rather than as
+ * a list of today's charts.
  *
- * Recharts' own bubble writes each item with `color: entry.color` -- the `stroke` of a
- * line or area, the `fill` of a bar -- and with a literal `#000` when the series
- * declares no colour of its own, which is what a bar coloured per `<Cell>` and a pie
- * of `<Cell>`s both do. So the amount was painted in the hue of the thing measured,
- * and the twenty-four palettes were never asked. `index.css` states the invariant that
- * breaks: the `--c-*` set are "fills and strokes, deliberately vivid against any
- * surface, and they are not ink [...] A label is never painted in one."
+ * Recharts' own bubble writes each item with `color: entry.color` — the `stroke` of a line,
+ * the `fill` of a bar — and with a literal `#000` when the series declares no colour of its
+ * own, which a bar or a pie coloured per `<Cell>` both do. So the amount takes the hue of
+ * the thing measured, and no palette is ever consulted. `index.css` states the invariant
+ * that breaks: the `--c-*` set are fills and strokes and not ink.
  *
- * Measured on `--surface`, which is the ground `TOOLTIP_CARD` paints:
- *
- * - `#000` is under 4.5:1 on the twelve dark appearances, down to 1.08:1
- *   (high-contrast dark). A black amount on a black card. This is what was read on
- *   « Frais payés par an » in tokyo-night dark.
- * - `--c-cash`, the colour of one of the two curves on Monte-Carlo's ordering chart,
- *   is under 4.5:1 in eleven of the twenty-four, down to 2.72:1 (ayu light) -- so the
- *   defect is not a dark-appearance one.
- * - `--c-real-estate`, the loan's remaining balance, in seven of them, down to
- *   2.97:1 (solarized dark).
- * - `--brand`, `--positive`, `--negative` and `--ink-faint` clear it everywhere, and
- *   not by luck: the first is identity, the last is ink, and the two polarities are
- *   held over 4.5:1 against `--surface` by `skinPreviewContrast.test.ts`. Which is
- *   exactly why the defect was invisible on thirteen of the eighteen charts.
+ * `--brand`, the two polarities and `--ink-faint` clear the floor everywhere, and not by
+ * luck, which is exactly why the defect was invisible on most of the charts.
  *
  * So the rule is not "repair a colour": it is that no chart may leave the bubble to
  * recharts' element, because that element decides the colour from the series. One
- * component owns the drawing, `ChartTooltip`, and it spends the series colour on the
- * dot and gives the words theme ink.
- *
- * Contrast is a ratio of relative luminances and nothing else, so every figure below
- * is already the greyscale answer: it does not move when the hue is taken away.
+ * component owns the drawing, and it spends the series colour on the dot and gives the
+ * words theme ink.
  */
 
 /** WCAG 1.4.3: what a figure owes the reader behind it, at this size. */

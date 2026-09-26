@@ -8,24 +8,18 @@ import { describe, expect, it } from 'vitest';
 /**
  * A message nobody hears is a message that does not exist.
  *
- * The defect is always the same one: a sentence the server took the trouble to
- * write, rendered into the page, and announced to nobody. A screen reader does not
- * notice a `<p>` that turns up under a form after
- * a failed submit; it reads what it is told to read, and it is told by
- * `role="alert"` (interrupting, for a refusal) or `role="status"` (polite, for an
- * outcome that went well).
+ * A screen reader does not notice a `<p>` that turns up under a form after a failed
+ * submit; it reads what it is told to read, and it is told by `role="alert"`
+ * (interrupting, for a refusal) or `role="status"` (polite, for an outcome that went well).
  *
- * Such a message has a recognisable shape in this codebase, and it is the shape
- * this sweep looks for: an element that is rendered only when something has
- * happened (`{error && …}`, `{saved && …}`, `{mut.isError && …}`), coloured by how
- * it went (`text-negative`, `text-positive`, `text-brand`), and holding one piece
- * of text: a message variable or a single `t(…)` call. An amount painted red is
- * not caught by this, because its text is a formatter call and not a sentence, and
- * that is the distinction that keeps the sweep quiet enough to stay read.
+ * Such a message has a recognisable shape here, and it is what this sweep looks for: an
+ * element rendered only when something has happened, coloured by how it went, and holding
+ * one piece of text. An amount painted red is not caught, its text being a formatter call
+ * and not a sentence, which is the distinction that keeps the sweep quiet enough to stay
+ * read.
  *
- * What it deliberately cannot see: a message rendered without an outcome colour,
- * and a message handed to a child component as a prop. The second is why
- * `CodeError` in SecurityTab carries its own `role` at its own definition.
+ * What it deliberately cannot see: a message rendered without an outcome colour, and a
+ * message handed to a child component as a prop.
  */
 
 const WEB_SRC = join(__dirname, '..');

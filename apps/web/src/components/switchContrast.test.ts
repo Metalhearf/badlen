@@ -4,28 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { PALETTES, contrast } from '../test/paletteContrast';
 
 /**
- * What the switch's two states are allowed to look like, measured rather than asserted
- * in prose.
+ * What the switch's two states are allowed to look like, measured rather than asserted in
+ * prose.
  *
- * The rule the switch has to keep is that its state never rests on hue alone. What
- * carries it besides the hue is the knob's position, 3px from one end of the track or
- * 3px from the other, and a position is only information if the knob can be seen
- * against the track it sits on. So that is the thing to measure, in every palette and
- * both appearances, and against the stylesheet rather than against a table of hex
- * values copied out of it: a copy has no way to stay in step. Reading it is
- * `src/test/paletteContrast.ts`, shared with the other measuring tests, so the cascade
- * and the WCAG arithmetic are read once and every one of them measures the same thing.
+ * The state never rests on hue alone: what carries it besides the hue is the knob's
+ * position, and a position is only information if the knob can be seen against the track
+ * it sits on. Measured against the stylesheet rather than a table of hex values copied out
+ * of it, through `src/test/paletteContrast.ts`, so every measuring test reads the cascade
+ * and the WCAG arithmetic once.
  *
- * The knob is a --surface disc inside a --ink ring, and it is two colours for exactly
- * this reason. Neither survives alone: a --surface disc on the resting --line-strong
- * track sinks to 1.38:1 in ayu light, and an --ink ring vanishes outright at 1.00:1 in
- * high-contrast light, where --ink and --line-strong are the same black. They fail in
- * different palettes, which is what makes the pair hold everywhere. The knob is
- * perceivable when *either* edge is, so the better of the two is what these assertions
- * take.
- *
- * Contrast is a ratio of relative luminances and nothing else, so these numbers are
- * already the greyscale answer: they do not change when the hue is taken away.
+ * The knob is a --surface disc inside a --ink ring, and it is two colours because neither
+ * survives alone: the disc sinks on some palettes and the ring vanishes on others, and
+ * they fail on different ones. The knob is perceivable when *either* edge is, so these
+ * assertions take the better of the two.
  */
 
 /** WCAG 1.4.11: a part of a control that carries meaning needs this against what it touches. */

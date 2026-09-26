@@ -10,21 +10,14 @@ import { achievementsFixture } from '../test/achievements';
 /**
  * Which sidebar the reader gets before they have said, and that saying so wins.
  *
- * The sidebar appears at Tailwind's `md`, 768 px, where its full 248 px leaves a tablet in
- * portrait 520 px of content for pages drawn for far more: ten families of cut text are
- * measured at that width against three at 390 px. The narrow rail is therefore the default
- * between `md` and `lg`, which is worth 176 px of content.
+ * The sidebar appears at `md` and takes 248px of a viewport that has barely 768, so the
+ * rail is the default in that band. What a default must not do is overwrite a choice:
+ * `sidebarCollapsed` is absent from the store until the toggle is worked, and the viewport
+ * is consulted only in that absence. The four cases below are the whole truth table.
  *
- * What a default must not do is overwrite a choice, and that is what these tests are for.
- * `sidebarCollapsed` is absent from the store until the toggle is worked; the viewport is
- * consulted only in that absence, so the band cannot fold a sidebar the reader opened, and
- * cannot open one they folded. The four cases below are the whole truth table.
- *
- * What is NOT asserted here is width in pixels, because jsdom lays nothing out: the 72 and
- * the 248 were measured in a real browser, along with the toggle being reachable on a touch
- * screen, where `group-hover:` never fires. What is asserted is what the reader sees of the
- * difference — the wordmark shrinks to its initial, the tagline goes — and which of the two
- * states the layout chose, which is the part that regresses silently.
+ * Width in pixels is NOT asserted here, jsdom laying nothing out. What is asserted is what
+ * the reader sees of the difference and which of the two states the layout chose, which is
+ * the part that regresses silently.
  */
 
 installLocalStorage();

@@ -3,21 +3,12 @@
  * The three measures live in one file, and a fourth one written on a component is a defect.
  *
  * `index.css` sets out how wide a block of text is allowed to get, in three classes sorted
- * by what the block IS: `.measure` for running prose, `.measure-line` for one sentence,
- * `.measure-note` for the annotation of a figure. Each number is argued there, at length,
- * against lines counted on a running instance.
+ * by what the block IS, and each number is argued there. What this sweep refuses is the
+ * copy: a ceiling spelled on a component cannot be argued with from the one place the
+ * argument is, and cannot follow it either.
  *
- * What this sweep refuses is the copy. Twenty-two paragraphs of the wealth section once
- * carried Tailwind's `max-w-prose`, a 65ch ceiling none of them chose and none could be
- * tuned away from; the day the measure was written down, three more were still spelling a
- * ceiling of their own in `ch` on themselves. A copy cannot be argued with from the one
- * place the argument is, and it cannot follow it either: this is the same family of defect
- * as a hex value beside the stylesheet, which this repository has closed more than once.
- *
- * The scan reads the source as text, comments included, exactly like the route inventory
- * in `apps/api/src/common/controller-routes.ts`. So a comment that wants to talk about one
- * of these ceilings says it in words and never in its own syntax -- `MonteCarlo.tsx` has
- * the one comment that had to, and it says so.
+ * The scan reads the source as text, comments included, so a comment about one of these
+ * ceilings says it in words and never in its own syntax.
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

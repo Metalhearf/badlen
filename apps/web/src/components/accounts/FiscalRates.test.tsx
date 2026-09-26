@@ -18,20 +18,13 @@ const i18n = (await import('../../i18n')).default;
 /**
  * The rates the tax estimate applies, and the way to say they are not the reader's.
  *
- * What the card has to hold, in order: it shows the shipped rates while nobody has stated
- * anything, it says they are the shipped rates and of which year, it writes nothing on an
- * account whose value is a stated balance, a correction goes out as a percentage on the
- * three columns of the account, and a return to the shipped rates clears them rather than
- * zeroing them — zero being a real answer, that of a household whose allowance covers the
- * whole gain.
- *
- * It is read on the Réglages tab, beside the payment ceiling and everything else that is
- * set on this account, while the estimate it settles is on the Fiscalité tab, so the cases
- * about their neighbourhood render both components side by side.
+ * What the card has to hold: it shows the shipped rates while nobody has stated anything
+ * and says so, it writes nothing on an account whose value is a stated balance, a
+ * correction goes out as a percentage on the three columns, and a return to the shipped
+ * rates clears them rather than zeroing them — zero being a real answer.
  *
  * The account in these cases carries a line in gain, and so a real estimate: a settings
- * card checked with nothing to settle would prove little. The state with no gain has its
- * own case, further down.
+ * card checked with nothing to settle would prove little.
  *
  * THE RULE OF THIS FILE, AND OF THE ESTIMATE CARD'S BESIDE IT:
  *

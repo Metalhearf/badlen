@@ -77,22 +77,14 @@ const settle = async () => {
 /**
  * Waits for a text to be on screen, in a bounded run of macrotask turns.
  *
- * `findByText` would do this, and it carries a wall clock of its own: one second, which
- * is not the five a test here is given and is not written down anywhere near them. That
- * second is a budget nobody declared, and it is the one a test of 38 ms can exhaust
- * while its own is nine tenths unspent, which makes the test that fails a different test
- * from the one that is slow. It also sleeps 50 ms between tries, so the shortest wait it
- * can serve costs more than the render it is waiting for.
+ * `findByText` carries a wall clock of its own, which is a budget nobody declared and one
+ * a fast test can exhaust while its own is barely spent — so the test that fails is a
+ * different test from the one that is slow. It also sleeps between tries, so its shortest
+ * wait costs more than the render it is waiting for.
  *
- * So the wait is counted in turns instead. The page is one turn behind the render that
- * mounts it and never more: react-query resolves on a `setTimeout(0)`, the effect that
- * seeds the capital lands with it, and `settle` above turns exactly that. Bounded rather
- * than open, and asserted rather than merely exhausted, so a page that never arrives
- * fails on the missing text with the library's own message instead of on a clock.
- *
- * The lookup is the same document sweep `findByText` would run. Text queries are cheap
- * here, 2-3 ms, unlike the role queries, so nothing about what is looked for has to
- * change.
+ * The wait is counted in turns instead: the page is one turn behind the render that mounts
+ * it and never more. Bounded rather than open, and asserted rather than merely exhausted,
+ * so a page that never arrives fails on the missing text rather than on a clock.
  */
 async function drawn(text: string) {
   for (let turn = 0; turn < 20 && screen.queryByText(text) === null; turn++) await settle();

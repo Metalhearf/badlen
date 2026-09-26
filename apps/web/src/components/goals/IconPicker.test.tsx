@@ -34,26 +34,18 @@ const options = () => screen.getAllByRole('radio') as HTMLInputElement[];
 /**
  * A press a pointer really made, delivered the way Chromium delivers it.
  *
- * Three things here are the test, and none of them is decoration.
+ * It clicks the label, because that is where a reader's pointer lands: clicking the radio
+ * instead hands React one native click to read both handlers out of, and the failure
+ * disappears entirely.
  *
- * It clicks the label, because that is where a reader's pointer lands. Clicking the
- * radio instead hands React one native click to read both the label's `onClick` and the
- * group's `onChange` out of, and the failure disappears entirely.
+ * It cancels the label's forward to the input, which is what makes jsdom honest. A browser
+ * makes two events out of this gesture, runs the first to completion, and React unmounts
+ * the panel before the second is dispatched — so the second lands on a node React no
+ * longer knows and no `change` fires at all. jsdom instead nests the second inside the
+ * first, which leaves React an unbroken tree and quietly repairs the bug.
  *
- * It cancels the label's forward to the input, and that is the part that makes jsdom
- * honest. A browser makes two events out of this gesture: the label's click, and then
- * the click the label's activation sends to the input. Chromium runs the first to
- * completion, so React unmounts the panel before the second is dispatched, and the
- * second then lands on a node React no longer knows: measured in Chromium, the radio's
- * `checked` flipped on a detached input and not one `change` listener fired, not on the
- * input and not at the document. jsdom instead nests the second inside the first, which
- * leaves React an unbroken tree and quietly repairs the bug. So the forward is cancelled
- * and only the browser's first half is delivered, because that first half is the only
- * half the group ever hears.
- *
- * And `detail` is 1: 0 is what a browser sends for an arrow key, and the picker parts
- * the two on it, so a click that leaves `detail` alone walks the keyboard path while
- * looking like a mouse.
+ * And `detail` is 1: 0 is what a browser sends for an arrow key, and the picker parts the
+ * two on it.
  */
 const clickWithPointer = (radio: HTMLInputElement) => {
   const label = radio.closest('label') as HTMLLabelElement;

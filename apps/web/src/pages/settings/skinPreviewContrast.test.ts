@@ -6,46 +6,22 @@ import { describe, expect, it } from 'vitest';
 import { SKINS } from '../../theme/skins';
 
 /**
- * What the palette preview in Settings -> Appearance is allowed to look like, measured
- * rather than asserted in prose.
+ * What the palette preview is allowed to look like, measured rather than asserted in prose.
  *
- * The preview is a swatch whose only function is to be looked at: twelve palettes, each
- * drawing a figure, a gain, a loss, a curve and an allocation strip in its own tokens.
- * The curve is the fragile part. It is a 2px stroke on `--surface`, and a stroke that
- * does not clear 3:1 against what it is drawn on is a curve the reader has to hunt for —
- * which, in a box whose whole job is to let them judge a palette before choosing it, is
- * the one failure that costs the component its purpose.
- *
- * It had already happened. Drawn with `--c-equities`, the curve measured 2.42 in ayu
- * light, 2.75 in catppuccin light and 2.97 in solarized light: three palettes under the
- * floor, in the appearance most readers start in, and nothing in the suite said so.
+ * The preview is a swatch whose only function is to be looked at, and the curve is its
+ * fragile part: a 2px stroke that does not clear 3:1 against what it is drawn on is a
+ * curve the reader has to hunt for, in a box whose whole job is to let them judge a
+ * palette before choosing it.
  *
  * Two things this file refuses to do, both learned from `switchContrast.test.ts` next
- * door, which measures the same floor for the switch knob:
+ * door: it reads the colours from `index.css` rather than from a table of hex values, and
+ * it reads the *token names* from `PreferencesTab.tsx` rather than naming them here. A
+ * contrast test measuring a token the component stopped drawing with passes while the
+ * screen regresses, which is the shape of the defect it exists to catch.
  *
- * - It reads the colours from `index.css` rather than from a table of hex values. A copy
- *   has no way to stay in step with the stylesheet, and the stylesheet is the one place
- *   a palette is described.
- * - It reads the *token names* from `PreferencesTab.tsx` rather than naming them here.
- *   A contrast test that measures a token the component stopped drawing with is a test
- *   that passes while the screen regresses, and that is exactly the shape of the defect
- *   it exists to catch.
- *
- * Contrast is a ratio of relative luminances and nothing else, so these numbers are
- * already the greyscale answer: they do not change when the hue is taken away.
- *
- * ## Why this one fails the run, where the axe audit only reports
- *
- * `e2e/a11y.spec.ts` runs axe's `color-contrast` rule, counts it, prints it, and
- * deliberately never fails on it, because every node it finds costs a repaint and
- * repainting a palette is the owner's arbitration, not a gate's. That rule is right, and
- * it does not reach here, twice over. axe's `color-contrast` measures *text*; this is an
- * SVG stroke, inside a box marked `aria-hidden`, which the rule cannot see at all — so
- * "report it there" was never on the table. And the arbitration this floor rests on is
- * already made and spent: no palette token changed value to satisfy it, only which
- * authentic token the preview draws with. Nothing is left open for a reader of a report
- * to decide, so leaving it as a number in a log would be an arbitration reported twice
- * and made never.
+ * Contrast is a ratio of relative luminances, so these numbers are already the greyscale
+ * answer. This one fails the run where the axe audit only reports, and the reason is that
+ * axe measures *text*: an SVG stroke inside an `aria-hidden` box is invisible to it.
  */
 
 /** WCAG 1.4.11: a graphical object needed to understand the content, against what it touches. */

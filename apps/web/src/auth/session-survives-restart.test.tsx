@@ -7,23 +7,21 @@ import { installLocalStorage } from '../test/localStorage';
 /**
  * The session that looks dead and is not.
  *
- * A page can reload during the twenty-odd seconds the API needs to recompile — Vite is
- * back and reloads the tab long before Nest listens again — and the boot-time /auth/me
- * then comes back 502 with both cookies still perfectly valid. Read as "nobody is signed
- * in", that has ProtectedRoute rewrite the URL to /connexion, and /connexion renders the
- * form whatever the API answers afterwards: the sign-in screen outlives the outage that
- * produced it, and the only exit the interface offers is a full sign-in, password *and*
- * code.
+ * A page can reload while the API is restarting, and the boot-time /auth/me then fails
+ * with both cookies still perfectly valid. Read as "nobody is signed in", that rewrites
+ * the URL to /connexion, which renders the form whatever the API answers afterwards: the
+ * sign-in screen outlives the outage that produced it, and the only exit is a full
+ * sign-in, password *and* code.
  *
  * Two rules are pinned here, because either one alone leaves the reader stuck:
  *
- *   1. an API that does not answer is not an API that says "signed out". Only a 401 is
- *      an answer; a 502, a refused connection, a machine waking up are retried.
+ *   1. an API that does not answer is not an API that says "signed out". Only a 401 is an
+ *      answer; everything else is retried.
  *   2. /connexion sends an already-signed-in reader home, so even a boot that gives up
  *      costs a reload rather than a password and a 2FA code.
  *
- * The whole chain is rendered rather than the pieces, because the defect lives in the
- * seam between them: each part is defensible on its own.
+ * The whole chain is rendered rather than the pieces, because the defect lives in the seam
+ * between them: each part is defensible on its own.
  */
 
 installLocalStorage();

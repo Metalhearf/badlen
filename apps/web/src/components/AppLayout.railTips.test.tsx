@@ -10,26 +10,19 @@ import { achievementsFixture } from '../test/achievements';
 /**
  * How the folded sidebar says the name of a control that has been reduced to its icon.
  *
- * It used to say it through `title`, and a `title` is two separate promises broken at
- * once. What it draws is the browser's own tooltip: the system font at the system size
- * after the system's delay, the one thing on screen the app has no say over, in a rail
- * where everything else is the app's own type. And what it names is nothing at all
- * until the pointer rests -- lucide hides an icon from the accessibility tree, so an
- * entry whose only text was in its `title` was a link with no name to anybody reading
- * the page with something other than their eyes.
+ * A `title` breaks two promises at once: it draws the browser's own tooltip, the one thing
+ * on screen the app has no say over, and it names nothing at all until the pointer rests —
+ * lucide hides an icon from the accessibility tree, so an entry whose only text was in its
+ * `title` was a link with no name.
  *
- * So the two halves are split, and this holds both: `aria-label` is the name and is
- * always there, `RailTip` is the drawing and appears on hover *and* on focus. Neither
- * can be checked by looking at the other, which is why the `title` assertion below is
- * spelled out separately from the name assertion: a name query answers just as happily
- * off a `title`, so it would go on passing the day somebody puts one back.
+ * So the two halves are split and this holds both: `aria-label` is the name and is always
+ * there, `RailTip` is the drawing and appears on hover *and* on focus. The `title`
+ * assertion is spelled out separately from the name assertion, because a name query
+ * answers just as happily off a `title`.
  *
- * What is NOT asserted here is where the card lands, because jsdom lays nothing out and
- * every rectangle it reports is zero. The placement -- beside the entry, clear of the
- * rail's scrollbar, inside the window at the top and at the bottom of the list -- was
- * measured in a real browser at four window sizes. What a test can hold is that the
- * card is not inside the sidebar's own scroller, which is the property that made it
- * invisible in the first place, and that is the last assertion of the file.
+ * Where the card lands is NOT asserted here, jsdom laying nothing out; it was measured in
+ * a real browser. What a test can hold is that the card is not inside the sidebar's own
+ * scroller, which is the property that made it invisible in the first place.
  */
 
 installLocalStorage();

@@ -16,31 +16,18 @@ import en from './locales/en/learn.json';
 /**
  * The two places in the Learn content that restate the tax table as bare numbers.
  *
- * The locale bundles are an owned content contract: i18next consumes them as they are
- * written, and `glossary.list` is an array of `{ term, def, aliases }` entries the
- * glossary screen renders. Each entry is found by its `term`, which is the key readers
- * and translators know it by, and the assertion is about what its `def` claims -- the
- * rates a holder is taxed at -- not about where the sentence sits in the file.
+ * The rates live once, in `packages/shared/src/tax.ts`, and everything that computes reads
+ * them from there. These sentences cannot: the Learn content is rendered as plain strings,
+ * and an interpolation mechanism for two lines is machinery nobody asked for. So the
+ * divergence is made loud instead.
  *
- * Why they are pinned rather than interpolated: the rates now live once, in
- * `packages/shared/src/tax.ts`, and everything that computes reads them from there. These
- * sentences cannot, because the Learn content is rendered as plain strings and giving the
- * glossary renderer an interpolation mechanism for two lines is machinery nobody asked
- * for. So the divergence is made loud instead: move a rate in the table without moving
- * these sentences and this test reddens.
+ * Where the line is drawn, and it is the line `hcsfCeiling.test.ts` drew first: **a
+ * paragraph that teaches is not pinned; a bare restatement of the figures is.** The
+ * teaching chapters are prose about a rule rather than an instance of a number, which is
+ * an accepted residue.
  *
- * Where the line is drawn, deliberately, and it is the line `hcsfCeiling.test.ts` drew
- * first: **a paragraph that teaches is not pinned; a bare restatement of the figures is.**
- * The chapter bodies of `learn.json` and the tax chapters of `course.json`, in both
- * languages, are NOT pinned -- they explain what the prélèvement forfaitaire unique is,
- * how it came to be what it is and what the CSG, the CRDS and the prélèvement de
- * solidarité each contribute, which is prose about a rule rather than an instance of a
- * number. That is an accepted residue: a reader who moves a rate still has to read those
- * paragraphs themselves. The two entries below teach nothing -- they recite the four
- * figures of the table with no history around them -- so they are held here.
- *
- * Every expected string is derived from the shared table. Writing "18,6" out here would
- * make this test one more copy of the barème rather than a guard on the only one.
+ * Every expected string is derived from the shared table, or this test would be one more
+ * copy of the barème rather than a guard on the only one.
  */
 const GLOSSARY_TERM = {
   flatTax: { fr: 'PFU / flat tax', en: 'Flat tax' },

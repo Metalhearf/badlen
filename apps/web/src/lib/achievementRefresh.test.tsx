@@ -8,22 +8,16 @@ import { ALL_KEYS, SIGNAL_KEYS, achievementsFixture } from '../test/achievements
 import type { AchievementsData } from './achievements';
 
 /**
- * The half of an unlock that used to arrive a minute late: the answer being asked for
- * again the moment a write earns a criterion.
+ * The answer being asked for again the moment a write earns a criterion.
  *
- * Fourteen of the twenty-four criteria are DERIVED — recomputed by the API from the
- * reader's own rows on every read — so no gesture reports them and nothing in the
- * browser knows one has just been earned. `useAchievements` holds a minute of
- * `staleTime`, deliberately, so a criterion a click had just earned appeared at the
- * next read: a minute later, on whatever page the reader had wandered off to, or not at
- * all while they stayed put. One gesture had been fixed by hand, the data export; the
- * other twelve had not.
+ * Most criteria are DERIVED — recomputed by the API from the reader's own rows on every
+ * read — so no gesture reports them and nothing in the browser knows one has just been
+ * earned. `useAchievements` holds a minute of `staleTime` on purpose, so without this the
+ * unlock appears at the next read, a minute later and on another page.
  *
- * The fix is one subscription to the write layer, and that is what makes it testable
- * here rather than gesture by gesture: `api` is the single chokepoint every write in the
- * app goes through, so this file replaces the transport under the real `api` (rather
- * than mocking the module, which is what every other web suite does) and drives writes
- * through it. What each screen does with the answer is its own suite's business.
+ * One subscription to the write layer is the fix, which is what makes it testable here
+ * rather than gesture by gesture: `api` is the single chokepoint every write goes through,
+ * so this file replaces the transport under the real `api` and drives writes through it.
  */
 
 installLocalStorage();

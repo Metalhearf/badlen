@@ -41,26 +41,16 @@ const i18n = (await import('../i18n')).default;
 /**
  * The money grids, at a width that cannot hold them.
  *
- * The defect these guard is one a screenshot shows and no test can: a table served at
- * its desktop width inside a card that scrolls sideways puts the amount column past the
- * right edge, so the demonstration account reads "285 0" and nothing says a swipe is
- * needed. Measured across the positions and operations tables and the table of a
- * category's accounts, 135 amounts were drawn outside the window at 390px and 768px.
- * `AssetsTable`, which lists a category's accounts and an account's lines, answers for
- * that last one here.
+ * The defect these guard is one a screenshot shows and no test can: a table served at its
+ * desktop width inside a card that scrolls sideways puts the amount column past the right
+ * edge, so a reader meets their own balance cut mid-figure with nothing saying a swipe is
+ * needed. The analysis pages carry the same defect, and a sweep only finds it there when
+ * it looks inside a scrolling card.
  *
- * The analysis pages carry the same defect, and a sweep only finds it there when it
- * looks inside a scrolling card. At 390px the monthly calendar of /performance hides
- * 638px of itself and severs thirteen figures mid-character; the annual summary, the
- * Monte-Carlo calibration table and the milestone strip of /projections each hide their
- * own. They take the same shape here, and the four describes below check the same two
- * things the first three do.
- *
- * What is checked here is what a browser cannot be asked in jsdom — there is no layout,
- * so there is no width and no truncation to observe. What jsdom *can* answer is which of
- * the two shapes was chosen and whether the shape kept everything the table offered: the
- * whole amount as one string, the sort, the fold, and the actions. The pixels themselves
- * are measured against a running instance, by a Range over every euro amount on the page.
+ * What is checked here is what jsdom *can* answer: which of the two shapes was chosen, and
+ * whether that shape kept everything the table offered — the whole amount as one string,
+ * the sort, the fold and the actions. The pixels themselves are measured against a running
+ * instance, by a Range over every euro amount on the page.
  */
 
 /** jsdom lays nothing out, so every box measures zero. This is the layout. */

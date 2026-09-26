@@ -7,24 +7,17 @@ import { describe, expect, it } from 'vitest';
 /**
  * Where a keyboard is, drawn on screen.
  *
- * A visitor tabbing through a page has to be able to see which control they are on: WCAG
- * 2.4.7 asks for a visible focus indicator, and whether one exists is not a matter of
- * taste. `tools/keyboard.mjs` is what measures it, by photographing each stop focused and
- * unfocused on a running instance; nothing here can, because jsdom paints nothing and
- * resolves no `:focus-visible`.
+ * WCAG 2.4.7 asks for a visible focus indicator, and `tools/keyboard.mjs` is what measures
+ * it on a running instance; nothing here can, jsdom painting nothing and resolving no
+ * `:focus-visible`.
  *
- * What this file holds is the source-level shape of the repair, and the accident that made
- * it necessary. Six fields asked for their ring with `focus:border-brand
- * focus:outline-none`, and that pair of utilities is the worst of both halves in this app:
+ * What this file holds is the source-level shape of the repair. A field asking for its
+ * ring with `focus:border-brand focus:outline-none` gets the worst of both halves: the
+ * border-colour utility never applies, beaten by the unlayered rules in `index.css`, while
+ * `outline-none` does and removes the browser's own ring.
  *
- *  - `focus:border-brand` never applied. `index.css` carries an unlayered
- *    `* { border-color: var(--line) }` and an unlayered `input, select, textarea` rule, and
- *    an unlayered declaration beats every layered one whatever its specificity, so all
- *    ninety-three of Tailwind's border-colour utilities are dead here.
- *  - `focus:outline-none` did apply, and removed the browser's own ring.
- *
- * So the fix is one unlayered rule in `index.css` drawing an `outline`, which is the one
- * thing that rule cannot swallow, and no field in the sources removing its outline.
+ * So the fix is one unlayered rule drawing an `outline`, which is the one thing those
+ * rules cannot swallow, and no field in the sources removing its outline.
  */
 describe('the focus ring of a field', () => {
   const root = join(__dirname, '..');

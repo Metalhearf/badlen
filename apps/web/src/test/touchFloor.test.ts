@@ -7,20 +7,16 @@ import { describe, expect, it } from 'vitest';
 /**
  * The 44px touch floor, and the one question it is allowed to ask.
  *
- * The floor exists so a finger can hit a control. A finger is a pointing device, so
- * the query is `pointer: coarse` and never a width. Written as a width it was wrong
- * in both directions at once: a 900px window on a laptop, driven by a mouse, got the
- * thumb sizes (the time-window selector went 24px to 44px the moment the window
- * crossed 1024, which is what a reader reported as the control suddenly thickening),
- * and a tablet in landscape is 1366px wide, so it sat on the desktop side of the same
- * line and got the pointer sizes under a thumb.
+ * The floor exists so a finger can hit a control, and a finger is a pointing device, so
+ * the query is `pointer: coarse` and never a width. Written as a width it is wrong in both
+ * directions at once: a narrow laptop window driven by a mouse gets the thumb sizes, and a
+ * tablet in landscape is wide enough to get the pointer sizes under a thumb.
  *
- * Both readings are invisible in a unit test: jsdom resolves no media query, so every
- * one of these classes renders the same whatever its variant says. The only thing that
- * catches a floor going back onto a breakpoint is the source, which is what this reads.
+ * Both readings are invisible in a unit test, jsdom resolving no media query, so the only
+ * thing that catches a floor going back onto a breakpoint is the source.
  *
- * `any-pointer: coarse` is refused for the same reason the width was: it is true of
- * every touch-screen laptop, so it hands the floor back to the mouse that started this.
+ * `any-pointer: coarse` is refused for the same reason the width was: it is true of every
+ * touch-screen laptop, so it hands the floor back to the mouse that started this.
  */
 describe('the 44px touch floor', () => {
   const root = join(__dirname, '..');
