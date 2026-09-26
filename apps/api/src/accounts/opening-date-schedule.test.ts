@@ -130,7 +130,7 @@ async function through(payload: object, metatype: object = PatchAccountDto) {
   return { refused, body };
 }
 
-describe("le jour d'ouverture d'un pret", () => {
+describe('a loan\'s start day', () => {
   /**
    * Il se retire, sur un pret immobilier comme sur tout le reste, et le bien garde ses
    * chiffres.
@@ -142,7 +142,7 @@ describe("le jour d'ouverture d'un pret", () => {
    * Ce qui est verifie ici est ce qui compte: le retrait passe, ET les chiffres du bien
    * ne bougent pas d'un centime.
    */
-  it('se retire sans rien fausser sur le bien qu il finance', async () => {
+  it('is cleared without skewing anything on the property it funds', async () => {
     const db = world();
     const before = await property(db);
     // Le point de depart: la dette est bien comptee dans ce que la page affiche.
@@ -162,7 +162,7 @@ describe("le jour d'ouverture d'un pret", () => {
     expect(after.totals.debt).toBe(before.totals.debt);
   });
 
-  it('se retire aussi sur un pret qui ne porte aucun echeancier', async () => {
+  it('is cleared on a loan carrying no schedule too', async () => {
     const db = world();
     await controller(db).patch(me, 'acc-bare', { openedAt: '' });
     expect(openedAt(db, 'acc-bare')).toBeNull();
@@ -171,7 +171,7 @@ describe("le jour d'ouverture d'un pret", () => {
   /* Le capital est la porte voisine, et elle menait au meme etat. Elle passe aussi, et
      pour la meme raison. Les trois dimensions de l'echeancier repondent pareil, et
      `who-answers-the-debt.test.ts` les tient une par une sur la figure de l'ecran. */
-  it('laisse aussi vider le capital emprunte, sans deplacer la dette', async () => {
+  it('lets the principal be cleared too, without moving the debt', async () => {
     const db = world();
     const before = await property(db);
     const { refused, body } = await through({ loanOriginalPrincipal: '0' });
@@ -187,12 +187,12 @@ describe("le jour d'ouverture d'un pret", () => {
 
   /* La duree, elle, garde une borne qui lui est propre et qui n'a rien a voir avec la
      dette: un pret de zero mois n'existe pas, et la route le refuse avant le service. */
-  it('refuse une duree de zero mois, qui n est pas une duree', async () => {
+  it('refuses a term of zero months, which is no term', async () => {
     const { refused } = await through({ loanTermMonths: 0 });
     expect(refused).toEqual(['loanTermMonths']);
   });
 
-  it('laisse vider un pret qui quitte le bien dans le meme enregistrement', async () => {
+  it('lets a loan leaving the property be cleared in the same save', async () => {
     const db = world();
     const { refused, body } = await through({ openedAt: '', linkedAccountId: '' });
     expect(refused).toEqual([]);
@@ -209,7 +209,7 @@ describe("le jour d'ouverture d'un pret", () => {
    * table que la carte, sans quoi les deux portes se contredisent -- c'est ce qui se
    * passait: le dialogue immobilier acceptait ce que la carte refusait.
    */
-  it('accepte une premiere echeance a venir et refuse un achat a venir', async () => {
+  it('accepts a first instalment to come and refuses a purchase to come', async () => {
     const db = world();
     const ahead = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
@@ -236,7 +236,7 @@ describe("le jour d'ouverture d'un pret", () => {
      sur le premier du mois pour marcher son echeancier, mais c'est un detail du calcul:
      le publier ferait revenir un 01/03 dans le champ d'un lecteur qui a tape le 15, et
      le prochain enregistrement du bien l'ecrirait en base sans un mot. */
-  it('rend le jour tel qu il a ete saisi, sans le caler sur le premier du mois', async () => {
+  it('serves the day as it was entered, without snapping it to the first of the month', async () => {
     const { loan } = (await property(world())).flat;
     expect(loan!.startDate).toBe('2015-01-15');
     // L'echeancier, lui, part bien du premier du mois.
@@ -257,7 +257,7 @@ const utcDayPlus = (days: number) => ymd(new Date(utcToday().getTime() + days * 
  * lecteur est au plus un jour devant le jour UTC: la route accepte jusqu'a utcToday + 1 et
  * ne peut plus refuser un jour que quelqu'un est en train de vivre.
  */
-describe("le jour d'aujourd'hui, de l'autre cote de Greenwich", () => {
+describe('today, on the other side of Greenwich', () => {
   const envelope = (db: FakePrisma) =>
     db.seed('account', [
       {
@@ -272,7 +272,7 @@ describe("le jour d'aujourd'hui, de l'autre cote de Greenwich", () => {
       },
     ]);
 
-  it('accepte le jour que le lecteur appelle aujourd hui, une nuit avant Greenwich', async () => {
+  it('accepts the day the reader calls today, a night ahead of Greenwich', async () => {
     const db = world();
     envelope(db);
     const theirToday = utcDayPlus(1);
@@ -282,7 +282,7 @@ describe("le jour d'aujourd'hui, de l'autre cote de Greenwich", () => {
   });
 
   /* Le refus reste un refus: deux jours devant, aucun calendrier de la planete n'y est. */
-  it('refuse toujours un jour que personne ne vit encore', async () => {
+  it('still refuses a day nobody is living yet', async () => {
     const db = world();
     envelope(db);
     await expect(controller(db).patch(me, 'acc-av', { openedAt: utcDayPlus(2) })).rejects.toThrow();
@@ -299,8 +299,8 @@ describe("le jour d'aujourd'hui, de l'autre cote de Greenwich", () => {
  * ici est la CONDITION et pas le message: apres le refus, la liste des comptes est
  * exactement celle d'avant.
  */
-describe('la date qui voyage avec la creation', () => {
-  it('ne laisse aucun compte derriere elle quand le jour est refuse', async () => {
+describe('the date that travels with the creation', () => {
+  it('leaves no account behind when the day is refused', async () => {
     const db = world();
     const listBefore = db.rows('account').map((a) => a.id);
     const { refused, body } = await through(
@@ -314,7 +314,7 @@ describe('la date qui voyage avec la creation', () => {
     expect(db.rows('account').map((a) => a.id)).toEqual(listBefore);
   });
 
-  it('ecrit le jour saisi sans seconde requete', async () => {
+  it('writes the stated day without a second request', async () => {
     const db = world();
     const { refused, body } = await through(
       { name: 'Montre', type: 'object', openedAt: '2021-04-12' },
@@ -337,8 +337,8 @@ describe('la date qui voyage avec la creation', () => {
  * vivait sur une seule carte pendant que celle du futur vivait sur la route; les deux sont
  * au meme endroit maintenant, sur les deux portes.
  */
-describe("un jour qui n'existe pas", () => {
-  it('est refuse a la creation, et rien n est cree', async () => {
+describe('a day that does not exist', () => {
+  it('is refused on creation, and nothing is created', async () => {
     const db = world();
     const listBefore = db.rows('account').map((a) => a.id);
     const { refused, body } = await through(
@@ -352,7 +352,7 @@ describe("un jour qui n'existe pas", () => {
     expect(db.rows('account').map((a) => a.id)).toEqual(listBefore);
   });
 
-  it('est refuse a la correction, et la colonne garde le jour saisi', async () => {
+  it('is refused on correction, and the column keeps the stated day', async () => {
     const db = world();
     await expect(controller(db).patch(me, 'acc-bare', { openedAt: '2026-02-29' })).rejects.toThrow(
       /calendrier/,

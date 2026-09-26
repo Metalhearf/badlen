@@ -39,8 +39,8 @@ function makeService() {
  * is never checked at all, because the course text lives in the web bundle and this
  * process holds no list to measure a slug against.
  */
-describe('CourseService.put, ce que le nettoyage garde', () => {
-  it('garde un slug de chapitre dont le serveur n a jamais entendu parler', async () => {
+describe('CourseService.put, what the cleaning keeps', () => {
+  it('keeps a chapter slug the server has never heard of', async () => {
     const { service } = makeService();
     const out = await service.put(USER, {
       read: { 'pas-un-chapitre': [0, 2] },
@@ -52,7 +52,7 @@ describe('CourseService.put, ce que le nettoyage garde', () => {
     expect(await service.get(USER)).toEqual(out);
   });
 
-  it('laisse tomber ce qui n a pas la forme, sans rien refuser', async () => {
+  it('drops what does not have the shape, refusing nothing', async () => {
     const { service } = makeService();
     const out = await service.put(USER, {
       read: { pasUneListe: 'nope', chapitre: [2, 1.5, -1, 1000, 0, 2] },
@@ -66,7 +66,7 @@ describe('CourseService.put, ce que le nettoyage garde', () => {
     expect(out.quiz).toEqual({ chapitre: { '1': [0, null, 3] } });
   });
 
-  it('coupe aux plafonds au lieu de refuser', async () => {
+  it('cuts at the ceilings instead of refusing', async () => {
     const { service } = makeService();
     const read: Record<string, number[]> = {};
     for (let i = 0; i < 45; i++) read[`c${i}`] = i === 0 ? [...Array(250).keys()] : [0];
@@ -89,7 +89,7 @@ describe('CourseService.put, ce que le nettoyage garde', () => {
  * whole. The text lives in the web bundle, which is exactly what the sanitizer's own
  * docblock says makes this process unable to measure a slug, so it is read from disk.
  */
-describe('les plafonds tiennent le cours reel a distance', () => {
+describe('the ceilings keep the real course at arm\'s length', () => {
   interface Question {
     options: string[];
   }
@@ -109,7 +109,7 @@ describe('les plafonds tiennent le cours reel a distance', () => {
       }
     ).chapters;
 
-  it('8 chapitres de 6 sections, 2 questions par section, 3 options par question', () => {
+  it('8 chapters of 6 sections, 2 questions a section, 3 options a question', () => {
     for (const locale of ['fr', 'en']) {
       const chapters = chaptersOf(locale);
       expect(chapters, locale).toHaveLength(8);
@@ -123,7 +123,7 @@ describe('les plafonds tiennent le cours reel a distance', () => {
     }
   });
 
-  it('rend intacte la place d un lecteur qui a tout lu et tout repondu', async () => {
+  it('serves intact the place of a reader who has read and answered everything', async () => {
     // Every section of every chapter ticked, every question answered with its last
     // option: the largest state the real course can produce, and the highest index it
     // can name. A cap dropping under the course, or the course growing over a cap,
@@ -151,7 +151,7 @@ describe('les plafonds tiennent le cours reel a distance', () => {
  * The tolerance stops at the sanitizer. The pipe is the one main.ts installs, options and
  * all, so what is refused here is what a request is refused.
  */
-describe('PUT /course/progress, le corps lui-meme', () => {
+describe('PUT /course/progress, the body itself', () => {
   async function throughPipe(payload: object) {
     let refused: string[] = [];
     const pipe = new ValidationPipe({
@@ -169,11 +169,11 @@ describe('PUT /course/progress, le corps lui-meme', () => {
     return { refused, body };
   }
 
-  it('refuse une troisieme carte a cote de read et quiz', async () => {
+  it('refuses a third map beside read and quiz', async () => {
     expect((await throughPipe({ read: {}, quiz: {}, notes: {} })).refused).toEqual(['notes']);
   });
 
-  it('accepte les deux cartes, et aucune des deux', async () => {
+  it('accepts both maps, and neither', async () => {
     for (const payload of [{ read: {}, quiz: {} }, {}]) {
       const { refused, body } = await throughPipe(payload);
       expect(refused).toEqual([]);

@@ -47,8 +47,8 @@ async function refused(dto: object): Promise<string[]> {
   return errors.map((e) => e.property).sort();
 }
 
-describe('la note libre sur une operation', () => {
-  it('est enregistree a la saisie et relue telle quelle', async () => {
+describe('the free note on an operation', () => {
+  it('is recorded on entry and read back as it is', async () => {
     const db = world();
 
     const row = await service(db).create(USER, entry('Diner avec Camille, elle me rembourse'));
@@ -58,7 +58,7 @@ describe('la note libre sur une operation', () => {
     expect(page.rows[0]!.note).toBe('Diner avec Camille, elle me rembourse');
   });
 
-  it("vaut null quand le lecteur n'a rien ecrit", async () => {
+  it('is null when the reader wrote nothing', async () => {
     const db = world();
 
     const row = await service(db).create(USER, entry());
@@ -66,7 +66,7 @@ describe('la note libre sur une operation', () => {
     expect(row.note).toBeNull();
   });
 
-  it("s'ecrit et se corrige par l'edition, comme les autres colonnes", async () => {
+  it('is written and corrected through the edit, like the other columns', async () => {
     const db = world();
     const svc = service(db);
     const row = await svc.create(USER, entry());
@@ -78,7 +78,7 @@ describe('la note libre sur une operation', () => {
     expect(corrected.note).toBe('Quittance recue le 3');
   });
 
-  it('laisse la note tranquille quand une edition ne la nomme pas', async () => {
+  it('leaves the note alone when an edit does not name it', async () => {
     const db = world();
     const svc = service(db);
     const row = await svc.create(USER, entry('A verifier'));
@@ -107,7 +107,7 @@ describe('la note libre sur une operation', () => {
     expect(after.note).toBeNull();
   });
 
-  it('enleve les bords du texte plutot que de les garder', async () => {
+  it('trims the edges of the text rather than keeping them', async () => {
     const db = world();
     const svc = service(db);
 
@@ -116,7 +116,7 @@ describe('la note libre sur une operation', () => {
     expect(row.note).toBe('Facture 2026-114');
   });
 
-  it("refuse d'ecrire la note d'une operation qui n'est pas la sienne", async () => {
+  it('refuses to write the note of an operation that is not the reader\'s', async () => {
     const db = world();
     db.seed('user', [{ id: 'someone-else', email: 'autre@example.test' }]);
     const row = await service(db).create(USER, entry());
@@ -126,14 +126,14 @@ describe('la note libre sur une operation', () => {
     ).rejects.toThrow();
   });
 
-  describe('ce que le formulaire accepte', () => {
-    it('accepte la note a la saisie comme a l edition', async () => {
+  describe('what the form accepts', () => {
+    it('accepts the note on entry as on edit', async () => {
       expect(await refused(plainToInstance(CreateTransactionDto, entry('Une note')))).toEqual([]);
       expect(await refused(plainToInstance(PatchTransactionDto, { note: 'Une note' }))).toEqual([]);
       expect(await refused(plainToInstance(PatchTransactionDto, { note: null }))).toEqual([]);
     });
 
-    it('refuse une note plus longue que ce que la colonne annonce', async () => {
+    it('refuses a note longer than the column states', async () => {
       const tooLong = 'a'.repeat(TRANSACTION_NOTE_MAX_LENGTH + 1);
       const limit = 'a'.repeat(TRANSACTION_NOTE_MAX_LENGTH);
 

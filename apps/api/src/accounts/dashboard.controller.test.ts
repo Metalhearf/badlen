@@ -41,15 +41,15 @@ function makeController() {
   return { call, refusal, dashboard };
 }
 
-describe('DashboardController: filtrage des parametres', () => {
-  it('accepte les six categories que le selecteur propose', async () => {
+describe('DashboardController: filtering the parameters', () => {
+  it('accepts the six categories the selector offers', async () => {
     const { call } = makeController();
     for (const c of ['investissement', 'courant', 'livret', 'crypto', 'crowdlending', 'autre']) {
       expect((await call('1y', c))[2]).toEqual([c]);
     }
   });
 
-  it('accepte aussi les categories que seul l API expose', async () => {
+  it('accepts the categories only the API exposes too', async () => {
     const { call } = makeController();
     // Real categories with real accounts, absent from Dashboard.tsx's selector.
     for (const c of ['passif', 'immobilier', 'objets']) {
@@ -61,21 +61,21 @@ describe('DashboardController: filtrage des parametres', () => {
    * The category of the defect, and the one the whole change is about: a page exists for
    * it, an address exists for it, and the route did not know the word.
    */
-  it('accepte la pierre-papier, qui a un ecran et n etait pas dans la liste', async () => {
+  it('accepts paper real estate, which has a screen of its own', async () => {
     const { call } = makeController();
     expect((await call('1y', 'papier'))[2]).toEqual(['papier']);
   });
 
   /* And every other one, one by one, from the derived list itself: whichever category is
      added next is in this loop the moment `accountCategoryOf` can return it. */
-  it('accepte chaque categorie que l application affiche, une par une', async () => {
+  it('accepts every category the application displays, one by one', async () => {
     const { call } = makeController();
     for (const c of ACCOUNT_CATEGORIES) {
       expect((await call('1y', c))[2], c).toEqual([c]);
     }
   });
 
-  it('refuse une categorie inconnue au lieu de rendre tout le patrimoine', async () => {
+  it('refuses an unknown category instead of serving the whole portfolio', async () => {
     const { refusal } = makeController();
     // It names what was sent and what is accepted, and the accepted set is the derived
     // one: a refusal cannot come to advertise a category the route no longer serves.
@@ -86,7 +86,7 @@ describe('DashboardController: filtrage des parametres', () => {
     expect(await makeController().refusal('1y', 'Investissement')).toContain('Investissement');
   });
 
-  it('traite all comme aucune categorie, et un parametre vide de meme', async () => {
+  it('reads all as no category, and an empty parameter the same way', async () => {
     const { call } = makeController();
     expect((await call('1y', 'all'))[2]).toBeNull();
     expect((await call('1y', ''))[2]).toBeNull();
@@ -95,7 +95,7 @@ describe('DashboardController: filtrage des parametres', () => {
 
   // The multi-select's own request: the reader ticks two boxes and the route has to
   // read them as one filter rather than as one category with a strange name.
-  it('accepte plusieurs categories separees par des virgules', async () => {
+  it('accepts several comma-separated categories', async () => {
     const { call } = makeController();
     expect((await call('1y', 'livret,crypto'))[2]).toEqual(['crypto', 'livret']);
     expect((await call('1y', 'courant,livret,investissement'))[2]).toEqual([
@@ -107,7 +107,7 @@ describe('DashboardController: filtrage des parametres', () => {
 
   // One set, one answer, one cache entry: the order the boxes were ticked in is not
   // part of the question, and neither is a name sent twice.
-  it('lit une liste comme un ensemble, sans ordre ni doublon', async () => {
+  it('reads a list as a set, with no order and no repeat', async () => {
     const { call } = makeController();
     expect((await call('1y', 'crypto,livret'))[2]).toEqual(['crypto', 'livret']);
     expect((await call('1y', 'livret,crypto,livret'))[2]).toEqual(['crypto', 'livret']);
@@ -119,7 +119,7 @@ describe('DashboardController: filtrage des parametres', () => {
    * beside a category dropped the `all` -- a request for everything answered with one
    * category, silently.
    */
-  it('refuse une liste dont un nom est inconnu, et all melange a une categorie', async () => {
+  it('refuses a list holding an unknown name, and all mixed with a category', async () => {
     expect(await makeController().refusal('1y', 'livret,nimportequoi')).toContain('nimportequoi');
     expect(await makeController().refusal('1y', 'nimportequoi,,autrechose')).toContain(
       'nimportequoi',
@@ -129,7 +129,7 @@ describe('DashboardController: filtrage des parametres', () => {
     expect(await makeController().refusal('1y', 'livret,')).toBeTruthy();
   });
 
-  it('filtre la fenetre comme avant, avec 1y par defaut, mais refuse un mot inconnu', async () => {
+  it('filters the window with 1y by default, and refuses an unknown word', async () => {
     const { call } = makeController();
     expect((await call('7d'))[1]).toBe('7d');
     // Absent is not unknown: naming no window asks for this route's default.
@@ -147,7 +147,7 @@ describe('DashboardController: filtrage des parametres', () => {
    * no way to tell that from a curve with nothing to decompose, which is the same silence
    * as the other two.
    */
-  it('n accepte qu une decomposition, et refuse un autre mot plutot que de dire non', async () => {
+  it('accepts one decomposition, and refuses another word rather than reading it as no', async () => {
     const { call } = makeController();
     expect((await call('1y', 'livret', 'accounts'))[3]).toBe(true);
     expect((await call('1y', 'livret'))[3]).toBe(false);

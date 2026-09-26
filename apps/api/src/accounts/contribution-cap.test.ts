@@ -56,8 +56,8 @@ const order = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe('le montant versé que le lecteur déclare', () => {
-  it('est écrit avec le jour où il a été déclaré', async () => {
+describe('the amount paid in that the reader declares', () => {
+  it('is written with the day it was declared', async () => {
     const { svc, update } = world();
     await svc.patch('u1', 'acc', { contributions: '42000.50' });
     const data = update.mock.calls[0]![0].data as Record<string, unknown>;
@@ -65,7 +65,7 @@ describe('le montant versé que le lecteur déclare', () => {
     expect(data.contributionsStatedAt).toBeInstanceOf(Date);
   });
 
-  it('repart à rien quand le lecteur vide le champ', async () => {
+  it('goes back to nothing when the reader clears the field', async () => {
     // Both columns, and not just the figure: a date left behind would be the age of
     // nothing, and the screen would draw "déclaré le 14 août" under a card saying it does
     // not know. A stated figure has to be takeable back, or the first typo is permanent.
@@ -76,7 +76,7 @@ describe('le montant versé que le lecteur déclare', () => {
     expect(data.contributionsStatedAt).toBe(null);
   });
 
-  it('reste où il est quand la requête ne parle pas de lui', async () => {
+  it('stays where it is when the request does not mention it', async () => {
     const { svc, update } = world();
     await svc.patch('u1', 'acc', { institution: 'Parquet Direct' });
     const data = update.mock.calls[0]![0].data as Record<string, unknown>;
@@ -85,8 +85,8 @@ describe('le montant versé que le lecteur déclare', () => {
   });
 });
 
-describe("l'estimation à partir des ordres d'achat", () => {
-  it('additionne les achats et dit de combien d ordres elle est faite', async () => {
+describe('the estimate built from the buy orders', () => {
+  it('adds the buys up and says how many orders it is made of', async () => {
     const { svc } = world([
       order({ date: new Date('2023-08-11T00:00:00.000Z'), amount: new Decimal('1500.25') }),
       order({ date: new Date('2026-05-02T00:00:00.000Z'), amount: new Decimal('2000') }),
@@ -101,7 +101,7 @@ describe("l'estimation à partir des ordres d'achat", () => {
     expect(estimate.to).toBe('2026-05-02');
   });
 
-  it('ne demande que les achats, jamais les ventes', async () => {
+  it('asks for the buys alone, never the sales', async () => {
     // A sale is money coming back inside the plan and consumes no ceiling. It is left out
     // in the `where` rather than filtered afterwards, which is what this asserts.
     const { svc, prisma } = world();
@@ -111,7 +111,7 @@ describe("l'estimation à partir des ordres d'achat", () => {
     expect(where).toEqual({ accountId: 'acc', side: 'buy' });
   });
 
-  it('laisse de côté un ordre libellé dans une autre devise, et le dit', async () => {
+  it('leaves an order in another currency out, and says so', async () => {
     // Nothing in this build converts money. Folding a 3 000 USD order into a euro total
     // would be the silent conversion the whole application refuses, so it is counted
     // apart and the screen can say the estimate is short by that many orders.
@@ -122,7 +122,7 @@ describe("l'estimation à partir des ordres d'achat", () => {
     expect(estimate.otherCurrencyOrders).toBe(1);
   });
 
-  it('répond zéro et aucune date sur un compte sans le moindre ordre', async () => {
+  it('answers zero and no date on an account with no order at all', async () => {
     // The owner's own PEA carries 24 orders and no operation, and the account next to it
     // carries neither. An estimate of nothing is a legitimate answer and must not read as
     // a plan nothing was ever paid into: the screen says it has nothing to propose.
@@ -167,8 +167,8 @@ function valued(over: Record<string, unknown>) {
   };
 }
 
-describe('ce que la valorisation dit des versements', () => {
-  it('porte le montant déclaré et sa date sur une enveloppe plafonnée', async () => {
+describe('what the valuation says about the payments', () => {
+  it('carries the declared amount and its date on a capped envelope', async () => {
     const svc = valuationService([
       valued({
         contributionsEur: new Decimal('42000'),
@@ -180,7 +180,7 @@ describe('ce que la valorisation dit des versements', () => {
     expect(acc.contributionsStatedAt).toBe('2026-08-14');
   });
 
-  it('ne porte rien sur un compte dont le type n a pas de plafond', async () => {
+  it('carries nothing on an account whose type has no ceiling', async () => {
     // The figure is in the column -- a reader may have stated it and then corrected the
     // type of their account -- and it stops here: an assurance-vie takes what it is paid,
     // and a ceiling drawn on one would be a legal statement about the wrong product.
@@ -190,7 +190,7 @@ describe('ce que la valorisation dit des versements', () => {
     expect(acc.contributionsStatedAt).toBe(null);
   });
 
-  it('répond null et jamais zéro quand rien n a été déclaré', async () => {
+  it('answers null and never zero when nothing was declared', async () => {
     // The distinction the whole card exists for: "nothing paid in" is a figure and "not
     // told" is not one, and a zero here would be the application guessing.
     const svc = valuationService([valued({})]);
@@ -198,7 +198,7 @@ describe('ce que la valorisation dit des versements', () => {
     expect(acc.contributionsEur).toBe(null);
   });
 
-  it('ne confond jamais le montant versé avec ce que le compte vaut', async () => {
+  it('never mistakes the amount paid in for what the account is worth', async () => {
     // The trap this task is named after. A PEA holding 300 000 EUR has not overrun a
     // ceiling of 150 000: it has been paid 40 000 and has grown. The two figures travel
     // under two names on one payload, and the value never lands in the other one.

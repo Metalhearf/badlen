@@ -135,34 +135,34 @@ function reportedSignals(): Map<string, Set<string>> {
   return found;
 }
 
-describe('les signaux ont tous un appelant', () => {
+describe('every signal has a caller', () => {
   const reported = reportedSignals();
 
-  it('chaque cle de signal du registre est reellement rapportee quelque part', () => {
+  it('every signal key of the registry really is reported somewhere', () => {
     const orphans = [...SIGNAL_KEYS].filter((key) => !reported.has(key));
     // A signal nobody reports is a criterion that can never be earned, and nothing
     // else in the repository would ever say so.
     expect(orphans).toEqual([]);
   });
 
-  it('aucun appel ne nomme une cle que le serveur refuserait', () => {
+  it('no call names a key the server would refuse', () => {
     // `record` throws 400 on anything outside SIGNAL_KEYS, and the browser helper
     // swallows the failure on purpose, so a typo or a derived key would be invisible.
     const unknown = [...reported.keys()].filter((key) => !SIGNAL_KEYS.has(key));
     expect(unknown).toEqual([]);
   });
 
-  it('la table des appelants couvre exactement les cles de signal', () => {
+  it('the caller table covers exactly the signal keys', () => {
     expect(CALLERS.map((c) => c.key).sort()).toEqual([...SIGNAL_KEYS].sort());
   });
 
-  it('chaque appelant declare est bien le fichier qui porte l appel', () => {
+  it('every declared caller really is the file carrying the call', () => {
     for (const caller of CALLERS) {
       expect([...(reported.get(caller.key) ?? [])], caller.key).toContain(caller.file);
     }
   });
 
-  it('la progression du cours ne nourrit que quatre criteres', () => {
+  it('the course progress feeds four criteria and no more', () => {
     // `apps/web/src/lib/courseProgress.ts` counts the achievements read off that store,
     // and the count is what tells the next reader how much a browser cleared without the
     // server mirror would cost. It said eight, in a docblock that arrived in the same
@@ -198,17 +198,17 @@ describe('les signaux ont tous un appelant', () => {
     expect(inAchievements).toEqual([]);
   });
 
-  it('chaque condition est ecrite, et aucune ne reste vide', () => {
+  it('every condition is written down, and none is left empty', () => {
     for (const caller of CALLERS) {
       expect(caller.when.length, caller.key).toBeGreaterThan(20);
     }
   });
 });
 
-describe('le navigateur et le registre nomment les memes signaux', () => {
+describe('the browser and the registry name the same signals', () => {
   const helper = readFileSync(join(WEB_SRC, 'lib', 'achievements.ts'), 'utf8');
 
-  it('l union SignalKey liste exactement les signaux que le navigateur rapporte', () => {
+  it('the SignalKey union lists exactly the signals the browser reports', () => {
     // The union is hand-written on the browser side (it cannot import the API), so it
     // is the one place the two halves can drift apart. A key missing from it makes the
     // call fail to compile; a key too many makes a 400 nobody sees.
@@ -220,7 +220,7 @@ describe('le navigateur et le registre nomment les memes signaux', () => {
     expect(declared).toEqual(fromBrowser);
   });
 
-  it('le double des tests du navigateur porte le meme catalogue que le registre', () => {
+  it('the browser tests\' double carries the same catalogue as the registry', () => {
     // apps/web cannot import from apps/api, so its fixture restates the four tiers by
     // hand. Every web test that reads the progression screen or a celebration is built
     // on that copy, and a copy that quietly falls behind makes those tests pass while
@@ -268,7 +268,7 @@ describe('le navigateur et le registre nomment les memes signaux', () => {
     expect(signalsCopied.sort()).toEqual([...SIGNAL_KEYS].sort());
   });
 
-  it('chaque critere du catalogue sait ou l on va le gagner, ou dit pourquoi non', () => {
+  it('every criterion of the catalogue knows where it is earned, or says why not', () => {
     const links = /export const ACHIEVEMENT_LINKS[^{]*{([^}]*)}/.exec(helper)?.[1] ?? '';
     const linked = new Set([...links.matchAll(/^\s*([a-z0-9_]+):/gm)].map((m) => m[1]!));
     // Four criteria have no link on purpose: the first one is already earned by

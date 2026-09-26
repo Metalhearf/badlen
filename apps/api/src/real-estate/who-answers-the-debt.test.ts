@@ -206,8 +206,8 @@ async function debtOnBothScreens(db: FakePrisma) {
   };
 }
 
-describe('ce que /immobilier repond sur la dette', () => {
-  it('somme les soldes enonces, et le meme total que /patrimoine', async () => {
+describe('what the real-estate route answers about the debt', () => {
+  it('sums the stated balances, to the same total as the wealth screen', async () => {
     const seen = await debtOnBothScreens(world());
 
     // 180 000 + 36 000 + 12 000 + 18 000, tels que le lecteur les a enonces.
@@ -235,7 +235,7 @@ describe('ce que /immobilier repond sur la dette', () => {
    * chiffre-la que la page affichait, et la valeur nette du bien s'en trouvait inferieure
    * de 20 168,57 a la verite. Le modele est toujours publie, nomme pour ce qu'il est.
    */
-  it('laisse gagner le solde saisi sur ce que l echeancier prevoyait', async () => {
+  it('lets the stated balance beat what the schedule predicted', async () => {
     const seen = await debtOnBothScreens(world());
 
     expect(seen.home.loan!.remainingBalance).toBe(180_000);
@@ -250,7 +250,7 @@ describe('ce que /immobilier repond sur la dette', () => {
    * n'est un geste fautif. Ce qui est verifie est la meme chose a chaque fois: la figure
    * de l'ecran ne bouge pas, et les deux ecrans continuent de s'accorder.
    */
-  describe('les six gestes qui vidaient la dette de la page', () => {
+  describe('the six gestures that emptied the debt off the page', () => {
     /** Ce que l'ecran doit montrer, quoi qu'il soit arrive a l'echeancier. */
     const unchanged = async (db: FakePrisma) => {
       const seen = await debtOnBothScreens(db);
@@ -261,7 +261,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       return seen;
     };
 
-    it('1. vider le jour de depart du pret', async () => {
+    it('1. clearing the loan\'s start day', async () => {
       const db = world();
       const { refused, body } = await through({ openedAt: '' });
       expect(refused).toEqual([]);
@@ -273,7 +273,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       expect(seen.home.loan!.startDate).toBeNull();
     });
 
-    it('2. mettre son capital emprunte a zero', async () => {
+    it('2. setting its principal to zero', async () => {
       const db = world();
       const { refused, body } = await through({ loanOriginalPrincipal: '0' });
       expect(refused).toEqual([]);
@@ -282,7 +282,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       expect((await unchanged(db)).home.loan!.schedule).toBeNull();
     });
 
-    it('3. retirer sa duree', async () => {
+    it('3. removing its term', async () => {
       const db = world();
       // Zero, la route le refuse avant le service (`@Min(1)`): la porte qui existe est
       // la colonne videe, que `@IsOptional` laisse passer.
@@ -294,7 +294,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       expect(seen.home.loan!.termMonths).toBeNull();
     });
 
-    it('4. archiver le pret', async () => {
+    it('4. archiving the loan', async () => {
       const db = world();
       await controller(db).patch(me, 'mortgage', { archived: true });
 
@@ -305,7 +305,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       expect(seen.home.loan!.schedule).not.toBeNull();
     });
 
-    it('5. archiver le bien puis le reactiver', async () => {
+    it('5. archiving the property and reactivating it', async () => {
       const db = world();
       const ctrl = controller(db);
       await ctrl.patch(me, 'home', { archived: true });
@@ -320,7 +320,7 @@ describe('ce que /immobilier repond sur la dette', () => {
       expect(seen.home.loan!.schedule).toBeNull();
     });
 
-    it('6. creer le pret sans jour de depart, puis enoncer son solde a la main', async () => {
+    it('6. creating the loan with no start day, then stating its balance by hand', async () => {
       const db = world();
       const ctrl = controller(db);
       const flat = await ctrl.create(me, {
@@ -355,7 +355,7 @@ describe('ce que /immobilier repond sur la dette', () => {
    * (`bal.abs()`), et le formulaire de solde est signe expres. Les deux ecrans doivent
    * donc lire le meme 180 000 sur un solde ecrit -180 000.
    */
-  it('lit un solde enonce au signe negatif comme la valeur nette le lit', async () => {
+  it('reads a negative stated balance the way the net worth reads it', async () => {
     const db = world();
     await controller(db).addBalance(me, 'mortgage', { balance: '-180000' });
 
@@ -374,7 +374,7 @@ describe('ce que /immobilier repond sur la dette', () => {
    * perimetres. Un pret que le lecteur declare rembourse ne compte plus nulle part, qu'il
    * soit archive ou non -- c'est le solde a zero qui le dit, jamais l'etagere.
    */
-  it('compte un pret archive des deux cotes, et un pret solde d aucun', async () => {
+  it('counts an archived loan on both sides, and a settled one on neither', async () => {
     const db = world();
     const ctrl = controller(db);
 

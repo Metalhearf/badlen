@@ -98,8 +98,8 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
 
 const tx = (date: string, amount: string, label: string) => ({ date, amount, label });
 
-describe("ImportService : le parcours d'ingestion", () => {
-  it('importe un lot dans un compte et rend le compte des ecritures ecrites', async () => {
+describe('ImportService: the ingestion path', () => {
+  it('imports a batch into an account and answers how many rows it wrote', async () => {
     const { svc, rows } = makeService();
     const res = await svc.importCanonical('u1', 'acc-1', [
       tx('2026-07-01', '-42.50', 'Boulangerie'),
@@ -111,7 +111,7 @@ describe("ImportService : le parcours d'ingestion", () => {
     expect(rows.map((r) => r.amount)).toEqual(['-42.50', '2500.00']);
   });
 
-  it('ignore une ecriture deja presente sans la compter comme importee', async () => {
+  it('ignores a row already there without counting it as imported', async () => {
     const { svc } = makeService();
     const lot = [tx('2026-07-01', '-42.50', 'Boulangerie')];
     await svc.importCanonical('u1', 'acc-1', lot);
@@ -137,7 +137,7 @@ describe("ImportService : le parcours d'ingestion", () => {
    * contrainte technique. Le rang d'occurrence dans le lot les nomme separement sans
    * toucher au texte : voir `batchDedupKeys` dans @badlen/shared.
    */
-  it('garde les deux prelevements identiques du meme jour, tous les deux', async () => {
+  it('keeps both identical debits of the same day', async () => {
     const { svc, rows } = makeService();
     const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     const releve = [
@@ -175,7 +175,7 @@ describe("ImportService : le parcours d'ingestion", () => {
    * n'ajoute rien. La protection contre le double import continue de tenir, jumelles
    * comprises.
    */
-  it('ne rajoute rien quand le meme releve, jumelles comprises, est reimporte', async () => {
+  it('adds nothing when the same statement, twin rows included, is imported again', async () => {
     const { svc, rows } = makeService();
     const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     const releve = [tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'), nuagebox, nuagebox];
@@ -193,7 +193,7 @@ describe("ImportService : le parcours d'ingestion", () => {
    * Le troisieme cas, qui est celui du releve corrige : le compte tient deja une des deux
    * lignes, le lot en apporte deux. Celle qui manque entre, l'autre est reconnue.
    */
-  it('complete un releve dont une seule des deux lignes jumelles etait deja la', async () => {
+  it('completes a statement where only one of two twin rows was already there', async () => {
     const { svc, rows } = makeService();
     const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     await svc.importCanonical('u1', 'acc-1', [nuagebox]);
@@ -204,14 +204,14 @@ describe("ImportService : le parcours d'ingestion", () => {
     expect(rows).toHaveLength(2);
   });
 
-  it('refuse un compte qui n appartient pas a l utilisateur', async () => {
+  it('refuses an account the reader does not own', async () => {
     const { svc } = makeService({ account: null });
     await expect(
       svc.importCanonical('u1', 'acc-autre', [tx('2026-07-01', '-1.00', 'X')]),
     ).rejects.toThrow();
   });
 
-  it('refuse un lot mal forme au lieu d en ecrire une partie', async () => {
+  it('refuses a malformed batch instead of writing part of it', async () => {
     const { svc, rows } = makeService();
     await expect(
       svc.importCanonical('u1', 'acc-1', [{ date: '01/07/2026', amount: 'douze', label: '' }]),
@@ -219,7 +219,7 @@ describe("ImportService : le parcours d'ingestion", () => {
     expect(rows).toHaveLength(0);
   });
 
-  it('n ecrit aucun point d historique, meme sur dix ans de releves', async () => {
+  it('writes no history point, even over ten years of statements', async () => {
     // The achievement catalogue must not promise that importing ten years of statements
     // gives the reader ten years of curve. It does not: the evolution chart
     // is drawn from NetWorthSnapshot, whose past is reconstructed from PriceHistory,
@@ -240,8 +240,8 @@ describe("ImportService : le parcours d'ingestion", () => {
   });
 });
 
-describe('ImportService.reconcile : la revue avant ecriture', () => {
-  it("n ecrit rien et rend les totaux du lot, l'essai a blanc", async () => {
+describe('ImportService.reconcile: the review before writing', () => {
+  it('writes nothing and serves the batch totals: the dry run', async () => {
     const { svc, rows } = makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-02', '2500.00', 'Salaire'),
@@ -255,7 +255,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     expect(res.duplicates).toBe(0);
   });
 
-  it('annonce le doublon exact et le pose en question', async () => {
+  it('announces the exact duplicate and puts it in question', async () => {
     const { svc } = makeService();
     const deja = [tx('2026-07-01', '-42.50', 'Boulangerie')];
     await svc.importCanonical('u1', 'acc-1', deja);
@@ -267,7 +267,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     expect(res.questions.some((q) => q.includes('doublons exacts'))).toBe(true);
   });
 
-  it('signale un quasi-doublon : meme date, meme montant, libelle different', async () => {
+  it('flags a near-duplicate: same date, same amount, different label', async () => {
     const { svc } = makeService();
     await svc.importCanonical('u1', 'acc-1', [tx('2026-07-01', '-42.50', 'Boulangerie')]);
 
@@ -287,7 +287,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
    * three-decimal batches finds 4 of 39 reporting a total a cent out; this is one of
    * them, and it fails on the float version.
    */
-  it('somme les totaux au centime exact, meme au-dela de deux decimales', async () => {
+  it('sums the totals to the exact cent, even past two decimals', async () => {
     const { svc } = makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-01', '127.498', 'A'),
@@ -299,7 +299,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     expect(res.totals).toEqual({ inflow: '413.25', outflow: '-117.12', net: '296.14' });
   });
 
-  it('somme un demi-centime vers le haut plutot que selon les bits du flottant', async () => {
+  it('rounds half a cent up rather than by the bits of a float', async () => {
     const { svc } = makeService();
     const res = await svc.reconcile('u1', 'acc-1', [
       tx('2026-07-01', '177.525', 'A'),
@@ -321,7 +321,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
    * chapitre. Le lot le plus court qui le montre est celui des jumelles : deux lignes,
    * deux ecritures, annoncees comme telles.
    */
-  it('annonce deux ecritures sur deux lignes jumelles, et en ecrit deux', async () => {
+  it('announces two writes on two twin rows, and writes two', async () => {
     const { svc, rows } = makeService();
     const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
 
@@ -338,7 +338,7 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     expect(dryRun.items.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
   });
 
-  it('rend des totaux vides sur un lot vide, sans borner une plage', async () => {
+  it('serves empty totals on an empty batch, bounding no range', async () => {
     const { svc } = makeService();
     const res = await svc.reconcile('u1', 'acc-1', []);
     expect(res.totals).toEqual({ inflow: '0.00', outflow: '0.00', net: '0.00' });

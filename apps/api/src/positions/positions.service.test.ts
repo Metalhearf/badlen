@@ -66,7 +66,7 @@ describe('PositionsService.computeForUser', () => {
     return { holdings, prices };
   }
 
-  it('calcule les valeurs, PRU et plus-value par ligne', async () => {
+  it('computes the value, unit cost and gain of each line', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
 
@@ -88,7 +88,7 @@ describe('PositionsService.computeForUser', () => {
     expect(btc.gainPct).toBeNull();
   });
 
-  it('echantillonne la courbe a 40 points sur une longue histoire', async () => {
+  it('samples the curve down to forty points over a long history', async () => {
     // 200 daily prices, and the row still carries 40 points: the first and the last are
     // kept, and every point is the quantity times the price of the day it was picked.
     // The rows are picked before being valued rather than after, so this pins the two
@@ -128,7 +128,7 @@ describe('PositionsService.computeForUser', () => {
     }
   });
 
-  it('rend les valeurs stockees pour le formulaire de correction, non les valeurs affichees', async () => {
+  it('serves the stored values for the correction form, not the displayed ones', async () => {
     // A crypto quantity with eighteen decimals and a cost basis that does not divide:
     // what the row displays is rounded twice (the quantity through a float, the PRU
     // through a division), so the correction form starts from the stored strings.
@@ -159,7 +159,7 @@ describe('PositionsService.computeForUser', () => {
     expect(row.costBasisUnit).toBe(8100.08);
   });
 
-  it('porte le TER du fonds dans les valeurs corrigeables', async () => {
+  it('carries the fund\'s TER among the correctable values', async () => {
     const { svc } = makeService({
       holdings: [
         {
@@ -183,7 +183,7 @@ describe('PositionsService.computeForUser', () => {
     });
   });
 
-  it('somme la plus-value latente, et laisse le realise inconnu sans lot date', async () => {
+  it('sums the latent gain, and leaves the realized one unknown with no dated lot', async () => {
     // Nothing in the product writes a dated lot, so a reader who typed their lines
     // by hand has none. Answering 0 would tell them they sold nothing at a gain.
     const { svc } = makeService(fixtures());
@@ -193,7 +193,7 @@ describe('PositionsService.computeForUser', () => {
     expect(res.summary.total).toBeNull();
   });
 
-  it('calcule des poids qui totalisent ~100 %', async () => {
+  it('computes weights that add up to about 100 %', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     // 1500 + 1000 = 2500 -> 60% / 40%.
@@ -205,20 +205,20 @@ describe('PositionsService.computeForUser', () => {
     expect(res.positions.find((p) => p.id === 'h-btc')!.weight).toBeCloseTo(40, 6);
   });
 
-  it('trie les positions par valeur decroissante', async () => {
+  it('sorts the positions by descending value', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     expect(res.positions.map((p) => p.id)).toEqual(['h-etf', 'h-btc']);
   });
 
-  it('renvoie un resume a zero sans position', async () => {
+  it('answers a summary of zeros with no position', async () => {
     const { svc } = makeService({ holdings: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.positions).toHaveLength(0);
     expect(res.summary).toEqual({ unrealized: 0, realized: null, total: null });
   });
 
-  it('calcule la plus-value realisee en cout moyen (achat, achat, vente)', async () => {
+  it('computes the realized gain at average cost (buy, buy, sell)', async () => {
     // Buy 10 @ 1000, buy 10 @ 1400 -> qty 20, cost 2400, avg cost 120.
     // Sell 10 @ 1500 -> realized = 1500 - 120*10 = 300.
     const trades = [
@@ -252,7 +252,7 @@ describe('PositionsService.computeForUser', () => {
     expect(res.summary.total).toBe(300);
   });
 
-  it('ignore les ventes sans achat prealable', async () => {
+  it('ignores sales with no prior buy', async () => {
     const trades = [
       {
         assetId: 'a-btc',
@@ -268,7 +268,7 @@ describe('PositionsService.computeForUser', () => {
     expect(res.summary.total).toBe(0);
   });
 
-  it('distingue un zero realise dun realise inconnu', async () => {
+  it('tells a realized zero from an unknown realized gain', async () => {
     // Lots on file but never a sell: zero is what the lots say, and it is stated.
     const buyOnly = [
       {
@@ -294,7 +294,7 @@ describe('PositionsService.computeForUser', () => {
    * same row the lot history of a position shows; a deposit or a withdrawal is a
    * Transaction and is not read by this service at all.
    */
-  it('rend les dix derniers ordres, du plus recent au plus ancien', async () => {
+  it('serves the last ten orders, newest first', async () => {
     // Twelve monthly buys, oldest first: the answer must be the ten newest, and
     // it must be turned round. `take` is asserted through the count, so a service
     // that fetched everything and sliced in JavaScript would still pass — the cost
@@ -327,7 +327,7 @@ describe('PositionsService.computeForUser', () => {
     expect(res.movements.at(-1)?.date).toBe('2026-03-01');
   });
 
-  it('nomme un lot par son libelle stocke quand il ne pointe sur aucun actif', async () => {
+  it('names a lot by its stored label when it points at no asset', async () => {
     // A restored file can carry a lot whose security never resolved. It is still a
     // movement, and dropping it would make the list disagree with the realized gain
     // walked from the same table.
@@ -362,7 +362,7 @@ describe('PositionsService.computeForUser', () => {
     ]);
   });
 
-  it('rend une liste vide quand aucun lot nest enregistre', async () => {
+  it('serves an empty list when no lot is recorded', async () => {
     // The state most readers are in: nothing in the product writes a Trade.
     const res = await makeService(fixtures()).svc.computeForUser('u1');
     expect(res.movements).toEqual([]);

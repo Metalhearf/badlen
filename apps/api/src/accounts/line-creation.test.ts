@@ -98,14 +98,14 @@ async function through<T extends object>(
 const accepted = async (cls: new () => object, payload: object) =>
   (await through(cls, payload)).refused;
 
-describe('Ce qu une route de creation accepte comme montant', () => {
-  it('prend le solde ecrit en chaine decimale, tel quel', async () => {
+describe('What a creation route accepts as an amount', () => {
+  it('takes the balance written as a decimal string, as it is', async () => {
     const { refused, body } = await through(AddBalanceDto, { balance: '12345.67' });
     expect(refused).toEqual([]);
     expect(body.balance).toBe('12345.67');
   });
 
-  it('refuse le meme solde ecrit en nombre JSON', async () => {
+  it('refuses the same balance written as a JSON number', async () => {
     // The form a script written against this API before the string arrived would send.
     // Accepted, it lands in the column as the decimal a double really is. It is refused
     // instead, and the caller hears about it at the door.
@@ -117,14 +117,14 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(await accepted(AddBalanceDto, { balance: 0 })).toEqual(['balance']);
   });
 
-  it('refuse la chaine qui porte plus de decimales que sa colonne', async () => {
+  it('refuses a string carrying more decimals than its column', async () => {
     // Silently altering what somebody typed is the whole failure this surface exists to
     // avoid, so a third decimal is a 400 rather than a rounding.
     expect(await accepted(AddBalanceDto, { balance: '33.333' })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: '33.33' })).toEqual([]);
   });
 
-  it('refuse ce qui n est pas un montant, et ce qui est plus large que sa colonne', async () => {
+  it('refuses what is not an amount, and what is wider than its column', async () => {
     expect(await accepted(AddBalanceDto, { balance: 'beaucoup' })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: '12 345.67' })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: '1,50' })).toEqual(['balance']);
@@ -135,7 +135,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(await accepted(AddBalanceDto, { balance: '9'.repeat(37) })).toEqual(['balance']);
   });
 
-  it('garde les dix-huit decimales d une quantite ecrite en chaine', async () => {
+  it('keeps the eighteen decimals of a quantity written as a string', async () => {
     const exact = '0.123456789012345678';
     const { refused, body } = await through(AddHoldingDto, {
       isin: 'ZZTESTETF018',
@@ -145,7 +145,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(body.quantity).toBe(exact);
   });
 
-  it('refuse la meme quantite en nombre, et montre ce qu elle aurait perdu', async () => {
+  it('refuses the same quantity as a number, and shows what it would have lost', async () => {
     // The measurement, kept as a test rather than as a sentence: this is exactly what a
     // form that accepted the number would store. Read
     // through JSON.parse because the literal itself is what eslint's no-loss-of-precision
@@ -159,7 +159,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(String(asNumber)).toBe('0.12345678901234568');
   });
 
-  it('applique les memes formes aux trois autres champs d une ligne', async () => {
+  it('applies the same shapes to the line\'s three other fields', async () => {
     expect(
       await accepted(AddHoldingDto, {
         isin: 'ZZTESTETF018',
@@ -178,14 +178,14 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     ).toEqual([]);
   });
 
-  it('refuse une quantite signee sur une ligne crypto', async () => {
+  it('refuses a signed quantity on a crypto line', async () => {
     expect(await accepted(AddCryptoHoldingDto, { symbol: 'SOL', quantity: '-2' })).toEqual([
       'quantity',
     ]);
     expect(await accepted(AddCryptoHoldingDto, { symbol: 'SOL', quantity: '2.5' })).toEqual([]);
   });
 
-  it('tient les trois montants du compte lui-meme a la meme regle', async () => {
+  it('holds the account\'s own three amounts to the same rule', async () => {
     expect(await accepted(PatchAccountDto, { costBasis: 4000 })).toEqual(['costBasis']);
     expect(await accepted(PatchAccountDto, { costBasis: '4000.00' })).toEqual([]);
     expect(await accepted(PatchAccountDto, { costBasis: '4000.001' })).toEqual(['costBasis']);
@@ -199,7 +199,7 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(await accepted(PatchAccountDto, { areaSqm: 78, builtYear: 1974 })).toEqual([]);
   });
 
-  it('refuse un nombre sur la route de reparation aussi', async () => {
+  it('refuses a number on the repair route too', async () => {
     // This one always refused it. Kept because the ten fields that did not now behave
     // the same way, and a test that only pinned the fields that changed would not show
     // that the surface is uniform.
@@ -207,15 +207,15 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   });
 });
 
-describe('Ce que la colonne recoit vraiment', () => {
-  it('ecrit le solde exactement comme il a ete tape', async () => {
+describe('What the column really receives', () => {
+  it('writes the balance exactly as it was typed', async () => {
     const db = world();
     const { body } = await through(AddBalanceDto, { balance: '-1234.56', date: '2026-03-02' });
     await service(db).addBalance(me, 'acc-livret', body);
     expect(db.rows('manualBalance')[0]).toMatchObject({ balance: '-1234.56', currency: 'EUR' });
   });
 
-  it('ecrit la ligne detenue avec ses dix-huit decimales et son prix de revient', async () => {
+  it('writes the held line with its eighteen decimals and its cost basis', async () => {
     const db = world();
     const { body } = await through(AddHoldingDto, {
       isin: 'ZZTESTETF018',
@@ -234,7 +234,7 @@ describe('Ce que la colonne recoit vraiment', () => {
     expect(db.rows('asset')[0]).toMatchObject({ ter: '0.2200' });
   });
 
-  it('ecrit la ligne crypto sans repasser par String() sur un nombre', async () => {
+  it('writes the crypto line without going back through String() on a number', async () => {
     const db = world();
     const { body } = await through(AddCryptoHoldingDto, {
       symbol: 'sol',

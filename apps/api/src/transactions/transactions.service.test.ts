@@ -150,7 +150,7 @@ describe('TransactionsService.autoCategorize', () => {
     { id: 'c-cash', name: "Retrait d'espèces", parentId: 'c-moves' },
   ];
 
-  it('regroupe par categorie et totalise les operations affectees', async () => {
+  it('groups by category and totals the operations it filed', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'CB FRANPRIX 1024', categoryId: null, amount: -20 },
       { id: 't2', label: 'CARTE 09/05/23 MONOPRIX', categoryId: null, amount: -20 },
@@ -173,7 +173,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.categorized).toBe(sum);
   });
 
-  it('sans overwrite: ne lit et ne met a jour que les operations non categorisees', async () => {
+  it('without overwrite: reads and updates only the uncategorized operations', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
       { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 }, // already categorized -> excluded
@@ -190,7 +190,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(prisma.transaction.updateMany.mock.calls[0]![0].where.id.in).toEqual(['t1']);
   });
 
-  it('avec overwrite: considere toutes les operations (pas de filtre categoryId)', async () => {
+  it('with overwrite: considers every operation, with no categoryId filter', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
       { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 },
@@ -207,7 +207,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.categorized).toBe(2);
   });
 
-  it('cree a la volee la categorie manquante, et son parent avec elle', async () => {
+  it('creates the missing category on the fly, and its parent with it', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 }, // the child exists
       { id: 't2', label: 'CB UBER *EATS', categoryId: null, amount: -20 }, // neither level exists
@@ -231,7 +231,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.categorized).toBe(2);
   });
 
-  it('applique une regle personnelle AVANT le ruleset generique', async () => {
+  it('applies a personal rule BEFORE the generic ruleset', async () => {
     const txRows: TxRow[] = [
       // "MONOPRIX" would match Alimentation generically, but a personal rule wins.
       { id: 't1', label: 'CB MONOPRIX PARIS', categoryId: null, amount: -20 },
@@ -261,7 +261,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(personalUpdate![0].where.id.in).toEqual(['t1']);
   });
 
-  it('regle personnelle: match par sous-chaine insensible a la casse et aux accents', async () => {
+  it('personal rule: matches a substring, blind to case and accents', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'VIR SEPA Chez Léa Café', categoryId: null, amount: -20 },
       { id: 't2', label: 'CB AUTRE COMMERCE', categoryId: null, amount: -20 },
@@ -276,7 +276,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.categorized).toBe(1);
   });
 
-  it('respecte la priorite des regles personnelles (priorite decroissante)', async () => {
+  it('respects the priority of the personal rules, highest first', async () => {
     const txRows: TxRow[] = [
       { id: 't1', label: 'CB SUPER SHOP 42', categoryId: null, amount: -20 },
     ];
@@ -302,7 +302,7 @@ describe('TransactionsService.autoCategorize', () => {
    * over, and a service that read the label alone would leave every guard in
    * auto-categorize.ts unreachable while its own tests stayed green.
    */
-  it('un débit ne part jamais dans les revenus, le même libellé au crédit si', async () => {
+  it('a debit never lands in income, the same label as a credit does', async () => {
     const txRows: TxRow[] = [
       // The café, truncated by the bank into the family-benefit agency.
       { id: 't1', label: 'CB CAF DE PARIS FACT 180521', categoryId: null, amount: -390 },
@@ -326,7 +326,7 @@ describe('TransactionsService.autoCategorize', () => {
     expect(prisma.transaction.findMany.mock.calls[0]![0].select).toMatchObject({ amount: true });
   });
 
-  it('ne resout aucune categorie quand rien ne matche', async () => {
+  it('resolves no category when nothing matches', async () => {
     const txRows: TxRow[] = [{ id: 't1', label: 'CBAEURXGQJATOU', categoryId: null, amount: -20 }];
     const { svc, prisma } = makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
@@ -800,7 +800,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     { id: 't6', label: 'CB MONOPRIX FACT 010225', categoryId: null, amount: -42 },
   ];
 
-  it('propose le commercant du libelle et compte les autres lignes non categorisees', async () => {
+  it('offers the label\'s merchant and counts the other uncategorized rows', async () => {
     const { svc } = makeService(rows, OFFER_CATS);
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
@@ -813,7 +813,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     expect(res.existingRule).toBeNull();
   });
 
-  it("ne compte pas l'operation en cours de classement", async () => {
+  it('does not count the operation being filed', async () => {
     const { svc } = makeService(rows, OFFER_CATS);
     const withExclusion = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
@@ -823,7 +823,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     expect(without.otherUncategorized).toBe(withExclusion.otherUncategorized + 1);
   });
 
-  it('suit le motif que le lecteur a corrige', async () => {
+  it('follows the pattern the reader corrected', async () => {
     const { svc } = makeService(rows, OFFER_CATS);
     // Narrowed by hand to the second shape only: one row, not three.
     const res = await svc.ruleSuggestion('u1', {
@@ -835,7 +835,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     expect(res.otherUncategorized).toBe(1);
   });
 
-  it('nomme la regle qui porte deja ce motif, sans en proposer une seconde', async () => {
+  it('names the rule that already carries the pattern, offering no second one', async () => {
     const { svc } = makeService(rows, OFFER_CATS, [{ pattern: 'relay', categoryId: 'c-resto' }]);
     const res = await svc.ruleSuggestion('u1', {
       label: 'CARTE 05/09/25 RELAY 4 CB*0000',
@@ -850,7 +850,7 @@ describe('TransactionsService.ruleSuggestion', () => {
     });
   });
 
-  it("n'offre rien quand le libelle ne porte aucun commercant", async () => {
+  it('offers nothing when the label carries no merchant', async () => {
     const { svc } = makeService(rows, OFFER_CATS);
     const res = await svc.ruleSuggestion('u1', { label: 'CARTE 05/09/25 CB*0000' });
     expect(res).toEqual({ pattern: null, otherUncategorized: 0, existingRule: null });
@@ -868,7 +868,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     { id: 't6', label: 'CB MONOPRIX FACT 010225', categoryId: null, amount: -42 },
   ];
 
-  it('ne classe que les operations du motif demande', async () => {
+  it('files only the operations the requested pattern matches', async () => {
     const { svc, prisma } = makeService(rows, OFFER_CATS, [
       { pattern: 'RELAY', categoryId: 'c-resto' },
     ]);
@@ -893,7 +893,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
    * narrowing happens in the application, so a `where` that looked right would prove
    * nothing about what the filter went on to do.
    */
-  it('ne touche jamais une operation qui porte deja une categorie', async () => {
+  it('never touches an operation that already carries a category', async () => {
     for (const opts of [{ pattern: 'RELAY' }, {}, { pattern: 'relay' }]) {
       const { svc, prisma } = makeService(rows, OFFER_CATS, [
         { pattern: 'RELAY', categoryId: 'c-resto' },
@@ -906,7 +906,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     }
   });
 
-  it('plie les accents et la casse du motif comme le fait le moteur', async () => {
+  it('folds the pattern\'s accents and case as the matcher does', async () => {
     const accented: TxRow[] = [
       { id: 'a1', label: 'CB Chez Léa Café FACT 010121', categoryId: null, amount: -12 },
     ];
@@ -917,7 +917,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
     expect(res.categorized).toBe(1);
   });
 
-  it('un motif qui ne correspond a rien ne classe rien', async () => {
+  it('a pattern matching nothing files nothing', async () => {
     const { svc, prisma } = makeService(rows, OFFER_CATS, [
       { pattern: 'RELAY', categoryId: 'c-resto' },
     ]);

@@ -37,7 +37,7 @@ describe('computeWindowChange', () => {
   });
 });
 
-describe('windowStart: cas limites', () => {
+describe('windowStart: edge cases', () => {
   it('covers every offered window', () => {
     expect(windowStart(NOW, '24h')).toEqual(new Date('2026-07-19T12:00:00Z'));
     expect(windowStart(NOW, '1m')).toEqual(new Date('2026-06-20T12:00:00Z'));
@@ -209,7 +209,7 @@ describe('computeWindowChange: what the measure really covers', () => {
   });
 });
 
-describe('computeWindowChange: cas limites', () => {
+describe('computeWindowChange: edge cases', () => {
   it('sorts the series before reading its ends', () => {
     const change = computeWindowChange(
       [
@@ -335,7 +335,7 @@ describe('computeWindowChange: cas limites', () => {
  * conventions agree when everything is paid in on the first day, so a fixture built
  * that way proves nothing about which one is implemented.
  */
-describe('computeWindowChange: la variation ne compte pas les versements du lecteur', () => {
+describe('computeWindowChange: the change does not count the reader\'s own deposits', () => {
   const NOW_YTD = new Date('2026-08-06T12:00:00Z');
   const points = [
     { date: '2026-01-01', value: '82089.30' },
@@ -347,7 +347,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
     { date: '2026-05-20', amount: '5001.48' },
   ];
 
-  it('retranche les versements de la periode du montant', () => {
+  it('subtracts the period\'s deposits from the amount', () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
     // 105 168,85 - 82 089,30 = 23 079,55, of which 10 010,12 is his own money.
     expect(change.startValue).toBe('82089.3');
@@ -360,7 +360,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
   // there for. 5 008,64 landed 35 days into a 217-day period and counts for 182/217
   // of itself; 5 001,48 landed on day 139 and counts for 78/217. Average capital at
   // work: 82 089,30 + 5 998,56 = 88 087,86.
-  it('rapporte le gain au capital moyen reellement investi', () => {
+  it('states the gain against the average capital really invested', () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
     expect(change.pct).toBeCloseTo(14.8368, 4);
   });
@@ -370,7 +370,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
   // 15,92, because it credits two mid-year deposits with a whole year of return, and
   // dividing by the opening value plus the whole contributions reads 14,19, because it
   // charges a 20 May deposit for the seven months before it existed.
-  it('donne un chiffre distinct des deux conventions ecartees', () => {
+  it('gives a figure distinct from the two conventions set aside', () => {
     const { pct } = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
     const gain = 13069.43;
     const overStart = (gain / 82089.3) * 100;
@@ -386,7 +386,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
 
   // A series nothing was paid into is left exactly as it is: same series, same window,
   // no flow, +23 079,55 over 82 089,30.
-  it('laisse une periode sans versement exactement ou elle etait', () => {
+  it('leaves a period with no deposit exactly where it was', () => {
     const before = computeWindowChange(points, 'ytd', NOW_YTD)!;
     const withEmpty = computeWindowChange(points, 'ytd', NOW_YTD, [])!;
     expect(before.abs).toBe('23079.55');
@@ -398,7 +398,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
   // A withdrawal is the same arithmetic with the other sign: taking 4 000 out of a
   // book that ended 1 000 lower means the market made 3 000, not lost 1 000. And it
   // shrinks the capital at work for the rest of the period rather than growing it.
-  it('compte un retrait avec le signe oppose', () => {
+  it('counts a withdrawal with the opposite sign', () => {
     const change = computeWindowChange(
       [
         { date: '2026-01-01', value: '20000' },
@@ -421,7 +421,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
   // window's nominal start: `startValue` is what the baseline was worth, and a
   // contribution outside that stretch is either already inside it or not yet in the
   // end value. One before the baseline, one after the last point, both ignored.
-  it('ignore un mouvement hors de l intervalle des deux points lus', () => {
+  it('ignores a movement outside the interval of the two points read', () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, [
       { date: '2025-12-20', amount: '1000' },
       { date: '2026-01-01', amount: '900' },
@@ -433,7 +433,7 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
 
   // Money and only money: the amounts are decimal strings end to end, so a
   // contribution of 0,1 plus one of 0,2 is 0,3 and not 0.30000000000000004.
-  it('additionne les versements sans derive flottante', () => {
+  it('adds the deposits up without floating drift', () => {
     const change = computeWindowChange(
       [
         { date: '2026-01-01', value: '0' },

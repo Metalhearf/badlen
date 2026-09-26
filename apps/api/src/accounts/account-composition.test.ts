@@ -96,8 +96,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('Les bandes d une categorie', () => {
-  it('nomme un compte par son nom et son etablissement, jamais par son nom seul', async () => {
+describe('A category\'s bands', () => {
+  it('names an account by its name and its institution, never by its name alone', async () => {
     // Two "Livret A" in one category is ordinary, and the name alone would draw the same
     // row twice. The two columns travel apart so the drawing joins them; what matters
     // here is that both are sent.
@@ -110,7 +110,7 @@ describe('Les bandes d une categorie', () => {
     expect(left).toMatchObject({ name: 'PEL', institution: 'Banque du Martinet' });
   });
 
-  it('ne donne pas de bande a un compte qui ne porte jamais rien', async () => {
+  it('gives no band to an account that never carries anything', async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // The LEP has no balance on file at all, so its band would be five zeros: a legend
@@ -119,7 +119,7 @@ describe('Les bandes d une categorie', () => {
     expect(res!.bands.map((b) => b.key).sort()).toEqual(['acc-left', 'acc-live', 'acc-settled']);
   });
 
-  it('laisse tomber a zero le compte solde avant d etre archive, sans le marquer', async () => {
+  it('lets the account settled before being archived fall to zero, unmarked', async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // Settled, then closed: the band is drawn while it held something and is simply
@@ -129,7 +129,7 @@ describe('Les bandes d une categorie', () => {
     expect(res!.bands.find((b) => b.key === 'acc-settled')!.staleFrom).toBeNull();
   });
 
-  it('dit a partir de quel jour la bande d un compte clos non solde est un souvenir', async () => {
+  it('says from which day a closed unsettled account\'s band is a memory', async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // The last figure typed on it is 1 500 on 15 February, and it was closed. Every day
@@ -139,7 +139,7 @@ describe('Les bandes d une categorie', () => {
     expect(res!.byDate['2026-05-01']!['acc-left']).toBe('1500.00');
   });
 
-  it('ne marque pas le compte vivant dont la derniere figure est ancienne', async () => {
+  it('does not mark the live account whose last figure is old', async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // Its figure is three months old on the last drawn day and that is an ordinary thing:
@@ -148,7 +148,7 @@ describe('Les bandes d une categorie', () => {
     expect(res!.bands.find((b) => b.key === 'acc-live')!.staleFrom).toBeNull();
   });
 
-  it('fait de la somme des bandes la courbe de la categorie, jour par jour', async () => {
+  it('makes the sum of the bands the category\'s curve, day by day', async () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // Computed here by hand off the six stated balances rather than from the service, so
@@ -164,7 +164,7 @@ describe('Les bandes d une categorie', () => {
     expect(total('2026-05-01')).toBeCloseTo(26479, 2);
   });
 
-  it('rend chaque bande egale a la courbe du compte lui-meme', async () => {
+  it('makes each band equal to the account\'s own curve', async () => {
     // The whole legitimacy of the drawing: a reader clicking from a band into that
     // account has to meet the band. Both come from `historyValuer`, and this is the
     // assertion that keeps them there rather than the intention that they should be.
@@ -190,7 +190,7 @@ describe('Les bandes d une categorie', () => {
     expect(compared).toBe(4);
   });
 
-  it('ne rend rien quand il n y a pas deux bandes a montrer', async () => {
+  it('serves nothing when there are not two bands to show', async () => {
     const db = new FakePrisma();
     db.seed('user', [{ id: 'alice', email: 'a@b.test', role: 'user' }]);
     db.seed('account', [account('acc-a', 'checking'), account('acc-b', 'checking')]);
@@ -205,7 +205,7 @@ describe('Les bandes d une categorie', () => {
     expect(await svc.compositionOf('alice', ['courant'], ['2026-01-01'])).toBeNull();
   });
 
-  it('ne rend rien des comptes d un autre lecteur', async () => {
+  it('serves nothing of another reader\'s accounts', async () => {
     const db = new FakePrisma();
     db.seed('user', [
       { id: 'alice', email: 'a@b.test', role: 'user' },
@@ -226,7 +226,7 @@ describe('Les bandes d une categorie', () => {
   });
 });
 
-describe('Le repli au-dela de dix bandes', () => {
+describe('The fold past ten bands', () => {
   /**
    * Thirteen passbooks: eleven small ones, one that is most of the category today, and
    * one that was most of it in January and has been empty ever since.
@@ -251,7 +251,7 @@ describe('Le repli au-dela de dix bandes', () => {
     return new AccountPerformanceService(db.client());
   }
 
-  it('replie le reste en une bande et n en dessine jamais plus de dix', async () => {
+  it('folds the rest into one band and never draws more than ten', async () => {
     const res = await crowd().compositionOf('alice', ['livret'], DATES);
 
     expect(res!.bands).toHaveLength(MAX_STACK_BANDS);
@@ -263,7 +263,7 @@ describe('Le repli au-dela de dix bandes', () => {
     expect(fold.accounts).toBe(4);
   });
 
-  it('garde sa bande au compte qui a compte, meme s il ne vaut plus rien aujourd hui', async () => {
+  it('keeps a band for the account that mattered, even if it is worth nothing today', async () => {
     const res = await crowd().compositionOf('alice', ['livret'], DATES);
 
     // Ranked on the largest figure the band ever reaches over the drawn days, not on the
@@ -275,7 +275,7 @@ describe('Le repli au-dela de dix bandes', () => {
     expect(res!.byDate['2026-03-01']!['acc-past']).toBeUndefined();
   });
 
-  it('somme dans la bande repliee exactement ce qu elle cache', async () => {
+  it('sums into the folded band exactly what it hides', async () => {
     const res = await crowd().compositionOf('alice', ['livret'], DATES);
 
     // Four folded accounts, the four smallest: 100, 101, 102 and 103.
@@ -286,7 +286,7 @@ describe('Le repli au-dela de dix bandes', () => {
     expect(res!.bands[MAX_STACK_BANDS - 1]!.archived).toBe(false);
   });
 
-  it('rend la meme liste et le meme repli a deux appels identiques', async () => {
+  it('serves the same list and the same fold on two identical calls', async () => {
     // Two accounts of equal weight must not swap bands between two renders, which on
     // screen is a band changing colour for no reason: the comparator ends on the id.
     const svc = crowd();
