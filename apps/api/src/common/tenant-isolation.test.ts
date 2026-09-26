@@ -29,7 +29,7 @@ import { AnalysisController } from '../analysis/analysis.controller';
 import { AnalysisService } from '../analysis/analysis.service';
 
 /**
- * Cloisonnement entre comptes, route par route.
+ * Tenant isolation between accounts, route by route.
  *
  * Every route of this API that takes an identifier in its path carries its own
  * ownership check, hand-written at the top of the service method behind it. The
@@ -369,8 +369,8 @@ function accountsController(db: FakePrisma) {
   return new AccountsController(service, performance, valuation as never, snapshots as never);
 }
 
-describe('Cloisonnement: /accounts', () => {
-  it('PATCH /accounts/:id refuse le compte d un autre et ne le renomme pas', async () => {
+describe('Tenant isolation: /accounts', () => {
+  it('PATCH /accounts/:id refuses another reader\'s account and does not rename it', async () => {
     const db = world();
     await expect(
       accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
@@ -378,7 +378,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
   });
 
-  it('PATCH /accounts/:id refuse de rattacher un pret au bien d un autre', async () => {
+  it('PATCH /accounts/:id refuses to attach a loan to another reader\'s property', async () => {
     const db = world();
     await expect(
       accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
@@ -386,7 +386,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
   });
 
-  it('PATCH /accounts/:id accepte le rattachement a un bien du lecteur, et son retrait', async () => {
+  it('PATCH /accounts/:id accepts attaching to the reader\'s own property, and detaching', async () => {
     const db = world();
     db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
     await accountsController(db).patch(bob, 'acc-bob', {
@@ -397,7 +397,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeNull();
   });
 
-  it('DELETE /accounts/:id refuse et laisse le compte en place', async () => {
+  it('DELETE /accounts/:id refuses and leaves the account in place', async () => {
     const db = world();
     await expect(accountsController(db).remove(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -405,14 +405,14 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('account').map((a) => a.id)).toContain('acc-alice');
   });
 
-  it('POST /accounts/:id/sync refuse avant tout appel reseau', async () => {
+  it('POST /accounts/:id/sync refuses before any network call', async () => {
     const db = world();
     await expect(accountsController(db).sync(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('POST /accounts/:id/balance refuse et n ecrit aucun solde', async () => {
+  it('POST /accounts/:id/balance refuses and writes no balance', async () => {
     const db = world();
     await expect(
       accountsController(db).addBalance(bob, 'acc-alice', { balance: 999999 } as never),
@@ -420,7 +420,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('manualBalance').map((b) => b.balance)).toEqual(['12000', '900']);
   });
 
-  it('POST /accounts/:id/holdings refuse et ne cree aucune ligne', async () => {
+  it('POST /accounts/:id/holdings refuses and creates no line', async () => {
     const db = world();
     await expect(
       accountsController(db).addHolding(bob, 'acc-alice', {
@@ -431,7 +431,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
   });
 
-  it('PATCH /accounts/:id/holdings/:holdingId refuse la ligne d un autre', async () => {
+  it('PATCH /accounts/:id/holdings/:holdingId refuses another reader\'s line', async () => {
     const db = world();
     // The route takes two identifiers and both are read. Neither one launders the other:
     // Bob's own account id in the path does not open Alice's line.
@@ -446,7 +446,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
   });
 
-  it('PATCH /accounts/:id/holdings/:holdingId refuse aussi avec le compte d un autre', async () => {
+  it('PATCH /accounts/:id/holdings/:holdingId refuses another reader\'s account too', async () => {
     const db = world();
     await expect(
       accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
@@ -454,7 +454,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('holding').find((h) => h.id === 'hold-alice')!.quantity).toBe('10');
   });
 
-  it('DELETE /accounts/:id/holdings/:holdingId refuse et laisse la ligne en place', async () => {
+  it('DELETE /accounts/:id/holdings/:holdingId refuses and leaves the line in place', async () => {
     const db = world();
     await expect(
       accountsController(db).removeHolding(bob, 'acc-bob', 'hold-alice'),
@@ -462,7 +462,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
   });
 
-  it('GET /accounts/:id/balances ne rend pas l historique d un autre', async () => {
+  it('GET /accounts/:id/balances does not serve another reader\'s history', async () => {
     const db = world();
     await expect(accountsController(db).listBalances(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -471,7 +471,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
   });
 
-  it('GET /accounts/:id/contributions/estimate ne somme pas les ordres d un autre', async () => {
+  it('GET /accounts/:id/contributions/estimate does not sum another reader\'s orders', async () => {
     const db = world();
     await expect(
       accountsController(db).contributionEstimate(bob, 'acc-alice'),
@@ -483,7 +483,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(own.orders).toBe(1);
   });
 
-  it('GET /accounts/:id/performance ne rend pas la courbe d un autre', async () => {
+  it('GET /accounts/:id/performance does not serve another reader\'s curve', async () => {
     const db = world();
     await expect(
       accountsController(db).accountPerformance(bob, 'acc-alice', '1y'),
@@ -494,7 +494,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(own.accountId).toBe('acc-bob');
   });
 
-  it('PATCH /accounts/:id/balance/:balanceId refuse le solde d un autre', async () => {
+  it('PATCH /accounts/:id/balance/:balanceId refuses another reader\'s balance', async () => {
     const db = world();
     await expect(
       accountsController(db).patchBalance(bob, 'acc-bob', 'bal-alice', {
@@ -507,7 +507,7 @@ describe('Cloisonnement: /accounts', () => {
     expect((alices.date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
   });
 
-  it('DELETE /accounts/:id/balance/:balanceId refuse et laisse le solde en place', async () => {
+  it('DELETE /accounts/:id/balance/:balanceId refuses and leaves the balance in place', async () => {
     const db = world();
     await expect(
       accountsController(db).removeBalance(bob, 'acc-bob', 'bal-alice'),
@@ -515,7 +515,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('manualBalance').map((b) => b.id)).toContain('bal-alice');
   });
 
-  it('POST /accounts/:id/crypto-holding refuse avant toute cotation', async () => {
+  it('POST /accounts/:id/crypto-holding refuses before any quote is fetched', async () => {
     const db = world();
     await expect(
       accountsController(db).addCryptoHolding(bob, 'acc-alice', {
@@ -526,7 +526,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('holding')).toHaveLength(2);
   });
 
-  it('GET /accounts ne fait remonter que les comptes du lecteur', async () => {
+  it('GET /accounts brings back only the reader\'s own accounts', async () => {
     const db = world();
     const service = new AccountsService(
       db.client(),
@@ -546,7 +546,7 @@ describe('Cloisonnement: /accounts', () => {
   });
 });
 
-describe('Cloisonnement: /positions', () => {
+describe('Tenant isolation: /positions', () => {
   function controller(db: FakePrisma) {
     return new PositionsController(
       new PositionsService(db.client(), unreachable),
@@ -561,19 +561,19 @@ describe('Cloisonnement: /positions', () => {
     );
   }
 
-  it('GET /positions/:id refuse la position d un autre', async () => {
+  it('GET /positions/:id refuses another reader\'s position', async () => {
     await expect(controller(world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('GET /positions/:id/composition refuse la position d un autre', async () => {
+  it('GET /positions/:id/composition refuses another reader\'s position', async () => {
     await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('POST /positions/:id/refresh refuse la ligne d un autre avant tout appel reseau', async () => {
+  it('POST /positions/:id/refresh refuses another reader\'s line before any network call', async () => {
     const db = world();
     await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -582,13 +582,13 @@ describe('Cloisonnement: /positions', () => {
     expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
   });
 
-  it('GET /positions ne liste que les lignes du lecteur', async () => {
+  it('GET /positions lists only the reader\'s own lines', async () => {
     const res = await controller(world()).list(bob);
     expect(res.positions.map((p) => p.id)).toEqual(['hold-bob']);
     expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
   });
 
-  it('POST /positions/:id/lots refuse la ligne d un autre et n ecrit aucun lot', async () => {
+  it('POST /positions/:id/lots refuses another reader\'s line and writes no lot', async () => {
     const db = world();
     await expect(
       controller(db).addLot(bob, 'hold-alice', {
@@ -601,7 +601,7 @@ describe('Cloisonnement: /positions', () => {
     expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
   });
 
-  it('PATCH /positions/:id/lots/:lotId refuse le lot d un autre et le laisse intact', async () => {
+  it('PATCH /positions/:id/lots/:lotId refuses another reader\'s lot and leaves it intact', async () => {
     const db = world();
     await expect(
       controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
@@ -615,7 +615,7 @@ describe('Cloisonnement: /positions', () => {
     expect(alices.quantity).toBe('10');
   });
 
-  it('DELETE /positions/:id/lots/:lotId refuse et laisse le lot en place', async () => {
+  it('DELETE /positions/:id/lots/:lotId refuses and leaves the lot in place', async () => {
     const db = world();
     await expect(controller(db).removeLot(bob, 'hold-bob', 'lot-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -624,7 +624,7 @@ describe('Cloisonnement: /positions', () => {
   });
 });
 
-describe('Cloisonnement: /analysis', () => {
+describe('Tenant isolation: /analysis', () => {
   /**
    * The composition source is a double that records what it was asked for rather than
    * `unreachable`, because this scope is answered by looking every held security up:
@@ -643,7 +643,7 @@ describe('Cloisonnement: /analysis', () => {
     );
   }
 
-  it('GET /analysis/account/:id refuse le compte d un autre, sans interroger sa ligne', async () => {
+  it('GET /analysis/account/:id refuses another reader\'s account without reading its line', async () => {
     const asked: string[] = [];
     await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -651,7 +651,7 @@ describe('Cloisonnement: /analysis', () => {
     expect(asked).toEqual([]);
   });
 
-  it('GET /analysis/category/:key ne pese que les lignes du lecteur', async () => {
+  it('GET /analysis/category/:key weighs only the reader\'s own lines', async () => {
     const asked: string[] = [];
     const res = await controller(world(), asked).category(bob, 'investissement');
     // Bob holds five units at 600, charged 0.15 %: his own line and nothing of Alice's
@@ -663,12 +663,12 @@ describe('Cloisonnement: /analysis', () => {
   });
 });
 
-describe('Cloisonnement: /transactions', () => {
+describe('Tenant isolation: /transactions', () => {
   function controller(db: FakePrisma) {
     return new TransactionsController(new TransactionsService(db.client()));
   }
 
-  it('PATCH /transactions/:id refuse l operation d un autre et ne la modifie pas', async () => {
+  it('PATCH /transactions/:id refuses another reader\'s operation and does not change it', async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
@@ -678,7 +678,7 @@ describe('Cloisonnement: /transactions', () => {
     expect(row.amount).toBe('-42.5');
   });
 
-  it('DELETE /transactions/:id refuse et ne pose pas de pierre tombale', async () => {
+  it('DELETE /transactions/:id refuses and lays no gravestone', async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'tx-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('transaction').map((t) => t.id)).toContain('tx-alice');
@@ -688,19 +688,19 @@ describe('Cloisonnement: /transactions', () => {
   // The route answers `{ rows, total }`, so the count is cloistered too: a total drawn
   // from the whole table would tell Bob how many operations Alice holds, and it would tell
   // his own screen a number his own list can never reach.
-  it('GET /transactions ne rend que les operations du lecteur, et ne compte que les siennes', async () => {
+  it('GET /transactions serves only the reader\'s own operations, and counts only those', async () => {
     const page = await controller(world()).list(bob, {});
     expect(page.rows.map((r) => r.id)).toEqual(['tx-bob']);
     expect(page.total).toBe(1);
   });
 
-  it('GET /transactions?accountId= sur un compte etranger rend une liste vide', async () => {
+  it('GET /transactions?accountId= on a foreign account serves an empty list', async () => {
     const page = await controller(world()).list(bob, { accountId: 'acc-alice' });
     expect(page.rows).toEqual([]);
     expect(page.total).toBe(0);
   });
 
-  it('POST /transactions refuse le compte d un autre', async () => {
+  it('POST /transactions refuses another reader\'s account', async () => {
     const db = world();
     await expect(
       controller(db).create(bob, {
@@ -713,7 +713,7 @@ describe('Cloisonnement: /transactions', () => {
     expect(db.rows('transaction')).toHaveLength(2);
   });
 
-  it('POST /transactions refuse la categorie d un autre', async () => {
+  it('POST /transactions refuses another reader\'s category', async () => {
     const db = world();
     await expect(
       controller(db).create(bob, {
@@ -728,7 +728,7 @@ describe('Cloisonnement: /transactions', () => {
   });
 });
 
-describe('Cloisonnement: /goals', () => {
+describe('Tenant isolation: /goals', () => {
   function controller(db: FakePrisma) {
     return new GoalsController(new GoalsService(db.client()));
   }
@@ -759,7 +759,7 @@ describe('Cloisonnement: /goals', () => {
     return db;
   }
 
-  it('PATCH /goals/:id refuse l objectif d un autre et ne le renomme pas', async () => {
+  it('PATCH /goals/:id refuses another reader\'s goal and does not rename it', async () => {
     const db = withGoals();
     await expect(
       controller(db).patch(bob, 'goal-alice', { name: 'Detourne' } as never),
@@ -767,7 +767,7 @@ describe('Cloisonnement: /goals', () => {
     expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.name).toBe('Vacances');
   });
 
-  it('DELETE /goals/:id refuse l objectif d un autre et ne le supprime pas', async () => {
+  it('DELETE /goals/:id refuses another reader\'s goal and does not delete it', async () => {
     const db = withGoals();
     await expect(controller(db).remove(bob, 'goal-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -775,7 +775,7 @@ describe('Cloisonnement: /goals', () => {
     expect(db.rows('goal').map((g) => g.id)).toContain('goal-alice');
   });
 
-  it('PATCH /goals/:id repond la meme chose pour un id qui n existe pas', async () => {
+  it('PATCH /goals/:id answers the same for an id that does not exist', async () => {
     await expect(
       controller(withGoals()).patch(bob, 'goal-inexistant', { name: 'X' } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -786,7 +786,7 @@ describe('Cloisonnement: /goals', () => {
    * must not empty somebody else's list, which is the one way this feature could write
    * into another account's rows without ever reading one.
    */
-  it('lier un compte ne detache jamais l objectif d un autre lecteur', async () => {
+  it('linking an account never detaches another reader\'s goal', async () => {
     const db = withGoals();
     db.rows('goal');
     await controller(db).patch(alice, 'goal-alice', { accountIds: ['acc-alice'] } as never);
@@ -798,7 +798,7 @@ describe('Cloisonnement: /goals', () => {
     expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.accountIds).toEqual(['acc-alice']);
   });
 
-  it('POST /goals refuse le compte d un autre', async () => {
+  it('POST /goals refuses another reader\'s account', async () => {
     const db = withGoals();
     await expect(
       controller(db).create(bob, {
@@ -809,12 +809,12 @@ describe('Cloisonnement: /goals', () => {
     ).rejects.toThrow();
   });
 
-  it('GET /goals ne rend que les objectifs du lecteur', async () => {
+  it('GET /goals serves only the reader\'s own goals', async () => {
     const db = withGoals();
     expect((await controller(db).list(bob)).goals.map((g) => g.id)).toEqual(['goal-bob']);
   });
 
-  it('DELETE /goals/cushion ne touche pas au matelas d un autre', async () => {
+  it('DELETE /goals/cushion does not touch another reader\'s cushion', async () => {
     const db = withGoals();
     db.seed('goal', [
       {
@@ -834,24 +834,24 @@ describe('Cloisonnement: /goals', () => {
   });
 });
 
-describe('Cloisonnement: /categories', () => {
+describe('Tenant isolation: /categories', () => {
   function controller(db: FakePrisma) {
     return new CategoriesController(new CategoriesService(db.client()));
   }
 
-  it('DELETE /categories/:id refuse la categorie d un autre et ne la supprime pas', async () => {
+  it('DELETE /categories/:id refuses another reader\'s category and does not delete it', async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
   });
 
-  it('DELETE /categories/:id repond la meme chose pour un id qui n existe pas', async () => {
+  it('DELETE /categories/:id answers the same for an id that does not exist', async () => {
     await expect(controller(world()).remove(bob, 'cat-inexistante')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
-  it('PATCH /categories/:id refuse de renommer la categorie d un autre', async () => {
+  it('PATCH /categories/:id refuses to rename another reader\'s category', async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'cat-alice', { name: 'Detournee' } as never),
@@ -859,7 +859,7 @@ describe('Cloisonnement: /categories', () => {
     expect(db.rows('category').find((c) => c.id === 'cat-alice')!.name).toBe('Alimentation');
   });
 
-  it('PATCH /categories/:id refuse de se ranger sous la categorie d un autre', async () => {
+  it('PATCH /categories/:id refuses to file itself under another reader\'s category', async () => {
     const db = world();
     await expect(
       controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
@@ -867,7 +867,7 @@ describe('Cloisonnement: /categories', () => {
     expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
   });
 
-  it('DELETE /categories/rules/:id refuse la regle d un autre', async () => {
+  it('DELETE /categories/rules/:id refuses another reader\'s rule', async () => {
     const db = world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -875,14 +875,14 @@ describe('Cloisonnement: /categories', () => {
     expect(db.rows('categoryRule').map((r) => r.id)).toContain('rule-alice');
   });
 
-  it('POST /categories refuse un parent appartenant a un autre', async () => {
+  it('POST /categories refuses a parent belonging to another reader', async () => {
     const db = world();
     await expect(
       controller(db).create(bob, { name: 'Greffe', parentId: 'cat-alice' } as never),
     ).rejects.toThrow();
   });
 
-  it('POST /categories/rules refuse une categorie appartenant a un autre', async () => {
+  it('POST /categories/rules refuses a category belonging to another reader', async () => {
     const db = world();
     await expect(
       controller(db).createRule(bob, { pattern: 'X', categoryId: 'cat-alice' } as never),
@@ -890,36 +890,36 @@ describe('Cloisonnement: /categories', () => {
     expect(db.rows('categoryRule')).toHaveLength(2);
   });
 
-  it('GET /categories et GET /categories/rules ne rendent que les lignes du lecteur', async () => {
+  it('GET /categories and GET /categories/rules serve only the reader\'s own rows', async () => {
     const db = world();
     expect((await controller(db).list(bob)).map((c) => c.id)).toEqual(['cat-bob']);
     expect((await controller(db).listRules(bob)).map((r) => r.id)).toEqual(['rule-bob']);
   });
 });
 
-describe('Cloisonnement: /api-keys', () => {
+describe('Tenant isolation: /api-keys', () => {
   function controller(db: FakePrisma) {
     return new ApiKeysController(new ApiKeysService(db.client()));
   }
 
-  it('DELETE /api-keys/:id refuse la cle d un autre et ne la revoque pas', async () => {
+  it('DELETE /api-keys/:id refuses another reader\'s key and does not revoke it', async () => {
     const db = world();
     await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
   });
 
-  it('GET /api-keys ne liste que les cles du lecteur', async () => {
+  it('GET /api-keys lists only the reader\'s own keys', async () => {
     const rows = await controller(world()).list(bob);
     expect(rows.map((r) => r.id)).toEqual(['key-bob']);
   });
 });
 
-describe('Cloisonnement: /credentials', () => {
+describe('Tenant isolation: /credentials', () => {
   function controller(db: FakePrisma) {
     return new CredentialsController(new CredentialsService(db.client(), secrets));
   }
 
-  it('PUT /credentials/:provider ecrit sa propre ligne, sans toucher celle d un autre', async () => {
+  it('PUT /credentials/:provider writes its own row without touching another reader\'s', async () => {
     const db = world();
     await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
     const rows = db.rows('credential');
@@ -928,19 +928,19 @@ describe('Cloisonnement: /credentials', () => {
     expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
   });
 
-  it('DELETE /credentials/:provider refuse et ne supprime pas la ligne d un autre', async () => {
+  it('DELETE /credentials/:provider refuses and does not delete another reader\'s row', async () => {
     const db = world();
     await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
   });
 
-  it('GET /credentials ne liste que les cles du lecteur', async () => {
+  it('GET /credentials lists only the reader\'s own keys', async () => {
     expect(await controller(world()).list(bob)).toEqual([]);
     expect(await controller(world()).list(alice)).toHaveLength(1);
   });
 });
 
-describe('Cloisonnement: /auth/sessions', () => {
+describe('Tenant isolation: /auth/sessions', () => {
   function controller(db: FakePrisma) {
     return new AuthController(
       new AuthService(db.client(), unreachable, unreachable, secrets),
@@ -949,7 +949,7 @@ describe('Cloisonnement: /auth/sessions', () => {
     );
   }
 
-  it('DELETE /auth/sessions/:id refuse et ne revoque pas la session d un autre', async () => {
+  it('DELETE /auth/sessions/:id refuses and does not revoke another reader\'s session', async () => {
     const db = world();
     await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -957,7 +957,7 @@ describe('Cloisonnement: /auth/sessions', () => {
     expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
   });
 
-  it('DELETE /auth/sessions/:id revoque bien la sienne', async () => {
+  it('DELETE /auth/sessions/:id does revoke the reader\'s own', async () => {
     const db = world();
     await controller(db).revokeSession(bob, 'sess-bob');
     expect(db.rows('refreshToken').find((t) => t.id === 'sess-bob')!.revokedAt).toBeInstanceOf(
@@ -965,7 +965,7 @@ describe('Cloisonnement: /auth/sessions', () => {
     );
   });
 
-  it('GET /auth/sessions ne liste que les sessions du lecteur', async () => {
+  it('GET /auth/sessions lists only the reader\'s own sessions', async () => {
     const db = world();
     const req = { cookies: {} } as never;
     const rows = await controller(db).sessions(bob, req);
@@ -993,7 +993,7 @@ describe('Cloisonnement: /auth/sessions', () => {
  * real PostgreSQL in tenant-isolation.live.test.ts, which is the same division of labour
  * as the rest of this pair.
  */
-describe('Cloisonnement: DELETE /data/financial', () => {
+describe('Tenant isolation: DELETE /data/financial', () => {
   /**
    * Argon2 is deliberately expensive, so the hash is computed once for the file rather
    * than per test, and both readers share it: what is being proved is the reach of the
@@ -1103,7 +1103,7 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     user: db.rows('user').find((r) => r.id === BOB),
   });
 
-  it('efface les tables du lecteur et pas une ligne du voisin', async () => {
+  it('erases the reader\'s tables and not one row of the neighbour\'s', async () => {
     const db = ready();
     const before = bobsRows(db);
 
@@ -1120,11 +1120,11 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     // `deleteMany` written without its `where`.
     expect(db.rows('credential').map((r) => r.id)).toEqual(['cred-bob']);
 
-    // And Bob, ligne pour ligne. This is the assertion the whole file is written for.
+    // And Bob, row by row. This is the assertion the whole file is written for.
     expect(bobsRows(db)).toEqual(before);
   });
 
-  it('laisse intact ce qui n est pas financier chez celui qui a demande l effacement', async () => {
+  it('leaves what is not financial intact for the reader who asked', async () => {
     const db = ready();
     await controller(db).wipeFinancial(alice, { password: PASSWORD });
 
@@ -1147,10 +1147,10 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     expect(db.rows('userAchievement').map((r) => r.id)).toContain('ach-alice');
   });
 
-  it('refuse un mot de passe faux, et n efface rien du tout', async () => {
+  it('refuses a wrong password, and erases nothing at all', async () => {
     const db = ready();
     await expect(
-      controller(db).wipeFinancial(alice, { password: 'pas-le-bon' }),
+      controller(db).wipeFinancial(alice, { password: 'not-the-right-one' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(
       db
@@ -1166,7 +1166,7 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     ).toEqual(['cred-alice', 'cred-bob']);
   });
 
-  it('refuse le compte de demonstration, meme avec le bon mot de passe', async () => {
+  it('refuses the demonstration account, even with the right password', async () => {
     const db = ready();
     db.client().user.update({ where: { id: ALICE }, data: { isDemo: true } });
     await expect(
@@ -1175,7 +1175,7 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     expect(db.rows('account').map((r) => r.id)).toContain('acc-alice');
   });
 
-  it('compte ce qu il a enleve, y compris ce qui part par cascade', async () => {
+  it('counts what it removed, cascades included', async () => {
     const db = ready();
     const report = await controller(db).wipeFinancial(alice, { password: PASSWORD });
     // The counts are read before the deletions, so they cover the cascaded tables too,
@@ -1205,15 +1205,15 @@ describe('Cloisonnement: DELETE /data/financial', () => {
  * is not a per-account route but an administration route, gated by AdminGuard, and its
  * own rules (no self-deletion, never the last administrator) are tested elsewhere.
  */
-describe('Aucune route a identifiant ne peut apparaitre sans sa preuve', () => {
-  it('la liste declaree est exactement celle que portent les controleurs', () => {
+describe('No route with an identifier can appear without its proof', () => {
+  it('the declared list is exactly the one the controllers carry', () => {
     const found = collectRoutes()
       .filter((r) => r.includes('/:'))
       .sort();
     expect(found).toEqual([...ROUTES_WITH_AN_IDENTIFIER].sort());
   });
 
-  it('le balayage lit bien les vingt-deux controleurs, et pas zero route', () => {
+  it('the sweep really reads the controllers, and not zero routes', () => {
     expect(collectRoutes().length).toBeGreaterThan(70);
   });
 });

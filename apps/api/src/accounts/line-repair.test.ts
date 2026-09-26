@@ -153,11 +153,11 @@ function controller(db: FakePrisma) {
 const holding = (db: FakePrisma, id: string) => db.rows('holding').find((h) => h.id === id)!;
 const balance = (db: FakePrisma, id: string) => db.rows('manualBalance').find((b) => b.id === id)!;
 
-describe('Reparer une ligne detenue', () => {
+describe('Repairing a held line', () => {
   // On the CTO line, which carries no dated lot. A quantity typed on a line that does is
   // refused: the lots are what such a line is held in, and the toggle between the two has
   // its own file (lot-quantity.test.ts).
-  it('corrige une quantite sans toucher au reste de la ligne', async () => {
+  it('corrects a quantity without touching the rest of the line', async () => {
     const db = world();
     await controller(db).api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '12' });
     expect(holding(db, 'hold-cto')).toMatchObject({
@@ -167,7 +167,7 @@ describe('Reparer une ligne detenue', () => {
     });
   });
 
-  it('garde les dix-huit decimales d une quantite crypto, sans passer par un flottant', async () => {
+  it('keeps the eighteen decimals of a crypto quantity, without going through a float', async () => {
     const db = world();
     // 0.123456789012345678 is not representable as a double: a Number() anywhere on this
     // path would hand the column 0.12345678901234568 and lose the last three digits.
@@ -178,7 +178,7 @@ describe('Reparer une ligne detenue', () => {
 
   // On the CTO line again: the amount invested follows the same rule as the quantity, so a
   // line carrying a lot does not take one by hand either (lot-quantity.test.ts).
-  it('corrige un prix de revient et des frais, et les efface sur un null', async () => {
+  it('corrects a cost basis and fees, and clears them on a null', async () => {
     const db = world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { costBasis: '4321.99', feesTotal: '30.00' });
@@ -189,7 +189,7 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-cto').quantity).toBe('3');
   });
 
-  it('ecrit le TER sur le fonds, donc sur les deux lignes qui le detiennent', async () => {
+  it('writes the TER onto the fund, so onto both lines holding it', async () => {
     const db = world();
     await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: '0.2' });
     expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBe('0.2');
@@ -198,7 +198,7 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-cto').ter).toBeUndefined();
   });
 
-  it('efface le TER sur un null', async () => {
+  it('clears the TER on a null', async () => {
     const db = world();
     await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: null });
     expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
@@ -208,7 +208,7 @@ describe('Reparer une ligne detenue', () => {
   // what rots: the route grew `worthless` and `entryDate` after that sentence was
   // written, and it still said three. Four are emptied, and they are emptied here in a
   // single body, TER included even though it lands on the asset and not on the line.
-  it('vide les quatre colonnes effaçables en un seul corps, et pas une de plus', async () => {
+  it('clears the four clearable columns in one body, and not one more', async () => {
     const db = world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { entryDate: '2024-06-01', ter: '0.25' });
@@ -235,7 +235,7 @@ describe('Reparer une ligne detenue', () => {
   // and the service reads only `true` and `false`, so it lands exactly like an absent
   // key. Pinned because the corrected docblock says so, and because the day somebody
   // makes it clear the declaration this test is the one that has to be rewritten first.
-  it('laisse la declaration de ligne morte intacte sur un null', async () => {
+  it('leaves the worthless declaration intact on a null', async () => {
     const db = world();
     const { api } = controller(db);
     await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: true });
@@ -249,7 +249,7 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-pea').worthlessAt).toBeNull();
   });
 
-  it('refuse une quantite nulle et n ecrit rien du tout', async () => {
+  it('refuses a quantity of zero and writes nothing at all', async () => {
     const db = world();
     await expect(
       controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', {
@@ -261,7 +261,7 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-pea')).toMatchObject({ quantity: '10', costBasis: '4000.00' });
   });
 
-  it('supprime une ligne, garde son actif et ses ordres', async () => {
+  it('deletes a line, keeps its asset and its orders', async () => {
     const db = world();
     const res = await controller(db).api.removeHolding(me, 'acc-pea', 'hold-pea');
     expect(res).toEqual({ ok: true });
@@ -272,7 +272,7 @@ describe('Reparer une ligne detenue', () => {
     expect(db.rows('trade')).toHaveLength(1);
   });
 
-  it('garde le titre et sa courbe quand la derniere ligne qui le detenait s en va', async () => {
+  it('keeps the security and its curve when the last line holding it goes', async () => {
     // La decision, tenue ici plutot que decrite: rien n'est supprime quand plus personne
     // ne detient un titre. La ligne revendue puis rachetee revient gratuitement, et sa
     // courbe est intacte. Le cout accepte est que `PriceHistory` grossit sans limite.
@@ -286,7 +286,7 @@ describe('Reparer une ligne detenue', () => {
     expect(db.rows('priceHistory').filter((p) => p.assetId === 'asset-btc')).toHaveLength(2);
   });
 
-  it('garde le titre et sa courbe quand c est le compte entier qui disparait', async () => {
+  it('keeps the security and its curve when the whole account goes', async () => {
     const db = world();
     await controller(db).api.remove(me, 'acc-cto');
 
@@ -300,7 +300,7 @@ describe('Reparer une ligne detenue', () => {
     expect(db.rows('priceHistory')).toHaveLength(2);
   });
 
-  it('refuse une ligne inconnue plutot que de repondre un succes', async () => {
+  it('refuses an unknown line rather than answering a success', async () => {
     const db = world();
     const { api } = controller(db);
     await expect(api.removeHolding(me, 'acc-pea', 'hold-inexistante')).rejects.toBeInstanceOf(
@@ -311,7 +311,7 @@ describe('Reparer une ligne detenue', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('refuse une ligne qui appartient a un autre compte du meme lecteur', async () => {
+  it('refuses a line belonging to another account of the same reader', async () => {
     const db = world();
     // Both identifiers of the path are read, so the CTO's bitcoin line cannot be
     // addressed through the PEA. Reading only the line's owner would accept it, and the
@@ -325,7 +325,7 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-btc').quantity).toBe('0.5');
   });
 
-  it('reprend l instantane du jour apres chaque correction', async () => {
+  it('takes the day\'s snapshot again after each correction', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
@@ -340,7 +340,7 @@ describe('Reparer une ligne detenue', () => {
    * quantity typed with one zero too many stays in the curve until it is corrected
    * here and nowhere else.
    */
-  it('reecrit l histoire depuis le debut de la ligne, pas seulement le jour', async () => {
+  it('rewrites the history from the start of the line, not only the day', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
@@ -349,7 +349,7 @@ describe('Reparer une ligne detenue', () => {
     expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(USER, CREATED);
   });
 
-  it('remonte a la plus ancienne des deux dates quand la date d entree recule', async () => {
+  it('goes back to the older of the two dates when the entry date moves back', async () => {
     // Declaring an older entry date reaches days the line was never drawn on, so the
     // rewrite starts at the new date and not at the one the line had before.
     const db = world();
@@ -358,7 +358,7 @@ describe('Reparer une ligne detenue', () => {
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2015-03-15T00:00:00.000Z'));
   });
 
-  it('remonte a l ancienne date quand la date d entree avance', async () => {
+  it('goes back to the former date when the entry date moves forward', async () => {
     // The other direction: the days between the old start and the new one have to stop
     // counting the line, so they are stale too and the rewrite has to reach them.
     const db = world();
@@ -372,28 +372,28 @@ describe('Reparer une ligne detenue', () => {
   });
 });
 
-describe('Reparer un solde manuel', () => {
-  it('rend l historique du plus recent au plus ancien', async () => {
+describe('Repairing a stated balance', () => {
+  it('serves the history newest first', async () => {
     const db = world();
     const rows = await controller(db).api.listBalances(me, 'acc-livret');
     expect(rows.map((r: { id: string }) => r.id)).toEqual(['bal-feb', 'bal-jan']);
   });
 
-  it('corrige un montant sans toucher a la date', async () => {
+  it('corrects an amount without touching the date', async () => {
     const db = world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '12345.67' });
     expect(balance(db, 'bal-jan').balance).toBe('12345.67');
     expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
   });
 
-  it('corrige une date entree de travers, ramenee au debut du jour UTC', async () => {
+  it('corrects a mistyped date, brought back to the start of the UTC day', async () => {
     const db = world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-01-15' });
     expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-15T00:00:00.000Z');
     expect(balance(db, 'bal-jan').balance).toBe('12000.00');
   });
 
-  it('refuse de deplacer un solde sur un jour deja occupe, et ne perd ni l un ni l autre', async () => {
+  it('refuses to move a balance onto a day already taken, and loses neither', async () => {
     const db = world();
     await expect(
       controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-02-28' }),
@@ -403,7 +403,7 @@ describe('Reparer un solde manuel', () => {
     expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
   });
 
-  it('accepte une date inchangee, qui n est pas un conflit avec soi-meme', async () => {
+  it('accepts an unchanged date, which is no conflict with itself', async () => {
     const db = world();
     await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', {
       date: '2026-01-31',
@@ -412,14 +412,14 @@ describe('Reparer un solde manuel', () => {
     expect(balance(db, 'bal-jan').balance).toBe('11000.00');
   });
 
-  it('supprime un solde et laisse le reste de l historique', async () => {
+  it('deletes a balance and leaves the rest of the history', async () => {
     const db = world();
     const res = await controller(db).api.removeBalance(me, 'acc-livret', 'bal-feb');
     expect(res).toEqual({ ok: true });
     expect(db.rows('manualBalance').map((b) => b.id)).toEqual(['bal-jan']);
   });
 
-  it('refuse un solde inconnu plutot que de repondre un succes', async () => {
+  it('refuses an unknown balance rather than answering a success', async () => {
     const db = world();
     const { api } = controller(db);
     await expect(api.removeBalance(me, 'acc-livret', 'bal-inexistant')).rejects.toBeInstanceOf(
@@ -430,7 +430,7 @@ describe('Reparer un solde manuel', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('refuse un solde qui appartient a un autre compte du meme lecteur', async () => {
+  it('refuses a balance belonging to another account of the same reader', async () => {
     const db = world();
     // Both identifiers are read, so a balance of the Livret cannot be addressed through
     // the PEA: the path would name a history the row is not in.
@@ -440,7 +440,7 @@ describe('Reparer un solde manuel', () => {
     expect(balance(db, 'bal-jan').balance).toBe('12000.00');
   });
 
-  it('reprend l instantane du jour apres chaque correction', async () => {
+  it('takes the day\'s snapshot again after each correction', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '1.00' });
@@ -458,7 +458,7 @@ describe('Reparer un solde manuel', () => {
    * The movements list offers this as one click per step; those seconds are what the
    * assertion below keeps out of it.
    */
-  it('enregistre ce qu etait un ecart sans rien recalculer', async () => {
+  it('records what a step was without recomputing anything', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'earnings' });
@@ -468,7 +468,7 @@ describe('Reparer un solde manuel', () => {
     expect(snapshots.runForUser).not.toHaveBeenCalled();
   });
 
-  it('reprend une qualification donnee par erreur', async () => {
+  it('takes back a qualification given by mistake', async () => {
     const db = world();
     const { api } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'transfer' });
@@ -476,7 +476,7 @@ describe('Reparer un solde manuel', () => {
     expect(balance(db, 'bal-feb').changeKind).toBe(null);
   });
 
-  it('recalcule quand une qualification accompagne un montant', async () => {
+  it('recomputes when a qualification comes with an amount', async () => {
     // The two travel together on one call: a figure moved is a figure moved, whatever
     // else the same body said.
     const db = world();
@@ -494,14 +494,14 @@ describe('Reparer un solde manuel', () => {
    * one, so a figure corrected on 31 January was used by every point taken since, and
    * the curve kept the error the reader believes they have just erased.
    */
-  it('reecrit l histoire depuis la date du solde corrige', async () => {
+  it('rewrites the history from the date of the corrected balance', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '9000.00' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
   });
 
-  it('prend la plus ancienne des deux dates quand le solde change de jour', async () => {
+  it('takes the older of the two dates when the balance changes day', async () => {
     // Moving a balance makes both days stale: the one it left, which no longer carries
     // it, and the one it lands on. The earlier of the two is where the rewrite starts.
     const db = world();
@@ -510,7 +510,7 @@ describe('Reparer un solde manuel', () => {
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2026-01-15T00:00:00.000Z'));
   });
 
-  it('remonte quand meme a la date quittee quand le solde avance', async () => {
+  it('still goes back to the date left behind when the balance moves forward', async () => {
     // The other direction, and the one taking the corrected row's own date alone gets
     // wrong: the days between the day it left and the day it lands on no longer carry
     // it either, so they are stale and the rewrite has to reach them.
@@ -520,7 +520,7 @@ describe('Reparer un solde manuel', () => {
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
   });
 
-  it('reecrit depuis la date du solde supprime', async () => {
+  it('rewrites from the date of the deleted balance', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.removeBalance(me, 'acc-livret', 'bal-jan');
@@ -542,7 +542,7 @@ describe('Reparer un solde manuel', () => {
    * per-account bands of a category are what made it visible: they are valued from the
    * balances, so they contradicted the total drawn over them.
    */
-  it('reecrit l histoire depuis le jour du solde qu on vient de saisir', async () => {
+  it('rewrites the history from the day of the balance just entered', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
     await api.addBalance(me, 'acc-livret', { balance: '13000.00', date: '2026-01-31' });
@@ -550,7 +550,7 @@ describe('Reparer un solde manuel', () => {
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
   });
 
-  it('reecrit depuis aujourd hui quand le solde ne nomme pas de jour', async () => {
+  it('rewrites from today when the balance names no day', async () => {
     // No date is "as of now", and rewriting from today costs the one point today: the
     // route stays as cheap as it was for the gesture it is mostly used for.
     const db = world();
@@ -573,8 +573,8 @@ async function refusedFields(cls: object, payload: object): Promise<string[]> {
   return errors.map((e) => e.property).sort();
 }
 
-describe('La forme de ce que les deux formulaires acceptent', () => {
-  it('refuse une quantite negative, ecrite avec une virgule, ou envoyee en nombre', async () => {
+describe('The shape the two forms accept', () => {
+  it('refuses a negative quantity, one written with a comma, or one sent as a number', async () => {
     expect(await refusedFields(PatchHoldingDto, { quantity: '-3' })).toEqual(['quantity']);
     expect(await refusedFields(PatchHoldingDto, { quantity: '1,5' })).toEqual(['quantity']);
     // A JSON number is refused on purpose: accepting it would put a float back on the
@@ -582,19 +582,19 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
     expect(await refusedFields(PatchHoldingDto, { quantity: 12 })).toEqual(['quantity']);
   });
 
-  it('refuse un prix de revient signe et des frais a trois decimales', async () => {
+  it('refuses a signed cost basis and fees with three decimals', async () => {
     expect(await refusedFields(PatchHoldingDto, { costBasis: '-1.00' })).toEqual(['costBasis']);
     expect(await refusedFields(PatchHoldingDto, { feesTotal: '1.005' })).toEqual(['feesTotal']);
   });
 
-  it('refuse un TER au-dela de cent et en garde quatre decimales', async () => {
+  it('refuses a TER above a hundred and keeps four decimals of one', async () => {
     expect(await refusedFields(PatchHoldingDto, { ter: '101' })).toEqual(['ter']);
     expect(await refusedFields(PatchHoldingDto, { ter: '0.12345' })).toEqual(['ter']);
     expect(await refusedFields(PatchHoldingDto, { ter: '0.1234' })).toEqual([]);
     expect(await refusedFields(PatchHoldingDto, { ter: '100' })).toEqual([]);
   });
 
-  it('accepte un null sur les quatre colonnes effaçables, et rien d autre', async () => {
+  it('accepts a null on the four clearable columns, and nothing else', async () => {
     expect(
       await refusedFields(PatchHoldingDto, {
         costBasis: null,
@@ -610,7 +610,7 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
   // slip past the validator (`@IsOptional` ignores every rule on a null) and reach
   // `new Decimal(null)` in the service, which threw and answered 500. A body that names
   // a column and hands it nothing is a bad request, and now reads as one.
-  it('refuse un null sur la quantite, qui n est pas une colonne effaçable', async () => {
+  it('refuses a null on the quantity, which is not a clearable column', async () => {
     expect(await refusedFields(PatchHoldingDto, { quantity: null })).toEqual(['quantity']);
     expect(await refusedFields(PatchHoldingDto, { quantity: '2.5' })).toEqual([]);
     expect(await refusedFields(PatchHoldingDto, {})).toEqual([]);
@@ -619,7 +619,7 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
   // Through the pipe the server actually installs, because that is where the answer's
   // status is decided: a refusal here is the 400 the caller reads, and the value never
   // reaches the service, which would throw on it.
-  it('rend un 400 sur ce null plutot que de laisser passer un 500', async () => {
+  it('answers 400 on that null rather than letting a 500 through', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -640,7 +640,7 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
   // the six that are reachable and the rest. A seventh field joining the DTO drops out
   // of the refused list and fails this; one of the six leaving joins it and fails it
   // too. Either way the sentences above the route are corrected at the same time.
-  it('joint six champs sur une ligne, et pas un de plus', async () => {
+  it('joins six fields on one line, and not one more', async () => {
     const refused = await refusedFields(PatchHoldingDto, {
       // The six the route reaches, each with a value its own validator accepts, so
       // anything landing in `refused` is there for being out of reach and nothing else.
@@ -669,7 +669,7 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
     ]);
   });
 
-  it('accepte un solde negatif mais pas une date approximative', async () => {
+  it('accepts a negative balance but not an approximate date', async () => {
     expect(await refusedFields(PatchBalanceDto, { balance: '-250.75' })).toEqual([]);
     expect(await refusedFields(PatchBalanceDto, { date: '2026-01' })).toEqual(['date']);
     expect(await refusedFields(PatchBalanceDto, { date: '2026-01-15T10:00:00Z' })).toEqual([

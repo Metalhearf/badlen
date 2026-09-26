@@ -651,16 +651,16 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
     await prisma.$disconnect();
   });
 
-  describe('les routes a identifiant, jouees en SQL', () => {
+  describe('the routes with an identifier, played in SQL', () => {
     for (const c of CASES) {
-      it(`${c.route} refuse la ligne d un autre`, async () => {
+      it(`${c.route} refuses another reader's row`, async () => {
         const w = await world();
         await expect(c.act(w)).rejects.toBeInstanceOf(NotFoundException);
         await c.intact(w);
       });
     }
 
-    it('PUT /credentials/:provider ecrit sa propre ligne et laisse celle d un autre', async () => {
+    it('PUT /credentials/:provider writes its own row and leaves another reader\'s', async () => {
       const w = await world();
       await w.credentials.set(w.bob, 'moralis', { value: 'bob-key' } as never);
       const alices = await prisma.credential.findUniqueOrThrow({ where: { id: w.ids.credAlice } });
@@ -668,7 +668,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       expect(await prisma.credential.count({ where: { userId: w.ids.bob } })).toBe(1);
     });
 
-    it('GET /analysis/category/:key ne pese que les lignes du lecteur', async () => {
+    it('GET /analysis/category/:key weighs only the reader\'s own lines', async () => {
       const w = await world();
       // Both readers hold one line in a PEA, so both are in this category. A count read
       // off the whole table would answer two to each of them, and every figure under it
@@ -679,7 +679,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       expect(alices.heldLines).toBe(1);
     });
 
-    it('les listes ne rendent que les lignes du lecteur', async () => {
+    it('the listings serve only the reader\'s own rows', async () => {
       const w = await world();
       expect((await w.transactions.list(w.bob, {})).rows.map((r) => r.id)).toEqual([w.ids.txBob]);
       expect((await w.positions.list(w.bob)).positions.map((p) => p.id)).toEqual([w.ids.holdBob]);
@@ -692,7 +692,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       ).not.toContain(w.ids.sessAlice);
     });
 
-    it('GET /transactions?accountId= sur un compte etranger rend une liste vide', async () => {
+    it('GET /transactions?accountId= on a foreign account serves an empty list', async () => {
       const w = await world();
       // The count is cloistered along with the rows: a total read off the whole table would
       // tell Bob how many operations Alice holds.
@@ -707,8 +707,8 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
    * reader who asked for it is the same defect as a read that does, and it is written in
    * the schema rather than in a service, so nothing in the unit suites can see it.
    */
-  describe('ce que les suppressions emportent vraiment', () => {
-    it('supprimer son compte n enleve aucune ligne du voisin', async () => {
+  describe('what the deletions really take with them', () => {
+    it('deleting one account removes no row of the neighbour\'s', async () => {
       const w = await world();
       await w.accounts.remove(w.bob, w.ids.accBob);
       expect(await prisma.account.count({ where: { id: w.ids.accAlice } })).toBe(1);
@@ -719,7 +719,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       expect(await prisma.holding.count({ where: { id: w.ids.holdBob } })).toBe(0);
     });
 
-    it('supprimer un lecteur ne laisse aucune de ses lignes derriere lui', async () => {
+    it('deleting a reader leaves none of their rows behind', async () => {
       const w = await world();
       const admin = new AdminService(
         prisma as unknown as PrismaService,
@@ -763,8 +763,8 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
    * refusal itself says "someone already has this", which is exactly the information the
    * 404 above is written to withhold. A double has no indexes, so only this can say it.
    */
-  describe('ce que les index de la base tiennent vraiment', () => {
-    it('le meme titre, la meme categorie, la meme operation', async () => {
+  describe('what the database indexes really hold', () => {
+    it('the same security, the same category, the same operation', async () => {
       const w = await world();
       // Alice already holds this ISIN, already has this category name, and already has a
       // balance dated the same day as Bob's: none of it stands in Bob's way.
@@ -796,7 +796,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
      * duplicates went through, while the half it did enforce came back as an uncaught
      * `P2002`, that is a 500. A double has no indexes and could not see either half.
      */
-    it('deux categories du meme nom au meme niveau sont refusees, en haut comme en bas', async () => {
+    it('two categories of the same name at the same level are refused, at either level', async () => {
       const w = await world();
       const svc = new CategoriesService(prisma as unknown as PrismaService);
       const root = await svc.create(w.ids.bob, 'Courses');
@@ -1121,7 +1121,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       unreachable,
     );
 
-  it('vide les tables financieres du lecteur, cascades comprises, et laisse tout du voisin', async () => {
+  it('empties the reader\'s financial tables, cascades included, and leaves the neighbour\'s', async () => {
     const db = prisma as unknown as PrismaService;
     const [alice, bob] = await Promise.all([lecteur('alice', hashAlice), lecteur('bob', hashBob)]);
 
@@ -1182,7 +1182,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
    * of AuthService.validateUser, which is what POST /auth/login calls, so the hash is
    * verified rather than merely compared to itself.
    */
-  it('le lecteur efface peut encore se connecter', async () => {
+  it('the erased reader can still sign in', async () => {
     const db = prisma as unknown as PrismaService;
     const alice = await lecteur('login', hashAlice);
     const auth = new AuthService(db, unreachable, unreachable, secrets);
@@ -1198,7 +1198,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     // And the wrong password is still refused, so the hash was not blanked into
     // something that accepts anything.
     await expect(
-      auth.validateUser({ identifier: alice.username, password: 'pas-le-bon' }),
+      auth.validateUser({ identifier: alice.username, password: 'not-the-right-one' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
@@ -1207,7 +1207,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
    * `onDelete: Restrict`, so a security still held cannot be deleted. Nothing outside a
    * real database refuses that, which is why it is asserted here and nowhere else.
    */
-  it('refuse de supprimer un actif encore detenu, ce qui est pourquoi l ordre compte', async () => {
+  it('refuses to delete an asset still held, which is why the order matters', async () => {
     const alice = await lecteur('ordre', hashAlice);
     await expect(prisma.asset.delete({ where: { id: alice.assetId } })).rejects.toThrow();
     // And once the account has taken the line away, the same delete goes through, which
@@ -1217,12 +1217,12 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     expect(await prisma.asset.count({ where: { id: alice.assetId } })).toBe(0);
   });
 
-  it('refuse un mot de passe faux et n enleve pas une ligne', async () => {
+  it('refuses a wrong password and removes not one row', async () => {
     const db = prisma as unknown as PrismaService;
     const alice = await lecteur('refus', hashAlice);
     const avant = await etat(alice.id);
     await expect(
-      controller(db).wipeFinancial({ id: alice.id } as never, { password: 'pas-le-bon' }),
+      controller(db).wipeFinancial({ id: alice.id } as never, { password: 'not-the-right-one' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(await etat(alice.id)).toEqual(avant);
   });
@@ -1233,8 +1233,8 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
  * has to appear in `CASES` or in the short list of the ones proved elsewhere. It runs with
  * or without a live database, since it only reads sources.
  */
-describe('aucune route a identifiant ne peut apparaitre sans sa preuve en SQL', () => {
-  it('la table des cas couvre exactement les routes a identifiant', () => {
+describe('no route with an identifier can appear without its proof in SQL', () => {
+  it('the case table covers exactly the routes with an identifier', () => {
     const declared = [...CASES.map((c) => c.route), ...ROUTES_PROVED_ELSEWHERE].sort();
     const found = collectRoutes()
       .filter((r) => r.includes('/:'))
