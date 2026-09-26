@@ -13,7 +13,9 @@ beforeEach(() => {
   patch.mockResolvedValue({});
 });
 
-const { Projections, legShare, projectionCurve } = await import('./Projections');
+const { Projections } = await import('./Projections');
+const { legShare } = await import('./projections/MilestoneRail');
+const { projectionCurve } = await import('./projections/ForwardCurveCard');
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
