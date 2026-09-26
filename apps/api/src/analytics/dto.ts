@@ -28,28 +28,22 @@ export interface MilestoneStep {
  * The default net-worth milestones, taken from the distribution of French household
  * wealth rather than invented as round numbers.
  *
- * The nine figures with a share are the deciles of *net* wealth (debts deducted) of
- * households living in ordinary housing, from Insee's "Histoire de vie et Patrimoine"
- * survey run over 2023-2024 and published for the situation at the start of 2024, whose
- * scope is France excluding Mayotte. D5, the median, is 148 100 euros. The share is the
- * proportion of households below the figure, and it is what makes a rung say something:
- * crossing 148 100 euros is passing half the country, where crossing 150 000 euros is
- * passing a round number.
- * Source: https://www.insee.fr/fr/statistiques/2388851
+ * The figures carrying a share are the deciles of net wealth of households in ordinary
+ * housing, from Insee's "Histoire de vie et Patrimoine" survey, scope France excluding
+ * Mayotte (https://www.insee.fr/fr/statistiques/2388851). The share is the proportion of
+ * households below the figure, and it is what makes a rung say something: crossing the
+ * median is passing half the country, where crossing a round number is passing a round
+ * number.
  *
- * The million closes the ladder with no share. It is not a decile of anything; it is the
- * figure a reader carries in their head whether or not they will ever hold it, and the
- * ninth decile above already says what the top of the distribution looks like.
+ * The million closes the ladder with no share: it is a figure a reader carries in their
+ * head, and the ninth decile above already says what the top looks like. The ladder stops
+ * there rather than climbing further, because every rung past the ninth decile answers
+ * someone who does not need answering while the low end, where nearly everyone starts,
+ * has three rungs for its whole range.
  *
- * The ladder stops there rather than climbing to 1.5, 2 and 3 million. With those rungs a
- * reader worth 8 200 euros is shown eight dates between 2063 and 2110 and one within
- * reach: every rung past the ninth decile answers someone who does not need answering,
- * while the low end, where nearly everyone starts, has three rungs for its whole range.
- *
- * Two things this ladder is not, and the screen says both rather than leaving a reader to
- * find out. The figures are per *household*, one or several people, against a net worth
- * this application keeps per reader. And a French household's net wealth is mostly its
- * main home, so a reader who rents is not behind, they are composed differently.
+ * Two things this ladder is not, and the screen says both: the figures are per household
+ * against a net worth kept per reader, and a French household's net wealth is mostly its
+ * main home, so a reader who rents is composed differently rather than behind.
  */
 export const MILESTONE_STEPS: readonly MilestoneStep[] = [
   { threshold: 4600, share: 10 },
@@ -161,17 +155,13 @@ export class PerformanceQueryDto {
   lang?: string;
 
   /**
-   * Which reference index the comparison block is drawn against.
+   * Which reference index the comparison block is drawn against. The reader's choice is
+   * stored with their preferences and the service reads it there; this parameter is how
+   * the page that just changed it asks for the matching answer without waiting on its own
+   * write.
    *
-   * A reader's choice is stored with their other preferences and the service reads it
-   * there, so this parameter is not how the choice is made: it is how the page that just
-   * changed it asks for the matching answer without waiting on its own write. The two
-   * cannot disagree for long, and the stored value is the one that survives a reload.
-   *
-   * Unlike the milestone of /projections, which is deliberately not a query parameter,
-   * there is nothing here for a caller to invent: the list is closed, every entry is a
-   * public price series, and no figure of the reader's own portfolio depends on which one
-   * is named.
+   * Nothing here for a caller to invent: the list is closed, every entry is a public price
+   * series, and no figure of the reader's own portfolio depends on which is named.
    */
   @IsOptional()
   @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
@@ -256,24 +246,19 @@ export interface Benchmark {
  * What the money-in figures of this page rest on: which of the reader's invested lines
  * they describe, and how much of that is backed by dated buy/sell lots.
  *
- * Nothing in the product writes a lot today: they arrive with a restored backup or
- * with the demo seed. A reader who typed their lines by hand therefore has none, and
- * every money-in figure computed from them would read as zero invested, which turns
- * the whole value of the portfolio into a gain. The block says what the figures rest
- * on so the page can state the absence instead of a number.
+ * A reader who typed their lines by hand carries no lot, and every money-in computed from
+ * lots would then read as zero invested, turning the whole value of the portfolio into a
+ * gain. The block says what the figures rest on so the page can state the absence.
  *
  * `linesWithoutLots` at zero is what releases everything chronological: the monthly
- * returns, the volatility, the Sharpe, the IRR and the annual split. The money-in itself
- * has a second source on a book carrying no lot whatsoever, the typed cost basis (see
- * contributionsSource), so a total absence of lots answers a figure while a partial
- * coverage answers none.
+ * returns, the volatility, the Sharpe, the IRR and the annual split. The money-in has a
+ * second source on a book carrying no lot at all, the typed cost basis (see
+ * `contributionsSource`), so a total absence answers a figure while a partial coverage
+ * answers none.
  *
- * The three counts below describe the lines the figures cover, which is not every line
- * held: a line nothing quotes weighs zero in the invested value, so its cost is left out
- * with its value (`accounts/counted-cost.ts`) and `linesWithoutPrice` says how many were.
- * At zero, the page's figures cover the whole invested book; above it, the reader is told
- * so -- and with every line unpriced there is nothing left to count and the money-in is
- * a dash, for the reason the tile has to name rather than the curve's.
+ * The counts below describe the lines the figures cover and not every line held: a line
+ * nothing quotes weighs zero in the invested value, so its cost is left out with its
+ * value (`accounts/counted-cost.ts`) and `linesWithoutPrice` says how many.
  */
 export interface LotCoverage {
   investedLines: number; // held lines of an invested account (PEA/AV/CTO) these figures cover

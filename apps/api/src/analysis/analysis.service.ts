@@ -52,41 +52,32 @@ export interface ScopeAnalysis {
 
 /**
  * How many securities are looked up at once when a scope's sector breakdown is missing
- * from the cache. The lookup is one keyless Yahoo call per security, so this is about
- * being a considerate client rather than about this server's own capacity: a portfolio
- * of forty lines opening this tab for the first time should not arrive as forty
- * simultaneous requests. Cached lines cost nothing and never reach the fetch.
+ * from the cache. One keyless call per security, so this is about being a considerate
+ * client rather than about this server's capacity. Cached lines never reach the fetch.
  */
 const LOOKUP_CONCURRENCY = 4;
 
 /**
- * The Analyse tab of a category and of an account: what the scope costs to hold, and
- * what it is made of.
+ * The Analyse tab of a category and of an account: what the scope costs to hold, and what
+ * it is made of.
  *
- * One service for both levels, on the same argument as the Performance tab beside it:
- * a category and an account are the same question a scale apart, and a reader following
- * a total down from Actions & Fonds to their PEA has to meet the same two figures
- * computed the same way. `forCategory` and `forAccount` therefore differ only in which
- * lines they hand to `analyse`.
+ * One service for both levels, like the Performance tab beside it: a category and an
+ * account are the same question a scale apart, so `forCategory` and `forAccount` differ
+ * only in which lines they hand to `analyse`.
  *
- * **The fee reading** is `projectOngoingCharges`, the rule the fees page already runs
- * on, over this scope's invested lines instead of over the whole portfolio. Nothing
- * about the cost of holding is restated here.
+ * The fee reading is `projectOngoingCharges`, the rule the fees page runs on, over this
+ * scope's invested lines. Nothing about the cost of holding is restated here.
  *
- * **The sector reading** is the per-line breakdown the positions page already shows,
- * weighted by what each line is worth. It is deliberately not completed by guesswork:
- * a share held directly, and a fund the source has no `topHoldings` module for, carry
- * no breakdown and are left out of the shares rather than folded into an "other"
- * sector that would read as a sector. What they leave uncovered is measured
- * (`sectorCoverage`) and said on screen, because a set of shares adding up to 100 % of
- * three quarters of a portfolio is a true statement only while the three quarters is
- * printed next to it.
+ * The sector reading is the per-line breakdown the positions page shows, weighted by
+ * value. It is deliberately not completed by guesswork: a line the source has no
+ * breakdown for is left out of the shares rather than folded into an "other" sector that
+ * would read as a sector. What that leaves uncovered is measured (`sectorCoverage`) and
+ * said on screen, because shares adding up to 100 % of three quarters of a portfolio are
+ * true only while the three quarters is printed next to them.
  *
- * **Geography** is absent, and that is the honest answer rather than a gap: the keyless
- * source this product uses exposes a fund's sectors and its top holdings, and no
- * country split. Deriving one from a fund's name or its domicile would put a number on
- * somebody's money that nothing supports, and a MSCI World -- the most common line
- * there is -- is exactly where that guess would be furthest off.
+ * Geography is absent, and that is the honest answer: the keyless source exposes a fund's
+ * sectors and its top holdings and no country split, and deriving one from a fund's name
+ * or its domicile would put an unsupported number on somebody's money.
  */
 @Injectable()
 export class AnalysisService {
@@ -96,17 +87,14 @@ export class AnalysisService {
   ) {}
 
   /**
-   * One category, told apart by the same mapping the rest of the product groups by, so
-   * this screen and the accounts list cannot disagree about which category a line is in.
-   * A category is not a row anybody owns: what is cloistered is the lines, and those
-   * come from the reader's own positions.
+   * One category, told apart by `accountCategoryOf`, the same mapping the rest of the
+   * product groups by, so this screen and the accounts list cannot disagree about which
+   * category a line is in. A category is not a row anybody owns: what is cloistered is the
+   * lines, and those come from the reader's own positions.
    *
-   * That mapping is `accountCategoryOf`, which is what the sentence above claims and what
-   * this asked the coarse table for until 20 September 2026. A line is held on an account
-   * of one of the four types that hold lines, none of them a property, so the kind the two
-   * groupings disagree about cannot reach here and no figure moved the day this changed.
-   * It is called all the same: a scope told apart by a second answer to the same question
-   * is the shape of the defect, whether or not today's data walks into it.
+   * No line held today can reach the kind the two groupings disagree about. It is called
+   * all the same, because a scope told apart by a second answer to the same question is
+   * the shape of the defect whether or not today's data walks into it.
    */
   async forCategory(userId: string, key: string): Promise<ScopeAnalysis> {
     const { positions } = await this.positions.computeForUser(userId);
@@ -151,16 +139,14 @@ export class AnalysisService {
   /**
    * The scope's lines resolved to sector shares, weighted by what each line is worth.
    *
-   * Two securities can be the same line twice (the same ETF in a PEA and in a
-   * securities account), so the lookup is keyed by security and the values are added:
-   * asking the source twice for one symbol would be one wasted call and one chance for
-   * the two answers to differ. A line with no value, or worth nothing, is skipped
-   * entirely: it would weigh zero in the shares and its lookup would buy nothing.
+   * The same ETF can be held on two accounts, so the lookup is keyed by security and the
+   * values added: asking the source twice for one symbol is a wasted call and a chance for
+   * the two answers to differ. A line worth nothing is skipped, since it would weigh zero
+   * and its lookup would buy nothing.
    *
-   * Each fund's own weights are renormalised over their own total before being scaled by
-   * its value. The source rounds each sector to two decimals and they add up to 99.98 or
-   * 100.02 rather than to 100, and left as they are, a fund would weigh slightly more or
-   * less than it is worth for no reason a reader could ever see.
+   * Each fund's weights are renormalised over their own total before being scaled by its
+   * value: the source rounds each sector, so they add up to a little over or under a
+   * hundred and the fund would weigh slightly more or less than it is worth.
    */
   private async sectorSplit(invested: Line[]): Promise<{
     sectors: SectorWeight[];
