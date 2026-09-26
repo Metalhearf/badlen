@@ -5,18 +5,18 @@
  * Read off index.css and never off a table of hex values copied out of it: a copy has
  * no way to stay in step with the stylesheet it was copied from, and a contrast test
  * that measures stale colours is worse than none. Production code never imports this;
- * it reaches for `node:fs`, so it only runs under `@vitest-environment node`.
+ * the stylesheet comes off disk through `test/sources.ts`, the one reader the test suite
+ * has, which resolves from `__dirname` and so works in a jsdom file as well as a node one.
  *
  * The arithmetic is WCAG's: contrast is a ratio of relative luminances and nothing
  * else, which is why the numbers it returns are already the greyscale answer. They do
  * not move when the hue is taken away, and that is exactly the property a highlight
  * has to be checked against.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { SKINS } from '../theme/skins';
+import { readSource } from './sources';
 
-const CSS = readFileSync(fileURLToPath(new URL('../index.css', import.meta.url)), 'utf8');
+const CSS = readSource('index.css');
 
 /**
  * Every `selector { --token: value; ... }` block, in the order the file declares them.

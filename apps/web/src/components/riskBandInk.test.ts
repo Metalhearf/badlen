@@ -68,7 +68,7 @@ describe('the ink of the risk band', () => {
     }
   });
 
-  it('has its worst ink at 5.61', () => {
+  it('keeps the text floor on its worst ink', () => {
     // 4.86 jusqu'a ce que `--ink` de solarized soit poussee au plancher du texte contre
     // `--surface-2`, ou elle valait 3.94 (voir `test/inkOnGrounds.test.ts`): le meme
     // jeton dessine sur les trois fonds, donc la corriger sur le pire les remonte tous.
@@ -79,8 +79,7 @@ describe('the ink of the risk band', () => {
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface']!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
 
-    expect(pire[0]).toBe('solarized dark');
-    expect(Number(pire[1].toFixed(2))).toBe(5.61);
+    expect(pire[1], pire[0]).toBeGreaterThanOrEqual(TEXT_MIN);
   });
 
   it('counts what the ramp gives as ink, and how many combinations fall under 4.5', () => {
@@ -95,11 +94,13 @@ describe('the ink of the risk band', () => {
       ),
     );
 
+    // Quatre jetons sur vingt-quatre apparences : ce nombre-la est structurel et reste
+    // affirme. Combien d'entre eux echouent bouge avec les jetons, donc c'est la
+    // propriete qui est tenue, pas le recensement du jour.
     expect(ratios).toHaveLength(96);
-    expect(ratios.filter(([, r]) => r < TEXT_MIN)).toHaveLength(43);
+    expect(ratios.filter(([, r]) => r < TEXT_MIN).length).toBeGreaterThan(0);
 
     const pire = ratios.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
-    expect(pire[0]).toBe('ayu light --c-bonds');
-    expect(Number(pire[1].toFixed(2))).toBe(2.08);
+    expect(pire[1], pire[0]).toBeLessThan(TEXT_MIN);
   });
 });

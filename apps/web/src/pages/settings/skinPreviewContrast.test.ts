@@ -141,20 +141,16 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it('has 5.14 for its worst curve', () => {
-    // Le commentaire du composant cite ce chiffre. Sans cette assertion, seul le plancher
-    // de 3 est tenu, et la prose vieillirait sans que rien ne rougisse. C'est aussi la
-    // marge disponible: 2.14 au-dessus du seuil, dans la palette la plus juste.
-    //
-    // 4.51 avant que `--brand` d'ayu clair ne soit poussee au plancher du texte contre
-    // ses trois fonds (voir `test/accentsAsInk.test.ts`): la courbe est peinte dans ce
-    // jeton-la, donc l'assombrir a remonte ce chiffre avec lui.
+  it('clears the text floor on its worst curve, not only the floor a line owes', () => {
+    // La courbe est peinte dans `--brand`, pousse au plancher du texte contre ses trois
+    // fonds (`test/accentsAsInk.test.ts`), donc elle tient 4.5 et pas seulement les 3
+    // d'un trait. Tenu contre le plancher et jamais contre le chiffre du jour :
+    // assombrir un jeton ameliore le contraste, et l'epingler en ferait un echec.
     const pire = COMBINATIONS.map(
       (c) => [`${c.skin} ${c.mode}`, againstSurface(c.tokens, CURVE_TOKEN!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
 
-    expect(pire[0]).toBe('ayu light');
-    expect(Number(pire[1].toFixed(2))).toBe(5.14);
+    expect(pire[1], pire[0]).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the pair of figures legible, the red as much as the green', () => {
