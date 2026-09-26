@@ -23,7 +23,6 @@ import { FiscalRates } from './FiscalRates';
  * fact only the account's owner can state has one door, on the account it is about.
  */
 export function AccountSettingsTab({ account }: { account: AccountRow }) {
-  const { t } = useTranslation('wealth');
   const { t: tFees } = useTranslation('fees');
   const qc = useQueryClient();
 

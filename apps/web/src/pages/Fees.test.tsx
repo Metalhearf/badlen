@@ -227,7 +227,7 @@ describe('platform fees: the three states', () => {
 
     expect(screen.getByText('6 480,00 €')).toBeTruthy();
     expect(
-      screen.getByText(/Les frais de plateforme que vous avez déclarés y sont ajoutés/),
+      screen.getByLabelText(/Les frais de plateforme que vous avez déclarés y sont ajoutés/),
     ).toBeTruthy();
     expect(screen.getByText(/Total déclaré : 24,00 € par an/)).toBeTruthy();
     // Everything is answered for, so the projection is not called a floor.
@@ -257,7 +257,7 @@ describe('platform fees: the three states', () => {
 
     // Said twice, in the two places it changes what the reader should conclude: under the
     // projection it makes the tile a floor, and in the card it names what is missing.
-    expect(screen.getByText(/sans frais de plateforme : c'est un plancher/)).toBeTruthy();
+    expect(screen.getByLabelText(/sans frais de plateforme : c'est un plancher/)).toBeTruthy();
     expect(screen.getByText(/sans frais renseignés : ces totaux sont un plancher/)).toBeTruthy();
   });
 

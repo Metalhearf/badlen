@@ -190,7 +190,7 @@ describe("the PEA's payment ceiling", () => {
   });
 
   it('explains that the ceiling is on the payments and not on the value', async () => {
-    const { container } = renderTab({ contributionsEur: '42000.00' });
+    renderTab({ contributionsEur: '42000.00' });
     await settle();
 
     // What the ceiling counts is behind the mark on the card's heading.

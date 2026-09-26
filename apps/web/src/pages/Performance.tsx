@@ -885,7 +885,13 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
   return (
     <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="border-b border-line px-5 py-4">
-        <SectionTitle title={t('evolution.annual.title')} info={t('evolution.annual.info')} />
+        <SectionTitle
+          title={t('evolution.annual.title')}
+          /* The perimeter sentence the API hands over is already printed under the tiles
+             at the top of this page; here it is the same words a second time, so it
+             joins the method behind the mark instead. */
+          info={[t('evolution.annual.info'), note].filter(Boolean).join('\n\n')}
+        />
       </div>
       {narrow ? (
         /* Five columns of euros in 342px put the last two off the card. As a record the
@@ -1024,7 +1030,6 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
       )}
       <div className="border-t border-line px-5 py-3 text-xs text-ink-faint">
         <p>{t('evolution.annual.note')}</p>
-        {note && <p className="mt-1">{note}</p>}
       </div>
     </Card>
   );

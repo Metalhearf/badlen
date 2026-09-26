@@ -549,7 +549,7 @@ describe('the opening date of an account', () => {
     renderTab({ type: 'av' });
     await settle();
     // La clause fiscale est derriere la marque du titre de la carte.
-    expect(within(card()!).getByLabelText(/maturité fiscale/)).toBeTruthy();
+    expect(within(card() as HTMLElement).getByLabelText(/maturité fiscale/)).toBeTruthy();
     cleanup();
 
     for (const type of ['loan', 'object']) {

@@ -477,7 +477,9 @@ describe('Performance', () => {
     it('names the fund actually read, and not only the index', async () => {
       get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
       renderPage();
-      const card = (await screen.findByText('Performance vs indice')).closest('.rounded-card')!;
+      const card = (await screen.findByText('Performance vs indice')).closest(
+        '.rounded-card',
+      ) as HTMLElement;
 
       // The base month stays under the chart; the fund, its symbol and the index it
       // replicates are behind the mark on the heading.

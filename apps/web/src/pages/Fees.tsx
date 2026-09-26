@@ -198,21 +198,13 @@ export function Fees() {
               card
               large
               money
-              info={t('kpi.projectedInfo')}
-              label={t('kpi.projected', { years: data.projected.years })}
-              value={formatEur(data.projected.amount)}
-              /* Three sentences at most, and each one earns its place. The first says
-                 what rate the funds' half ran at. The second says the declared platform
-                 fees are in the figure, and says it without repeating the amount: `sub`
-                 is a plain string, so a euro figure put here would be the one on this
-                 page privacy mode could not blur -- it is in the card below, where it
-                 can be. The third is the honest limit of the whole tile: while an
-                 account says nothing, this is a floor, and the count of them is what
-                 says so rather than a total that looks finished. */
-              sub={[
-                data.avgTer != null
-                  ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
-                  : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) }),
+              /* One sentence under the figure, the rate its funds' half ran at, and the
+                 rest behind the mark. What the platform fees add to it and what makes
+                 this total a floor are both true and both said again in full on the
+                 platform card below, where the count and the amounts are. Three
+                 sentences here made the tile a paragraph. */
+              info={[
+                t('kpi.projectedInfo'),
                 data.projected.platformAmount > 0 ? t('kpi.projectedPlatform') : null,
                 data.platform.undeclared > 0
                   ? t('kpi.projectedFloor', {
@@ -222,7 +214,14 @@ export function Fees() {
                   : null,
               ]
                 .filter((line) => line !== null)
-                .join(' ')}
+                .join('\n\n')}
+              label={t('kpi.projected', { years: data.projected.years })}
+              value={formatEur(data.projected.amount)}
+              sub={
+                data.avgTer != null
+                  ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
+                  : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })
+              }
               subClass="text-ink-faint"
             />
           </div>
