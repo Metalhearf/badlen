@@ -34,7 +34,10 @@ export function SeriesAssumptionNote({
   const { t } = useTranslation('wealth');
   if (!assumption || assumption.assumedPoints < 1) return null;
   return (
-    <p role="status" className={clsx('mt-2 flex items-baseline gap-1 text-xs text-ink-soft', className)}>
+    <p
+      role="status"
+      className={clsx('mt-2 flex items-baseline gap-1 text-xs text-ink-soft', className)}
+    >
       {t('freshness.assumed', {
         count: assumption.assumedPoints,
         from: formatDate(assumption.firstDate),

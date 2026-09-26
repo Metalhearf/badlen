@@ -73,7 +73,6 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
       {/* Last, and at the end of the tab rather than at mid-page: a danger zone reads as
           the end of a screen, so it has to be one. */}
       <AccountActions account={account} onChanged={invalidate} />
-
     </div>
   );
 }

@@ -32,11 +32,7 @@ export function AccountSheet({ account }: { account: AccountRow }) {
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <SectionTitle
-          title={t('accounts.sheet.title')}
-          info={t('accounts.sheet.hint')}
-          size="sm"
-        />
+        <SectionTitle title={t('accounts.sheet.title')} info={t('accounts.sheet.hint')} size="sm" />
         {/* An archived account is a closed one: read, never written, exactly as the
             balance form and the lines table below decide. */}
         {!account.archived && !editing && (

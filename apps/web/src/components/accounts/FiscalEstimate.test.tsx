@@ -231,9 +231,7 @@ describe('the latent tax of an account', () => {
   it('writes its assumption under the figures', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01' });
 
-    expect(said(container)).toContain(
-      "Hypothèse : 31,4 % sur toute la plus-value.",
-    );
+    expect(said(container)).toContain('Hypothèse : 31,4 % sur toute la plus-value.');
     // The rates card is on the account's Réglages tab, with everything else that is set
     // there, so the sentence names that tab rather than the foot of this one.
     expect(said(container)).toContain("Ces taux se règlent sur l'onglet Réglages");
@@ -284,9 +282,7 @@ describe('the latent tax of an account', () => {
     expect(said(container)).toContain("Aucun abattement n'est déduit");
     // And it is put conditionally: the relief depends on what allowance the household has
     // left, which this application does not know.
-    expect(said(container)).toContain(
-      "il peut être plus bas s'il vous en reste un",
-    );
+    expect(said(container)).toContain("il peut être plus bas s'il vous en reste un");
     expect(said(container)).not.toContain("l'impôt sera plus bas");
     // And only one of the two: a figure qualified twice is the duplicate again.
     expect(said(container).match(/Aucun abattement/g)?.length).toBe(1);
@@ -333,9 +329,7 @@ describe('the latent tax of an account', () => {
   it('promises no unreachable setting on an archived account', () => {
     const { container } = draw({ type: 'pea', openedAt: '2024-01-01', archived: true });
 
-    expect(said(container)).toContain(
-      "Hypothèse : 31,4 % sur toute la plus-value.",
-    );
+    expect(said(container)).toContain('Hypothèse : 31,4 % sur toute la plus-value.');
     expect(said(container)).not.toContain('Ces taux se règlent sur ce compte');
   });
 

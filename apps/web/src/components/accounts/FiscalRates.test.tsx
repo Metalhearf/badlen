@@ -320,7 +320,7 @@ describe('the tax rates of an account', () => {
     expect(onAv).toContain('Badlen ne connaît pas votre foyer fiscal');
     expect(onAv).toContain('Sur une assurance-vie');
     expect(onAv).toContain('vos dates de versement');
-    expect(onAv).toContain("ce que vous avez versé ailleurs");
+    expect(onAv).toContain('ce que vous avez versé ailleurs');
     cleanup();
 
     const flat = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });

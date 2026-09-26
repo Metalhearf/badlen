@@ -102,7 +102,7 @@ describe('LotCoverageNote', () => {
       />,
     );
     expect(screen.getByRole('status').textContent).toContain(
-      "2 lignes investies sur 3 ne sont cotées",
+      '2 lignes investies sur 3 ne sont cotées',
     );
   });
 
@@ -145,8 +145,6 @@ describe('LotCoverageNote', () => {
         }}
       />,
     );
-    expect(screen.getByRole('status').textContent).toContain(
-      '1 invested line of 2 is not quoted',
-    );
+    expect(screen.getByRole('status').textContent).toContain('1 invested line of 2 is not quoted');
   });
 });

@@ -194,8 +194,9 @@ describe("the PEA's payment ceiling", () => {
     await settle();
 
     // What the ceiling counts is behind the mark on the card's heading.
-    const said = (screen.getByLabelText(/porte sur vos versements/).getAttribute('aria-label') ?? '')
-      .replace(/\s+/g, ' ');
+    const said = (
+      screen.getByLabelText(/porte sur vos versements/).getAttribute('aria-label') ?? ''
+    ).replace(/\s+/g, ' ');
     expect(said).toContain('celui que vous déclarez');
     // And the neighbouring ceiling the product does not apply is named, since an account
     // filed here under the same type would read the wrong figure without this sentence.
