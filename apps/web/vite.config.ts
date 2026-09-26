@@ -23,6 +23,24 @@ function appVersion(): string {
   return readFileSync(file, 'utf8').trim();
 }
 
+/** Shared by every file: see `isolate` below for what that now means. */
+const suite = {
+  globals: true,
+  // A fresh jsdom is built per environment and it is not cheap, so a run spends more wall
+  // clock building browsers for files that never open one than it spends in the tests
+  // themselves.
+  //
+  // jsdom stays the default, so a file that renders anything gets a DOM without asking.
+  // The files that need no DOM say so at their own top with `@vitest-environment node`,
+  // which wins over this line. A glob would have been shorter, but
+  // `environmentMatchGlobs` was removed in vitest 4 and silently gave every file the
+  // default instead of erroring.
+  environment: 'jsdom' as const,
+  // Installs the shared doubles and undoes, between tests, what a module keeps for
+  // itself. Read it before adding a test file.
+  setupFiles: ['./vitest.setup.ts'],
+};
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
@@ -106,19 +124,29 @@ export default defineConfig({
     },
   },
   test: {
-    globals: true,
-    // A fresh jsdom is built per test file and it is not cheap, so a run spends more wall
-    // clock building browsers for files that never open one than it spends in the tests
-    // themselves.
-    //
-    // jsdom stays the default, so a file that renders anything gets a DOM without asking.
-    // The files that need no DOM say so at their own top with `@vitest-environment node`,
-    // which wins over this line. A glob would have been shorter, but
-    // `environmentMatchGlobs` was removed in vitest 4 and silently gave every file the
-    // default instead of erroring.
-    environment: 'jsdom',
+    ...suite,
     include: ['src/**/*.test.{ts,tsx}'],
-    // Puts the shared doubles back to their starting state before each test.
-    setupFiles: ['./vitest.setup.ts'],
+    // 148 test files each paying for their own jsdom and their own module graph is
+    // where this suite's time went, measured over 22 full runs: 146 s building
+    // environments and 52 s importing, against 89 s actually spent testing. Sharing
+    // both across a worker's files takes the run from 472 s to 190 s under the
+    // contention the gate is normally run in, and what it gives back is the two
+    // phases that were never about the tests.
+    //
+    // The price is a module's own state reaching the next file, and this suite had
+    // eighty-two places where that mattered: sixty-nine files replaced a module,
+    // each its own way, and the first file served would have imposed its version on
+    // everyone after it. They are one double per module now, registered for every
+    // file and put back between tests (src/test/doubles), and the rest -- the chart
+    // box, the body, the query cache, the stored preferences, the language -- is
+    // undone in vitest.setup.ts. What holds that is not a green run: the suite is
+    // played in shuffled file orders and every file is played alone, and both have
+    // to agree with this one.
+    //
+    // What a new test file has to keep: configure a double from a `beforeEach`,
+    // never from a `beforeAll` or from module scope; put back any global it patches;
+    // and if it needs a fresh module graph, ask for one with `reloadModuleGraph()`
+    // rather than `vi.resetModules()`, which does not re-run a mock factory.
+    isolate: false,
   },
 });

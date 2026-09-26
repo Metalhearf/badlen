@@ -47,11 +47,16 @@ async function enterAt(address: string) {
     render(<App />);
   });
   // The lazy chunk of the page landed on, then the queries it asks for: both settle on a
-  // macrotask, which `act` alone never lets through.
-  for (let i = 0; i < 5; i++) {
+  // macrotask, which `act` alone never lets through. Ticked until the shell stops saying
+  // it is loading rather than a fixed number of times: `Suspense` draws nothing while a
+  // chunk is in flight and the page under it draws its skeleton while its query is, so a
+  // body still carrying that line is not yet an answer about which page this address
+  // serves -- and five ticks was enough only while the machine was quiet.
+  for (let tick = 0; tick < 40; tick++) {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
+    if (!document.body.textContent?.includes(i18n.t('loading'))) break;
   }
   return `${window.location.pathname}${window.location.search}`;
 }

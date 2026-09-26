@@ -1,9 +1,10 @@
 // @vitest-environment node
 // Nothing here renders, so nothing here needs a browser. Building one costs about a
 // second and a half per file on a busy machine and buys this file nothing.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import i18n, { switchLanguage } from './index';
 import { LANGUAGES } from './localeBundles';
+import { reloadModuleGraph } from '../test/modules';
 
 /**
  * One language on the first screen, and the other one on demand.
@@ -19,11 +20,19 @@ import { LANGUAGES } from './localeBundles';
  * can be raced and it can fail, and neither may leave the interface mute.
  */
 describe('a language is fetched, not bundled', () => {
-  // First, and deliberately: every later test loads the second language.
-  it('starts with the language in use and nothing else', () => {
-    expect(i18n.hasResourceBundle(i18n.language, 'common')).toBe(true);
-    for (const other of LANGUAGES.filter((l) => l !== i18n.language)) {
-      expect(i18n.hasResourceBundle(other, 'common')).toBe(false);
+  // Put to a boot of its own rather than to the instance this file already holds.
+  // i18next is one object for the whole process, its store keeps every language any
+  // suite has ever switched to, and `vi.resetModules()` does not reach into a package.
+  // `localeBundles` is where the saving actually is: a language it has not fetched is
+  // a chunk the reader never downloaded.
+  it('starts with the language in use and nothing else', async () => {
+    await reloadModuleGraph();
+    const booted = (await vi.importActual<typeof import('./index')>('./index')).default;
+    const fetched = await vi.importActual<typeof import('./localeBundles')>('./localeBundles');
+
+    expect(fetched.peekLocale(booted.language)).toBeTruthy();
+    for (const other of LANGUAGES.filter((l) => l !== booted.language)) {
+      expect(fetched.peekLocale(other)).toBeUndefined();
     }
   });
 
