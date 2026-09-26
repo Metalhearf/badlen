@@ -224,7 +224,7 @@ describe('Projections: the milestones say what they are worth', () => {
     expect(screen.getByText(/^254\s?100\s?€$/)).toBeTruthy();
   });
 
-  it('dit noir sur blanc que ce repere est brut quand le reste de la page est net', async () => {
+  it('says in as many words that the benchmark is gross where the rest of the page is net', async () => {
     // The trap this sentence exists to close: Insee publishes the by-age breakdown of
     // GROSS wealth only, and the page's own figures are net. Side by side and unexplained
     // they would read as a score the reader is losing.
@@ -256,7 +256,7 @@ describe('Projections: the milestones say what they are worth', () => {
  * Read in euros the same two positions would be 0,9 % and 9,9 %, which is the reading this
  * rail does not use and the numbers below say so.
  */
-describe('La part du chemin entre deux jalons', () => {
+describe('the share of the way between two milestones', () => {
   /** The percentages a piece of rail is painted with, in the order they are written. */
   function fillOf(el: Element): number[] {
     const bg = (el as HTMLElement).style.background;
@@ -283,7 +283,7 @@ describe('La part du chemin entre deux jalons', () => {
     custom: false,
   });
 
-  it('compte la part sur l echelle du rail, et non en euros', () => {
+  it("counts the share on the rail's own scale, and not in euros", () => {
     // One decade of three, then two of three. In euros the same reader would be at 0,9 %
     // and 9,9 % of a leg the rail draws as one slot: the colour would say "barely started"
     // to someone two thirds of the way there in every sense the rest of the card uses.
@@ -301,7 +301,7 @@ describe('La part du chemin entre deux jalons', () => {
     }
   });
 
-  it('encadre le central par les deux scenarios, a n importe quel taux', () => {
+  it('frames the central scenario with the other two, at any rate', () => {
     // The legend announces a band of two points. With the cautious rate floored at zero and
     // the optimistic one not, the band is only that wide above two points a year. Lower, it
     // valait + 2 / - 1 ; a - 3 % le prudent, ramene a 0 %, tracait une droite plate
@@ -321,7 +321,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(at1.high).toBe(Math.round(100_000 * 1.03 ** 10));
   });
 
-  it('ne fait pas changer de signe un patrimoine chaque annee', () => {
+  it('does not flip the sign of a wealth from one year to the next', () => {
     // Far enough below zero the cautious factor would itself go negative and the wealth would
     // alternate positive and negative year on year. It is the factor that is floored at zero
     // and not the rate: a wiped-out portfolio stays wiped out.
@@ -330,7 +330,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(curve[1]!.low).toBe(0);
   });
 
-  it('ne sort jamais de la portion, quoi qu il arrive au patrimoine', () => {
+  it('never leaves the band, whatever happens to the wealth', () => {
     // A rung is reached the day the history first crosses it, so a drawdown leaves a
     // reader below the rung behind them; and a leg cannot be more than covered.
     expect(legShare(1000, 1_000_000, 500)).toBe(0);
@@ -340,7 +340,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(legShare(1000, 1000, 1000)).toBe(0);
   });
 
-  it('colorise la portion parcourue de la regle, rangee couchee', async () => {
+  it('colours the part of the rule already walked, on the flat row', async () => {
     answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 10_000));
     renderPage();
     await settle();
@@ -354,7 +354,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(screen.getByText(/33 % du chemin vers 1 M€/)).toBeTruthy();
   });
 
-  it('lit la meme position pres de zero et pres de cent', async () => {
+  it('reads the same position near zero and near a hundred', async () => {
     answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 1200));
     const first = renderPage();
     await settle();
@@ -374,7 +374,7 @@ describe('La part du chemin entre deux jalons', () => {
    * thirds of the first half and none of the second, and two thirds of a leg fills the
    * first half whole and a third of the second.
    */
-  it('remplit les deux moities de la regle dans le bon ordre, rangee debout', async () => {
+  it('fills both halves of the rule in the right order, on the upright row', async () => {
     // Five rungs ask for 656 px and the card measures 640: the strip stands up.
     const standing = [at(500, '2020-01'), at(700, '2021-01'), at(1000, '2022-01')];
     answer(payload([...standing, at(1_000_000, null), at(2_000_000, null)], 10_000));
@@ -400,7 +400,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(fillOf(halves[3]!.above)).toEqual([33.33, 33.33]);
   });
 
-  it('ne peint rien avant le premier jalon, et dit la part en toutes lettres', async () => {
+  it('paints nothing before the first milestone, and says the share in words', async () => {
     // Below the first rung there is no leg: no rule joins two dots there, and zero is not
     // a rung the ladder has. The figure is still given, read off the rung itself.
     answer(payload([at(1000, null), at(1_000_000, null)], 250));
@@ -411,7 +411,7 @@ describe('La part du chemin entre deux jalons', () => {
     expect(screen.getByText(/25 % du chemin vers 1 000 €/)).toBeTruthy();
   });
 
-  it('ne peint ni ne promet rien au-dela du dernier jalon', async () => {
+  it('paints and promises nothing past the last milestone', async () => {
     answer(payload([at(1000, '2020-01'), at(1_000_000, '2024-02')], 1_500_000));
     renderPage();
     await settle();
@@ -422,7 +422,7 @@ describe('La part du chemin entre deux jalons', () => {
   });
 });
 
-describe('Projections : le jalon que le lecteur se fixe', () => {
+describe('Projections: the milestone the reader sets themselves', () => {
   /**
    * The panel is asked for, so every test of it starts with the gesture that opens it:
    * a named button beside the growth field.
@@ -433,7 +433,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     });
   }
 
-  it('ne prend aucune place tant que le lecteur ne le demande pas', async () => {
+  it('takes up no room while the reader has not asked for it', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
@@ -454,7 +454,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('Montant en euros'));
   });
 
-  it('porte le jalon deja fixe sur le bouton, pour le retrouver sans le chercher', async () => {
+  it('carries the milestone already set on the button, so it is found without hunting', async () => {
     adoptServerPreferences({ customMilestone: '250000' });
     answer(payload(LADDER));
     renderPage();
@@ -464,7 +464,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.getByRole('button', { name: /^Votre jalon : 250\s?000\s?€$/ })).toBeTruthy();
   });
 
-  it('accepte un montant qui n est pas un millier rond', async () => {
+  it('accepts an amount that is not a round thousand', async () => {
     // The field carried `step={1000}`, and its spinner is hidden, so the step bought no
     // arrows: what it bought was the browser refusing to submit any figure that was not a
     // round thousand, with no request, no refusal and nothing on screen to say why.
@@ -478,7 +478,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.getByLabelText('Montant en euros').getAttribute('step')).toBe('any');
   });
 
-  it('part vide et enregistre le montant saisi comme chaine decimale', async () => {
+  it('starts empty and saves the typed amount as a decimal string', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
@@ -496,7 +496,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { customMilestone: '25000' });
   });
 
-  it('refuse un montant hors d echelle sans rien enregistrer, et le dit tout haut', async () => {
+  it('refuses an off-scale amount without saving anything, and says so out loud', async () => {
     // A negative is refused by the field itself (`min={0}`), which is the browser's own
     // guard and never reaches this code. What only this code can catch is a figure past
     // the top of the scale: a typo, and one that would leave the ladder undrawable.
@@ -517,7 +517,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.getByRole('alert').textContent).toContain('mille milliards');
   });
 
-  it('reprend le montant deja enregistre sur le compte', async () => {
+  it('takes the amount already stored on the account back', async () => {
     adoptServerPreferences({ customMilestone: '250000' });
     answer(payload(LADDER));
     renderPage();
@@ -527,7 +527,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect((screen.getByLabelText('Montant en euros') as HTMLInputElement).value).toBe('250000');
   });
 
-  it('montre la progression vers un jalon encore devant, jamais au-dela de son terme', async () => {
+  it('shows the progress towards a milestone still ahead, never past its end', async () => {
     adoptServerPreferences({ customMilestone: '16400' });
     answer(
       payload([
@@ -544,7 +544,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.getByText('Vous êtes à 50 % de votre jalon.')).toBeTruthy();
   });
 
-  it('dit calmement qu un jalon deja franchi est derriere, au lieu d une barre au-dela de 100 %', async () => {
+  it('says calmly that a milestone already passed is behind, rather than filling past 100 %', async () => {
     adoptServerPreferences({ customMilestone: '5000' });
     answer(
       payload([
@@ -560,7 +560,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.queryByText(/de votre jalon/)).toBeNull();
   });
 
-  it('rend le jalon au compte quand le lecteur le retire', async () => {
+  it('gives the milestone back to the account when the reader removes it', async () => {
     adoptServerPreferences({ customMilestone: '250000' });
     answer(payload(LADDER));
     renderPage();
