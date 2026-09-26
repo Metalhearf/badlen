@@ -33,8 +33,6 @@
     "dialogs": "node tools/dialogs.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
-    "measure:transactions": "node tools/measure-transactions.mjs",
-    "inflate:transactions": "node tools/inflate-transactions.mjs",
     "ghost-fixtures": "node tools/ghost-fixtures.mjs",
     "ts7:check": "node tools/check-ts7-blockers.mjs",
     "api:reference": "node tools/api-reference.mjs",

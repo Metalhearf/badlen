@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Eight of the fourteen are in use, and those are the eight documented below.
+Eight of the twelve are in use, and those are the eight documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -25,28 +25,23 @@ visual change to prove that a fix broke nothing.
 The gate these eight sit beside, and what it does and does not cover, is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) under "Quality gate".
 
-## The six kept for the record
+## The four kept for the record
 
-The six below each answered one question during the work that wrote them, on the date shown.
-Nothing was
-deleted: the scripts are in `tools/`, every one still has its `package.json` entry, and
-each row links to the recipe it was documented with, in
-[ARCHIVE.md](./ARCHIVE.md). The day a question of the same shape comes back, there is
-nothing to write again.
+The four below each answered one question during the work that wrote them, and the date
+shown is the last day each was run. Nothing was deleted: the scripts are in `tools/`,
+every one still has its `package.json` entry, and each row links to the recipe it was
+documented with, in [ARCHIVE.md](./ARCHIVE.md). The day a question of the same shape comes
+back, there is nothing to write again.
 
-| Tool                                  | Command                                  | What it answers                                                                                                          | Served     |
-| ------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| [`roundtrip.mjs`][roundtrip]          | `pnpm roundtrip --db … --api …`          | Does a reader's own backup, restored into a reader who never existed, come back row for row?                             | 2026-08-18 |
-| [`edge-fixtures.mjs`][edge]           | `pnpm edge-fixtures --db … --api …`      | Plants nineteen hostile rows — widest money, dates from 1900 to 2999, emoji, right-to-left — for the roundtrip to carry. | 2026-08-18 |
-| [`measure-transactions.mjs`][measure] | `pnpm measure:transactions`              | At how many operations does the Transactions page stop being affordable, and which cost is the one that grows?           | 2026-08-19 |
-| [`inflate-transactions.mjs`][inflate] | `TARGET=20000 pnpm inflate:transactions` | Fills an account with invented operations up to a target count, so the bench above has a volume to measure.              | 2026-08-17 |
-| [`responsive.mjs`][responsive]        | `pnpm responsive`                        | At several screen widths: what overflows, what is drawn outside its card, what text is clipped.                          | 2026-08-18 |
-| [`dialogs.mjs`][dialogs]              | `pnpm dialogs`                           | Opens every dialog, drawer and menu: does focus go in, stay in, leave by a key, and come back?                           | 2026-08-19 |
+| Tool                           | Command                             | What it answers                                                                                                          | Served     |
+| ------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| [`roundtrip.mjs`][roundtrip]   | `pnpm roundtrip --db … --api …`     | Does a reader's own backup, restored into a reader who never existed, come back row for row?                             | 2026-09-26 |
+| [`edge-fixtures.mjs`][edge]    | `pnpm edge-fixtures --db … --api …` | Plants nineteen hostile rows — widest money, dates from 1900 to 2999, emoji, right-to-left — for the roundtrip to carry. | 2026-09-26 |
+| [`responsive.mjs`][responsive] | `pnpm responsive`                   | At several screen widths: what overflows, what is drawn outside its card, what text is clipped.                          | 2026-09-26 |
+| [`dialogs.mjs`][dialogs]       | `pnpm dialogs`                      | Opens every dialog, drawer and menu: does focus go in, stay in, leave by a key, and come back?                           | 2026-09-26 |
 
 [roundtrip]: ./ARCHIVE.md#roundtripmjs--the-readers-own-backup-taken-and-given-back
 [edge]: ./ARCHIVE.md#edge-fixturesmjs--a-database-built-to-hurt
-[measure]: ./ARCHIVE.md#measure-transactionsmjs--what-the-operations-list-costs
-[inflate]: ./ARCHIVE.md#inflate-transactionsmjs--an-account-at-a-volume-nobody-owns-yet
 [responsive]: ./ARCHIVE.md#responsivemjs--the-responsive-sweep
 [dialogs]: ./ARCHIVE.md#dialogsmjs--every-dialog-drawer-and-menu-opened-and-keys-pressed-at-it
 

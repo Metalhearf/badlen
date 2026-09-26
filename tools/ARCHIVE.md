@@ -1,19 +1,19 @@
 # Tools kept for the record
 
-The six tools below each answered one question once, during the August 2026 work that
-wrote them, and none has been run since. Nothing here is dead: the scripts are in
-`tools/`, every one still has its `package.json` entry, and the day a question of the same
-shape comes back the recipe is already written. This file is where that recipe lives, so
-that [README.md](./README.md) can stay the four sweeps and the four tools that are
-actually in daily use.
+The four tools below each answered one question during the August 2026 work that wrote
+them. Nothing here is dead: the scripts are in `tools/`, every one still has its
+`package.json` entry, and the day a question of the same shape comes back the recipe is
+already written. This file is where that recipe lives, so that
+[README.md](./README.md) can stay the four sweeps and the four tools that are actually in
+daily use.
 
 Each section is the documentation as it was written by the work that used the tool: the
 command, what it measures, the thresholds it found and the traps it had to learn. The
 measurements are dated where they matter, and a figure quoted here is a figure that was
 observed on this machine rather than a target.
 
-The one-line index of these six, with the last date each was used, is in
-[README.md](./README.md#the-six-kept-for-the-record).
+The one-line index of these four, with the last date each was used, is in
+[README.md](./README.md#the-four-kept-for-the-record).
 
 ## `roundtrip.mjs` — the reader's own backup, taken and given back
 
@@ -67,8 +67,8 @@ was not entitled to fails the run exactly like one that comes back short.
 rather than replaces, so the second landing has to leave them exactly where the first one
 did; the second census is judged against the first, and a row that appears fails the run.
 
-It needs `apps/api/dist` built, because it borrows the generated Prisma client the way
-`inflate-transactions.mjs` does.
+It needs `apps/api/dist` built, because it borrows the generated Prisma client, reached
+from the root through a `createRequire` on `apps/api/package.json`.
 
 ## `edge-fixtures.mjs` — a database built to hurt
 
@@ -91,202 +91,8 @@ ordinary database, while the export and the restore both read the database rathe
 DTO. A migration from another product puts rows in the same way.
 
 `--replace` deletes that one reader, by id, before planting again. Nothing else is ever
-removed, and it refuses `5432`, `5173` and `3001` like `inflate-transactions.mjs` does.
-
-## `measure-transactions.mjs` — what the operations list costs
-
-Walks the Transactions page up its own pagination ladder and reports, at each rung: the
-elements the document holds, the JS heap, the listeners, how long "load the next ones"
-takes to put rows on screen, what one frame of scrolling through the list's window costs
-the main thread in CPU milliseconds, and what a whole-list re-render costs.
-
-It answers one question: at how many rows does this page stop being affordable, and
-which of its costs grows. It states facts and never a verdict.
-
-### Three passes, three variables
-
-`PHASE` picks which one runs, because they do not answer to the same thing and mixing them
-in one table invites reading a volume effect into a row-count effect.
-
-| `PHASE`    | What it measures                             | What its numbers depend on                    |
-| ---------- | -------------------------------------------- | --------------------------------------------- |
-| `ladder`   | Scrolling, the click, a whole-list re-render | The rows on screen. The database's size, not. |
-| `load`     | The wait before the 200 first rows are there | The rows in the database, and the bundle.     |
-| `interact` | A search and a filter, at each rung          | Both, and the pass separates them.            |
-
-`load` does not walk the ladder on purpose: a reload takes the reader back to 200 rows
-whatever they had asked for, the pagination living in the query and not in the address. Its
-figures are page time, whose zero is the navigation, so they are the reader's own wait and
-not the harness's round trips. It also reports whether the skeleton was drawn at all, which
-on a local network it is not: `GhostPage` waits 200 ms and the list arrives sooner than
-that once the chunk is in.
-
-`interact` climbs once per measurement, which is why it is the slow pass. It has to: both
-gestures are part of the react-query key, so either one throws the loaded list away and
-answers with a fresh first page. The `fromFilteredMs` column is the same search repeated
-from the 200 rows a filtered list holds, which is the request with the teardown taken out:
-read the two columns together and you have the server's half and the page's half of one
-number.
-
-### Running it
-
-The reader who owns 5 000 operations is the one worth measuring, and the seed holds 414,
-so the recipe is a database of your own, inflated, with the production build served by
-the API in one origin. Not `nest start --watch`, which serves stale code, and not the
-Vite dev server, whose module graph is not what a reader downloads.
-
-```sh
-# A postgres of your own. Never badlen-db-dev, never 5432/5173/3001.
-docker run -d --name badlen-db-<yours> -e POSTGRES_USER=sg -e POSTGRES_PASSWORD=sg \
-  -e POSTGRES_DB=sg -p <your-port>:5432 postgres:16-alpine
-# Point apps/api/.env at it, then migrate, and boot once with DEMO_SEED_ENABLED=true.
-# Then fill the account to the volume you want to measure, with `inflate-transactions.mjs`
-# below: TARGET=20000 pnpm inflate:transactions
-pnpm --filter @badlen/web build && pnpm --filter @badlen/api build
-# WEB_DIST=../web/dist, then `node dist/main.js` from apps/api.
-
-docker run --rm --network host \
-  -v /path/to/badlen:/badlen:ro \
-  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
-  -e BASE=http://localhost:<your-api-port> -e STEPS=1,3,5,13,26 \
-  mcr.microsoft.com/playwright:v1.62.0-noble \
-  node /badlen/tools/measure-transactions.mjs
-```
-
-| Variable                         | Default                  | What it is                                        |
-| -------------------------------- | ------------------------ | ------------------------------------------------- |
-| `BASE`                           | `http://localhost:5173`  | The instance to measure.                          |
-| `PHASE`                          | `ladder`                 | `ladder`, `load` or `interact`. See above.        |
-| `STEPS`                          | `1,3,5,13,26`            | The rungs, in pages of 200 rows already loaded.   |
-| `PASSES`                         | `5`                      | Scroll passes per rung, or loads, for the spread. |
-| `REPEATS`                        | `3`                      | Climbs per rung in `interact`, for the spread.    |
-| `TERMS`                          | six merchant names       | The words a search looks for. They must differ.   |
-| `TICKS`                          | `60`                     | Frames per pass.                                  |
-| `UNTHROTTLED`                    | unset                    | `1` lifts Chromium's 60 Hz frame cap.             |
-| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the page draws cards.   |
-| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.   |
-| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account to sign in as.                        |
-
-`TERMS` has to name words the database actually carries, and no two of them the same: the
-filters are the react-query key, so a word asked for twice is answered from memory and
-measures nothing. The defaults are labels `inflate-transactions.mjs` writes.
-
-### Reading the report
-
-Compare two builds, never one against a number written down last month. This machine has
-two cores and is rarely idle, so absolute durations move by a third between two runs at
-different loads: measure both sides back to back in the same window, and take a timeout
-under load as contention rather than as a regression.
-
-#### The scroll column is CPU time, and a frame time is not
-
-**Do not read a frame interval as a duration.** Measured on 2026-08-17 in the pinned
-image: the same drive (60 `requestAnimationFrame` ticks, +400 px each) over a scroller of
-5 000 plain `<div>` rows, which costs nothing to render, reads p50 16,7 ms on five passes
-out of five, spread 0,0 ms. Headless Chromium paces `requestAnimationFrame` off a 60 Hz
-fake vsync, so every frame interval it reports is a multiple of one 16,7 ms tick, and a
-median of them cannot mean anything finer.
-
-`cpuMs/frame` is the column that carries one. It is the delta of the CDP `ThreadTime`
-counter across the drive, divided by the frames: the renderer main thread's own CPU time
-for one frame of scrolling, in microsecond resolution and not quantised by anything. It
-compares straight to the 16,7 ms a 60 Hz display allows a frame. `ticksPerFrame` is the
-same drive read the other way, as vsync intervals consumed per frame delivered: 1,0 is
-"kept up", 2,0 is "one frame in two". The two are independent and they agree.
-
-**The floor of `cpuMs/frame`**, measured the same way, on scrollers of the same geometry
-whose cost is known, five passes each:
-
-| Rows in the scroller | Bare `<div>` rows     | Rows shaped like the real ones |
-| -------------------- | --------------------- | ------------------------------ |
-| 200                  | 0,50 ms (spread 0,14) | 0,70 ms (spread 0,32)          |
-| 1 000                | 1,04 ms (spread 0,11) | 2,76 ms (spread 0,67)          |
-| 5 000                | 1,77 ms (spread 0,31) | 4,97 ms (spread 1,41)          |
-| 10 000               | 3,16 ms (spread 0,14) | 5,10 ms (spread 2,03)          |
-
-So a plain DOM list is not free either: scrolling 10 000 trivial rows already costs 3 ms
-of main thread. Subtract that floor before crediting anything to the framework. And note
-what those spreads make possible: with the effect running from 3 to 42 ms across the
-ladder and the spread of five passes under 1 ms, this instrument resolves the question
-the frame-time median could not.
-
-`UNTHROTTLED=1` exists for one purpose, proving the point above: with the frame cap
-lifted, the trivial scroller's intervals drop to 6,6-7,8 ms, so the 16,7 ms was a ceiling
-and not a cost. Leave it off for real measurements, a browser without a vsync not being
-the browser the reader has.
-
-**And the cost is not in the row's contents.** Measured on 2026-08-17 at 5 200 rows, by
-hiding parts of the row with `visibility: hidden` so the scroller kept its height: the three
-action buttons are worth 3,1 ms of the 25,0, the category box 1,0 ms, and a row reduced to
-its date and its label still costs 20,9 ms. Whatever this column reports, it is the scroller
-as a whole and not what a row draws, so lightening a row buys about a sixth of it at best.
-
-#### The search and the filter settle on two signals, and need both
-
-A gesture is over when its rows are on screen, and neither obvious signal says so alone.
-The row count cannot: an answer is 200 rows and a rung of 200 rows is too. A tag on the
-old rows cannot either, above about 1 200 rows: this filter's answer is drawn from rows the
-reader has already loaded, React keeps their nodes under the same keys, and no untagged row
-is ever created. The pass therefore watches the count _and_ the tag, and prints
-`# ... did not settle` rather than a number it cannot stand behind. The search settles on
-the word showing up in the first three rows, three and not one because an unfiltered list's
-own first row is a Carrefour row once in forty.
-
-The last lines report the whole taxonomy's option count, which reads 2 per row until the
-reader reaches for a box.
-
-A row count that stops climbing before your last rung means the database ran out, and
-the run says so instead of reporting the same rung twice.
-
-## `inflate-transactions.mjs` — an account at a volume nobody owns yet
-
-Fills an account with a plausible run of operations, up to a target count, so the bench
-above has something to measure. It counts what is already there and adds the difference,
-so asking twice for the same number is the second time a no-op, and it never deletes.
-
-```sh
-DATABASE_URL=postgresql://sg:sg@localhost:<your-port>/<db>?schema=public \
-  TARGET=20000 pnpm inflate:transactions
-```
-
-| Variable       | Default           | What it is                                    |
-| -------------- | ----------------- | --------------------------------------------- |
-| `DATABASE_URL` | `apps/api/.env`   | The database to fill.                         |
-| `TARGET`       | `20000`           | How many operations the account should hold.  |
-| `EMAIL`        | `demo@badlen.app` | Whose account.                                |
-| `YEARS`        | `12`              | How far back the run reaches from today.      |
-| `SEED`         | `1`               | The PRNG seed, so two runs agree row for row. |
-
-`5432`, `5173` and `3001` in the connection string are refused rather than warned about:
-this writes, and the running instance holds real operations.
-
-### Why it generates rather than copies
-
-Thirteen SQL copies of the demonstration account's 414 rows, each shifted thirty days back,
-produce the right row count and the wrong page: the whole list draws forty-three distinct
-labels, a search matches in multiples of thirteen, and every filter selects a thirteenth of
-the table. A list is measured for what it draws,
-so what it draws has to look like a statement. This writes a monthly spine (salary, rent,
-loan, energy, subscriptions, insurance, the standing order to the PEA) and around it a
-spread drawn from forty merchants, each with its own amount band and its own category out
-of the seeded taxonomy. One row in six is left uncategorized, which is the cell the list
-draws differently and what an imported statement actually looks like.
-
-`searchText` is built by `transactionSearchText` from `@badlen/shared`, the function every
-write path in the product uses, so a generated row answers the same search a hand-entered
-one does. It follows that `packages/shared` has to be built first: this file imports the
-compiled `dist` by path, the repository root declaring no dependency on the workspace
-packages.
-
-### Reading what it prints
-
-The last line is the account after the run: the operation count, how many distinct labels
-it draws, how many rows carry no category, the dates it spans and the density that comes
-out of it. **Watch that density.** `YEARS` is fixed and the count is what you asked for,
-so 50 000 operations over twelve years is 347 a month, which is eleven a day: a volume
-that exists, but not on one household current account. Say the density next to the count
-whenever you report a measurement taken on it, because a reader who never reaches that
-density will never reach the row count either.
+removed, and it refuses `5432`, `5173` and `3001` in the connection string rather than
+warning about them: this writes, and the running instance holds real operations.
 
 ## `responsive.mjs` — the responsive sweep
 

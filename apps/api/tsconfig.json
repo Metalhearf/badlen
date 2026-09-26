@@ -15,7 +15,7 @@
     // Read only by `nest start --watch`, and the reason it is on is that the default
     // erases evidence: the watcher clears the terminal on every file change, so a
     // server that failed to come back up printed its refusal and had it wiped by the
-    // next save. See src/common/build-freshness.ts for the day that cost.
+    // next save.
     "preserveWatchOutput": true
   },
   "include": ["src/**/*"],

@@ -81,8 +81,6 @@ of them is part of `pnpm test`, and each has a script at the root:
   focus, the ones drawn where nobody can see them, and the walks that cannot get out;
 - `pnpm dialogs` is the only one that opens anything: it presses controls until an overlay appears
   and asks whether focus goes in, stays in, can leave by a key, and comes back;
-- `pnpm measure:transactions` walks the Transactions page up its pagination ladder and reports what
-  each rung costs;
 - `pnpm password-screens` photographs the three screens where a password is chosen,
   `pnpm password-refusal` photographs a refused one, and `pnpm password-legacy-check` proves in a
   browser that the minimum length never reaches the sign-in field, so no account created under an
@@ -98,8 +96,8 @@ machine without the Chromium system libraries means the Playwright image; that f
 `docker run` line.
 
 Only those four sweeps are in regular use. The rest of the list above answered one question each,
-during the work that wrote them, and has not been run since: those keep their script and their
-recipe, one line each in a table in that README and the full recipe in
+during the work that wrote them, and is run again only when that question comes back: those keep
+their script and their recipe, one line each in a table in that README and the full recipe in
 [tools/ARCHIVE.md](../tools/ARCHIVE.md).
 
 ## Quality gate
