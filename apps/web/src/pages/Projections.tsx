@@ -14,6 +14,7 @@ import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 
 import { Link } from 'react-router';
 import { DEFAULT_GROWTH_RATE_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis } from '../lib/chart';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
@@ -216,12 +217,12 @@ export function Projections() {
   const ownTriggerRef = useRef<HTMLButtonElement>(null);
 
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['analytics', 'projections', rate, ownMilestone],
+    queryKey: qk.analytics('projections', rate, ownMilestone),
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
     placeholderData: keepPreviousData,
   });
   const { data: budget } = useQuery({
-    queryKey: ['budget', '1y', 'all', 'projections'],
+    queryKey: qk.budget('1y', 'all', 'projections'),
     queryFn: () =>
       api.get<{ income: string; expenses: string; available: string }>('/budget?window=1y'),
   });

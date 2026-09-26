@@ -4,6 +4,8 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
+import { invalidateWealth } from '../lib/invalidate';
 import { useAuth } from '../auth/AuthProvider';
 import { LoadError } from '../components/LoadError';
 import { Button, Card, StatTile, Skeleton, CardSkeleton } from '../components/ui';
@@ -49,7 +51,7 @@ export function RealEstate() {
   // The accounts of this category, for the header a category draws: the value it is
   // worth, the ring dividing it, and the perimeter its movements are read over.
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   const group = useMemo<AccountCategoryGroup | null>(() => {
@@ -63,7 +65,7 @@ export function RealEstate() {
   const [editing, setEditing] = useState<PropertyRow | 'new' | null>(null);
   const [params, setParams] = useSearchParams();
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: ['real-estate'],
+    queryKey: qk.realEstate(),
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
 
@@ -76,11 +78,7 @@ export function RealEstate() {
       setParams(params, { replace: true });
     }
   }, [params, setParams]);
-  const invalidate = () => {
-    for (const key of ['real-estate', 'dashboard', 'insights', 'analytics', 'accounts']) {
-      void qc.invalidateQueries({ queryKey: [key] });
-    }
-  };
+  const invalidate = () => invalidateWealth(qc);
 
   /* A slug this category does not answer comes out on its short address, which is what
      every other category does one level up (`Accounts`): the long form of the first tab,

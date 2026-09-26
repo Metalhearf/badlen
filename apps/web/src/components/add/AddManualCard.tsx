@@ -7,6 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
+import { ACCOUNTS_PATH } from '../accounts/categories';
 
 /**
  * What the one amount this form asks for is called, per type, when "Solde" is the wrong
@@ -141,7 +142,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
         {added && !error && (
           <p role="status" className="text-sm text-brand">
             {t('addManual.added', { name: added })}{' '}
-            <Link to="/patrimoine" className="underline">
+            <Link to={ACCOUNTS_PATH} className="underline">
               {t('addManual.addedLink')}
             </Link>
           </p>

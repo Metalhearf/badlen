@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import type { PositionDetail } from '../../lib/positions';
 import { LoadError } from '../LoadError';
@@ -49,7 +50,7 @@ export function LinePanel({
   // opened from carries neither: it says what the line is worth today and how many units
   // are held, which is one point of the curve drawn here.
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['position', holdingId],
+    queryKey: qk.position(holdingId),
     queryFn: () => api.get<PositionDetail>(`/positions/${holdingId}`),
   });
 

@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -156,7 +157,7 @@ export function Budget() {
   // switch refetches them; the URL cannot, since BudgetQueryDto would reject `lang`.
   const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['budget', window, accountId, monthAligned, start, end, lang],
+    queryKey: qk.budget(window, accountId, monthAligned, start, end, lang),
     queryFn: () => {
       const params = new URLSearchParams({ window });
       if (accountId !== 'all') params.set('accountId', accountId);
@@ -178,7 +179,7 @@ export function Budget() {
     // The account is in it for the same reason, and because the block draws the same
     // months the cards above it total: both narrow to the selected account or neither
     // does, or the two blocks contradict each other on one screen.
-    queryKey: ['budget', 'series', span.months, accountId],
+    queryKey: qk.budget('series', span.months, accountId),
     queryFn: () => {
       const params = new URLSearchParams({ months: String(span.months) });
       if (accountId !== 'all') params.set('accountId', accountId);

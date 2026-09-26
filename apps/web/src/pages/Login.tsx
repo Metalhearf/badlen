@@ -7,6 +7,7 @@ import { Button, Chip, CodeField, TextField, Spinner } from '../components/ui';
 import { PasswordRule } from '../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { PREF_LANG_KEY } from '../lib/prefs';
+import { writeStored } from '../lib/storage';
 import i18n, { switchLanguage } from '../i18n';
 
 export function Login() {
@@ -85,7 +86,7 @@ export function Login() {
     // preference has to name a language the app was actually able to show, or the
     // next reload starts by failing again. It is written as they land and before
     // they are applied, because the figures on screen read that key and not i18next.
-    void switchLanguage(l, () => localStorage.setItem(PREF_LANG_KEY, l)).then((ok) =>
+    void switchLanguage(l, () => void writeStored(PREF_LANG_KEY, l)).then((ok) =>
       setLangError(!ok),
     );
   }

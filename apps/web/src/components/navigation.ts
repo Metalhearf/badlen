@@ -12,6 +12,7 @@ import {
   IconBook,
   IconTelescope,
 } from './icons';
+import { ACCOUNTS_PATH } from './accounts/categories';
 
 /** One line of the sidebar. Not exported: the sections below are what callers read. */
 interface NavEntry {
@@ -72,7 +73,7 @@ export const SECTIONS: NavSection[] = [
    */
   {
     separator: true,
-    items: [{ to: '/patrimoine', labelKey: 'nav.section.wealth', icon: IconLayers }],
+    items: [{ to: ACCOUNTS_PATH, labelKey: 'nav.section.wealth', icon: IconLayers }],
   },
   {
     titleKey: 'nav.section.analysis',

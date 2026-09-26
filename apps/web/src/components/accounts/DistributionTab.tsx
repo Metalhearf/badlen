@@ -11,6 +11,7 @@ import {
   subtractAmounts,
 } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import type { PositionRow, PositionsData } from '../../lib/positions';
@@ -253,7 +254,7 @@ export function AccountDistribution({
 }) {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
   });
 

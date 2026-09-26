@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
@@ -62,7 +63,7 @@ interface Draft {
   firstName: string;
   lastName: string;
 }
-const DRAFT_KEY = ['profile-draft'];
+const DRAFT_KEY = qk.profileDraft();
 
 /**
  * Settings > You: only the personal situation questionnaire, stored server-side.
@@ -78,7 +79,7 @@ export function ProfileTab() {
   const qc = useQueryClient();
   const { user, refresh } = useAuth();
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: ['profile'],
+    queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
   });
   /**

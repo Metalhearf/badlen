@@ -8,7 +8,8 @@ import { Money } from '../../lib/privacy';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
 import { Button, Select } from '../ui';
-import { EMPTY_LOT, invalidateLots, LotFields, lotBody, type LotDraft } from '../lotEditing';
+import { EMPTY_LOT, LotFields, lotBody, type LotDraft } from '../lotEditing';
+import { invalidateLots } from '../../lib/invalidate';
 
 /** One account of the perimeter that can hold lines, and the form that adds one to it. */
 export interface LineHome {

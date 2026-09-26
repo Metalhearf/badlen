@@ -6,6 +6,8 @@ import { clsx } from 'clsx';
 import { Area, AreaChart, ComposedChart, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { EQUITY_REAL_RETURN_PCT, SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { ACCOUNTS_PATH } from '../accounts/categories';
 import { LoadError } from '../LoadError';
 import { AXIS, eurAxis } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';
@@ -122,7 +124,7 @@ export function MonteCarlo() {
   // The shortest window there is: the headline net worth does not depend on it, and
   // this page has no use for the series the window sizes.
   const { data, isError, isFetching, refetch, isLoading } = useQuery({
-    queryKey: ['dashboard', '7d', 'all'],
+    queryKey: qk.dashboard('7d', 'all'),
     queryFn: () => api.get<Wealth>('/dashboard?window=7d&category=all'),
   });
 
@@ -694,7 +696,7 @@ function EmptyWealth() {
     <Card className="animate-rise flex flex-col items-start gap-3">
       <h3 className="font-display text-base tracking-tight">{t('monteCarlo.empty.title')}</h3>
       <p className="measure-line text-sm text-ink-soft">{t('monteCarlo.empty.body')}</p>
-      <Link to="/patrimoine">
+      <Link to={ACCOUNTS_PATH}>
         <Button size="sm">{t('monteCarlo.empty.cta')}</Button>
       </Link>
     </Card>

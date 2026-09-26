@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
@@ -409,7 +410,7 @@ export function DangerZoneCard() {
   // Asked here rather than discovered on submit: whether this account may go is a
   // question about the whole instance, which the session alone cannot answer.
   const deletion = useQuery({
-    queryKey: ['account-deletion'],
+    queryKey: qk.accountDeletion(),
     queryFn: () => api.get<AccountDeletion>('/auth/me/deletion'),
     enabled: !isDemo,
   });

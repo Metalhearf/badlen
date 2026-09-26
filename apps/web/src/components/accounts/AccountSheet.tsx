@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatIban, isValidBic, isValidIban, maskIban, normalizeIban } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { invalidateAccount } from '../../lib/invalidate';
 import type { AccountRow } from '../../lib/accounts';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, TextField } from '../ui';
@@ -145,10 +146,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
   const mut = useMutation({
     mutationFn: () => api.patch(`/accounts/${account.id}`, { institution, iban, bic }),
     onSuccess: () => {
-      // The accounts route is the one that carries these three columns, and it is the
-      // one every level of this screen reads: the row above, the category's list and
-      // the categories' totals all come out of it.
-      void qc.invalidateQueries({ queryKey: ['accounts'] });
+      invalidateAccount(qc, account.id);
       onDone();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),

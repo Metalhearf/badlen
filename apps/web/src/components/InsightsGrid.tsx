@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { emergencyFundStatus, HCSF_MAX_DEBT_RATIO_PCT, type AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { LoadError } from './LoadError';
 import { useUiLocale } from '../lib/useUiLocale';
 import { usePreference } from '../lib/preferences';
@@ -166,18 +167,18 @@ function useProfileItems(): {
   const { t } = useTranslation('profile');
   const pf = usePrivacyFormat();
   const { data, isLoading: profileLoading } = useQuery({
-    queryKey: ['profile'],
+    queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
   });
   // The cushion and the accounts funding it, under the same keys /objectifs reads, so
   // saving a cushion there refreshes this tile with it and the emergency-fund figure
   // below is the very one that page shows.
   const { data: goals, isLoading: goalsLoading } = useQuery({
-    queryKey: ['goals'],
+    queryKey: qk.goals(),
     queryFn: () => api.get<GoalsResponse>('/goals'),
   });
   const { data: accounts, isLoading: accountsLoading } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   const pending = profileLoading || goalsLoading || accountsLoading;
@@ -360,7 +361,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   // refetch when it changes.
   const lang = useUiLocale();
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['insights', lang],
+    queryKey: qk.insights(lang),
     queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
   });
   const profile = useProfileItems();

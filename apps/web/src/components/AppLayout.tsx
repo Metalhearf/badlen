@@ -29,6 +29,7 @@ import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
 import { CATEGORY_ICON } from './icons';
 import {
@@ -327,7 +328,7 @@ function NavList({
  */
 function NestedCategories({ onNavigate }: { onNavigate?: () => void }) {
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   /* `Array.isArray` and not `?? []`: this list is the skeleton of every screen, and an

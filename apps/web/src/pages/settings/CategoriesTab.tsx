@@ -3,6 +3,8 @@ import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { invalidateOperation } from '../../lib/invalidate';
 import { useAuth } from '../../auth/AuthProvider';
 import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
 import { LoadError, type LoadFailure } from '../../components/LoadError';
@@ -56,11 +58,11 @@ export function CategoriesTab() {
   const qc = useQueryClient();
 
   const cats = useQuery({
-    queryKey: ['categories'],
+    queryKey: qk.categories(),
     queryFn: () => api.get<Category[]>('/categories'),
   });
   const rulesQuery = useQuery({
-    queryKey: ['categories', 'rules'],
+    queryKey: qk.categories('rules'),
     queryFn: () => api.get<Rule[]>('/categories/rules'),
   });
   const { data: categories, isLoading: catLoading } = cats;
@@ -96,8 +98,10 @@ export function CategoriesTab() {
           ? t('categories.toast.recategorized', { n: res.categorized })
           : t('categories.toast.recategorizeNone'),
       );
-      void qc.invalidateQueries({ queryKey: ['transactions'] });
-      void qc.invalidateQueries({ queryKey: ['categories'] });
+      // The same run as the one the operations page offers, so the same answers expire:
+      // this card used to expire two of them and leave the budget, the curve and the
+      // insight cards showing the totals the run had just moved.
+      invalidateOperation(qc);
     },
     onError: (e) =>
       notify(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed'), true),
@@ -174,7 +178,7 @@ function OrganisationCard({
     onSuccess: () => {
       setRenaming(null);
       onToast(t('categories.toast.renamed'));
-      void qc.invalidateQueries({ queryKey: ['categories'] });
+      void qc.invalidateQueries({ queryKey: qk.categories() });
     },
     onError: (e) =>
       onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed'), true),
@@ -186,7 +190,7 @@ function OrganisationCard({
     onSuccess: () => {
       setAddingFor(null);
       onToast(t('categories.toast.subAdded'));
-      void qc.invalidateQueries({ queryKey: ['categories'] });
+      void qc.invalidateQueries({ queryKey: qk.categories() });
     },
     onError: (e) =>
       onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed'), true),
@@ -456,7 +460,7 @@ function RulesCard({
   const qc = useQueryClient();
   const [categoryId, setCategoryId] = useState('');
 
-  const invalidateRules = () => qc.invalidateQueries({ queryKey: ['categories', 'rules'] });
+  const invalidateRules = () => qc.invalidateQueries({ queryKey: qk.categories('rules') });
 
   const addRule = useMutation({
     mutationFn: (body: { pattern: string; categoryId: string; priority?: number }) =>

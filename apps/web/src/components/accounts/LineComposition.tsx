@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { PALETTE } from '../../lib/assetClasses';
 
 import { chartNumber, formatNumber } from '../../lib/format';
@@ -35,7 +36,7 @@ interface Composition {
 export function LineComposition({ holdingId }: { holdingId: string }) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
-    queryKey: ['position-composition', holdingId],
+    queryKey: qk.positionComposition(holdingId),
     queryFn: () => api.get<Composition | null>(`/positions/${holdingId}/composition`),
     staleTime: 60 * 60 * 1000,
   });

@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
-import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
-import { invalidateValuation } from '../lib/invalidateValuation';
+import { invalidateLots } from '../lib/invalidate';
 import { Button, DateField, Select, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
@@ -88,23 +88,6 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
     // on this order, and an omitted key would leave the old figure in place.
     body: { date: iso, side: draft.side, quantity, unitPrice, fee: fee === '' ? null : fee },
   };
-}
-
-/**
- * Everything a written lot moves.
- *
- * A lot decides what a line holds, what it cost and what it has paid in brokerage. The
- * first of those three is what `invalidateValuation` covers, and it is shared with the
- * refresh button, which moves the same figures by writing a quote. The two added here
- * are what only an order moves: the fee ledger, and the operations list, which must not
- * be forgotten because a reader correcting an order in the month it happened in is
- * looking at the very row the write just changed.
- */
-export function invalidateLots(qc: QueryClient, holdingId: string): void {
-  invalidateValuation(qc, holdingId);
-  for (const key of [['fees'], ['movements']]) {
-    void qc.invalidateQueries({ queryKey: key });
-  }
 }
 
 /**

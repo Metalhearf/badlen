@@ -24,3 +24,22 @@ export function installLocalStorage(): Storage {
   });
   return store;
 }
+
+/**
+ * A browser that refuses site data.
+ *
+ * Not a Storage that throws on `getItem`: Chrome with cookies blocked throws on the
+ * `localStorage` property itself, before any method of it is reached, which is why a
+ * `typeof localStorage === 'undefined'` guard is not a guard but the throw. Both stores
+ * are replaced, because a module may reach for either.
+ */
+export function refuseStorage(): void {
+  for (const name of ['localStorage', 'sessionStorage']) {
+    Object.defineProperty(globalThis, name, {
+      get() {
+        throw new DOMException('Access is denied for this document.', 'SecurityError');
+      },
+      configurable: true,
+    });
+  }
+}

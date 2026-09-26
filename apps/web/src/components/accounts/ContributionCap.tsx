@@ -9,6 +9,7 @@ import {
   PEA_PME_CONTRIBUTION_CAP_EUR,
 } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
@@ -300,7 +301,7 @@ interface ContributionEstimate {
 function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: string) => void }) {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['contributions-estimate', account.id],
+    queryKey: qk.contributionsEstimate(account.id),
     queryFn: () => api.get<ContributionEstimate>(`/accounts/${account.id}/contributions/estimate`),
   });
 

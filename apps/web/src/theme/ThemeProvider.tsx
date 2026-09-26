@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { SKINS, DEFAULT_SKIN, type SkinId } from './skins';
 import { usePreference } from '../lib/preferences';
+import { readStored } from '../lib/storage';
 
 type Theme = 'light' | 'dark';
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -18,16 +19,19 @@ const Ctx = createContext<ThemeCtx | null>(null);
 const MODE_KEY = 'badlen-theme-mode';
 const SKIN_KEY = 'badlen-skin';
 
+// Through `readStored` and not `localStorage` directly: this runs at the root of the
+// tree, before anything is drawn, so a browser that refuses site data used to answer the
+// very first read with a SecurityError and leave the reader a blank page.
 function initialMode(): ThemeMode {
-  const stored = localStorage.getItem(MODE_KEY);
+  const stored = readStored(MODE_KEY);
   if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
   // Migrate the previous light/dark-only preference.
-  const legacy = localStorage.getItem('badlen-theme');
+  const legacy = readStored('badlen-theme');
   return legacy === 'light' || legacy === 'dark' ? legacy : 'system';
 }
 
 function initialSkin(): SkinId {
-  const stored = localStorage.getItem(SKIN_KEY);
+  const stored = readStored(SKIN_KEY);
   return SKINS.some((s) => s.id === stored) ? (stored as SkinId) : DEFAULT_SKIN;
 }
 

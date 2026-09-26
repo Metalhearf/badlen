@@ -1,3 +1,5 @@
+import { readStored, writeStored } from './storage';
+
 /** Where the last recovery reload is recorded, for the tab that performed it. */
 const KEY = 'badlen-preload-reload';
 
@@ -19,14 +21,10 @@ const WINDOW_MS = 30_000;
  * outlive the tab.
  */
 export function shouldReloadAfterPreloadError(now: number = Date.now()): boolean {
-  try {
-    const last = Number(sessionStorage.getItem(KEY));
-    if (Number.isFinite(last) && now - last < WINDOW_MS) return false;
-    sessionStorage.setItem(KEY, String(now));
-    return true;
-  } catch {
-    // No storage means no way to tell a first failure from a hundredth, so the page
-    // stays on the hung route rather than risking the loop.
-    return false;
-  }
+  const stored = readStored(KEY, { session: true });
+  const last = Number(stored);
+  if (stored !== null && Number.isFinite(last) && now - last < WINDOW_MS) return false;
+  // No storage means no way to tell a first failure from a hundredth, so the page stays
+  // on the hung route rather than risking the loop.
+  return writeStored(KEY, String(now), { session: true });
 }

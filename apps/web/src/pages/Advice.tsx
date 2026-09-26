@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
@@ -96,7 +97,7 @@ export function Advice() {
   // on screen after a switch.
   const lang = useUiLocale();
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['recommendations', lang],
+    queryKey: qk.recommendations(lang),
     queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
   });
 

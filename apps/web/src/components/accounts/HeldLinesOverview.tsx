@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { accountCategoryOf } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import type { AccountRow } from '../../lib/accounts';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
 import { formatEur } from '../../lib/format';
@@ -39,14 +40,14 @@ import { linesAsAssets } from './assets';
 export function HeldLinesOverview() {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
   });
   // Already in the cache: the screen framing this one reads the same key. It is here for
   // the one thing the positions route does not say, which is whether the account holding
   // a line is closed.
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   // The line being read, and the line being repaired: two states because they are two

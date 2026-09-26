@@ -6,6 +6,7 @@ import { multiplyToCents, openingDateWord } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import { Button, Card, DateField, Select, TextField } from '../ui';
+import { ACCOUNTS_PATH } from '../accounts/categories';
 
 // Stored `details.category` values, not identifiers: they live in the database.
 const OBJECT_CATEGORIES = ['metaux', 'montres', 'art', 'collection', 'vehicule', 'autre'];
@@ -166,7 +167,7 @@ export function AddObjectCard({
         {added && !error && (
           <p role="status" className="text-sm text-brand">
             {t('addManual.added', { name: added })}{' '}
-            <Link to="/patrimoine" className="underline">
+            <Link to={ACCOUNTS_PATH} className="underline">
               {t('addManual.addedLink')}
             </Link>
           </p>

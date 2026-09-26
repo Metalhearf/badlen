@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
+import { invalidateWealth } from '../lib/invalidate';
 import type { AccountRow } from '../lib/accounts';
 import { AddManualCard } from '../components/add/AddManualCard';
 import { AddCryptoCard } from '../components/add/AddCryptoCard';
@@ -113,21 +115,10 @@ export function Add() {
   const [params] = useSearchParams();
   const presetAccountId = params.get('account') ?? undefined;
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  const invalidate = () => {
-    for (const key of [
-      'accounts',
-      'dashboard',
-      'real-estate',
-      'positions',
-      'analytics',
-      'insights',
-    ]) {
-      void qc.invalidateQueries({ queryKey: [key] });
-    }
-  };
+  const invalidate = () => invalidateWealth(qc);
 
   // Sub-page: the :kind param is a tile slug, so resolve it back to the tile id.
   if (kind) {

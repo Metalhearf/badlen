@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proportionalAmount } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
+import { invalidateValuation } from '../lib/invalidate';
 import { parseDateInput, renderDateInput } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, DateField, TextField } from './ui';
@@ -130,25 +131,9 @@ export function HoldingRepairForm({
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  /**
-   * Everything a repaired line moves. The last two are the tabs standing beside the one
-   * this form now opens over: what a line holds and what it cost decide the performance
-   * and the cost of the compte it sits in, and a reader who corrects a quantity here is
-   * one click from reading both. From another page they were stale answers nobody had on
-   * screen; from the compte's own tabs they would be stale answers on the next tab along.
-   */
-  const invalidate = () => {
-    for (const key of [
-      ['positions'],
-      ['accounts'],
-      ['dashboard'],
-      ['fees'],
-      ['accountPerformance'],
-      ['scopeAnalysis'],
-    ]) {
-      void qc.invalidateQueries({ queryKey: key });
-    }
-  };
+  // The line's own answer included: this form opens over the panel drawn from it, so a
+  // repair that left it alone put the corrected quantity beside the old one on one screen.
+  const invalidate = () => invalidateValuation(qc, holdingId);
 
   const save = useMutation({
     mutationFn: (body: Record<string, string | boolean | null>) =>

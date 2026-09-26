@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { AssetClass, TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { WindowChips } from './WindowChips';
 import { NetWorthChartCard } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote, type Pricing, type SeriesGap } from './PriceFreshness';
@@ -174,7 +175,7 @@ export function useDashboardData(
     // The flag is part of the key: two callers asking the same window and category for
     // two different answers must not share one cache entry, or whichever asked first
     // decides whether the other gets its bands.
-    queryKey: ['dashboard', window, category, composition],
+    queryKey: qk.dashboard(window, category, composition),
     queryFn: () =>
       api.get<DashboardData>(
         `/dashboard?window=${window}&category=${category}${composition ? '&composition=accounts' : ''}`,

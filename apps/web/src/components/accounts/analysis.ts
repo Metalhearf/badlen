@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 
 /**
  * Which of the two levels of the accounts screen is asking.
@@ -51,7 +52,7 @@ export function useScopeAnalysis(scope: AnalysisScope): {
       ? `/analysis/category/${scope.categoryKey}`
       : `/analysis/account/${scope.accountId}`;
   const { data, isLoading } = useQuery({
-    queryKey: ['scopeAnalysis', path],
+    queryKey: qk.scopeAnalysis(path),
     queryFn: () => api.get<ScopeAnalysis>(path),
     staleTime: 60 * 60 * 1000,
   });

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
@@ -93,7 +94,7 @@ export function SecurityTab() {
     isLoading: sessionsLoading,
     refetch: refetchSessions,
   } = useQuery({
-    queryKey: ['sessions'],
+    queryKey: qk.sessions(),
     queryFn: () => api.get<Session[]>('/auth/sessions'),
   });
   // A refusal both buttons can meet, and one a reader has to be told about: the
@@ -104,7 +105,7 @@ export function SecurityTab() {
     setRevokeError(e instanceof ApiError ? e.message : t('common.failure'));
   const revoked = () => {
     setRevokeError(null);
-    void qc.invalidateQueries({ queryKey: ['sessions'] });
+    void qc.invalidateQueries({ queryKey: qk.sessions() });
   };
   const revoke = useMutation({
     mutationFn: (id: string) => api.del(`/auth/sessions/${id}`),
@@ -272,7 +273,7 @@ function TwoFactorCard() {
     isFetching: statusFetching,
     refetch: refetchStatus,
   } = useQuery({
-    queryKey: ['totp-status'],
+    queryKey: qk.totpStatus(),
     queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
   });
 
@@ -293,7 +294,7 @@ function TwoFactorCard() {
   // from the screen swapping underneath the user.
   const [confirmed, setConfirmed] = useState<'enabled' | 'disabled' | null>(null);
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: qk.totpStatus() });
 
   // The account whose stored secret this instance can no longer decrypt: no code it can
   // be shown will ever be accepted, so the card asks for the password instead. Unread

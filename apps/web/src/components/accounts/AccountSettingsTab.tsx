@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { openingDateWord, taxMaturityYears } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { invalidateAccount } from '../../lib/invalidate';
 import type { AccountRow } from '../../lib/accounts';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
@@ -43,11 +44,7 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
   const { t: tFees } = useTranslation('fees');
   const qc = useQueryClient();
 
-  const invalidate = () => {
-    for (const key of [['accounts'], ['positions'], ['dashboard'], ['fees'], ['real-estate']]) {
-      void qc.invalidateQueries({ queryKey: key });
-    }
-  };
+  const invalidate = () => invalidateAccount(qc, account.id);
 
   return (
     <div className="flex flex-col gap-4">

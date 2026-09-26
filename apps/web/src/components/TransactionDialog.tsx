@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useTranslation } from 'react-i18next';
 import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { categoryOptions } from '../lib/categoryTree';
 import { Button, DateField, Select, Switch, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
@@ -135,7 +136,7 @@ export function TransactionDialog({
   const trimmedLabel = label.trim();
   const offerable = hadNoCategory && categoryId !== '' && trimmedLabel !== '';
   const { data: suggestion } = useQuery({
-    queryKey: ['transactions', 'rule-suggestion', trimmedLabel, askedPattern, tx?.id ?? null],
+    queryKey: qk.transactions('rule-suggestion', trimmedLabel, askedPattern, tx?.id ?? null),
     queryFn: () => {
       const params = new URLSearchParams({ label: trimmedLabel });
       if (askedPattern !== null) params.set('pattern', askedPattern);
@@ -210,7 +211,7 @@ export function TransactionDialog({
     },
     onSuccess: ({ ruleError }) => {
       onSaved();
-      void qc.invalidateQueries({ queryKey: ['categories'] });
+      void qc.invalidateQueries({ queryKey: qk.categories() });
       // The dialog stays open when the rule was refused, so the reason is read rather
       // than flashed. The operation is already saved and the list already refreshed.
       if (ruleError) {

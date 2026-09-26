@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { api } from './api';
+import { readStored, readStoredJson, writeStored, writeStoredJson } from './storage';
 import { useAuth } from '../auth/AuthProvider';
 
 /**
@@ -32,18 +33,8 @@ interface Progress {
 let state: Progress = { read: loadRead(), quiz: loadQuiz() };
 const listeners = new Set<() => void>();
 
-function parse(key: string): unknown {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
 function loadRead(): ReadState {
-  const parsed = parse(READ_KEY);
+  const parsed = readStoredJson(READ_KEY);
   if (!parsed || typeof parsed !== 'object') return {};
   const out: ReadState = {};
   for (const [slug, list] of Object.entries(parsed as Record<string, unknown>)) {
@@ -53,19 +44,16 @@ function loadRead(): ReadState {
 }
 
 function loadQuiz(): QuizState {
-  const parsed = parse(QUIZ_KEY);
+  const parsed = readStoredJson(QUIZ_KEY);
   if (!parsed || typeof parsed !== 'object') return {};
   return parsed as QuizState;
 }
 
 function commit(next: Partial<Progress>, { push = true } = {}) {
   state = { ...state, ...next };
-  try {
-    if (next.read) localStorage.setItem(READ_KEY, JSON.stringify(state.read));
-    if (next.quiz) localStorage.setItem(QUIZ_KEY, JSON.stringify(state.quiz));
-  } catch {
-    // Private mode or a full quota: progress is best-effort.
-  }
+  // Best-effort: a refused store keeps the progress for this page and loses it on reload.
+  if (next.read) writeStoredJson(READ_KEY, state.read);
+  if (next.quiz) writeStoredJson(QUIZ_KEY, state.quiz);
   if (push) schedulePush();
   for (const l of listeners) l();
 }
@@ -271,12 +259,10 @@ export function seedDemoProgress(
   if (chapters.length < 3) return;
   // Once per browser: someone who deliberately clears their progress should not
   // get the sample back on the next page load.
-  try {
-    if (localStorage.getItem(SEEDED_KEY)) return;
-    localStorage.setItem(SEEDED_KEY, '1');
-  } catch {
-    return;
-  }
+  if (readStored(SEEDED_KEY)) return;
+  // A store that refuses the mark would hand the sample back on every load, so it is the
+  // write and not the read that decides whether to seed at all.
+  if (!writeStored(SEEDED_KEY, '1')) return;
 
   const right = (q: { answer: number }) => q.answer;
   const wrong = (q: { answer: number; options: unknown[] }) =>

@@ -13,6 +13,7 @@ import { AccountSettingsTab } from './AccountSettingsTab';
 import { AccountSplit } from './AccountViews';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import type { PositionsData } from '../../lib/positions';
 import { FiscalEstimate, hasFiscalEstimate } from './FiscalEstimate';
 import { DetailRows } from './DetailRows';
@@ -63,7 +64,7 @@ export function AccountDetail({
      lines can be read, and answered by the same call the tab's own panel makes. From the
      cache in the ordinary case: the first tab asks the very same query. */
   const { data: positions } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
   });
   const lines = useMemo(

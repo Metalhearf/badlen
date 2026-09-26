@@ -25,6 +25,7 @@ import {
   type BenchmarkKey,
 } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, GRID, IN_FRONT } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Select, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -139,7 +140,7 @@ export function Performance() {
     // matching `?lang=` right after the path, so moving it costs that inventory its list.
     // The index rides beside it so a reader who changes it is answered the matching curve
     // without waiting on the preference write, which the store fires without awaiting.
-    queryKey: ['analytics', 'performance', lang, benchmarkKey],
+    queryKey: qk.analytics('performance', lang, benchmarkKey),
     queryFn: () =>
       api.get<PerformanceData>(`/analytics/performance?lang=${lang}&benchmark=${benchmarkKey}`),
     // Without it the whole page drops to its skeleton on every index the reader picks,

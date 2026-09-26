@@ -11,6 +11,8 @@ import {
 } from '@tanstack/react-query';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { invalidateOperation } from '../../lib/invalidate';
 import { Button, Card, EmptyState } from '../ui';
 import { LoadError } from '../LoadError';
 import { GhostPage } from '../ghost/GhostPage';
@@ -108,7 +110,7 @@ export function OperationsOverview() {
   const qc = useQueryClient();
 
   const { data: categories } = useQuery({
-    queryKey: ['categories'],
+    queryKey: qk.categories(),
     queryFn: () => api.get<Category[]>('/categories'),
   });
   const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
@@ -149,7 +151,7 @@ export function OperationsOverview() {
    * happen to hold.
    */
   const list = useInfiniteQuery({
-    queryKey: ['transactions', filters],
+    queryKey: qk.transactions(filters),
     queryFn: ({ pageParam }) =>
       api.get<TransactionPage>(transactionsQuery(filters, pageParam || undefined)),
     initialPageParam: '',
@@ -174,7 +176,7 @@ export function OperationsOverview() {
   const txs = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const total = list.data?.pages[list.data.pages.length - 1]?.total ?? 0;
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountChoice[]>('/accounts'),
   });
   /** No operation at all and nothing being asked of the list: the first-run state. */
@@ -188,30 +190,7 @@ export function OperationsOverview() {
    */
   const canRecord = accounts != null && accounts.length > 0;
 
-  /**
-   * Everything an operation moves: the list itself, the category totals, and the money
-   * pages that sum transactions (budget, dashboard, insights). Entering, editing and
-   * deleting all change an amount, so all three go through here. The insight cards read
-   * the same transactions with a 30-second `staleTime`, which is how long a corrected
-   * figure went on being shown as the old one.
-   *
-   * `movements` is the same rows read a second way: the month-by-month list of a compte and
-   * of a category holds this very operation, so a correction made here has to expire it or
-   * that screen keeps showing the figure this one just changed.
-   */
-  const invalidate = () => {
-    for (const key of [
-      ['transactions'],
-      ['movements'],
-      ['categories'],
-      ['categories', 'summary'],
-      ['budget'],
-      ['dashboard'],
-      ['insights'],
-    ]) {
-      void qc.invalidateQueries({ queryKey: key });
-    }
-  };
+  const invalidate = () => invalidateOperation(qc);
 
   const setCategory = useMutation({
     mutationFn: ({ id, categoryId }: { id: string; categoryId: string | null }) =>

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useDashboardData, type StackAccount, type WindowChange } from '../NetWorthOverviewCard';
 import type { SeriesGap } from '../PriceFreshness';
 import type { SeriesAssumption } from '../SeriesAssumptionNote';
@@ -28,7 +29,7 @@ export interface AccountVariation {
  */
 export function useAccountVariations(window: TimeWindow) {
   return useQuery({
-    queryKey: ['accountVariations', window],
+    queryKey: qk.accountVariations(window),
     queryFn: () =>
       api.get<{ window: TimeWindow; accounts: AccountVariation[] }>(
         `/accounts/variations?window=${window}`,
@@ -122,7 +123,7 @@ export function useScopePerformance(
     isCategory,
   );
   const account = useQuery({
-    queryKey: ['accountPerformance', scope.kind === 'account' ? scope.accountId : '', window],
+    queryKey: qk.accountPerformance(scope.kind === 'account' ? scope.accountId : '', window),
     queryFn: () =>
       api.get<AccountPerformanceData>(
         `/accounts/${scope.kind === 'account' ? scope.accountId : ''}/performance?window=${window}`,

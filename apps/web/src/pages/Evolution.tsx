@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { Link } from 'react-router';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -90,7 +91,7 @@ export function Evolution() {
   // legend of an English page read "Comptes courants".
   const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['analytics', 'evolution', lang],
+    queryKey: qk.analytics('evolution', lang),
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?lang=${lang}`),
   });
   /* The wealth curve's own answer, over the whole history, and the summary above this

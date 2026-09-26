@@ -5,6 +5,8 @@ import { Link } from 'react-router';
 import { clsx } from 'clsx';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { invalidateOperation } from '../../lib/invalidate';
 import { LoadError } from '../LoadError';
 import { formatEur, formatNumber, formatPct, signClass } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
@@ -115,7 +117,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const [limit, setLimit] = useState(MOVEMENTS_STEP);
 
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['movements', ids, limit],
+    queryKey: qk.movements(ids, limit),
     queryFn: () => api.get<MovementsAnswer>(movementsQuery(ids, limit)),
     enabled: ids.length > 0,
   });
@@ -137,7 +139,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * livrets would be fetching a portfolio to draw nothing.
    */
   const { data: positions, isLoading: linesLoading } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
     enabled: lineAccounts.length > 0,
   });
@@ -226,34 +228,17 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * empty list is a control that answers nothing.
    */
   const { data: accountChoices } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountChoice[]>('/accounts'),
   });
   const { data: categories } = useQuery({
-    queryKey: ['categories'],
+    queryKey: qk.categories(),
     queryFn: () => api.get<CategoryChoice[]>('/categories'),
   });
 
-  /**
-   * Everything an edited or deleted operation moves. The movements of every perimeter, not
-   * only this one: a category and each of its accounts are separate answers holding the
-   * same row, so correcting it on one has to expire the others. The four beyond that are
-   * the ones the operations page already invalidates, because they are the pages that sum
-   * operations. An order goes through `invalidateLots` instead, from the same module its
-   * form comes from, because a lot reaches totals a cash flow never touches.
-   */
-  const invalidate = () => {
-    for (const key of [
-      ['movements'],
-      ['transactions'],
-      ['categories'],
-      ['categories', 'summary'],
-      ['budget'],
-      ['dashboard'],
-    ]) {
-      void qc.invalidateQueries({ queryKey: key });
-    }
-  };
+  // An order goes through `invalidateLots` instead, because a lot reaches totals a cash
+  // flow never touches.
+  const invalidate = () => invalidateOperation(qc);
 
   const [addingOrder, setAddingOrder] = useState(false);
   const [editing, setEditing] = useState<CashMovement | null>(null);
@@ -279,7 +264,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     mutationFn: ({ row, kind }: { row: BalanceMovement; kind: BalanceChangeKind | null }) =>
       api.patch(`/accounts/${row.accountId}/balance/${row.id}`, { changeKind: kind }),
     onMutate: () => setQualifyError(null),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['movements'] }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.movements() }),
     onError: (e) =>
       setQualifyError(e instanceof ApiError ? e.message : t('accounts.movements.balance.failed')),
   });

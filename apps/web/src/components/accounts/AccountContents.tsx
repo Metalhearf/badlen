@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { hasCashPocket } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
+import { invalidateAccount } from '../../lib/invalidate';
 import { LoadError } from '../LoadError';
 import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
@@ -42,14 +44,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
 
-  // Everything a write here moves: the account's own figure, the lines it is made of,
-  // the totals of every category above it, and the curve the screen leads with. Four
-  // keys and not one, because they are four answers computed by four routes.
-  const invalidate = () => {
-    for (const key of [['accounts'], ['positions'], ['dashboard'], ['balances', account.id]]) {
-      void qc.invalidateQueries({ queryKey: key });
-    }
-  };
+  const invalidate = () => invalidateAccount(qc, account.id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,7 +116,7 @@ const CASH_ROW = 'cash';
 function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
   });
   // The line being read and the line being repaired, held here and not on the row, so one
@@ -500,7 +495,7 @@ function StateABalance({
     onSuccess: () => {
       setSaved(true);
       setAmount('');
-      void qc.invalidateQueries({ queryKey: ['balances', account.id] });
+      void qc.invalidateQueries({ queryKey: qk.balances(account.id) });
       onChanged();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),

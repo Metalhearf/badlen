@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { accountCategoryOf } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur, formatNumber } from '../../lib/format';
@@ -38,7 +39,7 @@ export function LoanTerms({ account, onChanged }: { account: AccountRow; onChang
      this card opened on. Asked only of a loan: every other account on this tab would be
      paying for a route that has nothing to say about it. */
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['real-estate'],
+    queryKey: qk.realEstate(),
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
     enabled: isLoan,
   });

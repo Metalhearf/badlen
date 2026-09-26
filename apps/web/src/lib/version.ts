@@ -7,6 +7,7 @@
  * the API serves the same file at `GET /version` (see apps/api/src/version). A second
  * notion of version would only have to be forgotten once to make the comparison lie.
  */
+import { readStored, writeStored } from './storage';
 
 /** What this page is. Fixed at build time, so it never changes under the reader. */
 export const APP_VERSION = __APP_VERSION__;
@@ -40,17 +41,8 @@ export async function fetchServedVersion(): Promise<string | null> {
   }
 }
 
-/**
- * Reading and writing what has already been dismissed, tolerating a browser that denies
- * storage the way lib/prefs.ts does: a locked-down profile must lose the memory of a
- * dismissal, not the interface.
- */
 export function readDismissedVersion(): string | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(DISMISSED_KEY);
-  } catch {
-    return null;
-  }
+  return readStored(DISMISSED_KEY);
 }
 
 /**
@@ -108,11 +100,10 @@ export async function reloadToLatest(): Promise<void> {
   window.location.reload();
 }
 
+/**
+ * A refused store means the notice is gone for this page's life and may come back on the
+ * next load, which is the mild half of a choice with no third option.
+ */
 export function rememberDismissedVersion(version: string): void {
-  try {
-    localStorage.setItem(DISMISSED_KEY, version);
-  } catch {
-    // Storage unavailable: the notice is gone for this page's life and may come back on
-    // the next load, which is the mild half of a choice with no third option.
-  }
+  writeStored(DISMISSED_KEY, version);
 }

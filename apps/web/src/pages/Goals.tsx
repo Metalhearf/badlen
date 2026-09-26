@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
 import { fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
 import type { ProfileData } from '../lib/profile';
@@ -34,18 +35,18 @@ export function Goals() {
   const qc = useQueryClient();
 
   const { data } = useQuery({
-    queryKey: ['goals'],
+    queryKey: qk.goals(),
     queryFn: () => api.get<GoalsResponse>('/goals'),
   });
   const { data: accounts } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   // The cushion form opens on the months the situation comes to, and says so: the same
   // query the Synthèse tile reads, so the estimate on both screens is one figure. Only
   // the cushion side of the page waits for it, below.
   const { data: profile } = useQuery({
-    queryKey: ['profile'],
+    queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
   });
 
@@ -58,10 +59,10 @@ export function Goals() {
     // This key also feeds the Synthèse tile, which reads the cushion and the account
     // funding it to state the months covered: invalidating it is what makes a cushion
     // saved here show up there, with no reload beyond the refetch that follows.
-    void qc.invalidateQueries({ queryKey: ['goals'] });
+    void qc.invalidateQueries({ queryKey: qk.goals() });
     // The reader's target months live on the cushion row, and GET /profile reads them
     // off it: a saved cushion changes what that endpoint answers, so its cache goes too.
-    void qc.invalidateQueries({ queryKey: ['profile'] });
+    void qc.invalidateQueries({ queryKey: qk.profile() });
   };
 
   const removeCushion = useMutation({

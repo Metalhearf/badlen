@@ -2,8 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { ApiError, api } from './api';
 import { onApiWrite } from './apiWrites';
 import { queryClient } from './queryClient';
+import { qk } from './queryKeys';
+import { readStoredJson, removeStored, writeStoredJson } from './storage';
 import { useAuth } from '../auth/AuthProvider';
-import { ACCOUNTS_OPERATIONS_PATH } from '../components/accounts/categories';
+import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from '../components/accounts/categories';
 
 /** One criterion, as the API resolves it. Labels live in the `progress` locale. */
 export interface AchievementState {
@@ -38,7 +40,7 @@ export interface AchievementsData {
 
 /** The query key this module owns, named so a test can wait on the answer being asked
  * for again, and so the reset below can take back what it has just undone. */
-export const ACHIEVEMENTS_KEY = ['achievements'] as const;
+export const ACHIEVEMENTS_KEY = qk.achievements();
 
 // Criteria a demo visitor earns during their visit. The demo account is read-only, so
 // the API stores none of them — it refuses the signal outright, and the one route that
@@ -68,15 +70,10 @@ const OPEN_TIERS_KEY = 'badlen:progress:openTiers';
 const demoUnseen = new Set<string>();
 
 function readDemoSignals(): Set<string> {
-  try {
-    const raw = localStorage.getItem(DEMO_SIGNALS_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    return new Set(
-      Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [],
-    );
-  } catch {
-    return new Set();
-  }
+  const parsed = readStoredJson(DEMO_SIGNALS_KEY);
+  return new Set(
+    Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [],
+  );
 }
 
 /**
@@ -98,11 +95,8 @@ export function rememberDemoAchievement(key: string): void {
   demoUnseen.add(key);
   const all = readDemoSignals();
   all.add(key);
-  try {
-    localStorage.setItem(DEMO_SIGNALS_KEY, JSON.stringify([...all]));
-  } catch {
-    // Private mode: the tick simply will not survive a reload.
-  }
+  // Private mode: the tick simply will not survive a reload.
+  writeStoredJson(DEMO_SIGNALS_KEY, [...all]);
   void queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
 }
 
@@ -278,11 +272,7 @@ export async function resetAchievements(): Promise<void> {
   // would be the reset announcing itself as an unlock.
   demoUnseen.clear();
   for (const key of [DEMO_SIGNALS_KEY, ONBOARDING_DISMISSED_KEY, OPEN_TIERS_KEY]) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // Nothing to clean up in private mode.
-    }
+    removeStored(key);
   }
   await queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
 }
@@ -297,7 +287,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   theme_picked: '/reglages/apparence',
   profile_filled: '/reglages',
   first_account: '/ajouter',
-  account_valued: '/patrimoine',
+  account_valued: ACCOUNTS_PATH,
   course_first_section: '/apprendre',
   pyramid_visited: '/apprendre/pyramide',
   three_accounts: '/ajouter',
@@ -312,7 +302,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   category_rule: '/reglages/categories',
   sub_category: '/reglages/categories',
   categorized_80: ACCOUNTS_OPERATIONS_PATH,
-  accounts_opened_at: '/patrimoine',
+  accounts_opened_at: ACCOUNTS_PATH,
   course_chapters_4: '/apprendre',
   course_done: '/apprendre',
   categorized_95: ACCOUNTS_OPERATIONS_PATH,

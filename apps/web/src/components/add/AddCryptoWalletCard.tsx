@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import { Button, Card, Chip, Select, TextField } from '../ui';
+import { ACCOUNTS_PATH } from '../accounts/categories';
 
 /** Open a crypto container: either a watched on-chain address (BTC/ETH, synced
  * automatically) or a plain manual wallet (Grimoire, an exchange…) you fill by hand. */
@@ -26,7 +27,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
       setError(null);
       onDone();
       // A watched address syncs its own lines; a manual wallet still needs them.
-      navigate(mode === 'address' ? '/patrimoine' : `/ajouter/crypto?account=${account.id}`);
+      navigate(mode === 'address' ? ACCOUNTS_PATH : `/ajouter/crypto?account=${account.id}`);
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });

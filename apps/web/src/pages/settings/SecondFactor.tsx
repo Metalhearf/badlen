@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { CodeField, TextField } from '../../components/ui';
 
 /** What GET /auth/2fa/status answers. Only the flag is read here. */
@@ -43,7 +44,7 @@ export interface SecondFactorState {
  */
 export function useTotpEnabled(ask = true): boolean {
   const status = useQuery({
-    queryKey: ['totp-status'],
+    queryKey: qk.totpStatus(),
     queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
     enabled: ask,
   });

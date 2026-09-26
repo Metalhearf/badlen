@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Cell, Pie, PieChart } from 'recharts';
 import { windowStart, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { LoadError } from './LoadError';
 import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
@@ -64,7 +65,7 @@ export function ExpensesDonutCard({
   const from = useMemo(() => windowStart(new Date(), window)?.toISOString() ?? null, [window]);
 
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
-    queryKey: ['categories', 'summary', window],
+    queryKey: qk.categories('summary', window),
     queryFn: () =>
       api.get<SummaryRow[]>(
         `/categories/summary${from ? `?from=${encodeURIComponent(from)}` : ''}`,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
-import { invalidateValuation } from '../lib/invalidateValuation';
+import { invalidateValuation } from '../lib/invalidate';
 import { IconRefresh } from './icons';
 
 /** What `POST /positions/:id/refresh` answers with. */

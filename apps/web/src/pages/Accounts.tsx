@@ -4,6 +4,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
 import type { PositionsData } from '../lib/positions';
 import { hasFiscalEstimate } from '../components/accounts/FiscalEstimate';
@@ -98,7 +99,7 @@ export function Accounts({
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
   // what a row carries about the freshness of its value, which that copy leaves out.
   const { data: accounts, isLoading: accountsLoading } = useQuery({
-    queryKey: ['accounts'],
+    queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   // Asked here and not only by the curve that draws it, so it is already on the wire while
@@ -109,7 +110,7 @@ export function Accounts({
      one account, and under the key every other view of that account already uses, so it
      costs no second request. */
   const { data: positions } = useQuery({
-    queryKey: ['positions'],
+    queryKey: qk.positions(),
     queryFn: () => api.get<PositionsData>('/positions'),
     enabled: !!accountId,
   });

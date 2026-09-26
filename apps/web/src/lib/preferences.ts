@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { PREF_DATE_KEY, PREF_LANG_KEY, PREF_WINDOW_KEY, type DateFormat } from './prefs';
+import { readStored, removeStored, unquote, writeStored } from './storage';
 
 /**
  * Display preferences that follow the account.
@@ -92,17 +93,11 @@ const BARE_STRING_KEYS = new Set<keyof Preferences>([
   'benchmark',
 ]);
 
-/** Strips the quotes an older build's JSON encoding left around a plain string. */
-function unquote(raw: string): string {
-  return raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-}
-
 /** `badlen-sidebar` held the word `collapsed`, not a boolean. */
 const SIDEBAR_COLLAPSED = 'collapsed';
 
 function readCache<K extends keyof Preferences>(key: K): Preferences[K] | undefined {
-  if (typeof localStorage === 'undefined') return undefined;
-  const raw = localStorage.getItem(CACHE_KEY[key]);
+  const raw = readStored(CACHE_KEY[key]);
   if (raw === null) return undefined;
   if (key === 'sidebarCollapsed') return (raw === SIDEBAR_COLLAPSED) as Preferences[K];
   if (BARE_STRING_KEYS.has(key)) return unquote(raw) as Preferences[K];
@@ -115,30 +110,20 @@ function readCache<K extends keyof Preferences>(key: K): Preferences[K] | undefi
   }
 }
 
+// A refused store loses nothing that matters: the module store still holds the value for
+// this session, and the server still has it for the next one.
 function writeCache<K extends keyof Preferences>(key: K, value: Preferences[K]): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    if (key === 'sidebarCollapsed') {
-      localStorage.setItem(CACHE_KEY[key], value ? SIDEBAR_COLLAPSED : 'expanded');
-    } else if (BARE_STRING_KEYS.has(key)) {
-      localStorage.setItem(CACHE_KEY[key], String(value));
-    } else {
-      localStorage.setItem(CACHE_KEY[key], JSON.stringify(value));
-    }
-  } catch {
-    // Storage unavailable (private mode, quota). The store still holds the value for this
-    // session, and the server still has it for the next one.
+  if (key === 'sidebarCollapsed') {
+    writeStored(CACHE_KEY[key], value ? SIDEBAR_COLLAPSED : 'expanded');
+  } else if (BARE_STRING_KEYS.has(key)) {
+    writeStored(CACHE_KEY[key], String(value));
+  } else {
+    writeStored(CACHE_KEY[key], JSON.stringify(value));
   }
 }
 
-/** Drops a cached value, with the same tolerance for absent storage as `writeCache`. */
 function removeCache(key: keyof Preferences): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(CACHE_KEY[key]);
-  } catch {
-    // Storage unavailable (private mode, quota). Nothing was cached, so nothing to forget.
-  }
+  removeStored(CACHE_KEY[key]);
 }
 
 function seedFromCache(): Preferences {

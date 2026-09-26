@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { Button, Card, Switch } from '../../components/ui';
@@ -33,11 +34,11 @@ export function AdminTab() {
   const [error, setError] = useState<string | null>(null);
 
   const { data: users } = useQuery({
-    queryKey: ['admin-users'],
+    queryKey: qk.adminUsers(),
     queryFn: () => api.get<AdminUser[]>('/admin/users'),
   });
   const { data: settings } = useQuery({
-    queryKey: ['admin-settings'],
+    queryKey: qk.adminSettings(),
     queryFn: () =>
       api.get<{ registrationEnabled: boolean; demoEnabled: boolean }>('/admin/settings'),
   });
@@ -45,14 +46,14 @@ export function AdminTab() {
   const toggleReg = useMutation({
     mutationFn: (registrationEnabled: boolean) =>
       api.put('/admin/settings', { registrationEnabled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
   });
 
   // Turning demo mode on seeds sixteen years of sample data when the account is
   // missing, which takes a while, hence the explicit pending wording below.
   const toggleDemo = useMutation({
     mutationFn: (demoEnabled: boolean) => api.put('/admin/settings', { demoEnabled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
   });
 
@@ -61,7 +62,7 @@ export function AdminTab() {
     onSuccess: () => {
       setToDelete(null);
       setError(null);
-      void qc.invalidateQueries({ queryKey: ['admin-users'] });
+      void qc.invalidateQueries({ queryKey: qk.adminUsers() });
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
   });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { AXIS, BAR_CURSOR, eurAxis, eurTooltip } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
@@ -130,7 +131,7 @@ export function Fees() {
   const { t } = useTranslation('fees');
   const pf = usePrivacyFormat();
   const { data, isError, isFetching, refetch } = useQuery({
-    queryKey: ['fees'],
+    queryKey: qk.fees(),
     queryFn: () => api.get<FeesData>('/fees'),
   });
 
@@ -569,7 +570,7 @@ function PlatformField({
   const [rejected, setRejected] = useState(false);
   const mut = useMutation({
     mutationFn: (next: string) => api.patch(`/accounts/${accountId}`, { [field]: next }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['fees'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.fees() }),
   });
 
   const commit = () => {
@@ -693,7 +694,7 @@ function FundRow({ fund, narrow }: { fund: FeesData['funds'][number]; narrow: bo
     // The line's own route, the one that repairs any of its fields.
     mutationFn: (value: string | null) =>
       api.patch(`/accounts/${fund.accountId}/holdings/${fund.holdingId}`, { ter: value }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['fees'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.fees() }),
   });
   const commit = () => {
     const raw = ter.trim().replace(',', '.');

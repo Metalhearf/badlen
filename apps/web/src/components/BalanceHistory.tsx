@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { qk } from '../lib/queryKeys';
 import { formatEur } from '../lib/format';
 import { formatDate } from '../lib/prefs';
 import { Money } from '../lib/privacy';
@@ -53,7 +54,7 @@ export function BalanceHistory({
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const { data } = useQuery({
-    queryKey: ['balances', accountId],
+    queryKey: qk.balances(accountId),
     queryFn: () => api.get<BalanceRow[]>(`/accounts/${accountId}/balances`),
   });
 
@@ -61,7 +62,7 @@ export function BalanceHistory({
     setEditing(null);
     setConfirming(null);
     setError(null);
-    void qc.invalidateQueries({ queryKey: ['balances', accountId] });
+    void qc.invalidateQueries({ queryKey: qk.balances(accountId) });
     onChanged();
   };
   const failed = (e: unknown) => setError(e instanceof ApiError ? e.message : t('errorFallback'));

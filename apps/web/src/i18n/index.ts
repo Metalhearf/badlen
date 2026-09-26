@@ -55,7 +55,7 @@ const bundleBackend: BackendModule = {
  * with, so the reader is told in plain words rather than left with a blank page.
  */
 async function fetchInitialLanguage(): Promise<[string, LocaleBundle]> {
-  const preferred = typeof localStorage !== 'undefined' ? readLangPref() : 'fr';
+  const preferred = readLangPref();
   try {
     return [preferred, await loadLocale(preferred)];
   } catch {

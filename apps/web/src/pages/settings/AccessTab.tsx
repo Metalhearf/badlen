@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
@@ -40,7 +41,7 @@ const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
 export function AccessTab() {
   const { t } = useTranslation('settings');
   const { data: creds } = useQuery({
-    queryKey: ['credentials'],
+    queryKey: qk.credentials(),
     queryFn: () => api.get<CredentialInfo[]>('/credentials'),
   });
   return (
@@ -149,7 +150,7 @@ function ApiKeysCard() {
     isFetching: keysFetching,
     refetch: refetchKeys,
   } = useQuery({
-    queryKey: ['api-keys'],
+    queryKey: qk.apiKeys(),
     queryFn: () => api.get<ApiKeyInfo[]>('/api-keys'),
   });
 
@@ -163,7 +164,7 @@ function ApiKeysCard() {
   const [fresh, setFresh] = useState<CreatedApiKey | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['api-keys'] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: qk.apiKeys() });
 
   const create = useMutation({
     mutationFn: () =>
@@ -423,7 +424,7 @@ function CredentialCard({
   const isDemo = user?.isDemo ?? false;
   const qc = useQueryClient();
   const [value, setValue] = useState('');
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['credentials'] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: qk.credentials() });
 
   const save = useMutation({
     mutationFn: () => api.put(`/credentials/${providerKey}`, { value }),

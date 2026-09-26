@@ -1,4 +1,5 @@
 import { toLocale, BCP47, type Locale, type TimeWindow, TIME_WINDOWS } from '@badlen/shared';
+import { readStored, unquote } from './storage';
 
 /** App preferences, as cached in localStorage; `preferences.ts` syncs them with the server. */
 export const PREF_WINDOW_KEY = 'badlen:pref:window';
@@ -6,28 +7,14 @@ export const PREF_DATE_KEY = 'badlen:pref:date';
 export const PREF_LANG_KEY = 'badlen:pref:lang';
 
 /**
- * Reads a preference, tolerating the absence of storage. Every figure and date on
- * screen goes through one of the helpers below, so a browser that denies
- * localStorage (private mode, a locked-down profile) must fall back to the
- * defaults rather than take the whole interface down.
- */
-function read(key: string): string | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Same tolerance as `readLangPref` below, and for the same reason: anything that
- * JSON-encodes leaves `"3m"` in storage, with the quotes, and a quoted value matches no
- * window at all — the preference then takes effect nowhere. The preferences store writes
- * it bare; this keeps reading a quoted value an older build left behind.
+ * Anything that JSON-encodes leaves `"3m"` in storage, with the quotes, and a quoted
+ * value matches no window at all: the preference then takes effect nowhere. The
+ * preferences store writes it bare; this keeps reading a quoted value an older build
+ * left behind.
  */
 export function readDefaultWindow(): TimeWindow {
-  const raw = read(PREF_WINDOW_KEY);
-  const v = raw?.startsWith('"') ? raw.slice(1, -1) : raw;
+  const raw = readStored(PREF_WINDOW_KEY);
+  const v = raw === null ? null : unquote(raw);
   return v && (TIME_WINDOWS as readonly string[]).includes(v) ? (v as TimeWindow) : '1y';
 }
 
@@ -35,12 +22,11 @@ export function readDefaultWindow(): TimeWindow {
  * The stored language preference. The settings form writes it through
  * `usePersistentState`, which JSON-encodes, so what lands in storage is `"en"`
  * with the quotes; anything reading it back raw matched neither language and fell
- * back to French on every reload. Both forms are accepted, so a browser that
+ * back to French on every reload. `unquote` accepts both forms, so a browser that
  * already stored either one keeps working.
  */
 export function readLangPref(): Locale {
-  const raw = read(PREF_LANG_KEY);
-  return toLocale(raw?.startsWith('"') ? raw.slice(1, -1) : raw);
+  return toLocale(unquote(readStored(PREF_LANG_KEY) ?? ''));
 }
 
 /**
@@ -53,10 +39,10 @@ export function dateLocale(): string {
 
 export type DateFormat = 'locale' | 'dmy' | 'iso';
 
-/** Same inherited quoting problem as `readDefaultWindow`, same tolerance. */
+/** Same inherited quoting problem as `readDefaultWindow`. */
 export function readDateFormat(): DateFormat {
-  const raw = read(PREF_DATE_KEY);
-  const v = raw?.startsWith('"') ? raw.slice(1, -1) : raw;
+  const raw = readStored(PREF_DATE_KEY);
+  const v = raw === null ? null : unquote(raw);
   return v === 'dmy' || v === 'iso' || v === 'locale' ? v : 'locale';
 }
 
