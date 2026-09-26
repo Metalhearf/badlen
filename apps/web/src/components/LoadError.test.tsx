@@ -77,6 +77,5 @@ describe('a failed load', () => {
     render(<LoadError onRetry={() => undefined} />);
     expect(alertText()).toContain('This data could not be loaded');
     expect(screen.getByRole('button').textContent).toBe('Try again');
-    await i18n.changeLanguage('fr');
   });
 });

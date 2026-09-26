@@ -152,7 +152,6 @@ describe('ProfileTab, once the cushion has left', () => {
     await screen.findByLabelText('Dependents');
     expect(screen.getByLabelText('Withholding tax rate (%)')).toBeTruthy();
     expect(document.body.textContent).not.toContain('Emergency fund');
-    await i18n.changeLanguage('fr');
   });
 });
 

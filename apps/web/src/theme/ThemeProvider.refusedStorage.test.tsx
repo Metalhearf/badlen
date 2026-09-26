@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { installMatchMedia } from '../test/matchMedia';
 import { refuseStorage } from '../test/localStorage';
+import { reloadModuleGraph } from '../test/modules';
 
 installMatchMedia(false);
 
@@ -12,6 +13,10 @@ installMatchMedia(false);
  * later would prove nothing about either.
  */
 refuseStorage();
+// And a page load behind the refusal: the preferences cache seeds itself once, as it
+// loads, so a copy another suite already filled would answer here with its values
+// instead of the defaults a refused store leaves.
+await reloadModuleGraph();
 
 const { ThemeProvider, useTheme } = await import('./ThemeProvider');
 const { readDateFormat, readDefaultWindow, readLangPref } = await import('../lib/prefs');

@@ -414,7 +414,6 @@ describe('SeriesGapNote', () => {
     expect(screen.getByRole('status').textContent).toContain(
       '2 points on this curve were recorded while at least one line had no price',
     );
-    await i18n.changeLanguage('fr');
   });
 });
 
@@ -557,6 +556,5 @@ describe('PriceFreshnessNote: the sentence names the late class', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('The overdue price (Crypto)');
     expect(note.textContent).toContain('3 days ago');
-    await i18n.changeLanguage('fr');
   });
 });

@@ -247,7 +247,6 @@ describe('Evolution', () => {
       renderWith(outage());
       await screen.findByText('Portfolio evolution');
       expect(screen.getByText(/Dashed line and hollow point/)).toBeTruthy();
-      await i18n.changeLanguage('fr');
     });
   });
 });

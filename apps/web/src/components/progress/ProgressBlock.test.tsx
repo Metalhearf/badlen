@@ -74,6 +74,5 @@ describe('ProgressBlock', () => {
     await act(() => i18n.changeLanguage('en'));
     const { container } = mount();
     expect(container.textContent).toBe('🌱Progress29%Discovery');
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

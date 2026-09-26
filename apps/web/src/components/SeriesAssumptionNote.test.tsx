@@ -66,7 +66,6 @@ describe('SeriesAssumptionNote', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('2 points on this curve');
     expect(note.textContent).toContain('for want of dated lots');
-    await i18n.changeLanguage('fr');
   });
 
   it('speaks in the quiet ink, and not in the alarm one', () => {

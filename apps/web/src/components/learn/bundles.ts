@@ -29,5 +29,10 @@ await registerCourse(i18n.language);
  */
 i18n.on('languageChanged', (lng: string) => {
   if (courseLoaded(lng)) return;
-  void registerCourse(lng).then(() => i18n.changeLanguage(lng));
+  void registerCourse(lng).then(() => {
+    // Only if that language is still the one on screen. Several hundred kilobytes take
+    // their time, and a reader who clicked EN then FR back would otherwise be carried
+    // to English when the course text finally lands, by a switch they never asked for.
+    if (i18n.language === lng) void i18n.changeLanguage(lng);
+  });
 });

@@ -110,6 +110,5 @@ describe('AchievementToasts', () => {
     await act(async () => void mount());
     expect(screen.getByText('Achievements unlocked')).toBeTruthy();
     expect(screen.getByText('2 achievements in "Discovery"')).toBeTruthy();
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

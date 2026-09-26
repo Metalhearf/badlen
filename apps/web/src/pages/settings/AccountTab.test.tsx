@@ -164,9 +164,7 @@ describe('the export button takes the whole backup', () => {
       }
       cleanup();
     }
-    await act(async () => {
-      await i18n.changeLanguage('fr');
-    });
+    await act(async () => {});
   });
 
   /**
@@ -210,9 +208,7 @@ describe('the export button takes the whole backup', () => {
       expect(sealed.textContent, lng).toContain(i18n.t('settings:data.sealedHas1'));
       cleanup();
     }
-    await act(async () => {
-      await i18n.changeLanguage('fr');
-    });
+    await act(async () => {});
   });
 
   it('gives the sealed box the reason a passphrase is worth buying', () => {

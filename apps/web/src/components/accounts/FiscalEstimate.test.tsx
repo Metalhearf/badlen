@@ -204,7 +204,6 @@ describe('the latent tax of an account', () => {
     expect(said(container)).toContain('The 8-year threshold is behind you.');
     expect(said(container)).toContain('the rate past the threshold is no lower');
     expect(said(container)).not.toContain('reduced rate');
-    await i18n.changeLanguage('fr');
   });
 
   it('touches only what the reader corrected', () => {
@@ -410,6 +409,5 @@ describe('the latent tax of an account', () => {
     expect(said(container)).toContain('Tax (estimate)');
     expect(said(container)).toContain('At maturity (5 years)');
     expect(said(container)).toContain('The 5-year threshold is reached on');
-    await i18n.changeLanguage('fr');
   });
 });

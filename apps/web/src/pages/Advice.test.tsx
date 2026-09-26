@@ -139,15 +139,11 @@ describe('Advice: the delay beside the date', () => {
 
   it('counts in English when the page is in English', async () => {
     await i18n.changeLanguage('en');
-    try {
-      get.mockResolvedValue(taxCard('2027-08-01'));
-      readerIsOn(2026, 4, 1);
-      renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-      await settle();
-      expect(screen.getByText('In 487 days')).toBeTruthy();
-    } finally {
-      await i18n.changeLanguage('fr');
-    }
+    get.mockResolvedValue(taxCard('2027-08-01'));
+    readerIsOn(2026, 4, 1);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+    expect(screen.getByText('In 487 days')).toBeTruthy();
   });
 
   it('attaches no delay to a piece of advice that counts days towards nothing', async () => {

@@ -147,6 +147,5 @@ describe('LotCoverageNote', () => {
     expect(screen.getByRole('status').textContent).toContain(
       '1 of your 2 invested lines is quoted by no source',
     );
-    await i18n.changeLanguage('fr');
   });
 });

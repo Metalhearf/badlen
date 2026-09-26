@@ -56,6 +56,5 @@ describe('OnboardingCard', () => {
     expect(container.textContent).toContain('🌱');
     expect(container.textContent).not.toContain('1/7');
     expect(screen.getByText('Discover Badlen')).toBeTruthy();
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

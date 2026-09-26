@@ -114,7 +114,6 @@ describe('PreferencesCard: the list of palettes', () => {
     expect(screen.getByLabelText('Palette')).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Tokyo Night' })).toBeTruthy();
     expect(screen.queryByRole('option', { name: /^Palette / })).toBeNull();
-    await i18n.changeLanguage('fr');
   });
 });
 

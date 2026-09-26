@@ -78,8 +78,6 @@ describe('the language switch on the sign-in page', () => {
     expect(atApply).toBe('en');
     expect(localStorage.getItem(PREF_LANG_KEY)).toBe('en');
     expect(screen.queryByRole('alert')).toBeNull();
-
-    await act(() => i18n.changeLanguage('fr'));
   });
 
   it('says so and stores nothing when the language cannot be fetched', async () => {
@@ -110,7 +108,5 @@ describe('the language switch on the sign-in page', () => {
     await waitFor(() => expect(localStorage.getItem(PREF_LANG_KEY)).toBe('en'));
 
     expect(screen.queryByRole('alert')).toBeNull();
-
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

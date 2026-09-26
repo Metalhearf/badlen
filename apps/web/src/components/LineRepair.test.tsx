@@ -224,7 +224,6 @@ describe('repairing a held line', () => {
       expect(screen.getByText(/in proportion to the new quantity/).textContent).toContain(
         'Overwrite it',
       );
-      await i18n.changeLanguage('fr');
     });
   });
 

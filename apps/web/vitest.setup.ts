@@ -40,6 +40,46 @@ if (typeof globalThis.document !== 'undefined') {
 }
 
 /**
+ * The timers a test leaves running.
+ *
+ * `lib/courseProgress` debounces its write to the server by 800 ms, and a page under
+ * test that ticks a section goes on to fire it long after that file has finished: under
+ * a shared environment the request lands in whichever file is running by then, and a
+ * suite asserting that it sent nothing reads its neighbour's. Every handle taken out
+ * here is one nobody is waiting for any more -- the test that asked for it is over.
+ *
+ * Wrapped once per worker, and left in place: `vi.useFakeTimers()` swaps these out for
+ * its own and `vi.useRealTimers()` puts them back, which is this pair either way.
+ */
+declare global {
+  var __badlenTimerWatch: Set<ReturnType<typeof setTimeout>> | undefined;
+}
+
+const pending: Set<ReturnType<typeof setTimeout>> = (globalThis.__badlenTimerWatch ??= (() => {
+  const live = new Set<ReturnType<typeof setTimeout>>();
+  const realSet = globalThis.setTimeout;
+  const realClear = globalThis.clearTimeout;
+  globalThis.setTimeout = ((fn: (...args: unknown[]) => void, ms?: number, ...args: unknown[]) => {
+    const id: ReturnType<typeof setTimeout> = realSet(() => {
+      live.delete(id);
+      fn(...args);
+    }, ms);
+    live.add(id);
+    return id;
+  }) as typeof setTimeout;
+  globalThis.clearTimeout = ((id: ReturnType<typeof setTimeout>) => {
+    live.delete(id);
+    realClear(id);
+  }) as typeof clearTimeout;
+  return live;
+})());
+
+afterEach(() => {
+  for (const id of pending) clearTimeout(id);
+  pending.clear();
+});
+
+/**
  * French, which is what the application boots in with nothing stored.
  *
  * `lib/format` reads the stored language rather than i18next's, so a suite that never
@@ -52,7 +92,13 @@ if (typeof globalThis.document !== 'undefined') {
  */
 async function inFrench() {
   const i18n = globalThis.__badlenI18n;
-  if (i18n) await i18n.changeLanguage('fr');
+  if (!i18n) return;
+  await i18n.changeLanguage('fr');
+  // And one macrotask past it. `changeLanguage` resolves as the resources land, but what
+  // it queues behind that -- the `languageChanged` subscribers, and the React work they
+  // schedule -- runs after, and a test that renders inside the same tick reads the
+  // language it was switched away from.
+  await new Promise((r) => setTimeout(r, 0));
 }
 
 /**

@@ -54,6 +54,5 @@ describe('ToolBridge', () => {
     expect(screen.getByText('Savings goal')).toBeTruthy();
 
     cleanup();
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

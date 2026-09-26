@@ -131,6 +131,5 @@ describe('the information mark of the risk profile', () => {
     const text = screen.getByRole('tooltip').textContent ?? '';
     expect(text).toContain('Equities / ETFs 85');
     expect(text).toContain('No band is better than another');
-    await act(() => i18n.changeLanguage('fr'));
   });
 });

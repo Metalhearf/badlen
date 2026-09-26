@@ -307,7 +307,6 @@ describe('Performance', () => {
       .map((n) => n.textContent ?? '')
       .join(' ');
     expect(note).toContain('2 of your 2 invested lines carry no dated buy or sell lot');
-    await i18n.changeLanguage('fr');
   });
 
   it('names both sources in English too', async () => {
@@ -322,7 +321,6 @@ describe('Performance', () => {
       .join(' ');
     expect(note).toContain('derived from the cost prices you entered');
     expect(note).toContain('they need the purchase dates');
-    await i18n.changeLanguage('fr');
   });
 
   /**
