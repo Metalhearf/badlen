@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { fetchJson, quotedPrice, SourceUnavailableError, SOURCE_TIMEOUT_MS } from './http';
 import type { AppConfig } from '../config/configuration';
+import { ymd } from '../common/date-utc';
 
 /** The name this source answers under, in logs and in what the reader is told. */
 const COINGECKO = 'CoinGecko';
@@ -91,7 +92,7 @@ export class PriceService {
       const [ts, raw] = row as [unknown, unknown];
       const price = quotedPrice(raw);
       if (price === null || typeof ts !== 'number' || !Number.isFinite(ts)) continue;
-      byDay.set(new Date(ts).toISOString().slice(0, 10), price);
+      byDay.set(ymd(new Date(ts)), price);
     }
     return [...byDay.entries()].map(([date, price]) => ({ date, price }));
   }
@@ -153,7 +154,7 @@ export class PriceService {
       for (const k of data) {
         const price = quotedPrice(parseFloat(k[4]));
         if (price === null) continue;
-        out.push({ date: new Date(k[0]).toISOString().slice(0, 10), price });
+        out.push({ date: ymd(new Date(k[0])), price });
       }
       if (data.length < 1000) break;
       start = data[data.length - 1]![0] + 86_400_000;

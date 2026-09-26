@@ -1,5 +1,10 @@
 import { monthsBefore } from '@badlen/shared';
 
+// The calendar day and the calendar month of a stored instant are the same question on
+// both ends of the product, so they are answered once in `@badlen/shared` and re-exported
+// here: the API reads its UTC date helpers from this one file.
+export { ymd, monthKey } from '@badlen/shared';
+
 // UTC date functions, factored out from budget/accounts/snapshots.
 // Same semantics as the original implementations (UTC midnight, day bounds, etc.).
 
@@ -27,16 +32,6 @@ export function firstOfMonthUtc(d: Date): Date {
 /** Last day of the UTC month (23:59:59.999). */
 export function lastOfMonthUtc(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 23, 59, 59, 999));
-}
-
-/** UTC calendar date as `YYYY-MM-DD`. */
-export function ymd(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-/** UTC year-month as `YYYY-MM`. */
-export function monthKey(d: Date): string {
-  return d.toISOString().slice(0, 7);
 }
 
 /** Goes forward `n` months keeping the UTC time, with the day clamped. */

@@ -17,10 +17,6 @@ import { VALUATION_CURRENCY, isValuationCurrency } from './valuation-currency';
  * every read call is listed with whether its argument names the constant, and every
  * entry that does not carries the reason. A read losing its filter flips its flag, a new
  * read that nobody thought about is absent from the list, and both are red.
- *
- * The scan reads with `readFileSync`, not a grep: `data-io.service.ts` carries a NUL
- * byte, so command-line greps skip it as binary and would report the one unfiltered read
- * as nonexistent.
  */
 
 const API_SRC = join(__dirname, '..');
@@ -147,11 +143,11 @@ describe('who reads a price filed in another currency', () => {
     }
   });
 
-  it('sees the export, which a grep on the file cannot', () => {
+  it('sees the export, which the list above has to reach', () => {
     const source = readFileSync(join(API_SRC, 'data-io/data-io.service.ts'), 'utf8');
-    // A deliberate NUL, used as a separator inside a composite map key, and the byte
-    // that makes command-line greps call this file binary and skip it whole.
-    expect(source).toContain('\u0000');
+    // The longest file of the API, and the one whose read of the price table is
+    // deliberately unfiltered: an export carries what the reader stored, currency
+    // included, and narrowing it would drop rows off a backup.
     expect(source).toContain('priceHistory.findMany');
     expect(source).not.toContain('VALUATION_CURRENCY');
   });

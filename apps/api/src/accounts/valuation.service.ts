@@ -15,8 +15,9 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { isValuationCurrency } from '../common/valuation-currency';
-import { heldPosition, lotBooks, LOT_ORDER, type LotBook } from '../common/lot-quantity';
+import { type LotBook, heldPosition, lotBooks, readLots } from '../common/lot-quantity';
 import { bringsItsCost, isDeclaredWorthless, latestPriceMap } from './counted-cost';
+import { ymd } from '../common/date-utc';
 
 interface AccountValuation {
   id: string;
@@ -178,7 +179,7 @@ export interface UserValuation {
 
 /** A price date as the plain day it belongs to, which is how it is read. */
 function isoDay(date: Date | null): string | null {
-  return date ? date.toISOString().slice(0, 10) : null;
+  return date ? ymd(date) : null;
 }
 
 /**
@@ -429,7 +430,7 @@ export class ValuationService {
         costBasis:
           account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
-        openedAt: account.openedAt ? account.openedAt.toISOString().slice(0, 10) : null,
+        openedAt: account.openedAt ? ymd(account.openedAt) : null,
         realEstateKind: account.realEstateKind,
         areaSqm: account.areaSqm,
         address: account.address,
@@ -522,9 +523,9 @@ export class ValuationService {
    * an order that is not total is no order at all (see LOT_ORDER in lot-quantity.ts).
    */
   private async lotBooks(userId: string): Promise<Map<string, LotBook>> {
-    const lots = await this.prisma.trade.findMany({
+    const lots = await readLots(this.prisma, {
       where: { account: { userId } },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: {
         accountId: true,
         assetId: true,

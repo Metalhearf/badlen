@@ -6,6 +6,7 @@
  * render them (the web in its lists and charts, the API in the sentences it
  * composes), so a single table is the only way to keep them from drifting.
  */
+import { ymd } from './day.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 
 export const ACCOUNT_TYPES = [
@@ -922,7 +923,7 @@ export function openingDateAllowsFuture(type: string): boolean {
  */
 export function isRealDay(iso: string): boolean {
   const parsed = new Date(`${iso}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso;
+  return !Number.isNaN(parsed.getTime()) && ymd(parsed) === iso;
 }
 
 /**

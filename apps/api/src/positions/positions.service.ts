@@ -14,9 +14,11 @@ import {
   lotBooks,
   lotKey,
   lotSeries,
-  LOT_ORDER,
-  LOT_ORDER_DESC,
+  lotSide,
+  readLots,
+  signedQuantity,
 } from '../common/lot-quantity';
+import { ymd } from '../common/date-utc';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -369,9 +371,9 @@ export class PositionsService {
     // the realized gain would both be keyed on the asset rather than on the line, which
     // gives a security held on two accounts the same acquisition day on both lines and
     // matches a sale on one against purchases made on the other.
-    const lots = await this.prisma.trade.findMany({
+    const lots = await readLots(this.prisma, {
       where: { account: { userId } },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: {
         accountId: true,
         assetId: true,
@@ -482,7 +484,7 @@ export class PositionsService {
         accountId: h.accountId,
         accountName: h.account.name,
         accountType: h.account.type,
-        accountOpenedAt: h.account.openedAt ? h.account.openedAt.toISOString().slice(0, 10) : null,
+        accountOpenedAt: h.account.openedAt ? ymd(h.account.openedAt) : null,
         ter: h.asset.ter != null ? Number(h.asset.ter) : null,
         quantity: qty.toNumber(),
         quantityFromLots: fromLots,
@@ -490,8 +492,8 @@ export class PositionsService {
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: latest ? round2(price) : null,
         value: latest || worthless ? round2(value) : null,
-        priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
-        worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString().slice(0, 10) : null,
+        priceDate: latest ? ymd(latest.date) : null,
+        worthlessAt: h.worthlessAt ? ymd(h.worthlessAt) : null,
         // Silent on a declared-dead line: the currency it quotes in is not why it is
         // worth nothing, and naming it would send the reader after a conversion that
         // would change nothing.
@@ -511,7 +513,7 @@ export class PositionsService {
           costBasis: h.costBasis === null ? null : h.costBasis.toString(),
           feesTotal: h.feesTotal != null ? h.feesTotal.toString() : null,
           ter: h.asset.ter != null ? h.asset.ter.toString() : null,
-          entryDate: h.entryDate ? h.entryDate.toISOString().slice(0, 10) : null,
+          entryDate: h.entryDate ? ymd(h.entryDate) : null,
         },
         valueDec: value,
       });
@@ -603,9 +605,9 @@ export class PositionsService {
    * the cut shows a different order on two loads of one page.
    */
   private async recentMovements(userId: string): Promise<Movement[]> {
-    const trades = await this.prisma.trade.findMany({
+    const trades = await readLots(this.prisma, {
       where: { userId },
-      orderBy: LOT_ORDER_DESC,
+      order: 'newest',
       take: MOVEMENTS_SHOWN,
       select: {
         date: true,
@@ -619,8 +621,8 @@ export class PositionsService {
       },
     });
     return trades.map((t) => ({
-      date: t.date.toISOString().slice(0, 10),
-      side: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
+      date: ymd(t.date),
+      side: lotSide(t.side),
       // The asset first: a lot that resolved to one is named the way the table
       // above names it, so the two lists say the same word about the same line.
       name: t.asset?.name ?? t.securityName ?? null,
@@ -661,9 +663,9 @@ export class PositionsService {
     // showing one line the other's lots would have them delete a lot off a line they
     // were not looking at.
     const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
-    const trades = await this.prisma.trade.findMany({
+    const trades = await readLots(this.prisma, {
       where: { accountId: holding.accountId, assetId: holding.assetId },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: {
         id: true,
         date: true,
@@ -689,7 +691,7 @@ export class PositionsService {
     // an assumption, and the page names it as one.
     const points: Array<[number, Decimal]> = trades.map((t) => [
       t.date.getTime(),
-      new Decimal(t.quantity.toString()).mul(t.side === 'sell' ? -1 : 1),
+      signedQuantity(t),
     ]);
     const heldAt = points.length ? lotAccumulator(points) : null;
     const stated = new Decimal(holding.quantity.toString());
@@ -697,7 +699,7 @@ export class PositionsService {
     const byMonth = new Map<string, { date: string; value: number }>();
     for (const r of prices) {
       if (from !== undefined && r.date.getTime() < from) continue;
-      const iso = r.date.toISOString().slice(0, 10);
+      const iso = ymd(r.date);
       const qty = heldAt ? heldAt(r.date.getTime()) : stated;
       byMonth.set(iso.slice(0, 7), {
         date: iso,
@@ -709,8 +711,8 @@ export class PositionsService {
       const unit = new Decimal(t.unitPrice.toString());
       return {
         id: t.id,
-        date: t.date.toISOString().slice(0, 10),
-        type: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
+        date: ymd(t.date),
+        type: lotSide(t.side),
         quantity: Number(t.quantity.toString()),
         unitPrice: round2(unit),
         amount: round2(new Decimal(t.amount.toString())),

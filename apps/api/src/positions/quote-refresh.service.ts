@@ -10,7 +10,7 @@ import { EtfPriceService } from '../integrations/etf-price.service';
 import { PriceService } from '../integrations/price.service';
 import { SourceUnavailableError } from '../integrations/http';
 import { msg, msgWith, formatRetryDelay } from '../common/errors';
-import { utcToday } from '../common/date-utc';
+import { utcToday, ymd } from '../common/date-utc';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
 /**
@@ -183,7 +183,7 @@ export class QuoteRefreshService {
     return {
       result: {
         price: latest ? Number(latest.price.toString()) : null,
-        priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
+        priceDate: latest ? ymd(latest.date) : null,
         quoteCurrency: quote && !isValuationCurrency(quote.currency) ? quote.currency : null,
         cooldownSeconds: asked ? Math.ceil(QUOTE_REFRESH_COOLDOWN_MS / 1000) : 0,
       },

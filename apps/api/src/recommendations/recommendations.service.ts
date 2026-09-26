@@ -16,6 +16,8 @@ import { PositionsService } from '../positions/positions.service';
 import { averageMonthlyExpenses } from '../transactions/counted-transactions';
 import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dto';
+import { monthKey, ymd } from '../common/date-utc';
+import { readLots } from '../common/lot-quantity';
 
 // Account types that make up the invested (equity/fund) bucket, where cost basis
 // and fees are meaningful.
@@ -318,8 +320,11 @@ export class RecommendationsService {
     add: (r: Advice, health?: number) => void,
     { c }: Copy,
   ): Promise<void> {
-    const buys = await this.prisma.trade.findMany({
+    // Unordered: the dates of the buys, counted into a set of months by lookup rather
+    // than walked.
+    const buys = await readLots(this.prisma, {
       where: { userId, side: 'buy' },
+      order: 'unordered',
       select: { date: true },
     });
     if (buys.length === 0) return;
@@ -334,9 +339,7 @@ export class RecommendationsService {
     // the oldest month in half, and `Date.UTC` would slide a 31st onto the 1st of the
     // month after whenever the month eleven back is a short one.
     const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
-    const months = new Set(
-      buys.filter((b) => b.date >= cutoff).map((b) => b.date.toISOString().slice(0, 7)),
-    );
+    const months = new Set(buys.filter((b) => b.date >= cutoff).map((b) => monthKey(b.date)));
     const n = months.size;
 
     if (n >= 6) {
@@ -496,7 +499,7 @@ export class RecommendationsService {
             metric: f.date(mature),
             // The same day the metric and the sentence show, as the day itself: the
             // reader's browser turns it into the delay that stands beside it.
-            deadline: mature.toISOString().slice(0, 10),
+            deadline: ymd(mature),
             // The date stands whatever the reader stated their matured rate to be, and the
             // sentence quotes no rate for that reason: the threshold is what opens the
             // annual allowance on an assurance-vie, so it is worth reaching even where the

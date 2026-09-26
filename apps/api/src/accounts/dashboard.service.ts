@@ -13,8 +13,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 import { assetsByCat, categoriesHoldingAssets, sumOfCategories } from './snapshot-breakdown';
-import { LOT_ORDER } from '../common/lot-quantity';
+import { readLots, signedAmount } from '../common/lot-quantity';
 import { AccountPerformanceService } from './account-performance.service';
+import { ymd } from '../common/date-utc';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -63,7 +64,7 @@ export class DashboardService {
       orderBy: { date: 'asc' },
       select: { date: true, net: true, gross: true, breakdown: true },
     });
-    const dates = snapshots.map((s) => s.date.toISOString().slice(0, 10));
+    const dates = snapshots.map((s) => ymd(s.date));
 
     // A filter the stored points cannot be read as a figure for is valued instead of read.
     // `storedHistoryFits` is that question asked of this reader's own accounts: the two
@@ -120,7 +121,7 @@ export class DashboardService {
     const changeGross = changeOver((s) => s.gross);
 
     const start = windowStart(new Date(), window);
-    const startStr = start ? start.toISOString().slice(0, 10) : null;
+    const startStr = start ? ymd(start) : null;
     const visibleSeries = startStr ? series.filter((s) => s.date >= startStr) : series;
 
     // What the drawn curve rests on, read back from the freshness each point
@@ -129,7 +130,7 @@ export class DashboardService {
     // years ago says nothing about the month on screen.
     const visibleDates = new Set(visibleSeries.map((s) => s.date));
     const visiblePoints = snapshots
-      .map((s) => ({ date: s.date.toISOString().slice(0, 10), breakdown: s.breakdown }))
+      .map((s) => ({ date: ymd(s.date), breakdown: s.breakdown }))
       .filter((s) => visibleDates.has(s.date));
     const seriesGap = seriesGapOf(visiblePoints);
     // The other thing the drawn curve does not say by itself: how much of it was
@@ -328,16 +329,13 @@ export class DashboardService {
     // answer the membership question differently from the figure it corrects.
     const ids = accounts.map((a) => a.id);
     if (ids.length === 0) return [];
-    const trades = await this.prisma.trade.findMany({
+    const trades = await readLots(this.prisma, {
       where: { userId, accountId: { in: ids } },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: { date: true, side: true, amount: true },
     });
     // A buy is money in, a sell money out, and the stored amount is unsigned on both.
-    return trades.map((t) => {
-      const amount = new Decimal(t.amount.toString()).abs();
-      return { date: t.date, amount: (t.side === 'sell' ? amount.neg() : amount).toString() };
-    });
+    return trades.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }));
   }
 }
 

@@ -5,6 +5,7 @@ import { msg } from '../common/errors';
 import { startOfUtcDay } from '../common/date-utc';
 import type { Repair } from '../accounts/accounts.service';
 import type { CreateLotDto, PatchLotDto } from './dto';
+import { lotSign, readLots, signedQuantity } from '../common/lot-quantity';
 
 /** The day a lot is on, anchored where every other date in this application is. */
 function lotDay(iso: string): Date {
@@ -44,7 +45,7 @@ export class LotsService {
     // A lot of nothing records nothing and would sit in the table forever. The same
     // refusal as a held line of zero units, for the same reason.
     if (quantity.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
-    await this.refuseOversell(holding, quantity.mul(dto.side === 'sell' ? -1 : 1));
+    await this.refuseOversell(holding, quantity.mul(lotSign(dto.side)));
 
     const lot = await this.prisma.trade.create({
       data: {
@@ -94,8 +95,8 @@ export class LotsService {
     const side = dto.side ?? lot.side;
     const qty = new Decimal(quantity);
     if (qty.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
-    const before = new Decimal(lot.quantity.toString()).mul(lot.side === 'sell' ? -1 : 1);
-    const after = qty.mul(side === 'sell' ? -1 : 1);
+    const before = signedQuantity(lot);
+    const after = qty.mul(lotSign(side));
     await this.refuseOversell(holding, after.minus(before));
 
     const day = dto.date === undefined ? lot.date : lotDay(dto.date);
@@ -124,10 +125,7 @@ export class LotsService {
     const lot = await this.ownedLot(holding, lotId);
     // Deleting a buy can leave the line's sells selling more than it ever bought, which
     // is the same impossible quantity a sell typed too large would produce.
-    await this.refuseOversell(
-      holding,
-      new Decimal(lot.quantity.toString()).mul(lot.side === 'sell' ? 1 : -1),
-    );
+    await this.refuseOversell(holding, signedQuantity(lot).neg());
     await this.prisma.trade.delete({ where: { id: lot.id } });
     return { result: { ok: true }, from: this.rewriteFrom(holding, lot.date) };
   }
@@ -159,14 +157,14 @@ export class LotsService {
     holding: { accountId: string; assetId: string },
     delta: Decimal,
   ): Promise<void> {
-    const lots = await this.prisma.trade.findMany({
+    // Unordered: a signed sum, and deliberately over the whole line rather than up to the
+    // new lot, so the check does not depend on the order the reader types their orders in.
+    const lots = await readLots(this.prisma, {
       where: { accountId: holding.accountId, assetId: holding.assetId },
+      order: 'unordered',
       select: { side: true, quantity: true },
     });
-    const sum = lots.reduce(
-      (acc, l) => acc.plus(new Decimal(l.quantity.toString()).mul(l.side === 'sell' ? -1 : 1)),
-      new Decimal(0),
-    );
+    const sum = lots.reduce((acc, l) => acc.plus(signedQuantity(l)), new Decimal(0));
     if (sum.plus(delta).isNegative()) throw new BadRequestException(msg('lot.oversold'));
   }
 

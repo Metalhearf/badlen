@@ -3,7 +3,7 @@ import { Decimal } from 'decimal.js';
 import { accountCategoryOf } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
-import { lotKey } from '../common/lot-quantity';
+import { lotKey, readLots } from '../common/lot-quantity';
 import { round2 } from '../common/num';
 import { INVESTED_KINDS, projectOngoingCharges } from './projection';
 
@@ -331,8 +331,11 @@ export class FeesService {
         where: { account: { userId } },
         select: { accountId: true, assetId: true },
       }),
-      this.prisma.trade.findMany({
+      // Unordered: this adds up the brokerage stated on the orders of the lines still
+      // held, and a total of fees is the same total whichever order the rows arrive in.
+      readLots(this.prisma, {
         where: { account: { userId }, fee: { not: null } },
+        order: 'unordered',
         select: { accountId: true, assetId: true, fee: true, date: true },
       }),
     ]);

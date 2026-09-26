@@ -10,7 +10,7 @@ import { Decimal } from 'decimal.js';
 import { isRealDay, normalizeBic, normalizeIban, openingDateAllowsFuture } from '@badlen/shared';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { LOT_ORDER } from '../common/lot-quantity';
+import { readLots } from '../common/lot-quantity';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
 import { EthService } from '../integrations/eth.service';
@@ -597,9 +597,9 @@ export class AccountsService {
    */
   async contributionEstimate(userId: string, accountId: string): Promise<ContributionEstimate> {
     await this.ownedAccount(userId, accountId);
-    const orders = await this.prisma.trade.findMany({
+    const orders = await readLots(this.prisma, {
       where: { accountId, side: 'buy' },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: { date: true, amount: true, currency: true },
     });
     const counted = orders.filter((it) => isValuationCurrency(it.currency));

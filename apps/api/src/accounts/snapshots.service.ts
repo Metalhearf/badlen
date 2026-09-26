@@ -12,7 +12,7 @@ import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { historyValuer } from '../common/history-valuation';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
-import { LOT_ORDER } from '../common/lot-quantity';
+import { readLots } from '../common/lot-quantity';
 
 // CoinGecko id -> Binance EUR symbol, for long price history. Each pair reaches back
 // to the day it opened: 2020-01-03 for BTC and ETH, 2020-11-06 for LTC, 2021-05-28 for
@@ -283,9 +283,9 @@ export class SnapshotsService {
     // security alone gives each of them the sum of both: two lines of ten shares each are
     // drawn as two lines of twenty, and the rebuilt history of that fund reads double for
     // as long as the reader holds it twice.
-    const trades = await this.prisma.trade.findMany({
+    const trades = await readLots(this.prisma, {
       where: { account: { userId }, assetId: { not: null } },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
     });
 

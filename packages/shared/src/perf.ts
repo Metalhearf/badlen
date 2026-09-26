@@ -1,4 +1,5 @@
 import { Decimal } from 'decimal.js';
+import { ymd } from './day.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 import { pctChange } from './money.js';
 
@@ -235,8 +236,7 @@ export function computeWindowChange(
     // Only when the measure is shorter than the chip. A baseline older than the window
     // is the best reading of what the value was on the window's first day, so the period
     // holds; a baseline inside it means nothing was recorded before that day.
-    from:
-      start !== null && from > start.getTime() ? new Date(from).toISOString().slice(0, 10) : null,
+    from: start !== null && from > start.getTime() ? ymd(new Date(from)) : null,
     contributions: contributions.toString(),
     abs: gain.toString(),
     invested: invested.toString(),

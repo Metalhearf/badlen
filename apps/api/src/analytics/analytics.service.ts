@@ -10,7 +10,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
-import { ymd } from '../common/date-utc';
+import { monthKey, ymd } from '../common/date-utc';
 import { isValuationCurrency } from '../common/valuation-currency';
 import {
   isIncomplete,
@@ -27,7 +27,7 @@ import {
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
-import { heldFees, lotBooks, LOT_ORDER, type LotRow } from '../common/lot-quantity';
+import { type LotRow, heldFees, lotBooks, lotSign, readLots } from '../common/lot-quantity';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
@@ -241,9 +241,9 @@ export class AnalyticsService {
       select: { date: true, net: true, breakdown: true },
     })) as SnapshotRow[];
 
-    const trades = (await this.prisma.trade.findMany({
+    const trades = (await readLots(this.prisma, {
       where: { userId },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: {
         accountId: true,
         assetId: true,
@@ -360,10 +360,10 @@ export class AnalyticsService {
       // Skip lots of securities no longer held (not in the value series).
       if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
       const amount = Math.abs(Number(t.amount.toString()));
-      const signed = t.side === 'sell' ? -amount : amount;
+      const signed = lotSign(t.side) * amount;
       lotContributions += signed;
-      const monthKey = t.date.toISOString().slice(0, 7);
-      contribByMonth.set(monthKey, (contribByMonth.get(monthKey) ?? 0) + signed);
+      const key = monthKey(t.date);
+      contribByMonth.set(key, (contribByMonth.get(key) ?? 0) + signed);
       const year = t.date.getUTCFullYear();
       contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
       // w = (D - day) / D: a euro paid in on the last day of the month earns nothing that
@@ -371,7 +371,7 @@ export class AnalyticsService {
       // The lot carries that day and this is the only place it is read.
       const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
       const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
-      weightedByMonth.set(monthKey, (weightedByMonth.get(monthKey) ?? 0) + signed * weight);
+      weightedByMonth.set(key, (weightedByMonth.get(key) ?? 0) + signed * weight);
     }
 
     // The same money-in, read off the amounts the reader typed, for a book that carries no
@@ -405,11 +405,11 @@ export class AnalyticsService {
     // Month-end sampling shared with build(): one point per calendar month.
     const monthlySnaps = lastPerMonth(snapshots);
     const months = monthlySnaps.map((s) => {
-      const monthKey = s.date.toISOString().slice(0, 7);
+      const key = monthKey(s.date);
       const byCat = readByCat(s.breakdown);
       return {
         date: s.date,
-        monthKey,
+        monthKey: key,
         net: Number(s.net.toString()),
         // The invested bucket of the breakdown, and nothing else: the accounts
         // filed under 'investissement' (pea, av, cto). Crypto and
@@ -422,8 +422,8 @@ export class AnalyticsService {
         // category filter at all. A crypto buy is left out here because its value is
         // counted under `crypto`, not because nothing records when it happened.
         titres: byCat.investissement ?? 0,
-        contrib: contribByMonth.get(monthKey) ?? 0,
-        weightedContrib: weightedByMonth.get(monthKey) ?? 0,
+        contrib: contribByMonth.get(key) ?? 0,
+        weightedContrib: weightedByMonth.get(key) ?? 0,
       };
     });
     // First purchase month. We keep the FULL history on every chart, but returns
@@ -858,7 +858,7 @@ export class AnalyticsService {
 function lastPerMonth(rows: SnapshotRow[]): SnapshotRow[] {
   const byMonth = new Map<string, SnapshotRow>();
   for (const row of rows) {
-    byMonth.set(row.date.toISOString().slice(0, 7), row);
+    byMonth.set(monthKey(row.date), row);
   }
   return [...byMonth.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
 }
@@ -977,14 +977,14 @@ function computeMilestones(
     // reached = month of the first snapshot at or above the threshold.
     const first = history.find((s) => s.net.gte(rung.amount));
     if (first) {
-      return { ...shape, reached: ym(first.date), projected: null };
+      return { ...shape, reached: monthKey(first.date), projected: null };
     }
     // Project forward from the latest net at a constant annual growth rate. A net worth at
     // zero or in the red has no ratio to grow, so it gets no date rather than a division by
     // zero or a logarithm of a negative; `monthsToReach` holds that rule and the ceiling
     // that keeps a near-zero rate from dating a rung past what a Date can hold.
     const months = monthsToReach(latestNet, rung.amount, rate);
-    const projected = months === null ? null : ym(addMonthsUtc(latestDate, months));
+    const projected = months === null ? null : monthKey(addMonthsUtc(latestDate, months));
     return { ...shape, reached: null, projected };
   });
 }
@@ -1086,7 +1086,7 @@ export function trailingMonthIsPartial(months: { date: Date }[]): boolean {
 function addMonthKey(key: string, n: number): string {
   const year = Number(key.slice(0, 4));
   const month = Number(key.slice(5, 7));
-  return ym(new Date(Date.UTC(year, month - 1 + n, 1)));
+  return monthKey(new Date(Date.UTC(year, month - 1 + n, 1)));
 }
 
 // Sample standard deviation (n-1). Callers ensure at least 2 points.
@@ -1161,8 +1161,4 @@ function computePerfDrawdown(months: { date: Date }[], returns: (number | null)[
 function addMonthsUtc(date: Date, months: number): Date {
   const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
   return d;
-}
-
-function ym(date: Date): string {
-  return date.toISOString().slice(0, 7);
 }

@@ -14,6 +14,7 @@ import { ValuationService } from '../accounts/valuation.service';
 import { summarizeSpending } from '../categories/categories.service';
 import { countedTransactions } from '../transactions/counted-transactions';
 import { categorizedShare, countCategorized } from '../transactions/categorized-share';
+import { ymd } from '../common/date-utc';
 
 /**
  * The French net monthly SMIC, and the day it took effect.
@@ -193,7 +194,7 @@ export class InsightsService {
     if (snapshots.length >= 2) {
       const change = computeWindowChange(
         snapshots.map((s) => ({
-          date: s.date.toISOString().slice(0, 10),
+          date: ymd(s.date),
           value: s.net.toString(),
         })),
         '1y',

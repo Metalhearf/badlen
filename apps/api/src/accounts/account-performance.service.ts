@@ -19,7 +19,7 @@ import {
   type HistoryHolding,
   type HistoryPrice,
 } from '../common/history-valuation';
-import { LOT_ORDER, type LotRow } from '../common/lot-quantity';
+import { type LotRow, readLots, signedAmount } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import {
@@ -492,9 +492,9 @@ export class AccountPerformanceService {
         : [];
     // One read of the lot table for the two questions it answers here: how many units an
     // account held on a past day, and how much money the reader moved through it and when.
-    const lots = await this.prisma.trade.findMany({
+    const lots = await readLots(this.prisma, {
       where: { accountId: { in: ids } },
-      orderBy: LOT_ORDER,
+      order: 'walk',
       select: {
         accountId: true,
         assetId: true,
@@ -650,10 +650,7 @@ function variationOf(
   // which is exactly why `flowsKnown` travels with the answer: that difference is
   // the variation of a value and the surface must not call it a performance.
   const flows: PeriodFlow[] = flowsKnown
-    ? facts.lots.map((t) => {
-        const amount = new Decimal(t.amount.toString()).abs();
-        return { date: t.date, amount: (t.side === 'sell' ? amount.neg() : amount).toString() };
-      })
+    ? facts.lots.map((t) => ({ date: t.date, amount: signedAmount(t).toString() }))
     : [];
 
   return { flowsKnown, change: computeWindowChange(series, window, new Date(), flows) };

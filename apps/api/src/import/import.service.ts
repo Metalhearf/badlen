@@ -9,6 +9,8 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import type { StagedItemDto } from './dto';
 import { msg } from '../common/errors';
+import { compositeKey } from '../common/composite-key';
+import { ymd } from '../common/date-utc';
 
 export interface PreviewItem {
   date: string;
@@ -168,7 +170,7 @@ export class ImportService {
         : [];
     const byDateAmount = new Map<string, string[]>();
     for (const e of rangeExisting) {
-      const key = `${e.date.toISOString().slice(0, 10)}|${Number(e.amount)}`;
+      const key = compositeKey(ymd(e.date), String(Number(e.amount)));
       const arr = byDateAmount.get(key);
       if (arr) arr.push(e.label);
       else byDateAmount.set(key, [e.label]);
@@ -177,7 +179,7 @@ export class ImportService {
     for (const it of items) {
       // Nothing to warn about on a line that will not be written either way.
       if (it.isDuplicate || it.isDeleted) continue;
-      const matches = byDateAmount.get(`${it.date}|${Number(it.amount)}`);
+      const matches = byDateAmount.get(compositeKey(it.date, String(Number(it.amount))));
       if (matches?.length) {
         fuzzy.push({ date: it.date, amount: it.amount, label: it.label, existingLabels: matches });
       }
@@ -233,7 +235,7 @@ export class ImportService {
       },
       existing: {
         count: existingCount,
-        lastDate: last ? last.date.toISOString().slice(0, 10) : null,
+        lastDate: last ? ymd(last.date) : null,
       },
       fuzzy,
       questions,

@@ -36,6 +36,7 @@ import {
   type DemoBalanceKey,
   type PriceKey,
 } from './demo-model';
+import { ymd } from '../common/date-utc';
 
 /** Months of checking-account transactions to write. */
 const TX_MONTHS = 18;
@@ -168,8 +169,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
       orderBy: { date: 'desc' },
       select: { date: true },
     });
-    const today = new Date().toISOString().slice(0, 10);
-    if (newest && newest.date.toISOString().slice(0, 10) === today) return;
+    const today = ymd(new Date());
+    if (newest && ymd(newest.date) === today) return;
     await this.regenerate(userId);
     this.logger.log('Demo data re-anchored to today');
   }

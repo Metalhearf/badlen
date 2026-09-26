@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { fetchJson, quotedCurrency, quotedPrice } from './http';
+import { ymd } from '../common/date-utc';
 
 interface YahooChart {
   chart?: {
@@ -94,7 +95,7 @@ export class EtfPriceService {
       const stamp = stamps[i];
       const close = quotedPrice(closes[i]);
       if (close === null || typeof stamp !== 'number' || !Number.isFinite(stamp)) continue;
-      points.push({ date: new Date(stamp * 1000).toISOString().slice(0, 10), close });
+      points.push({ date: ymd(new Date(stamp * 1000)), close });
     }
     return { currency, points };
   }

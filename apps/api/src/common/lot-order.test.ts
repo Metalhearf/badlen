@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
-import { lotBooks, lotKey, LOT_ORDER, LOT_ORDER_DESC, type LotRow } from './lot-quantity';
+import {
+  lotBooks,
+  lotKey,
+  lotSide,
+  lotSign,
+  readLots,
+  signedAmount,
+  signedQuantity,
+  type LotReadOrder,
+  type LotRow,
+} from './lot-quantity';
 
 /**
  * The order the lots of one line are walked in, and why two of the three keys are not
@@ -28,9 +36,10 @@ import { lotBooks, lotKey, LOT_ORDER, LOT_ORDER_DESC, type LotRow } from './lot-
  * its comment says a `createMany` ties on `createdAt` so the newest N would not be a stable
  * N; the walks that turn lots into money had not.
  *
- * This file pins both halves: the walk really is order-dependent, so the constant matters,
- * and every read of the lot table that hands its rows to a walk asks the database for that
- * constant rather than for two thirds of it.
+ * This file pins both halves: the walk really is order-dependent, so the order matters,
+ * and `readLots` -- the one read of the lot table -- asks the database for the whole of it
+ * whenever a caller says the rows are going to be walked. No read can ask for two thirds
+ * of it, or forget to ask, because no read writes an `orderBy` of its own any more.
  */
 
 const ACCOUNT = 'compte-1';
@@ -94,131 +103,90 @@ describe('the order a line s lots are walked in', () => {
     expect(forward.quantity.toFixed(0)).toBe(backward.quantity.toFixed(0));
     expect(forward.cost.equals(backward.cost)).toBe(false);
   });
+});
 
-  it('asks for a third key, and the same one in both directions', () => {
-    expect(LOT_ORDER).toEqual([{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]);
-    expect(LOT_ORDER_DESC).toEqual([{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]);
+/** The arguments the last `findMany` was called with, and nothing else. */
+function spy() {
+  const calls: Array<Record<string, unknown>> = [];
+  const db = {
+    trade: {
+      findMany: (args: Record<string, unknown>) => {
+        calls.push(args);
+        return Promise.resolve([]);
+      },
+    },
+  };
+  return { db: db as Parameters<typeof readLots>[0], calls };
+}
+
+/** What one read asks the database to order by, for a caller that said `order`. */
+async function orderByOf(order: LotReadOrder): Promise<unknown> {
+  const { db, calls } = spy();
+  await readLots(db, { where: { userId: 'u' }, order, select: { date: true } });
+  return calls[0]!['orderBy'];
+}
+
+describe('the one read of the lot table', () => {
+  it('asks for a third key, and the same one in both directions', async () => {
+    expect(await orderByOf('walk')).toEqual([{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]);
+    expect(await orderByOf('newest')).toEqual([
+      { date: 'desc' },
+      { createdAt: 'desc' },
+      { id: 'desc' },
+    ]);
+  });
+
+  it('asks for no order at all when the caller only sums', async () => {
+    // Not an empty `orderBy`, which PostgreSQL would still be free to read as a sort:
+    // the key is absent, so the read costs no sort nobody looks at.
+    expect(await orderByOf('unordered')).toBeUndefined();
+  });
+
+  it('leaves the caller its own where, select and take', async () => {
+    const { db, calls } = spy();
+    await readLots(db, {
+      where: { accountId: 'a' },
+      order: 'newest',
+      take: 5,
+      select: { id: true },
+    });
+    expect(calls[0]).toEqual({
+      where: { accountId: 'a' },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: 5,
+      select: { id: true },
+    });
+  });
+
+  it('asks for every column when the caller names none', async () => {
+    // The restore fingerprints a whole row, so `select` is absent rather than a
+    // hand-written list of columns that a new one would fall behind.
+    const { db, calls } = spy();
+    await readLots(db, { where: { accountId: 'a' }, order: 'unordered' });
+    expect(calls[0]).toEqual({ where: { accountId: 'a' } });
   });
 });
 
-const API_SRC = join(__dirname, '..');
-
-/** One read of the lot table in the product sources. */
-interface TradeRead {
-  /** Path under apps/api/src. */
-  file: string;
-  /** What its `orderBy` names: a constant, the keys written out, or nothing at all. */
-  orderBy: string;
-}
-
-/** The text between an opening `(` already consumed and the `)` that closes it. */
-function callArgument(source: string, from: number): string {
-  let depth = 0;
-  for (let i = from; i < source.length; i++) {
-    const c = source[i]!;
-    if (c === '(' || c === '{' || c === '[') depth++;
-    else if (c === ')' || c === '}' || c === ']') {
-      if (depth === 0) return source.slice(from, i);
-      depth--;
-    }
-  }
-  throw new Error(`unbalanced call argument at ${from}`);
-}
-
-/** Every `prisma.trade.findMany` of the product sources, in walk order. */
-function tradeReads(): TradeRead[] {
-  const found: TradeRead[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir).sort()) {
-      // The generated client carries `prisma.trade.findMany()` in its own doc comments.
-      if (entry === 'generated') continue;
-      const full = join(dir, entry);
-      if (statSync(full).isDirectory()) {
-        walk(full);
-        continue;
-      }
-      if (!entry.endsWith('.ts') || entry.includes('.test.')) continue;
-      const source = readFileSync(full, 'utf8');
-      for (const match of source.matchAll(/prisma\.trade\.findMany\(/g)) {
-        const arg = callArgument(source, match.index + match[0].length);
-        const ordered = /orderBy:\s*([^,\n]+)/.exec(arg);
-        found.push({
-          file: full.slice(API_SRC.length + 1),
-          orderBy: ordered ? ordered[1]!.trim() : 'none',
-        });
-      }
-    }
-  };
-  walk(API_SRC);
-  return found;
-}
-
-/**
- * Why a read asks for no order at all.
- *
- * Every entry here answers a sum or a set, and a sum does not depend on the order its terms
- * arrive in. A read that grows a walk out of its rows has to leave this list and name the
- * constant, and the assertion below is what makes that a red test rather than a decision
- * somebody takes alone.
- */
-const UNORDERED_REASON: Record<string, string> = {
-  'data-io/data-io.service.ts':
-    'restoreTrades counts the lots an account already carries, by fingerprint, so a file ' +
-    'restored twice creates each of them once. A tally of a bag of rows, and the one read ' +
-    'here a command-line grep cannot see: the file carries a NUL byte and greps skip it as ' +
-    'binary, which is why this list is built with readFileSync.',
-  'fees/fees.service.ts':
-    'adds up the brokerage stated on the orders of the lines still held. A total of fees ' +
-    'is the same total whichever order the rows arrive in, and no average cost is walked ' +
-    'here.',
-  'positions/lots.service.ts':
-    'refuseOversell sums the signed quantities of one line to find out whether a write ' +
-    'would take it below zero. A signed sum, and deliberately over the whole line rather ' +
-    'than up to the new lot: the check must not depend on the order the reader types in.',
-  'recommendations/recommendations.service.ts':
-    'reads the dates of the buys to count how many of the last twelve months carry one. A ' +
-    'set of months, built by lookup rather than by walking.',
-};
-
-describe('every read of the lot table', () => {
-  it('asks for the whole order, or for none because it sums', () => {
-    const reads = tradeReads();
-
-    expect(reads).toEqual([
-      { file: 'accounts/account-performance.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'accounts/accounts.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'accounts/dashboard.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'accounts/snapshots.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'accounts/valuation.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'analytics/analytics.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'data-io/data-io.service.ts', orderBy: 'none' },
-      { file: 'fees/fees.service.ts', orderBy: 'none' },
-      { file: 'movements/movements.service.ts', orderBy: 'LOT_ORDER_DESC' },
-      { file: 'positions/lots.service.ts', orderBy: 'none' },
-      { file: 'positions/positions.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'positions/positions.service.ts', orderBy: 'LOT_ORDER_DESC' },
-      { file: 'positions/positions.service.ts', orderBy: 'LOT_ORDER' },
-      { file: 'recommendations/recommendations.service.ts', orderBy: 'none' },
-    ]);
-
-    // No read writes its keys out. Two of the three keys is the defect this file is about,
-    // and a hand-written triple is one copy of the decision waiting to fall behind it.
-    for (const read of reads) {
-      if (read.orderBy === 'none') {
-        expect(UNORDERED_REASON[read.file]).toBeTruthy();
-        continue;
-      }
-      expect(['LOT_ORDER', 'LOT_ORDER_DESC']).toContain(read.orderBy);
-    }
+describe('which way a lot moves', () => {
+  it('is a sale only on the word itself', () => {
+    expect(lotSign('sell')).toBe(-1);
+    expect(lotSign('buy')).toBe(1);
+    // A restored row whose side is empty or misspelt adds units rather than silently
+    // taking them away: a quantity nobody meant to reduce is the safer wrong answer.
+    expect(lotSign('')).toBe(1);
+    expect(lotSign('SELL')).toBe(1);
+    expect(lotSide('sell')).toBe('sell');
+    expect(lotSide('')).toBe('buy');
   });
 
-  it('is the one table this rule is about', () => {
-    // The operations list orders the cash table on the same three keys and says why in its
-    // own comment. It is not read through `LOT_ORDER` because a Transaction is not a lot,
-    // and pointing one constant at both tables would tie two schemas together for a
-    // coincidence of column names.
-    const source = readFileSync(join(API_SRC, 'movements/movements.service.ts'), 'utf8');
-    expect(source).toContain("orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]");
+  it('signs the quantity and the money the same way', () => {
+    expect(signedQuantity({ side: 'sell', quantity: '3' }).toFixed(0)).toBe('-3');
+    expect(signedQuantity({ side: 'buy', quantity: '3' }).toFixed(0)).toBe('3');
+    expect(signedAmount({ side: 'sell', amount: '260' }).toFixed(2)).toBe('-260.00');
+    // The stored amount is unsigned, and a restored file carrying a negative one must not
+    // turn a sale into money in.
+    expect(signedAmount({ side: 'sell', amount: '-260' }).toFixed(2)).toBe('-260.00');
+    expect(signedAmount({ side: 'buy', amount: '-260' }).toFixed(2)).toBe('260.00');
   });
 });
 

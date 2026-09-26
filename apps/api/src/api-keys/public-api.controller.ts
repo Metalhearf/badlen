@@ -15,6 +15,7 @@ import { ReadOnlyGuard } from '../auth/read-only.guard';
 import { Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { ymd } from '../common/date-utc';
 
 /**
  * Programmatic surface, authenticated by a scoped API key: eight reads, and the four
@@ -199,7 +200,7 @@ export class PublicApiController {
         kind: r.asset.kind,
         price: r.price.toString(),
         currency: r.currency,
-        date: r.date.toISOString().slice(0, 10),
+        date: ymd(r.date),
       });
     }
     return { prices: latest };

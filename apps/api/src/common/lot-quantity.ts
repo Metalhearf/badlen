@@ -1,4 +1,5 @@
 import { Decimal } from 'decimal.js';
+import type { Prisma } from '../generated/prisma/client';
 
 /**
  * What a held line is really made of, when two accounts of it exist side by side.
@@ -62,21 +63,104 @@ export const lotKey = (accountId: string, assetId: string): string => `${account
  * because an arbitrary tie has to be broken the same way on every read: two screens reading
  * one line have to describe one history, and the same screen twice has to as well.
  *
- * A read that walks the lots must use this. A read that only sums them does not depend on
- * the order at all, and `lot-order.test.ts` lists which is which.
+ * No caller names this constant. Every read of the lot table goes through `readLots`
+ * below, which is where the choice between the two orders and the choice to ask for
+ * neither are made, each with its reason written out.
  */
-export const LOT_ORDER = [
-  { date: 'asc' as const },
-  { createdAt: 'asc' as const },
-  { id: 'asc' as const },
-];
+const LOT_ORDER = [{ date: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }];
 
 /** The same total order newest first, for the reads that list the last orders passed. */
-export const LOT_ORDER_DESC = [
+const LOT_ORDER_DESC = [
   { date: 'desc' as const },
   { createdAt: 'desc' as const },
   { id: 'desc' as const },
 ];
+
+/**
+ * How a read of the lot table is ordered, and the three answers there are.
+ *
+ * - `walk`: the rows will be walked into a running figure, so they arrive in `LOT_ORDER`.
+ * - `newest`: the last orders passed, so they arrive in `LOT_ORDER_DESC`. A `take` cuts
+ *   such a list, and a tie left open at the cut shows a different order on two loads of
+ *   one page, which is why it is the total order reversed and not `date` alone.
+ * - `unordered`: the rows will be summed or counted, and a sum does not depend on the
+ *   order its terms arrive in. Asking the database to sort them would be work nobody
+ *   reads. A read that grows a walk out of its rows has to stop saying this.
+ */
+export type LotReadOrder = 'walk' | 'newest' | 'unordered';
+
+/** Just enough of the Prisma client to read the lot table, so a test can stand in for it. */
+export interface LotTable {
+  trade: {
+    findMany(args: {
+      where: Prisma.TradeWhereInput;
+      orderBy?: Prisma.TradeOrderByWithRelationInput[];
+      take?: number;
+      select?: Prisma.TradeSelect;
+    }): Promise<unknown[]>;
+  };
+}
+
+/**
+ * The one read of the lot table.
+ *
+ * Thirteen `prisma.trade.findMany` calls stood in ten services, nine of them repeating
+ * `orderBy: LOT_ORDER` and four deliberately silent about the order, with the reason for
+ * the silence written in a test that read the sources rather than beside the call. The
+ * order a line's lots are walked in decides its cost basis and its realized gain (see
+ * `LOT_ORDER` above and `lot-order.test.ts`), so it is not a per-call decision: a read
+ * names what it is going to do with the rows and gets the order that goes with it.
+ *
+ * `where` and `select` stay the caller's, because what a page needs of a lot really is its
+ * own business; the order is not.
+ */
+export async function readLots<S extends Prisma.TradeSelect | undefined = undefined>(
+  db: LotTable,
+  args: { where: Prisma.TradeWhereInput; order: LotReadOrder; select?: S; take?: number },
+): Promise<Prisma.TradeGetPayload<{ select: S }>[]> {
+  const rows = await db.trade.findMany({
+    where: args.where,
+    ...(args.order === 'unordered'
+      ? {}
+      : { orderBy: args.order === 'walk' ? LOT_ORDER : LOT_ORDER_DESC }),
+    ...(args.take === undefined ? {} : { take: args.take }),
+    ...(args.select === undefined ? {} : { select: args.select }),
+  });
+  return rows as Prisma.TradeGetPayload<{ select: S }>[];
+}
+
+/**
+ * Which way a lot moves: `+1` for a buy, `-1` for a sell.
+ *
+ * `side === 'sell' ? -1 : 1` was written out eleven times in seven files, on quantities
+ * and on amounts alike. The default matters as much as the test: anything that is not the
+ * word `sell` is a purchase, so a row a restore left with an empty side adds units rather
+ * than silently taking them away.
+ */
+export function lotSign(side: string): 1 | -1 {
+  return side === 'sell' ? -1 : 1;
+}
+
+/** The two sides a lot can be on, as a value the response types name. Same default rule. */
+export function lotSide(side: string): 'buy' | 'sell' {
+  return lotSign(side) === -1 ? 'sell' : 'buy';
+}
+
+/** One lot's quantity, signed: what it adds to the line, or takes out of it. */
+export function signedQuantity(lot: { side: string; quantity: { toString(): string } }): Decimal {
+  return new Decimal(lot.quantity.toString()).mul(lotSign(lot.side));
+}
+
+/**
+ * One lot's money, signed: a buy is money in, a sale is money out.
+ *
+ * The stored amount is unsigned on both, and its absolute value is taken here because a
+ * restored file can carry a negative one: a sale written `-100` would otherwise come back
+ * out as money in.
+ */
+export function signedAmount(lot: { side: string; amount: { toString(): string } }): Decimal {
+  return new Decimal(lot.amount.toString()).abs().mul(lotSign(lot.side));
+}
 
 /** A lot as the functions below read it. `amount` is the gross cost or the gross proceeds. */
 export interface LotRow {
@@ -133,7 +217,7 @@ export function lotSeries(
     const key = lotKey(lot.accountId, lot.assetId);
     const arr = out.get(key) ?? [];
     const q = new Decimal(lot.quantity.toString());
-    arr.push([lot.date.getTime(), lot.side === 'sell' ? q.neg() : q]);
+    arr.push([lot.date.getTime(), q.mul(lotSign(lot.side))]);
     out.set(key, arr);
   }
   return out;
@@ -214,7 +298,7 @@ export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
     }
     const qty = new Decimal(lot.quantity.toString());
     const amount = new Decimal(lot.amount.toString());
-    if (lot.side !== 'sell') {
+    if (lotSign(lot.side) === 1) {
       book.quantity = book.quantity.plus(qty);
       book.cost = book.cost.plus(amount);
       continue;

@@ -1,4 +1,5 @@
 export * from './locale.js';
+export * from './day.js';
 export * from './domain.js';
 export * from './assumptions.js';
 export * from './external-rules.js';

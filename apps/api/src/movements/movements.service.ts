@@ -9,7 +9,8 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
-import { LOT_ORDER_DESC } from '../common/lot-quantity';
+import { lotSign, readLots } from '../common/lot-quantity';
+import { ymd } from '../common/date-utc';
 
 /**
  * What happened inside a perimeter, month by month.
@@ -89,9 +90,9 @@ export class MovementsService {
           account: { select: { id: true, name: true } },
         },
       }),
-      this.prisma.trade.findMany({
+      readLots(this.prisma, {
         where: where.lots,
-        orderBy: LOT_ORDER_DESC,
+        order: 'newest',
         take: limit,
         select: {
           id: true,
@@ -206,7 +207,7 @@ export class MovementsService {
     return {
       kind: 'transaction',
       id: t.id,
-      date: t.date.toISOString().slice(0, 10),
+      date: ymd(t.date),
       label: t.label,
       amount: t.amount.toString(),
       accountId: t.account.id,
@@ -244,13 +245,13 @@ export class MovementsService {
     lineOf: Map<string, string>,
     latest: Map<string, Decimal>,
   ): MovementRow {
-    const sell = l.side === 'sell';
+    const sell = lotSign(l.side) === -1;
     const unit = new Decimal(l.unitPrice.toString());
     const last = l.assetId ? latest.get(l.assetId) : undefined;
     return {
       kind: 'lot',
       id: l.id,
-      date: l.date.toISOString().slice(0, 10),
+      date: ymd(l.date),
       // The asset first, so this list names a line the way every other screen names it.
       // A restored file can carry a lot that resolved to no security at all; such a lot
       // has no name and the caller says so rather than printing an empty cell.
@@ -439,8 +440,8 @@ function balanceSteps(rows: PersistedBalance[]): BalanceMovementRow[] {
       kind: 'balance',
       // The closing balance's id, which is the row a qualification is written on.
       id: row.id,
-      date: row.date.toISOString().slice(0, 10),
-      fromDate: previous.date.toISOString().slice(0, 10),
+      date: ymd(row.date),
+      fromDate: ymd(previous.date),
       from,
       to,
       amount,
@@ -486,7 +487,7 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     // A sale takes money back out of the positions a purchase put it into, so it counts
     // against the month's investment rather than beside it.
     const lots = bucket.movements.flatMap((m) =>
-      m.kind === 'lot' ? [m.side === 'sell' ? subtractAmounts('0', m.amount) : m.amount] : [],
+      m.kind === 'lot' ? [lotSign(m.side) === -1 ? subtractAmounts('0', m.amount) : m.amount] : [],
     );
     // Only the steps a reader called earnings. An unqualified step is in no sum: nobody
     // has said what it was, and counting it either way would answer the reader's own

@@ -154,8 +154,13 @@ function filesReadingTrades(): string[] {
       if (entry.isDirectory()) {
         if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
       } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
+        // `readLots` beside the Prisma verbs: the reads of the lot table all go through
+        // it now, so a file can read the lots without naming the delegate. Its own file
+        // is the door rather than a reader: it hands the rows back and derives no figure,
+        // so it has no answer to give about an empty table.
+        if (full.endsWith(join('common', 'lot-quantity.ts'))) continue;
         if (
-          /\btrade\s*\.\s*(findMany|findFirst|groupBy|count|aggregate|create)/.test(
+          /\btrade\s*\.\s*(findMany|findFirst|groupBy|count|aggregate|create)|\breadLots\(/.test(
             readFileSync(full, 'utf8'),
           )
         ) {

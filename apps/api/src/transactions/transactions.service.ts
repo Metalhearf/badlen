@@ -15,6 +15,7 @@ import { adoptSeedKeys, foldName } from '../categories/seed-keys';
 import { suggestMerchantPattern } from './merchant-pattern';
 import { msg } from '../common/errors';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
+import { ymd } from '../common/date-utc';
 
 export interface AutoCategorizeResult {
   scanned: number;
@@ -272,7 +273,7 @@ function trimmedNote(note: string | null | undefined): string | null {
 function toRow(t: PersistedRow): TransactionRow {
   return {
     id: t.id,
-    date: t.date.toISOString().slice(0, 10),
+    date: ymd(t.date),
     amount: t.amount.toString(),
     currency: t.currency,
     label: t.label,

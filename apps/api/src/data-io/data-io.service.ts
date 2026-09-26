@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
 import { dedupKey, transactionSearchText } from '@badlen/shared';
+import { compositeKey } from '../common/composite-key';
+import { readLots } from '../common/lot-quantity';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -12,6 +14,7 @@ import {
   isEncryptedBackup,
   type EncryptedBackup,
 } from '../crypto/backup-crypto.service';
+import { ymd } from '../common/date-utc';
 
 /**
  * The two scopes an export can be asked for, and the one list both doors read it
@@ -627,7 +630,7 @@ function tradeKey(t: {
   isin: string | null;
   securityName: string | null;
 }): string {
-  return [
+  return compositeKey(
     t.date.slice(0, 10),
     t.side,
     amountKey(t.quantity),
@@ -636,8 +639,9 @@ function tradeKey(t: {
     amountKey(t.fee),
     t.currency,
     t.isin ?? '',
+    // A security is named by the reader, so it can hold whatever a separator would be.
     t.securityName ?? '',
-  ].join('|');
+  );
 }
 
 /** Counts each value of an iterable, for the count-based matching the trades need. */
@@ -1333,7 +1337,7 @@ export class DataIoService {
   ): Promise<Map<string, string>> {
     const rows = await this.prisma.category.findMany({ where: { userId } });
     const nameById = new Map(rows.map((c) => [c.id, c.name]));
-    const key = (parentName: string | null, name: string) => `${parentName ?? ''} ${name}`;
+    const key = (parentName: string | null, name: string) => compositeKey(parentName ?? '', name);
 
     const idByKey = new Map<string, string>();
     const idByName = new Map<string, string>();
@@ -1591,7 +1595,7 @@ export class DataIoService {
     const known = new Set(
       (
         await this.prisma.manualBalance.findMany({ where: { accountId }, select: { date: true } })
-      ).map((b) => b.date.toISOString().slice(0, 10)),
+      ).map((b) => ymd(b.date)),
     );
     for (const b of rows) {
       const date = new Date(b.date);
@@ -1714,11 +1718,13 @@ export class DataIoService {
   ): Promise<void> {
     const wanted = acc.trades ?? [];
     if (!wanted.length) return;
-    const held = await this.prisma.trade.findMany({ where: { accountId } });
+    // Unordered: this counts the lots an account already carries, by fingerprint, so a
+    // file restored twice creates each of them once. A tally of a bag of rows.
+    const held = await readLots(this.prisma, { where: { accountId }, order: 'unordered' });
     const remaining = tally(
       held.map((t) =>
         tradeKey({
-          date: t.date.toISOString().slice(0, 10),
+          date: ymd(t.date),
           side: t.side,
           quantity: t.quantity.toString(),
           unitPrice: t.unitPrice.toString(),
@@ -1782,7 +1788,7 @@ export class DataIoService {
       const known = new Set(
         (
           await this.prisma.netWorthSnapshot.findMany({ where: { userId }, select: { date: true } })
-        ).map((s) => s.date.toISOString().slice(0, 10)),
+        ).map((s) => ymd(s.date)),
       );
       for (const s of snapshots) {
         const date = new Date(s.date);

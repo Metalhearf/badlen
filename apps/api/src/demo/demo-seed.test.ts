@@ -134,7 +134,10 @@ describe('Trade.source, what the application writes into it', () => {
     const reads: Array<{ file: string; body: string }> = [];
     for (const file of sources(API_SRC)) {
       const text = readFileSync(file, 'utf8');
-      const re = /prisma\.trade\.(findMany|findFirst|findUnique|groupBy|aggregate|count)\(\{/g;
+      // `readLots(this.prisma, {` is the same read one indirection out: the ordered
+      // reads of the lot table go through it, and its `select` is still the caller's.
+      const re =
+        /prisma\.trade\.(?:findMany|findFirst|findUnique|groupBy|aggregate|count)\(\{|readLots\(this\.prisma, \{/g;
       let m: RegExpExecArray | null;
       while ((m = re.exec(text))) {
         let depth = 1;
