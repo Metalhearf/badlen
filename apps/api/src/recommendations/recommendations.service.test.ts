@@ -410,7 +410,7 @@ describe('RecommendationsController', () => {
  * Diviser les 74 617 € des deux comptes par ce meme mois donnerait 99,5, et ce conseil
  * porte le mot « matelas » : il aurait contredit les deux ecrans avec leurs propres mots.
  */
-describe('RecommendationsService : les mois de reserve', () => {
+describe('RecommendationsService: the months of reserve', () => {
   const cashAccount = (id: string, name: string, type: string, valueEur: string) => ({
     id,
     name,
@@ -470,7 +470,7 @@ describe('RecommendationsService : les mois de reserve', () => {
   const liquidity = async (svc: RecommendationsService) =>
     (await svc.build('user-1')).recommendations.find((r) => r.id === 'liquidity');
 
-  it('compte le compte lie au matelas, pas les liquidites entieres', async () => {
+  it('counts the account linked to the cushion, not every liquid account', async () => {
     const card = await liquidity(
       ownerService({
         accountIds: ['courant'],
@@ -488,7 +488,7 @@ describe('RecommendationsService : les mois de reserve', () => {
     expect(card?.detail).not.toContain('99');
   });
 
-  it('parle des liquidites entieres tant qu aucun matelas n est renseigne', async () => {
+  it('speaks of every liquid account while no cushion is stated', async () => {
     const card = await liquidity(ownerService(null));
     // 74 617,22 / 750 : les 99 mois du proprietaire. Aucun autre ecran n avance de
     // chiffre concurrent tant que le lecteur n a designe aucun compte.
@@ -496,7 +496,7 @@ describe('RecommendationsService : les mois de reserve', () => {
     expect(card?.detail).toContain('Vos liquidités');
   });
 
-  it('ne retombe pas sur les liquidites quand le compte lie a disparu', async () => {
+  it('does not fall back on the liquid accounts when the linked one is gone', async () => {
     const card = await liquidity(
       ownerService({
         accountIds: ['compte-efface'],
@@ -647,7 +647,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
  * identical in both languages, and that the fifteen cards which count down to nothing
  * say so rather than carrying a date they do not have.
  */
-describe("RecommendationsService : l'échéance d'un conseil daté", () => {
+describe('RecommendationsService: the maturity of a dated piece of advice', () => {
   /**
    * An envelope whose tax mark lands `days` calendar days from today, and a portfolio with
    * nothing else in it. The opening date is derived from that distance rather than typed,
@@ -704,7 +704,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
     return { svc, day: mark.toISOString().slice(0, 10) };
   }
 
-  it('porte le jour du cap fiscal, le même dans les deux langues', async () => {
+  it('carries the day of the tax threshold, the same in both languages', async () => {
     const { svc, day } = makeWrapper(487);
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
@@ -725,7 +725,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
    * d'une assurance-vie de plus de huit ans, dont l'impôt tombe à 7,5 % au-delà de
    * l'abattement — ce que le cours embarqué dans le même produit enseignait déjà.
    */
-  it("ne dit plus une assurance-vie mure exoneree d'impot", async () => {
+  it('does not call a mature life-insurance contract exempt from income tax', async () => {
     const { svc } = makeWrapper(-40);
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
@@ -749,7 +749,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
    * annuel qu'un plan n'a pas : le taux décide de laquelle des deux nouvelles est vraie,
    * l'enveloppe décide de ce que ce taux frappe.
    */
-  it("ne parle d'abattement annuel que la ou il en existe un", async () => {
+  it('mentions an annual allowance only where one exists', async () => {
     const { svc } = makeWrapper(-40, { type: 'pea', taxMaturedIncomePct: '12.8' });
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
@@ -767,7 +767,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
    * Et un PEA que personne n'a corrigé garde la sienne : ses gains quittent vraiment
    * l'impôt sur le revenu à cinq ans, donc c'est là que le mot « exonérés » est juste.
    */
-  it("garde l'exoneration au PEA que personne n'a corrige", async () => {
+  it('keeps the exemption for a PEA nobody has corrected', async () => {
     const { svc } = makeWrapper(-40, { type: 'pea' });
     const fr = await svc.build('user-1', 'fr');
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
@@ -785,7 +785,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
    * baisse de taux et n'en cite aucun : elle dit qu'un retrait avant cette date coûterait
    * l'antériorité du contrat, ce qui reste vrai.
    */
-  it("date le cap meme quand le taux d'apres ne baisse pas", async () => {
+  it('dates the threshold even when the rate beyond it does not fall', async () => {
     const { svc, day } = makeWrapper(487, { taxMaturedIncomePct: '12.8' });
     const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
@@ -799,7 +799,7 @@ describe("RecommendationsService : l'échéance d'un conseil daté", () => {
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);
   });
 
-  it('ne date pas un conseil qui ne compte les jours vers rien', async () => {
+  it('dates no advice that counts the days towards nothing', async () => {
     // The matured card names a day the reader has already passed, which is a fact and
     // not a deadline, so it counts down to nothing. Neither do the fifteen others.
     const { svc } = makeWrapper(-40);

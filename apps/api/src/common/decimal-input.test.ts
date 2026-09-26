@@ -149,8 +149,8 @@ const takesADecimalString = (decorators: string): boolean =>
       decorators.includes(`@ClearableDecimalString(${shape})`),
   );
 
-describe('La garde : aucun montant n entre en nombre', () => {
-  it('trouve bien les champs qu elle pretend surveiller', () => {
+describe('The guard: no amount comes in as a number', () => {
+  it('really finds the fields it claims to watch', () => {
     // A scanner that silently matched nothing would pass every assertion below.
     const keys = moneyFields().map((f) => f.key);
     expect(keys).toContain('accounts/dto.ts:AddBalanceDto.balance');
@@ -160,7 +160,7 @@ describe('La garde : aucun montant n entre en nombre', () => {
     expect(keys.length).toBeGreaterThan(20);
   });
 
-  it('exige une chaine decimale, ou une raison ecrite, sur chaque champ qui porte un montant', () => {
+  it('demands a decimal string, or a written reason, on every field carrying an amount', () => {
     const unguarded = moneyFields()
       .filter((f) => !takesADecimalString(f.decorators))
       .filter((f) => !(f.key in NOT_MONEY_ON_THIS_SURFACE))
@@ -168,7 +168,7 @@ describe('La garde : aucun montant n entre en nombre', () => {
     expect(unguarded).toEqual([]);
   });
 
-  it('n accepte plus un nombre JSON nulle part', () => {
+  it('accepts a JSON number nowhere', () => {
     // `@DecimalInput` was the decorator that quantized one on the way in. It is gone,
     // and its absence is asserted by name rather than by "the tests pass": a helper
     // reintroduced under that name would have to survive this line to land.
@@ -188,7 +188,7 @@ describe('La garde : aucun montant n entre en nombre', () => {
     );
   });
 
-  it('fait expirer une exemption dont le champ a disparu', () => {
+  it('expires an exemption whose field is gone', () => {
     // An exemption that outlives its field is a reason nobody re-reads, pointing at
     // code nobody can find. The five moved here from `@IsNumber` prove the direction.
     const keys = new Set(moneyFields().map((f) => f.key));

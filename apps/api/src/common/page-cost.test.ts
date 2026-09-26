@@ -206,7 +206,7 @@ async function bothSizes(page: (prisma: unknown) => Promise<unknown>) {
 }
 
 describe('the heavy pages send a fixed number of statements', () => {
-  it('le tableau de bord ne lit pas une ligne par compte', async () => {
+  it('the dashboard does not read one row per account', async () => {
     const cost = await bothSizes(async (prisma) => {
       const valuation = new ValuationService(prisma as never);
       await new DashboardService(valuation, prisma as never, unusedPerformance).build(
@@ -219,7 +219,7 @@ describe('the heavy pages send a fixed number of statements', () => {
     expect(cost.large).toBe(cost.small);
   });
 
-  it('les positions ne lisent pas une ligne par titre', async () => {
+  it('the positions do not read one row per security', async () => {
     const cost = await bothSizes(async (prisma) => {
       await new PositionsService(prisma as never, {} as never).computeForUser('u1');
     });
@@ -227,7 +227,7 @@ describe('the heavy pages send a fixed number of statements', () => {
     expect(cost.large).toBe(cost.small);
   });
 
-  it('l instantane du jour ne lit pas une ligne par compte', async () => {
+  it('the day\'s snapshot does not read one row per account', async () => {
     const cost = await bothSizes(async (prisma) => {
       const valuation = new ValuationService(prisma as never);
       await new SnapshotsService(prisma as never, valuation, {} as never, {} as never).runForUser(
@@ -242,7 +242,7 @@ describe('the heavy pages send a fixed number of statements', () => {
   // history rather than a page of it. Its statement count is the half of its cost that
   // survives without a database, and the half a fixture would hide, since a read per
   // date is instant on four dates.
-  it('la reecriture d une histoire corrigee ne lit pas une ligne par jour', async () => {
+  it('rewriting a corrected history does not read one row per day', async () => {
     const rewrite = async (prisma: unknown) => {
       const valuation = new ValuationService(prisma as never);
       return new SnapshotsService(prisma as never, valuation, {} as never, {} as never).rewriteFrom(
@@ -266,7 +266,7 @@ describe('the heavy pages send a fixed number of statements', () => {
     expect(large.written()).toBe(REWRITE_LARGE.pricesPerAsset);
   });
 
-  it('le tableau de bord ne lit que le dernier cours de chaque titre', async () => {
+  it('the dashboard reads only the last quote of each security', async () => {
     // The other half of the same cost: not how many statements, but how much each one
     // brings back. Reading every price ever stored to keep the first row per asset is
     // the shape to avoid: what the valuation asks for is the newest date per asset and

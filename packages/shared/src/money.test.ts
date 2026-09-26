@@ -148,8 +148,8 @@ describe('money: cas limites', () => {
  * puts back what a double lost: what they do is stop the loss from growing, and make
  * the place it is decided a place somebody can read.
  */
-describe('un montant qui vient d un nombre', () => {
-  it('ecrit le decimal en toutes lettres, sans notation exponentielle', () => {
+describe('an amount that comes from a number', () => {
+  it('writes the decimal out in full, with no exponent', () => {
     // `String(1e-7)` is "1e-7" and `String(1e21)` is "1e+21": neither is a decimal
     // string, and neither would pass the patterns the write routes check against.
     expect(toDecimalString(1e-7, 18)).toBe('0.0000001');
@@ -158,7 +158,7 @@ describe('un montant qui vient d un nombre', () => {
     expect(toDecimalString(-250, 2)).toBe('-250');
   });
 
-  it('arrondit comme PostgreSQL arrondit une colonne numeric', () => {
+  it('rounds the way PostgreSQL rounds a numeric column', () => {
     // Nearest, and away from zero when equidistant: a value that goes through here
     // lands where the column would have put it anyway.
     expect(toDecimalString(33.333, 2)).toBe('33.33');
@@ -167,7 +167,7 @@ describe('un montant qui vient d un nombre', () => {
     expect(toDecimalString(0.0000001, 2)).toBe('0');
   });
 
-  it('multiplie une quantite par une valeur unitaire sans flottant', () => {
+  it('multiplies a quantity by a unit value without a float', () => {
     expect(3 * 0.1).toBe(0.30000000000000004);
     expect(multiplyToCents('3', '0.1')).toBe('0.3');
     expect(multiplyToCents('12', '1250.05')).toBe('15000.6');
@@ -180,17 +180,17 @@ describe('un montant qui vient d un nombre', () => {
  * paid per unit comes out identical, since that is the figure the latent gain is
  * measured from and the one a quantity-only correction wrecks.
  */
-describe('un montant remis au prorata d une quantite', () => {
-  it('garde le prix de revient unitaire quand la quantite est divisee par dix', () => {
+describe('an amount restated for a different quantity', () => {
+  it('keeps the unit cost when the quantity is divided by ten', () => {
     expect(proportionalAmount('15000.00', '100', '10')).toBe('1500.00');
     expect(proportionalAmount('15000.00', '10', '100')).toBe('150000.00');
   });
 
-  it('rend le meme montant quand la quantite ne bouge pas', () => {
+  it('serves the same amount when the quantity does not move', () => {
     expect(proportionalAmount('15000.00', '10', '10')).toBe('15000.00');
   });
 
-  it('tient le ratio d une quantite a dix-huit decimales, hors flottant', () => {
+  it('holds the ratio of an eighteen-decimal quantity, outside a float', () => {
     // 0.123456789012345678 does not survive a double, and the ratio is exactly where
     // that shows: the float route answers 1499.9999999999998 here.
     expect(proportionalAmount('15000.00', '0.123456789012345678', '1.23456789012345678')).toBe(
@@ -204,7 +204,7 @@ describe('un montant remis au prorata d une quantite', () => {
     expect(proportionalAmount('0.05', '2', '1')).toBe('0.03');
   });
 
-  it('ne repond rien quand la quantite d origine est nulle', () => {
+  it('answers nothing when the original quantity is zero', () => {
     // A ratio with nothing to take it over: the form has no figure to offer, and
     // saying zero would be a claim about what the line cost.
     expect(proportionalAmount('15000.00', '0', '10')).toBe(null);

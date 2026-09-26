@@ -129,8 +129,8 @@ const OPERATIONS = [
   },
 ];
 
-describe('La page des frais, recalculee a la main', () => {
-  it('additionne ce qui a ete paye, ligne par ligne et operation par operation', async () => {
+describe('The fees page, recomputed by hand', () => {
+  it('adds up what was paid, line by line and operation by operation', async () => {
     const r = await page(IMPORTED, OPERATIONS);
     expect(r.holdingsFees).toBe(105); // 90 + 12 + 3
     expect(r.transactionFees).toBe(8.5); // (5 + 2) + 1.5
@@ -146,7 +146,7 @@ describe('La page des frais, recalculee a la main', () => {
     expect(r.byAccount.reduce((s, a) => s + a.fees, 0)).toBe(r.totalPaid);
   });
 
-  it('rapporte le cumul des frais a la valeur investie du jour, coin exclu', async () => {
+  it('states the cumulative fees against today\'s invested value, coins excluded', async () => {
     const r = await page(IMPORTED, OPERATIONS);
     expect(r.investedValue).toBe(50000); // 40000 + 10000, the coin is not invested value
     // 113.5 / 50000 = 0.227 %, and the euros of the coin line are in the numerator while
@@ -155,7 +155,7 @@ describe('La page des frais, recalculee a la main', () => {
     expect(r.pctOfInvested).toBe(0.23);
   });
 
-  it('projette toute la valeur investie au taux moyen des lignes qui en declarent un', async () => {
+  it('projects the whole invested value at the average rate of the lines declaring one', async () => {
     const r = await page(IMPORTED, OPERATIONS);
     // Only the PEA line declares a rate: 40000 * 0.2 % = 80 a year over 40000 rated, so
     // the average is 0.2 %. It is then charged on the whole 50000, the undeclared line
@@ -176,7 +176,7 @@ describe('La page des frais, recalculee a la main', () => {
     expect(r.projected.amount / r.projected.years).toBeGreaterThan(shown);
   });
 
-  it('laisse les barres annuelles sous le total, du montant qui ne porte pas de date', async () => {
+  it('leaves the yearly bars under the total, by the amount carrying no date', async () => {
     const r = await page(IMPORTED, OPERATIONS);
     // The operations are the only dated thing here: no order is on file, and the three
     // lines carry a cumulative amount with no date in it.
@@ -189,7 +189,7 @@ describe('La page des frais, recalculee a la main', () => {
     expect(r.totalPaid - dated).toBe(105); // exactly what was typed on the lines
   });
 
-  it('projette au taux moyen exact, pas au taux arrondi qui est affiche', async () => {
+  it('projects at the exact average rate, not at the rounded one that is shown', async () => {
     // (30000 * 0.15 + 10000 * 0.4) / 40000 = 0.2125 %, printed as 0.21.
     const r = await page([
       line({ id: 'h1', value: 30000, ter: 0.15 }),

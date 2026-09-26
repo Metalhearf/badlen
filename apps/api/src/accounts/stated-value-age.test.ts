@@ -56,8 +56,8 @@ const balance = (amount: string, date: string) => ({
   date: new Date(`${date}T00:00:00.000Z`),
 });
 
-describe('ValuationService: la date du solde saisi voyage avec le montant', () => {
-  it('rend le jour du solde qui porte la valeur', async () => {
+describe('ValuationService: the stated balance\'s date travels with the amount', () => {
+  it('serves the day of the balance carrying the value', async () => {
     const svc = valuationService(
       [account({ manualBalances: [balance('320000', '2021-04-18')] })],
       [],
@@ -67,7 +67,7 @@ describe('ValuationService: la date du solde saisi voyage avec le montant', () =
     expect(acc.balanceAsOf).toBe('2021-04-18');
   });
 
-  it('prend le jour du solde retenu, pas celui d une correction plus ancienne', async () => {
+  it('takes the day of the balance kept, not that of an older correction', async () => {
     // The query hands the rows back newest first and the valuation reads the first
     // of them. The date has to describe that one: naming an older row would age a
     // figure that was updated last month.
@@ -84,7 +84,7 @@ describe('ValuationService: la date du solde saisi voyage avec le montant', () =
     expect(acc.balanceAsOf).toBe('2026-06-30');
   });
 
-  it('reste nul sur un compte titres, qui n a pas de valeur saisie', async () => {
+  it('stays null on a securities account, which has no stated value', async () => {
     const svc = valuationService(
       [
         account({
@@ -116,7 +116,7 @@ describe('ValuationService: la date du solde saisi voyage avec le montant', () =
     expect(acc.balanceAsOf).toBeNull();
   });
 
-  it('ne fait entrer la date d aucun solde dans les seuils de fraicheur des cours', async () => {
+  it('lets no balance date enter the quote freshness thresholds', async () => {
     // A balance from 2021 must not become the oldest "price" of the total: it
     // would fire the stale-quote caveat, which says a source stopped answering,
     // about an account no source was ever going to answer for.
@@ -130,7 +130,7 @@ describe('ValuationService: la date du solde saisi voyage avec le montant', () =
   });
 });
 
-describe('RealEstateService: le bien porte le jour de sa derniere estimation', () => {
+describe('RealEstateService: the property carries the day of its last estimate', () => {
   function realEstateService(accounts: unknown[]) {
     const prisma = { account: { findMany: vi.fn().mockResolvedValue(accounts) } };
     return new RealEstateService(prisma as never);
@@ -153,7 +153,7 @@ describe('RealEstateService: le bien porte le jour de sa derniere estimation', (
     ...over,
   });
 
-  it('rend la date de la valeur affichee sur la carte', async () => {
+  it('serves the date of the value the card shows', async () => {
     const svc = realEstateService([
       property({ manualBalances: [balance('320000', '2021-04-18')] }),
     ]);
@@ -162,7 +162,7 @@ describe('RealEstateService: le bien porte le jour de sa derniere estimation', (
     expect(res.properties[0]!.balanceAsOf).toBe('2021-04-18');
   });
 
-  it('rend null pour un bien qui n a jamais ete estime', async () => {
+  it('serves null for a property never estimated', async () => {
     // The value falls back to zero there, and inventing a day for it would date a
     // figure nobody wrote.
     const svc = realEstateService([property({ manualBalances: [] })]);

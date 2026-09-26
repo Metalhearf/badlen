@@ -71,14 +71,14 @@ function achievements() {
   return new AchievementsService(prisma as never);
 }
 
-describe('la part des opérations catégorisées, à 79,6 %', () => {
-  it('sépare bien les deux arrondis, sans quoi ce fichier ne prouve rien', () => {
+describe('the share of filed operations, at 79.6 %', () => {
+  it('really separates the two roundings, or this file proves nothing', () => {
     expect((FILED / TOTAL) * 100).toBeCloseTo(79.6, 10);
     expect(Math.round((FILED / TOTAL) * 100)).toBe(80);
     expect(categorizedShare({ categorized: FILED, total: TOTAL })).toBe(79);
   });
 
-  it('donne le même verdict sur /insights et sur /progression', async () => {
+  it('gives the same verdict on the insights and on the progression screen', async () => {
     const card = (await insights().build('u1', 'fr')).cards.find((c) => c.id === 'completeness');
     const badge = (await achievements().build('u1')).tiers
       .flatMap((t) => t.achievements)
@@ -97,7 +97,7 @@ describe('la part des opérations catégorisées, à 79,6 %', () => {
    * figure reading "100 %" while four operations are still unfiled is the one thing this
    * card must never say.
    */
-  it('ne dit cent pour cent que lorsque tout est classé', () => {
+  it('says a hundred percent only when everything is filed', () => {
     expect(categorizedShare({ categorized: 996, total: 1000 })).toBe(99);
     expect(categorizedShare({ categorized: 1000, total: 1000 })).toBe(100);
     expect(categorizedShare({ categorized: 0, total: 0 })).toBe(0);

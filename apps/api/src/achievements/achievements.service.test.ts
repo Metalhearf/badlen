@@ -361,12 +361,12 @@ describe('AchievementsService', () => {
  * calcul décochait une ligne déjà fêtée : ce qui se lisait comme une punition pour un
  * geste légitime.
  */
-describe('un accomplissement gagné ne se perd pas', () => {
+describe('an achievement once earned is never lost', () => {
   const earned = (key: string) => [
     { key, unlockedAt: new Date('2026-01-01T10:00:00.000Z'), seenAt: new Date() },
   ];
 
-  it('garde « premier compte » quand le lecteur supprime tous ses comptes', async () => {
+  it('keeps "first account" when the reader deletes every account', async () => {
     const { service } = makeService({ counts: { accounts: 0 }, rows: earned('first_account') });
     const res = await service.build('u1');
 
@@ -375,12 +375,12 @@ describe('un accomplissement gagné ne se perd pas', () => {
     expect(find(res, 'first_account').unlockedAt).toBe('2026-01-01T10:00:00.000Z');
   });
 
-  it('garde « 2FA activée » quand le lecteur désactive la 2FA', async () => {
+  it('keeps "2FA enabled" when the reader turns 2FA off', async () => {
     const { service } = makeService({ totpEnabled: false, rows: earned('totp_enabled') });
     expect(find(await service.build('u1'), 'totp_enabled').done).toBe(true);
   });
 
-  it('garde un palier compté quand le compteur redescend sous la cible', async () => {
+  it('keeps a counted milestone when the counter falls back under the target', async () => {
     // Un import de vingt opérations non catégorisées fait retomber le pourcentage.
     const { service } = makeService({
       counts: { transactions: 100, categorizedTransactions: 20 },
@@ -394,7 +394,7 @@ describe('un accomplissement gagné ne se perd pas', () => {
     expect(line.target).toBe(80);
   });
 
-  it('ne fête pas deux fois le même palier repris et reperdu', async () => {
+  it('does not celebrate the same milestone twice, regained and lost again', async () => {
     const { service, createMany } = makeService({
       counts: { accounts: 0 },
       // Les deux seules lignes que ce compte vide pourrait porter, deja gagnees.
@@ -407,7 +407,7 @@ describe('un accomplissement gagné ne se perd pas', () => {
     expect(res.unseen).toEqual([]);
   });
 
-  it('recommencer à zéro reste le seul geste qui vide la liste', async () => {
+  it('starting over is the only gesture that empties the list', async () => {
     // Et ce que la remise à zéro ne rend pas, elle ne le rend pas: un critère qui
     // n'est plus vrai s'en va vraiment, ce qui est la raison de la confirmation.
     const { service } = makeService({ counts: { accounts: 0 }, rows: [] });
@@ -421,7 +421,7 @@ describe('un accomplissement gagné ne se perd pas', () => {
   // du cours sont des signaux, mais la progression qui les a fait rapporter vit dans sa
   // propre ligne, que seul DELETE /course/progress vide. Tenir ce négatif demande de
   // regarder toute la surface Prisma, pas seulement l'appel qu'on attend.
-  it('efface les déverrouillages et rien d’autre, surtout pas la progression du cours', async () => {
+  it('clears the unlocks and nothing else, least of all the course progress', async () => {
     const touched = new Set<string>();
     const deleteMany = vi.fn().mockResolvedValue({ count: 7 });
     // La ligne du cours est servie, et pas seulement absente: si un jour cette méthode

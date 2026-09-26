@@ -75,7 +75,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
-  it('garde les dix-huit decimales d une quantite ecrite en chaine', async () => {
+  it('keeps the eighteen decimals of a quantity written as a string', async () => {
     const asset = await prisma.asset.create({
       data: { userId, kind: 'crypto', name: 'BTC', ticker: 'BTC', currency: 'EUR' },
     });
@@ -88,7 +88,7 @@ describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
     expect(await stored('Holding', 'quantity', holding.id)).toBe(exact);
   });
 
-  it('arrondit une decimale de trop au lieu de refuser, ce qui justifie le nombre quantifie', async () => {
+  it('rounds one decimal too many instead of refusing, which is why the figure is quantized', async () => {
     // The asymmetry written into DecimalInput rests on this: PostgreSQL does not refuse
     // a value with more decimals than the column keeps, it rounds it, silently. So a
     // JSON number quantized on the way in lands exactly where it would have landed;
@@ -100,7 +100,7 @@ describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
     expect(await stored('ManualBalance', 'balance', row.id)).toBe('33.33');
   });
 
-  it('rejette un montant plus large que sa colonne, ce que la forme attrape desormais', async () => {
+  it('rejects an amount wider than its column, which the shape check catches first', async () => {
     // Thirty-seven integer digits on a Decimal(38,2). Before the pattern was bounded,
     // this body reached PostgreSQL and came back as a numeric overflow, which the API
     // has nothing to catch: a 500 for what is plainly a bad request.

@@ -20,13 +20,13 @@ import { EQUITY_REAL_RETURN_PCT, INFLATION_PCT, realToNominalPct } from './assum
  * soit bien celle du cours, et que la forme reelle et la forme nominale de l'hypothese
  * actions restent deux ecritures d'un meme chiffre.
  */
-describe('les hypotheses par defaut des simulateurs', () => {
+describe('the simulators\' default assumptions', () => {
   /**
    * Le simulateur patrimoine affiche des rendements nominaux et les deflate lui-meme.
    * Son defaut actions est donc calcule a partir de l'hypothese reelle, jamais tape a
    * cote : l'aller-retour ci-dessous est ce qui rend les deux formes indissociables.
    */
-  it('donnent la meme reponse reelle, que l outil parle en nominal ou en reel', () => {
+  it('give the same real answer, whether the tool speaks nominal or real', () => {
     const deflate = (nominalPct: number) =>
       ((1 + nominalPct / 100) / (1 + INFLATION_PCT / 100) - 1) * 100;
 
@@ -40,7 +40,7 @@ describe('les hypotheses par defaut des simulateurs', () => {
    * Le cours divise, il ne soustrait pas : a 5 % reel et 2 % d'inflation le nominal vaut
    * 7,1 % et non 7 %. Un chiffre tape a la main aurait ete l'un ou l'autre au hasard.
    */
-  it('convertissent en divisant, comme le cours le dit', () => {
+  it('convert by dividing, as the course says', () => {
     expect(realToNominalPct(5)).toBe(7.1);
     expect(realToNominalPct(5)).not.toBe(7);
   });

@@ -319,7 +319,7 @@ describe('labels', () => {
    * answers; the two functions do, in their names. So the surface offers only those, and
    * whoever adds a third answer has to get past this.
    */
-  it('n offre que deux portes pour ranger un compte, jamais la table elle-meme', () => {
+  it('offers two doors for filing an account, never the table itself', () => {
     expect(Object.keys(domain)).not.toContain('ACCOUNT_CATEGORY');
     expect(typeof domain.accountCategoryOf).toBe('function');
     expect(typeof domain.storedCategoryOf).toBe('function');
@@ -368,7 +368,7 @@ describe('labels', () => {
 
   /* The coarse of the two answers, named once: it is what every stored point's `byCat` is
      written with, and it is deliberately blind to the kind. */
-  it('file un compte par son type seul pour l historique stocke', () => {
+  it('files an account by its type alone for the stored history', () => {
     for (const type of ACCOUNT_TYPES) {
       for (const realEstateKind of [null, ...REAL_ESTATE_KINDS]) {
         const account = { type, realEstateKind };
@@ -389,7 +389,7 @@ describe('labels', () => {
    * estate. Hold one and neither word means what the breakdown means by it -- `papier` is
    * a key those points have never carried, `immobilier` is the walls plus that share.
    */
-  it('dit quand les points stockes ne peuvent pas repondre pour un filtre', () => {
+  it('says when the stored points cannot answer for a filter', () => {
     const walls = { type: 'real_estate', realEstateKind: 'locatif' };
     const paper = { type: 'real_estate', realEstateKind: 'scpi' };
     const livret = { type: 'savings', realEstateKind: null };

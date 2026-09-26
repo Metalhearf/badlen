@@ -1540,7 +1540,7 @@ describe('DataIoService.import, what it restores', () => {
     expect(goal.accountIds).toEqual([rows.account.find((a) => a.name === 'PEA')!.id]);
   });
 
-  it('restaure un objectif dont un compte a disparu, en le disant', async () => {
+  it('restores a goal one of whose accounts is gone, and says so', async () => {
     const { service, rows } = fakeDb();
     const file = await exportedFile('personal');
     file.goals![0]!.accountNames = ['PEA', 'Compte fantome'];
@@ -1562,7 +1562,7 @@ describe('DataIoService.import, what it restores', () => {
    * GoalsService: a hand-edited file naming the same account under two goals must not
    * come back as two goals both counting it.
    */
-  it('ne laisse pas un fichier trafique lier un compte a deux objectifs', async () => {
+  it('does not let a tampered file link one account to two goals', async () => {
     const { service, rows } = fakeDb();
     const file = await exportedFile('personal');
     file.goals!.push({

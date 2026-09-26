@@ -177,7 +177,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     await prisma?.$disconnect();
   });
 
-  it('ne rend plus le patrimoine entier sous le titre de la pierre-papier', async () => {
+  it('does not serve the whole portfolio under the paper real estate heading', async () => {
     const everything = await shown(null);
     const papier = await shown(['papier']);
 
@@ -200,7 +200,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     expect(papier.changeAbs).toBe('2000');
   });
 
-  it('sort les parts de SCPI de la categorie des murs, aujourd hui et sur la courbe', async () => {
+  it('takes the paper shares out of the walls\' category, today and on the curve', async () => {
     const immobilier = await shown(['immobilier']);
     expect(immobilier.accounts).toEqual(['Studio locatif']);
     expect(immobilier.net).toBe(Number(WALLS[2]).toFixed(2));
@@ -209,14 +209,14 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     expect(immobilier.curve).toEqual(WALLS.map((v) => Number(v).toFixed(2)));
   });
 
-  it('laisse chaque autre categorie exactement ou elle etait, lue sur les points stockes', async () => {
+  it('leaves every other category exactly where it was, read off the stored points', async () => {
     const livret = await shown(['livret']);
     expect(livret.accounts).toEqual(['Livret A']);
     expect(livret.net).toBe(Number(LIVRET[2]).toFixed(2));
     expect(livret.curve).toEqual(LIVRET.map((v) => Number(v).toFixed(2)));
   });
 
-  it('refuse une categorie que rien ne peut classer, plutot que de rendre tout', async () => {
+  it('refuses a category nothing can file, rather than serving everything', async () => {
     // The route is what refuses it (see dashboard.controller.test.ts); what this proves
     // is the other half of the same sentence -- that reaching the service with a name
     // nothing can be filed under answers nothing rather than everything.
@@ -239,7 +239,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
    * What is asserted is the two readings side by side, on a reader who really holds both
    * sorts of property, rather than a word typed twice in a fixture.
    */
-  it('range la SCPI sous le meme libelle sur les frais et sur le patrimoine', async () => {
+  it('files the paper shares under one label on the fees and on the wealth screen', async () => {
     const page = await fees.build(userId);
     const byAccount = new Map(page.byAccount.map((a) => [a.accountId, a.category]));
     const platform = new Map(page.platform.accounts.map((a) => [a.accountId, a.category]));
@@ -291,7 +291,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
    * the day of a purchase. Nothing above needed a stored point changed, and this reads
    * them back to say so.
    */
-  it('ne reecrit aucun point stocke, et la pile du patrimoine garde les parts avec les murs', async () => {
+  it('rewrites no stored point, and the wealth stack keeps the shares with the walls', async () => {
     const built = await dashboard.build(userId, 'all', null);
     expect(built.stackCategories).toEqual(['livret', 'immobilier']);
     const last = built.series[built.series.length - 1]!;

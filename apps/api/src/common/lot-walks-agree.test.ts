@@ -53,8 +53,8 @@ function heldByTheBook(lots: LotRow[]): Decimal {
   return lotBooks(lots).get(lotKey(ACCOUNT, ASSET))?.quantity ?? new Decimal(0);
 }
 
-describe('Les deux marches d une quantite repondent la meme chose', () => {
-  it('sur un historique qui s additionne, achats et ventes melees', () => {
+describe('The two walks of a quantity answer the same', () => {
+  it('on a history that adds up, buys and sales mixed', () => {
     const lots = [
       lot('2024-01-10', 'buy', '10', '1000'),
       lot('2024-03-05', 'buy', '6', '720'),
@@ -65,7 +65,7 @@ describe('Les deux marches d une quantite repondent la meme chose', () => {
     expect(heldByTheBook(lots).toString()).toBe('15');
   });
 
-  it('quand une vente depasse ce qui est detenu, puis qu un achat suit', () => {
+  it('when a sale exceeds what is held, and a buy follows', () => {
     // Dix unites detenues, quinze vendues : il s en vend dix, la ligne est soldee. Les
     // cinq de trop n'ont jamais existe, donc l'achat de cinq qui suit laisse cinq.
     const lots = [
@@ -77,14 +77,14 @@ describe('Les deux marches d une quantite repondent la meme chose', () => {
     expect(heldAtTheEnd(lots).toString()).toBe('5');
   });
 
-  it('quand une vente arrive avant le premier achat', () => {
+  it('when a sale arrives before the first buy', () => {
     // Rien a vendre : la vente ne compte pour rien, et l'achat qui suit compte en entier.
     const lots = [lot('2024-02-01', 'sell', '5', '550'), lot('2024-05-01', 'buy', '10', '1000')];
     expect(heldByTheBook(lots).toString()).toBe('10');
     expect(heldAtTheEnd(lots).toString()).toBe('10');
   });
 
-  it('quand la ligne est videe deux fois de suite', () => {
+  it('when the line is emptied twice in a row', () => {
     const lots = [
       lot('2024-01-10', 'buy', '8', '800'),
       lot('2024-02-10', 'sell', '20', '2000'),
@@ -95,13 +95,13 @@ describe('Les deux marches d une quantite repondent la meme chose', () => {
     expect(heldAtTheEnd(lots).toString()).toBe('2');
   });
 
-  it('et une ligne reellement soldee reste a zero des deux cotes', () => {
+  it('and a line really sold out stays at zero on both sides', () => {
     const lots = [lot('2024-01-10', 'buy', '7', '700'), lot('2024-08-10', 'sell', '7', '840')];
     expect(heldByTheBook(lots).toString()).toBe('0');
     expect(heldAtTheEnd(lots).toString()).toBe('0');
   });
 
-  it('jour par jour, la courbe ne passe jamais sous zero ni au-dessus du livre', () => {
+  it('day by day, the curve never goes under zero nor above the book', () => {
     const lots = [
       lot('2024-01-10', 'buy', '10', '1000'),
       lot('2024-06-01', 'sell', '15', '1650'),

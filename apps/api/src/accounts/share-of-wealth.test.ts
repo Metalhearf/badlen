@@ -136,13 +136,13 @@ function profile(valuation = valuationWith()) {
   );
 }
 
-describe('la part du patrimoine, sur un livre qui porte des dettes', () => {
-  it('sépare bien les deux dénominateurs, sans quoi ce fichier ne prouve rien', () => {
+describe('the share of wealth, on a book carrying debts', () => {
+  it('really separates the two denominators, or this file proves nothing', () => {
     expect(RING_CASH_PCT).toBe(5);
     expect(Math.round(OVER_NET_WORTH * 10) / 10).toBe(9.1);
   });
 
-  it('annonce sur /conseils le chiffre que /patrimoine dessine', async () => {
+  it('announces on the advice page the figure the wealth screen draws', async () => {
     const res = await recommendations().build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
 
@@ -154,7 +154,7 @@ describe('la part du patrimoine, sur un livre qui porte des dettes', () => {
     expect(card!.detail).not.toContain('9 %');
   });
 
-  it('annonce sur /profil le chiffre que /patrimoine dessine', async () => {
+  it('announces on the profile the figure the wealth screen draws', async () => {
     const res = await profile().build('user-1');
     expect(res.risk.byClass.find((b) => b.assetClass === 'cash')?.pct).toBe(RING_CASH_PCT);
   });
@@ -167,7 +167,7 @@ describe('la part du patrimoine, sur un livre qui porte des dettes', () => {
    * /profil read its percentages off `gross`, so this fixture would have put a hundred
    * thousand percent on both.
    */
-  it('ne divise plus rien par le patrimoine, net ou brut', async () => {
+  it('divides nothing by the net worth, gross or net', async () => {
     const poisoned = { gross: '0.02', liabilities: '0.01', net: '0.01' };
 
     const res = await recommendations(valuationWith(poisoned)).build('user-1');
@@ -185,7 +185,7 @@ describe('la part du patrimoine, sur un livre qui porte des dettes', () => {
    * shown -- a book at 8 % on the ring can no longer trip a rule announcing "part de
    * liquidités élevée", which is exactly what it used to do at 41 % of net worth.
    */
-  it('lit le seuil des liquidités élevées sur la part affichée', async () => {
+  it('reads the high-cash threshold off the share that is shown', async () => {
     const res = await recommendations().build('user-1');
     const card = res.recommendations.find((r) => r.id === 'liquidity');
     expect(card!.title).not.toBe('Part de liquidités élevée');

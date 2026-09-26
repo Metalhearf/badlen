@@ -71,29 +71,29 @@ async function refusals(body: Partial<Record<keyof PatchAccountDto, unknown>>): 
   return errors.map((e) => e.property);
 }
 
-describe('Les identifiants bancaires d un compte', () => {
-  it('accepte un IBAN et un BIC bien formes, quelle que soit la frappe', async () => {
+describe('An account\'s bank identifiers', () => {
+  it('accepts a well-formed IBAN and BIC, however they are typed', async () => {
     expect(await refusals({ iban: IBAN, bic: BIC })).toEqual([]);
     expect(
       await refusals({ iban: 'fr76 0000 0000 0012 3456 7890 134', bic: 'touc fr 0p' }),
     ).toEqual([]);
   });
 
-  it('refuse un IBAN dont la cle de controle ne tombe pas juste', async () => {
+  it('refuses an IBAN whose checksum does not come out right', async () => {
     // One digit off the IBAN above. Right country, right length, right shape.
     expect(await refusals({ iban: 'FR7600000000001234567890135' })).toEqual(['iban']);
   });
 
-  it('refuse un BIC d une longueur qui n existe pas', async () => {
+  it('refuses a BIC of a length that does not exist', async () => {
     // Nine characters: eight and eleven are the two forms ISO 9362 defines.
     expect(await refusals({ bic: 'TOUCFR0PX' })).toEqual(['bic']);
   });
 
-  it('accepte la chaine vide, qui est la facon d effacer les autres champs texte', async () => {
+  it('accepts the empty string, which is how the other text fields are cleared', async () => {
     expect(await refusals({ iban: '', bic: '' })).toEqual([]);
   });
 
-  it('stocke un IBAN sous une seule forme, quelle que soit celle qui est tapee', async () => {
+  it('stores an IBAN in one form, whichever one is typed', async () => {
     const db = world();
     await controller(db).patch(me, 'acc-courant', {
       iban: 'fr76 0000 0000 0012 3456 7890 134',
@@ -102,7 +102,7 @@ describe('Les identifiants bancaires d un compte', () => {
     expect(account(db)).toMatchObject({ iban: IBAN, bic: BIC });
   });
 
-  it('efface sur une chaine vide, et laisse la colonne tranquille sur une cle absente', async () => {
+  it('clears on an empty string, and leaves the column alone on an absent key', async () => {
     const db = world();
     const api = controller(db);
     await api.patch(me, 'acc-courant', { iban: IBAN, bic: BIC });
@@ -115,7 +115,7 @@ describe('Les identifiants bancaires d un compte', () => {
     expect(account(db)).toMatchObject({ iban: null, bic: null });
   });
 
-  it('ne touche a rien d autre du compte en ecrivant un IBAN', async () => {
+  it('touches nothing else on the account while writing an IBAN', async () => {
     const db = world();
     await controller(db).patch(me, 'acc-courant', { iban: IBAN });
     expect(account(db)).toMatchObject({

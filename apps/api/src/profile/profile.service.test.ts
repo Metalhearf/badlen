@@ -58,14 +58,14 @@ const cushion = (monthsCovered: number) => ({
  * date erases the mirror and the Synthèse tile falls back to a derived target while
  * /objectifs still shows the reader's own figure.
  */
-describe('la cible du matelas en mois, sur GET /profile', () => {
-  it('vient de la ligne du matelas', async () => {
+describe('the cushion target in months, on GET /profile', () => {
+  it('comes from the cushion row', async () => {
     const { db, profile } = world({ pro: 'cdi' });
     db.seed('goal', [cushion(6)]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBe(6);
   });
 
-  it('reste absente sans matelas, la cible se déduisant de la situation', async () => {
+  it('stays absent with no cushion, the target being derived from the situation', async () => {
     const { profile } = world({ pro: 'cdi' });
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
@@ -77,18 +77,18 @@ describe('la cible du matelas en mois, sur GET /profile', () => {
    * not a value anyone could rely on. The cushion the reader states is one they can
    * still change.
    */
-  it('ignore une valeur laissée dans le questionnaire par la version qui la recopiait', async () => {
+  it('ignores a value left in the questionnaire by a build that mirrored it', async () => {
     const { profile } = world({ pro: 'cdi', targetMonthsOverride: 9 });
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 
-  it('laisse la cible se déduire quand le matelas dit zéro mois', async () => {
+  it('lets the target be derived when the cushion says zero months', async () => {
     const { db, profile } = world({ pro: 'cdi' });
     db.seed('goal', [cushion(0)]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();
   });
 
-  it('répond une situation pour un matelas seul, questionnaire vide', async () => {
+  it('answers a situation for a cushion alone, questionnaire empty', async () => {
     const { db, profile } = world(null);
     db.seed('goal', [cushion(4)]);
     const built = await profile.build(USER);
@@ -96,7 +96,7 @@ describe('la cible du matelas en mois, sur GET /profile', () => {
     expect(built.situation?.targetMonthsOverride).toBe(4);
   });
 
-  it('ne regarde pas le matelas de quelqu un d autre', async () => {
+  it('does not look at somebody else\'s cushion', async () => {
     const { db, profile } = world({ pro: 'cdi' });
     db.seed('goal', [{ ...cushion(6), id: 'cushion-2', userId: 'user-2' }]);
     expect((await profile.build(USER)).situation?.targetMonthsOverride).toBeUndefined();

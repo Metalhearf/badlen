@@ -134,7 +134,7 @@ async function walk(svc: TransactionsService, userId: string, limit?: number) {
 }
 
 describe('TransactionsService.page', () => {
-  it('dit combien il y en a, pas seulement combien il en renvoie', async () => {
+  it('says how many there are, not only how many it serves', async () => {
     const svc = makeService(dataset(640));
 
     const page = await svc.page('u1');
@@ -143,7 +143,7 @@ describe('TransactionsService.page', () => {
     expect(page.total).toBe(640);
   });
 
-  it('compte le sous-ensemble du compte demande, pas la table entiere', async () => {
+  it('counts the requested account\'s subset, not the whole table', async () => {
     const rows = dataset(30);
     const svc = makeService(rows);
 
@@ -153,7 +153,7 @@ describe('TransactionsService.page', () => {
     expect(page.rows.every((r) => r.accountId === 'a2')).toBe(true);
   });
 
-  it("ne compte ni ne renvoie les operations d'un autre lecteur", async () => {
+  it('neither counts nor serves another reader\'s operations', async () => {
     const svc = makeService([...dataset(5, 'u1'), ...dataset(400, 'u2')]);
 
     const page = await svc.page('u1');
@@ -162,7 +162,7 @@ describe('TransactionsService.page', () => {
     expect(page.rows).toHaveLength(5);
   });
 
-  it('visite chaque operation une fois et une seule en descendant les pages', async () => {
+  it('visits each operation exactly once while walking the pages', async () => {
     const rows = dataset(640);
     const svc = makeService(rows);
 
@@ -175,7 +175,7 @@ describe('TransactionsService.page', () => {
     expect(new Set(totals).size).toBe(1);
   });
 
-  it('rend les operations de la plus recente a la plus ancienne', async () => {
+  it('serves the operations newest first', async () => {
     const svc = makeService(dataset(40));
 
     const { seen } = await walk(svc, 'u1', 7);
@@ -185,7 +185,7 @@ describe('TransactionsService.page', () => {
     expect([...dates].sort().reverse()).toEqual(dates);
   });
 
-  it('borne chaque reponse, meme quand on lui demande la table entiere', async () => {
+  it('bounds every answer, even when asked for the whole table', async () => {
     const svc = makeService(dataset(2000));
 
     expect((await svc.page('u1', { limit: TRANSACTIONS_MAX_PAGE_SIZE * 5 })).rows).toHaveLength(
@@ -199,13 +199,13 @@ describe('TransactionsService.page', () => {
    * Ignoring an unknown cursor would return the first page again, and a browser appending
    * pages turns that into every row shown twice. A refusal is the honest answer.
    */
-  it('refuse un curseur introuvable plutot que de renvoyer la premiere page', async () => {
+  it('refuses a cursor it cannot find rather than serving the first page again', async () => {
     const svc = makeService(dataset(10));
 
     await expect(svc.page('u1', { after: 'jamais-vu' })).rejects.toThrow(NotFoundException);
   });
 
-  it("refuse un curseur qui nomme la ligne d'un autre lecteur", async () => {
+  it('refuses a cursor naming another reader\'s row', async () => {
     const svc = makeService([...dataset(3, 'u1'), ...dataset(3, 'u2')]);
 
     await expect(svc.page('u1', { after: 'u2-t0001' })).rejects.toThrow(NotFoundException);

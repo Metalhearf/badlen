@@ -97,8 +97,8 @@ async function patched(payload: object) {
   return written(update);
 }
 
-describe('les taux que le lecteur corrige sur son compte', () => {
-  it('écrit les trois taux tels qu ils ont été saisis', async () => {
+describe('the rates the reader corrects on their account', () => {
+  it('writes the three rates as they were entered', async () => {
     const data = await patched({
       taxSocialPct: '15.5',
       taxIncomePct: '11',
@@ -111,7 +111,7 @@ describe('les taux que le lecteur corrige sur son compte', () => {
     expect(data.taxMaturedIncomePct).toBe('0');
   });
 
-  it('ne touche pas la colonne d un taux dont le lecteur n a rien dit', async () => {
+  it('does not touch the column of a rate the reader said nothing about', async () => {
     const data = await patched({ taxSocialPct: '15.5' });
     expect(data.taxSocialPct).toBe('15.5');
     // Absentes, et pas « écrites à la valeur du jour » : la colonne reste nulle, donc le
@@ -120,7 +120,7 @@ describe('les taux que le lecteur corrige sur son compte', () => {
     expect(data).not.toHaveProperty('taxMaturedIncomePct');
   });
 
-  it('remet à rien, et non à zéro, le taux que le lecteur reprend', async () => {
+  it('puts back to nothing, and not to zero, a rate the reader takes back', async () => {
     const data = await patched({ taxSocialPct: '', taxIncomePct: '', taxMaturedIncomePct: '' });
     expect(data.taxSocialPct).toBeNull();
     expect(data.taxIncomePct).toBeNull();
@@ -131,7 +131,7 @@ describe('les taux que le lecteur corrige sur son compte', () => {
     );
   });
 
-  it('refuse ce qui n est pas un pourcentage', async () => {
+  it('refuses what is not a percentage', async () => {
     // Au-delà de cent ce n'est plus un taux ; un nombre JSON n'est pas la forme dans
     // laquelle une décimale traverse cette API, et une lettre n'est rien du tout.
     expect((await through({ taxSocialPct: '100.0001' })).refused).toEqual(['taxSocialPct']);

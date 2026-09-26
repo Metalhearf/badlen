@@ -938,7 +938,7 @@ describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
  * label the reader has never seen arrive and be filed.
  */
 describe('the merchant filed once, on the next import', () => {
-  it('classe une nouvelle operation du meme commercant sans rien demander', async () => {
+  it('files a new operation of the same merchant without asking', async () => {
     const filedByHand = 'CARTE 05/09/25 RELAY 4 CB*0000';
     const pattern = suggestMerchantPattern(filedByHand);
     expect(pattern).toBe('RELAY');

@@ -196,14 +196,14 @@ function routesOf(value: string): string[] {
   return value.split(/,\s*(?=[A-Z]+ \/)/).map((part) => part.replace(/\s*\(.*\)$/, '').trim());
 }
 
-describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
+describe('what a reader creates, and what can be repaired', () => {
   const models = schemaModels();
 
-  it('couvre exactement les modeles que le schema declare', () => {
+  it('covers exactly the models the schema declares', () => {
     expect([...models].sort()).toEqual(Object.keys(INVENTORY).sort());
   });
 
-  it('ne nomme que des routes que les controleurs portent vraiment', () => {
+  it('names only routes the controllers really carry', () => {
     const declared = collectRoutes();
     const named = new Set<string>();
     for (const surface of Object.values(INVENTORY)) {
@@ -214,7 +214,7 @@ describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
     expect([...named].filter((r) => !declared.includes(r))).toEqual([]);
   });
 
-  it('donne une raison ecrite partout ou un verbe manque', () => {
+  it('gives a written reason wherever a verb is missing', () => {
     for (const [model, surface] of Object.entries(INVENTORY)) {
       for (const [verb, value] of Object.entries({
         create: surface.create,
@@ -233,7 +233,7 @@ describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
    * change that dropped one of these routes would otherwise only make the inventory
    * disagree with itself, quietly, in the direction of "no correction available".
    */
-  it('les trois lignes saisies a la main se corrigent et se suppriment', () => {
+  it('the three hand-entered rows can be corrected and deleted', () => {
     for (const model of ['Holding', 'ManualBalance', 'Transaction'] as const) {
       expect(typeof INVENTORY[model]!.edit, `${model}.edit`).toBe('string');
       expect(typeof INVENTORY[model]!.remove, `${model}.remove`).toBe('string');

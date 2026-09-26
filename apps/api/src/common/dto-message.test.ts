@@ -126,8 +126,8 @@ const refusing = (): Decorator[] =>
 const speaks = (d: Decorator): boolean =>
   CARRIES_ITS_OWN.has(d.name) || /\bsays(Limit|About)?\(/.test(d.args);
 
-describe('Les refus de schema', () => {
-  it('trouve bien les decorateurs qu elle pretend surveiller', () => {
+describe('The schema refusals', () => {
+  it('really finds the decorators it claims to watch', () => {
     // A scanner that silently matched nothing would pass every assertion below. The
     // count is a floor rather than a figure: it moves with every route added.
     const found = refusing();
@@ -136,14 +136,14 @@ describe('Les refus de schema', () => {
     expect(found.map((d) => d.name)).toContain('DecimalString');
   });
 
-  it('parlent tous par la table des messages', () => {
+  it('all speak through the message table', () => {
     const silent = refusing()
       .filter((d) => !speaks(d))
       .map((d) => `${d.where}  @${d.name}`);
     expect(silent).toEqual([]);
   });
 
-  it('citent leur seuil depuis le decorateur, jamais depuis la phrase', () => {
+  it('quote their threshold from the decorator, never from the sentence', () => {
     // The one rule that makes drift structural rather than a matter of care: a decorator
     // carrying a bound goes through `saysLimit`, which renders the message from
     // `ValidationArguments.constraints`. `says` there would be a fixed sentence beside a
@@ -155,7 +155,7 @@ describe('Les refus de schema', () => {
     expect(spelled).toEqual([]);
   });
 
-  it('ne laissent aucun chiffre ecrit a la main dans un saysAbout', () => {
+  it('leave no hand-written figure inside a saysAbout', () => {
     // `saysAbout` is the escape hatch for `@Matches`, whose constraint is a pattern and
     // not a bound, so the caller hands the figure over. What keeps its guarantee is that
     // it hands over the named constant the pattern was built from: a literal there is
@@ -169,7 +169,7 @@ describe('Les refus de schema', () => {
     expect(literals).toEqual([]);
   });
 
-  it('ne repassent pas par un exceptionFactory global', () => {
+  it('do not go back through a global exceptionFactory', () => {
     // The route not taken, named so a later "this would be so much shorter" has to argue
     // with the decision rather than rediscover it. Reformulating by constraint type in
     // one place cannot name the field in French, and the field name is what a reader with

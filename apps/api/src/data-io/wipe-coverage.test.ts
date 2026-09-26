@@ -97,15 +97,15 @@ function schemaModels(): string[] {
 
 const wipeSource = () => readFileSync(join(__dirname, 'wipe.service.ts'), 'utf8');
 
-describe('ce qu un effacement emporte, et ce qu il laisse', () => {
-  it('classe exactement les modeles que le schema declare', () => {
+describe('what an erasure takes, and what it leaves', () => {
+  it('files exactly the models the schema declares', () => {
     const declared = [...Object.keys(WIPED), ...Object.keys(KEPT), ...Object.keys(NEITHER)];
     expect(declared.sort()).toEqual(schemaModels().sort());
     // On exactly one of the three lists, never two.
     expect(declared).toHaveLength(new Set(declared).size);
   });
 
-  it('donne une raison ecrite pour chaque modele, des deux cotes de la ligne', () => {
+  it('gives a written reason for each model, on both sides of the line', () => {
     for (const [model, reason] of [
       ...Object.entries(WIPED),
       ...Object.entries(KEPT),
@@ -125,7 +125,7 @@ describe('ce qu un effacement emporte, et ce qu il laisse', () => {
    * common/tenant-isolation.live.test.ts, since a referential action does not exist in
    * any double.
    */
-  it('le service supprime bien chaque table qu il ne laisse pas a une cascade', () => {
+  it('the service really deletes every table it does not leave to a cascade', () => {
     const source = wipeSource();
     const cascading = Object.entries(WIPED)
       .filter(([, reason]) => reason.startsWith('Cascades from'))
@@ -154,7 +154,7 @@ describe('ce qu un effacement emporte, et ce qu il laisse', () => {
    * was asked for. So the row stays and this column goes, and the columns beside it that
    * say who the reader is are never in the same write.
    */
-  it('vide le questionnaire investisseur, et rien d autre de la ligne User', () => {
+  it('clears the investor questionnaire, and nothing else of the User row', () => {
     const source = wipeSource();
     expect(source).toContain('investorProfile: Prisma.DbNull');
     // The only write to `user` is that one update. A `data: {` naming anything else of

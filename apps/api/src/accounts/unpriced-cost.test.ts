@@ -142,8 +142,8 @@ async function bothScreens(db: FakePrisma) {
   return { pea, summary: perf.summary, coverage: perf.lotCoverage };
 }
 
-describe('Patrimoine et Performance sur une ligne que rien ne cote', () => {
-  it('rend le meme gain sur les deux ecrans, et jamais la perte de 8 000 EUR', async () => {
+describe('Wealth and Performance on a line nothing quotes', () => {
+  it('serves the same gain on both screens, and never a loss that never happened', async () => {
     const db = twoEtfs();
     quotePriced(db);
 
@@ -180,7 +180,7 @@ describe('Patrimoine et Performance sur une ligne que rien ne cote', () => {
     });
   });
 
-  it('se tait plutot que de compter un cout contre rien, quand aucune ligne n est cotee', async () => {
+  it('stays silent rather than counting a cost against nothing, when no line is priced', async () => {
     const db = twoEtfs();
 
     const { pea, summary, coverage } = await bothScreens(db);
@@ -206,7 +206,7 @@ describe('Patrimoine et Performance sur une ligne que rien ne cote', () => {
     });
   });
 
-  it('rend le chiffre des que toutes les lignes sont cotees', async () => {
+  it('serves the figure as soon as every line is priced', async () => {
     const db = twoEtfs();
     quotePriced(db);
     // The fund gets a quote of its own: 60 a share against the 50 it was bought at.
@@ -232,7 +232,7 @@ describe('Patrimoine et Performance sur une ligne que rien ne cote', () => {
     });
   });
 
-  it('compte le cout d une ligne que le lecteur a declaree morte, avec sa valeur', async () => {
+  it('counts the cost of a line the reader declared dead, with its value', async () => {
     const db = twoEtfs();
     quotePriced(db);
     // The fund is not unquotable, it is dead: the reader said so. A declared-worthless

@@ -88,7 +88,7 @@ async function loanRow() {
 }
 
 describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
-  it('n a aucun echeancier tant que ses conditions ne sont pas saisies', async () => {
+  it('has no schedule while its terms are not entered', async () => {
     const loan = await loanRow();
     expect(loan.schedule).toBeNull();
     expect(loan.originalPrincipal).toBe(0);
@@ -105,7 +105,7 @@ describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
    * The body is the shape the card sends: the two decimals as the digits typed and the
    * term as a number, which is what the columns behind them take.
    */
-  it('construit son echeancier des que les trois conditions et le jour sont ecrits', async () => {
+  it('builds its schedule as soon as the three terms and the day are written', async () => {
     await accounts.patch(userId, loanId, {
       loanOriginalPrincipal: '200000',
       loanRatePct: '2.4',
@@ -138,7 +138,7 @@ describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
    * It is the gesture a partial body has to survive -- the two columns left out keep what
    * they hold, and the schedule is rebuilt from the three together.
    */
-  it('refait l echeancier quand une seule condition est corrigee', async () => {
+  it('rebuilds the schedule when a single term is corrected', async () => {
     await accounts.patch(userId, loanId, { loanTermMonths: 300 });
 
     const loan = await loanRow();

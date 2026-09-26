@@ -438,17 +438,17 @@ describe('shareOfWealth', () => {
     { assetClass: 'real_estate', valueEur: '180000', liability: true },
   ]);
 
-  it('rend la part que la répartition a déjà calculée', () => {
+  it('serves the share the allocation has already computed', () => {
     expect(shareOfWealth(book, 'cash')).toBe(5);
     expect(shareOfWealth(book, 'equities')).toBe(95);
   });
 
-  it('ne divise pas par le patrimoine net, que la dette rabaisse', () => {
+  it('does not divide by the net worth, which debt lowers', () => {
     // 20 000 sur 220 000 nets, ce que les appelants calculaient: 9,09 %.
     expect(shareOfWealth(book, 'cash')).not.toBeCloseTo(9.09, 2);
   });
 
-  it('répond zéro pour une classe que le livre ne détient pas', () => {
+  it('answers zero for a class the book does not hold', () => {
     expect(shareOfWealth(book, 'crypto')).toBe(0);
     expect(shareOfWealth([], 'cash')).toBe(0);
   });

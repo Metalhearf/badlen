@@ -104,8 +104,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('La variation de tous les comptes, lue en une passe', () => {
-  it('dit de chaque compte exactement ce que sa propre route en dit', async () => {
+describe('Every account\'s variation, read in one pass', () => {
+  it('says of each account exactly what its own route says', async () => {
     const svc = world();
 
     const batch = await svc.forAllAccounts('alice', 'ytd');
@@ -118,13 +118,13 @@ describe('La variation de tous les comptes, lue en une passe', () => {
     }
   });
 
-  it('rend une ligne par compte du lecteur, et aucune de celui d un autre', async () => {
+  it('serves one row per account of the reader, and none of another\'s', async () => {
     const batch = await world().forAllAccounts('alice', 'ytd');
 
     expect(batch.accounts.map((it) => it.accountId).sort()).toEqual(['acc-livret', 'acc-pea']);
   });
 
-  it('garde le compte a solde saisi hors des performances, et le dit', async () => {
+  it('keeps an account with a stated balance out of the performances, and says so', async () => {
     // The whole reason `flowsKnown` travels with the figure: a passbook going from 7 500
     // to 7 620 records neither a deposit nor a month of interest, so the euro difference
     // is true and the percentage beside it would be an invention. The surface withholds
@@ -135,7 +135,7 @@ describe('La variation de tous les comptes, lue en une passe', () => {
     expect(rows.find((it) => it.accountId === 'acc-pea')?.flowsKnown).toBe(true);
   });
 
-  it('ne rend rien du tout au lecteur qui ne possede aucun compte', async () => {
+  it('serves nothing at all to a reader who owns no account', async () => {
     expect((await world().forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
   });
 });

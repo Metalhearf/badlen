@@ -93,7 +93,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!LIVE_DB_URL)("L'adresse invérifiable des sessions déjà ouvertes", () => {
-  it("vide l'adresse et laisse la session debout", async () => {
+  it('clears the address and leaves the session standing', async () => {
     const expiresAt = new Date(Date.now() + 7 * 86_400_000);
     await prisma.refreshToken.createMany({
       data: SESSIONS.map((s) => ({
@@ -131,7 +131,7 @@ describe.skipIf(!LIVE_DB_URL)("L'adresse invérifiable des sessions déjà ouver
     }
   });
 
-  it("n'a plus rien à faire au second passage", async () => {
+  it('has nothing left to do on the second pass', async () => {
     // The statement's own WHERE is what makes it cheap to run twice, and a deploy that
     // replays it must not start writing dead tuples over rows it already emptied.
     const affected = await prisma.$executeRawUnsafe(shippedStatement(), userId);

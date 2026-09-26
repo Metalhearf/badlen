@@ -147,7 +147,7 @@ describe('RealEstateService.computeForUser', () => {
    * them. `schedule: null` is the whole of what missing terms mean: no split, no payoff
    * day, no progress -- and a capital restant du like any other loan's.
    */
-  it('rend un pret sans conditions, avec son solde et sans echeancier', async () => {
+  it('serves a loan with no terms, with its balance and no schedule', async () => {
     const svc = makeService([
       {
         id: 'loanx',

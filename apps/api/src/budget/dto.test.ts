@@ -16,34 +16,34 @@ const parse = (payload: Record<string, unknown>) => plainToInstance(BudgetSeries
 const errorsFor = (payload: Record<string, unknown>) =>
   validateSync(parse(payload), { whitelist: true, forbidNonWhitelisted: true });
 
-describe('BudgetSeriesQueryDto : la portee demandee a la serie mensuelle', () => {
-  it('accepte une valeur absente, la route gardant sa portee par defaut', () => {
+describe('BudgetSeriesQueryDto: the span asked of the monthly series', () => {
+  it('accepts an absent value, the route keeping its default span', () => {
     expect(errorsFor({})).toHaveLength(0);
     expect(parse({}).months).toBeUndefined();
   });
 
-  it('convertit la chaine de l’URL en entier', () => {
+  it('turns the URL string into an integer', () => {
     expect(errorsFor({ months: '12' })).toHaveLength(0);
     expect(parse({ months: '12' }).months).toBe(12);
   });
 
-  it('accepte les bornes et ce qui est entre', () => {
+  it('accepts the bounds and what lies between them', () => {
     for (const v of ['1', '6', '12', '24', String(BUDGET_SERIES_MAX_MONTHS)]) {
       expect(errorsFor({ months: v })).toHaveLength(0);
     }
   });
 
-  it('refuse zero, le negatif, le fractionnaire et au dela de la borne', () => {
+  it('refuses zero, a negative, a fraction and anything past the bound', () => {
     for (const v of ['0', '-6', '1.5', String(BUDGET_SERIES_MAX_MONTHS + 1)]) {
       expect(errorsFor({ months: v }).map((e) => e.property)).toEqual(['months']);
     }
   });
 
-  it('refuse ce qui n’est pas un nombre', () => {
+  it('refuses what is not a number', () => {
     expect(errorsFor({ months: 'douze' }).map((e) => e.property)).toEqual(['months']);
   });
 
-  it('refuse un parametre inconnu plutot que de l’ignorer', () => {
+  it('refuses an unknown parameter rather than ignoring it', () => {
     expect(errorsFor({ window: '1y' }).map((e) => e.property)).toEqual(['window']);
   });
 });

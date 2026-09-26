@@ -82,9 +82,9 @@ function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
 const stateOf = (res: AchievementsResponse, key: string) =>
   res.tiers.flatMap((t) => t.achievements).find((a) => a.key === key)!;
 
-describe('un signal sur un compte neuf, du rapport a la celebration', () => {
+describe('a signal on a fresh account, from report to celebration', () => {
   for (const key of [...SIGNAL_KEYS].sort()) {
-    it(`${key} : rapporte, il est acquis, annonce une fois, puis se tait`, async () => {
+    it(`${key}: reported, it is earned, announced once, then silent`, async () => {
       const { service, rows } = freshAccount();
 
       // First read of a brand-new account. Only "you are here" is earned, and it is
@@ -115,7 +115,7 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
     });
   }
 
-  it('un signal repete garde sa premiere date et ne se recelebre pas', async () => {
+  it('a repeated signal keeps its first date and is not celebrated again', async () => {
     const { service, rows } = freshAccount();
     await service.build('u1');
     await service.record('u1', 'theme_picked');
@@ -138,8 +138,8 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
    * the one day it would have meant something. The registration date is what tells the
    * two apart, and it is the only thing that can: both have an empty table.
    */
-  describe('la premiere lecture, selon l age du compte', () => {
-    it('fete le premier palier du compte qui vient d etre cree', async () => {
+  describe('the first read, by the age of the account', () => {
+    it('celebrates the first milestone of an account just created', async () => {
       const { service, rows } = freshAccount();
 
       const res = await service.build('u1');
@@ -157,7 +157,7 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
       expect((await service.build('u1')).unseen).toEqual([]);
     });
 
-    it('ne fete rien de rétroactif sur un compte ancien lu pour la premiere fois', async () => {
+    it('celebrates nothing retroactive on an old account read for the first time', async () => {
       const { service, rows } = freshAccount({ daysOld: 400 });
 
       const res = await service.build('u1');
@@ -174,7 +174,7 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
      * and let the whole retroactive burst through. A first read is now what a stored
      * derived key answers, and only `build` writes one of those.
      */
-    it('ne reprend pas la rafale quand un signal arrive avant la toute premiere lecture', async () => {
+    it('does not restart the burst when a signal arrives before the very first read', async () => {
       const { service } = freshAccount({ daysOld: 400 });
 
       await service.record('u1', 'theme_picked');
@@ -187,7 +187,7 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
     });
   });
 
-  it('une remise a zero rend les signaux regagnables, celebration comprise', async () => {
+  it('a reset makes the signals earnable again, celebration included', async () => {
     const { service } = freshAccount();
     await service.build('u1');
     await service.record('u1', 'tool_used');

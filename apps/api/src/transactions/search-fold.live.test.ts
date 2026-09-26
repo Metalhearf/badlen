@@ -125,7 +125,7 @@ describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', 
    * search can no longer find. Move `foldForSearch` and this goes red, which is the signal
    * that the rows already folded by the shipped migration need a new one.
    */
-  it('remplit la colonne exactement comme la fonction partagee la remplirait', async () => {
+  it('fills the column exactly as the shared function would', async () => {
     await prisma.transaction.createMany({
       data: TEXTS.map(([label, note], i) => ({
         accountId,
@@ -160,7 +160,7 @@ describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', 
    * were folded by the migration, and the terms below are folded by the query. Nothing here
    * would fail if the two folds merely looked alike.
    */
-  it('trouve les lignes remplies par la migration avec un terme sans accent', async () => {
+  it('finds the rows filled by the migration with an unaccented term', async () => {
     const found = async (q: string) =>
       (await transactions.page(userId, { q })).rows.map((r) => r.label);
 
@@ -185,7 +185,7 @@ describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', 
   });
 
   /** A row written by the API, folded by the code rather than by the migration, same search. */
-  it('trouve sans accent une operation que le service vient d ecrire', async () => {
+  it('finds without accents an operation the service has just written', async () => {
     const created = await transactions.create(userId, {
       accountId,
       date: '2026-07-30',

@@ -22,18 +22,18 @@ const champs = (payload: Record<string, unknown>) => errorsFor(payload).map((e) 
  * contradict it, and `forbidNonWhitelisted` makes a client that sends it anyway fail
  * loudly instead of having it dropped in silence.
  */
-describe('SituationDto : la cible du matelas ne passe pas par le questionnaire', () => {
-  it('accepte le questionnaire sans elle', () => {
+describe('SituationDto: the cushion target does not travel through the questionnaire', () => {
+  it('accepts the questionnaire without it', () => {
     expect(errorsFor({ pro: 'cdi' })).toHaveLength(0);
   });
 
-  it('la refuse, quelle que soit la valeur envoyée', () => {
+  it('refuses it, whatever value is sent', () => {
     for (const v of [6, 1, 24, 0, -1, 'six', null]) {
       expect(champs({ targetMonthsOverride: v })).toEqual(['targetMonthsOverride']);
     }
   });
 
-  it('refuse aussi tout autre champ inconnu', () => {
+  it('refuses any other unknown field too', () => {
     // The controller runs with forbidNonWhitelisted, so a typo is an error rather than
     // a silently stored key on the user's JSON column.
     expect(champs({ targetMonths: 6 })).toEqual(['targetMonths']);

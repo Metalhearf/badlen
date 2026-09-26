@@ -44,20 +44,20 @@ function refusalOf(fn: () => unknown): string {
   return (thrown as BadRequestException).message;
 }
 
-describe('windowAsked: la fenetre demandee, ou un refus', () => {
-  it('rend la fenetre nommee, une par une', () => {
+describe('windowAsked: the window asked for, or a refusal', () => {
+  it('serves the named window, one by one', () => {
     for (const w of TIME_WINDOWS) expect(windowAsked(w, '1y'), w).toBe(w);
   });
 
   // Absent is not unknown: naming no window asks for the route's own default, which is
   // the documented behaviour this change had to leave standing.
-  it('rend le defaut de la route quand aucune fenetre n est nommee', () => {
+  it('serves the route\'s default when no window is named', () => {
     expect(windowAsked(undefined, '1y')).toBe('1y');
     expect(windowAsked('', '1y')).toBe('1y');
     expect(windowAsked(undefined, '7d')).toBe('7d');
   });
 
-  it('refuse une fenetre inventee en la nommant, avec celles qui existent', () => {
+  it('refuses an invented window naming it, with the ones that exist', () => {
     for (const sent of INVENTED) {
       const message = refusalOf(() => windowAsked(sent, '1y'));
       expect(message, sent).toContain(sent);
@@ -72,7 +72,7 @@ describe('windowAsked: la fenetre demandee, ou un refus', () => {
  * reach its service first. A refusal that has already computed the answer is not a
  * refusal, it is a 400 over a figure that was read anyway.
  */
-describe('Les trois routes qui prennent ?window=', () => {
+describe('The three routes that take ?window=', () => {
   function dashboard() {
     const service = { build: vi.fn().mockResolvedValue({}) };
     const controller = new DashboardController(service as never);
@@ -108,7 +108,7 @@ describe('Les trois routes qui prennent ?window=', () => {
     return { performance, controller };
   }
 
-  it('sert la fenetre nommee, et le defaut quand il n en est nomme aucune', async () => {
+  it('serves the named window, and the default when none is named', async () => {
     for (const w of TIME_WINDOWS) {
       expect(await dashboard().served(w), w).toBe(w);
 
@@ -130,7 +130,7 @@ describe('Les trois routes qui prennent ?window=', () => {
     expect(one.performance.forAccount).toHaveBeenCalledWith('u1', 'acc-1', '1y');
   });
 
-  it('refuse une fenetre inventee sur les trois, sans rien calculer', async () => {
+  it('refuses an invented window on all three, computing nothing', async () => {
     for (const sent of INVENTED) {
       const onDashboard = await dashboard().refused(sent);
 

@@ -53,8 +53,8 @@ function serviceOver(stored: UserPreferences) {
   return new AuthService(prisma, null as never, null as never, null as never);
 }
 
-describe('les préférences enregistrées une à la fois', () => {
-  it('garde celle du premier enregistrement quand le second en écrit une autre', async () => {
+describe('the preferences saved one at a time', () => {
+  it('keeps the first save\'s key when the second writes another', async () => {
     const auth = serviceOver({});
 
     await auth.updatePreferences('u-1', await throughThePipe({ lang: 'en' }));
@@ -63,7 +63,7 @@ describe('les préférences enregistrées une à la fois', () => {
     expect(after.preferences).toEqual({ lang: 'en', themeMode: 'dark' });
   });
 
-  it("n'efface pas non plus ce qu'un autre onglet vient d'écrire", async () => {
+  it('does not erase what another tab has just written either', async () => {
     // Ce que la fusion existe pour protéger : deux onglets, deux clés différentes, et
     // celui qui écrit en second ne sait rien de ce que le premier a choisi.
     const auth = serviceOver({ skin: 'ardoise', hiddenTiles: ['pnl'], sidebarCollapsed: true });
@@ -81,7 +81,7 @@ describe('les préférences enregistrées une à la fois', () => {
     });
   });
 
-  it('remplace bien la valeur quand la clé est celle qui change', async () => {
+  it('does replace the value when the key is the one that changes', async () => {
     // L'inverse du défaut : ignorer les clés absentes ne doit pas faire ignorer une clé
     // présente, y compris quand la nouvelle valeur est vide, fausse ou nulle.
     const auth = serviceOver({ skin: 'ardoise', sidebarCollapsed: true, hiddenTiles: ['pnl'] });

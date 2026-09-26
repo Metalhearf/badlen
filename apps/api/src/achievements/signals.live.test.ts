@@ -54,7 +54,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     await prisma?.$disconnect();
   });
 
-  it('un compte neuf est felicite pour son premier palier des la premiere lecture', async () => {
+  it('a fresh account is congratulated for its first milestone on the first read', async () => {
     const first = await service.build(userId);
     // Only "you are here" is earned, and on an account registered a second ago it is
     // dated and left unseen: it is the one celebration that means something on day one,
@@ -75,7 +75,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
    * data predates this list must not be greeted by it. Only the registration date can
    * tell this account from the one above, since both start with an empty table.
    */
-  it('un compte ancien lu pour la premiere fois ne recoit aucune rafale', async () => {
+  it('an old account read for the first time gets no burst', async () => {
     const stamp = Date.now();
     const old = await prisma.user.create({
       data: {
@@ -133,7 +133,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
    * took that one row as proof of an earlier read and let the whole burst through. Only
    * `build` writes a derived key, so that is what the question now asks.
    */
-  it('ne reprend pas la rafale quand un signal arrive avant la toute premiere lecture', async () => {
+  it('does not restart the burst when a signal arrives before the very first read', async () => {
     const stamp = Date.now();
     const old = await prisma.user.create({
       data: {
@@ -156,7 +156,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     await prisma.user.delete({ where: { id: old.id } });
   });
 
-  it('chaque signal se rapporte, s acquiert, s annonce une fois, et garde sa date', async () => {
+  it('every signal is reported, earned, announced once, and keeps its date', async () => {
     for (const key of [...SIGNAL_KEYS].sort()) {
       await service.record(userId, key);
 
@@ -187,7 +187,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     expect(stored.filter((r) => SIGNAL_KEYS.has(r.key))).toHaveLength(SIGNAL_KEYS.size);
   });
 
-  it('la remise a zero efface la table du lecteur et rien d autre', async () => {
+  it('the reset clears the reader\'s table and nothing else', async () => {
     const other = await prisma.user.create({
       data: {
         email: `keep-${Date.now()}@example.test`,
