@@ -7,8 +7,6 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
@@ -22,6 +20,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { ReadOnlyGuard } from './read-only.guard';
 import { localeContext } from '../common/request-locale';
 import type { AppConfig } from '../config/configuration';
+import { readSource } from '../common/sources';
 
 /**
  * The half of the password policy that is easy to get catastrophically wrong: a minimum
@@ -71,7 +70,7 @@ const LIVE_DB_URL = process.env.LIVE_DB_URL;
  * the literal keeps this file honest whenever that password changes.
  */
 function demoPasswordFromSeeding(): string {
-  const source = readFileSync(join(__dirname, '../demo/demo-seed.service.ts'), 'utf8');
+  const source = readSource('demo/demo-seed.service.ts');
   const match = /passwordHash:\s*await argon2\.hash\('([^']*)'/.exec(source);
   if (!match) throw new Error('demo-seed.service.ts no longer hashes a literal password');
   return match[1]!;

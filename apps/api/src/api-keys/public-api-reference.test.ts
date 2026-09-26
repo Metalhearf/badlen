@@ -10,6 +10,7 @@ import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto'
 import { PublicApiController } from './public-api.controller';
 import { V1ImportDto } from './dto';
 import { SCOPES_KEY } from './scopes.decorator';
+import { readSource } from '../common/sources';
 
 /**
  * `docs/api-v1.md` cannot be allowed to lie, and this is what stops it.
@@ -35,7 +36,7 @@ const DOC = join(REPO, 'docs', 'api-v1.md');
 
 /** The prefix the whole API answers under, from where it is installed. */
 function globalPrefix(): string {
-  const main = readFileSync(join(__dirname, '..', 'main.ts'), 'utf8');
+  const main = readSource('main.ts');
   const found = [...main.matchAll(/setGlobalPrefix\(\s*'([^']*)'\s*\)/g)];
   expect(found.length, 'main.ts should install exactly one global prefix').toBe(1);
   return found[0]![1]!;
@@ -191,7 +192,7 @@ describe('the claims the reference makes about being refused', () => {
     // Two sentences of the preamble, held to the guard that answers them. They are the
     // reference's only claim a decorator does not carry, and the one an MCP caller reads
     // to tell "my key is wrong" from "my key is short a scope".
-    const guard = readFileSync(join(__dirname, 'api-key.guard.ts'), 'utf8');
+    const guard = readSource('api-keys/api-key.guard.ts');
     expect(guard).toContain('throw new UnauthorizedException');
     expect(guard).toContain('throw new ForbiddenException');
     const doc = readFileSync(DOC, 'utf8');
@@ -202,7 +203,7 @@ describe('the claims the reference makes about being refused', () => {
   it('is right that an unknown key in a body is refused rather than dropped', () => {
     // `whitelist` alone would strip the unknown field silently, and the reference says
     // 400. Both options are read off main.ts, where the pipe is installed.
-    const main = readFileSync(join(__dirname, '..', 'main.ts'), 'utf8');
+    const main = readSource('main.ts');
     expect(main).toContain('whitelist: true');
     expect(main).toContain('forbidNonWhitelisted: true');
     expect(readFileSync(DOC, 'utf8')).toContain('forbidNonWhitelisted');

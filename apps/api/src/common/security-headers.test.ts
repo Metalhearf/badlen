@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -11,6 +11,7 @@ import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SECURITY_HEADERS, securityHeaders } from './security-headers';
 import { spaHandler } from '../static/spa';
+import { readSource } from './sources';
 
 /**
  * Headers are a wire property, so this stands up the chain main.ts builds, in the same
@@ -282,7 +283,7 @@ describe('the headers on an answer the body parser gives on its own', () => {
   });
 
   it('is the order main.ts really registers them in', () => {
-    const source = readFileSync(join(__dirname, '..', 'main.ts'), 'utf8');
+    const source = readSource('main.ts');
     const headersAt = source.indexOf('app.use(securityHeaders())');
     const parserAt = source.indexOf('app.useBodyParser(');
     expect(headersAt).toBeGreaterThan(-1);
