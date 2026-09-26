@@ -410,9 +410,6 @@ jobs:
   # Locally they are `pnpm --filter @badlen/web test:e2e` against a running dev stack;
   # CONTRIBUTING.md has the details.
   #
-  # `QUARANTINE` in apps/web/e2e/helpers.ts keeps the record of what is switched off and
-  # the bar a new entry has to clear; it is not copied here.
-  #
   # The condition is spelled out on both jobs rather than shared through a YAML
   # anchor: an anchor has to be declared somewhere, and every spot available here is
   # either a job GitHub would try to run or a top-level key it rejects.

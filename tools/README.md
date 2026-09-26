@@ -70,6 +70,12 @@ the files hold wall-clock budgets, and `src/data-io/roundtrip.live.test.ts` invo
 into two databases, since its seeding and restoring phases both create the same unique
 email and cannot share one.
 
+It ends on the job's own guard, and that is the step worth knowing about: vitest exits 0
+on a file it skipped entirely, so a run that reached no database is green everywhere else.
+Every file on disk must have been loaded as often as a step invokes it, nothing failed,
+and nothing skipped but the roundtrip's two phases seeing each other's tests. The counts
+are printed and asserted on nothing, so adding a live test leaves it silent.
+
 The container is not negotiable, and that is the one design decision worth knowing: the
 roundtrip needs databases that have never seen its account, `prisma migrate reset` refuses
 to run unattended under prisma 7, and this repository depends on no `psql`. A fresh

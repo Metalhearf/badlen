@@ -17,7 +17,12 @@
  *   - `--no-file-parallelism`, since two of these files hold wall-clock budgets and this
  *     machine has two cores;
  *   - `src/data-io/roundtrip.live.test.ts` twice, into two databases, because its
- *     seeding phase and its restoring phase both create the same unique email.
+ *     seeding phase and its restoring phase both create the same unique email;
+ *   - and the guard that job ends on, because the exit codes above prove nothing on
+ *     their own: vitest exits 0 on a file it skipped entirely, which is exactly what a
+ *     suite that never saw its database looks like. Every file found on disk has to
+ *     have run, as many times as a step here invokes it, with nothing failed and
+ *     nothing skipped but the roundtrip's two phases seeing each other's tests.
  *
  * From the repository root, with a port nothing else is on:
  *
@@ -38,7 +43,7 @@
  * somebody's real transactions.
  */
 import { spawnSync } from 'node:child_process';
-import { readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -103,6 +108,68 @@ function waitForPostgres(name) {
   return false;
 }
 
+/**
+ * What the `None of them was quietly skipped` step of the live job asserts, test by test.
+ *
+ * Green exit codes are not the property: with no LIVE_DB_URL every file above is still
+ * loaded and still reported, and every one of its tests reads as skipped while the run
+ * says nothing. So the reports are read instead of the statuses, and the four facts are
+ * the job's own: every file found on disk was loaded as often as a step invokes it, no
+ * file ran that is not one of them, nothing failed, and nothing was skipped except the
+ * roundtrip's two phases seeing each other's tests.
+ *
+ * No count is asserted, for the reason the job spells out: a total goes red on the next
+ * commit that adds a live test, and a guard that cries wolf gets deleted.
+ */
+function quietlySkipped(suites, reportDir) {
+  const want = new Map(suites.map((file) => [file, file === TWO_PHASE ? 2 : 1]));
+  const reports = ['shared', 'seed', 'restore'].map((name) =>
+    JSON.parse(readFileSync(join(reportDir, `${name}.json`), 'utf8')),
+  );
+  const runs = reports
+    .flatMap((report) => report.testResults)
+    .map((file) => ({
+      file: suites.find((suite) => file.name.endsWith(suite)) ?? file.name,
+      tests: file.assertionResults,
+    }));
+
+  const wrong = [];
+  for (const [file, times] of want) {
+    const got = runs.filter((run) => run.file === file).length;
+    if (got !== times) wrong.push(`${file} was loaded ${got} time(s), expected ${times}`);
+  }
+  for (const run of runs) {
+    if (!want.has(run.file)) wrong.push(`${run.file} ran and is no live suite on disk`);
+  }
+  for (const run of runs) {
+    for (const test of run.tests) {
+      if (test.status === 'failed') wrong.push(`${run.file} failed: ${test.fullName}`);
+    }
+  }
+  for (const run of runs.filter((run) => run.file !== TWO_PHASE)) {
+    for (const test of run.tests) {
+      if (test.status !== 'passed')
+        wrong.push(`${run.file} did not run (${test.status}): ${test.fullName}`);
+    }
+  }
+  const phases = runs.filter((run) => run.file === TWO_PHASE);
+  for (const name of new Set(phases.flatMap((phase) => phase.tests.map((t) => t.fullName)))) {
+    const ran = phases.some((phase) =>
+      phase.tests.some((test) => test.fullName === name && test.status === 'passed'),
+    );
+    if (!ran) wrong.push(`${TWO_PHASE} ran ${name} in neither phase`);
+  }
+
+  const sum = (read) => reports.reduce((total, report) => total + read(report), 0);
+  console.log({
+    passed: sum((r) => r.numPassedTests),
+    skipped: sum((r) => r.numPendingTests),
+    failed: sum((r) => r.numFailedTests),
+    fileRuns: runs.length,
+  });
+  return wrong;
+}
+
 function main() {
   if (!PG_PORT) die('set PG_PORT to a free port of your own, for instance PG_PORT=55613 pnpm live');
   if (FORBIDDEN_PORTS.has(PG_PORT)) die(`${PG_PORT} belongs to the running instance`);
@@ -131,6 +198,8 @@ function main() {
   const SEED_DB = url('live_roundtrip_seed');
   const RESTORE_DB = url('live_roundtrip_restore');
   const dumpDir = join(tmpdir(), `badlen-roundtrip-${process.pid}`);
+  const reportDir = join(tmpdir(), `badlen-live-reports-${process.pid}`);
+  mkdirSync(reportDir, { recursive: true });
 
   const steps = [];
   const step = (title, fn) => {
@@ -139,8 +208,13 @@ function main() {
     steps.push({ title, ok });
     return ok;
   };
-  const vitest = (files, env) => () =>
-    run('pnpm', ['--filter', '@badlen/api', 'exec', 'vitest', 'run', '--no-file-parallelism', ...files], { env }); // prettier-ignore
+  // The json report is what the guard below reads, test by test: `--reporter=default`
+  // has to be named again for the run to stay readable while it is written.
+  const vitest = (files, env, report) => () =>
+    run('pnpm', ['--filter', '@badlen/api', 'exec', 'vitest', 'run', '--no-file-parallelism',
+      '--reporter=default', '--reporter=json',
+      `--outputFile.json=${join(reportDir, `${report}.json`)}`,
+      ...files], { env }); // prettier-ignore
 
   // A migration that fails makes every suite after it meaningless, so it stops the run;
   // a suite that fails does not, since the point is to see everything that is red in one
@@ -156,16 +230,23 @@ function main() {
 
   try {
     prepare('prepare the database the shared suites use', SUITES_DB);
-    step(`the ${shared.length} suites that share a database`, vitest(shared, { LIVE_DB_URL: SUITES_DB })); // prettier-ignore
+    step(
+      `the ${shared.length} suites that share a database`,
+      vitest(shared, { LIVE_DB_URL: SUITES_DB }, 'shared'),
+    );
     prepare('prepare the database the roundtrip is seeded into', SEED_DB);
     step(
       'the roundtrip, filling an account and taking both exports',
-      vitest([TWO_PHASE], { LIVE_DB_URL: SEED_DB, LIVE_PHASE: 'seed', LIVE_DUMP_DIR: dumpDir }),
+      vitest(
+        [TWO_PHASE],
+        { LIVE_DB_URL: SEED_DB, LIVE_PHASE: 'seed', LIVE_DUMP_DIR: dumpDir },
+        'seed',
+      ),
     );
     prepare('prepare the empty database the roundtrip restores into', RESTORE_DB);
     step(
       'the roundtrip, restoring both exports and comparing every column',
-      vitest([TWO_PHASE], { LIVE_DB_URL: RESTORE_DB, LIVE_DUMP_DIR: dumpDir }),
+      vitest([TWO_PHASE], { LIVE_DB_URL: RESTORE_DB, LIVE_DUMP_DIR: dumpDir }, 'restore'),
     );
   } catch (error) {
     console.error(`\nlive-suites: ${error.message}`);
@@ -179,8 +260,19 @@ function main() {
   console.log(`\n=== ${suites.length} live files, ${steps.length} steps ===`);
   for (const { title, ok } of steps) console.log(`${ok ? 'ok  ' : 'FAIL'}  ${title}`);
   const failed = steps.filter((s) => !s.ok);
-  if (failed.length || steps.length < 6) die(`${failed.length} step(s) failed`);
-  console.log('every live suite ran against a real PostgreSQL');
+  if (failed.length || steps.length < 6) {
+    rmSync(reportDir, { recursive: true, force: true });
+    die(`${failed.length} step(s) failed`);
+  }
+
+  console.log('\n=== none of them was quietly skipped ===');
+  const wrong = quietlySkipped(suites, reportDir);
+  rmSync(reportDir, { recursive: true, force: true });
+  if (wrong.length) {
+    for (const line of wrong) console.error(`  ${line}`);
+    die('the live suites did not run the way this script claims');
+  }
+  console.log('every live test ran against a real PostgreSQL');
 }
 
 main();

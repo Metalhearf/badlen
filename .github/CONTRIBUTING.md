@@ -193,8 +193,9 @@ What a night costs, and why `check` and the live-database job sit the schedule o
 beside those jobs in `.github/workflows/ci.yml`, where you would go to change either. The figures
 are not repeated here.
 
-A test can be quarantined with `test.fixme` rather than repaired; none is today. Never lift
-one by rewriting the assertion until it passes.
+No test in this suite is switched off, and none should be. One that has become wrong is
+rewritten to walk what replaced the screen it walked; it is never made to pass again by
+weakening what it asserts.
 
 Run them locally for anything in between — that is what the command above is for.
 

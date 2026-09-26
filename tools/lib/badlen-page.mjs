@@ -176,61 +176,26 @@ export async function signInOnce(browser, base) {
 /* ---------------------------------------------------------------- the routes -- */
 
 /**
- * The routes, as the paths in `apps/web/src/App.tsx` list them, minus the redirects.
+ * Every address the sweeps walk, read from the same inventory the end-to-end suite reads.
  *
- * `/patrimoine` is deliberately only the entry point: its categories, its tabs and its
- * accounts carry ids that belong to the seeded database and cannot be written down here,
- * so they are discovered by following links (see `discoverRoutes`). That screen is where
- * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
- * it is reached rather than skipped.
+ * It used to be typed out here, and a fourth hand-written route list is a fourth list that
+ * does not follow: the categories, the tabs, the course chapters, the glossary and the
+ * administration tab were all shipped without entering it, so a sweep that printed a clean
+ * report had measured none of them. `apps/web/e2e/routes.ts` parses App.tsx instead, and
+ * its `coverageGaps` fails a test when a route reaches neither a walk nor a written reason.
  *
- * `/immobilier` is not written here either, for the same reason and although it is a
- * static path: it is one of those categories, and it is reached by following the link the
- * sidebar draws to it.
+ * Node strips the types on import, so a `.ts` module is read here without a build step.
  *
- * `/comptes`, `/comptes-v2`, `/positions` and `/transactions` were four addresses of this
- * section and none of them exists any more: the two lists that had pages of their own are
- * its `/lignes` and `/operations` tabs. They are reached the way every other page of the
- * section is, by following the links (see `discoverRoutes`), which is also what keeps this
- * list from naming a screen twice.
+ * What the inventory cannot name is what carries an account id, and that is what
+ * `discoverRoutes` follows links for.
  */
-export const STATIC_ROUTES = [
-  '',
-  'conseils',
-  'objectifs',
-  'objectifs/matelas',
-  'patrimoine',
-  'ajouter',
-  'budget',
-  'evolution',
-  'performance',
-  'frais',
-  'projections',
-  'progression',
-  'apprendre',
-  'apprendre/concepts',
-  'apprendre/pyramide',
-  // The eight tools, one address each: `/outils/:slug` is a single route in App.tsx
-  // and every slug draws a different page, most of them around a chart of their own, so
-  // a slug missing from this list is a page in no sweep at all. The slugs are
-  // `components/tools/registry.tsx` and stay French.
-  'outils',
-  'outils/simulateur-patrimoine',
-  'outils/interets-composes',
-  'outils/objectif-epargne',
-  'outils/monte-carlo',
-  'outils/pret-immobilier',
-  'outils/budget-mensuel',
-  'outils/erosion-monetaire',
-  'outils/regle-72',
-  'reglages',
-  'reglages/apparence',
-  'reglages/securite',
-  'reglages/acces',
-  'reglages/donnees',
-  'reglages/categories',
-  'reglages/apropos',
-];
+const inventory = await import('../../apps/web/e2e/routes.ts');
+
+/** The paths as the tools spell them: relative, since every caller writes `${BASE}/${r}`. */
+const relative = (routes) => routes.map((route) => route.replace(/^\//, ''));
+
+/** Everything behind the sign-in, the 404 page included. */
+export const STATIC_ROUTES = relative(inventory.APP_ROUTES);
 
 /**
  * The three screens a reader sees before there is a session, and the only ones a sweep
@@ -240,11 +205,8 @@ export const STATIC_ROUTES = [
  * browser is sent away from `/connexion` by the page itself, and a signed-out one is sent
  * *to* it from everything above. So a run measures one list or the other, never both, and
  * a sweep that signs in the way `signInOnce` does has never measured any of these.
- *
- * `/reinitialiser` draws its form before the token is checked, so any string gets the
- * screen.
  */
-export const PUBLIC_ROUTES = ['connexion', 'mot-de-passe-oublie', 'reinitialiser?token=sweep'];
+export const PUBLIC_ROUTES = relative(inventory.PUBLIC_ROUTES);
 
 /**
  * The first segments of the wealth section's pages other than its home, which sits at
@@ -267,8 +229,8 @@ async function linksUnderAccounts(page, base, from, timeout) {
 }
 
 /**
- * The addresses of the wealth section that only the seeded data knows: every category,
- * the tabs of the first one, and the first account of each.
+ * The addresses of the wealth section that only the seeded data knows: one account per
+ * category, and anything else the links lead to that App.tsx does not declare.
  *
  * Followed rather than written down because they carry account ids. One account per
  * category on purpose: walking breadth-first from the landing page comes back with three
@@ -297,5 +259,9 @@ export async function discoverRoutes(page, base, { timeout = 20_000, limit = 20 
       if (!found.includes(href) && found.length < limit) found.push(href);
     }
   }
-  return found.map((href) => href.replace(/^\//, ''));
+  // Only what `STATIC_ROUTES` cannot name: the categories and their tabs are declared in
+  // App.tsx and already walked, so reporting them again would say a sweep discovered
+  // addresses it was going to visit anyway, and hide the one thing this walk is for.
+  const known = new Set(STATIC_ROUTES);
+  return found.map((href) => href.replace(/^\//, '')).filter((route) => !known.has(route));
 }

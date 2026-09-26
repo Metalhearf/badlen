@@ -335,14 +335,15 @@ BASE=http://localhost:5173 WIDTHS=390,768 pnpm responsive
 | `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.                |
 | `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                              |
 
-The default route list is the paths in `apps/web/src/App.tsx`, plus the addresses under
-`/comptes` it discovers by following links, since those carry account ids that belong
-to the seeded database. The discovered ones are printed before the sweep starts.
+The default route list is `apps/web/e2e/routes.ts`, the inventory the end-to-end suite
+walks, which parses the route table out of `apps/web/src/App.tsx`. To it the sweep adds the
+addresses of the wealth section it discovers by following links, since those carry account
+ids that belong to the seeded database. The discovered ones are printed before it starts.
 
-`/outils/:slug` is one route in `App.tsx` and eight pages to a reader, each around a chart
-of its own, so the eight slugs are written out one by one (they live in
-`components/tools/registry.tsx` and stay French). A route that a router calls one page and
-a reader calls eight has to be counted the reader's way.
+A route that a router calls one page and a reader calls eight is counted the reader's way,
+and the inventory is where that happens: `/outils/:slug` becomes the eight slugs of
+`components/tools/registry.tsx`, and `/apprendre/cours/:slug` the chapters of the course
+locale, each read from the file the app itself renders.
 
 ### Reading the report
 
