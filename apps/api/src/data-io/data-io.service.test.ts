@@ -2107,7 +2107,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
 describe('the type the restore reads, against the versions it really reads', () => {
   /** The docblock itself, unwrapped into one line so a sentence can be picked out of it. */
   function importableExportDoc(): string {
-    const source = readFileSync(join(__dirname, 'data-io.service.ts'), 'utf8');
+    const source = readFileSync(join(__dirname, 'export-format.ts'), 'utf8');
     const before = source.slice(0, source.indexOf('export interface ImportableExport'));
     return before
       .slice(before.lastIndexOf('/**'))
