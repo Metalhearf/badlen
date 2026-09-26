@@ -403,12 +403,12 @@ describe('RecommendationsController', () => {
 });
 
 /**
- * La reserve dont ce conseil parle est celle que le lecteur a designee.
+ * The reserve this advice speaks of is the one the reader named.
  *
- * Deux comptes liquides, un seul lie au matelas : 49 638 € sur 750 € par mois font 66,2
- * mois, la ligne que /objectifs/matelas et la tuile Synthese affichent toutes les deux.
- * Diviser les 74 617 € des deux comptes par ce meme mois donnerait 99,5, et ce conseil
- * porte le mot « matelas » : il aurait contredit les deux ecrans avec leurs propres mots.
+ * Two liquid accounts, one of them linked to the cushion: the months the cushion page and
+ * the Synthese tile both show come from that account alone. Dividing both accounts by the
+ * same monthly cost gives a larger figure, and this card carries the word "matelas": it
+ * would contradict the two screens in their own words.
  */
 describe('RecommendationsService: the months of reserve', () => {
   const cashAccount = (id: string, name: string, type: string, valueEur: string) => ({
@@ -428,10 +428,10 @@ describe('RecommendationsService: the months of reserve', () => {
   function ownerService(cushion: Cushion) {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
-      // 9 000 € sur douze mois : 750 € par mois, le meme mois que le matelas. Une ligne
-      // entiere, parce que la depense se lit desormais par `countedTransactions`, qui
-      // apparie les virements entre comptes du lecteur avant de compter quoi que ce soit
-      // et regarde donc aussi le libelle, la date et le compte.
+      // Twelve months of spending, so the monthly cost is the cushion's own. A whole row,
+      // because the spending is read through `countedTransactions`, which pairs the
+      // transfers between the reader's own accounts before counting anything and
+      // therefore reads the label, the date and the account too.
       transaction: {
         findMany: vi.fn().mockResolvedValue([
           {
@@ -478,20 +478,19 @@ describe('RecommendationsService: the months of reserve', () => {
         monthsCovered: 6,
       }),
     );
-    // A la decimale pres, comme toutes les bandes : arrondir au mois entier faisait
-    // porter deux verdicts opposes a un meme chiffre imprime une fois le plafond ramene
-    // a 9 -- 8,6 et 9,4 s affichaient tous deux « 9 mois ».
+    // To the decimal, like every band: rounded to whole months, two figures either side
+    // of a threshold print the same words and carry opposite verdicts.
     expect(card?.metric).toBe('66,2 mois');
     expect(card?.detail).toContain('66,2 mois');
     expect(card?.detail).toContain('matelas de sécurité');
-    // Le chiffre des deux comptes reunis, celui que ce conseil donnait.
+    // The figure the two accounts together would give.
     expect(card?.detail).not.toContain('99');
   });
 
   it('speaks of every liquid account while no cushion is stated', async () => {
     const card = await liquidity(ownerService(null));
-    // 74 617,22 / 750 : les 99 mois du proprietaire. Aucun autre ecran n avance de
-    // chiffre concurrent tant que le lecteur n a designe aucun compte.
+    // Every liquid account over the monthly cost. No other screen states a rival figure
+    // while the reader has named no account.
     expect(card?.metric).toBe('99,5 mois');
     expect(card?.detail).toContain('Vos liquidités');
   });
@@ -504,8 +503,7 @@ describe('RecommendationsService: the months of reserve', () => {
         monthsCovered: 6,
       }),
     );
-    // Aucun mois n'est avance : la part des liquidites, qui ne compte pas de mois et ne
-    // peut donc contredire aucun ecran.
+    // No month is stated: the cash share counts no months and can contradict no screen.
     expect(card?.detail).not.toContain('mois');
     expect(card?.title).toBe('Part de liquidités élevée');
   });
@@ -718,12 +716,11 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
   });
 
   /**
-   * Ce que dit la carte d'une enveloppe mûre, et c'est deux phrases et non une.
+   * What the card says of a mature envelope, and that is two sentences and not one.
    *
-   * Une seule les couvrait toutes les deux jusqu'au 6 septembre 2026 : « les gains sont
-   * exonérés d'impôt sur le revenu au retrait ». Vrai d'un PEA de plus de cinq ans, faux
-   * d'une assurance-vie de plus de huit ans, dont l'impôt tombe à 7,5 % au-delà de
-   * l'abattement — ce que le cours embarqué dans le même produit enseignait déjà.
+   * One sentence covering both says the gains leave income tax behind on withdrawal. True
+   * of a mature PEA, false of a mature assurance-vie, whose income tax falls to 7.5 %
+   * above the allowance, which the course shipped in the same product already teaches.
    */
   it('does not call a mature life-insurance contract exempt from income tax', async () => {
     const { svc } = makeWrapper(-40);
@@ -731,8 +728,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     const card = fr.recommendations.find((r) => r.id === 'tax-av-1');
 
     expect(card?.detail).not.toContain('exonérés');
-    // Les deux taux nommés, et ils viennent de la table partagée : 17,2 % de prélèvements
-    // sociaux, plus 7,5 % d'impôt au-delà d'un abattement que Badlen ne connaît pas.
+    // Both rates named, and both from the shared table: the social levies, plus the
+    // income tax above an allowance this application does not know.
     expect(card?.detail).toContain('17,2 % de prélèvements sociaux');
     expect(card?.detail).toContain("7,5 % d'impôt sur le revenu au-delà de l'abattement annuel");
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.detail).toContain(
@@ -741,13 +738,12 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
   });
 
   /**
-   * L'abattement annuel est celui de l'assurance-vie, et d'elle seule.
+   * The annual allowance belongs to the assurance-vie and to it alone.
    *
-   * Un PEA mûr est exonéré par défaut, donc il reçoit l'autre phrase — sauf si le lecteur
-   * saisit un impôt sur le revenu après cinq ans, ce que la carte de réglage lui permet
-   * depuis ce chantier. La phrase servie alors ne doit pas lui parler d'un abattement
-   * annuel qu'un plan n'a pas : le taux décide de laquelle des deux nouvelles est vraie,
-   * l'enveloppe décide de ce que ce taux frappe.
+   * A mature PEA is exempt by default, so it gets the other sentence, unless the reader
+   * states an income tax rate past five years, which the settings card lets them do. The
+   * sentence served then must not mention an allowance a plan does not have: the rate
+   * decides which of the two is true, the envelope decides what that rate strikes.
    */
   it('mentions an annual allowance only where one exists', async () => {
     const { svc } = makeWrapper(-40, { type: 'pea', taxMaturedIncomePct: '12.8' });
@@ -755,8 +751,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     const card = fr.recommendations.find((r) => r.id === 'tax-pea-1');
 
     expect(card?.severity).toBe('good');
-    // Le taux saisi est nommé, et il n'est pas nul : la phrase de l'exonération serait
-    // fausse ici, celle de l'abattement le serait autant.
+    // The stated rate is named and is not zero: the exemption sentence would be false
+    // here, and the allowance sentence just as false.
     expect(card?.detail).toContain("12,8 % d'impôt sur le revenu");
     expect(card?.detail).not.toContain('abattement');
     expect(card?.detail).not.toContain('exonérés');
@@ -764,8 +760,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
   });
 
   /**
-   * Et un PEA que personne n'a corrigé garde la sienne : ses gains quittent vraiment
-   * l'impôt sur le revenu à cinq ans, donc c'est là que le mot « exonérés » est juste.
+   * And a PEA nobody has corrected keeps its own: its gains really do leave income tax
+   * behind at five years, which is where the word "exonérés" is right.
    */
   it('keeps the exemption for a PEA nobody has corrected', async () => {
     const { svc } = makeWrapper(-40, { type: 'pea' });
@@ -777,13 +773,12 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
   });
 
   /**
-   * Le cap des huit ans reste une échéance même quand le taux d'après ne baisse pas.
+   * The eight-year threshold stays a deadline even when the rate beyond it does not fall.
    *
-   * Le cas nommé par la loi : au-delà de 150 000 EUR de versements, l'impôt d'une
-   * assurance-vie mûre reste à 12,8 %. Le taux ne bouge donc pas, mais le cap est ce qui
-   * ouvre l'abattement annuel, et c'est lui que la carte date. Elle ne promet aucune
-   * baisse de taux et n'en cite aucun : elle dit qu'un retrait avant cette date coûterait
-   * l'antériorité du contrat, ce qui reste vrai.
+   * Past 150 000 EUR of premiums a mature assurance-vie keeps the flat income-tax rate, so
+   * the rate does not move; the threshold is what opens the annual allowance, and that is
+   * what the card dates. It promises no fall and quotes no rate: it says a withdrawal
+   * before that date would cost the contract's seniority, which stays true.
    */
   it('dates the threshold even when the rate beyond it does not fall', async () => {
     const { svc, day } = makeWrapper(487, { taxMaturedIncomePct: '12.8' });
@@ -792,8 +787,8 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
 
     expect(card?.deadline).toBe(day);
     expect(card?.severity).toBe('info');
-    // Aucun taux dans la phrase, donc rien qui promette une baisse : c'est ce qui la rend
-    // servable sur un contrat dont le taux d'après le cap est celui d'aujourd'hui.
+    // No rate in the sentence, so nothing promising a fall: that is what makes it
+    // servable on a contract whose rate past the threshold is today's.
     expect(card?.detail).not.toMatch(/\d+,\d+ %/);
     expect(card?.detail).toContain('antériorité fiscale');
     expect(en.recommendations.find((r) => r.id === 'tax-av-1')?.deadline).toBe(day);

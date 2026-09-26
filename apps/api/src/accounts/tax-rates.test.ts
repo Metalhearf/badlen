@@ -6,29 +6,24 @@ import { AccountsService } from './accounts.service';
 import { PatchAccountDto } from './dto';
 
 /**
- * Les trois taux que le lecteur peut corriger sur un compte, du corps de la requête
- * jusqu'aux colonnes — et ce que valent ces colonnes une fois relues.
+ * The three rates a reader may correct on an account, from the request body to the
+ * columns, and what those columns are worth once read back.
  *
- * La carte d'estimation et la phrase du moteur de conseils lisent toutes deux
- * `taxRatesFor` : ce qui compte ici est donc que la correction ARRIVE dans la ligne, et
- * qu'une colonne laissée tranquille reste `null`. Trois propriétés, et chacune casse un
- * mode de panne distinct :
+ * The estimate card and the advice engine both read `taxRatesFor`, so what matters here
+ * is that the correction REACHES the row and that a column left alone stays `null`. Three
+ * properties, each breaking a distinct failure:
  *
- *  - **écrire ce qui a bougé, et rien d'autre.** Un lecteur qui corrige ses prélèvements
- *    sociaux n'a rien dit de son impôt sur le revenu ; écrire le taux du jour dans sa
- *    ligne au passage sortirait le compte de la table partagée pour de bon, et la
- *    prochaine loi de finances déplacerait `tax.ts` pendant que la ligne citerait
- *    l'ancien chiffre sous les mots « les taux que vous avez saisis ». C'est le treizième
- *    exemplaire du barème, en pire : une ligne de base est plus dure à corriger qu'un
- *    fichier.
- *  - **vider n'est pas mettre à zéro.** `null` veut dire « le cas courant » et zéro veut
- *    dire zéro — la réponse d'un foyer dont l'abattement couvre toute la plus-value. Les
- *    deux sont de vraies réponses et la route doit les distinguer.
- *  - **un taux est un pourcentage.** Au-delà de cent ce n'en est plus un, et la colonne
- *    est un `Decimal(9,4)` et non le `Decimal(38,2)` des montants.
+ *  - write what moved and nothing else. A reader correcting their social levies has said
+ *    nothing about their income tax, and writing today's rate into their row would take
+ *    the account out of the shared table for good, leaving it quoting an old figure under
+ *    the words "the rates you entered" the next time a finance law moves `tax.ts`.
+ *  - clearing is not setting to zero. `null` means the ordinary case and zero means zero,
+ *    which is the answer of a household whose allowance covers the whole gain.
+ *  - a rate is a percentage. Past a hundred it is not one, and the column is a
+ *    `Decimal(9,4)` rather than the `Decimal(38,2)` an amount travels in.
  *
- * Le compte frère de ce fichier est `contribution-cap.test.ts` : même forme, même double
- * Prisma, pour l'autre chiffre que le lecteur déclare sur son compte.
+ * The sibling of this file is `contribution-cap.test.ts`: same shape, same Prisma double,
+ * for the other figure a reader declares on their account.
  */
 
 function accountsService(prisma: Record<string, unknown>) {
@@ -44,7 +39,7 @@ function accountsService(prisma: Record<string, unknown>) {
   );
 }
 
-/** Un double Prisma tenant une assurance-vie du lecteur, et ce que la route lui écrit. */
+/** A Prisma double holding one of the reader's life-insurance contracts. */
 function world(account: Record<string, unknown> = {}) {
   const update = vi.fn().mockResolvedValue({});
   const prisma = {
@@ -57,19 +52,19 @@ function world(account: Record<string, unknown> = {}) {
   return { svc: accountsService(prisma), update };
 }
 
-/** Ce que la route a écrit dans la ligne, après un PATCH. */
+/** What the route wrote into the row, after a PATCH. */
 function written(update: ReturnType<typeof vi.fn>): Record<string, unknown> {
   return (update.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
 }
 
 /**
- * Le corps passé au tuyau de validation que l'application monte globalement
- * (`main.ts` : `whitelist`, `forbidNonWhitelisted`, `transform`), et ce qu'il en refuse.
+ * The body put through the validation pipe the application installs globally, and what it
+ * refuses of it.
  *
- * Les cas d'écriture y passent aussi, plutôt que d'appeler le service avec un objet
- * écrit à la main : `whitelist` retire du corps ce qu'aucun champ du DTO ne déclare, donc
- * une route qui n'accepterait pas ces trois taux les perdrait AVANT le service, et un
- * test qui court-circuite la validation ne le verrait jamais.
+ * The write cases go through it too, rather than calling the service with a hand-written
+ * object: `whitelist` strips whatever no DTO field declares, so a route that did not
+ * accept these three rates would lose them BEFORE the service, and a test short-circuiting
+ * the validation would never see it.
  */
 async function through(payload: object) {
   let refused: string[] = [];
@@ -88,7 +83,7 @@ async function through(payload: object) {
   return { refused, body };
 }
 
-/** Ce que le service écrit pour un corps arrivé par la route, validation comprise. */
+/** What the service writes for a body that arrived through the route. */
 async function patched(payload: object) {
   const { svc, update } = world();
   const { refused, body } = await through(payload);
@@ -106,16 +101,16 @@ describe('the rates the reader corrects on their account', () => {
     });
     expect(data.taxSocialPct).toBe('15.5');
     expect(data.taxIncomePct).toBe('11');
-    // Zéro est une vraie réponse, celle d'un foyer dont l'abattement couvre toute la
-    // plus-value : il doit arriver dans la colonne comme un taux et non comme un vide.
+    // Zero is a real answer, a household whose allowance covers the whole gain: it has to
+    // reach the column as a rate and not as an emptiness.
     expect(data.taxMaturedIncomePct).toBe('0');
   });
 
   it('does not touch the column of a rate the reader said nothing about', async () => {
     const data = await patched({ taxSocialPct: '15.5' });
     expect(data.taxSocialPct).toBe('15.5');
-    // Absentes, et pas « écrites à la valeur du jour » : la colonne reste nulle, donc le
-    // compte continue de suivre la table partagée quand une loi de finances la déplace.
+    // Absent, and not written at today's value: the column stays null, so the account
+    // keeps following the shared table when a finance law moves it.
     expect(data).not.toHaveProperty('taxIncomePct');
     expect(data).not.toHaveProperty('taxMaturedIncomePct');
   });
@@ -125,21 +120,22 @@ describe('the rates the reader corrects on their account', () => {
     expect(data.taxSocialPct).toBeNull();
     expect(data.taxIncomePct).toBeNull();
     expect(data.taxMaturedIncomePct).toBeNull();
-    // Et ce que valent alors les taux relus : ceux de la table livrée, à l'identique.
+    // And what the rates then read back as: the shipped table's, unchanged.
     expect(taxRatesFor('av', { taxSocialPct: null, taxIncomePct: null })).toEqual(
       defaultTaxRates('av'),
     );
   });
 
   it('refuses what is not a percentage', async () => {
-    // Au-delà de cent ce n'est plus un taux ; un nombre JSON n'est pas la forme dans
-    // laquelle une décimale traverse cette API, et une lettre n'est rien du tout.
+    // Past a hundred it is not a rate; a JSON number is not the shape a decimal travels
+    // in here, and a word is nothing at all.
     expect((await through({ taxSocialPct: '100.0001' })).refused).toEqual(['taxSocialPct']);
     expect((await through({ taxIncomePct: 12.8 })).refused).toEqual(['taxIncomePct']);
     expect((await through({ taxMaturedIncomePct: 'sept virgule cinq' })).refused).toEqual([
       'taxMaturedIncomePct',
     ]);
-    // Et ce qu'elle accepte : cent pile, un vide qui reprend la correction, et zéro.
+    // And what it accepts: exactly a hundred, an empty string taking the correction back,
+    // and zero.
     const ok = await through({
       taxSocialPct: '100',
       taxIncomePct: '',

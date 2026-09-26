@@ -132,20 +132,15 @@ async function through(payload: object, metatype: object = PatchAccountDto) {
 
 describe('a loan\'s start day', () => {
   /**
-   * Il se retire, sur un pret immobilier comme sur tout le reste, et le bien garde ses
-   * chiffres.
-   *
-   * Ce geste etait refuse: sans jour de depart il n'y a pas d'echeancier, et le bien
-   * finance s'affichait alors comme si sa dette etait remboursee. La lecture etait
-   * fautive, pas l'ecriture -- ce qu'un pret doit est le solde que son lecteur a enonce,
-   * echeancier ou pas -- donc le refus n'a plus d'objet et il est parti avec sa phrase.
-   * Ce qui est verifie ici est ce qui compte: le retrait passe, ET les chiffres du bien
-   * ne bougent pas d'un centime.
+   * Clearing it is allowed on a mortgage like anywhere else, and the property keeps its
+   * figures. What a loan owes is the balance its reader stated, schedule or no schedule,
+   * so the write needs no refusal: what matters is that the clearing goes through AND the
+   * property's figures do not move by a cent.
    */
   it('is cleared without skewing anything on the property it funds', async () => {
     const db = world();
     const before = await property(db);
-    // Le point de depart: la dette est bien comptee dans ce que la page affiche.
+    // The starting point: the debt really is counted in what the page shows.
     expect(before.flat.loan).not.toBeNull();
     expect(before.flat.equity).toBeLessThan(before.flat.value);
     expect(before.totals.debt).toBeGreaterThan(0);
@@ -154,7 +149,7 @@ describe('a loan\'s start day', () => {
     expect(openedAt(db, 'acc-loan')).toBeNull();
 
     const after = await property(db);
-    // L'echeancier a disparu, la dette non: c'est toute la difference.
+    // The schedule is gone, the debt is not: that is the whole difference.
     expect(after.flat.loan!.schedule).toBeNull();
     expect(after.flat.loan!.remainingBalance).toBe(142350.5);
     expect(after.flat.equity).toBe(before.flat.equity);
@@ -168,9 +163,8 @@ describe('a loan\'s start day', () => {
     expect(openedAt(db, 'acc-bare')).toBeNull();
   });
 
-  /* Le capital est la porte voisine, et elle menait au meme etat. Elle passe aussi, et
-     pour la meme raison. Les trois dimensions de l'echeancier repondent pareil, et
-     `who-answers-the-debt.test.ts` les tient une par une sur la figure de l'ecran. */
+  /* The principal is the next door onto the same state, and it goes through for the same
+     reason. `who-answers-the-debt.test.ts` holds the three of them one by one. */
   it('lets the principal be cleared too, without moving the debt', async () => {
     const db = world();
     const before = await property(db);
@@ -185,8 +179,8 @@ describe('a loan\'s start day', () => {
     expect(after.totals.debt).toBe(before.totals.debt);
   });
 
-  /* La duree, elle, garde une borne qui lui est propre et qui n'a rien a voir avec la
-     dette: un pret de zero mois n'existe pas, et la route le refuse avant le service. */
+  /* The term keeps a bound of its own, which has nothing to do with the debt: a loan of
+     zero months does not exist, and the route refuses it before the service. */
   it('refuses a term of zero months, which is no term', async () => {
     const { refused } = await through({ loanTermMonths: 0 });
     expect(refused).toEqual(['loanTermMonths']);
@@ -201,13 +195,12 @@ describe('a loan\'s start day', () => {
   });
 
   /**
-   * Le futur, refuse la ou cette date n'en a pas, accepte la ou elle en a une.
+   * The future, refused where this date has none and accepted where it has one.
    *
-   * Un pret signe aujourd'hui dont la premiere echeance tombe le mois prochain est le cas
-   * ordinaire, et l'API le calcule deja juste. Une enveloppe, un objet et une SCPI, eux,
-   * n'ont pas de lendemain: rien n'est ouvert ni achete demain. La route applique la meme
-   * table que la carte, sans quoi les deux portes se contredisent -- c'est ce qui se
-   * passait: le dialogue immobilier acceptait ce que la carte refusait.
+   * A loan signed today whose first instalment falls next month is the ordinary case, and
+   * the amortization already computes it correctly. An envelope, an object and a share of
+   * paper real estate have no tomorrow. The route applies the same table as the card, or
+   * the two doors contradict each other.
    */
   it('accepts a first instalment to come and refuses a purchase to come', async () => {
     const db = world();
@@ -232,14 +225,14 @@ describe('a loan\'s start day', () => {
     expect(openedAt(db, 'acc-watch')).toEqual(new Date('2021-04-12T00:00:00.000Z'));
   });
 
-  /* Le jour rendu par la route est celui que le lecteur a tape. L'amortissement se cale
-     sur le premier du mois pour marcher son echeancier, mais c'est un detail du calcul:
-     le publier ferait revenir un 01/03 dans le champ d'un lecteur qui a tape le 15, et
-     le prochain enregistrement du bien l'ecrirait en base sans un mot. */
+  /* The day the route serves is the day the reader typed. The amortization snaps to the
+     first of the month to walk its schedule, but that is an implementation detail:
+     publishing it would put the first back into a field where the reader typed the
+     fifteenth, and the next save would write it to the column without a word. */
   it('serves the day as it was entered, without snapping it to the first of the month', async () => {
     const { loan } = (await property(world())).flat;
     expect(loan!.startDate).toBe('2015-01-15');
-    // L'echeancier, lui, part bien du premier du mois.
+    // The schedule itself does start on the first of the month.
     expect(loan!.schedule!.points[0]!.date).toBe('2015-01-01');
     expect(loan!.schedule!.payoffDate).toBe('2035-01-01');
   });
@@ -249,13 +242,13 @@ describe('a loan\'s start day', () => {
 const utcDayPlus = (days: number) => ymd(new Date(utcToday().getTime() + days * 86_400_000));
 
 /**
- * Le futur est une affirmation sur le calendrier DU LECTEUR, pas sur celui du serveur.
+ * The future is a statement about the READER's calendar, not the server's.
  *
- * A Paris le 7 a 00h30, il est encore le 6 a Greenwich: la carte acceptait le 7 (calendrier
- * local, `daysUntil`) et la route le refusait (jour UTC) -- « Cette date ne peut pas etre
- * dans le futur », le jour meme. Les decalages vont de UTC-12 a UTC+14, donc le jour d'un
- * lecteur est au plus un jour devant le jour UTC: la route accepte jusqu'a utcToday + 1 et
- * ne peut plus refuser un jour que quelqu'un est en train de vivre.
+ * Just after midnight in Paris it is still the previous day at Greenwich: the card reads
+ * the local calendar and the route reads the UTC day, so the route refused a day the card
+ * offered, on that very day. Offsets run from UTC-12 to UTC+14, so a reader's day is at
+ * most one day ahead of the UTC day: the route accepts up to utcToday + 1 and can no
+ * longer refuse a day somebody is living through.
  */
 describe('today, on the other side of Greenwich', () => {
   const envelope = (db: FakePrisma) =>
@@ -281,7 +274,7 @@ describe('today, on the other side of Greenwich', () => {
     expect(openedAt(db, 'acc-av')).toEqual(new Date(`${theirToday}T00:00:00.000Z`));
   });
 
-  /* Le refus reste un refus: deux jours devant, aucun calendrier de la planete n'y est. */
+  /* The refusal stays a refusal: two days ahead, no calendar on the planet is there. */
   it('still refuses a day nobody is living yet', async () => {
     const db = world();
     envelope(db);
@@ -291,13 +284,13 @@ describe('today, on the other side of Greenwich', () => {
 });
 
 /**
- * La date voyage AVEC la creation, et non dans une seconde requete.
+ * The date travels WITH the creation, and not in a second request.
  *
- * Ecran d'ajout d'un objet: le lecteur se trompe d'annee. Le compte etait cree, puis la
- * date refusee -- un lingot sans details, sans solde et sans date restait en base, le
- * formulaire etait vide, et un second essai en laissait un deuxieme. Ce qui est verifie
- * ici est la CONDITION et pas le message: apres le refus, la liste des comptes est
- * exactement celle d'avant.
+ * On the screen that adds an object, a reader mistypes the year. Created first and
+ * refused afterwards, the account stays in the database with no details, no balance and
+ * no date, the form is empty, and a second attempt leaves a second one. What is checked
+ * here is the CONDITION and not the message: after the refusal the account list is
+ * exactly the one from before.
  */
 describe('the date that travels with the creation', () => {
   it('leaves no account behind when the day is refused', async () => {
@@ -328,14 +321,12 @@ describe('the date that travels with the creation', () => {
 });
 
 /**
- * Un jour qui n'existe pas au calendrier, refuse la ou le futur l'est deja.
+ * A day the calendar does not have, refused where the future already is.
  *
- * 2026 n'est pas bissextile. « 29/02/2026 » tape dans « Debut du pret » passait
- * `frToIso` (`new Date('2026-02-29')` n'est pas une date invalide: elle roule au 1er
- * mars), traversait la route -- `@IsString` seulement -- et s'ecrivait 2026-03-01: tout
- * l'echeancier partait un mois apres le jour saisi, sans un mot. La regle du jour existant
- * vivait sur une seule carte pendant que celle du futur vivait sur la route; les deux sont
- * au meme endroit maintenant, sur les deux portes.
+ * A 29 February of a year that is not a leap year passes a shape check, because
+ * `new Date('2026-02-29')` is not an invalid date: it rolls forward to 1 March. Written
+ * through, the whole schedule starts a month after the day that was typed, without a
+ * word. The rule lives in the same place as the future rule now, on both doors.
  */
 describe('a day that does not exist', () => {
   it('is refused on creation, and nothing is created', async () => {
@@ -359,7 +350,7 @@ describe('a day that does not exist', () => {
     );
     expect(openedAt(db, 'acc-bare')).toEqual(new Date('2020-09-01T00:00:00.000Z'));
 
-    // Le 29 fevrier d'une annee bissextile, lui, existe et s'ecrit tel quel.
+    // The 29 February of a leap year does exist, and is written as it was typed.
     await controller(db).patch(me, 'acc-bare', { openedAt: '2024-02-29' });
     expect(openedAt(db, 'acc-bare')).toEqual(new Date('2024-02-29T00:00:00.000Z'));
   });

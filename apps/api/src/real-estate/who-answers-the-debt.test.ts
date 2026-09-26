@@ -210,15 +210,15 @@ describe('what the real-estate route answers about the debt', () => {
   it('sums the stated balances, to the same total as the wealth screen', async () => {
     const seen = await debtOnBothScreens(world());
 
-    // 180 000 + 36 000 + 12 000 + 18 000, tels que le lecteur les a enonces.
+    // The four stated balances, as the reader entered them.
     expect(seen.immobilier).toBe(246_000);
     expect(seen.patrimoine).toBe(246_000);
-    // Les murs, et eux seuls: la SCPI est une categorie a elle depuis le 5 septembre, et
-    // c'est `accountCategoryOf` qui le dit, pas cette page.
+    // The walls and only the walls: paper real estate is a category of its own, and
+    // `accountCategoryOf` says so rather than this page.
     expect(seen.totals.propertyValue).toBe(300_000);
     expect(seen.totals.equity).toBe(54_000);
-    // Les quatre prets sont la, celui de la SCPI et celui sans duree compris. Le second
-    // n'a pas d'echeancier -- il n'a pas de repartition, il a bien un capital restant du.
+    // All four loans are there, the paper one and the one with no term included. The
+    // second has no schedule, so no split, and it does owe an outstanding balance.
     expect(seen.loans.map((l) => [l.name, l.remainingBalance, l.schedule !== null])).toEqual([
       ['Pret residence', 180_000, true],
       ['Pret SCPI', 36_000, true],
@@ -228,27 +228,25 @@ describe('what the real-estate route answers about the debt', () => {
   });
 
   /**
-   * Le remboursement anticipe: le solde saisi gagne, et l'echeancier le dit a cote.
-   *
-   * Le lecteur a rembourse 30 000 par anticipation et a saisi 180 000. L'echeancier, qui
-   * ne peut rien savoir de ce versement, en prevoyait 200 168,57 a ce jour: c'est ce
-   * chiffre-la que la page affichait, et la valeur nette du bien s'en trouvait inferieure
-   * de 20 168,57 a la verite. Le modele est toujours publie, nomme pour ce qu'il est.
+   * The early repayment: the stated balance wins, and the schedule says its piece beside
+   * it. The schedule can know nothing of a repayment made ahead of time, so reading it as
+   * the debt overstates what is owed and understates the property's equity by as much.
+   * The model is still published, named for what it is.
    */
   it('lets the stated balance beat what the schedule predicted', async () => {
     const seen = await debtOnBothScreens(world());
 
     expect(seen.home.loan!.remainingBalance).toBe(180_000);
     expect(seen.home.loan!.schedule!.modelledBalance).toBeCloseTo(200_168.57, 2);
-    // Et les chiffres du bien suivent la donnee, pas le modele.
+    // And the property's figures follow the datum, not the model.
     expect(seen.home.equity).toBe(120_000);
     expect(seen.home.ltv).toBe(60);
   });
 
   /**
-   * LES SIX PORTES. Chacune retire son echeancier a un pret qui doit encore, et aucune
-   * n'est un geste fautif. Ce qui est verifie est la meme chose a chaque fois: la figure
-   * de l'ecran ne bouge pas, et les deux ecrans continuent de s'accorder.
+   * THE SIX DOORS. Each takes the schedule away from a loan that still owes, and none of
+   * them is a faulty gesture. What is checked is the same each time: the figure on screen
+   * does not move, and the two screens go on agreeing.
    */
   describe('the six gestures that emptied the debt off the page', () => {
     /** Ce que l'ecran doit montrer, quoi qu'il soit arrive a l'echeancier. */
@@ -268,7 +266,7 @@ describe('what the real-estate route answers about the debt', () => {
       await controller(db).patch(me, 'mortgage', body);
 
       const seen = await unchanged(db);
-      // L'echeancier a bien disparu: c'est la seule chose que ce geste retire.
+      // The schedule is gone: that is the only thing this gesture takes away.
       expect(seen.home.loan!.schedule).toBeNull();
       expect(seen.home.loan!.startDate).toBeNull();
     });
@@ -284,8 +282,8 @@ describe('what the real-estate route answers about the debt', () => {
 
     it('3. removing its term', async () => {
       const db = world();
-      // Zero, la route le refuse avant le service (`@Min(1)`): la porte qui existe est
-      // la colonne videe, que `@IsOptional` laisse passer.
+      // Zero is refused by the route before the service (`@Min(1)`): the door that exists
+      // is the cleared column, which `@IsOptional` lets through.
       expect((await through({ loanTermMonths: 0 })).refused).toEqual(['loanTermMonths']);
       await controller(db).patch(me, 'mortgage', { loanTermMonths: null } as never);
 
@@ -299,8 +297,8 @@ describe('what the real-estate route answers about the debt', () => {
       await controller(db).patch(me, 'mortgage', { archived: true });
 
       const seen = await unchanged(db);
-      // Il est toujours la, marque: archiver est une etagere, pas un remboursement, et
-      // la valeur nette continue de le soustraire.
+      // It is still there, marked: archiving is a shelf and not a repayment, and the net
+      // worth goes on subtracting it.
       expect(seen.home.loan!.archived).toBe(true);
       expect(seen.home.loan!.schedule).not.toBeNull();
     });
@@ -309,9 +307,9 @@ describe('what the real-estate route answers about the debt', () => {
       const db = world();
       const ctrl = controller(db);
       await ctrl.patch(me, 'home', { archived: true });
-      // Tant que le bien etait archive, la carte offrait le retrait du jour du pret: le
-      // lecteur le prend, et reactive son bien. C'est le chemin par lequel aucune garde
-      // posee sur une seule ligne ne pouvait tenir l'invariant.
+      // While the property was archived the card offered to clear the loan's start day:
+      // the reader takes it, then reactivates the property. That is the path no guard on
+      // a single row could hold.
       await ctrl.patch(me, 'mortgage', { openedAt: '' });
       await ctrl.patch(me, 'home', { archived: false });
 
@@ -342,7 +340,7 @@ describe('what the real-estate route answers about the debt', () => {
       const studio = seen.loans.find((l) => l.accountId === loan.id)!;
       expect(studio.schedule).toBeNull();
       expect(studio.remainingBalance).toBe(100_000);
-      // Et le bien qu'il finance porte bien sa dette.
+      // And the property it funds does carry its debt.
       const walls = (
         await new RealEstateService(db.client() as never).computeForUser(USER)
       ).properties.find((p) => p.accountId === flat.id)!;
@@ -351,9 +349,9 @@ describe('what the real-estate route answers about the debt', () => {
   });
 
   /**
-   * Le signe n'allege aucune dette: la valeur nette soustrait la valeur ABSOLUE du solde
-   * (`bal.abs()`), et le formulaire de solde est signe expres. Les deux ecrans doivent
-   * donc lire le meme 180 000 sur un solde ecrit -180 000.
+   * The sign lightens no debt: the net worth subtracts the ABSOLUTE value of the balance
+   * (`bal.abs()`), and the balance form is signed on purpose, so both screens read the
+   * same figure off a balance written negative.
    */
   it('reads a negative stated balance the way the net worth reads it', async () => {
     const db = world();
@@ -366,13 +364,13 @@ describe('what the real-estate route answers about the debt', () => {
   });
 
   /**
-   * L'accord sur l'archivage, dans les deux sens et sur le meme perimetre.
+   * The agreement about archiving, both ways round and on the same perimeter.
    *
-   * `RealEstateService` filtrait `archivedAt: null` pendant que `ValuationService` lisait
-   * `where: { userId }`. Un pret archive quittait donc /immobilier tout en restant
-   * soustrait de la valeur nette: le desaccord ne venait pas d'un calcul mais de deux
-   * perimetres. Un pret que le lecteur declare rembourse ne compte plus nulle part, qu'il
-   * soit archive ou non -- c'est le solde a zero qui le dit, jamais l'etagere.
+   * Filtering the archived out on one side while the other reads every account makes an
+   * archived loan leave this page while the net worth goes on subtracting it: the
+   * disagreement comes from two perimeters and not from a calculation. A loan the reader
+   * declares repaid counts nowhere, archived or not, and the balance of zero is what says
+   * so rather than the shelf.
    */
   it('counts an archived loan on both sides, and a settled one on neither', async () => {
     const db = world();

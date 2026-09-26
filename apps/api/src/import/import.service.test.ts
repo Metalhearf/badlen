@@ -124,18 +124,15 @@ describe('ImportService: the ingestion path', () => {
   });
 
   /**
-   * Le releve Banque du Toucan de juillet 2026, et ce qu'il a coute.
+   * A real bank statement carrying the same card payment twice on one day: two identical
+   * debits, both real, which the printed balance proves by only coming out right when
+   * both are counted.
    *
-   * Il porte deux fois `CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12,36 EUR, le 30 : deux
-   * prelevements reels, identiques, le meme jour. Le solde imprime le prouve, il ne
-   * tombe juste qu'en comptant les deux : 49 638,00 - 1 524,42 + 3 998,25 = 52 111,83.
-   *
-   * L'import n'en gardait qu'une, parce que l'identite d'une ligne etait `date|montant|
-   * libelle` et que rien ne distinguait les deux. Le compte affichait 12,36 EUR de plus
-   * que la banque, et le seul contournement offert etait d'ecrire quelque chose dans le
-   * libelle, c'est-a-dire de mentir dans le grand livre de quelqu'un pour arranger une
-   * contrainte technique. Le rang d'occurrence dans le lot les nomme separement sans
-   * toucher au texte : voir `batchDedupKeys` dans @badlen/shared.
+   * An identity of date, amount and label keeps one of them, so the account reads above
+   * the bank and the only way out offered is to write something into the label, which is
+   * lying in somebody's ledger to satisfy a database constraint. The rank within the
+   * batch names them apart without touching the text: see `batchDedupKeys` in
+   * @badlen/shared.
    */
   it('keeps both identical debits of the same day', async () => {
     const { svc, rows } = makeService();
@@ -151,17 +148,15 @@ describe('ImportService: the ingestion path', () => {
 
     expect(res).toEqual({ received: 4, imported: 4, skipped: 0, duplicates: 0, deleted: 0 });
     expect(rows.filter((r) => r.label.includes('NUAGEBOX'))).toHaveLength(2);
-    // Le releve imprime un total de debits, un total de credits et un nouveau solde, et
-    // les trois ne s'accordent qu'en comptant les deux prelevements : 1499,70 + 12,36 +
-    // 12,36 = 1524,42, et 49 638,00 - 1 524,42 + 3 998,25 = 52 111,83. Avec une seule
-    // ligne gardee le compte lit 12,36 EUR de plus que la banque, ce qui est exactement
-    // ce que le proprietaire a constate.
+    // The statement prints a total of debits, a total of credits and a new balance, and
+    // the three only agree when both debits are counted. With one row kept, the account
+    // reads above the bank by exactly the amount of the dropped one.
     const debits = rows.filter((r) => Number(r.amount) < 0);
     expect(debits.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)).toBe('-1524.42');
     const solde = rows.reduce((total, r) => total + Number(r.amount), 49638);
     expect(solde.toFixed(2)).toBe('52111.83');
-    // Deux empreintes, une par ligne : la premiere garde la cle nue, la seconde porte
-    // son rang. Rien de tout cela n'est ecrit dans le libelle, qui reste celui du releve.
+    // Two fingerprints, one per row: the first keeps the bare key, the second carries its
+    // rank. None of it is written into the label, which stays the statement's.
     expect(rows.map((r) => r.dedupHash).filter((h) => h.includes('nuagebox'))).toEqual([
       '2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
       'dup2:2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
@@ -170,10 +165,10 @@ describe('ImportService: the ingestion path', () => {
   });
 
   /**
-   * L'autre moitie, et sans elle la premiere serait un remede pire que le mal : le rang
-   * ne depend que du lot, donc le meme releve reimporte porte les memes empreintes et
-   * n'ajoute rien. La protection contre le double import continue de tenir, jumelles
-   * comprises.
+   * The other half, without which the first would be a cure worse than the disease: the
+   * rank depends on the batch alone, so the same statement imported again carries the
+   * same fingerprints and adds nothing. The protection against a double import holds,
+   * twin rows included.
    */
   it('adds nothing when the same statement, twin rows included, is imported again', async () => {
     const { svc, rows } = makeService();
@@ -181,8 +176,8 @@ describe('ImportService: the ingestion path', () => {
     const releve = [tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'), nuagebox, nuagebox];
     await svc.importCanonical('u1', 'acc-1', releve);
 
-    // Et l'ordre des lignes n'y change rien : deux lignes indistinguables ne peuvent pas
-    // etre reordonnees d'une facon qui compte, donc le lot rend le meme jeu de noms.
+    // And the order of the rows changes nothing: two indistinguishable rows cannot be
+    // reordered in a way that counts, so the batch yields the same set of names.
     const again = await svc.importCanonical('u1', 'acc-1', [nuagebox, releve[0]!, nuagebox]);
 
     expect(again).toEqual({ received: 3, imported: 0, skipped: 3, duplicates: 3, deleted: 0 });
@@ -190,8 +185,8 @@ describe('ImportService: the ingestion path', () => {
   });
 
   /**
-   * Le troisieme cas, qui est celui du releve corrige : le compte tient deja une des deux
-   * lignes, le lot en apporte deux. Celle qui manque entre, l'autre est reconnue.
+   * The third case, a corrected statement: the account already holds one of the two rows
+   * and the batch brings two. The missing one goes in, the other is recognised.
    */
   it('completes a statement where only one of two twin rows was already there', async () => {
     const { svc, rows } = makeService();
@@ -312,14 +307,11 @@ describe('ImportService.reconcile: the review before writing', () => {
   });
 
   /**
-   * L'essai a blanc annonce ce que l'import ecrira, sur le lot ou les deux se separaient.
-   *
-   * `commit` acceptait une empreinte fournie par l'appelant et la preferait a la sienne,
-   * la ou l'essai a blanc recalculait toujours la sienne : un appelant qui revisait son
-   * lot avant d'ecrire ne lisait donc pas forcement ce qui serait ecrit. Les deux passent
-   * maintenant par `batchDedupKeys` sur le meme lot, et l'appelant n'a plus voix au
-   * chapitre. Le lot le plus court qui le montre est celui des jumelles : deux lignes,
-   * deux ecritures, annoncees comme telles.
+   * The dry run announces what the import will write, on the batch where the two used to
+   * part. A commit that accepted a caller-supplied fingerprint and preferred it to its
+   * own, where the dry run always recomputed one, lets a caller reviewing their batch
+   * read something other than what will be written. Both go through `batchDedupKeys` on
+   * the same batch, and the shortest batch that shows it is the twin one.
    */
   it('announces two writes on two twin rows, and writes two', async () => {
     const { svc, rows } = makeService();
@@ -334,7 +326,7 @@ describe('ImportService.reconcile: the review before writing', () => {
     expect(real.imported).toBe(dryRun.new);
     expect(real.duplicates).toBe(dryRun.duplicates);
     expect(rows).toHaveLength(2);
-    // Et les empreintes annoncees sont celles qui ont ete ecrites, pas une prediction.
+    // And the fingerprints announced are the ones written, not a prediction.
     expect(dryRun.items.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
   });
 
