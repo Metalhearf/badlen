@@ -233,30 +233,28 @@ describe('the export button takes the whole backup', () => {
     expect(boxOf('backup-sealed').textContent).toContain(i18n.t('settings:data.sealedHas3'));
   });
 
-  /** Les puces d'une case, dans l'ordre ou elles sont dessinees. */
+  /** A box's chips, in the order they are drawn. */
   const signsOf = (shape: 'backup-plain' | 'backup-sealed') => [
     ...boxOf(shape).querySelectorAll('li > span[aria-hidden]'),
   ];
 
   /**
-   * Ce que la couleur des signes dit, et ce qu'elle n'a pas le droit de dire.
+   * What the colour of the signs says, and what it may not say.
    *
-   * Le + et le - disent present et absent. La case retenue les colorie desormais en
-   * --positive et --negative, et l'argument qui l'avait refuse tient toujours pour
-   * autre chose: lu comme un verdict, ce mapping mentirait dans les deux sens a la
-   * fois, puisque le premier + du fichier clair est ses adresses de portefeuille, la
-   * pire chose de la carte, et que le - du fichier scelle est une phrase de passe que
-   * personne ne peut retrouver. La couleur ne porte donc que la polarite de contenance,
-   * et le mot au-dessus de chaque liste est ce qui la nomme.
+   * The + and the - say present and absent. The picked box paints them --positive and
+   * --negative, which carries polarity of contents and nothing more: read as a verdict
+   * the same mapping would lie both ways at once, the plain file's first + being its
+   * wallet addresses, the worst thing on the card, and the sealed file's - being a
+   * passphrase nobody can recover. The word above each list is what names it.
    *
-   * Ce que ce test garde, c'est la consequence: le glyphe reste ecrit dans chaque puce
-   * et chaque liste reste identifiable la couleur retiree. Le signe n'a jamais ete a la
-   * couleur de le porter.
+   * What this test keeps is the consequence: the glyph stays written in every chip and
+   * every list stays identifiable with the colour taken away. The sign was never the
+   * colour's to carry.
    */
   it('marks present and absent by a glyph, with the colour on top and never instead', () => {
     card();
 
-    // La case retenue au chargement est la case claire, donc c'est elle qui est coloriee.
+    // The box picked on load is the plain one, so that is the one painted.
     const plain = signsOf('backup-plain');
     expect(plain.map((s) => s.textContent)).toEqual(['+', '+', '+', '+', '+', '-', '-']);
     for (const s of plain) {
@@ -264,11 +262,11 @@ describe('the export button takes the whole backup', () => {
         s.textContent === '+' ? /\bbg-positive\b/ : /\bbg-negative\b/,
       );
     }
-    // Un signe ne prend jamais le jeton de l'autre.
+    // A sign never takes the other one's token.
     expect(plain.filter((s) => /\bbg-negative\b/.test(s.className)).length).toBe(2);
 
-    // La case ecartee garde la puce grise qu'elle avait: rien n'est grise, rien n'est
-    // colorie, et aucun de ses elements ne reclame l'un des deux jetons.
+    // The box not taken keeps the grey chip it had: nothing greyed out, nothing painted,
+    // and none of its elements reaches for either token.
     const sealed = signsOf('backup-sealed');
     expect(sealed.map((s) => s.textContent)).toEqual(['+', '+', '+', '-']);
     for (const s of sealed) {
@@ -279,8 +277,8 @@ describe('the export button takes the whole backup', () => {
     }
     expect(boxOf('backup-sealed').className).not.toMatch(/opacity|text-ink-faint/);
 
-    // Et les puces gardent la meme forme des deux cotes: seuls le fond et l'encre du
-    // glyphe changent, donc la couleur retiree ne laisse pas deux dessins differents.
+    // And the chips keep one shape on both sides: only the ground and the glyph's ink
+    // change, so taking the colour away leaves no two different drawings.
     const forme = (el: Element) =>
       el.className
         .split(/\s+/)
@@ -289,7 +287,7 @@ describe('the export button takes the whole backup', () => {
     expect(new Set([...plain, ...sealed].map(forme)).size).toBe(1);
   });
 
-  /** La couleur suit la case retenue, et pas la case claire. */
+  /** The colour follows the box that is picked, not the plain one. */
   it('moves the colour to the box the export button is about to write', async () => {
     card();
     await act(async () => {
@@ -306,7 +304,7 @@ describe('the export button takes the whole backup', () => {
     }
   });
 
-  /** Choisit la case scellee, qui est le controle et non plus sa description. */
+  /** Picks the sealed box, which is the control rather than its description. */
   async function turnEncryptionOn() {
     await act(async () => {
       optionOf(i18n.t('settings:data.sealedTitle')).click();
@@ -317,14 +315,14 @@ describe('the export button takes the whole backup', () => {
     screen.queryByLabelText(i18n.t('settings:data.passphraseLabel')) as HTMLInputElement | null;
 
   /**
-   * Le piege, et la raison d'etre de tout ce changement.
+   * The trap, and why the reader picks rather than leaves a field empty.
    *
-   * Le champ etait toujours affiche et le laisser vide produisait un fichier en clair:
-   * le mode n'etait jamais choisi, il etait deduit d'une inaction. Depuis que le lecteur
-   * choisit, c'est precisement la que le silence devient dangereux: quelqu'un qui prend
-   * l'option scellee, ne tape rien par distraction et telecharge croirait tenir une
-   * sauvegarde chiffree et n'aurait qu'un fichier nu portant son salaire, sa date de
-   * naissance et tous ses comptes. L'export doit refuser, et dire quoi faire.
+   * With the field always shown, leaving it empty produces a plain file: the mode is
+   * never chosen, it is deduced from an inaction. Once the reader picks, that silence
+   * becomes dangerous: somebody who takes the sealed option, types nothing by
+   * distraction and downloads believes they hold an encrypted backup and holds a bare
+   * file carrying their salary, their date of birth and every one of their accounts. The
+   * export has to refuse, and say what to do.
    */
   it('refuses to export when the sealed option is picked and the passphrase empty', async () => {
     post.mockResolvedValue({ scope: 'full' });
@@ -335,10 +333,10 @@ describe('the export button takes the whole backup', () => {
       screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
     });
 
-    // Rien n'est parti, et rien n'est descendu sur le disque.
+    // Nothing was sent, and nothing landed on the disk.
     expect(post).not.toHaveBeenCalled();
     expect(downloaded).not.toHaveBeenCalled();
-    // Et le refus dit quoi faire, plutot que de constater.
+    // And the refusal says what to do rather than stating a fact.
     expect(screen.getByRole('alert').textContent).toBe(i18n.t('settings:data.passphraseRequired'));
   });
 
@@ -365,10 +363,10 @@ describe('the export button takes the whole backup', () => {
   });
 
   /**
-   * Le choix par defaut, et il reste le fichier clair.
+   * The default, which stays the plain file.
    *
-   * Personne ne doit se retrouver devant une phrase de passe obligatoire sans l'avoir
-   * demandee: la case claire est cochee au premier rendu, et le champ n'existe pas.
+   * Nobody should meet a mandatory passphrase without having asked for one: the plain box
+   * is ticked on the first render, and the field does not exist.
    */
   it('opens on the readable file, with no field to fill', () => {
     card();
@@ -378,14 +376,13 @@ describe('the export button takes the whole backup', () => {
   });
 
   /**
-   * Les deux cases sont un groupe de boutons radio, et pas deux zones cliquables.
+   * The two boxes are a radio group and not two clickable areas.
    *
-   * C'est de la structure que sortent les quatre choses qu'il faudrait sinon ecrire a
-   * la main et qu'on perd une par une: un seul arret de tabulation pour la paire, les
-   * fleches qui passent de l'une a l'autre, l'espace qui choisit, et le « 1 sur 2 »
-   * annonce avec l'intitule et l'etat. Ce test tient la structure, puisque c'est elle
-   * qui donne le reste; le parcours au clavier lui-meme a ete verifie dans Chromium,
-   * ou jsdom n'implemente ni les fleches d'un groupe radio ni le focus visible.
+   * Four things come out of that structure, and writing them by hand means losing them
+   * one at a time: one tab stop for the pair, the arrows moving between them, space to
+   * pick, and the "1 of 2" announced with the label and the state. This test holds the
+   * structure, since the structure gives the rest; the keyboard walk itself is checked in
+   * Chromium, jsdom implementing neither a radio group's arrows nor a visible focus.
    */
   it('is a named radio group, and not two clickable regions', () => {
     card();
@@ -394,15 +391,15 @@ describe('the export button takes the whole backup', () => {
       optionOf(i18n.t('settings:data.plainTitle')),
       optionOf(i18n.t('settings:data.sealedTitle')),
     ];
-    // Deux radios du meme groupe: c'est `name` qui fait les fleches et l'exclusion
-    // mutuelle, et sans lui il n'y a que deux cases a cocher cote a cote.
+    // Two radios of one group: `name` is what makes the arrows and the mutual exclusion,
+    // and without it there are two checkboxes side by side.
     expect(new Set(options.map((o) => o.name)).size).toBe(1);
     for (const option of options) {
       expect(groupe.contains(option)).toBe(true);
       // Masque a l'oeil et jamais a l'arbre: `hidden` ou l'absence emporteraient le
       // clavier avec l'apparence.
       expect(option.className).toContain('sr-only');
-      // Le detail de la case suit l'intitule en description, plutot que d'etre
+      // The box's detail follows the label as a description rather than being
       // annonce en entier avant « selectionne, 1 sur 2 ».
       expect(option.getAttribute('aria-describedby')).toMatch(/-lists .*-note$/);
     }
@@ -413,22 +410,21 @@ describe('the export button takes the whole backup', () => {
     await turnEncryptionOn();
     const champ = passphraseField();
     expect(champ).not.toBeNull();
-    // Le champ appartient a l'option: le mettre dedans est ce qui rend le lien
+    // The field belongs to the option: putting it inside is what makes the link
     // evident sans qu'aucune fleche ne l'explique.
     expect(boxOf('backup-sealed').contains(champ)).toBe(true);
     expect(boxOf('backup-plain').contains(champ)).toBe(false);
   });
 
   /**
-   * Ce que le champ ne doit surtout pas faire, et qu'il faisait du temps de
-   * l'interrupteur.
+   * What the field must not do.
    *
-   * Reveler un champ loin de son controle sans y emmener le clavier etait une
-   * demi-mesure, donc l'ancien code y deplacait le focus. Ici ce serait une faute:
-   * dans un groupe radio les fleches passent d'une option a l'autre, et voler le focus
-   * en arrivant sur la case scellee enfermerait le lecteur dans un champ texte d'ou
-   * aucune fleche ne ramene vers la case claire. Le champ est desormais l'arret de
-   * tabulation suivant, ce qui est exactement la raison de l'avoir mis la.
+   * Revealing a field far from its control without taking the keyboard there is a half
+   * measure, which is why a switch would move focus into it. Here that would be a fault:
+   * in a radio group the arrows move between options, and stealing focus on arriving at
+   * the sealed box would shut the reader inside a text field no arrow brings back to the
+   * plain one. The field is the next tab stop instead, which is exactly why it sits
+   * there.
    */
   it('does not steal the focus, so the arrow keys keep working', async () => {
     card();
@@ -442,8 +438,8 @@ describe('the export button takes the whole backup', () => {
   });
 
   it('does not keep a passphrase the reader has put away', async () => {
-    // Eteindre puis exporter doit donner un fichier clair, sans qu'une valeur restee
-    // dans l'etat parte quand meme au serveur.
+    // Switching off and exporting has to give a plain file, with no value left in state
+    // reaching the server anyway.
     post.mockResolvedValue({ scope: 'full' });
     card();
     await turnEncryptionOn();
@@ -464,20 +460,20 @@ describe('the export button takes the whole backup', () => {
     const claire = () => boxOf('backup-plain');
     const scellee = () => boxOf('backup-sealed');
 
-    // Le mot le dit, et pas seulement la couleur.
+    // The word says it, and not the colour alone.
     expect(claire().textContent).toContain(i18n.t('settings:data.boxActive'));
     expect(scellee().textContent).not.toContain(i18n.t('settings:data.boxActive'));
 
-    // Et la bordure distingue vraiment les deux. Posee sur l'element, parce que
-    // index.css se termine par un `* { border-color: var(--line) }` hors couche qui bat
-    // tout le layered: avec la classe `border-brand`, les deux cases sortaient de la
-    // meme couleur dans Chromium et la mise en avant n'existait pas.
+    // And the border really tells the two apart. Set on the element, because index.css
+    // ends on an unlayered `* { border-color: var(--line) }` that beats everything
+    // layered: through the `border-brand` class the two boxes come out the same colour in
+    // Chromium and the highlight does not exist.
     expect(claire().style.borderColor).toBe('var(--brand)');
     expect(scellee().style.borderColor).toBe('');
-    // Le second pixel, et c'est lui qui porte le choix la ou la teinte ne peut pas:
-    // en high-contrast, --brand et --line sont le meme noir (1.03:1, mesure dans
-    // backupChoiceContrast.test.ts), donc seule l'epaisseur reste. Un anneau plutot
-    // qu'une bordure de 2px: changer d'avis ne doit pas decaler la mise en page.
+    // The second pixel, and it is what carries the choice where the hue cannot: in
+    // high-contrast, --brand and --line are the same black (1.03:1, measured in
+    // backupChoiceContrast.test.ts), so the thickness is all that is left. A ring rather
+    // than a 2px border: changing one's mind must not shift the layout.
     expect(claire().style.boxShadow).toBe('0 0 0 1px var(--brand)');
     expect(scellee().style.boxShadow).toBe('');
 
@@ -487,23 +483,23 @@ describe('the export button takes the whole backup', () => {
     expect(claire().style.borderColor).toBe('');
     expect(claire().style.boxShadow).toBe('');
     expect(scellee().textContent).toContain(i18n.t('settings:data.boxActive'));
-    // L'autre reste lue et non grisee, la comparaison est le propos: son texte est
-    // toujours la, et rien ne l'eteint.
+    // The other stays readable rather than greyed out, the comparison being the point:
+    // its text is still there, and nothing dims it.
     expect(claire().textContent).toContain(i18n.t('settings:data.plainHas2'));
     expect(claire().className).not.toMatch(/opacity|grayscale/);
   });
 
   /**
-   * Le jumeau, cherche et non trouve.
+   * The twin, looked for and not found.
    *
-   * La restauration lit un fichier scelle et reclame la phrase de passe, donc on peut
-   * craindre le meme flou qu'a l'export. Il n'y est pas, et pour une raison de forme:
-   * a l'export, un champ vide etait une demande *legitime* de fichier clair, que le
-   * serveur honorait avec un 200 et un telechargement, si bien que le silence produisait
-   * un mauvais fichier. A la restauration, une phrase vide ne produit rien du tout: le
-   * bouton ne part pas. Le pire cas y est un bouton inerte sans explication, ce qui est
-   * une gene et non une sauvegarde qu'on croit chiffree. Ce test tient cette propriete,
-   * puisque c'est elle qui rend le cas sans danger.
+   * A restore reads a sealed file and asks for the passphrase, so the same ambiguity as
+   * the export is worth fearing. It is not there, for a reason of shape: on the export an
+   * empty field is a legitimate request for a plain file, which the server honours with a
+   * 200 and a download, so silence produces the wrong file. On a restore an empty
+   * passphrase produces nothing at all: the button does not fire. The worst case there is
+   * an inert button with no explanation, which is a nuisance rather than a backup
+   * believed to be encrypted. This test holds that property, since it is what makes the
+   * case harmless.
    */
   it('never restores a sealed file with an empty passphrase', async () => {
     card();
