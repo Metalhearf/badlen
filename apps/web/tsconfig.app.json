@@ -9,7 +9,12 @@
     "useDefineForClassFields": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["vite/client", "vite-plugin-pwa/client", "vitest/globals"]
+    "types": ["vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src", "vite.config.ts"]
+  // The app alone, as in apps/api and packages/shared: this is the project the image
+  // compiles, and the build context it compiles in has no `e2e` directory, so a spec
+  // reaching outside `src` must not be able to fail the image build. The suite and its
+  // helpers are typed by tsconfig.test.json instead.
+  "include": ["src", "vite.config.ts"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test"]
 }

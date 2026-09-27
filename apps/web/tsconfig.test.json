@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["vite/client", "vite-plugin-pwa/client", "vitest/globals", "node"]
+  },
+  // The specs, the doubles and fixtures they share, and the setup file that installs
+  // them. A source they import is pulled in with them, so the ambient declarations it
+  // reads (vite-env.d.ts) have to be here too.
+  "include": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/test",
+    "src/vite-env.d.ts",
+    "vitest.setup.ts"
+  ],
+  "exclude": []
+}
