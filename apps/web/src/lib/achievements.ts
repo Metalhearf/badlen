@@ -188,10 +188,9 @@ const sent = new Set<SignalKey>();
  * first date, so repeating it would only add noise. Failures are swallowed on
  * purpose (gamification must never break a page).
  *
- * The demonstration keeps its tick without asking. It used to ask and catch the 403,
- * which cost a round trip per criterion and filled the console of the very account the
- * project shows itself with: fifteen pages of the learning section raise nine of these
- * between them, and every one of them was refused.
+ * The demonstration keeps its tick without sending anything. A read-only account can only
+ * be refused, and catching the 403 would spend a round trip per criterion and fill the
+ * console of the account the project shows itself with.
  */
 export function signalAchievement(key: SignalKey): void {
   if (sent.has(key)) return;

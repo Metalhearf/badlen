@@ -4,12 +4,9 @@ import { qk } from './queryKeys';
 /**
  * What a write has just changed, named by what it was rather than by the keys it moves.
  *
- * Every screen used to carry its own list, and the lists disagreed: the same operation
- * edited from an account's movements expired one answer fewer than the same edit made on
- * the operations page, and the same auto-categorisation run from the settings expired
- * five fewer. Every one of those gaps was a figure that went on being shown after the
- * write that changed it. The question a call site answers here is "what did the reader
- * just change", not "what keys do the neighbours list".
+ * A call site answers "what did the reader just change". A per-screen list answers "what
+ * keys do the neighbours list", and two screens making the same edit then expire
+ * different answers, which is a figure still on display after the write that changed it.
  *
  * Widening one of these costs little: `invalidateQueries` refetches only the queries
  * mounted right now, and merely marks the rest stale for whenever they are read again.
@@ -81,8 +78,8 @@ export function invalidateLots(qc: QueryClient, holdingId: string): void {
  * The list itself, the same rows read a second way by the month-by-month movements of an
  * account or a category, the category totals, and the three pages that sum operations:
  * the budget, the wealth curve and the insight cards. The cards are on the list because
- * they read the same transactions with a 30-second `staleTime`, which is exactly how
- * long a corrected figure used to go on being shown as the old one.
+ * they read the same transactions with a 30-second `staleTime`, which is how long a
+ * corrected figure would otherwise go on reading as the old one.
  */
 export function invalidateOperation(qc: QueryClient): void {
   expire(qc, [

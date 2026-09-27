@@ -167,11 +167,9 @@ describe('useAchievements', () => {
   /**
    * The console of the account the project shows itself with.
    *
-   * Both of these used to be sent and refused: fifteen pages of the learning section
-   * raised thirty-eight of them between them, every one a round trip that could only
-   * come back 403. The refusal is right -- the demonstration is read-only on purpose --
-   * so the write is what has to go, decided before the request rather than caught after
-   * it. The ticks above prove the visitor still sees what they just did.
+   * The demonstration is read-only on purpose, so both of these writes can only come back
+   * 403. The decision is taken before the request rather than caught after it, and the
+   * ticks above prove the visitor still sees what they just did.
    */
   it('sends neither write for the demonstration', async () => {
     mount();

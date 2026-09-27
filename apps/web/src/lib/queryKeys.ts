@@ -2,11 +2,9 @@ import type { Locale, TimeWindow } from '@badlen/shared';
 import type { TransactionFilters } from './transactionFilters';
 
 /**
- * Every query key the app reads or expires, minted here.
- *
- * A key used to be a bare literal at each of its call sites -- `'accounts'` at ten of
- * them, `'categories'` at ten more -- so a misspelling minted a cache entry nobody read
- * and no write expired, with nothing anywhere to say so.
+ * Every query key the app reads or expires, minted here. Spelled at the call site, a
+ * misspelling mints a cache entry nobody reads and no write expires, and nothing anywhere
+ * says so.
  *
  * Each family is one function whose arguments are optional as a whole: `qk.dashboard()`
  * is the family, which is what `invalidateQueries` matches on, and `qk.dashboard(w, c,

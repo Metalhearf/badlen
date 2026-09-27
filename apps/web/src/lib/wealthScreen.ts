@@ -75,12 +75,10 @@ const CONTENTS_PROPERTIES: DetailTab = { key: 'assets', slug: 'biens', labelKey:
 /**
  * What one of these lists holds, in the one word the product uses for that thing.
  *
- * The table drawing the list is the same component at all three places, and it used to
- * name what it counted itself: "3 actifs" under a category of three comptes, "2 actifs"
- * under two dettes, "5 actifs" on the tab called Vos lignes. A total that counts
- * something has to say what, and only its caller knows -- so the word travels with the
- * list, from here, beside the tab names that are made the same way and for the same
- * reason.
+ * The table drawing the list is the same component at all three places, so it cannot
+ * name what it counts: a total has to say what it counted, and only the caller knows
+ * whether those are comptes, dettes or lignes. The word travels with the list, from here,
+ * beside the tab names that are made the same way and for the same reason.
  *
  * Two shapes and not three, because `CONTENTS_DETAILS` lists nothing: an account whose
  * value is a typed balance has its own facts on that tab and no table at all.
