@@ -14,6 +14,11 @@ const { get } = await import('../test/doubles/api');
 stubElementRect(640, 288);
 
 const { Accounts } = await import('./Accounts');
+const { GHOST_DELAY_MS } = await import('../components/ghost/GhostPage');
+/** The sample answers the operations panel draws itself from while it waits. */
+const { transactions: OPERATIONS_FIXTURE } = (
+  await import('../components/ghost/fixtures/transactions.json')
+).default;
 const i18n = (await import('../i18n')).default;
 
 function account(over: Record<string, unknown>) {
@@ -1680,6 +1685,35 @@ describe('L adresse /operations', () => {
 
     const lit = crossTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
     expect(lit.map((tab) => tab.textContent)).toEqual(['Vos opérations']);
+  });
+
+  /**
+   * A cold arrival, which is the one this screen used to answer with nothing: the reader
+   * asks for `/operations` before anything has put the accounts in the cache, so the
+   * screen draws its skeleton, and the skeleton has to hold the panel that is coming.
+   *
+   * Drawn from the panel's own sample answers: served the section's, the list stayed on
+   * its loading state inside the skeleton, where a nested `GhostPage` renders nothing,
+   * and the whole panel came out empty under a bar of three tabs.
+   */
+  it('draws the ledger in its skeleton when the accounts are not in yet', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/accounts' ? new Promise<never>(() => {}) : Promise.resolve(answer(path)),
+    );
+    renderAt('/operations');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, GHOST_DELAY_MS + 60));
+    });
+    await settle();
+
+    // The skeleton is `aria-hidden` and `inert`, so it answers no role query: it is read
+    // off the document, which is also how a reader meets it -- as a picture.
+    const drawn = document.querySelector('.ghost [role="tabpanel"]');
+    expect(drawn?.textContent ?? '').toContain('Vos opérations');
+    // The shape of what arrives, and not merely something rather than nothing: the search
+    // box, and one row per operation the sample answer holds.
+    expect(drawn!.querySelector('input[type="search"]')).toBeTruthy();
+    expect(drawn!.querySelectorAll('tbody tr').length).toBe(OPERATIONS_FIXTURE.rows.length);
   });
 
   /* Unlike the lines beside it, this entry is drawn whatever the reader holds: the view has

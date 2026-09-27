@@ -15,8 +15,11 @@ import {
   GhostPage,
   useGhostBlock,
   useInGhost,
+  type GhostFixture,
 } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/wealth.json';
+import operationsGhostFixture from '../components/ghost/fixtures/transactions.json';
+import linesGhostFixture from '../components/ghost/fixtures/lines.json';
 import { readDefaultWindow } from '../lib/preferences';
 import { IconPlus } from '../components/icons';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
@@ -40,6 +43,23 @@ import {
   isDefaultCategoryTab,
   splitAccountsByCategory,
 } from '../lib/wealthScreen';
+
+/**
+ * The sample answers this screen is drawn from: the panel's own, and not the section's.
+ *
+ * On `/operations` and on `/lignes` what arrives is the tab bar and that one panel, and
+ * the wealth fixture answers neither of them. The panel therefore stayed on its loading
+ * state inside the skeleton, where a nested `GhostPage` draws nothing, and the reader got
+ * a bar of tabs over an empty page. Read from the panel rather than copied into the
+ * wealth fixture: each panel already names the fixture that stands for it, both ship in
+ * this route's chunk already, and a panel that comes to read a second route keeps one
+ * place to say so.
+ */
+function fixtureFor(category: string | undefined): GhostFixture {
+  if (category === ACCOUNTS_OPERATIONS_KEY) return operationsGhostFixture;
+  if (category === ACCOUNTS_LINES_KEY) return linesGhostFixture;
+  return ghostFixture;
+}
 
 /**
  * The wealth screen, built around categories, at /patrimoine.
@@ -81,6 +101,7 @@ export function Accounts({
 } = {}) {
   const { t } = useTranslation('wealth');
   const { accountId, tab } = useParams();
+  const fixture = fixtureFor(category);
   const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
@@ -114,7 +135,7 @@ export function Accounts({
   // drawn for the first 200 ms, and the nested copy cannot ask for a skeleton of its own.
   if (accountsLoading || !accounts)
     return (
-      <GhostPage fixture={ghostFixture} label={t('loading')}>
+      <GhostPage fixture={fixture} label={t('loading')}>
         <Accounts category={category} />
       </GhostPage>
     );
@@ -160,7 +181,7 @@ export function Accounts({
     // The fixture goes down with the panel: its curve, its performance card and its
     // analysis each answer after the accounts do, and draw themselves from it meanwhile.
     return (
-      <GhostFixtureProvider fixture={ghostFixture}>
+      <GhostFixtureProvider fixture={fixture}>
         <div className="flex flex-col gap-6">
           {cross && (
             <TabsBar
