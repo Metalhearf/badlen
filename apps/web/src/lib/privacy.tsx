@@ -4,6 +4,8 @@ import {
   createContext,
   isValidElement,
   useContext,
+  useMemo,
+  useRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -30,6 +32,20 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
 
 export function usePrivacy() {
   return useContext(Ctx);
+}
+
+/**
+ * The switch as it stood when this subtree mounted, held still for as long as it lives.
+ *
+ * For the loading skeletons, whose DOM is rewritten after React has committed it
+ * (`ghost/GhostPage.tsx`): a toggle under them asks React to swap a text node for a
+ * `<span>`, and the text node is no longer where React left it.
+ */
+export function HeldPrivacy({ children }: { children: ReactNode }) {
+  const { hidden } = usePrivacy();
+  const held = useRef(hidden);
+  const value = useMemo(() => ({ hidden: held.current, toggle: () => {} }), []);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 /**

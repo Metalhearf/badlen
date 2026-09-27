@@ -1,5 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   GHOST_DELAY_MS,
@@ -9,6 +14,7 @@ import {
   useGhostBlock,
 } from './GhostPage';
 import { ChartFrame } from '../ChartFrame';
+import { Money, PrivacyProvider, usePrivacy } from '../../lib/privacy';
 
 /**
  * What the skeleton mechanism promises, checked on a page of three lines rather than on
@@ -263,6 +269,52 @@ describe('GhostPage', () => {
     expect(container.querySelector('.ghost')!.textContent).toBe(`${today} 2026-09-15`);
   });
 
+  /**
+   * The one switch a reader can reach while a skeleton is up, and what it used to do.
+   *
+   * `paintWords` moves every text node into a `<span>` of its own after React has
+   * committed it, so React's record of where a text node lives is already out of date.
+   * `Money` renders a bare string when amounts are shown and a `<span>` when they are
+   * hidden, so the toggle asks React to take that text node out of a parent it no longer
+   * has: the DOM raises `NotFoundError`, `GhostBoundary` catches it, and the reader's
+   * screen goes empty for the rest of the wait. The account menu offers the switch on
+   * every screen, a skeleton included.
+   */
+  it('survives the amounts being hidden while it is on screen', async () => {
+    const { container } = render(
+      <PrivacyProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <Hide />
+          <Amounts />
+        </QueryClientProvider>
+      </PrivacyProvider>,
+    );
+    await settle();
+    expect(container.querySelector('.ghost')!.textContent).toContain('47 554,00 €');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer' }));
+    await frame();
+
+    expect(container.querySelector('.ghost')!.textContent).toContain('47 554,00 €');
+  });
+
+  /**
+   * An infinite query holds `{ pages, pageParams }` and not one answer, so a fixture
+   * entry handed to it straight leaves `data.pages` undefined and `getNextPageParam`
+   * throws on the first read. The operations list is the app's one infinite query, and
+   * that is why its skeleton was an empty box.
+   */
+  it('seeds an infinite query with the fixture as its first page', async () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Rows />
+      </QueryClientProvider>,
+    );
+    await settle();
+
+    expect(container.querySelector('.ghost')!.textContent).toContain('Cinéma');
+  });
+
   /** A drawing that throws draws nothing, and the page around it stays up. */
   it('keeps a skeleton that fails to draw from taking the page down', async () => {
     const { container } = render(
@@ -287,6 +339,55 @@ function Quote() {
     queryFn: () => new Promise<never>(() => {}),
   });
   return <p>{data ? `${data.asOfByKind.etf} ${data.series[0]!.date}` : ''}</p>;
+}
+
+/** The switch as the account menu offers it: outside the skeleton, reachable throughout. */
+function Hide() {
+  const { toggle } = usePrivacy();
+  return (
+    <button type="button" onClick={toggle}>
+      Masquer
+    </button>
+  );
+}
+
+/** A page whose skeleton draws an amount, which is what the switch changes the shape of. */
+function Amounts() {
+  const { data } = useQuery<{ title: string }>({
+    queryKey: ['thing'],
+    queryFn: () => new Promise<never>(() => {}),
+  });
+  if (!data)
+    return (
+      <GhostPage fixture={FIXTURE} label="Chargement de la page">
+        <Amounts />
+      </GhostPage>
+    );
+  return (
+    <p>
+      <Money>47 554,00 €</Money>
+    </p>
+  );
+}
+
+/** A page whose list is asked for a page at a time, the way the operations list is. */
+function Rows() {
+  const list = useInfiniteQuery<{ rows: { label: string }[]; total: number }>({
+    queryKey: ['rows'],
+    queryFn: () => new Promise<never>(() => {}),
+    initialPageParam: '',
+    getNextPageParam: () => undefined,
+  });
+  if (list.isLoading)
+    return (
+      <GhostPage
+        fixture={{ rows: { rows: [{ label: 'Cinéma' }], total: 1 } }}
+        label="Chargement des opérations"
+      >
+        <Rows />
+      </GhostPage>
+    );
+  return <p>{list.data?.pages.flatMap((page) => page.rows.map((row) => row.label)).join(', ')}</p>;
 }
 
 /** Throws on render, whatever it is given. */

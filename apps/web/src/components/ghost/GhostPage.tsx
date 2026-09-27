@@ -1,4 +1,12 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+  type DefaultError,
+  type DefaultedQueryObserverOptions,
+  type QueryKey,
+  type QueryObserverOptions,
+} from '@tanstack/react-query';
 import {
   Component,
   createContext,
@@ -9,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { HeldPrivacy } from '../../lib/privacy';
 import { useDelayedFlag } from '../../lib/useDelayedFlag';
 
 /**
@@ -108,7 +117,7 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
  * A query client that answers from what the app already holds, then from the fixture,
  * and waits for ever for anything else.
  *
- * `defaultOptions.queryFn` is not enough and that is the whole reason this replaces a
+ * `defaultOptions.queryFn` is not enough and that is the whole reason this overrides a
  * method: every `useQuery` of the app passes its own `queryFn`, which is the one that
  * calls the API, and an option written on the hook wins over any default. Overriding
  * `defaultQueryOptions` -- the one place react-query resolves a hook's options against
@@ -119,25 +128,47 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
  * Every retry, refetch and expiry is off besides: this cache is written once and read for
  * the lifetime of the skeleton.
  */
-function ghostClient(fixture: GhostFixture, known: QueryClient): QueryClient {
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        staleTime: Infinity,
-        gcTime: Infinity,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
+class GhostQueryClient extends QueryClient {
+  constructor(private readonly ghost: { fixture: GhostFixture; known: QueryClient }) {
+    super({
+      defaultOptions: {
+        queries: {
+          retry: false,
+          staleTime: Infinity,
+          gcTime: Infinity,
+          refetchOnMount: false,
+          refetchOnWindowFocus: false,
+          refetchOnReconnect: false,
+        },
       },
-    },
-  });
-  const inherited = client.defaultQueryOptions.bind(client);
-  // The one cast: `defaultQueryOptions` is generic in six parameters and this wrapper is
-  // in none of them, since all it does is put one field back after the resolution.
-  client.defaultQueryOptions = ((options: Parameters<typeof inherited>[0]) => {
-    const resolved = inherited(options);
-    const answer = answerFor(resolved.queryKey, fixture, known);
+    });
+  }
+
+  override defaultQueryOptions<
+    TQueryFnData = unknown,
+    TError = DefaultError,
+    TData = TQueryFnData,
+    TQueryData = TQueryFnData,
+    TQueryKey extends QueryKey = QueryKey,
+    TPageParam = never,
+  >(
+    options:
+      | QueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey, TPageParam>
+      | DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey>,
+  ): DefaultedQueryObserverOptions<TQueryFnData, TError, TData, TQueryData, TQueryKey> {
+    const resolved = super.defaultQueryOptions(options);
+    const answer = answerFor(resolved.queryKey, this.ghost.fixture, this.ghost.known);
+    // An infinite query holds pages and not one answer, and the fixture carries one page.
+    const infinite = 'getNextPageParam' in resolved;
+    const seed =
+      answer === undefined
+        ? undefined
+        : infinite
+          ? {
+              pages: [answer],
+              pageParams: [(resolved as { initialPageParam?: unknown }).initialPageParam],
+            }
+          : answer;
     return {
       ...resolved,
       // Served as `initialData` as well, so the block has its answer on its very first
@@ -145,14 +176,17 @@ function ghostClient(fixture: GhostFixture, known: QueryClient): QueryClient {
       // state, and a block laid out a line tall then 500px is the jump this is here to
       // remove. Not for a query its hook left idle, which has no data in the real page
       // either and would otherwise change what the drawing branches on.
-      ...(answer !== undefined && resolved.enabled !== false ? { initialData: answer } : {}),
+      ...(seed !== undefined && resolved.enabled !== false
+        ? { initialData: seed as TQueryData }
+        : {}),
       // Never rejects: a rejection would put the block's error state on screen, which
       // claims a failure that did not happen. Waiting shows its loading state.
-      queryFn: () =>
-        answer !== undefined ? Promise.resolve(answer) : new Promise<never>(() => {}),
+      queryFn: (() =>
+        answer !== undefined
+          ? Promise.resolve(answer)
+          : new Promise<never>(() => {})) as unknown as typeof resolved.queryFn,
     };
-  }) as typeof client.defaultQueryOptions;
-  return client;
+  }
 }
 
 /**
@@ -315,12 +349,17 @@ function GhostTree({ fixture, children }: { fixture: GhostFixture; children: Rea
   const client = useMemo(() => {
     // In UTC, the way `ageDays` counts the age it is compared with.
     const today = new Date().toISOString().slice(0, 10);
-    return ghostClient(withFreshPrices(fixture, today) as GhostFixture, known);
+    return new GhostQueryClient({
+      fixture: withFreshPrices(fixture, today) as GhostFixture,
+      known,
+    });
   }, [fixture, known]);
   return (
     <GhostBoundary>
       <GhostContext.Provider value={true}>
-        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        <QueryClientProvider client={client}>
+          <HeldPrivacy>{children}</HeldPrivacy>
+        </QueryClientProvider>
       </GhostContext.Provider>
     </GhostBoundary>
   );
