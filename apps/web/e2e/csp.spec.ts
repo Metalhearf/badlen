@@ -16,6 +16,21 @@ import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
  *
  *   E2E_BASE_URL=http://localhost:3001 pnpm --filter @badlen/web test:e2e csp.spec.ts
  */
+/**
+ * The budget of the walk below, which visits every route of the app while the three
+ * other tests here visit one page each: the suite's default of 30 s is sized for those,
+ * and this one outgrew it silently as the route table grew. Sized from the list itself,
+ * so a route added tomorrow brings its own allowance.
+ *
+ * Measured against the production image on a two-core machine: 401 ms a route on
+ * average over 67 navigations, 1.2 s for the slowest, 27 s for the whole walk. A second
+ * a route plus 20 s for the browser, the sign-in and the chart leaves about three times
+ * what it takes. Nothing waits on this number when the policy is wrong: a blank page is
+ * already refused by the 7 s `expect` timeout.
+ */
+const ROUTE_BUDGET_MS = 1_000;
+const WALK_OVERHEAD_MS = 20_000;
+
 let served = false;
 
 test.beforeAll(async ({ request }) => {
@@ -50,6 +65,9 @@ async function visit(page: Page, path: string): Promise<void> {
 
 test.describe('content security policy', () => {
   test('holds on every route, with the charts drawn', async ({ page }) => {
+    test.setTimeout(
+      WALK_OVERHEAD_MS + ROUTE_BUDGET_MS * (PUBLIC_ROUTES.length + APP_ROUTES.length),
+    );
     test.skip(!served, 'no policy on this origin: run against the API serving the built app');
     const violations = await collectViolations(page);
 
