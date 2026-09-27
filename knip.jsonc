@@ -4,8 +4,8 @@
   //
   // A report and not a gate, deliberately: a gate would refuse every export added before
   // its first caller unless that export is tagged, and that friction was not worth
-  // spending. Which is what makes the configuration below worth its lines: with the
-  // benign findings silenced at their declaration, `pnpm knip` prints nothing, so the
+  // spending. Which is what makes the configuration below worth its lines. Silencing the
+  // benign findings at their declaration keeps the output short enough to read, so the
   // next real one is visible on sight rather than being one more line of a list nobody
   // reads. What it silences is checkable rather than asserted:
   //

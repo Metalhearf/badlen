@@ -35,9 +35,9 @@
  * repository does not depend on. A fresh container is empty by construction, costs about
  * five seconds, and is what CI gets for free.
  *
- * Never the running instance: 5432, 5173, 3001 and `badlen-db-dev` are refused below
- * rather than trusted to the reader's attention, because the cost of that mistake is
- * somebody's real transactions.
+ * Never the running instance: ports 5432, 5173 and 3001, and the two database
+ * containers compose names, are refused below rather than trusted to the reader's
+ * attention, because the cost of that mistake is somebody's real transactions.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';

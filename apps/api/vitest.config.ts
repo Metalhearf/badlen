@@ -19,12 +19,11 @@ export default defineConfig({
     // anywhere in it, every `stubGlobal` matched by an `unstubAllGlobals`, every spy
     // restored. That is what a new test file has to keep.
     //
-    // The web suite shares its registry too, since 26 September 2026. It was the
-    // counter-example for a while: 69 of its files reached for `vi.mock`, each replacing
-    // the same handful of modules its own way, and the flag alone failed 30 of them. The
-    // way out was one double per module, installed for every file rather than by each
-    // file (apps/web/vitest.setup.ts), and that is the shape to copy if this suite ever
-    // needs a double of its own.
+    // The web suite shares its registry on the same terms. It cost more to get there:
+    // `vi.mock` spread over dozens of files, each replacing the same handful of modules
+    // its own way, does not survive the flag. The way out is one double per module,
+    // installed for every file rather than by each file (apps/web/vitest.setup.ts), and
+    // that is the shape to copy if this suite ever needs a double of its own.
     isolate: false,
   },
   plugins: [

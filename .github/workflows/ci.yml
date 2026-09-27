@@ -168,13 +168,11 @@ jobs:
       # scopes its rows to a username it owns and clears them by that same username, so
       # they do not collide; a container apiece would buy nothing.
       #
-      # The list is found rather than written. It used to be five paths typed here, and
-      # what that cost is on the record: src/transactions/search-fold.live.test.ts landed
-      # in 804df14 and was never added, so it ran in no job at all, and since a `.live`
-      # file skips itself without LIVE_DB_URL it had never executed anywhere. The step
-      # below said "every live test ran against a real PostgreSQL" throughout, because it
-      # too was reading a hand-written list and could only ever check the paths already
-      # on it. A file that exists is now what both of them start from.
+      # The list is found rather than written. A path typed here is a path somebody has
+      # to remember: a `.live` file left off the list runs in no job at all, and since it
+      # skips itself without LIVE_DB_URL it never executes anywhere. A guard reading the
+      # same hand-written list can only ever check the paths already on it, so it reports
+      # that every live test ran. Both now start from the files that exist.
       #
       # --no-file-parallelism, though: two of these files hold wall-clock budgets, and
       # the runner has two cores. The budgets have room (the slowest page measured 1.9s
@@ -404,8 +402,8 @@ jobs:
         # the first tests, on a sign-in page that never finished rendering: exactly
         # the login timeout that reads like a regression and is not one. One worker
         # passed four runs out of four, cold cache included, with the slowest test at
-        # 8s against a 30s budget. What one worker takes is the suite figure in the cost
-        # block above; four workers were never timed, so nothing is claimed for them.
+        # 8s against a 30s budget. Four workers were never timed, so nothing is claimed
+        # for them.
         #
         # The four content-security-policy tests report as skipped here: they need the
         # app served with the policy, which the dev server does not send, so the image job

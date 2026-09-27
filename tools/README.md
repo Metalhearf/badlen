@@ -74,8 +74,8 @@ are printed and asserted on nothing, so adding a live test leaves it silent.
 The container is not negotiable, and that is the one design decision worth knowing: the
 roundtrip needs databases that have never seen its account, `prisma migrate reset` refuses
 to run unattended under prisma 7, and this repository depends on no `psql`. A fresh
-container is empty by construction and costs about five seconds. `badlen-db-dev` and the
-running instance's ports are refused in the script rather than in a comment.
+container is empty by construction and costs about five seconds. The running instance's
+ports and its two database containers are refused in the script rather than in a comment.
 
 | Variable  | Default                 | What it is                                  |
 | --------- | ----------------------- | ------------------------------------------- |
