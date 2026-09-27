@@ -282,9 +282,9 @@ export interface CategorySplit {
 }
 
 /**
- * The key the rail's first entry answers to, and the one thing it must not collide
- * with: every other entry is keyed on a category, so this is a word
- * `ACCOUNT_CATEGORIES` does not hold. It is also what `aria-labelledby` names on the home view.
+ * The key the section's home answers to, and the one thing it must not collide with:
+ * every other destination is keyed on a category, so this is a word `ACCOUNT_CATEGORIES`
+ * does not hold. It is also what `aria-labelledby` names on the home view.
  */
 export const ACCOUNTS_HOME_KEY = 'apercu';
 

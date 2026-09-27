@@ -58,16 +58,17 @@ interface TransactionPage {
  * list is kept in the query string (see `transactionFilters.ts`).
  *
  * This is the one ledger of operations in the product, and it is not the same report as
- * the Mouvements tab of an account or of a category: that one is `MovementsTab`, a
- * calendar of the three things a perimeter records -- cash flows, dated orders on a
- * security, and steps between two typed balances -- month by month. Measured on the
- * seeded account: for a compte courant the two answer 414 rows each, the same rows; for a
- * Livret A the tab holds 51 balance steps and this ledger none, and for a PEA 127 dated
- * orders and none. What is here and cannot be there is the search, the six filters, the category
- * dropdown on every row, the note written in place, and automatic categorisation; what is
- * there and cannot be here is the other two natures and the two gestures that correct
- * them. `MovementsTab` links here for one account, which is this list with its account
- * filter set.
+ * the Mouvements tab of an account or of a category. That one is `MovementsTab`, a
+ * month-by-month calendar of the three things a perimeter records: cash flows, dated
+ * orders on a security, and steps between two typed balances. On a compte courant the
+ * two answer the same rows; on a Livret A the tab holds balance steps and this ledger
+ * nothing, and on a PEA dated orders and nothing.
+ *
+ * What is here and cannot be there is the search, the six filters, the category dropdown
+ * on every row, the note written in place, and automatic categorisation. What is there
+ * and cannot be here is the other two natures and the two gestures that correct them.
+ * `MovementsTab` links here for one account, which is this list with its account filter
+ * set.
  *
  * There is no Import page and no route to one: batch ingestion is not a browser gesture,
  * and the "Complete my wealth" hub says so in as many words (`add.importNote` in
@@ -75,8 +76,7 @@ interface TransactionPage {
  * view owns every gesture a reader has on an operation.
  *
  * The list this page holds is a slice, never the whole table: `GET /transactions` reads
- * `TRANSACTIONS_PAGE_SIZE` rows at a time. That slice reaches nothing but this screen, and
- * it was checked one caller at a time rather than assumed:
+ * `TRANSACTIONS_PAGE_SIZE` rows at a time. That slice reaches nothing but this screen:
  *
  * - Nothing else in the browser fetches `/transactions`. Categories.tsx only invalidates
  *   the query key; achievements.ts only links to the route.
@@ -87,9 +87,9 @@ interface TransactionPage {
  *   `transaction.count`. The one `take` among them is the insights card that shows the
  *   three biggest expenses, where three is the card.
  *
- * So the truncation never made a money figure wrong. What it did make wrong was this
- * page's own count, which is why the count says both numbers and the reader can ask for
- * the rest. */
+ * So a truncated slice cannot make a money figure wrong. It can make this page's own
+ * count wrong, which is why the count says both numbers and the reader can ask for the
+ * rest. */
 export function OperationsOverview() {
   const { t } = useTranslation('pages');
   // The two strings naming this view live beside the tab that reaches it, in
@@ -208,14 +208,14 @@ export function OperationsOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* The `h1` of this address, and the same 30 px as the rail's other destinations. It was demoted to a 20 px `h2` when this stopped being a page of its own
-        and became a panel: nothing else names the screen, so `/operations` and
-        `/lignes` were the two entries out of ten with no main heading at all --
-        "go to the main heading" landed nowhere, and the two arrived visibly smaller than
-        their eight neighbours, as if the reader had gone down a level without asking. The
-        rail's ten destinations are of one rank and read as one. It also puts 12 px between
-        this and the `Opérations` heading of the list below, which at 20 against 18 were
-        two titles four pixels apart.
+      {/* The `h1` of this address, at the same 30 px as the other destinations of the
+        wealth section. Nothing else on this screen names it, so a 20 px `h2` here would
+        leave the address with no main heading at all: "go to the main heading" lands
+        nowhere, and the page arrives visibly smaller than its neighbours, as if the
+        reader had gone down a level without asking. Every destination of the section is
+        of one rank and reads as one. It also puts 12 px between this and the `Opérations`
+        heading of the list below, which at 20 against 18 were two titles four pixels
+        apart.
 
         The one primary action stays on the right, the header pattern this app uses
         everywhere, and `flex-wrap` stacks the two on a phone rather than squeezing the

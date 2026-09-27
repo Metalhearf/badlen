@@ -49,16 +49,16 @@ export function OperationsTable({
         <tbody>
           {rows.map((tx) => (
             <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-              {/* One line, whatever the reader's date format spells: this cell had
-                the room to wrap when this list was a page of its own and the window
-                was all it had, and inside the rail's panel 1280px leaves 752px and
-                `2026-08-26` was drawn on two lines. `min-w-[40rem]` above is what
-                the card scrolls to when there is genuinely no room.
+              {/* One line, whatever the reader's date format spells. This list draws
+                inside a panel rather than against the whole window, and the room
+                that leaves at 1280px is where a wrapped date puts `2026-08-26` on
+                two lines. `min-w-[40rem]` above is what the card scrolls to when
+                there is genuinely no room.
 
                 And `pl-3` on the cell beside it, the gutter every other column of
-                this table already has: without it the date ended exactly where the
-                label began, and two hundred rows read `2026-09-26Cinéma`. Measured
-                at 1280: 0 px between the two boxes. */}
+                this table already has: without it the date ends exactly where the
+                label begins, 0 px between the two boxes at 1280, and two hundred
+                rows read `2026-09-26Cinéma`. */}
               <td className="py-2.5 pl-5 tnum whitespace-nowrap text-ink-faint">
                 {formatDate(tx.date)}
               </td>
