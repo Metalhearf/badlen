@@ -396,7 +396,7 @@ describe('Goals: the safety cushion', () => {
     );
   });
 
-  it('se modifie et se supprime', async () => {
+  it('can be corrected and deleted', async () => {
     mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
     await settled();
 

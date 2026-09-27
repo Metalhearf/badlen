@@ -182,9 +182,7 @@ function rowValue(row: Locator): Locator {
 test.describe('the totals follow what is typed in', () => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write paths');
 
-  test('un compte courant crédité augmente le total du patrimoine et la synthèse', async ({
-    page,
-  }) => {
+  test('a credited current account raises the wealth total and the overview', async ({ page }) => {
     await login(page);
     const before = await readHeadlines(page);
     // Cents on purpose: the amount has to survive the trip through the API's
@@ -206,7 +204,7 @@ test.describe('the totals follow what is typed in', () => {
     await expectHeadlines(page, before.net, before.gross);
   });
 
-  test('un emprunt saisi retranche du patrimoine net sans toucher au brut', async ({ page }) => {
+  test('a loan subtracts from net wealth and leaves gross alone', async ({ page }) => {
     await login(page);
     const before = await readHeadlines(page);
     // A loan is entered as a positive outstanding balance and has to read as a

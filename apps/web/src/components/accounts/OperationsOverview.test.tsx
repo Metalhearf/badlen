@@ -1093,7 +1093,7 @@ describe('while the list is arriving', () => {
  * explaining the page, is a reader asking which of the two is the real one.
  */
 describe('the page on a first visit', () => {
-  it("n'offre qu'un seul bouton de saisie", async () => {
+  it('offers one way in and no second button', async () => {
     answer(0);
     renderAt('/operations');
 

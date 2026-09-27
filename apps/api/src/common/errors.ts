@@ -76,7 +76,7 @@ const FR = {
   'auth.lastNameNotText': 'Le nom se transmet en texte.',
   'auth.resetTokenNotText': 'Le jeton de réinitialisation se transmet en texte.',
 
-  // Préférences d'affichage (PATCH /auth/me/preferences).
+  // Display preferences (PATCH /auth/me/preferences).
   'preferences.skinNotText': 'La palette se transmet en texte.',
   'preferences.skinFormat':
     "L'identifiant de palette n'accepte que des minuscules, des chiffres et le tiret.",
@@ -101,9 +101,9 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Position introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
-  // Dès qu'une ligne porte un lot, sa quantité, son prix de revient et ses frais sont ceux
-  // de ses lots : accepter l'une de ces valeurs saisie ici la rangerait dans une colonne que
-  // plus rien ne lit, et le lecteur verrait sa correction n'avoir aucun effet.
+  // Once a line carries a lot, its quantity, cost basis and fees come from the lots.
+  // Taking one of those figures here would file it in a column nothing reads any longer,
+  // and the reader would watch their correction have no effect.
   'holding.quantityFromLots':
     'La quantité de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
   'holding.costBasisFromLots':
@@ -118,9 +118,8 @@ const FR = {
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Transaction introuvable',
   // Two filters that cannot both hold. Refused rather than resolved in one direction or
-  // the other: silently keeping one would answer a question nobody asked, and an empty
-  // list would read as "vous n'avez rien de tel" when it means "cette demande n'a pas de
-  // sens".
+  // the other: keeping one in silence answers a question nobody asked, and an empty list
+  // reads as "you hold nothing of the kind" when it means the request makes no sense.
   'transaction.categoryFilterConflict':
     'Choisissez une catégorie ou les opérations sans catégorie, pas les deux',
   'transaction.periodReversed': 'La fin de la période précède son début',
@@ -173,7 +172,7 @@ const FR = {
     'SECRET_ENCRYPTION_KEY ayant changé depuis: le fichier ne le porte pas.',
   'restore.namelessSecret': 'Secret sans fournisseur ou sans valeur: rien à restaurer.',
 
-  // Sauvegarde chiffrée par phrase de passe (POST /data/export, POST /data/import).
+  // Passphrase-encrypted backup (POST /data/export, POST /data/import).
   'backup.passphraseRequired':
     'Ce fichier est chiffré: sa phrase de passe est nécessaire pour le lire.',
   'backup.wrongPassphrase':
@@ -229,28 +228,28 @@ const FR = {
   'ai.offSchema': "Réponse de l'IA hors schéma",
 
   /*
-   * Ce qu'un schéma refuse, champ par champ.
+   * What a schema refuses, field by field.
    *
-   * Ces phrases-ci sont rendues par class-validator et arrivent telles quelles dans le
-   * bandeau rouge d'un formulaire, souvent plusieurs à la fois. Elles nomment donc leur
-   * champ: « Le libellé est trop long » se lit devant six champs, « Ce champ est trop
-   * long » n'en désigne aucun. Celles qui citent un seuil sont sous PARAMETERIZED,
-   * où le chiffre vient du décorateur au lieu d'être écrit une seconde fois.
+   * class-validator renders these and they land verbatim in a form's red banner, often
+   * several at once, so each one names its own field: "Le libellé est trop long" reads in
+   * front of six fields, "Ce champ est trop long" points at none. The ones quoting a bound
+   * live under PARAMETERIZED, where the figure comes from the decorator instead of being
+   * typed a second time.
    */
 
-  // Un montant, une quantité, un cours. La forme attendue est sous PARAMETERIZED,
-  // une phrase par colonne; celle-ci répond au seul refus qui ne parle pas de forme.
+  // An amount, a quantity, a price. The expected shape is under PARAMETERIZED, one
+  // sentence per column; this one answers the single refusal that is not about shape.
   'decimal.numberRefused':
     'Cette valeur se transmet en texte et non en nombre JSON: « 12.34 » et non 12.34. ' +
     "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
     'chiffres avant même que le serveur ne le lise.',
 
-  // Comptes (POST /accounts, PATCH /accounts/:id)
+  // Accounts (POST /accounts, PATCH /accounts/:id)
   'account.nameNotText': 'Le nom du compte se transmet en texte.',
   'account.institutionNotText': "L'établissement se transmet en texte.",
   'account.currencyNotText': 'La devise se transmet en texte.',
-  // La clé de contrôle est nommée parce qu'elle est vérifiable: un IBAN refusé ici
-  // comporte une faute de frappe, et le lecteur peut le relire chiffre par chiffre.
+  // The check digits are named because the reader can verify them: an IBAN refused here
+  // carries a typo, and it can be read back digit by digit.
   'account.ibanInvalid':
     "Cet IBAN n'est pas valide: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
     'ne pas le renseigner.',
@@ -266,19 +265,19 @@ const FR = {
   'account.linkedAccountIdNotText': "L'identifiant du bien financé se transmet en texte.",
   'account.detailsNotObject': 'La fiche du bien se transmet en objet JSON.',
 
-  // Soldes datés (POST /accounts/:id/balance, PATCH /accounts/:id/balance/:balanceId)
+  // Dated balances (POST /accounts/:id/balance, PATCH /accounts/:id/balance/:balanceId)
   'balance.dateFormat': "La date du solde s'écrit au format AAAA-MM-JJ.",
 
-  // Lignes détenues (POST /accounts/:id/holdings, /crypto-holding, PATCH .../:holdingId)
+  // Held lines (POST /accounts/:id/holdings, /crypto-holding, PATCH .../:holdingId)
   'holding.symbolNotText': 'Le ticker se transmet en texte.',
   'holding.isinNotText': "L'ISIN se transmet en texte.",
   'holding.worthlessNotBoolean': 'La mention « ne vaut plus rien » se transmet en booléen.',
   'holding.entryDateFormat': "La date d'entrée en portefeuille s'écrit au format AAAA-MM-JJ.",
 
-  // Lots datés (POST /positions/:id/lots, PATCH /positions/:id/lots/:lotId)
+  // Dated lots (POST /positions/:id/lots, PATCH /positions/:id/lots/:lotId)
   'lot.dateFormat': "La date du lot s'écrit au format AAAA-MM-JJ.",
 
-  // Opérations (GET, POST /transactions, PATCH /transactions/:id)
+  // Operations (GET, POST /transactions, PATCH /transactions/:id)
   'transaction.accountIdNotText': "L'identifiant du compte se transmet en texte.",
   'transaction.idNotText': "L'identifiant de l'opération se transmet en texte.",
   'transaction.dateFormat': "La date de l'opération s'écrit au format AAAA-MM-JJ.",
@@ -295,23 +294,23 @@ const FR = {
   'transaction.overwriteNotBoolean':
     "L'option « écraser les catégories déjà posées » se transmet en booléen.",
 
-  // Mouvements d'un périmètre de comptes
+  // Movements of a perimeter of accounts
   'movement.accountsNotText': 'Les identifiants des comptes se transmettent en texte.',
   'movement.limitNotInteger': 'Le nombre de mouvements par page se transmet en nombre entier.',
 
-  // Catégories et règles de catégorisation
+  // Categories and categorization rules
   'category.nameNotText': 'Le nom de la catégorie se transmet en texte.',
   'category.parentIdNotText': "L'identifiant de la catégorie parente se transmet en texte.",
   'rule.patternNotText': 'Le motif se transmet en texte.',
   'rule.categoryIdNotText': "L'identifiant de la catégorie se transmet en texte.",
   'rule.priorityNotInteger': 'La priorité se transmet en nombre entier.',
 
-  // Clés d'API (POST /api-keys)
+  // API keys (POST /api-keys)
   'apiKey.nameNotText': 'Le nom de la clé se transmet en texte.',
   'apiKey.scopesNotArray': 'Les droits se transmettent en liste.',
   'apiKey.scopesRepeated': "Chaque droit ne se déclare qu'une fois.",
 
-  // POST /v1/import, et la mise en attente que son service relit
+  // POST /v1/import, and the pending batch its service reads back
   'import.accountIdNotText': "L'identifiant du compte se transmet en texte.",
   'import.transactionsNotArray': 'Les opérations se transmettent en liste.',
   'import.dateNotText': "La date de l'opération se transmet en texte.",
@@ -323,12 +322,12 @@ const FR = {
   'import.taxNotText': 'La taxe se transmet en texte.',
   'import.isDuplicateNotBoolean': 'Le marqueur de doublon se transmet en booléen.',
 
-  // Succès (POST /achievements/signal, /achievements/seen)
+  // Achievements (POST /achievements/signal, /achievements/seen)
   'achievement.keyNotText': 'La clé du succès se transmet en texte.',
   'achievement.keysNotArray': 'Les clés se transmettent en liste.',
   'achievement.keyItemNotText': 'Chaque clé de succès se transmet en texte.',
 
-  // Cours (PUT /course/progress)
+  // Course (PUT /course/progress)
   'course.readNotObject': "L'avancement de lecture se transmet en objet JSON.",
   'course.quizNotObject': 'Les réponses au quiz se transmettent en objet JSON.',
 
@@ -338,11 +337,11 @@ const FR = {
   'budget.accountIdNotText': "L'identifiant du compte se transmet en texte.",
   'budget.monthsNotInteger': 'Le nombre de mois se transmet en nombre entier.',
 
-  // Analyses (GET /analytics, GET /analytics/performance)
+  // Analytics (GET /analytics, GET /analytics/performance)
   'analytics.rateNotNumber': 'Le taux se transmet en nombre.',
   'analytics.langNotText': 'La langue se transmet en texte.',
 
-  // Profil investisseur (PUT /profile)
+  // Investor profile (PUT /profile)
   'profile.birthDateNotText': 'La date de naissance se transmet en texte.',
   'profile.proNotText': 'La situation professionnelle se transmet en texte.',
   'profile.ownerNotBoolean': 'Le statut de propriétaire se transmet en booléen.',
@@ -351,7 +350,7 @@ const FR = {
   'profile.fixedExpensesNotNumber': 'Les charges fixes se transmettent en nombre.',
   'profile.taxRateNotNumber': "Le taux d'imposition se transmet en nombre.",
 
-  // Objectifs et matelas de sécurité (/goals)
+  // Goals and the safety cushion (/goals)
   'goal.notFound': 'Objectif introuvable',
   'goal.cushionNotFound': 'Aucun matelas de sécurité à supprimer',
   // The cushion is written by its own route, which owns the two figures that produce
@@ -372,17 +371,17 @@ const FR = {
   'goal.accountNotEligible':
     "Le matelas de sécurité n'accepte que des comptes à capital garanti et disponibles immédiatement : compte courant ou livret.",
 
-  // Clés de fournisseur (PUT /credentials/:provider)
+  // Provider credentials (PUT /credentials/:provider)
   'credential.valueNotText': 'La clé se transmet en texte.',
   'credential.labelNotText': "L'intitulé se transmet en texte.",
 
-  // Export et effacement (POST /data/export, DELETE /data/financial)
+  // Export and wipe (POST /data/export, DELETE /data/financial)
   'backup.passphraseNotText': 'La phrase de passe se transmet en texte.',
   'backup.wipePasswordNotText': 'Le mot de passe se transmet en texte.',
 
-  // La panne que personne n'a prévue : ce que dit une exception qui n'était pas
-  // une réponse. Elle ne nomme pas la cause, qui est dans les journaux et ne veut
-  // rien dire ici, et elle ne laisse pas partir le lecteur sans rien à faire.
+  // The failure nobody planned for: what an exception that was not an answer says. It
+  // does not name the cause, which is in the logs and means nothing here, and it does not
+  // let the reader leave with nothing to do.
   'server.unexpected':
     "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
   'body.tooLarge':

@@ -72,9 +72,7 @@ async function deleteOperation(page: Page, label: string): Promise<void> {
 test.describe('entering, editing and deleting an operation', () => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write paths');
 
-  test('une opération saisie à la main apparaît, puis disparaît quand on la supprime', async ({
-    page,
-  }) => {
+  test('an operation typed by hand appears, then goes when it is deleted', async ({ page }) => {
     await login(page);
     await openLedger(page);
     const label = `E2E saisie ${Date.now()}`;
@@ -90,7 +88,7 @@ test.describe('entering, editing and deleting an operation', () => {
     await expect(row(page, label)).toHaveCount(0);
   });
 
-  test('deux opérations identiques le même jour tiennent toutes les deux', async ({ page }) => {
+  test('two identical operations on one day both stand', async ({ page }) => {
     await login(page);
     await openLedger(page);
     const label = `E2E deux cafés ${Date.now()}`;
@@ -107,7 +105,7 @@ test.describe('entering, editing and deleting an operation', () => {
     await expect(row(page, label)).toHaveCount(0);
   });
 
-  test('tous les champs d une opération sont modifiables', async ({ page }) => {
+  test('every field of an operation can be corrected', async ({ page }) => {
     await login(page);
     await openLedger(page);
     const label = `E2E édition ${Date.now()}`;

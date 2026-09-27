@@ -199,7 +199,7 @@ describe('an amount restated for a different quantity', () => {
     expect(proportionalAmount('1000.00', '3', '1')).toBe('333.33');
   });
 
-  it('arrondit au centime, au plus proche', () => {
+  it('rounds to the nearest cent', () => {
     expect(proportionalAmount('10.00', '3', '2')).toBe('6.67');
     expect(proportionalAmount('0.05', '2', '1')).toBe('0.03');
   });

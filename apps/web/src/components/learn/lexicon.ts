@@ -24,21 +24,21 @@ export type TermPair = [fr: string, en: string];
 
 /** The vocabulary of each concept card, keyed by its index in `learn.concepts.list`. */
 export const CONCEPT_VOCABULARY: TermPair[][] = [
-  // 0. Les intérêts composés / Compound interest
+  // 0. Compound interest
   [['Intérêts composés', 'Compound interest']],
-  // 1. Le poids des frais dans le temps / The weight of fees over time
+  // 1. The weight of fees over time
   [
     ['TER / frais courants', 'TER / ongoing charge'],
     ["Droits d'entrée", 'Entry load'],
   ],
-  // 2. La diversification / Diversification
+  // 2. Diversification
   [
     ['ETF', 'ETF'],
     ['Indice pondéré par les capitalisations', 'Market-cap weighted index'],
   ],
-  // 3. L'inflation / Inflation
+  // 3. Inflation
   [['Rendement réel', 'Real return']],
-  // 4. Les enveloppes fiscales / Tax wrappers
+  // 4. Tax wrappers
   [
     ['PEA', 'PEA'],
     ['PER', 'PER'],
@@ -48,37 +48,37 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
     ['Livret réglementé', 'Regulated passbook account'],
     ['Rachat (assurance vie)', 'Surrender (life insurance withdrawal)'],
   ],
-  // 5. L'épargne de précaution / Emergency fund
+  // 5. Emergency fund
   [
     ['Réserve de précaution', 'Precautionary reserve'],
     ['Garantie des dépôts', 'Deposit guarantee'],
     ['Risque de contrepartie', 'Counterparty risk'],
   ],
-  // 6. Horizon et risque / Horizon and risk
+  // 6. Horizon and risk
   [
     ['Volatilité', 'Volatility'],
     ['Drawdown', 'Drawdown'],
     ['Prime de risque', 'Risk premium'],
   ],
-  // 7. Investir régulièrement (DCA) / Invest regularly (DCA)
+  // 7. Invest regularly (DCA)
   [
     ['DCA (investissement régulier)', 'DCA (regular investing)'],
     ['Lump sum', 'Lump sum'],
   ],
-  // 8. Le rééquilibrage / Rebalancing
+  // 8. Rebalancing
   [['Rééquilibrage', 'Rebalancing']],
-  // 9. La flat tax (PFU) / The flat tax
+  // 9. The flat tax
   [
     ['PFU / flat tax', 'Flat tax'],
     ['Prélèvements sociaux', 'Social levies'],
   ],
-  // 10. La règle des 4 % / The 4 % rule
+  // 10. The 4 % rule
   [
     ['FIRE', 'FIRE'],
     ['Taux de retrait', 'Withdrawal rate'],
     ['Risque de séquence', 'Sequence risk'],
   ],
-  // 11. Les marchés et les taux / Markets and interest rates
+  // 11. Markets and interest rates
   [
     ['Obligation', 'Bond'],
     ['Duration', 'Duration'],
@@ -87,7 +87,7 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
     ['Taux sans risque', 'Risk-free rate'],
     ['Dividende', 'Dividend'],
   ],
-  // 12. Mesurer un placement / Measuring a holding
+  // 12. Measuring a holding
   [
     ['TRI (taux de rendement interne)', 'IRR (internal rate of return)'],
     ['TTWR (rendement pondéré par le temps)', 'TWR (time-weighted return)'],
@@ -96,7 +96,7 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
     ['Écart de suivi', 'Tracking difference'],
     ['Dividendes réinvestis', 'Total return'],
   ],
-  // 13. L'immobilier et le crédit / Property and credit
+  // 13. Property and credit
   [
     ['Droits de mutation', 'Transfer duty'],
     ['Taux annuel effectif global (TAEG)', 'Annual percentage rate (APR)'],
@@ -108,7 +108,7 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
     ['Abattement pour durée de détention', 'Holding period allowance'],
     ['Impôt sur la fortune immobilière (IFI)', 'Real estate wealth tax (IFI)'],
   ],
-  // 14. Le foyer, l'impôt et la transmission / The household, tax and passing it on
+  // 14. The household, tax and passing it on
   [
     ['Quotient familial', 'Quotient familial (family quotient)'],
     ["Taux marginal d'imposition", 'Marginal tax rate'],
@@ -120,7 +120,7 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
     ['Réserve héréditaire', 'Réserve héréditaire (forced heirship share)'],
     ['Démembrement de propriété', 'Split ownership (usufruit and nue-propriété)'],
   ],
-  // 15. Les actifs numériques / Digital assets
+  // 15. Digital assets
   [
     ['Registre distribué', 'Distributed ledger'],
     ['Jeton indexé sur une devise', 'Currency pegged token (stablecoin)'],
