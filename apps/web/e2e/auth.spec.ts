@@ -63,8 +63,8 @@ test.describe('authentication', () => {
 
     // The refusal, in words, on the card whose controls it refuses.
     await expect(profile.getByText(fromLocale(commonFr, 'demoLock.note'))).toBeVisible();
-    // The control is still drawn rather than taken away -- a settings screen with its
-    // controls removed is an argument against installing the thing -- and it still
+    // The control is still drawn rather than taken away, a settings screen with its
+    // controls removed is an argument against installing the thing, and it still
     // carries the name the demonstration was seeded with. Nothing is asserted about the
     // save button: it is disabled on a pristine form for any account, demonstration or
     // not, so it would pass with the veil taken away and prove nothing.

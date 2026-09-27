@@ -35,8 +35,8 @@ import { ChartFrame } from '../ChartFrame';
  *
  * A whole made of one part is still drawn, and the full disc is the answer: it says at a
  * glance that this reader has one account open in the category. What the row refuses to
- * draw is what would be a lie rather than a triviality -- a whole worth nothing has no
- * shares to divide, and a share of a debt cannot be a negative arc -- and each of those is
+ * draw is what would be a lie rather than a triviality, a whole worth nothing has no
+ * shares to divide, and a share of a debt cannot be a negative arc, and each of those is
  * a sentence instead.
  */
 

@@ -96,7 +96,7 @@ export function signedPctClass(value: number | null): string {
  * A signed euro amount, drawn.
  *
  * The `+` sits outside `Money` on purpose: privacy mode hides how much, not which way,
- * and the colour on this very span says the direction anyway -- a masked amount whose
+ * and the colour on this very span says the direction anyway, a masked amount whose
  * sign was also masked would read as a figure nobody could place at all.
  */
 export function SignedEur({ value, className }: { value: Amount | null; className?: string }) {

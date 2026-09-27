@@ -6,7 +6,7 @@ const { copyText } = await vi.importActual<typeof import('./clipboard')>('./clip
 /**
  * The case that mattered: `navigator.clipboard` is absent outside a secure context,
  * so on a self-hosted instance opened over plain HTTP every copy button did nothing
- * and said nothing -- including the one handing over the 2FA recovery codes, which are
+ * and said nothing, including the one handing over the 2FA recovery codes, which are
  * displayed once.
  */
 const originalClipboard = navigator.clipboard;

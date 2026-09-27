@@ -30,8 +30,8 @@ export interface LineHome {
  * line that already exists and on no other. Where the perimeter holds none the dialog says
  * so and offers the way to create one, since refusing to open teaches nothing.
  *
- * **What the reader reads back.** The three figures the order decides -- what the line
- * holds, what it cost, what it has paid in brokerage -- are on screen above the fields,
+ * **What the reader reads back.** The three figures the order decides, what the line
+ * holds, what it cost, what it has paid in brokerage, are on screen above the fields,
  * before and after the write, from the `positions` answer `invalidateLots` expires on
  * every save.
  *

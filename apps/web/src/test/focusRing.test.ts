@@ -12,8 +12,8 @@ import { readSource } from './sources';
  *
  * What is left in this file is the stylesheet's half: the ring of a field is one unlayered
  * rule drawing an `outline`, which is the one thing the unlayered border rules above it
- * cannot swallow. The source-level half -- no `focus:border-`, no `focus:outline-none`, and
- * an `outline-none` replaced on the spot -- is `badlen/focus-ring` in tools/eslint-rules.
+ * cannot swallow. The source-level half, no `focus:border-`, no `focus:outline-none`, and
+ * an `outline-none` replaced on the spot, is `badlen/focus-ring` in tools/eslint-rules.
  * It belongs there because reading the sources as text lets a class list written with
  * double quotes walk straight past.
  */

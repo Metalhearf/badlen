@@ -16,8 +16,8 @@ const i18n = (await import('../../i18n')).default;
  * with the whole schedule shifted by an instalment.
  *
  * What is asserted here is therefore the CONDITION: nothing is sent. The rules are not
- * this screen's -- they come from `openingDateProblem`, the same function the Réglages card
- * asks -- so the reader meets the same answer by whichever door they come in.
+ * this screen's, they come from `openingDateProblem`, the same function the Réglages card
+ * asks, so the reader meets the same answer by whichever door they come in.
  *
  * The third rule is the one this dialog confused: an empty field asks for the date to be
  * removed, a half-typed field is a date being typed. Arriving as one, the second erases

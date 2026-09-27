@@ -94,10 +94,10 @@ export async function saveProperty(
 
   // The loan first, and the reason is what this form can still be refused for: the loan's
   // start day is a date this route bounds, and sent last a refusal reached the reader over
-  // a renamed property and a new value already written -- an error above two changes that
+  // a renamed property and a new value already written, an error above two changes that
   // did land. Sent first, nothing is written when it falls. It does not make the rest
-  // unrefusable -- the property PATCH carries a bounded address and its own date, and the
-  // balance POST a bounded amount -- only the common case ordered so the reader is not
+  // unrefusable, the property PATCH carries a bounded address and its own date, and the
+  // balance POST a bounded amount, only the common case ordered so the reader is not
   // left half saved. The dialog checks both dates before calling in here, so neither can
   // answer a write that already landed.
   //

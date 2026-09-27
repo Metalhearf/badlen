@@ -10,7 +10,7 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two forms fill one in -- the dialog below and `accounts/AddLotDialog` -- and they must not
+ * Two forms fill one in, the dialog below and `accounts/AddLotDialog`, and they must not
  * be two ideas of what a lot is: the same five fields, the same normalisation, the same
  * shapes refused, and the same list of screens the write invalidates.
  *
@@ -164,8 +164,8 @@ export function LotFields({
  * possible on a phone as much as it is at 1280.
  *
  * Deleting is offered beside saving, behind a confirmation in the same dialog. The line
- * itself is not deletable from here: a line is more than its orders -- it carries a TER, an
- * entry date, a declaration of worthlessness -- and offering to delete it from a row that
+ * itself is not deletable from here. A line is more than its orders: it carries a TER, an
+ * entry date, a declaration of worthlessness, and offering to delete it from a row that
  * names one of its orders would let a reader lose all of that while meaning to lose one.
  * That gesture lives on the row of the line itself, behind the pencil `AssetsTable` draws
  * there: see `accounts/LineRepairDialog`.

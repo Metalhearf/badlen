@@ -40,7 +40,7 @@ const options = () => screen.getAllByRole('radio') as HTMLInputElement[];
  *
  * It cancels the label's forward to the input, which is what makes jsdom honest. A browser
  * makes two events out of this gesture, runs the first to completion, and React unmounts
- * the panel before the second is dispatched -- so the second lands on a node React no
+ * the panel before the second is dispatched, so the second lands on a node React no
  * longer knows and no `change` fires at all. jsdom instead nests the second inside the
  * first, which leaves React an unbroken tree and quietly repairs the bug.
  *

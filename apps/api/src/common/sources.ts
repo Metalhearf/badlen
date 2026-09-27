@@ -8,13 +8,13 @@ import { join } from 'node:path';
  * own idea of which files count and which directories to skip. The quality review counted
  * thirty-one across the repository; what they cost is not the duplication but the drift,
  * since a rule enforced over one walk and not over another is a rule with a hole in it
- * that nothing names -- the DTO guard read the files called `dto.ts` and so never saw the
+ * that nothing names, the DTO guard read the files called `dto.ts` and so never saw the
  * seven DTO classes declared inside a controller.
  *
  * What still reads the sources here reads them as a syntax tree (controller-routes.ts,
  * decimal-input.test.ts, valuation-currency.test.ts): a decorator is a node, a comment is
  * not, and a quote is not part of a string's value. `tree` is for the guards that ask a
- * question about files rather than about code -- which ones mention a table, which ones
+ * question about files rather than about code, which ones mention a table, which ones
  * are prose.
  *
  * The web app has its own copy, in apps/web/src/test/sources.ts: nothing under apps/web

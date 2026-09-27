@@ -16,14 +16,14 @@ import { useInGhost } from './ghost/GhostPage';
  * recharts draws its `<svg>` with `tabindex="0"` and `role="application"`, which tells a
  * screen reader to stop reading and hand every key to the picture: what it announces is
  * the name, never the contents. So `name` is required, and travels as `aria-label` rather
- * than recharts' `title` prop, which renders an `<svg><title>` -- the browser's native
+ * than recharts' `title` prop, which renders an `<svg><title>`, the browser's native
  * tooltip, beside the tooltip the chart already draws, and a text node the page then says
  * twice.
  *
  * A chart the caller hides from assistive technology gets `tabIndex={-1}` and asks for no
  * name instead: otherwise the tab lands on a picture the screen reader has been told does
  * not exist, announces nothing, and has to be tabbed out of again. The type says exactly
- * that -- a name, or `aria-hidden` -- so the compiler is the guard.
+ * that, a name, or `aria-hidden`, so the compiler is the guard.
  *
  * ## Skeletons
  *

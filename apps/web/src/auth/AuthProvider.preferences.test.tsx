@@ -10,7 +10,7 @@ installLocalStorage();
  *
  * The store seeds itself synchronously from localStorage at import time, and the provider
  * starts with no user because `/auth/me` has not answered yet. Those two facts are only
- * observable together, and only if the store is imported after the cache is seeded -- hence
+ * observable together, and only if the store is imported after the cache is seeded, hence
  * the re-import per test, and hence this file rather than a case added next to the
  * restore-the-session ones, which import the provider once at the top.
  */

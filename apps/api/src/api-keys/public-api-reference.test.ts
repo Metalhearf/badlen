@@ -25,8 +25,8 @@ import { readSource } from '../common/sources';
  *
  * The generator reads the controller's decorator nodes. The one thing an AST reader can do
  * that the framework cannot is miss something, so the rest of this file reads the *runtime*
- * metadata Nest really dispatches on -- and, for the bodies, the metadata the validating
- * pipe really enforces -- and holds the file's content against it. Two independent readings
+ * metadata Nest really dispatches on, and, for the bodies, the metadata the validating
+ * pipe really enforces, and holds the file's content against it. Two independent readings
  * of one truth: a blind spot in the generator shows up as a route or a field the reference
  * does not carry.
  */

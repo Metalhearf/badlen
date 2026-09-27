@@ -13,11 +13,11 @@ import { RecommendationsService } from '../recommendations/recommendations.servi
  *
  * "What share of the wealth is this sum" had three answers. The ring of
  * /patrimoine divided by gross assets, /profil recomputed over `netWorth.gross`, and
- * /conseils recomputed twice in one file -- over `netWorth.gross` for the class shares
+ * /conseils recomputed twice in one file, over `netWorth.gross` for the class shares
  * and over `netWorth.net` for the cash one, ninety lines apart. On a book carrying debt
  * the last of those is a different number: 20 000 € of cash out of 400 000 of assets and
  * 180 000 of debt is 5,0 % on the ring and 9,1 % on the advice card, in the same second,
- * to the same reader -- and the "Part de liquidités élevée" warning reads a threshold off
+ * to the same reader, and the "Part de liquidités élevée" warning reads a threshold off
  * the inflated figure.
  *
  * `splitAllocation` owns the question now and the screens read its answer back through
@@ -162,7 +162,7 @@ describe('the share of wealth, on a book carrying debts', () => {
   /**
    * No caller carries a denominator any more, which is the whole of the change: the share
    * left `splitAllocation` already answered and these two screens hand it on. Proven by
-   * taking `netWorth` away from them -- a figure that cannot be divided by -- and finding
+   * taking `netWorth` away from them, a figure that cannot be divided by, and finding
    * both still naming the arc the ring draws. Before, /conseils read 9,1 % off `net` and
    * /profil read its percentages off `gross`, so this fixture would have put a hundred
    * thousand percent on both.

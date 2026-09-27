@@ -63,7 +63,7 @@ export function NetWorthChartCard({
   /**
    * The gain: what the value did over the window, less the two figures below.
    *
-   * Null when there is no measured change to state -- a portfolio with a single stored
+   * Null when there is no measured change to state, a portfolio with a single stored
    * point has not been flat, it has not been observed twice, and `+0,00 €` would assert an
    * absence as a stability. `SignedFigure` writes null as a dash.
    */
@@ -171,7 +171,7 @@ export function NetWorthChartCard({
     [chartData],
   );
   /* Built here rather than inside the drawing, because the drawing answers at two levels
-     -- a category's own curve divides into accounts -- and a component that knew a category
+     a category's own curve divides into accounts, and a component that knew a category
      from an account would be two drawings sharing a file. */
   const stackBands = useMemo<StackBand[]>(
     () =>
@@ -322,7 +322,7 @@ export function NetWorthChartCard({
                 fill={`url(#${gradientId})`}
                 // The band hangs under the curve, whatever sign the curve has. With the
                 // domain above, recharts would fill from the top of the plot down on a
-                // net worth that is negative all window long -- the wash would then read
+                // net worth that is negative all window long, the wash would then read
                 // as the quantity when the quantity is the line. Same reasoning, same
                 // spelling, as `PerformanceRow` on a category of debts.
                 baseValue="dataMin"

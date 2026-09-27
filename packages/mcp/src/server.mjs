@@ -19,7 +19,7 @@
  *                    apps/api/src/api-keys/mcp-surface.test.ts.
  *
  * Register with Claude Code:
- *   claude mcp add badlen -e BADLEN_API_KEY=sk_... -- node /abs/path/packages/mcp/src/server.mjs
+ *   claude mcp add badlen -e BADLEN_API_KEY=sk_..., node /abs/path/packages/mcp/src/server.mjs
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';

@@ -51,7 +51,7 @@ export function HoverCard({
   /**
    * Above or below the trigger (`block`, the default, for a mark sitting in a line of
    * text), or beside it (`inline-end`, for a trigger in a column so narrow that above
-   * and below are its own neighbours -- the folded sidebar, where the card would
+   * and below are its own neighbours, the folded sidebar, where the card would
    * otherwise cover the entries the reader is comparing it against).
    */
   placement?: 'block' | 'inline-end';
@@ -60,7 +60,7 @@ export function HoverCard({
    *
    * An absolutely positioned card is still a descendant of everything the trigger is
    * inside, so one ancestor with `overflow` other than `visible` cuts it off however well
-   * it is placed -- the sidebar's list of places is exactly that. Detached it is nobody's
+   * it is placed, the sidebar's list of places is exactly that. Detached it is nobody's
    * descendant, is positioned against the viewport, and the clip walk below has nothing
    * left to look for.
    */
@@ -87,7 +87,7 @@ export function HoverCard({
     const vh = document.documentElement.clientHeight;
 
     // The room the card actually has: the viewport less its margins, narrowed by every
-    // ancestor that clips. The viewport is not the only thing that can hide the card -- a
+    // ancestor that clips. The viewport is not the only thing that can hide the card, a
     // hint inside a rounded card inside a horizontal scroller has two more.
     let left0 = EDGE;
     let right0 = vw - EDGE;
@@ -145,7 +145,7 @@ export function HoverCard({
     const above = w.top - GAP - top0 >= c.height || w.top - top0 >= bottom0 - w.bottom;
     // Then clamped into the box, the way `left` already is: choosing a side only settles
     // which end of the trigger the card starts from, so a tall card low on the page still
-    // runs off the bottom. `Math.max` on the ceiling for the same reason as above -- a card
+    // runs off the bottom. `Math.max` on the ceiling for the same reason as above, a card
     // taller than its box would be pinned to the bottom, hiding its first line.
     const wanted0 = above ? w.top - GAP - c.height : w.bottom + GAP;
     const top = Math.min(Math.max(wanted0, top0), Math.max(top0, bottom0 - c.height));

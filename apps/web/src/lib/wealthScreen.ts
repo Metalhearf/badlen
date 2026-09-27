@@ -224,7 +224,7 @@ export const ACCOUNTS_PATH = '/patrimoine';
  * `categoryTabs` leads with `CONTENTS_ACCOUNTS`, or `CONTENTS_PROPERTIES` for real
  * estate, so this is either of them. Three places need the answer and each for its own reason:
  * `categoryTabPath` below leaves the segment off, `Accounts` redirects the long form
- * onto the short one, and the tab bar has to match this tab exactly -- its address is
+ * onto the short one, and the tab bar has to match this tab exactly, its address is
  * a prefix of every sibling's, so without `end` it would light up on all of them.
  */
 export function isDefaultCategoryTab(tabSlug: string): boolean {
@@ -362,7 +362,7 @@ export function holdsAnyLine(accounts: AccountRow[]): boolean {
  * Ordered by `compareCategories`, the one order the shared package holds: commonest
  * holding first, so a reader meets Comptes courants, Livrets and Actions & Fonds where
  * they meet them everywhere else in the app. It replaced a sort by weight, which was a
- * true answer to a question nobody asked twice -- the amounts are on the cards, and a
+ * true answer to a question nobody asked twice, the amounts are on the cards, and a
  * list whose rows move whenever a figure does is one nobody learns the shape of. The
  * accounts inside a category are still the heaviest first: that is a table, not a
  * navigation.

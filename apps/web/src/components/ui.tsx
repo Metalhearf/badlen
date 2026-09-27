@@ -109,7 +109,7 @@ const railTab = (isActive: boolean) =>
     'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
     // `pointer-coarse:` is what turns the 44px floor on, here and at every other target
     // of the app: the floor protects a finger, and a finger is a pointing device, not a
-    // width, so a breakpoint gets it wrong in both directions -- a narrow laptop window is
+    // width, so a breakpoint gets it wrong in both directions, a narrow laptop window is
     // handed the thumb size, and a 1366px tablet in landscape keeps the pointer sizes.
     //
     // `pointer: coarse` and not `any-pointer: coarse`, which is true of every touch-screen
@@ -577,17 +577,17 @@ function useDatePattern(fmt: DateFormat): string {
  * It takes every notation and writes back the one the reader chose: `lib/date.ts` holds
  * why, and does the reading. What is left here is what the reader sees of that decision.
  *
- * `value` is the stored `YYYY-MM-DD`; `onChange` is handed that day -- `''` when the text
- * is not one -- and, second, the text as it was typed. The second argument is what tells
+ * `value` is the stored `YYYY-MM-DD`; `onChange` is handed that day, `''` when the text
+ * is not one, and, second, the text as it was typed. The second argument is what tells
  * an empty field from an incomplete one, and they are not the same gesture: a field left
  * blank asks for the day on record to be taken away, a field holding `15/01` is a day
  * still being typed. Both reach `''`, so a caller reading only the first argument erases
- * the column when the reader merely stopped halfway -- which is what the property dialog
+ * the column when the reader merely stopped halfway, which is what the property dialog
  * did. `dateRefusal` is what such a caller asks about the text. Callers that have one
  * answer for both take the first argument and ignore this.
  *
- * The box follows `value` when it changes from elsewhere -- a form loaded, a period
- * picked, a row reset -- but it does not fight the reader mid-entry. Backspacing once in
+ * The box follows `value` when it changes from elsewhere, a form loaded, a period
+ * picked, a row reset, but it does not fight the reader mid-entry. Backspacing once in
  * `15/01/2015` makes the day fall to `''`, and resynchronising on that alone wiped the
  * four characters still under the cursor: the reader saw an empty field, read it as the
  * erasure they had started, and met a refusal over a box showing nothing. So the text is

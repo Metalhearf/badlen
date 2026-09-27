@@ -77,7 +77,7 @@ function normal(random: () => number): number {
 /**
  * The one draw the whole page is read off: a standard normal per scenario per year, laid
  * out year by year so a replay walks the array in order. Deliberately free of every
- * assumption -- the return and the volatility are applied at replay time, so nothing the
+ * assumption, the return and the volatility are applied at replay time, so nothing the
  * reader can move redraws a single number here.
  */
 export interface Shocks {

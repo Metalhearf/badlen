@@ -133,7 +133,7 @@ const VIEWPORTS = (process.env.VIEWPORTS ?? '390x844,820x1180').split(',').map((
   return { width: w, height: h, label: spec };
 });
 
-/* ------------------------------------------------------------- in the page -- */
+/* ------------------------------------------------------------- in the page, */
 
 /**
  * Measures every tappable thing on the page, walking it down in screenfuls.
@@ -475,8 +475,8 @@ function measureTargets([floor, scoped]) {
   };
 
   for (const margin of [floor, 0]) {
-    // A page's first pass is the screenful walk above; everything else -- a panel, and the
-    // page's own fallback pass -- centres each target before probing it.
+    // A page's first pass is the screenful walk above; everything else, a panel, and the
+    // page's own fallback pass, centres each target before probing it.
     if (!scoped && margin === floor) {
       for (let y = 0; ; y += step) {
         window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
@@ -552,7 +552,7 @@ function measureTargets([floor, scoped]) {
   return { targets: all.length, exempt, unprobed, small, covered, declared };
 }
 
-/* -------------------------------------------------------------- the measure -- */
+/* -------------------------------------------------------------- the measure, */
 
 async function measureRoute(page, route) {
   await openRoute(page, BASE, route, {
@@ -566,7 +566,7 @@ async function measureRoute(page, route) {
   return { route, ...measurement };
 }
 
-/* ------------------------------------------- the measure, inside what opens -- */
+/* ------------------------------------------- the measure, inside what opens, */
 
 /**
  * Presses the controls of one route and measures the targets of what appears.
@@ -635,7 +635,7 @@ async function measureRouteOverlays(page, route, tried, seen) {
   };
 }
 
-/* ------------------------------------------------------------------ run it -- */
+/* ------------------------------------------------------------------ run it, */
 
 const writing = await mkdir(OUT_DIR, { recursive: true }).then(
   () => true,
@@ -726,7 +726,7 @@ try {
   await browser.close();
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 console.log('\n' + '='.repeat(78));
 console.log(`TOUCH-TARGET SWEEP of ${BASE}, floor ${FLOOR}px, on a coarse pointer`);

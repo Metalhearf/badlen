@@ -11,7 +11,7 @@ import { AchievementsService } from '../achievements/achievements.service';
  * queries written out in two files, and rounded apart: `Math.round` on the completeness
  * card of /insights, `Math.floor` on the two badges of /progression. At 79,6 % the card
  * wrote "80 %" while the badge for 80 % sat unearned at 79/80, in the same second, to the
- * same reader. `categorizedShare` is the one answer now, and it floors -- see the reason
+ * same reader. `categorizedShare` is the one answer now, and it floors, see the reason
  * written beside it.
  */
 

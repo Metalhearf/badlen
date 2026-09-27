@@ -48,7 +48,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [system, setSystem] = useState<Theme>(systemTheme);
 
   // Both arrive as plain strings, from a JSON column the server only pattern-checks, so
-  // they are validated here -- which is also where an id from a build that shipped a
+  // they are validated here, which is also where an id from a build that shipped a
   // palette this one does not have gets turned back into the default.
   const mode: ThemeMode =
     storedMode === 'light' || storedMode === 'dark' || storedMode === 'system'

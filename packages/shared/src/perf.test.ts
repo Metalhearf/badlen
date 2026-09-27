@@ -240,7 +240,7 @@ describe('computeWindowChange: edge cases', () => {
   it('hands back the capital the ratio divided by, so two of them can be added', () => {
     // Modified Dietz adds over its two halves and over nothing else. A screen totalling a
     // column of returns needs the denominator each row used, and reconstructing it from
-    // `abs / pct` loses exactly the rows that moved by nothing -- which are still capital.
+    // `abs / pct` loses exactly the rows that moved by nothing, which are still capital.
     const flat = computeWindowChange([{ date: '2026-07-01', value: '100000' }], 'ytd', NOW)!;
     const moved = computeWindowChange(
       [

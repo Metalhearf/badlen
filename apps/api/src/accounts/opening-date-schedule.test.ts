@@ -9,12 +9,12 @@ import { RealEstateService } from '../real-estate/real-estate.service';
 import { utcToday, ymd } from '../common/date-utc';
 
 /**
- * What this column can hold, and what a change to it costs -- nothing about a loan's debt.
+ * What this column can hold, and what a change to it costs. Nothing about a loan's debt.
  *
  * This file spent thirteen rounds trying to hold one invariant from the WRITING side: a
  * financed property must never be valued as if its debt were repaid. Every door closed
- * revealed another -- the day, the principal, the term, archiving the loan, archiving the
- * property and reactivating it, stating a balance -- because the invariant belongs to the
+ * revealed another: the day, the principal, the term, archiving the loan, archiving the
+ * property and reactivating it, stating a balance, because the invariant belongs to the
  * RELATION between two accounts and no check on a single row's mutation can hold it. It
  * is held on the READING side now, and the proof lives beside the rule:
  * `real-estate/who-answers-the-debt.test.ts`.

@@ -13,7 +13,7 @@ export type ScrollFade = 'none' | 'top' | 'bottom' | 'both';
  *
  * Three things move the answer and all three are watched: the reader scrolling, the box
  * changing size, and what is inside it changing height without the box moving, which is a
- * section being folded. The last is why the children are observed too -- a `ResizeObserver`
+ * section being folded. The last is why the children are observed too, a `ResizeObserver`
  * on the scroller reports its border box and never its `scrollHeight`.
  *
  * Measured in `useLayoutEffect`, for the reason `useNarrowerThan` gives.

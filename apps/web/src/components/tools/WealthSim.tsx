@@ -40,7 +40,7 @@ export function WealthSim() {
   const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
   const [investSplit, setInvestSplit] = usePersistentState('badlen:outils:sim:investSplit', 50);
   const [years, setYears] = usePersistentState('badlen:outils:sim:years', 20);
-  // The equity field is nominal -- the tool deflates it below -- so its default is
+  // The equity field is nominal, the tool deflates it below, so its default is
   // derived from the real assumption rather than typed beside it: a nominal figure
   // written by hand is a second opinion on the same question, and three other screens
   // answer that question too.
@@ -48,7 +48,7 @@ export function WealthSim() {
     'badlen:outils:sim:retBourse',
     realToNominalPct(EQUITY_REAL_RETURN_PCT),
   );
-  // Everything that is not listed equity -- property, bonds, passbooks -- assumed to
+  // Everything that is not listed equity, property, bonds, passbooks, assumed to
   // return 5 % a year. Nominal like the field it fills, because the tool deflates it by
   // its own inflation field a few lines down. It stays a literal here because this line
   // is the only thing in the application that answers this question: there is no second
@@ -58,7 +58,7 @@ export function WealthSim() {
   // The two rates this simulator starts from, read from the shared table rather than
   // typed here: the equity side is a PEA past its threshold, which keeps the social levies
   // alone, and the other side is the flat rate on everything with no threshold at all.
-  // `31.4` sat here as a sum somebody had already done -- 12.8 + 18.6 -- so a finance law
+  // `31.4` sat here as a sum somebody had already done, 12.8 + 18.6, so a finance law
   // that moved either term left this field quoting a total of the two old ones.
   const [equityTax, setEquityTax] = usePersistentState(
     'badlen:outils:sim:taxBourse',

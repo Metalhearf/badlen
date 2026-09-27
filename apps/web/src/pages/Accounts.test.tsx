@@ -911,7 +911,7 @@ describe('an account of the wealth screen', () => {
     fireEvent.click(open);
     const dialog = screen.getByRole('dialog');
     // The security named, and the reading the panel exists for: what the line has been
-    // worth. Nothing to type into, which is the whole of the panel now -- the orders are
+    // worth. Nothing to type into, which is the whole of the panel now, the orders are
     // a movement of the compte and the repair is a gesture on the row.
     expect(dialog.textContent).toContain('Mappemonde Actions');
     expect(dialog.textContent).toContain('Valeur dans le temps');
@@ -1206,7 +1206,7 @@ describe('the Analyse tab of the wealth screen', () => {
     );
     // Largest first as the server ranked them, then one line for the rest, so the four
     // still add up to the whole of what was analysed: 22 + 21 + 20 + 37. The tail is
-    // last and says how many it holds -- this card sorts by weight, and a tail worth
+    // last and says how many it holds, this card sorts by weight, and a tail worth
     // 37 % handed in as an ordinary share would sort to the top and read as the largest
     // sector of the category.
     expect(shares.slice(0, 3)).toEqual(['Technologie', 'Finance', 'Industrie']);
@@ -1254,7 +1254,7 @@ describe('the Analyse tab of the wealth screen', () => {
     const panel = detailPanel();
     expect(panel.textContent).toContain('ne détient aucune ligne');
     // Not three cards of zeros: no bar and no threshold to judge against. The sentence
-    // is the whole of the row, so the row holds no chart either -- asserted on the row
+    // is the whole of the row, so the row holds no chart either, asserted on the row
     // and not on the panel, the performance curve two rows above being a chart of its
     // own and a legitimate one.
     const said = screen.getByText(/ne détient aucune ligne/).parentElement!;
@@ -1329,7 +1329,7 @@ describe('the first tab, as a table', () => {
     expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Var. YTD']);
 
     // The total leads the rows rather than closing them, and says how many it answers
-    // for -- in the word for what they are. These rows are accounts, so it counts
+    // for, in the word for what they are. These rows are accounts, so it counts
     // comptes; a fixed word would say "2 actifs" whatever it was over.
     const rows = screen.getAllByRole('row');
     expect(rows[1]!.textContent).toContain('Total');
@@ -1699,7 +1699,7 @@ describe('L adresse /operations', () => {
     await settle();
 
     // The skeleton is `aria-hidden` and `inert`, so it answers no role query: it is read
-    // off the document, which is also how a reader meets it -- as a picture.
+    // off the document, which is also how a reader meets it, as a picture.
     const drawn = document.querySelector('.ghost [role="tabpanel"]');
     expect(drawn?.textContent ?? '').toContain('Vos opérations');
     // The shape of what arrives, and not merely something rather than nothing: the search

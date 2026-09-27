@@ -67,7 +67,7 @@ const OUT = join(ROOT, 'apps', 'web', 'src', 'components', 'ghost', 'fixtures');
  * Moving it rewrites all six, since the whole portfolio is modelled from it: sixteen
  * years of history end here, the loans are this old, and `window=1y` cuts here. That is
  * a deliberate act and not a side effect of running this script, which is exactly the
- * property wanted -- a regeneration a month from now still produces this same day.
+ * property wanted, a regeneration a month from now still produces this same day.
  *
  * Midday UTC rather than midnight, so the day is the same day in every timezone a reader
  * of this repository sits in.
@@ -144,7 +144,7 @@ const CUID = /^c[a-z0-9]{20,31}$/;
  *
  * With the clock frozen this is the last thing that differs between two runs: a cuid is
  * a timestamp, a counter and a random tail, and only the tail moves. A skeleton never
- * draws an identifier -- it is a react key and a foreign key, never ink -- so naming
+ * draws an identifier: it is a react key and a foreign key, never ink, so naming
  * them costs the file nothing and saves about four kilobytes. The same string always
  * gets the same name, so a row still points at the account it came from.
  */
@@ -187,8 +187,8 @@ const PAGES = {
   performance: [['analytics/performance', '/analytics/performance?lang=fr']],
   // The wealth screen, its categories and its accounts: the accounts and the
   // curve at its head, then what a category's and an account's first tab ask for once
-  // they are up. One category and one account stand for all of them -- the securities
-  // ones, which draw the most -- because a block's skeleton is that block at its size and
+  // they are up. One category and one account stand for all of them, the securities
+  // ones, which draw the most, because a block's skeleton is that block at its size and
   // not the reader's own figures. The account is found in the accounts answer, which is
   // why a path can be a function of what this page has already been answered.
   wealth: [

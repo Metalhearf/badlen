@@ -23,14 +23,14 @@ function CheckMark() {
  * **The scale it is measured on.** The rail gives every rung the same slot: lying down, the
  * rule between two dots is one `w-28 grow` whatever the two amounts are; standing up, one
  * row per rung. So a pixel of rail is not a euro, and the ladder's own rungs say how far
- * from a euro it is -- ten of them from 4 600 to 1 000 000, with gaps running from 8 600
+ * from a euro it is, ten of them from 4 600 to 1 000 000, with gaps running from 8 600
  * to 292 500 euros but ratios only from 1,33 to 2,87. A rank scale over rungs that grow by
  * ratio is a logarithmic axis, so the share inside one leg is read logarithmically too.
  *
  * That is not a preference between two roundings, it is the difference between agreeing
  * with the rest of the card and contradicting it. The server dates an unreached rung with
  * `t = log(rung / net) / log(1 + rate)`, and the same logarithm here means the share is
- * exactly the share of *time* already spent on the leg, at any constant rate -- the rate
+ * exactly the share of *time* already spent on the leg, at any constant rate, the rate
  * cancels, which is also why moving the growth field does not move the colour. Filled to
  * 55 %, the rail says 45 % of the months still separate the reader from the date printed
  * under the next dot. Read in euros the same reader would be at 42 %, and the colour and
@@ -122,8 +122,8 @@ export function MilestoneLadder({
            is the one approximation in the figure, and it is smaller than the
            rounding the sentence above the rail already does.
            Colour says which of the three states a piece of rail is in: the house
-           green for a leg entirely behind them, brand for the leg in progress --
-           the colour the next dot is already ringed in -- and the plain line
+           green for a leg entirely behind them, brand for the leg in progress,
+           the colour the next dot is already ringed in, and the plain line
            ahead. */
         const above = i === nextIdx ? Math.min(Math.max((railShare ?? 0) * 2 - 1, 0), 1) : null;
         const below = i === nextIdx - 1 ? Math.min(Math.max((railShare ?? 0) * 2, 0), 1) : null;

@@ -15,17 +15,17 @@ import { formatEur, formatPercent } from '../../lib/format';
  * The rule: **a tab serves another QUESTION, a selector serves another VIEW of the same
  * one.** The blocks of this screen were sorted by it:
  *
- *  - "what is it made of" -- the ring over the lines, and the sector split of those same
+ *  - "what is it made of", the ring over the lines, and the sector split of those same
  *    lines. One card, two views, which is this file;
- *  - "how did it do" -- the performance curve. Its own block;
- *  - "what would leaving it cost" -- the tax estimate. Another question, so a tab of its
+ *  - "how did it do", the performance curve. Its own block;
+ *  - "what would leaving it cost", the tax estimate. Another question, so a tab of its
  *    own (`AccountDetail`), never a view of the performance card;
- *  - "what does holding it cost" -- the fee scanner. Another question again, and the only
+ *  - "what does holding it cost", the fee scanner. Another question again, and the only
  *    block left on the bottom row.
  *
  * Not a `TabsBar`: these are not tabs, they carry no address and they must not read as
  * tabs. `Chip`, which is what this app uses for a choice between two readings of one
- * control -- the direction filter of the ledger, the periods of a curve.
+ * control, the direction filter of the ledger, the periods of a curve.
  */
 
 /** The choice between two readings of one card, as the app's own chip pair. */
@@ -105,7 +105,7 @@ export function CategorySplit({ group }: { group: AccountCategoryGroup }) {
  *
  * The selector is withheld where the second view has nothing: a perimeter no source can
  * break down by sector draws the ring it always drew, with no control beside it. Same
- * rule as everywhere else on this screen -- a block over nothing promises an answer and
+ * rule as everywhere else on this screen, a block over nothing promises an answer and
  * hands back an apology.
  */
 function SplitViews({
@@ -179,7 +179,7 @@ function SplitViews({
  * own fold is eight, and eight sectors of a world ETF are one smear of colour.
  *
  * The shares are sent as amounts rather than percentages because that is what the card
- * divides, and the amounts are of `sectorCoverageValue` -- the part of the account a
+ * divides, and the amounts are of `sectorCoverageValue`, the part of the account a
  * source can break down. The note under the ring says how much of it that is: shares adding to 100 % of two thirds of a portfolio are honest
  * only next to the two thirds.
  */

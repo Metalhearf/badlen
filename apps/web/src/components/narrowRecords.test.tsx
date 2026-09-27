@@ -28,7 +28,7 @@ const i18n = (await import('../i18n')).default;
  * it looks inside a scrolling card.
  *
  * What is checked here is what jsdom *can* answer: which of the two shapes was chosen, and
- * whether that shape kept everything the table offered -- the whole amount as one string,
+ * whether that shape kept everything the table offered, the whole amount as one string,
  * the sort, the fold and the actions. The pixels themselves are measured against a running
  * instance, by a Range over every euro amount on the page.
  */
@@ -284,7 +284,7 @@ describe('the held lines on a screen too narrow for the table', () => {
     const record = screen.getByRole('list', { name: 'Vos lignes' }).querySelector('li')!;
     expect(plain(record.textContent)).toContain('Valeur 46 936,13 €');
     // And everything the other columns said, still there under it: the kind, the share of
-    // the book, the gain, and -- under the name -- the account and the quantity held.
+    // the book, the gain, and, under the name, the account and the quantity held.
     expect(plain(record.textContent)).toContain('ETF');
     expect(plain(record.textContent)).toContain('PEA');
     expect(plain(record.textContent)).toContain('494 détenus');
@@ -390,7 +390,7 @@ describe('the operations on a screen too narrow for the table', () => {
   });
 });
 
-/* ------------------------------------------------- the analysis pages -- */
+/* ------------------------------------------------- the analysis pages, */
 
 const PERFORMANCE = {
   summary: {

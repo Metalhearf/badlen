@@ -14,7 +14,7 @@ const DURATIONS = [10, 15, 20, 25, 30];
 // Present value of a fixed monthly payment: how much you can borrow for a given
 // monthly capacity, annual rate and number of years. The inverse of the instalment the
 // mortgage simulator and the API both compute, and asserted to be its inverse in
-// `loan.test.ts` -- a formula written the other way round is still a second copy.
+// `loan.test.ts`, a formula written the other way round is still a second copy.
 function maxLoan(monthly: number, years: number, ratePct: number): number {
   return loanFromInstalment(monthly, ratePct, years * 12);
 }

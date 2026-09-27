@@ -29,8 +29,8 @@ import { linesAsAssets } from './assets';
  *
  * **The three tiles are here and nowhere else.** The realized gain and the sum are answered
  * by `summary` on the positions route and by nothing else in the product. The figure
- * `/performance` calls "plus-value latente" is a different subtraction -- what the invested
- * accounts are worth minus what was paid into them -- so it never stood in for this one.
+ * `/performance` calls "plus-value latente" is a different subtraction, what the invested
+ * accounts are worth minus what was paid into them, so it never stood in for this one.
  */
 export function HeldLinesOverview() {
   const { t } = useTranslation('wealth');
@@ -186,7 +186,7 @@ export function HeldLinesOverview() {
  * Null is a dash and never a zero: "nobody knows what you realized" and "you realized
  * nothing" are two different sentences, and only one of them is a claim about sells.
  * That rule is `SignedFigure`'s rule 5 now, and this tile no longer holds its own copy
- * of it -- nor of the sign, the ink or the precision beside it.
+ * of it, nor of the sign, the ink or the precision beside it.
  */
 function GainTile({ title, value, note }: { title: string; value: number | null; note?: string }) {
   return (

@@ -53,7 +53,7 @@ describe('LotCoverageNote', () => {
 
   it('says why the gain on screen does not cover the whole book', () => {
     // The audit's sequence: two ETFs, one of them quoted by nothing. The tile above shows
-    // +2 000 and it is right -- about one of the two lines, which is what this says.
+    // +2 000 and it is right, about one of the two lines, which is what this says.
     render(
       <LotCoverageNote
         coverage={{

@@ -32,7 +32,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
   const { mode, setMode, skin, setSkin } = useTheme();
   // The three of them follow the account now. The PREF_* keys stay the cache keys, so a
   // reader upgrading keeps what they had, and the plain readers of lib/preferences.ts --
-  // formatDate, the i18n bootstrap -- still find what they expect where they expect it.
+  // formatDate, the i18n bootstrap, still find what they expect where they expect it.
   const [win, setWin] = usePreference('window', '1y');
   const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');
   const [lang, setLang] = usePreference('lang', 'fr');
@@ -196,7 +196,7 @@ const PREVIEW_LOSS = -1.8;
  * allocation strip below.
  *
  * No labels: this is a swatch, not a card. Everything in it is there because a colour needs
- * somewhere to land -- ink for the figure, the positive and negative tokens for the pair,
+ * somewhere to land, ink for the figure, the positive and negative tokens for the pair,
  * the brand accent for the curve, four asset hues for the strip.
  *
  * The curve is `--brand`, the token `NetWorthChartCard` draws its own curve with, since

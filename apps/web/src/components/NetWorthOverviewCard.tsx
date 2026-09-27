@@ -91,7 +91,7 @@ export interface DashboardData {
   changeGross: WindowChange | null;
   /**
    * Whether every movement of the period behind that change was handed to it. False on a
-   * filter whose accounts hold typed balances -- a livret records no dated deposit -- and
+   * filter whose accounts hold typed balances, a livret records no dated deposit, and
    * the reason the two figures then describe the move of the value rather than a gain.
    */
   flowsKnown: boolean;
@@ -231,8 +231,8 @@ export function NetWorthOverviewCard({
          off the answer rather than off the page's filter state, and that is what makes the
          two pages drawing this block behave identically without either of them saying
          anything: the reading the selection asks for arrives with the very curve it wants
-         taken apart, instead of a render ahead of it. A page with no filter at all -- the
-         wealth screen -- answers `all`, so this is null there and the reader's own choice
+         taken apart, instead of a render ahead of it. A page with no filter at all, the
+         wealth screen, answers `all`, so this is null there and the reader's own choice
          stands. */
       selectedCategories={data.categories}
       // One such card per page by construction, so the gradient it points at can

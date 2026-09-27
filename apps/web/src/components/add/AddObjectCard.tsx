@@ -36,7 +36,7 @@ export function AddObjectCard({
       note?: string;
     }) => {
       // The purchase date travels WITH the creation, in the same request as the name and
-      // the type. Sent in the PATCH that follows, a mistyped year -- 2027 for 2026 -- was
+      // the type. Sent in the PATCH that follows, a mistyped year, 2027 for 2026, was
       // refused by the route over an account that already existed: a nameless coin with
       // no value, no details and no date, and a second attempt left a second one. Nothing
       // exists now when the date is refused.
@@ -62,8 +62,8 @@ export function AddObjectCard({
     },
     onSuccess: (_res, body) => {
       setError(null);
-      // Emptied here and not on submit: a refusal -- a date the route will not take, a
-      // name too long -- is met with everything still typed, so the reader corrects the
+      // Emptied here and not on submit: a refusal, a date the route will not take, a
+      // name too long, is met with everything still typed, so the reader corrects the
       // one field instead of filling the form in again.
       form.current?.reset();
       setPurchaseDate('');

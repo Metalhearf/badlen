@@ -12,7 +12,7 @@ import { installLocalStorage } from '../test/localStorage';
  * demonstration, and the browser still holds two cookies naming an account that is no
  * longer there. The API answers 401 to that, and there is exactly one honest end to it:
  * the sign-in screen. What was shown instead was "Serveur injoignable, nouvelle
- * tentative", for ever, about a server in perfect health -- a diagnosis of infrastructure
+ * tentative", for ever, about a server in perfect health, a diagnosis of infrastructure
  * that was simply false, and no way out of it.
  *
  * So the assertion here is an absence. A test that reads that sentence where it is true,

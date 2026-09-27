@@ -240,7 +240,7 @@ const argv = process.argv.slice(2);
 const wanted = argv.filter((a) => !a.startsWith('-'));
 const want = (name) => wanted.length === 0 || wanted.includes(name);
 
-/* ------------------------------------------------------------------ fonts -- */
+/* ------------------------------------------------------------------ fonts, */
 
 /** Asks for every face by hand, then waits for the whole set to settle. */
 async function loadFonts(page) {
@@ -352,7 +352,7 @@ function watchFontRequests(page, failures) {
   });
 }
 
-/* -------------------------------------------------------------- the shots -- */
+/* -------------------------------------------------------------- the shots, */
 
 async function newPage(context) {
   const page = await context.newPage();
@@ -414,7 +414,7 @@ async function shoot(page, { route, prepare, storage, name }, file) {
   return file;
 }
 
-/* ---------------------------------------------------------- compositions -- */
+/* ---------------------------------------------------------- compositions, */
 
 /**
  * Serves a composition page plus the shots it assembles and the app's own woff2
@@ -633,7 +633,7 @@ async function themeGallery(browser, context, dir) {
   );
 }
 
-/* ------------------------------------------------------------- optimising -- */
+/* ------------------------------------------------------------- optimising, */
 
 function run(cmd, args) {
   const done = spawnSync(cmd, args, { stdio: 'pipe' });
@@ -669,7 +669,7 @@ async function optimise(files) {
 
 const kb = (bytes) => `${Math.round(bytes / 1024)} kB`;
 
-/* ------------------------------------------------------------------- main -- */
+/* ------------------------------------------------------------------- main, */
 
 const dir = REUSE ?? (await mkdtemp(join(tmpdir(), 'badlen-screenshots-')));
 if (REUSE) await mkdir(REUSE, { recursive: true });

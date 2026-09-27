@@ -10,7 +10,7 @@ import { stubElementRect } from '../test/rect';
  *
  * The switch exists so the holder can show their screen without showing their money.
  * A bubble that reveals an amount on hover empties it of its meaning at the one moment
- * it is wanted -- someone reading over their shoulder, a shared screen -- and that is
+ * it is wanted, someone reading over their shoulder, a shared screen, and that is
  * what « Frais payés par an » did: its formatter wrote `formatEur` plainly while the
  * eleven other charts wrapped theirs. One rule, applied in one place out of ten.
  *
@@ -168,7 +168,7 @@ describe('the fees chart, hovered with the switch on', () => {
     expect(amountsOnScreen()).toEqual([]);
     expect(document.body.textContent).not.toContain(String(FEES_2025));
     expect(document.body.textContent).not.toContain(String(FEES_TOTAL));
-    // The scale the bar was measured against goes too -- its tick is drawn empty, so
+    // The scale the bar was measured against goes too, its tick is drawn empty, so
     // the only word left in the drawing is the year on the other axis. A bare `<YAxis>`
     // here printed 6 000 while every figure around it was masked.
     expect(

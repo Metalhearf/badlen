@@ -63,7 +63,7 @@ export function LegendItem({ color, label }: { color: string; label: string }) {
  * `typedInPage` is the one exception: the standalone calculators plot nothing but what
  * the reader has just typed into the fields beside the chart, so masking the bubble
  * hides nothing the page is not showing and costs them the tool. Monte-Carlo does NOT
- * carry it -- its inputs come from the portfolio.
+ * carry it, its inputs come from the portfolio.
  */
 export function TooltipCard({
   typedInPage = false,
@@ -86,7 +86,7 @@ export function TooltipCard({
  * The card above, plus the line naming what is hovered.
  *
  * `title` is optional because a chart hovered slice by slice has no shared label to
- * show -- a pie hands `content` no `label` at all -- and an always-drawn heading
+ * show, a pie hands `content` no `label` at all, and an always-drawn heading
  * would put an empty line above the rows there. Absent, the rows stand alone.
  */
 export function TooltipShell({
@@ -114,11 +114,11 @@ export function TooltipShell({
  * One series inside a hover bubble: its colour as a dot, its name, its figure.
  *
  * The dot is the only thing the series colour paints. It is a shape rather than a
- * word, so it owes 3:1 and not 4.5:1, and the two texts take theme ink instead --
+ * word, so it owes 3:1 and not 4.5:1, and the two texts take theme ink instead,
  * which is the whole reason `ChartTooltip` exists (the reasoning is written there).
  *
  * `value` is a node and not a string because a formatted amount can arrive with a unit
- * beside it. It arrives as a prop, out of the card's reach, so the row masks it -- the
+ * beside it. It arrives as a prop, out of the card's reach, so the row masks it, the
  * card still decides, through `PlainAmounts`.
  */
 export function Row({

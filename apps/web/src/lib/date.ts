@@ -13,8 +13,8 @@ import { dateLocale, formatDate, readDateFormat, type DateFormat } from './prefe
  * of habit is understood rather than refused.
  *
  * The price is ambiguity, and it is paid here rather than hidden. `03/04/2026` is two real
- * days and nothing about the text decides which, so the reader's own format decides it --
- * never an order of attempts, never the first reading that happens to be valid -- and
+ * days and nothing about the text decides which, so the reader's own format decides it,
+ * never an order of attempts, never the first reading that happens to be valid, and
  * `readDateInput` says so through `ambiguous`. A date read the wrong way raises no error
  * at all, it saves the wrong day, and the only defence a reader has is seeing what was
  * understood.
@@ -56,7 +56,7 @@ const fold = (word: string): string =>
  *
  * Built from `Intl` rather than typed out, which is what makes the round trip hold: the
  * box writes the month back through `Intl` too, so whatever it displays is a name it can
- * read again. Both languages are always in the table -- a French reader who types `March`
+ * read again. Both languages are always in the table, a French reader who types `March`
  * meant March, and there is no reason to refuse them.
  */
 let monthNames: Map<string, number> | undefined;
@@ -125,7 +125,7 @@ export function spellDate(iso: string): string {
  *
  * "Best" is the reader's own format and nothing else. The list is ordered before any of it
  * is checked against the calendar, so the answer never depends on which reading happened to
- * land on a real day first -- only the ones that are real days survive, and if two of them
+ * land on a real day first, only the ones that are real days survive, and if two of them
  * do, the reader's format is what picked between them.
  */
 function readings(tokens: string[], fmt: DateFormat): Reading[] {

@@ -245,9 +245,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // are translated.
     'wealth:accounts.perf.title',
     // One of the six chips that name what the card beside them is showing. The word is
-    // the same in both languages, and the five it sits with -- Répartition/Split, Par
+    // the same in both languages, and the five it sits with, Répartition/Split, Par
     // ligne/By line, Par secteur/By sector, Fiscalité/Tax, and the sentence that labels
-    // the group -- were all translated in the same pass.
+    // the group, were all translated in the same pass.
     'wealth:accounts.views.perf',
     // The caption inside the distribution ring. "Total" is the same word in both
     // languages, and the caption it alternates with on a category of debts, Dû

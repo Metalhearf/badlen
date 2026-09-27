@@ -286,7 +286,7 @@ function PerformanceBody({
 
       {/* The two readings of one curve, at this level: what the pot is worth, and the
           accounts it is made of. The curve is the default and the bands are the answer to
-          a gesture, which is the same bargain the wealth card strikes one level up -- and
+          a gesture, which is the same bargain the wealth card strikes one level up, and
           the drawing is literally the same component, handed accounts where that card
           hands it categories.
 
@@ -340,7 +340,7 @@ function PerformanceBody({
 
             224 px, one value rather than a phone one and a desktop one. That is what a
             phone was already given; the `sm:h-72` above it spent 288 px on every wider
-            screen, and that was the single tallest thing in this row -- it made the band
+            screen, and that was the single tallest thing in this row: it made the band
             514 px on the securities category at 1280 against 422 for the ring beside it.
             224 px is what the curve is worth reading at, and `grow` is what takes it back
             up when the ring is the taller of the two, which happens at 1920 where this
@@ -354,8 +354,8 @@ function PerformanceBody({
             against unless the flex container itself has one; `ChartFrame` puts a
             `height: 100%` container inside. Where the ring stands beside this card the row
             gives the card a height and the percentage resolved; where this card stands
-            alone -- a passbook, a current account, every perimeter with nothing to divide
-            into parts -- the card is as tall as its own content, the percentage resolved to
+            alone, a passbook, a current account, every perimeter with nothing to divide
+            into parts, the card is as tall as its own content, the percentage resolved to
             zero and the curve was never drawn, under 224 px of blank paper that the
             `min-height` was faithfully reserving. Measured on the demonstration Livret A:
             the box 700 x 224, the container inside it 700 x 0, no `<svg>` at all.

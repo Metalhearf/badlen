@@ -811,8 +811,8 @@ const PARAMETERIZED = {
    *
    * One shape for all of them because the failure is one failure. Each names what was
    * sent and enumerates what is accepted, and the enumeration is handed in by the caller
-   * from a derived list rather than typed here -- the categories the application really
-   * files an account under, the windows the shared package defines -- so a refusal cannot
+   * from a derived list rather than typed here: the categories the application really
+   * files an account under, the windows the shared package defines, so a refusal cannot
    * come to advertise a value the route no longer serves, or omit one it gained.
    *
    * They exist because every one of these used to fall back in silence. An unknown

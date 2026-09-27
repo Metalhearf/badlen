@@ -219,8 +219,8 @@ function SummaryRow({
         sub={signedPctText(changePct)}
         subClass={signedPctClass(changePct)}
       />
-      {/* The third tile is the same question a third time -- a rate that went down, or
-          did not -- so it is written by the same rule as the two beside it rather than by
+      {/* The third tile is the same question a third time, a rate that went down, or
+          did not, so it is written by the same rule as the two beside it rather than by
           one of its own. It stood at one decimal next to their two, which in a row of
           three cards reads as two different measurements. */}
       <StatTile

@@ -239,7 +239,7 @@ export class MovementsService {
    * second per-lot figure here would put two answers about one sale on two screens, which
    * is the drift that walk was written to end. So the column is silent on a sale rather
    * than filled with the only cheap figure available, the sale price against today's price
-   * -- which answers what waiting would have been worth, not what the sale did.
+   * which answers what waiting would have been worth, not what the sale did.
    */
   private lotRow(
     l: PersistedLot,
@@ -296,7 +296,7 @@ interface MovementMonth {
    * apart from the two above rather than folded into either: a month's interest is not a
    * cash flow the reader made and not money put into a position. A step nobody has
    * qualified is in no total at all, here or anywhere else, because what it was is not
-   * known -- which is the whole point of the third state.
+   * known, which is the whole point of the third state.
    */
   earned: string | null;
 }

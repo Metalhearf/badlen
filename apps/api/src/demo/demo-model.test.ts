@@ -360,8 +360,8 @@ describe('anchoring', () => {
  *
  * The property every one of these tests is about is the same and it is a data property:
  * a reading is its own category's stored curve on that day, never a second idea of it.
- * `two-sources-for-one-curve` is the defect family here -- the account's tab values the
- * typed balances and the category's reads the stored history -- and the only way the two
+ * `two-sources-for-one-curve` is the defect family here, the account's tab values the
+ * typed balances and the category's reads the stored history, and the only way the two
  * can be made to agree is to write one from the other.
  *
  * The two livrets are on this list because the category page draws a category as a stack
@@ -428,7 +428,7 @@ describe('the days an account valued by hand was written down on', () => {
     // crowdlending wallet are alone in theirs, so nothing decomposes them and three years
     // is all a reader needs to scroll. Everything else shares a category, so its run has
     // to reach the day the account opened or its band draws a zero under a curve that
-    // climbs -- which is the defect this whole revision closes.
+    // climbs, which is the defect this whole revision closes.
     const shallow: DemoBalanceKey[] = ['checking', 'crowd'];
     const oldestOf = (key: DemoBalanceKey) =>
       (NOW.getTime() - model.typedBalances[key][0]!.date.getTime()) / (365.25 * 86_400_000);
@@ -508,7 +508,7 @@ describe('the days an account valued by hand was written down on', () => {
    * here, and because the demonstration is rebuilt every night against a different anchor
    * date: one day of it proves nothing about the next. The screen itself is measured by
    * `demo-stack-windows.live.test.ts`, through `DashboardService.build`, on a database the
-   * seeding really wrote -- and it agrees with this one to the cent.
+   * seeding really wrote, and it agrees with this one to the cent.
    *
    * The two categories are the two the demonstration draws as a stack of accounts nobody
    * prices. Investments and property are valued from their lines and their own readings by

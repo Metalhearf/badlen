@@ -12,7 +12,7 @@ import { PositionsService } from './positions.service';
  *
  *  - the unrealized total did not agree with the rows it is the total of. It has been both
  *    things: the sum of the rounded per-line gains, then the rounded sum, and now the sum
- *    again. See the case below and `PositionsResponse.summary` for the argument -- what
+ *    again. See the case below and `PositionsResponse.summary` for the argument, what
  *    settled it is that both figures are on one screen, the card above the table and the
  *    Total row of the table itself, where they were a cent apart on the demonstration
  *    account (18 937,16 against 18 937,17);
@@ -138,7 +138,7 @@ describe('the unrealized total of the positions page', () => {
     // Each row shows a cent, because half a cent has to be drawn as something.
     expect(res.positions.map((p) => p.gainAbs)).toEqual([0.01, 0.01, 0.01]);
     // And the total is those three cents. The exact sum is 0.015, which rounds to two,
-    // and two is what this used to answer -- the more accurate of the two figures, and
+    // and two is what this used to answer, the more accurate of the two figures, and
     // the one that reads as an error, because the reader has the three rows in front of
     // them. A valuation becomes an amount when the response states it, `gainAbs` is
     // where that happens for a line, and adding amounts rounds nothing again.

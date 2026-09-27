@@ -105,7 +105,7 @@ export interface FeesResponse {
     openAccounts: number;
     /**
      * The declared flat annual amounts of the accounts still open, EUR per year. Null
-     * when no open account declares one -- there is no annual pace to state, and zero
+     * when no open account declares one, there is no annual pace to state, and zero
      * would state that the platforms take nothing.
      *
      * Archived accounts are left out: a closed account is charged nothing next year, and
@@ -137,7 +137,7 @@ interface AccountRow {
   archivedAt: Date | null;
   /**
    * The two declared tariffs, read for their digits and nothing else. Named by what this
-   * file does with them -- one `toString` into a `Decimal` -- so a test can hand plain
+   * file does with them, one `toString` into a `Decimal`, so a test can hand plain
    * strings and a Prisma decimal still fits.
    */
   platformFeeAnnual: { toString(): string } | null;

@@ -10,7 +10,7 @@ import { SMIC_NET_MONTHLY } from './insights.service';
  * had in fact been the 1 November 2024 figure sitting under a comment that said "2026".
  *
  * The SMIC is raised every 1 January and again, automatically, whenever the price index
- * of the lowest-income fifth of households gains 2 % since the last raise -- twice in
+ * of the lowest-income fifth of households gains 2 % since the last raise, twice in
  * 2026 alone. Eighteen months is therefore already generous: a figure that old has been
  * passed by at least one raise and probably two.
  *

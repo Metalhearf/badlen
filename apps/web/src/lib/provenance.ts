@@ -5,8 +5,8 @@
  * which drawn points were taken on an incomplete valuation, which were rebuilt from
  * today's quantities, and how far dated lots cover the money-in. Each of them is a reason
  * a number on screen may say less than it appears to, and the components that spell that
- * reason out -- `PriceFreshness`, `SeriesGapNote`, `SeriesAssumptionNote`,
- * `LotCoverageNote` -- read them from here rather than declaring them, so the readers in
+ * reason out, `PriceFreshness`, `SeriesGapNote`, `SeriesAssumptionNote`,
+ * `LotCoverageNote`, read them from here rather than declaring them, so the readers in
  * this folder do not have to reach up into the tree for a row shape.
  */
 

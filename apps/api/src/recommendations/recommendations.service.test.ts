@@ -247,7 +247,7 @@ describe('RecommendationsService.build', () => {
    * "Diversification", and this is what says so.
    *
    * That screen drew one card holding the name of the heaviest line and its weight, read
-   * off `PositionsService`'s own `weight` -- which is `value / total * 100`, so the
+   * off `PositionsService`'s own `weight`, which is `value / total * 100`, so the
    * heaviest by value and the heaviest by weight are the same row. This card reads the
    * same field of the same row of the same answer, and it says more with it: three bands
    * instead of one sentence, and a share of the health score. The card was therefore
@@ -514,7 +514,7 @@ describe('RecommendationsService: the months of reserve', () => {
  *
  * The defect, in one reader: ten months of reserve, and a target of twelve they set
  * themselves. `cushionBand` puts ten past the course's nine and this card told them
- * "liquidités abondantes, au-delà d'un matelas de 3 à 9 mois" -- while /objectifs, at that
+ * "liquidités abondantes, au-delà d'un matelas de 3 à 9 mois", while /objectifs, at that
  * same moment, showed them a progress bar and the euros still to fund. Someone who states
  * a target and is answered on another scale reads a verdict that is not about them.
  *
@@ -586,7 +586,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
     const aimingHigh = await liquidity(readerService(12));
     const aimingLow = await liquidity(readerService(6));
 
-    // One reserve, two targets, two verdicts -- and neither of them the course's.
+    // One reserve, two targets, two verdicts, and neither of them the course's.
     expect(aimingHigh?.severity).toBe('info');
     expect(aimingHigh?.detail).toContain('cible de 12 mois');
     expect(aimingLow?.severity).toBe('good');

@@ -360,8 +360,8 @@ describe('a movement is a cash flow or a dated order', () => {
   /**
    * The tie a day carries, and why the identifier has to break it.
    *
-   * A day ties on every operation it carries, and a `createMany` -- a restore, an import,
-   * a seed -- ties on `createdAt` as well, so `date, createdAt` still leaves a whole
+   * A day ties on every operation it carries, and a `createMany`, a restore, an import,
+   * a seed, ties on `createdAt` as well, so `date, createdAt` still leaves a whole
    * imported month free to come back in whichever order the scan happened to take. The
    * newest N is then not a stable N, and the same perimeter read twice shows two
    * calendars. The third key is arbitrary on purpose: what matters is that it is the same

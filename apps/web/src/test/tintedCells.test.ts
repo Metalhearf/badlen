@@ -12,8 +12,8 @@ import { contrast, PALETTES, tintOver } from './paletteContrast';
  *
  * The number is a bound, not a taste: mixing an accent into `--surface` walks the ground
  * towards the middle of the luminance scale, which is exactly where an ink holds least. So
- * the ceiling belongs to the palette -- the largest share of the accent that still leaves
- * `--ink` 4.5:1 -- and it is never allowed above 50%, a palette that is already legal
+ * the ceiling belongs to the palette, the largest share of the accent that still leaves
+ * `--ink` 4.5:1, and it is never allowed above 50%, a palette that is already legal
  * having nothing to gain from more colour.
  *
  * `--ink-soft` and `--ink-faint` are absent on purpose: they sit at exactly 4.5:1 against

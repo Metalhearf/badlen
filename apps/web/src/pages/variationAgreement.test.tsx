@@ -22,7 +22,7 @@ const i18n = (await import('../i18n')).default;
  *
  * /patrimoine with its window chip on "Tout" and /patrimoine's evolution page cover the
  * same history of the same portfolio, and they printed two different percentages in two
- * pills drawn alike. The wealth screen read `WindowChange` -- modified Dietz, the gain
+ * pills drawn alike. The wealth screen read `WindowChange`, modified Dietz, the gain
  * net of the reader's own deposits over the capital that was really at work. The
  * evolution page recomputed `(last - first) / first` from the points it had drawn, which
  * is the gross move of the value with every deposit counted as growth. Nothing on either

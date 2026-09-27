@@ -7,7 +7,7 @@
  * the previous file taught it would make a green test out of its neighbour's setup,
  * which is the one thing this suite cannot afford. `vitest.setup.ts` runs the whole
  * reset registry before each test, and it runs before any hook a test file registers,
- * so a file still has the last word on how its own double answers -- from a
+ * so a file still has the last word on how its own double answers, from a
  * `beforeEach`, never from a `beforeAll` or from module scope, both of which this
  * wipes.
  *

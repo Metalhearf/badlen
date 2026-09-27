@@ -378,7 +378,7 @@ function installOverlayProbe() {
   window.__dlg = api;
 }
 
-/* ------------------------------------------------------------- the walk -- */
+/* ------------------------------------------------------------- the walk, */
 
 /**
  * A route loaded, settled, and marked with the controls worth pressing.
@@ -414,7 +414,7 @@ export function prepareRoute(page, limit) {
  *
  * Asked before every press and not only after a close: a press that opened nothing this
  * walk could name leaves no overlay for the close to work on, and the page keeps it. What
- * that costs is not a stray panel in a report -- it is measured content read as
+ * that costs is not a stray panel in a report: it is measured content read as
  * unreachable. The three lists of `/dashboard` came back covered, 21 targets, under a
  * `<div class="fixed inset-0 z-10">` measuring 299 by 844: the sidebar's account menu,
  * opened twenty presses earlier, too small to be detected as an overlay and carrying no
@@ -449,7 +449,7 @@ function stillOpen(page) {
  *
  * Two questions, not one, and both halves were paid for. The first is whether anything
  * appeared, asked frame by frame so that a press opening nothing is the only one paying
- * the whole ceiling -- which is what the fixed wait here used to cost every press.
+ * the whole ceiling, which is what the fixed wait here used to cost every press.
  *
  * The second is whether what appeared is finished, and it cannot be asked of the
  * detection: a dialog that fills from a query keeps its name, its role and its shape while

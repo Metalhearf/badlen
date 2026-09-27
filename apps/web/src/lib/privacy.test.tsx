@@ -9,8 +9,8 @@ import { MoneyText, PrivacyProvider } from './privacy';
 /**
  * Privacy mode has to work in every language the app ships.
  *
- * `format.ts` lets `Intl` decide what an amount looks like -- a French reader gets
- * `18 900,00 €`, an English one `€18,900.00` -- so masking that describes an amount a
+ * `format.ts` lets `Intl` decide what an amount looks like, a French reader gets
+ * `18 900,00 €`, an English one `€18,900.00`, so masking that describes an amount a
  * second time by hand, expecting the digits and then the sign, leaves an English reader's
  * amounts on screen inside every sentence that names one.
  *

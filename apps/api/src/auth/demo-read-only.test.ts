@@ -186,7 +186,7 @@ describe('what the demonstration keeps', () => {
  * So the application below is the real arrangement: the two global guards in the order
  * `app.module.ts` declares them (pinned, further down, off that module's own metadata),
  * the real `PublicApiController` with its own `@UseGuards`, and one ordinary
- * session-authenticated route standing in for the session surface -- whose route-by-route
+ * session-authenticated route standing in for the session surface, whose route-by-route
  * refusals the cases above already hold. The stand-ins are the services behind the
  * handlers: what is under test is which requests reach them.
  *

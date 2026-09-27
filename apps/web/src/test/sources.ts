@@ -4,7 +4,7 @@ import { join } from 'node:path';
 /**
  * The one walk of `apps/web/src`, for the tests that still have to read it.
  *
- * Thirty-one test files wrote their own recursive `readdirSync` -- each with its own idea
+ * Thirty-one test files wrote their own recursive `readdirSync`, each with its own idea
  * of which extensions count, whether a `.test.` file is one of them, and which directories
  * to skip. The quality review counted them; what they cost is not the duplication but the
  * drift, since a rule enforced over one walk and not over another is a rule with a hole in

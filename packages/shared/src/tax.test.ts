@@ -39,7 +39,7 @@ describe('the tax treatment of an envelope', () => {
   it('taxes every other declared type at the flat rate, the day it is opened and ten years later', () => {
     // Named against ACCOUNT_TYPES rather than spot-checked: a type added to the list must
     // acquire no regime of its own until somebody writes it into the table, and it must
-    // never fall through to a matured rate of zero -- which would hand a compte-titres a
+    // never fall through to a matured rate of zero, which would hand a compte-titres a
     // tax break it does not have.
     for (const type of ACCOUNT_TYPES) {
       if (type === 'pea' || type === 'av') continue;
@@ -61,7 +61,7 @@ describe('the tax treatment of an envelope', () => {
   /**
    * The rate a screen multiplies a gain by. Rounded to the hundredth on purpose: 18.6 plus
    * 12.8 is 31.400000000000002 in binary floating point, and the wealth simulator seeds a
-   * field with this figure -- a field that would then show "31,4 %" over a projection run
+   * field with this figure, a field that would then show "31,4 %" over a projection run
    * at a number that is not 31.4.
    */
   it('adds the two shares without leaving a float behind', () => {
@@ -74,9 +74,9 @@ describe('the tax treatment of an envelope', () => {
 
 /**
  * The defaults are a default and not a rule: three nullable columns on the account replace
- * them, one at a time, because the facts that decide which case a reader is in -- the day
+ * them, one at a time, because the facts that decide which case a reader is in, the day
  * each premium was paid, their household, the total paid across every contract they hold
- * anywhere -- are facts this application does not have and is not going to model.
+ * anywhere, are facts this application does not have and is not going to model.
  */
 describe('what a reader corrected on one account', () => {
   it('leaves the defaults exactly where they were when nothing is stated', () => {

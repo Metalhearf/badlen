@@ -52,7 +52,7 @@ interface Copy {
     good: (months: string) => string;
     // The three verdicts once the reader has stated a cushion. The figure is then the one
     // their own accounts cover, so the sentence names the cushion rather than their
-    // liquidities at large -- and it names the months they asked to hold, because that is
+    // liquidities at large, and it names the months they asked to hold, because that is
     // what the reserve is measured against here. There is no fourth for a reserve past
     // the target: money held beyond a figure its reader chose is not a surplus this
     // service can name.

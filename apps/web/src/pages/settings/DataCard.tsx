@@ -12,7 +12,7 @@ import { DemoLock } from '../../components/DemoLock';
 
 /**
  * What POST /data/import answers with: what it wrote, table by table, and everything it
- * declined to write with the reason. The second list is the point of the shape -- a restore
+ * declined to write with the reason. The second list is the point of the shape, a restore
  * that came back short has to say so somewhere.
  */
 interface RestoreReport {

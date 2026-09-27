@@ -31,7 +31,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  * The rows a reader holds are not stated twice in these cases: a line and an operation
  * each name the account they belong to, so the account list is those names. It is the
  * list the page reads its categories from, and a case that handed none would be a reader
- * whose lines hang off no account at all -- a shape the service can only answer 'autre'
+ * whose lines hang off no account at all, a shape the service can only answer 'autre'
  * about, and one no database produces.
  *
  * Nothing is declared on any of them, which is what these recomputations pin: every

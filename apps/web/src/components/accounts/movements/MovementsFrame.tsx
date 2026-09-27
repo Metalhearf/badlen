@@ -32,8 +32,8 @@ interface CategoryChoice {
  * The row of controls above the list, and the dialog one of them opens, around whatever the
  * list is doing.
  *
- * A frame rather than a line inside the list, because the list has four states -- refused,
- * loading, empty, and a run of months -- and neither control belongs to any of them: the
+ * A frame rather than a line inside the list, because the list has four states: refused,
+ * loading, empty, and a run of months, and neither control belongs to any of them: the
  * way out to the ledger is decided by the perimeter being one compte, and the way to record
  * an order by that compte being able to hold lines. Written inside the last state they
  * would have been missing from the three a reader needs them in most, an empty PEA first

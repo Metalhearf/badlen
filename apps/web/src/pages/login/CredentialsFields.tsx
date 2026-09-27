@@ -8,7 +8,7 @@ import { PasswordRule } from '../../components/PasswordRule';
 /**
  * What the reader types to be let in, whether they already have an account or not.
  *
- * The fields stay uncontrolled -- the submit reads the form, not React -- except for the
+ * The fields stay uncontrolled, the submit reads the form, not React, except for the
  * copy kept below, which exists so the note under the password field can say "« ada » se
  * devine" while the name is still being typed.
  */

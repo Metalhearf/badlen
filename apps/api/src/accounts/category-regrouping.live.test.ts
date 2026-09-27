@@ -16,8 +16,8 @@ import { EtfCompositionService } from '../integrations/etf-composition.service';
  * The case is a real one: the Pierre-papier screen drew a Performance card for a whole
  * net worth under the heading of one SCPI worth a fiftieth of it, because
  * `GET /dashboard?category=papier` answered exactly what `category=all` answered, to the
- * cent. Two groupings answer "which category" -- one from
- * the account's type alone, one from its type and its kind -- the route validated the
+ * cent. Two groupings answer "which category", one from
+ * the account's type alone, one from its type and its kind, the route validated the
  * requested category against the first, `papier` is not among its values, and an unknown
  * category fell back to the whole wealth. The page existed, its address existed, its
  * category did not exist for the route, so the route served everything and said nothing.
@@ -29,14 +29,14 @@ import { EtfCompositionService } from '../integrations/etf-composition.service';
  *  - **what it was worth on a past day.** The stored points file an account by its type
  *    alone, so `byCat` carries no `papier` key at all and its `immobilier` key is the
  *    walls *plus* the shares. Read for either of those two words it does not round, it
- *    answers a different question -- a flat zero under a real holding, or the walls with
+ *    answers a different question, a flat zero under a real holding, or the walls with
  *    the shares still in them. Such a day is valued from the dated facts instead, by
  *    `historyValuer`, the rule the stored history is itself written with.
  *
  * And what it proves is not rewritten: the stored points are left exactly as this test
  * wrote them, under the coarse grouping, and the whole-wealth stack still carries an
  * `immobilier` band holding the shares. That is what `accountCategoryOf`'s own docblock
- * asks for, and for the reason it gives -- a band re-split inside the history would appear
+ * asks for, and for the reason it gives, a band re-split inside the history would appear
  * on the day of a deployment instead of the day of a purchase. A curve valued from dated
  * balances has no such seam, and the reader's paper appears the day they bought it.
  *
@@ -143,7 +143,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
       });
       // The stored points, written the way this product writes them: one signed figure
       // per category of `storedCategoryOf`, which files the shares with the walls. They
-      // are the reader's real history and this test never rewrites them -- the assertions
+      // are the reader's real history and this test never rewrites them, the assertions
       // below read them back at the end to prove it.
       const gross = sum(LIVRET[i]!, WALLS[i]!, PAPER[i]!);
       await prisma.netWorthSnapshot.create({
@@ -192,7 +192,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     expect(papier.curve).not.toEqual(everything.curve);
 
     // What it answers instead: the reader's SCPI, today and on each of the three days
-    // they have a figure for. Not a flat zero either -- `byCat` has never carried this
+    // they have a figure for. Not a flat zero either, `byCat` has never carried this
     // key, so summing the stored breakdown for it would draw one.
     expect(papier.accounts).toEqual(['SCPI Pierre Tranquille']);
     expect(papier.net).toBe(Number(PAPER[2]).toFixed(2));
@@ -218,7 +218,7 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
 
   it('refuses a category nothing can file, rather than serving everything', async () => {
     // The route is what refuses it (see dashboard.controller.test.ts); what this proves
-    // is the other half of the same sentence -- that reaching the service with a name
+    // is the other half of the same sentence, that reaching the service with a name
     // nothing can be filed under answers nothing rather than everything.
     const invented = await shown(['nimportequoi']);
     expect(invented.accounts).toEqual([]);
@@ -228,8 +228,8 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
   /**
    * The same account, the same word, on the two screens a reader moves between.
    *
-   * /frais printed a category three times -- the fees per account, the same rows in the
-   * chart beside them, and the declared platform tariffs -- and all three read the coarse
+   * /frais printed a category three times: the fees per account, the same rows in the
+   * chart beside them, and the declared platform tariffs, and all three read the coarse
    * table, from the account's type alone. Its own query did not even select
    * `realEstateKind`, so the service could not have answered otherwise however carefully
    * it was asked. An SCPI therefore read "Immobilier" there while /patrimoine read

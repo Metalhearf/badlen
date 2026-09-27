@@ -212,7 +212,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
       />
 
       {/* A closed account is read and not written, which is the rule the payment ceiling
-          beside this card already applies. The date it carries stays on screen -- it is a
+          beside this card already applies. The date it carries stays on screen: it is a
           fact about the envelope and reading it is not writing to it. */}
       {account.archived ? (
         <p className="mt-4 text-sm">

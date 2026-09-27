@@ -6,7 +6,7 @@
  * holds.
  *
  * What the name does have to say is whether a passphrase seals the file, because that is
- * the loss with no recourse -- no reset, no recovery code, and the instance that wrote it
+ * the loss with no recourse, no reset, no recovery code, and the instance that wrote it
  * cannot open it either. In a folder six months later the two are otherwise
  * indistinguishable.
  *

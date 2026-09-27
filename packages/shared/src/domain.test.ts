@@ -240,7 +240,7 @@ describe('labels', () => {
    *
    * `storedCategoryOf` answers from the type alone, so a share of paper real estate was
    * filed with the walls and counted with them. This is the refinement, and the label it
-   * needs is asserted with the others below -- a key with no label is a category that
+   * needs is asserted with the others below, a key with no label is a category that
    * renders as its own slug.
    */
   it('files a share of paper real estate apart from the walls', () => {
@@ -271,8 +271,8 @@ describe('labels', () => {
    * `GET /dashboard` validated a requested category against the values of the coarse
    * table, which is the answer from the type alone and therefore does not
    * carry `papier`. The word was unknown, the route fell back to "everything", and the
-   * Pierre-papier screen drew the reader's entire net worth -- 242 150 EUR on the seeded
-   * demonstration, for one SCPI worth 1 000 -- under the heading of that one category. So
+   * Pierre-papier screen drew the reader's entire net worth, 242 150 EUR on the seeded
+   * demonstration, for one SCPI worth 1 000, under the heading of that one category. So
    * the accepted set is the range of the finer answer, derived from it here rather than
    * enumerated anywhere.
    */
@@ -309,7 +309,7 @@ describe('labels', () => {
    * Two doors and not three: the table both answers are built from stays inside the module.
    *
    * It was exported, and being exported is what made it reachable by the readers that meant
-   * the other answer -- `scope-analysis.service.ts` and the three category columns of the fees
+   * the other answer, `scope-analysis.service.ts` and the three category columns of the fees
    * screen all indexed it while their own comments promised the grouping the rest of the
    * product uses. A table indexed by a type carries no claim about which question it
    * answers; the two functions do, in their names. So the surface offers only those, and
@@ -329,7 +329,7 @@ describe('labels', () => {
    * whose order fell out of the loop that derived it.
    *
    * It led with `courant` by accident, then `livret`, then `investissement`, because
-   * `ACCOUNT_TYPES` happens to be written that way -- and the four categories after them
+   * `ACCOUNT_TYPES` happens to be written that way, and the four categories after them
    * came out in whatever order the account types were declared. The sequence below is the
    * one asked for: what a reader is likeliest to hold, first.
    */
@@ -350,7 +350,7 @@ describe('labels', () => {
    *
    * An inventory rather than an assertion: the eleventh category is placed on the edit
    * that files it, not the day somebody notices it came out between Crowdlending and
-   * Objets. Unplaced it would still be shown -- last -- so this reddens instead of
+   * Objets. Unplaced it would still be shown, last, so this reddens instead of
    * hiding it.
    */
   it('places every category it can file an account under', () => {
@@ -382,7 +382,7 @@ describe('labels', () => {
    * Asked of the reader's own accounts and not of the category names, because that is the
    * question: the two groupings differ on one shape, so a stored point answers for
    * `papier` and for `immobilier` exactly while the reader holds no share of paper real
-   * estate. Hold one and neither word means what the breakdown means by it -- `papier` is
+   * estate. Hold one and neither word means what the breakdown means by it, `papier` is
    * a key those points have never carried, `immobilier` is the walls plus that share.
    */
   it('says when the stored points cannot answer for a filter', () => {
@@ -513,7 +513,7 @@ describe('cushionBand', () => {
  *
  * It lived in the web app, where the Synthèse tile was the only screen reading a cushion
  * this way. The cushion card and the advice service read `cushionBand` instead, so a
- * reader who stated a target was judged against the course's fixed three to nine -- an
+ * reader who stated a target was judged against the course's fixed three to nine, an
  * answer to a question they had not asked. The scale moved here unchanged so the three
  * screens share one, the way they already share the bands above.
  */

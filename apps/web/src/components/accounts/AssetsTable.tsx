@@ -56,7 +56,7 @@ import {
  * **A column nobody can fill is not drawn.** A category of passbooks has no gain and no
  * return, and a column of dashes across it would read as a portfolio that earned nothing.
  * What the perimeter carries decides which columns exist, and the width the table asks
- * for before it becomes a list of records is the sum of the ones actually drawn -- so four
+ * for before it becomes a list of records is the sum of the ones actually drawn, so four
  * columns keep their table where six cannot, which is the same bargain the Transactions
  * tab strikes. The switch that groups by type is the same rule applied to a control: see
  * `canGroup` below.
@@ -317,7 +317,7 @@ export function AssetsTable({
                   {/* No width asked for on any column, and that is deliberate: `w-full`
                       on this one reads as "give this column the whole table", and the
                       browser obliges by pushing the last money column past the right
-                      edge of the card -- an amount half off screen inside a box that
+                      edge of the card, an amount half off screen inside a box that
                       scrolls, which is the exact defect this shape exists to prevent.
                       The automatic algorithm sizes each column on its own figures. */}
                   <ColumnHead
@@ -366,7 +366,7 @@ export function AssetsTable({
                   )}
                   {/* Not sortable, and it is the one column that could not be: a curve
                       is not a figure to order forty rows by, and the two columns beside
-                      it -- the gain and the year -- are the numbers that curve is about. */}
+                      it, the gain and the year, are the numbers that curve is about. */}
                   {columns.trend && (
                     <th className="py-2.5 pr-5 pl-4 text-right font-medium">
                       {t('positions.colTrend')}
@@ -1002,7 +1002,7 @@ function ShareCell({ ratio, color }: { ratio: number | null; color: string }) {
  * Silent on both when there is nothing to say, rather than a dash: a passbook has not
  * gained zero, nobody knows what it gained, and an empty cell is the only honest way to
  * write that in a column. The pill appears without the euros never, and the euros appear
- * without the pill often -- that is an account whose deposits are not on file, whose
+ * without the pill often: that is an account whose deposits are not on file, whose
  * variation is true and whose return cannot be stated.
  */
 function MoveCell({

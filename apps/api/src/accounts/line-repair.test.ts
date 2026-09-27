@@ -531,7 +531,7 @@ describe('Repairing a stated balance', () => {
    * The same rule on the route that *states* a balance, which had it neither.
    *
    * A balance stated for a past day is a step that lasts until the next one, so it is
-   * owed by every point taken since -- and the walk that rebuilds the history never
+   * owed by every point taken since, and the walk that rebuilds the history never
    * overwrites a point that was taken live ("Don't overwrite real snapshots"). So
    * `runForUser` alone took today's point and left every stored day between the stated
    * one and today resting on the figure that came before it, for ever. Measured on a real

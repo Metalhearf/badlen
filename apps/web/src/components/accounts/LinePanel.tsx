@@ -16,7 +16,7 @@ import { LineValueOverTime } from './LineValueOverTime';
  *
  * **Two things, and nothing to type.** This is a reading of a line and only that, in the
  * order a reader asks the two questions: what has this done, then what is it. Both are
- * answers no other screen of the product gives -- a line has no per-line curve anywhere
+ * answers no other screen of the product gives, a line has no per-line curve anywhere
  * else, and the Analyse tab weights the same sectors across a whole account.
  *
  * The gestures live where they belong instead: a dated order is a movement of the account

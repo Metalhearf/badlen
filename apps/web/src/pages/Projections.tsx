@@ -50,8 +50,8 @@ export function Projections() {
   // The empty-state sentence names the bottom rung of the ladder, which is Insee's first
   // decile of household net wealth: a survey figure, revised with every wave, and it was
   // typed out as "4 600 EUR" in both locale files beside a table that already carries it.
-  // The first rung with a share is that decile -- the million and the reader's own rung
-  // carry none -- so the sentence reads the ladder it is describing. The server always
+  // The first rung with a share is that decile, the million and the reader's own rung
+  // carry none, so the sentence reads the ladder it is describing. The server always
   // sends the ten steps of that ladder, nine of them with a share.
   const firstRung = milestones.find((m) => m.share !== null)!;
 

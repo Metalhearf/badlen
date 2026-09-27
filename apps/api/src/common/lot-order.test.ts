@@ -37,7 +37,7 @@ import {
  * N; the walks that turn lots into money had not.
  *
  * This file pins both halves: the walk really is order-dependent, so the order matters,
- * and `readLots` -- the one read of the lot table -- asks the database for the whole of it
+ * and `readLots`, the one read of the lot table, asks the database for the whole of it
  * whenever a caller says the rows are going to be walked. No read can ask for two thirds
  * of it, or forget to ask, because no read writes an `orderBy` of its own any more.
  */

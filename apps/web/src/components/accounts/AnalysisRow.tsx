@@ -39,7 +39,7 @@ export const SECTORS_NAMED = 3;
  *
  * **Not what it is made of.** The sector split answers "how is this split", which is the
  * ring's question, so it is a view of the ring's card (`AccountViews`). The route still
- * answers it here -- `useScopeAnalysis` is what both read -- and `SECTORS_NAMED` still says
+ * answers it here, `useScopeAnalysis` is what both read, and `SECTORS_NAMED` still says
  * how many get a name.
  *
  * **Nothing, when there is nothing to say.** A crypto wallet holds lines carrying neither
@@ -93,8 +93,8 @@ export function AnalysisRow({ scope }: { scope: AnalysisScope }) {
   return (
     /* One block, and no row. What a perimeter is made of is one of the readings of "how
        is it split", so the sector split moved into the ring's card behind a selector (see
-       `AccountSplit`); what is left here is the block that answers another question --
-       what holding it costs -- and a row of one block is not a row. */
+       `AccountSplit`); what is left here is the block that answers another question,
+       what holding it costs, and a row of one block is not a row. */
     <FeesSection data={data} level={level} />
   );
 }

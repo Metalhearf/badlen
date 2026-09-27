@@ -63,7 +63,7 @@ export function MovementName({ row }: { row: Movement }) {
           {t(stepKindKey(row.changeKind, row.amount))}
         </span>
         {/* The subtraction, shown rather than asserted. A reader meeting "+500 EUR" on a
-            livret has one question -- five hundred from what to what -- and the two
+            livret has one question, five hundred from what to what, and the two
             figures it came from are the answer, on the day the earlier one was typed. */}
         <span className="mt-0.5 block text-xs break-words text-ink-faint">
           <span className="tnum">
@@ -197,7 +197,7 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
   const busy = actions.qualifying === row.id;
   return (
     // `group` and not `radiogroup`: a radio group is a choice one of whose options is
-    // always taken, and the state this starts in -- nobody has said -- is neither of the
+    // always taken, and the state this starts in, nobody has said, is neither of the
     // two. Two pressable buttons say that; two radios would have to pretend one was on.
     <span
       role="group"

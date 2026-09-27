@@ -50,8 +50,8 @@ const GROUP_LABEL_KEY: Record<Grouping, string> = {
 /**
  * Ring segments plus what the ring cannot draw, for one grouping.
  *
- * The rule -- what an asset is, what the shares divide by, what happens to a balance in the
- * red -- comes from `splitAllocation`, the same call the API makes. A second implementation
+ * The rule, what an asset is, what the shares divide by, what happens to a balance in the
+ * red, comes from `splitAllocation`, the same call the API makes. A second implementation
  * here would be free to disagree with it.
  */
 function buildSegments(
@@ -346,7 +346,7 @@ export function AllocationCard({
  *
  * Recharts lays its rectangles edge to edge, so the separation is drawn here, by
  * insetting every block by half of this on each of its sides. One number is then the
- * whole answer -- between two blocks and at the outer edge of the chart alike -- and
+ * whole answer, between two blocks and at the outer edge of the chart alike, and
  * moving it is an edit of this line and of nothing else. 4px is a starting point the
  * owner chose, not a measurement.
  */
@@ -382,7 +382,7 @@ const FIGURES_MIN_HEIGHT = 36;
  *
  * So the ground under the glyph stops being the hue. `paint-order: stroke` paints this
  * stroke first and the fill over it, so a stroke wider than the stems is a ring of
- * `--ink` around every letter and the counters filled with it -- the label's real
+ * `--ink` around every letter and the counters filled with it, the label's real
  * background, and one that comes with the palette rather than with the reader's
  * allocation. What the pair has to hold is then `--paper` on `--ink`, which
  * `treemapLabel.test.ts` measures on the twenty-four palettes.
@@ -401,7 +401,7 @@ const HALO_WIDTH = 3;
  * `getComputedTextLength` on the names this actually draws, at 11px semibold, on
  * 2026-09-20: 0.456 (`Liquidités`) to 0.537 (`Crowdlending`) for the mixed-case names,
  * and 0.638 for `PEA`, which is three capitals. 0.58 therefore cuts a mixed-case name
- * a glyph or two early -- the safe direction -- and a name in capitals long enough to
+ * a glyph or two early, the safe direction, and a name in capitals long enough to
  * run past its block meets the clip rather than the block next door.
  */
 const GLYPH_WIDTH = 0.58;
@@ -490,7 +490,7 @@ function TreeCell(props: CellProps) {
     height: Math.max(0, height - CELL_GAP),
   };
   // The share is written to the unit and the amount abbreviated: a block is not the
-  // place the allocation is read to the tenth -- the legend under it and the bubble on
+  // place the allocation is read to the tenth, the legend under it and the bubble on
   // hover both carry the full figures.
   const figures =
     props.pct === undefined

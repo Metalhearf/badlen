@@ -116,7 +116,7 @@ describe('DashboardController: filtering the parameters', () => {
   /**
    * A list this route cannot honour is refused whole, including the two shapes that used
    * to be quietly narrowed: one name in a list being a typo dropped that name, and `all`
-   * beside a category dropped the `all` -- a request for everything answered with one
+   * beside a category dropped the `all`, a request for everything answered with one
    * category, silently.
    */
   it('refuses a list holding an unknown name, and all mixed with a category', async () => {

@@ -54,7 +54,7 @@ interface TransactionPage {
  *
  * It sits in the Patrimoine section, at `/operations`. An operation is a movement on an
  * account, so it belongs in the section that holds the accounts, beside the other reading
- * that crosses the envelopes -- every held line at once, `HeldLinesOverview`. A filtered
+ * that crosses the envelopes, every held line at once, `HeldLinesOverview`. A filtered
  * list is kept in the query string (see `transactionFilters.ts`).
  *
  * This is the one ledger of operations in the product, and it is not the same report as

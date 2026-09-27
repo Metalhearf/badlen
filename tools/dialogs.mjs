@@ -81,7 +81,7 @@ const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
  */
 const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
 
-/* -------------------------------------------------------------- the measure -- */
+/* -------------------------------------------------------------- the measure, */
 
 /**
  * The four questions, asked of one open overlay.
@@ -230,7 +230,7 @@ async function measureRoute(page, route, tried) {
   };
 }
 
-/* ------------------------------------------------------------------ run it -- */
+/* ------------------------------------------------------------------ run it, */
 
 const writing = await mkdir(OUT_DIR, { recursive: true }).then(
   () => true,
@@ -303,7 +303,7 @@ try {
   await browser.close();
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 console.log('\n' + '='.repeat(78));
 console.log(`OVERLAY SWEEP of ${BASE} at ${WIDTH}x${HEIGHT}: dialogs, drawers and menus`);

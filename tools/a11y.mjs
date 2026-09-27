@@ -142,7 +142,7 @@ const ROLES_OWING_A_NAME = new Set([
   'treeitem',
 ]);
 
-/* ----------------------------------------------------------------- the walk -- */
+/* ----------------------------------------------------------------- the walk, */
 
 /** `[k, v, k, v, …]`, which is how `DOM.describeNode` hands attributes back. */
 function attributesOf(node) {
@@ -306,7 +306,7 @@ function tablesWithoutHeaders(scoped) {
   return out;
 }
 
-/* -------------------------------------------------------------- the measure -- */
+/* -------------------------------------------------------------- the measure, */
 
 /**
  * The four questions, asked of whatever is drawn right now.
@@ -322,7 +322,7 @@ async function inspect(page, client, scoped = false) {
     if (node.backendDOMNodeId !== undefined) byBackendId.set(node.backendDOMNodeId, node);
   }
 
-  /* -- the tab order, element by element, matched to what the tree says about it -- */
+  /*, the tab order, element by element, matched to what the tree says about it, */
   const { root } = await client.send('DOM.getDocument', { depth: -1 });
   // The panel and everything under it, by the id the accessibility tree uses. Asked node
   // by node rather than deduced from the tree's own parent links, because an element the
@@ -368,7 +368,7 @@ async function inspect(page, client, scoped = false) {
     silent.push({ ...stop, role });
   }
 
-  /* -- and the things a tab never reaches, which owe a name all the same -- */
+  /*, and the things a tab never reaches, which owe a name all the same, */
   let exposed = 0;
   const nameless = [];
   for (const node of nodes) {
@@ -416,7 +416,7 @@ async function measureRoute(page, client, route) {
   return { route, ...(await inspect(page, client)) };
 }
 
-/* ------------------------------------------- the measure, inside what opens -- */
+/* ------------------------------------------- the measure, inside what opens, */
 
 /**
  * Presses the controls of one route and asks the four questions of what appears.
@@ -486,7 +486,7 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
   };
 }
 
-/* ------------------------------------------------------------------ run it -- */
+/* ------------------------------------------------------------------ run it, */
 
 const writing = await mkdir(OUT_DIR, { recursive: true }).then(
   () => true,
@@ -555,7 +555,7 @@ try {
   await browser.close();
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 console.log('\n' + '='.repeat(78));
 console.log(

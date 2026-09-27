@@ -80,8 +80,8 @@ export class DashboardService {
       const incomplete = isIncomplete(s.breakdown);
       if (valued) return valued[i]!;
       if (categories) {
-        // Gross and net part company on a set holding a debt -- `passif`, or an
-        // overdrawn current account -- and that is the one place this pair says
+        // Gross and net part company on a set holding a debt, `passif`, or an
+        // overdrawn current account, and that is the one place this pair says
         // something the old code could not: it wrote the signed sum into both columns,
         // so a negative category read as a negative *gross* while the headline beside
         // it reported a gross of zero and the debt under liabilities.

@@ -123,7 +123,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
        account" instead of leaving two figures for the reader to add up.
 
        Three columns stay empty on it: a pocket of euros has no quantity, no unit price
-       and no gain -- it is money, not a holding that grew. `AssetsTable` draws nothing
+       and no gain: it is money, not a holding that grew. `AssetsTable` draws nothing
        for a null rather than a dash, which is the difference between "this row has no
        such figure" and "this figure is zero". */
     if (!hasCashPocket(account.type)) return held;
@@ -136,8 +136,8 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         typeKey: CASH_ROW,
         typeLabel: t('accounts.cash.title'),
         /* The account's own hue, like every other row of this table, and not the cash
-           one. The ring beside it divides one account into shades of a single colour --
-           that is what makes its arcs read as parts of one thing -- so a blue dot here
+           one. The ring beside it divides one account into shades of a single colour,
+           that is what makes its arcs read as parts of one thing, so a blue dot here
            and a green arc there would be the same pocket in two colours on one screen.
            What tells this row from a holding is its name and the three columns it leaves
            empty, which is a difference the reader can read. */
@@ -157,7 +157,7 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         /* Counted in the value above and not in the badge beside it: this is money in a
            pocket, not a line the account holds. So an account with one holding and a
            pocket says "1 ligne" over two rows, which is the right answer to the question
-           the badge asks -- how many lines does this account hold -- and the wrong answer
+           the badge asks, how many lines does this account hold, and the wrong answer
            to "how many rows are under me", which nothing asks. */
         counted: false,
       },
@@ -427,8 +427,8 @@ function CashRowDialog({
 /**
  * The one way to state a dated balance on an account, wherever that balance is read.
  *
- * Two cards ask for it -- the one where the figure is the account and the one where it
- * is the cash beside its lines -- and they ask through the same route, with the same two
+ * Two cards ask for it, the one where the figure is the account and the one where it
+ * is the cash beside its lines, and they ask through the same route, with the same two
  * checks on what was typed and the same two refusals. What each of them chooses is the
  * wording: a livret is asked for its balance and a PEA for its espèces, and only the
  * words differ, so only the words are props.

@@ -15,8 +15,8 @@ import { formatDate } from '../lib/preferences';
  * What is left is the fact, always shown and never judged: a balance typed years ago
  * weighs in today's net worth with the same authority as an ETF refreshed this morning.
  *
- * Deliberately not the same shape as a stale quote either -- that one is a date in
- * brackets, this one an age in words -- so no reader has to work out whether a date beside
+ * Deliberately not the same shape as a stale quote either, that one is a date in
+ * brackets, this one an age in words, so no reader has to work out whether a date beside
  * a flat is an accusation.
  */
 export function ValueAgeMark({
@@ -41,7 +41,7 @@ export function ValueAgeMark({
       // Mono, "il y a 11 jours" is fifteen fixed-pitch characters and measures 90 px,
       // which is exactly the content width of the value column of a category table. It
       // therefore wrapped, and the one row of the demonstration account carrying an age
-      // stood at 85 px against 64 for its neighbours -- one row in three, right after the
+      // stood at 85 px against 64 for its neighbours, one row in three, right after the
       // work that had made those heights uniform. In the sans it is 60 px and the row is
       // 64 like the others. Nothing here is a column of digits to be lined up, which is
       // the only thing the mono is for.

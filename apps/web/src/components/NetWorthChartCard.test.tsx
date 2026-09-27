@@ -90,7 +90,7 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
 });
 
 /**
- * A reader whose history is younger than the chip they pressed -- every reader, in their
+ * A reader whose history is younger than the chip they pressed, every reader, in their
  * first year. The figures are right about the days they cover; the label has to be right
  * about which days those are, or a three-week move reads as a year of return.
  */

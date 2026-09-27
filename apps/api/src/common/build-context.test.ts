@@ -7,8 +7,8 @@ import { join, posix } from 'node:path';
  * The image is built from an amputated copy of this repository: `.dockerignore` keeps
  * the test material out of the context, so `apps/web/e2e` is simply not there while
  * Dockerfile.api compiles. A source the image compiles that reaches into an excluded
- * path therefore builds here and nowhere else, and the quality gate -- which runs in a
- * complete tree -- calls it green. That is how a hundred commits shipped over an image
+ * path therefore builds here and nowhere else, and the quality gate, which runs in a
+ * complete tree, calls it green. That is how a hundred commits shipped over an image
  * that had stopped building: `src/test/routeInventory.test.ts` imports `../../e2e/routes`
  * and the web build used to typecheck the whole workspace, tests included.
  *

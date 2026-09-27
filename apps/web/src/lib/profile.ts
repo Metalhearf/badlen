@@ -64,8 +64,8 @@ const TARGET_BASE: Record<string, number> = {
  * The age from which the target gains a month, and the age `targetWhy` names for it. A
  * chosen figure, not an external rule.
  *
- * A constant rather than a literal because two places read it for opposite purposes --
- * `deriveProfile` produces the month, `targetWhy` explains it -- so a threshold moved in
+ * A constant rather than a literal because two places read it for opposite purposes,
+ * `deriveProfile` produces the month, `targetWhy` explains it, so a threshold moved in
  * one and not the other leaves the tile crediting an age that adds nothing.
  * `emergencyFund.whyAge` interpolates the same figure for the reader.
  */
@@ -79,7 +79,7 @@ export const AGE_BUMP_FROM = 55;
  * and the legend under this tile agrees with the band above it.
  *
  * Not `--positive` and `--negative` for two of them: that paints one band as good and
- * another as bad, which is a verdict this product does not have -- the right band is the
+ * another as bad, which is a verdict this product does not have, the right band is the
  * one matching the reader's horizon and the fall they can sit through. Colour is the last
  * part of a tile a reader reads as an opinion and the first they take one from, so a
  * measure gets a ramp and not a traffic light.

@@ -12,7 +12,7 @@ import { ChartFrame } from './ChartFrame';
 /**
  * One curve taken apart: one band per part, stacked to the whole, in euros.
  *
- * Two callers ask it two questions of two different grains -- the wealth curve divides into
+ * Two callers ask it two questions of two different grains, the wealth curve divides into
  * asset categories, a category's own curve into the accounts filed under it. Both stay in
  * euros: a share says property is three quarters of what the reader owns, and only an
  * amount says whether that quarter grew because the rest fell.
@@ -78,7 +78,7 @@ function stackOrder(bands: StackBand[], points: StackPoint[]): StackBand[] {
  * The lines are every band's top edge and the total drawn over them. The zero every stack
  * rests on is deliberately not one of them. recharts counts it, so the axis ran from 0 and
  * a wealth that moved from 221 k to 242 k over a year was drawn as a flat roof on a 400 k
- * column -- the reader could not see the +9,49 % printed above it. Framing on the lines
+ * column, the reader could not see the +9,49 % printed above it. Framing on the lines
  * gives the movements the height, and costs the bottom band its honesty: its thickness no
  * longer says what it is worth, only how it moved. The legend under the drawing still
  * prints its amount, which is where that figure is read.
@@ -310,12 +310,12 @@ function staleKey(key: string): string {
  * Every band handed in is listed, named and drawn, at every width: what changes with the
  * width is only how many of them fit on a line. That is not the same promise as "nothing
  * is ever folded", which this component made until the accounts of one category became
- * bands too -- eight categories is all the wealth can ever have, and a reader can hold
+ * bands too, eight categories is all the wealth can ever have, and a reader can hold
  * thirty accounts in one of them, past the ten hues the palette holds. Folding is
  * therefore a real thing that happens, and it happens *before* this drawing, where the
  * figures of every day are known: the caller hands in one band standing for the rest,
  * already named and already summed (`AccountPerformanceService.compositionOf`). Which is
- * what keeps the old promise's substance -- the legend, the chart and the tooltip draw one
+ * what keeps the old promise's substance, the legend, the chart and the tooltip draw one
  * and the same list, so no one of them can contradict another.
  */
 function StackLegend({

@@ -31,8 +31,8 @@ import {
 /**
  * The real-estate category, at its own short address.
  *
- * This page *is* the category: the standard header at the top -- its value, its performance
- * and its ring, through the very same components every other category draws -- and under it
+ * This page *is* the category: the standard header at the top, its value, its performance
+ * and its ring, through the very same components every other category draws, and under it
  * a body specialised for what this class of asset is. The other categories keep the same
  * shape, with a table where this one has property cards.
  *
@@ -93,7 +93,7 @@ export function RealEstate() {
     data?.properties.filter(
       (p) => accountCategoryOf({ type: 'real_estate', realEstateKind: p.kind }) !== 'papier',
     ) ?? [];
-  /* Every loan whose card no property card above is drawing -- against `physical` and not
+  /* Every loan whose card no property card above is drawing, against `physical` and not
      against `data.properties`, which is the whole difference: paper real estate carries
      its loan too, so asking the wider list answers "this loan has a card" about a card
      this page does not draw, and the debt appears on no screen at all. */
@@ -217,7 +217,7 @@ export function RealEstate() {
   );
 
   /* The standard header of a category, then this body, through the very same components
-     every other category draws -- `DetailRows` for the band, `TabbedDetail` for the frame --
+     every other category draws, `DetailRows` for the band, `TabbedDetail` for the frame,
      so "it looks like the others" is the same code rather than a maintained resemblance. */
   if (group) {
     const onTab: CategoryTabKey = tabSlug === tabs[1]!.slug ? 'transactions' : 'assets';

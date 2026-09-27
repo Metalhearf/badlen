@@ -8,7 +8,7 @@ import { Button, Card } from './ui';
  *
  * One of these rather than one per page, because a page left to itself invents a silence:
  * "Chargement…" for ever, or an empty state over a database that is not empty. Three
- * things are owed to the reader and this says all three -- what happened, that their data
+ * things are owed to the reader and this says all three, what happened, that their data
  * is not gone, and what they can do next. The retry is the page's own `refetch`, so the
  * reader keeps their filters instead of losing them to a full reload.
  */

@@ -24,7 +24,7 @@ const OUTAGE_DASH = '2 4';
 /**
  * Splits one value of a series in two: what a solid line may draw, and what has to be drawn
  * dashed. A segment joins two points, so it belongs to the dashed side as soon as *either*
- * end is incomplete -- which is why the dashed side keeps the neighbours of a marked point
+ * end is incomplete, which is why the dashed side keeps the neighbours of a marked point
  * and the solid side drops the point itself. With `connectNulls` off on both lines, every
  * segment is drawn exactly once.
  */

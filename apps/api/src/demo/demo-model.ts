@@ -172,7 +172,7 @@ function livretRateAt(date: Date, rates: LivretRates): number {
  * The Livret A follows that rule and carries no running total of its standing order: it is
  * the household's buffer, every lump sum in this portfolio is funded out of it, and a run
  * that added an order month after month without taking those back out would miss the curve
- * it decomposes -- a stack whose bands are more than one percent off says so in words
+ * it decomposes, a stack whose bands are more than one percent off says so in words
  * (`mismatchOf`, in the dashboard service). The LDDS is the other half of the answer: see
  * `LDDS_AGE`.
  */
@@ -874,7 +874,7 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
       // same day: what is still owed is a figure the lender restates every month, and the
       // amortization this model runs steps on that very cadence. Read quarterly, the two
       // bands of the passif page stood up to 2 294 EUR off their own curve on 23 of the 32
-      // points of a month -- two instalments of arrears, against a threshold of 1 562.
+      // points of a month, two instalments of arrears, against a threshold of 1 562.
       mortgage: statedBalances(house.remaining, {
         every: STATED_EVERY_MONTHS,
         oldest: HOUSE_AGE,

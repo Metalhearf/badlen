@@ -26,7 +26,7 @@ test.describe('routing', () => {
     await loginDemo(page);
     // Every held line at once, which is a tab of the wealth screen and no longer a page
     // of its own: the reload has to come back on that tab and not on the section's home.
-    // The heading is the tab's, not the section's -- each of the three cross-cutting
+    // The heading is the tab's, not the section's, each of the three cross-cutting
     // readings leads with its own, which is what says which one is on screen.
     await page.goto('/lignes');
     await expect(page.getByRole('heading', { name: 'Vos lignes', level: 1 })).toBeVisible();

@@ -132,7 +132,7 @@ export function nextPainted(page) {
  *
  * The three things that move after a route says it is ready: a running animation, a chart
  * being interpolated, and rows still being appended. Recharts is the reason the SVG is
- * hashed rather than counted -- it animates the `d` of a path frame by frame with its own
+ * hashed rather than counted: it animates the `d` of a path frame by frame with its own
  * timer, so `getAnimations` never hears about it and the element count never changes.
  */
 function stillnessProbe() {
@@ -268,7 +268,7 @@ export async function signInOnce(browser, base) {
   }
 }
 
-/* ---------------------------------------------------------------- the routes -- */
+/* ---------------------------------------------------------------- the routes, */
 
 /**
  * Every address the sweeps walk, read from the same inventory the end-to-end suite reads.

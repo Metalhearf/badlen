@@ -14,8 +14,8 @@ import type { Pricing, SeriesGap } from '../lib/provenance';
  * caveat that fires for nothing is a caveat nobody reads.
  *
  * The cost is this table, a number per kind the product prices. The alternative that is
- * more correct still -- deriving each line's threshold from the cadence it is observed to
- * have -- cannot be stated in one sentence to the reader who sees its result.
+ * more correct still, deriving each line's threshold from the cadence it is observed to
+ * have, cannot be stated in one sentence to the reader who sees its result.
  */
 export const PRICE_STALE_AFTER_DAYS: Record<AssetKind, number> = {
   crypto: 2,
@@ -88,7 +88,7 @@ export interface StaleQuote {
 
 /**
  * The single quote worth naming under a total: the one furthest past the threshold of its
- * own kind, which is not always the oldest one -- a coin three days old is late against its
+ * own kind, which is not always the oldest one, a coin three days old is late against its
  * two-day rule while a fund six days old is early against its eight, so naming the oldest
  * date would point at the wrong line.
  *

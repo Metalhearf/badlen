@@ -212,7 +212,7 @@ describe('ValuationService.computeForUser', () => {
 
     const res = await svc.computeForUser('u1');
 
-    // Each account states 10,00 -- 10,004 rounded, which is what the card draws.
+    // Each account states 10,00 (10,004 rounded), which is what the card draws.
     expect(res.accounts.map((a) => a.valueEur)).toEqual(['10.00', '10.00', '10.00']);
     // So the header says thirty, and not the 30,012 -> 30,01 the exact walk answers.
     expect(res.netWorth.gross).toBe('30.00');

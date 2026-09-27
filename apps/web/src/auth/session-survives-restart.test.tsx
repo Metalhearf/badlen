@@ -79,7 +79,7 @@ afterEach(cleanup);
 
 describe('a session that outlives a server restart', () => {
   it('waits for an API that is still booting instead of reporting a sign-out', async () => {
-    // Two 502s -- the dev proxy while Nest recompiles -- then the API answers.
+    // Two 502s, the dev proxy while Nest recompiles, then the API answers.
     let calls = 0;
     get.mockImplementation((path: string) => {
       if (path !== '/auth/me') return Promise.resolve({ registrationEnabled: true });

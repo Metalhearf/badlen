@@ -226,8 +226,8 @@ describe('GhostPage', () => {
 
   /**
    * The demonstration is not the reader. An answer the app already holds under the exact
-   * key -- the sidebar asked for the accounts and the progression before this page's code
-   * was even in -- is this reader's shape, and it wins over the sample one.
+   * key, the sidebar asked for the accounts and the progression before this page's code
+   * was even in, is this reader's shape, and it wins over the sample one.
    */
   it("draws the reader's own answers where the app already holds them", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

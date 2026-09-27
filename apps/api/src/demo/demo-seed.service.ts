@@ -339,8 +339,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name, type, ...extra } });
     // Every brand below is a parody, so the demonstration names no real company. What is
-    // kept as it stands is the regulated category -- Livret A, LDDS, PEA, assurance-vie,
-    // SCPI, crowdlending -- which is a legal kind of product and nobody's trademark:
+    // kept as it stands is the regulated category, Livret A, LDDS, PEA, assurance-vie,
+    // SCPI, crowdlending, which is a legal kind of product and nobody's trademark:
     // renaming one would make the screens wrong rather than anonymous.
     // The bank accounts carry an IBAN and a BIC, so the Details tab of the demonstration
     // shows what the tab is for rather than two dashes. Neither can name a real bank: the
@@ -352,8 +352,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // the eleven others say nothing, because the Frais screen draws three states and had
     // only ever been shown one. `platformFeeAnnual` on this account is the very eighteen
     // euros the `Frais de tenue de compte` operation shows leaving it, so the declaration
-    // and the ledger corroborate one fact; the zero beside it is a declaration too -- this
-    // bank bills nothing per operation -- and it is the state the page most needs to be
+    // and the ledger corroborate one fact; the zero beside it is a declaration too, this
+    // bank bills nothing per operation, and it is the state the page most needs to be
     // able to tell apart from silence.
     const checking = await acc('Compte courant', 'checking', {
       institution: 'Banque du Toucan',
@@ -387,7 +387,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       openedAt: monthDate(CTO_AGE),
       // Droits de garde, which a securities account really pays and which appear on no
       // operation: exactly the fee the platform card exists for. Not declared on the PEA
-      // beside it, whose brokerage is already stated order by order -- naming it twice
+      // beside it, whose brokerage is already stated order by order, naming it twice
       // would have the page count one bill as two.
       platformFeeAnnual: '12.00',
     });
@@ -557,7 +557,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
      *
      * Every run comes from the model, so each account's curve is the very figure the
      * stored history holds for its category on the same day, and every run ends on today's
-     * figure -- the one every other screen already shows, so no total moves. What each run
+     * figure, the one every other screen already shows, so no total moves. What each run
      * says between two days is the account's own nature: a run computed from the rate for
      * the LDDS, where the schedule knows what moved the money and says so in the two words
      * the movement list asks for; the category's own curve read every month or every

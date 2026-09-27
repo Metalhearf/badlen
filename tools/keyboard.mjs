@@ -155,7 +155,7 @@ const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
  */
 const MAX_PANEL_STOPS = Number(process.env.MAX_PANEL_STOPS ?? 150);
 
-/* ------------------------------------------------------------- in the page -- */
+/* ------------------------------------------------------------- in the page, */
 
 /**
  * Kills transitions, marks every element the DOM believes is focusable, and resets the
@@ -443,7 +443,7 @@ function neverReached() {
   return out;
 }
 
-/* -------------------------------------------------------------- the measure -- */
+/* -------------------------------------------------------------- the measure, */
 
 /**
  * Two photographs of the same region, one with the stop focused and one without, and
@@ -628,7 +628,7 @@ async function measureRoute(page, client, route) {
   };
 }
 
-/* -------------------------------------------- the measure, inside what opens -- */
+/* -------------------------------------------- the measure, inside what opens, */
 
 /**
  * Walks the panel that is open with `Tab`, and hands back its stops.
@@ -779,7 +779,7 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
   return result;
 }
 
-/* ------------------------------------------------------------------ run it -- */
+/* ------------------------------------------------------------------ run it, */
 
 const writing = await mkdir(OUT_DIR, { recursive: true }).then(
   () => true,
@@ -853,7 +853,7 @@ try {
   await browser.close();
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 console.log('\n' + '='.repeat(78));
 console.log(

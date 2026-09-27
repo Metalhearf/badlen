@@ -155,7 +155,7 @@ if (unknownState) {
   process.exit(2);
 }
 
-/* ------------------------------------------------------------- the measure -- */
+/* ------------------------------------------------------------- the measure, */
 
 /**
  * What runs INSIDE the page, twice per palette: once to find what is worth measuring,
@@ -632,7 +632,7 @@ function installMeasure() {
   return true;
 }
 
-/* ---------------------------------------------------------- forcing a state -- */
+/* ---------------------------------------------------------- forcing a state, */
 
 /**
  * Forces `:hover` or `:focus-visible` on every interactive element of the page at once,
@@ -664,7 +664,7 @@ async function forceState(client, state) {
   return nodeIds.length;
 }
 
-/* --------------------------------------------------------------- the sweep -- */
+/* --------------------------------------------------------------- the sweep, */
 
 /**
  * The palettes the running build actually ships, read off its own stylesheets.
@@ -781,7 +781,7 @@ async function measurePalettes(page, route, state) {
   return { rows, unmeasurable, emptyOn: null };
 }
 
-/* ------------------------------------------------- what a click opens on top -- */
+/* ------------------------------------------------- what a click opens on top, */
 
 /**
  * How many routes may press the same control before it is left alone.
@@ -884,7 +884,7 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
   };
 }
 
-/* ------------------------------------------------------------------ run it -- */
+/* ------------------------------------------------------------------ run it, */
 
 const writing = await mkdir(OUT_DIR, { recursive: true }).then(
   () => true,
@@ -980,7 +980,7 @@ try {
   await browser.close();
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 const rows = results.flatMap((r) => r.rows ?? []);
 const unmeasurable = results.flatMap((r) => r.notMeasurable ?? []);

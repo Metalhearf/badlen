@@ -30,8 +30,8 @@ interface Group {
  * corner of the screen, covering the page underneath.
  *
  * And one card per tier across reads too, not only within one. The answer is asked for
- * again the moment a write lands, and a single gesture is often several writes -- adding an
- * account with a value is two or three -- so each would raise a card of its own. A group
+ * again the moment a write lands, and a single gesture is often several writes, adding an
+ * account with a value is two or three, so each would raise a card of its own. A group
  * whose tier already has a card on screen joins that card instead, and the card reads what
  * it has always read for several criteria at once: the count, and the tier to look in.
  */
@@ -99,8 +99,8 @@ export function AchievementToasts() {
 
   const dismiss = (id: number) => setShown((s) => s.filter((x) => x.id !== id));
 
-  // Continuous for whoever accepts movement -- a tenth of a second is about a pixel of
-  // bar -- and six resting places for whoever does not, which still says how much is
+  // Continuous for whoever accepts movement, a tenth of a second is about a pixel of
+  // bar, and six resting places for whoever does not, which still says how much is
   // left without anything moving between them.
   const left = (remaining: number) => {
     const share = Math.max(0, Math.min(1, remaining / LINGER_MS));

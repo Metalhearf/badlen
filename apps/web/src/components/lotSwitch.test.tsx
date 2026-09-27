@@ -69,7 +69,7 @@ function form(fromLots: boolean, feesFromLots = fromLots) {
  * A held line can be held in two quantities: the one the reader typed, and the sum of the
  * dated lots they recorded. The lots decide as soon as there is one, which means the
  * quantity of a line stops being a value somebody types and becomes a value somebody
- * computes -- and the reader has to be told that at the moment it happens. A figure that
+ * computes, and the reader has to be told that at the moment it happens. A figure that
  * changes on its own is the thing this exists to prevent.
  *
  * So it is said twice, in two states: before the first lot, where the change is still

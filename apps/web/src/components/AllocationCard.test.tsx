@@ -74,7 +74,7 @@ describe('AllocationCard', () => {
    * The rule is `accountCategoryOf` in the shared package, and this ring has to answer it
    * because the wealth list on the sidebar beside it does: the two are on one screen, and
    * a category that exists in one of them and not in the other is the same portfolio told
-   * two ways. Grouped by asset class, one line below, both are still property -- which is
+   * two ways. Grouped by asset class, one line below, both are still property, which is
    * true, and is what that grouping is for.
    */
   it('files a share of paper real estate apart from the walls, grouped by type', async () => {
@@ -170,7 +170,7 @@ describe('AllocationCard', () => {
  * Through `cellLabel` and not through a render: recharts lays a treemap out from the
  * size its `ResponsiveContainer` measures, and under jsdom that size is zero, so no
  * block is ever drawn here. The decision is what can be tested, and it is the decision
- * that carries the rules -- the order the owner asked for, and a label that has to behave
+ * that carries the rules, the order the owner asked for, and a label that has to behave
  * deliberately rather than run over the block next to it.
  *
  * The sizes below are the inner box, the block minus its gutter, which is what

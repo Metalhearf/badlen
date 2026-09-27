@@ -80,7 +80,7 @@ describe('category icons', () => {
    * and collectibles are that pair. It is the least bad of three: the real-estate hue
    * would collide with walls, which sit beside paper in every ring this app draws and in
    * far more portfolios than collectibles do, and a tenth token would have to be minted,
-   * placed and measured for contrast in all 24 palettes -- which is the day this list is
+   * placed and measured for contrast in all 24 palettes, which is the day this list is
    * meant to make somebody weigh, rather than a collision landing in silence.
    */
   it('gives each category its own hue, but for the one pair named here', () => {

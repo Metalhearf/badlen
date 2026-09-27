@@ -8,7 +8,7 @@ export interface AmortizationPoint {
 /**
  * The MODEL a loan's terms imply: what each payment is made of and when they end.
  *
- * Everything here is derived from a principal, a rate, a term and a start day -- nothing
+ * Everything here is derived from a principal, a rate, a term and a start day, nothing
  * here is a figure the reader stated. That is the whole reason it sits in a type of its
  * own, `null` on a loan whose terms cannot build one: what a loan OWES is
  * `LoanRow.remainingBalance` beside it, and the day this shape and that figure were one
@@ -51,7 +51,7 @@ export interface LoanRow {
   name: string;
   /**
    * Archiving is a shelf and not a settlement, so an archived loan is listed and counted
-   * like any other -- marked, so the reader can see which. The reason lives in
+   * like any other, marked, so the reader can see which. The reason lives in
    * `RealEstateService.computeForUser`.
    */
   archived: boolean;

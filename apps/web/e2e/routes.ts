@@ -11,8 +11,8 @@ import { ACCOUNT_CATEGORIES } from '@badlen/shared';
  * ten category pages, three settings tabs and one tool can ship without ever entering it,
  * and two suites then walk what they believe is "every page of the app" and audit none of
  * them. So App.tsx is
- * parsed instead, and what cannot be visited from the declaration alone -- a route with
- * a parameter in it -- has to be named in `PARAM_SAMPLES` or in `UNVISITED` with the
+ * parsed instead, and what cannot be visited from the declaration alone, a route with
+ * a parameter in it, has to be named in `PARAM_SAMPLES` or in `UNVISITED` with the
  * reason. A route that is in neither fails `coverageGaps`, which is what makes the page
  * added tomorrow enter the walk without anybody remembering to add it.
  */
@@ -159,8 +159,8 @@ export function declaredRoutes(): DeclaredRoute[] {
   };
 
   walk(source, '/', false, {});
-  // `/immobilier` is declared twice on purpose -- once for the page of its own, once by
-  // the loop over the categories -- and one address is one page whatever declares it.
+  // `/immobilier` is declared twice on purpose, once for the page of its own, once by
+  // the loop over the categories, and one address is one page whatever declares it.
   const seen = new Set<string>();
   return routes.filter((route) => {
     const key = `${route.guarded}${route.path}`;

@@ -104,8 +104,8 @@ export type GhostFixture = Record<string, unknown>;
  * The fixture entry a react-query key asks for: its first one or two segments.
  *
  * Two segments so `['categories', 'summary', '1y']` and `['categories']` stay apart, and
- * no more than two so that what a page varies at runtime -- a window, a category, a
- * language, a filter -- is not part of the match. The text is transparent anyway, and the
+ * no more than two so that what a page varies at runtime, a window, a category, a
+ * language, a filter, is not part of the match. The text is transparent anyway, and the
  * alternative is a fixture that stops matching the moment a reader changes a dropdown.
  */
 function fixtureKey(key: readonly unknown[]): [string, string] {
@@ -120,8 +120,8 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
  * `defaultOptions.queryFn` is not enough and that is the whole reason this overrides a
  * method: every `useQuery` of the app passes its own `queryFn`, which is the one that
  * calls the API, and an option written on the hook wins over any default. Overriding
- * `defaultQueryOptions` -- the one place react-query resolves a hook's options against
- * the client's -- puts the fixture back on top, whatever the hook asked for. Which also
+ * `defaultQueryOptions`, the one place react-query resolves a hook's options against
+ * the client's, puts the fixture back on top, whatever the hook asked for. Which also
  * means no request can leave this subtree: the network call is not disabled, it is
  * replaced, so a fixture that has gone one key short cannot fall through to the wire.
  *
@@ -220,7 +220,7 @@ function needsOffsetFallback(): boolean {
  *
  * CSS cannot address a text node, and that is the whole reason this exists. The first
  * version of this mechanism put the grey on leaf elements instead, and any element
- * mixing text with children -- a button holding an icon, a badge inside a badge -- escaped
+ * mixing text with children, a button holding an icon, a badge inside a badge, escaped
  * it: the skeleton left "10,41 %" legible in green, which is a figure given as true
  * before it is known. Putting the bar on the element has a second failure even when it
  * does catch the text: an `<h1>` fills its line, so the bar does too, and two neighbouring

@@ -32,7 +32,7 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
   const SWR = SAFE_WITHDRAWAL_RATE_PCT / 100;
   // The card names the rate and the multiple it inverts to; both are read off the one
   // constant rather than spelled in the locale files, where "4 %" and "25x" sat as two
-  // more copies of the rule -- the second with the division already done by hand.
+  // more copies of the rule, the second with the division already done by hand.
   const swrRate = formatNumber(SAFE_WITHDRAWAL_RATE_PCT, { maxDecimals: 2 });
   const swrMultiple = formatNumber(1 / SWR, { maxDecimals: 1 });
   const annualExpenses = budget ? Number(budget.expenses) : 0;

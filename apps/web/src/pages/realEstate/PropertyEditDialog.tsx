@@ -59,7 +59,7 @@ export function PropertyEditDialog({
   const patchSheet = (patch: Partial<typeof sheet>) => setSheet((s) => ({ ...s, ...patch }));
 
   /**
-   * The save, and -- once it has half landed -- the one step it left undone.
+   * The save, and, once it has half landed, the one step it left undone.
    *
    * A resolved save is not always a finished one: `saveProperty` answers the loan whose
    * first balance it could not state. The screen is refreshed either way, because those
@@ -97,7 +97,7 @@ export function PropertyEditDialog({
    *
    * Not left to the route, although the route refuses them too: this form writes the loan
    * and then the property, so a mistyped year on the acquisition date answered a 400 over
-   * a loan already saved and its balance already recomputed -- an error above two writes
+   * a loan already saved and its balance already recomputed, an error above two writes
    * that did land. Asked here, nothing is written at all. The rules are the card's, from
    * the same function, so no reader meets two different answers depending on the screen
    * they came in by: the day has to exist, and the walls have no tomorrow while a first
@@ -106,13 +106,13 @@ export function PropertyEditDialog({
    * The half-typed day is asked first, and it is the one this form used to get wrong: a
    * date it cannot read is empty to the field, and an empty date is sent as an erasure of
    * the column. A reader stepping into "Début du prêt" to check their day, leaving
-   * "15/01" behind and pressing Enregistrer therefore wiped the loan's start -- the whole
-   * schedule of the real-estate page with it -- and read a successful save. So an unreadable entry
+   * "15/01" behind and pressing Enregistrer therefore wiped the loan's start, the whole
+   * schedule of the real-estate page with it, and read a successful save. So an unreadable entry
    * is refused, while a field left blank goes on being what it has always been here: the
    * way to take a date back.
    *
    * The refusal names the field, because this form has two of them and the reader cannot
-   * be left to guess which one is being talked about -- and it names it with the word
+   * be left to guess which one is being talked about, and it names it with the word
    * that field's own label is drawn from, so the sentence cannot come to disagree with
    * the heading above the box it points at.
    *

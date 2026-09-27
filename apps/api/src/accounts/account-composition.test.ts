@@ -15,14 +15,14 @@ import { AccountPerformanceService } from './account-performance.service';
  * **The bands must be the curve.** Not a plausible decomposition of it: the sum of the
  * bands has to be the figure drawn above them, and each band has to be the very curve the
  * reader meets one click down on that account's own Performance tab. Both come from the
- * same valuer -- that is the design -- and this file asserts it rather than trusting it,
+ * same valuer, that is the design, and this file asserts it rather than trusting it,
  * because the day a second rule creeps into either half, a reader following a total down
  * three levels meets three numbers.
  *
  * **A band that says nothing must not be drawn.** A closed account settled to zero, an
  * account that never carried anything: those are dead rows in a legend the reader reads
- * their own figures in. And the one that would actually lie -- a closed account whose last
- * typed figure was not zero, held flat for ever after -- has to say so.
+ * their own figures in. And the one that would actually lie, a closed account whose last
+ * typed figure was not zero, held flat for ever after, has to say so.
  */
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
@@ -123,7 +123,7 @@ describe("A category's bands", () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // Settled, then closed: the band is drawn while it held something and is simply
-    // absent afterwards. Nothing to confess -- a zero is not a claim.
+    // absent afterwards. Nothing to confess: a zero is not a claim.
     expect(res!.byDate['2026-01-01']!['acc-settled']).toBe('3000.00');
     expect(res!.byDate['2026-03-01']!['acc-settled']).toBeUndefined();
     expect(res!.bands.find((b) => b.key === 'acc-settled')!.staleFrom).toBeNull();
@@ -133,7 +133,7 @@ describe("A category's bands", () => {
     const res = await passbooks().compositionOf('alice', ['livret'], DATES);
 
     // The last figure typed on it is 1 500 on 15 February, and it was closed. Every day
-    // after that the valuer holds that figure -- by design -- and no new one is coming, so
+    // after that the valuer holds that figure, by design, and no new one is coming, so
     // the band is 1 500 for ever. The first drawn day past the figure is 1 March.
     expect(res!.bands.find((b) => b.key === 'acc-left')!.staleFrom).toBe('2026-03-01');
     expect(res!.byDate['2026-05-01']!['acc-left']).toBe('1500.00');
@@ -153,7 +153,7 @@ describe("A category's bands", () => {
 
     // Computed here by hand off the six stated balances rather than from the service, so
     // this asserts the arithmetic and not its own output. The valuer holds the last figure
-    // at or before the day -- a plateau and never an interpolation -- so: January is
+    // at or before the day, a plateau and never an interpolation, so January is
     // 24 452 + 3 000 + 1 200, February is 24 979 + 3 000 + 1 200, and from March the
     // settled passbook is at zero while the closed one keeps its 1 500.
     const total = (date: string) =>
@@ -175,8 +175,8 @@ describe("A category's bands", () => {
     for (const band of res!.bands) {
       const own = await svc.forAccount('alice', band.key, 'all');
       for (const point of own.series) {
-        // The account's own curve is drawn on its own days -- the days it has anything to
-        // say about -- and the bands on the days the category's curve is drawn on. Where
+        // The account's own curve is drawn on its own days, the days it has anything to
+        // say about, and the bands on the days the category's curve is drawn on. Where
         // the two grids meet, the figure has to be one figure.
         if (!DATES.includes(point.date)) continue;
         expect(res!.byDate[point.date]![band.key] ?? '0.00').toBe(point.value);
@@ -185,7 +185,7 @@ describe("A category's bands", () => {
     }
     // Named, so the day the two grids stop meeting this test fails instead of passing
     // vacuously on an empty loop. Four: the live passbook states a figure on both of the
-    // first two drawn days, and the two closed ones only on the first -- their second
+    // first two drawn days, and the two closed ones only on the first, their second
     // figure is dated mid-February, which is no day this curve is drawn on.
     expect(compared).toBe(4);
   });

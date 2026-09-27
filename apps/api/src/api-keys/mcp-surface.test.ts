@@ -18,8 +18,8 @@ import { SCOPES_KEY } from './scopes.decorator';
  * The scope list is the sharpest. A key issued short of one is accepted at creation and
  * answers 403 when the tool is called, so a README naming four scopes for a surface that
  * needs five sends readers to a failure with no cause attached. The set is derived here
- * from the routes the server really calls, and both places that spell it out -- the README
- * and the server's own docblock -- must match it.
+ * from the routes the server really calls, and both places that spell it out, the README
+ * and the server's own docblock, must match it.
  */
 
 const MCP = join(__dirname, '..', '..', '..', '..', 'packages', 'mcp');

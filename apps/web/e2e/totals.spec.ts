@@ -132,7 +132,7 @@ async function addManualAccount(
   balance: string,
 ): Promise<void> {
   // The wealth entry, which is what the sidebar carries: the three it replaced --
-  // Comptes, Positions, Immobilier -- are a screen, two of its tabs and one of its
+  // Comptes, Positions, Immobilier, are a screen, two of its tabs and one of its
   // categories now.
   await page
     .getByRole('link', { name: fromLocale(commonFr, 'nav.section.wealth'), exact: true })

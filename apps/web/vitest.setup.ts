@@ -6,13 +6,13 @@ import { resetDoubles } from './src/test/doubles/registry';
  *
  * It has to be here. Under a shared module registry the first file to be served a
  * module fixes it for the whole worker, so a mock written in one file reaches every
- * file after it and reaches none of the files before it -- and which is which depends
+ * file after it and reaches none of the files before it, and which is which depends
  * on how the run shared the files out. Registered for every file, the answer is the
  * same whatever the order.
  *
  * Four of the seven are the real module with one export standing in, so a suite that
  * wanted the real thing still has it: see each double. The three that are replaced
- * outright -- the transport, the download and the clipboard -- are read through
+ * outright, the transport, the download and the clipboard, are read through
  * `vi.importActual` by the three suites that test those modules themselves.
  */
 vi.mock('./src/lib/api', () => import('./src/test/doubles/api'));
@@ -46,7 +46,7 @@ if (typeof globalThis.document !== 'undefined') {
  * test that ticks a section goes on to fire it long after that file has finished: under
  * a shared environment the request lands in whichever file is running by then, and a
  * suite asserting that it sent nothing reads its neighbour's. Every handle taken out
- * here is one nobody is waiting for any more -- the test that asked for it is over.
+ * here is one nobody is waiting for any more, the test that asked for it is over.
  *
  * Wrapped once per worker, and left in place: `vi.useFakeTimers()` swaps these out for
  * its own and `vi.useRealTimers()` puts them back, which is this pair either way.
@@ -119,8 +119,8 @@ afterEach(async () => {
     const { cleanup } = await import('@testing-library/react');
     cleanup();
     // The app's query client is one object for the whole application, so a cached answer
-    // outlives the file that asked for it. A suite that renders at module scope -- before
-    // any hook has run -- would otherwise be served its predecessor's data.
+    // outlives the file that asked for it. A suite that renders at module scope, before
+    // any hook has run, would otherwise be served its predecessor's data.
     const { queryClient } = await import('./src/lib/queryClient');
     queryClient.clear();
     // What is left in the body once React Testing Library has taken its own containers

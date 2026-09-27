@@ -137,8 +137,8 @@ export default defineConfig({
     // eighty-two places where that mattered: sixty-nine files replaced a module,
     // each its own way, and the first file served would have imposed its version on
     // everyone after it. They are one double per module now, registered for every
-    // file and put back between tests (src/test/doubles), and the rest -- the chart
-    // box, the body, the query cache, the stored preferences, the language -- is
+    // file and put back between tests (src/test/doubles), and the rest, the chart
+    // box, the body, the query cache, the stored preferences, the language, is
     // undone in vitest.setup.ts. What holds that is not a green run: the suite is
     // played in shuffled file orders and every file is played alone, and both have
     // to agree with this one.

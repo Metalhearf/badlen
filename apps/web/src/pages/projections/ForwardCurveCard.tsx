@@ -20,8 +20,8 @@ export interface ProjectedYear {
 /**
  * The forward curve, and the band the legend calls "±2 %".
  *
- * The three lines are the same model the ladder dates its rungs with -- today's net worth
- * compounded at a constant annual rate, no new contribution -- run at the chosen rate and
+ * The three lines are the same model the ladder dates its rungs with, today's net worth
+ * compounded at a constant annual rate, no new contribution, run at the chosen rate and
  * at two points either side of it.
  *
  * **Either side, and that is the fix this function exists for.** The prudent rate used to
@@ -30,8 +30,8 @@ export interface ProjectedYear {
  * -3 %, prudent was clamped to 0 % and drew a flat line *above* both the central line
  * falling at -3 and the optimistic one falling at -1. The three scenarios came out in the
  * reverse of their names, on a field that accepts -100. What has to stay non-negative is
- * the growth *factor* and not the rate -- a factor below zero would flip the sign of the
- * whole portfolio every year -- so that is what is held at zero, and it only ever binds
+ * the growth *factor* and not the rate, a factor below zero would flip the sign of the
+ * whole portfolio every year, so that is what is held at zero, and it only ever binds
  * below -98 %/year where every line is a portfolio wiped out anyway.
  */
 export function projectionCurve(latestNet: number, rate: number, target: number): ProjectedYear[] {

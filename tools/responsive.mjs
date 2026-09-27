@@ -92,7 +92,7 @@ const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : nul
 /** How long a route gets to show real content before it is filed as unmeasured. */
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 
-/* ------------------------------------------------------------- the measure -- */
+/* ------------------------------------------------------------- the measure, */
 
 /**
  * What runs INSIDE the page. Returns facts, never a verdict.
@@ -284,7 +284,7 @@ function measurePage(viewportW) {
   };
 }
 
-/* ------------------------------------------------------------------- run it -- */
+/* ------------------------------------------------------------------- run it, */
 
 // A read-only mount (the Playwright image gets the repo that way) must not cost the
 // measures: the numbers are the point, the PNGs are a convenience.
@@ -404,7 +404,7 @@ if (stopped) {
   process.exit(1);
 }
 
-/* ------------------------------------------------------------- the report -- */
+/* ------------------------------------------------------------- the report, */
 
 /** A defect shared by N pages is a component defect: say it once. */
 function byComponent(field, width) {

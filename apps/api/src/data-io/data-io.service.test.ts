@@ -863,7 +863,7 @@ describe('DataIoController.export', () => {
    * what a reader would have been handed instead of saying that no exception was raised:
    * put the fallback back and this reads "a full export, carrying snapshots, prices,
    * achievements" where it wanted "refused". And the service is asked for nothing at all
-   * -- a 400 handed back after the whole export was read and thrown away is not a
+   * a 400 handed back after the whole export was read and thrown away is not a
    * refusal, it is a refusal-shaped answer to a request that was served.
    */
   it.each(['FULL', 'PERSONAL', 'Personal', 'personel', 'everything', 'personal ', 'all', '1'])(
@@ -979,7 +979,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
   });
 });
 
-/* --------------------------------------------------------------- restoring -- */
+/* --------------------------------------------------------------- restoring, */
 
 /**
  * A Prisma stand-in with just enough database in it to answer the two questions a
@@ -1888,7 +1888,7 @@ describe('DataIoService.import, the tombstones', () => {
   });
 });
 
-/* ------------------------------------------------- what a round trip lost -- */
+/* ------------------------------------------------- what a round trip lost, */
 
 /**
  * Each test below names one column a round trip has to carry. The list comes from running

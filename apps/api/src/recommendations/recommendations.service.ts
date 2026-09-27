@@ -59,8 +59,8 @@ export class RecommendationsService {
     for (const slice of v.allocation) byClass.set(slice.assetClass, new Decimal(slice.valueEur));
     const classValue = (c: AssetClass) => byClass.get(c) ?? new Decimal(0);
     // What part of the wealth a class is, asked of the one place that answers it. This
-    // file used to divide twice and by two different things -- `netWorth.gross` here,
-    // `netWorth.net` in the liquidity rule ninety lines below -- so a reader was told
+    // file used to divide twice and by two different things, `netWorth.gross` here,
+    // `netWorth.net` in the liquidity rule ninety lines below, so a reader was told
     // their cash was 9,1 % of their wealth under a ring drawing it at 5,0 %.
     const classShare = (c: AssetClass) => shareOfWealth(v.allocation, c);
 

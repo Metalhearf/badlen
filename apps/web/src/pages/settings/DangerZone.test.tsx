@@ -62,7 +62,7 @@ const settle = async () => {
  * the whole of it.
  *
  * react-query hands an answer to React through a `setTimeout(cb, 0)` of its own, and it
- * only schedules that timer once the query's promise has settled -- which is after the
+ * only schedules that timer once the query's promise has settled, which is after the
  * `setTimeout(cb, 0)` a test starts in the same breath as `render`. Which millisecond
  * each of the two lands in is the machine's business, so `settle()` alone read the card
  * before its `/auth/2fa` answer on five of a hundred local runs: the row that promises a

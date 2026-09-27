@@ -23,7 +23,7 @@ const Ctx = createContext<PrivacyCtx>({ hidden: false, toggle: () => {} });
  * Persisted locally so it survives reloads. */
 export function PrivacyProvider({ children }: { children: ReactNode }) {
   // Follows the account, and seeded from the local cache so the amounts are never drawn
-  // before being hidden -- a flash here would defeat the whole point of the mode.
+  // before being hidden, a flash here would defeat the whole point of the mode.
   const [hidden, setHidden] = usePreference('amountsHidden', false);
   return (
     <Ctx.Provider value={{ hidden, toggle: () => setHidden(!hidden) }}>{children}</Ctx.Provider>

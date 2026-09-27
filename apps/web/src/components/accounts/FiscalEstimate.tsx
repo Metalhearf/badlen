@@ -127,7 +127,7 @@ function estimate(
  * costs, this is what leaving it would cost, and adding the two would make a total of
  * neither.
  *
- * Three figures only where there is still something to wait for -- today, at maturity, and
+ * Three figures only where there is still something to wait for, today, at maturity, and
  * the gap between them. One figure everywhere else, because there the second would be the
  * first repeated and the third a zero dressed up as a lever, or a negative one painted
  * green. The sentence under the tiles says which state the reader is looking at, so the
@@ -204,8 +204,8 @@ export function FiscalEstimate({
   // And, where the threshold moves no rate, the one extra thing that has to be said: the
   // two tiles are gone because the far-side rate is not lower, and for no other reason.
   // It is added to the date rather than put in its place, because the date still means
-  // something -- it is the day this contract's annual allowance opens, whatever the rate
-  // on the far side of it -- and the sentence claims nothing beyond the comparison it has
+  // something: it is the day this contract's annual allowance opens, whatever the rate
+  // on the far side of it, and the sentence claims nothing beyond the comparison it has
   // actually made.
   const noSaving = years !== null && !reduces ? t('accounts.fiscal.noSaving') : null;
 
@@ -214,7 +214,7 @@ export function FiscalEstimate({
   // full rate, so the figure at the top of the card gets no reserve; but the two tiles
   // beside it are amounts computed at the far-side rate by construction, and past the cap
   // income tax bites only what exceeds the annual allowance. Left unreserved they overstate
-  // the future tax and understate the saving -- which is to weaken the very argument those
+  // the future tax and understate the saving, which is to weaken the very argument those
   // two tiles exist to make.
   //
   // So the reserve follows whichever figure the card is actually showing, and never both:
@@ -287,8 +287,8 @@ export function FiscalEstimate({
         )}
       </div>
       {/* One paragraph out of the clauses this state has earned, in the order a reader
-          needs them: where the envelope stands, and -- where the reader's own figures leave
-          the far side no cheaper -- the fact that the threshold moves no rate. Composed
+          needs them: where the envelope stands, and, where the reader's own figures leave
+          the far side no cheaper, the fact that the threshold moves no rate. Composed
           rather than written out state by state: a clause that exists once is a clause that
           cannot be corrected in one place and left stale in another.
 

@@ -195,8 +195,8 @@ export class AccountsService {
   }
 
   /**
-   * The two things this column cannot hold: a day that is not one, and -- where this kind
-   * of date has no tomorrow -- a day ahead.
+   * The two things this column cannot hold: a day that is not one, and, where this kind
+   * of date has no tomorrow, a day ahead.
    *
    * TOGETHER, and at this one level. Which kinds have a tomorrow is
    * `openingDateAllowsFuture`, the same table that names the word this date goes by, so a
@@ -210,7 +210,7 @@ export class AccountsService {
    *
    * ONE DAY OF TOLERANCE, and it is the whole point of this line. "The future" is a
    * statement about the READER's calendar and not the server's: local offsets run from
-   * UTC-12 to UTC+14, so a reader's own day is at most one day ahead of the UTC day --
+   * UTC-12 to UTC+14, so a reader's own day is at most one day ahead of the UTC day,
    * Paris at 00h30 is already the 7th where Greenwich is still the 6th. Accepting up to
    * `utcToday + 1` therefore cannot refuse a day the reader calls today or past, and it
    * needs no offset in the body, no client clock to trust and no second definition of
@@ -288,7 +288,7 @@ export class AccountsService {
         //
         // No date beside them, unlike the stated contributions above. A versement total is
         // a figure arrested at a day and ages; a tariff is what the platform charges until
-        // it changes, and stamping it would put an age on the wrong thing -- the reader
+        // it changes, and stamping it would put an age on the wrong thing, the reader
         // would read "declared in January" as "January's fees" rather than as their fees.
         ...(platformFeeAnnual !== undefined
           ? { platformFeeAnnual: platformFeeAnnual || null }
@@ -579,7 +579,7 @@ export class AccountsService {
    * It is an estimate and the route says so by its shape: it returns the sum, how many
    * orders it is made of and the span they cover, so the screen can show the working
    * rather than a bare figure. What is returned is never written anywhere by this
-   * method -- the reader reads it, corrects it, and states their own number.
+   * method, the reader reads it, corrects it, and states their own number.
    *
    * Why it can be wrong, in both directions, and why no amount of care here fixes that:
    *

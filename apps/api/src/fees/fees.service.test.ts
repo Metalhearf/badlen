@@ -328,7 +328,7 @@ describe('FeesService, the platform fees the reader declared', () => {
  *
  * A line's fees arrive as one cumulative figure, so the year they were paid in can only be
  * read off the dated orders that paid them. Built out of the operations alone, this card
- * showed nothing at all for a portfolio whose whole fee history is brokerage -- which is
+ * showed nothing at all for a portfolio whose whole fee history is brokerage, which is
  * every portfolio of dated buys.
  */
 describe('FeesService: the fees per year', () => {
@@ -665,7 +665,7 @@ describe('FeesService: the two fee figures of one line', () => {
  * share of paper real estate from a set of walls. This screen read the account's type
  * alone until 20 September 2026 and its query did not even select the kind, so an SCPI
  * was labelled "Immobilier" in all three of its category columns while /patrimoine filed
- * the very same account under "Pierre-papier" -- one account, two categories, on two
+ * the very same account under "Pierre-papier", one account, two categories, on two
  * screens a reader moves between. `accountCategoryOf` is the one answer both now give,
  * and `categoryLabel` is asserted beside it because the label is what the reader compares.
  */

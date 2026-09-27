@@ -82,7 +82,7 @@ function renderPage() {
  * carrying the answer is a macrotask behind the promise. Ticks, not a poll: the page
  * makes two requests and the first render of a run also waits on i18next handing over the
  * analytics namespace, which is one tick more than the second render needs. Bounded, and
- * it costs no wall clock -- a `waitFor` here would spend a second of a loaded box's CPU
+ * it costs no wall clock, a `waitFor` here would spend a second of a loaded box's CPU
  * to learn the same thing.
  */
 async function settle(ticks = 4) {

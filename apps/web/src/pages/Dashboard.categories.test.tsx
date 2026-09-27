@@ -20,9 +20,9 @@ const i18n = (await import('../i18n')).default;
  * The wealth filter, now that it takes more than one answer.
  *
  * Three cases have to be right and the third is the one that was never there: nothing
- * ticked, one box, several. What is asserted is the behaviour and not the drawing --
+ * ticked, one box, several. What is asserted is the behaviour and not the drawing,
  * what the screen asks the route for, what it keeps across a reload, and what the card
- * says of a figure it cannot fully account for -- because the bands themselves are
+ * says of a figure it cannot fully account for, because the bands themselves are
  * drawn by recharts into a box jsdom gives no width.
  */
 describe('the category filter: what is asked of the route', () => {
@@ -266,7 +266,7 @@ describe('the card under a filter: what it shows and what it withholds', () => {
   });
 
   // What the product cannot say of a pot mixing dated flows with typed balances. The
-  // figures stay -- the value really did move by that much -- but the card says what
+  // figures stay, the value really did move by that much, but the card says what
   // they are, rather than letting the pill be read as a return.
   it('says the contributions are inside when the set does not date them', () => {
     card(subset());
@@ -302,7 +302,7 @@ describe('the card under a filter: what it shows and what it withholds', () => {
  * The wiring, which is what makes the two pages drawing this block behave identically:
  * the imposition is read off the answer (`categories` and `category`), so neither page
  * says anything about it and a page with no filter cannot get it wrong. The rule itself
- * -- what it must not overwrite, and what a hand does to it -- is proved one level down
+ * what it must not overwrite, and what a hand does to it, is proved one level down
  * in `NetWorthChartCard.stack.test.tsx`; asserted here is only that the block hands the
  * selection over, and hands nothing over when there is no selection.
  */

@@ -43,7 +43,7 @@ const DETAIL_BAND = 'grid gap-6 @[45rem]:grid-cols-[minmax(0,3fr)_minmax(17rem,1
  *
  * **At 390 px** every row is one column and the order is the source order: Performance,
  * then the ring, then the list, then the fees, then the sectors, then geography. Both
- * bands' splits are off well before that -- 390 px of window leaves 358 px of panel, and
+ * bands' splits are off well before that, 390 px of window leaves 358 px of panel, and
  * 768 px, where the app's sidebar appears, leaves 648 px.
  */
 export function DetailRows({

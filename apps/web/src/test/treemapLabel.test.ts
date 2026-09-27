@@ -8,8 +8,8 @@ import { readSource } from './sources';
 /**
  * The two lines written inside a block of the Blocs view of `AllocationCard`.
  *
- * The block's hue is not this file's to choose -- it is whichever `--c-*` the reader's
- * allocation lands on -- and no ink saves a label laid straight on it: a palette's hues
+ * The block's hue is not this file's to choose: it is whichever `--c-*` the reader's
+ * allocation lands on, and no ink saves a label laid straight on it: a palette's hues
  * span too much luminance for one ink to clear 4.5:1 against all of them, the two ends
  * wanting opposite inks.
  *

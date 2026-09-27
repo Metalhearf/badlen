@@ -91,7 +91,7 @@ const PLATFORM_MIN_WIDTH = 34 * 16;
  * A `w-full` table with one column of words and four of figures hands every pixel of
  * slack to the words: at 1912px the account column came out 757px wide around 134px of
  * name, so the reader met a name, then 460px of nothing, then "PAR AN". That is the
- * same defect as a paragraph held to a third of its card -- content laid out for a width
+ * same defect as a paragraph held to a third of its card, content laid out for a width
  * it was never asked to use.
  *
  * So the figure columns claim their share instead, and the slack is spread over the four
@@ -99,7 +99,7 @@ const PLATFORM_MIN_WIDTH = 34 * 16;
  * and each figure column takes 291px, with the widest name still on one line.
  *
  * Only above 66rem OF CARD, and that threshold is the whole subtlety. A percentage in an
- * auto table layout is not a hint the browser can overrule -- the column takes its share
+ * auto table layout is not a hint the browser can overrule, the column takes its share
  * and the content wraps inside it. At a 982px card (a 1280px window) the same
  * percentages pushed the tallest row from 51px to 61px, and at 778px to 81px. 66rem is
  * above both, and a container query and not a breakpoint because the sidebar takes 72px
@@ -320,7 +320,7 @@ export function Fees() {
  * and on no order, and no bareme is shipped to fall back on: what a platform charges
  * differs between two brokers, is renegotiated, and a self-hoster has neither of this
  * repository's own banks. So every figure here is the reader's, and the fields are empty
- * until they type one -- no default, no example, and a dash for a placeholder, because
+ * until they type one, no default, no example, and a dash for a placeholder, because
  * "12 EUR/an" written in grey is a rate suggested.
  *
  * Every account is listed, including the ones nothing is declared for, and those carry the
@@ -529,10 +529,10 @@ function PlatformRow({
  * The field opens on the stored figure and commits on blur, exactly as the TER field of
  * the funds table above does: this is a tariff being corrected, not a new statement being
  * added to a running total, so what is in the box is what is on file. Emptying it clears
- * the column, which puts the row back to saying it was not told -- a figure that cannot be
+ * the column, which puts the row back to saying it was not told, a figure that cannot be
  * taken back makes the first typo permanent.
  *
- * The placeholder is a dash. Anything else -- a plausible amount, a unit, a range -- would
+ * The placeholder is a dash. Anything else, a plausible amount, a unit, a range, would
  * be this application suggesting a rate it has no way of knowing, which is the one thing
  * this whole card was built not to do.
  */

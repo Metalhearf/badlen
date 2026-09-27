@@ -13,7 +13,7 @@ import { msg } from '../common/errors';
  * rebuilds their demonstration: the browser still holds two perfectly valid cookies and
  * the row behind them is gone. Left to `findUniqueOrThrow`, that was a raw Prisma error,
  * so the API answered 500, and the web client reads exactly one cause into a failing
- * `/auth/me` -- the server is unreachable -- and retried against a server in perfect
+ * `/auth/me`, the server is unreachable, and retried against a server in perfect
  * health, for ever. The session is what is over, so the answer is a 401, marked the way
  * the guard marks its own so the client renews once and then goes to the sign-in screen.
  */

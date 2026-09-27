@@ -24,7 +24,7 @@ const i18n = (await import('../../i18n')).default;
  * Clearing on purpose is still reachable by its own button, and that is asserted too: a
  * refusal that also removed the way out would make the first typo permanent.
  *
- * Two more things are held here: the card is offered on the accounts -- not the types --
+ * Two more things are held here: the card is offered on the accounts, not the types,
  * where the date is useful and no other screen writes it, and a date typed on this tab is
  * what makes the Fiscalité tab date the threshold.
  */

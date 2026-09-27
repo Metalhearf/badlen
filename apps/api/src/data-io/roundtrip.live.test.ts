@@ -378,13 +378,13 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       // What the reader declared this platform takes, in both shapes: a figure no
       // operation and no order in the file carries, so a restore that dropped it would
       // come back with the fees page saying it was never told. Not a rate card of any
-      // broker -- two amounts picked to be told apart in the comparison.
+      // broker, two amounts picked to be told apart in the comparison.
       platformFeeAnnual: '31.40',
       platformFeePerOperation: '2.75',
       // And the rates this reader says their own gains bear, all three corrected away from
       // the shipped defaults so the comparison can tell a carried column from a column the
       // restore filled in from the table. A zero among them on purpose: it is a real answer
-      // -- a reader whose allowance covers their gains -- and a restore that read it as
+      //, a reader whose allowance covers their gains, and a restore that read it as
       // "not stated" would put the default back in its place.
       taxSocialPct: '15.5',
       taxIncomePct: '30',

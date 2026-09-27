@@ -19,7 +19,7 @@ const { PerformanceRow, PREF_CATEGORY_VIEW_KEY } = await import('./PerformanceRo
  *
  * The bands are drawn on the pages where the curve already is, at the grain of the
  * account. The drawing itself is `NetWorthStack`, tested one level up on categories; what
- * is asserted here is everything around it -- the control and its persistence, the words a
+ * is asserted here is everything around it, the control and its persistence, the words a
  * band is named with, and the one confession the whole thing turns on.
  *
  * recharts draws into a box jsdom gives no width, so as up there the assertions are on
@@ -184,7 +184,7 @@ describe("the per-account composition on a category's page", () => {
     expect(screen.getByText('PEL · Banque du Martinet')).toBeTruthy();
   });
 
-  // The same drawing as on the dashboard, and the same entry for its line -- named with
+  // The same drawing as on the dashboard, and the same entry for its line, named with
   // the category's own word for its curve, because here the line and the bands are one
   // quantity read twice and calling it a net worth would name the wrong thing.
   it('names the line drawn over the bands by the value, and never as a net wealth', async () => {
@@ -227,7 +227,7 @@ describe("the per-account composition on a category's page", () => {
    * A band drawn flat for months reads as a measurement. On the total the eye can impute
    * it to nothing; inside a band called "PEL · Banque du Martinet" it is a claim about that
    * account. A closed passbook whose last stated figure was not zero keeps that figure for
-   * ever -- the valuer holds the last balance, by design, and no new one is coming -- so
+   * ever, the valuer holds the last balance, by design, and no new one is coming, so
    * the band has to say so in words, not only in a dash on the drawing.
    */
   it('confesses the band resting on a figure nothing will update again', async () => {
@@ -304,8 +304,8 @@ describe("the per-account composition on a category's page", () => {
    *
    * The bands are recomputed from the balances and the prices while the curve is read off
    * the stored points, whose breakdown stops at the category. Where the two sources do not
-   * reach equally far back -- the seeded savings category is the measured case, three years
-   * of typed figures under a sixteen-year modelled curve -- the top of the stack parts
+   * reach equally far back, the seeded savings category is the measured case, three years
+   * of typed figures under a sixteen-year modelled curve, the top of the stack parts
    * company with the line over it, and the reader has to be told which drawing they are
    * looking at rather than left to measure the gap by eye.
    */

@@ -29,7 +29,7 @@ export function TabbedDetail({
 }: {
   /**
    * The immediate parent, named: an account goes back to its category. Optional because a
-   * category carries none -- the sidebar already leads to the section's home from every
+   * category carries none, the sidebar already leads to the section's home from every
    * page, while back to *this* category by name is the step it does not make.
    */
   back?: { to: string; label: string };

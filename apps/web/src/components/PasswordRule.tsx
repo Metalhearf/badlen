@@ -15,7 +15,7 @@ import {
  * already committed to memory.
  *
  * It states the ceiling as well as the floor, because a long generated password will be
- * refused and never silently trimmed -- which is why the field carries no `maxLength`, an
+ * refused and never silently trimmed, which is why the field carries no `maxLength`, an
  * attribute that truncates the paste on the way in and says nothing.
  *
  * It says nothing else: no method for choosing one, and no list of what the strength check

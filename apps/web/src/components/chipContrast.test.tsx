@@ -13,7 +13,7 @@ import i18n from '../i18n';
  * 4.5:1 against the ground behind it, and it may not rest on hue alone.
  *
  * A fill is the obvious answer and it is the one this measures away. Legibility is not what
- * rules it out -- a fill would be readable -- but a fill has to be seen to say anything, and
+ * rules it out, a fill would be readable, but a fill has to be seen to say anything, and
  * none of the three grounds shows itself against the card. So the distinction stays on a
  * 1px `--ink` box, which is a shape and not a colour.
  *

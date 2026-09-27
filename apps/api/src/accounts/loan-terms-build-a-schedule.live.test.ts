@@ -16,7 +16,7 @@ import { RealEstateService } from '../real-estate/real-estate.service';
  * WHAT IS PROVEN HERE is the condition, not the presence of the fields: the very route the
  * card calls, against a real PostgreSQL, and then the page's own service reading the row
  * that route wrote. Three fields that write three columns are worth nothing if the
- * schedule still comes back null, and only the real column types can answer that -- the
+ * schedule still comes back null, and only the real column types can answer that, the
  * two decimals travel as text and the term is an `Int`, so a mocked client would agree
  * with whatever this file claimed.
  *
@@ -66,7 +66,7 @@ beforeAll(async () => {
   });
   userId = user.id;
   // Created the way Ajouter › Emprunt creates it: a name, a type, and nothing else. No
-  // property, no link, no terms -- which is the loan this whole change is about.
+  // property, no link, no terms, which is the loan this whole change is about.
   const loan = await accounts.create(userId, { name: 'Prêt conso', type: 'loan' } as never);
   loanId = loan.id;
   await accounts.addBalance(userId, loanId, { balance: '-12000.00', date: '2026-06-30' });
@@ -133,7 +133,7 @@ describe.skipIf(!LIVE_DB_URL)('les conditions d un pret isole', () => {
   /**
    * One term corrected on its own, which is what the card sends: only the box that moved.
    *
-   * It is the gesture a partial body has to survive -- the two columns left out keep what
+   * It is the gesture a partial body has to survive, the two columns left out keep what
    * they hold, and the schedule is rebuilt from the three together.
    */
   it('rebuilds the schedule when a single term is corrected', async () => {

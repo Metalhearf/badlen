@@ -13,8 +13,8 @@ import { del, get, patch, post, put } from '../test/doubles/api';
 /**
  * The answer being asked for again the moment a write earns a criterion.
  *
- * Most criteria are DERIVED -- recomputed by the API from the reader's own rows on every
- * read -- so no gesture reports them and nothing in the browser knows one has just been
+ * Most criteria are DERIVED, recomputed by the API from the reader's own rows on every
+ * read, so no gesture reports them and nothing in the browser knows one has just been
  * earned. `useAchievements` holds a minute of `staleTime` on purpose, so without this the
  * unlock appears at the next read, a minute later and on another page.
  *

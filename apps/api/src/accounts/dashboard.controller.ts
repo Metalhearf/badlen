@@ -89,8 +89,8 @@ export class DashboardController {
  * words by `windowAsked`, which three routes share.
  *
  * The accepted values are handed in rather than spelled in the sentence, and they are
- * always somebody else's derived list -- the categories the application displays, the
- * windows the shared package defines -- so a refusal cannot come to enumerate a set the
+ * always somebody else's derived list: the categories the application displays, the
+ * windows the shared package defines, so a refusal cannot come to enumerate a set the
  * route no longer serves.
  *
  * `never` as the return type is what lets it stand inside an expression rather than only

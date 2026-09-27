@@ -11,7 +11,7 @@ import { achievementsFixture } from './test/achievements';
  *
  * The section's home is /patrimoine and every page under it sits at the root, under its
  * own word: `/investissement`, `/immobilier`, `/operations`. The old addresses under
- * /patrimoine are not answered any more, on purpose -- the app is in development, nobody
+ * /patrimoine are not answered any more, on purpose, the app is in development, nobody
  * holds a bookmark to them, and a redirect kept for nobody is one more route to read.
  *
  * `App` and not a hand-written `<Routes>`, because a copy of the route table would answer
@@ -51,7 +51,7 @@ async function enterAt(address: string) {
   // it is loading rather than a fixed number of times: `Suspense` draws nothing while a
   // chunk is in flight and the page under it draws its skeleton while its query is, so a
   // body still carrying that line is not yet an answer about which page this address
-  // serves -- and five ticks was enough only while the machine was quiet.
+  // serves, and five ticks was enough only while the machine was quiet.
   for (let tick = 0; tick < 40; tick++) {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

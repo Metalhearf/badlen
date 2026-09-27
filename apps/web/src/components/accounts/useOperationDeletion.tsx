@@ -14,8 +14,8 @@ export interface DeletableOperation {
 /**
  * Deleting one cash flow, asked for and confirmed.
  *
- * Two screens offer the gesture -- the ledger of operations and the Mouvements tab of a
- * perimeter -- and they offered it twice over: the same pending state, the same error, the
+ * Two screens offer the gesture, the ledger of operations and the Mouvements tab of a
+ * perimeter, and they offered it twice over: the same pending state, the same error, the
  * same `DELETE /transactions/:id`, the same invalidation and the same confirmation, written
  * out on both sides. A defect corrected on one would have stayed on the other, so the
  * gesture lives here and the two screens only ask for it and mount what it hands back.

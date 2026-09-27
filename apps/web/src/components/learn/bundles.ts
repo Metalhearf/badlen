@@ -33,7 +33,7 @@ i18n.on('languageChanged', (lng: string) => {
     // The event again rather than the language again, and only if that language is still
     // the one on screen. Several hundred kilobytes take their time: re-selecting the
     // language here would carry a reader who clicked EN then FR back to English, and it
-    // would cancel a switch they had asked for in the meantime -- i18next drops the
+    // would cancel a switch they had asked for in the meantime, i18next drops the
     // result of a change once a later one has been requested.
     if (i18n.language === lng) i18n.emit('languageChanged', lng);
   });

@@ -231,7 +231,7 @@ describe('Wealth and Performance on a line nothing quotes', () => {
     quotePriced(db);
     // The fund is not unquotable, it is dead: the reader said so. A declared-worthless
     // line weighs its real value, zero, so its cost comes along and the whole of it shows
-    // as the loss it is -- the one case where a cost is right to stand against a zero.
+    // as the loss it is, the one case where a cost is right to stand against a zero.
     await db
       .client()
       .holding.update({ where: { id: 'h-unpriced' }, data: { worthlessAt: day('2026-08-01') } });

@@ -78,7 +78,7 @@ export interface ScopePerformance {
    * The bands the curve can be read as, or null when it cannot be read that way: fewer
    * than two accounts under the category, or fewer than two that ever carry anything over
    * the drawn days. Null is what tells the tab not to offer a decomposition that
-   * decomposes nothing -- the same rule the wealth card applies to its categories.
+   * decomposes nothing, the same rule the wealth card applies to its categories.
    */
   stackAccounts: StackAccount[] | null;
   /** By how much those bands fail to add up to this curve, when they do. */

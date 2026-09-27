@@ -2,7 +2,7 @@
  * The one door to the browser's local stores.
  *
  * Seven modules reached `localStorage` directly, each with a tolerance of its own, and
- * one of them -- the theme, read at the root of the tree before anything else renders --
+ * one of them, the theme, read at the root of the tree before anything else renders,
  * had none at all. A browser that refuses site data took the whole interface down there,
  * which is exactly what the preferences module had warned against two files away.
  *

@@ -219,8 +219,8 @@ function rows(): HTMLTableRowElement[] {
 /**
  * The words offered beside one movement, and not the filters above the table.
  *
- * The search bar over the record carries pressable chips of its own -- Entrées, Sorties,
- * and the rest -- so a sweep of the whole document answers with those first. Scoped to
+ * The search bar over the record carries pressable chips of its own: Entrées, Sorties,
+ * and the rest, so a sweep of the whole document answers with those first. Scoped to
  * the rows, which is where the question about a movement is asked.
  */
 function pressable(): HTMLButtonElement[] {
@@ -604,7 +604,7 @@ describe('both natures are corrected here, and neither sends the reader elsewher
  *
  * It is the other reading of the same movements: the ledger of operations, narrowed to this
  * account. Asserted on its address rather than on its presence alone, and through the
- * parameter the ledger actually reads its filters with -- a link landing on an unfiltered
+ * parameter the ledger actually reads its filters with, a link landing on an unfiltered
  * list would look identical from here and answer a different question.
  */
 describe('the way out to the ledger of operations', () => {

@@ -39,8 +39,8 @@ export class ListMovementsQueryDto {
  * The ids a perimeter names, cleaned.
  *
  * Total rather than partial, like every other codec this app reads an address through:
- * blanks left by a trailing comma are dropped, duplicates collapse -- a repeated id would
- * otherwise cost a second `IN` entry for nothing -- and the count is capped, so a
+ * blanks left by a trailing comma are dropped, duplicates collapse, a repeated id would
+ * otherwise cost a second `IN` entry for nothing, and the count is capped, so a
  * hand-edited address cannot hand the database a thousand-entry `IN`.
  */
 export function perimeterIds(accounts: string | undefined): string[] {

@@ -21,7 +21,7 @@ const DISMISSED_KEY = 'badlen:update:dismissed';
  *
  * A plain `fetch` rather than `api.get` or a react-query query: there is no session
  * involved, and a query would enter the cache, where `ServerOutageBanner` counts failures
- * -- a background check nobody asked for could then put an outage banner over a working app.
+ * a background check nobody asked for could then put an outage banner over a working app.
  *
  * `no-store` because the whole question is what is being served right now.
  */

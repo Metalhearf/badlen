@@ -81,8 +81,8 @@ describe('the ground under a word is never a tint of that word', () => {
   it('gives the three pills the sweep found a neutral ground', () => {
     // Two of the three were the pill of `AssetsTable` and the pill of
     // `NetWorthChartCard`, found separately because they were written separately. They are
-    // one drawing now -- `SignedFigure`, which every signed figure of the app goes through
-    // -- and its two sizes share the single class list named here. A neutral ground is the
+    // one drawing now, `SignedFigure`, which every signed figure of the app goes through
+    //, and its two sizes share the single class list named here. A neutral ground is the
     // repair, so it has to be held where the ground is decided, which is no longer either
     // of those two files.
     const named: [string, string][] = [
@@ -121,8 +121,8 @@ describe('the ground under a word is never a tint of that word', () => {
     // The same law seen from the other side: `--ink` is at its own floor against
     // `--surface-2`, so a wash of any colour over that ground eats a margin that is not
     // there. The chip's ground is not its
-    // own to choose -- the account button paints `--surface-2` on hover and while its
-    // menu is open -- unless the wash is opaque, which is what this holds.
+    // own to choose, the account button paints `--surface-2` on hover and while its
+    // menu is open, unless the wash is opaque, which is what this holds.
     const layout = sources.find((s) => s.file === 'components/AppLayout.tsx')!;
     expect(layout.text).toContain('color-mix(in srgb, var(--c-cash) 15%, var(--surface))');
     for (const palette of PALETTES) {

@@ -122,7 +122,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * bar's over the table.
    *
    * Asked for unconditionally since the bar arrived. It was fetched only once this tab
-   * held a cash flow -- a PEA whose movements are all orders never opens the form -- but
+   * held a cash flow, a PEA whose movements are all orders never opens the form, but
    * the bar filters by account and by category on every perimeter, and a filter with an
    * empty list is a control that answers nothing.
    */
@@ -163,7 +163,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * lets the answer land in one click rather than behind a rebuilt history.
    *
    * Only `movements` is expired. This is the one place a step is drawn, and the figure
-   * the answer changes -- the month's interest -- is computed inside this very answer.
+   * the answer changes, the month's interest, is computed inside this very answer.
    * Nothing else in the application reads it yet, and invalidating pages that do not
    * would refetch a portfolio to redraw a word.
    */
@@ -255,7 +255,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       {/* The window the ledger has and this tab did not. The argument for it is written
           in `OperationsOverview`: 200 records is 30 000px of page on a phone, and it puts
           "load more" three quarters of an hour of thumb away. This tab was the screen that
-          argument condemned -- 12 721px at 390px on a category of securities. */}
+          argument condemned, 12 721px at 390px on a category of securities. */}
       <Card className="max-h-[32rem] overflow-y-auto !p-0" ref={cardRef}>
         {narrow ? (
           <MovementRecords months={months} namesAccount={columns.account} actions={actions} />
@@ -266,7 +266,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
       {/* Outside every month, and only when history is missing. `total` comes from the
           database over the whole perimeter, so this says how many movements are not on
-          screen rather than how many were read -- and it is what keeps the oldest month
+          screen rather than how many were read, and it is what keeps the oldest month
           above from reading as a finished month. */}
       {data && shown < data.total && (
         <Card>

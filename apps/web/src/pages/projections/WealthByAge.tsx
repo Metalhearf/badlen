@@ -54,7 +54,7 @@ export function WealthByAge() {
           The cap was there for a real reason and it is kept, in the only place it belongs:
           each row sets its label and its amount at opposite ends, so a row that stretches
           puts them 250px apart and no eye pairs those. `minmax(13rem, 1fr)` is what says
-          it -- a column is never narrower than 208px, which is what a label and a
+          it, a column is never narrower than 208px, which is what a label and a
           six-figure amount need side by side, and never much wider than that either,
           since the moment there is room for one more column the browser takes it instead
           of stretching the ones it has. Measured at 1912px: 6 columns of 245px, one row.

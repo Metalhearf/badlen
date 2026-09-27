@@ -158,8 +158,8 @@ function NavList({
 
 /**
  * The one drawing a fold has in this sidebar, on a section header and on a nested entry
- * alike. Both sit 4px in from the right edge of the list -- the `pr-1` of the header, the
- * `justify-end` plus `p-1` of the handle -- and measured at 1280px the two carets end on
+ * alike. Both sit 4px in from the right edge of the list, the `pr-1` of the header, the
+ * `justify-end` plus `p-1` of the handle, and measured at 1280px the two carets end on
  * the same pixel under a fine pointer and under a coarse one, where the 44px floor widens
  * the handle's box without moving its caret.
  */

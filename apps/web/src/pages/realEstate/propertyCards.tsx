@@ -60,7 +60,7 @@ export function PropertyCard({
                   {t(`kind.${p.kind}`)}
                 </span>
               )}
-              {/* A closed property is listed and counted like any other -- archiving is a
+              {/* A closed property is listed and counted like any other, archiving is a
                   shelf, not a sale, and net worth goes on carrying it. It says so here,
                   the way the account table has always marked one. */}
               {p.archived && <ArchivedMark />}

@@ -11,7 +11,7 @@ import { WealthByAge } from './WealthByAge';
 
 /**
  * The ladder: every rung the server sends, where the reader stands on it, and the two
- * settings that move it -- the growth rate the unreached rungs are dated at, and the one
+ * settings that move it, the growth rate the unreached rungs are dated at, and the one
  * rung the reader sets for themselves.
  */
 export function MilestonesCard({
@@ -48,7 +48,7 @@ export function MilestonesCard({
    * Its floor is arithmetic and not a guess: a dot is `w-4`, and the rule between two of
    * them has to be wide enough that two neighbouring texts do not touch. The widest of the
    * three each milestone hangs off its dot is the caption saying what the rung stands
-   * for -- "devant la moitié des ménages" -- which measures about 128 px at `text-[10px]`,
+   * for, "devant la moitié des ménages", which measures about 128 px at `text-[10px]`,
    * so the rule is `w-28` and the dots sit 128 px apart. The two gutters are `px-16` for
    * the same measurement halved: the outermost caption overhangs its own dot by 64 px, and
    * at `px-10` the first one is drawn with its first two letters outside the scroller.

@@ -12,7 +12,7 @@ import { reloadModuleGraph } from '../test/modules';
 /**
  * The categories, nested under the one entry that opens the wealth screen.
  *
- * PATRIMOINE was a header over three siblings -- Comptes, Positions, Immobilier -- and the
+ * PATRIMOINE was a header over three siblings, Comptes, Positions, Immobilier, and the
  * screen under the first of them carried a rail of its own listing the same categories.
  * Two navigations for one section. What is held here is the shape that replaced them: one
  * entry, its categories hanging off it, and the two cross-cutting readings as tabs of the
@@ -20,7 +20,7 @@ import { reloadModuleGraph } from '../test/modules';
  *
  * The fold is the part worth pinning hardest. It is remembered, it must not close under a
  * reader standing inside the section, and the handle must not offer a gesture that would
- * move nothing -- three rules that pulled against each other until they were written down.
+ * move nothing, three rules that pulled against each other until they were written down.
  */
 
 installLocalStorage();

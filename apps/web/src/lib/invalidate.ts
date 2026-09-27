@@ -20,7 +20,7 @@ function expire(qc: QueryClient, keys: readonly (readonly unknown[])[]): void {
  *
  * The base every wealth write shares. It reaches the holdings themselves, the accounts
  * that sum them, the categories above those, the curve the wealth screen leads with, and
- * the three answers computed from the same figures by routes of their own -- the
+ * the three answers computed from the same figures by routes of their own, the
  * analytics, one account's performance and the analysis of whatever scope is open. The
  * API takes a fresh point of the curve on every such write, so the curve is on this list
  * for the same reason the accounts are: the figure the server answers has changed.

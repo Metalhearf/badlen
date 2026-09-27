@@ -15,7 +15,7 @@ const i18n = (await import('../../i18n')).default;
  * What the card has to hold: it shows the shipped rates while nobody has stated anything
  * and says so, it writes nothing on an account whose value is a stated balance, a
  * correction goes out as a percentage on the three columns, and a return to the shipped
- * rates clears them rather than zeroing them -- zero being a real answer.
+ * rates clears them rather than zeroing them, zero being a real answer.
  *
  * The account in these cases carries a line in gain, and so a real estimate: a settings
  * card checked with nothing to settle would prove little.

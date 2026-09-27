@@ -46,7 +46,7 @@ describe('RealEstateService.computeForUser', () => {
     // Fully amortized: the last schedule point is a zero balance.
     expect(sch.points.at(-1)!.balance).toBeCloseTo(0, 1);
     /* The identity holds INSIDE the model, between `paidPrincipal` and the model's own
-       balance -- never against `remainingBalance`, which is the reader's 120 000 and is
+       balance, never against `remainingBalance`, which is the reader's 120 000 and is
        under no obligation to fit the schedule's arithmetic. Written the other way round,
        this assertion was the very confusion the two names now keep apart. */
     expect(sch.paidPrincipal + sch.modelledBalance).toBeCloseTo(200000, 0);
@@ -66,7 +66,7 @@ describe('RealEstateService.computeForUser', () => {
    * / above the HCSF ceiling" verdict.
    *
    * Both sides call `loanInstalment` now. This side passes no `insurancePct` because no
-   * column carries one -- the omission is a named missing input rather than a missing
+   * column carries one, the omission is a named missing input rather than a missing
    * branch in a second copy of the formula, and it is what the assertion below states.
    */
   it('quotes the instalment the simulators quote, insurance excepted', async () => {

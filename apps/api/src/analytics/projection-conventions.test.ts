@@ -8,7 +8,7 @@ import { AnalyticsService, monthsToReach } from './analytics.service';
  * Both figures below were first found outside this repository, on a copy of a real book:
  * the ladder recomputed from the last stored net worth in fifty-digit Decimal, and every
  * projected date compared against the service's answer at eight different rates. The
- * dates agreed on eighty of eighty comparisons once the rounding was settled -- and it
+ * dates agreed on eighty of eighty comparisons once the rounding was settled, and it
  * was the rounding that had to be settled, because the two halves of one column were
  * answering two different questions:
  *

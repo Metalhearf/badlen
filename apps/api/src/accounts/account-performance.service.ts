@@ -87,8 +87,8 @@ interface CompositionBand {
   name: string | null;
   /**
    * Who holds it, when the reader said. Sent apart from the name and never joined into
-   * it: two accounts of one category carrying the same name is ordinary -- two Livret A,
-   * two PEL -- and the institution is the only thing that tells them apart in a legend.
+   * it: two accounts of one category carrying the same name is ordinary, two Livret A,
+   * two PEL, and the institution is the only thing that tells them apart in a legend.
    */
   institution: string | null;
   /** How many accounts the band stands for: one, except on the fold. */

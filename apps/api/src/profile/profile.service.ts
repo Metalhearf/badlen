@@ -84,7 +84,7 @@ export class ProfileService {
     // the same money: `splitAllocation` owns "quelle part du patrimoine" and states it in
     // `pct` (see `shareOfWealth`). Dividing here by `netWorth.gross` gave a risk score
     // weighted on percentages the ring on /patrimoine never drew, because the two sums are
-    // not the same number -- one adds accounts already rounded to the cent, the other adds
+    // not the same number, one adds accounts already rounded to the cent, the other adds
     // holdings.
     const byClass = v.allocation.map((a) => {
       score += a.pct * (RISK_WEIGHT[a.assetClass] ?? 0.5);
@@ -97,7 +97,7 @@ export class ProfileService {
     /* What the reader pays every month on their borrowings, which is a FLOW and not the
        debt: the two perimeters differ, deliberately, and both are named here.
 
-       A loan on the shelf is left out -- `re.loans` carries archived accounts because an
+       A loan on the shelf is left out, `re.loans` carries archived accounts because an
        archived loan still OWES what it owes, and the debt ratio asks a different question:
        what is going out of the reader's account this month. A loan with no schedule is left
        out too, and that one is a hole rather than a decision: nothing in this application

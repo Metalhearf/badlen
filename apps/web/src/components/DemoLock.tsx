@@ -15,7 +15,7 @@ import { IconLock } from './icons';
  *
  * A blur is only a picture: on its own it leaves every field typeable, so a reader on the
  * keyboard tabs into a password box that is going to throw their typing away. `inert` is
- * what makes the veiled region true -- out of the tab order, refusing clicks, and out of
+ * what makes the veiled region true, out of the tab order, refusing clicks, and out of
  * the accessibility tree.
  *
  * That last part is why the note is a sibling of the veiled region rather than a layer
@@ -25,7 +25,7 @@ import { IconLock } from './icons';
  * missed.
  *
  * Wrap the controls, not the card. On a non-demonstration account it renders its children
- * and nothing else -- no wrapper, no class, no extra element.
+ * and nothing else, no wrapper, no class, no extra element.
  */
 export function DemoLock({
   children,

@@ -16,8 +16,8 @@ import { Button, Card, TextField } from '../ui';
  *
  * The rates are the shipped defaults (`@badlen/shared`, `tax.ts`) until the reader corrects
  * one. The card exists because none of the facts that decide which case a reader is in is
- * one this application holds or could hold -- the day each premium was paid, the household
- * an allowance is computed for, the total paid across every contract anywhere -- and
+ * one this application holds or could hold, the day each premium was paid, the household
+ * an allowance is computed for, the total paid across every contract anywhere, and
  * modelling those would be a different product.
  *
  * Three rates and not one, because they do not move together: a finance law moves the
@@ -30,7 +30,7 @@ import { Button, Card, TextField } from '../ui';
  * estimate, so a rate there would be a setting with nothing to set. Drawn, on the other
  * hand, on an account that holds lines and shows no estimate today, because a rate the
  * reader can only reach once they are in the money is one they cannot state before they
- * buy -- so its sentence is written to be true there.
+ * buy, so its sentence is written to be true there.
  */
 export function FiscalRates({
   account,
@@ -100,8 +100,8 @@ export function FiscalRates({
           What it cannot know is not the same on every envelope, and the paragraph is built
           out of the clauses this one has earned rather than written once for all four. The
           household applies everywhere: it decides whether a reader takes the flat rate or
-          the progressive scale. The day each premium was paid -- the reform turns on 27
-          September 2017 and on that day, not on the day the contract was opened -- and the
+          the progressive scale. The day each premium was paid, the reform turns on 27
+          September 2017 and on that day, not on the day the contract was opened, and the
           total paid across every contract they hold anywhere are facts about an
           assurance-vie and about nothing else here. A compte-titres or a crypto wallet is
           taxed flat, and telling its reader that those facts decide their real rate would
@@ -190,7 +190,7 @@ function Rate({ label, value }: { label: string; value: string }) {
  * table. This is the whole point of three columns rather than one: a reader correcting
  * their social levies has said nothing about their income tax, and writing today's income
  * tax into their row on the strength of that would take the account out of the table for
- * good -- the next finance law would move `tax.ts` while this row went on quoting the old
+ * good, the next finance law would move `tax.ts` while this row went on quoting the old
  * figure under the words "the rates you entered". Thirteen copies of a rate is the problem
  * this card exists to end, and a row of the database is a harder copy to correct than a
  * file. The same rule makes an untouched Save a no-op instead of a silent switch from "the
@@ -240,14 +240,14 @@ function StateRates({
   //
   // One decimal, which is tighter than the column behind it (`Decimal(9,4)`) and than the
   // route in front of it (`PERCENT` in common/decimal-input.ts), and deliberately: a tax
-  // rate has one decimal -- 17,2 and 18,6 and 7,5 -- and every surface that quotes one
+  // rate has one decimal, 17,2 and 18,6 and 7,5, and every surface that quotes one
   // rounds to that. A field that swallowed 17,25 would apply 30,05 % to the gain while the
   // card listed 17,3 % and the assumption line read 30,1 %, so the figure shown would stop
   // being the figure applied, which is the one thing this card exists to guarantee.
   //
   // The bound stops here and is not carried into the route. Two paths still reach the
-  // column with more decimals than this -- a hand-edited export restored through data-io,
-  // and a direct PATCH -- and neither is a path this application produces. A decimal shape
+  // column with more decimals than this, a hand-edited export restored through data-io,
+  // and a direct PATCH, and neither is a path this application produces. A decimal shape
   // of its own on those three fields, with its message in two languages, would be
   // machinery guarding a door nobody walks through; what a value from there does reach is
   // the box above, which is why the box opens on the figure rounded rather than raw.
@@ -347,7 +347,7 @@ function StateRates({
           {t('save')}
         </Button>
         {/* Taking the correction back, which has to be possible or the first typo is
-            permanent -- and which is not the same gesture as typing the default figure in:
+            permanent, and which is not the same gesture as typing the default figure in:
             this one puts the columns back to null, so the account follows the shipped
             table again the next time a finance law moves it. */}
         {stated && (

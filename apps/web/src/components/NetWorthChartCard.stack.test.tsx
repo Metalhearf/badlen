@@ -198,7 +198,7 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
 
   /**
    * The imposition is an overlay and not a change, so lifting it gives the reader back
-   * what they had chosen -- one category and every category alike, since neither is a
+   * what they had chosen, one category and every category alike, since neither is a
    * request to see anything apart.
    */
   it('gives the chosen view back as soon as the selection falls to one category', () => {

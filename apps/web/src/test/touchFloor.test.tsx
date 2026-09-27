@@ -35,9 +35,9 @@ const withQuery = (node: ReactNode) =>
  * Reading the sources and asking whether the file mentions the utility anywhere is worth
  * little: the floor taken off two named controls leaves twenty-one tests green, because
  * other elements of the same files still carry the string. So each control is rendered
- * here and asked for its own class list, and the spelling rules -- the floor behind a
+ * here and asked for its own class list, and the spelling rules, the floor behind a
  * breakpoint, `any-pointer`, a slider
- * with no floor, an exemption with no argument -- are `badlen/touch-floor` in
+ * with no floor, an exemption with no argument, are `badlen/touch-floor` in
  * tools/eslint-rules, which reads values off the syntax tree instead of text off a file.
  */
 

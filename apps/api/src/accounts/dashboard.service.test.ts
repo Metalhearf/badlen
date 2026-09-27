@@ -216,8 +216,8 @@ describe('DashboardService.build', () => {
   it('reads zero for a category absent from a stored point', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['crypto']);
     // Two decimals because the figure is now summed rather than copied out of the
-    // stored map: a set of one is still a set. The reader is unaffected -- the chart
-    // reads it as a number and the pill's own `startValue` still prints `0` -- and the
+    // stored map: a set of one is still a set. The reader is unaffected: the chart
+    // reads it as a number and the pill's own `startValue` still prints `0`, and the
     // stored values are themselves written to two decimals, so no other point moves.
     expect(res.series.map((s) => s.net)).toEqual(['0.00', '0.00', '0.00']);
     expect(res.netWorth).toEqual({ gross: '0.00', liabilities: '0.00', net: '0.00' });
@@ -354,7 +354,7 @@ describe('DashboardService.build: the breakdown by category', () => {
 
 /**
  * The filter with more than one box ticked. What has to be true of it is not the
- * drawing -- the stack was already there -- but the arithmetic under it: the curve is
+ * drawing, the stack was already there, but the arithmetic under it: the curve is
  * the sum of what was ticked, the pill describes that curve and not the wealth around
  * it, and the bands add back up to the figure on top.
  */
@@ -385,7 +385,7 @@ describe('DashboardService.build: several categories at once', () => {
   });
 
   // A category with nothing under it is a band nobody can see, so it is not offered
-  // even when the reader ticked it -- and with one band left there is nothing to take
+  // even when the reader ticked it, and with one band left there is nothing to take
   // apart, which is the null the header reads as "do not offer the control".
   it('offers no breakdown when only one ticked category carries anything', async () => {
     const res = await makeService(history()).build('user-1', 'all', ['courant', 'crypto']);
@@ -478,14 +478,14 @@ describe('DashboardService: a mixed set subtracts no deposit', () => {
       .findMany.mock.calls[0]![0].where;
     // Scoped to the accounts of the pot, which on this fixture is the one securities
     // account: the reader holds no wallet, so the crypto half of the pot contributes no
-    // account and therefore no lot. That is the whole change of shape here -- the query
+    // account and therefore no lot. That is the whole change of shape here, the query
     // names the accounts the headline was summed from instead of every type the two
     // category names cover, so a category the reader has nothing under adds nothing.
     expect(where.accountId.in).toEqual(['a4']);
   });
 
   // The whole wealth is not a pot with an edge: its transfers are internal and already
-  // netted out, which is why nothing is subtracted there either -- and why the card
+  // netted out, which is why nothing is subtracted there either, and why the card
   // says nothing about it. See `contributions`.
   it('leaves the whole portfolio out of this question', async () => {
     const res = await makeService(mixed(), []).build('user-1', 'ytd', null);
@@ -607,7 +607,7 @@ describe('DashboardService.build, the composition by account', () => {
  * stops at the category. So they can part company, and a stack that does not total the
  * figure drawn over it is the one thing this reading may not do in silence. What it also
  * may not do is cry wolf: a rounding of a few cents, or three weeks of a nine-year history
- * left resting on a superseded balance, is not a reason to distrust the drawing -- and
+ * left resting on a superseded balance, is not a reason to distrust the drawing, and
  * neither is one point out of the two a 24h window draws.
  */
 describe('DashboardService.build, when the bands do not land on the curve', () => {
@@ -724,8 +724,8 @@ describe('DashboardService.build, when the bands do not land on the curve', () =
  *
  * Two answers have to change together, and this is where they are told apart from each
  * other. Which accounts the category holds today is `accountCategoryOf`, here. What it was
- * worth on a past day cannot be read off the stored points at all -- their `byCat` has no
- * `papier` key and their `immobilier` key is the walls plus that very share -- so those
+ * worth on a past day cannot be read off the stored points at all, their `byCat` has no
+ * `papier` key and their `immobilier` key is the walls plus that very share, so those
  * days are valued by the collaborator, whose own answer is what the curve serves.
  * `category-regrouping.live.test.ts` is the same pair against a real database, with real
  * balances behind the valued curve.

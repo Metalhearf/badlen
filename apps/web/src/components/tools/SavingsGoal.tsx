@@ -17,7 +17,7 @@ export function SavingsGoal() {
   // Nominal, like the amounts it produces: this tool deflates nothing, so the real equity
   // assumption is converted rather than shown as if it were a nominal rate. Read as an
   // effective annual rate, the way the compound-interest tool beside it reads the same
-  // figure -- one number, one meaning, or the two screens answer differently again.
+  // figure, one number, one meaning, or the two screens answer differently again.
   const [rate, setRate] = usePersistentState(
     'badlen:outils:goal:rate',
     realToNominalPct(EQUITY_REAL_RETURN_PCT),
@@ -27,7 +27,7 @@ export function SavingsGoal() {
   const { data, monthly, totalContrib, reachable } = useMemo(() => {
     // The entered rate is read as an effective annual rate, and that is a deliberate
     // choice rather than a detail of the arithmetic. Dividing it by twelve instead --
-    // the other legitimate convention -- compounds a typed 7.1 into 7.336 % effective,
+    // the other legitimate convention, compounds a typed 7.1 into 7.336 % effective,
     // more than the reader asked for, and a return that is too high makes the required
     // monthly saving come out too low. On a tool whose single output is how much to put
     // aside, erring low is the wrong direction: the shortfall only shows up at the end.

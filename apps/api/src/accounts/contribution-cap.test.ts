@@ -181,8 +181,8 @@ describe('what the valuation says about the payments', () => {
   });
 
   it('carries nothing on an account whose type has no ceiling', async () => {
-    // The figure is in the column -- a reader may have stated it and then corrected the
-    // type of their account -- and it stops here: an assurance-vie takes what it is paid,
+    // The figure is in the column, a reader may have stated it and then corrected the
+    // type of their account, and it stops here: an assurance-vie takes what it is paid,
     // and a ceiling drawn on one would be a legal statement about the wrong product.
     const svc = valuationService([valued({ type: 'av', contributionsEur: new Decimal('42000') })]);
     const acc = (await svc.computeForUser('u1')).accounts[0]!;

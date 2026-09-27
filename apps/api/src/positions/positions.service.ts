@@ -337,8 +337,8 @@ export class PositionsService {
       summary: {
         // `unrealized` is already a whole number of cents: it is the sum of figures this
         // response states. `round2` here is the Decimal-to-number conversion and not a
-        // second rounding. `realized` has no published parts on any screen -- it is over
-        // round trips whose lines are gone -- so it is rounded where it is stated, once.
+        // second rounding. `realized` has no published parts on any screen: it is over
+        // round trips whose lines are gone, so it is rounded where it is stated, once.
         unrealized: round2(unrealized),
         realized: realized === null ? null : round2(realized),
         total: realized === null ? null : round2(unrealized.plus(new Decimal(round2(realized)))),
@@ -626,7 +626,7 @@ function valueLine(
   // one the account totals and the money-in of /performance read: without a price
   // there is no gain to state, because the whole cost basis against a zero value is
   // a made-up loss that would be summed into the unrealized total, and a declared-
-  // dead line is the one place that same subtraction is not made up -- the value
+  // dead line is the one place that same subtraction is not made up, the value
   // really is zero, so the whole cost really was lost, and hiding it would erase the
   // only thing the line is still kept for.
   const gainBase = bringsItsCost(h, latest !== undefined) ? costBasis : null;

@@ -13,14 +13,14 @@ import { LoadError } from '../LoadError';
 import { Button, Card, Loading, SectionTitle, TextField } from '../ui';
 
 /**
- * What a loan was borrowed on: the amount, the rate and the term -- the three columns the
+ * What a loan was borrowed on: the amount, the rate and the term, the three columns the
  * amortization is built from, which the property dialog is otherwise the only writer of.
  * A loan funding no property never reaches that dialog, so without this card its terms
  * would be unwritable and no schedule could ever be built from them.
  *
  * WHICH LOANS GET THE CARD is asked of what the other door actually does, which this card
  * can do exactly where the one above it has to approximate: `AccountRow` carries no
- * `linkedAccountId`, but `/real-estate` -- read here for the terms themselves -- names the
+ * `linkedAccountId`, but `/real-estate`, read here for the terms themselves, names the
  * property each loan funds. The test is that page's own (`RealEstate.tsx`, `physical`).
  */
 export function LoanTerms({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
@@ -77,7 +77,7 @@ export function LoanTerms({ account, onChanged }: { account: AccountRow; onChang
  *
  * A dash where the route answers nothing, and what "nothing" is differs per column: the
  * two decimals come back as zero when no one ever wrote them, so a zero is read as unsaid
- * -- a loan borrowed at 0 % is then a dash here, and it is the one reading this response
+ * a loan borrowed at 0 % is then a dash here, and it is the one reading this response
  * cannot tell apart from silence. The term is nullable and says so itself.
  */
 function Stated({ loan }: { loan: LoanRow }) {
@@ -116,8 +116,8 @@ function Term({ label, children }: { label: string; children: ReactNode }) {
  *
  * A BLANK FIELD KEEPS WHAT IS ON RECORD, and the hint above says so out loud because it is
  * the one thing here a reader cannot guess. It is not this card's choice: the route can
- * empty none of the three -- the two decimals take a decimal and not the empty string
- * every clearable field on it takes, the term a number -- so a blank box has nowhere to
+ * empty none of the three, the two decimals take a decimal and not the empty string
+ * every clearable field on it takes, the term a number, so a blank box has nowhere to
  * send, and a Retirer button beside the date card's own would promise a gesture the API
  * refuses.
  *

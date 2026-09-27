@@ -133,7 +133,7 @@ export interface RealEstateResponse {
 }
 
 /**
- * DPE grade colours, A green to G red -- the scale of the French energy label.
+ * DPE grade colours, A green to G red, the scale of the French energy label.
  *
  * Fixed values rather than palette tokens: the grade scale is a convention a reader
  * recognises from the label on the listing, and a chosen palette should no more restyle it
@@ -141,8 +141,8 @@ export interface RealEstateResponse {
  * their lightness flipping from one palette to the next.
  *
  * These hex values approximate the label; they are **not** verified against the arrêté
- * that defines it. What is verified is the property that matters -- black text clears 4.5:1
- * on all seven -- and `realEstate.test.ts` pins both the floor and the worst case by grade.
+ * that defines it. What is verified is the property that matters, black text clears 4.5:1
+ * on all seven, and `realEstate.test.ts` pins both the floor and the worst case by grade.
  */
 export const DPE_COLOR: Record<Dpe, string> = {
   A: '#319834',

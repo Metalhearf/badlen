@@ -39,7 +39,7 @@ export function CompoundInterest() {
   const [years, setYears] = usePersistentState('badlen:outils:ci:years', 20);
   // This tool compounds the rate as typed and prints a future amount, so the field is a
   // nominal rate: the equity assumption is real, and the nominal that produces it is
-  // derived rather than typed beside it -- the same call the wealth simulator makes for
+  // derived rather than typed beside it, the same call the wealth simulator makes for
   // its equity column.
   const [rate, setRate] = usePersistentState(
     'badlen:outils:ci:rate',

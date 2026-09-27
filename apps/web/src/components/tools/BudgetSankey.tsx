@@ -65,7 +65,7 @@ type Tab = 'income' | 'investments' | 'expenses';
  * `--brand` is not among them, and cannot be: carrying two of them, it would give the
  * budget trunk and the leftover one colour in all twenty-four palettes, and it equals
  * `--c-cash` in four of them (tokyo-night dark, catppuccin dark, github light and dark),
- * which would put the income nodes in that same colour too -- three of the four names,
+ * which would put the income nodes in that same colour too, three of the four names,
  * one hue. It is also the product's own accent, on buttons and links, and a data node is
  * not the product speaking. The trunk takes the neutral residual grey because it is a
  * sum and not a category; the leftover takes the savings-book hue, which is where money

@@ -14,8 +14,8 @@ const i18n = (await import('../../i18n')).default;
  * The defect this suite holds: a loan funding no property could never be given a
  * principal, a rate or a term. The property dialog wrote those three columns and no other
  * screen did, that dialog is only ever reopened for a property it is editing, so a loan
- * added from Ajouter › Emprunt -- or one whose property was deleted, or one funding a
- * SCPI -- reached the real-estate page as a card saying "il manque le capital emprunté, la
+ * added from Ajouter › Emprunt, or one whose property was deleted, or one funding a
+ * SCPI, reached the real-estate page as a card saying "il manque le capital emprunté, la
  * durée ou le jour de départ" about three facts with no door anywhere in the application. The day
  * got its door on 7 September 2026 and these are the other two: without them the date
  * alone still builds nothing, since a schedule needs all three.
@@ -181,7 +181,7 @@ describe('the terms of a loan that funds no property', () => {
   });
 
   /* The card opens on what the loan carries, so correcting one term does not mean retyping
-     the two the reader agrees with -- and only what moved is sent. An untouched Enregistrer
+     the two the reader agrees with, and only what moved is sent. An untouched Enregistrer
      writing three columns would restate figures over a row the property dialog may have
      moved since this tab was opened. */
   it('opens on the stored terms and sends only the one that moved', async () => {

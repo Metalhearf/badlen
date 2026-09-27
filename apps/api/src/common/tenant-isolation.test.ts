@@ -44,7 +44,7 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  *
  * The last two tests are the guard against the next omission. They read every controller
  * off the syntax tree, take the routes carrying a path parameter, and hold them against
- * the cases that actually ran -- not against a list somebody keeps, which is where the
+ * the cases that actually ran, not against a list somebody keeps, which is where the
  * quality review walked in: a route added to that list with nothing behind it left all
  * sixty-two cases green.
  */
@@ -54,7 +54,7 @@ import { ScopeAnalysisService } from '../scope-analysis/scope-analysis.service';
  *
  * `proves` is how a case is written: it files itself under the route it exercises, so the
  * inventory at the foot of this file IS the set of cases that ran. The hand-written list
- * it replaces could be added to without writing anything -- the quality review put a route
+ * it replaces could be added to without writing anything, the quality review put a route
  * in it with no test behind it and all sixty-two cases stayed green, under a heading that
  * says no route can appear without its proof.
  */

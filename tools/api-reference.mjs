@@ -5,7 +5,7 @@
  * The reference is generated from the TypeScript program of `apps/api`, never typed by
  * hand, because a hand-written one rots the day a route moves and rots silently: a path
  * inside prose is a string no compiler reads. What is read here is what the compiler
- * reads -- the decorator nodes of `PublicApiController` for the verb, the path and the
+ * reads, the decorator nodes of `PublicApiController` for the verb, the path and the
  * `@Scopes` a key must carry, the DTO classes for the body, and the checker's own return
  * type for the answer. Nothing in between is maintained in parallel, so there is nothing
  * to forget to update.
@@ -215,7 +215,7 @@ function validators(property) {
 /**
  * The `z.object({...})` a name is declared with, found in the sources rather than through
  * the checker: apps/api reads @badlen/shared through its built `.d.ts`, where the schema
- * is a type and its checks -- the regexes, the lengths, the defaults -- are gone. So the
+ * is a type and its checks, the regexes, the lengths, the defaults, are gone. So the
  * name comes from the declaration the compiler resolved, and the literal comes from the
  * one file that declares it. Two files declaring it would make the answer a guess, so
  * that stops the run.

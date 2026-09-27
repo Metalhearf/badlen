@@ -7,7 +7,7 @@ import { loanFromInstalment, loanInstalment } from './loan.js';
  * The constant-annuity formula was written four times, twice character for character.
  * The copies had already parted company on a fifth term: the mortgage simulator counted
  * the borrower's insurance, the service that amortizes the reader's real loan did not,
- * so the same loan carried two monthly payments -- and the API's was the one that fed
+ * so the same loan carried two monthly payments, and the API's was the one that fed
  * `loanMonthly`, the debt ratio, and the verdict on the insights grid.
  */
 

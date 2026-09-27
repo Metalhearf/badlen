@@ -7,7 +7,7 @@ import { afterEach, beforeEach } from 'vitest';
  * reads a chart has to state a size. Twelve of them used to assign
  * `Element.prototype.getBoundingClientRect` at module scope and never put it back,
  * which under a shared environment left whichever ran last measuring the files after
- * it -- including the ones that deliberately ask for jsdom's own zero.
+ * it, including the ones that deliberately ask for jsdom's own zero.
  */
 export function stubElementRect(width: number, height: number): void {
   const original = Element.prototype.getBoundingClientRect;

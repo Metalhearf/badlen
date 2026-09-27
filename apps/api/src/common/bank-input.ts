@@ -6,7 +6,7 @@ import { msg, type MessageKey } from './errors';
  * The two bank identifiers a write route accepts, held to the shared checks.
  *
  * `@Matches` covers neither: a BIC's shape is a regex, but the message and the empty
- * case would then be spelled once per route, and an IBAN is not a shape at all -- it
+ * case would then be spelled once per route, and an IBAN is not a shape at all: it
  * carries a mod-97 checksum, which is the whole reason a mistyped digit is caught here
  * rather than by a bank three days later. Both read `packages/shared`, so what the API
  * stores and what the form lets a reader type are one rule.

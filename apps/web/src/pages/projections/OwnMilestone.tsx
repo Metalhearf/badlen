@@ -11,8 +11,8 @@ const OWN_MILESTONE_MAX = 1_000_000_000_000;
 /**
  * The rung the reader sets for themselves.
  *
- * One figure and not a list of them, deliberately. A list is a second editor -- ordering,
- * removal, a rung typed twice -- for a need the default ladder already covers: ten rungs
+ * One figure and not a list of them, deliberately. A list is a second editor, ordering,
+ * removal, a rung typed twice, for a need the default ladder already covers: ten rungs
  * from 4 600 euros to the million is a scale, and what it cannot know is the one figure
  * this particular reader is aiming at. If a composed list turns out to be wanted, it is
  * additive: the column already holds a string, and this field is where it would grow.
@@ -109,7 +109,7 @@ export function OwnMilestone({
                buys no arrows to click; what it buys is the browser's own constraint
                validation refusing every figure that is not a round thousand. Type
                323 800 and press, and the form does nothing at all: no request, no
-               refusal, no message -- Chrome blocks the submit and this field is the only
+               refusal, no message, Chrome blocks the submit and this field is the only
                thing on screen that could say why. */
             step="any"
             value={draft}

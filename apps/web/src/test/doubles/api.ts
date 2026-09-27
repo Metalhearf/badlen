@@ -12,7 +12,7 @@ import { onDoubleReset } from './registry';
  *
  * `ApiError` is the real class rather than a copy: five components ask
  * `err instanceof ApiError` before reading a status, and a look-alike thrown by a test
- * takes the other branch. It is pinned beside the verbs for the same reason -- a second
+ * takes the other branch. It is pinned beside the verbs for the same reason, a second
  * `importActual` after `vi.resetModules()` hands back a second class, and the component
  * would then be comparing against one the test never threw.
  */

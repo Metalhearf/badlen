@@ -102,8 +102,8 @@ export function useSecondFactor(needed = true): SecondFactorState {
  * one more field in the box somebody is already weighing gets read. It renders nothing for
  * an account without a second factor.
  *
- * `CodeField` and not an input of its own, that component owning the normalising -- strip
- * before slice -- so a code pasted with a space in it arrives whole.
+ * `CodeField` and not an input of its own, that component owning the normalising, strip
+ * before slice, so a code pasted with a space in it arrives whole.
  */
 export function SecondFactorFields({ id, state }: { id: string; state: SecondFactorState }) {
   const { t } = useTranslation('settings');

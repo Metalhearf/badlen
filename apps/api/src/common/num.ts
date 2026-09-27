@@ -14,7 +14,7 @@ import { Decimal } from 'decimal.js';
  *
  * So the rule is the decimal one, everywhere: half away from zero, at the precision the
  * figure is written in. It takes a `Decimal` as readily as a number, and an amount should
- * hand it one -- money is held in `Decimal` end to end, and `toNumber()` on the way in
+ * hand it one, money is held in `Decimal` end to end, and `toNumber()` on the way in
  * throws away the exactness this is meant to preserve. A number is still accepted for the
  * quantities that are floats in their own right, the percentages and ratios the analytics
  * walk in double precision.

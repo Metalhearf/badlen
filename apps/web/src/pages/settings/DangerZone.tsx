@@ -54,8 +54,8 @@ interface Proof {
 
 /**
  * One destructive gesture, as data. The whole card is a list of these and reads nothing
- * else, so what a row owes the reader is fixed here -- what disappears, what stays, what it
- * will ask for, and how to do it -- and no entry can ship without one of them.
+ * else, so what a row owes the reader is fixed here, what disappears, what stays, what it
+ * will ask for, and how to do it, and no entry can ship without one of them.
  */
 interface DangerAction {
   id: string;
