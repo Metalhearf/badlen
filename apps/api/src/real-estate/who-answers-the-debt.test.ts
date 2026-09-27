@@ -244,7 +244,7 @@ describe('what the real-estate route answers about the debt', () => {
    * does not move, and the two screens go on agreeing.
    */
   describe('the six gestures that emptied the debt off the page', () => {
-    /** Ce que l'ecran doit montrer, quoi qu'il soit arrive a l'echeancier. */
+    /** What the screen has to show, whatever became of the schedule. */
     const unchanged = async (db: FakePrisma) => {
       const seen = await debtOnBothScreens(db);
       expect(seen.immobilier).toBe(246_000);

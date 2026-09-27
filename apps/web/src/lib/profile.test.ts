@@ -74,7 +74,7 @@ describe('deriveProfile: the derived target', () => {
     );
   });
 
-  /** La phrase nomme l age, donc elle le recoit : aucune locale ne le recopie. */
+  /** The sentence names the age, so it is handed it: no locale writes it out again. */
   it('hands the sentence its age rather than letting it write one', () => {
     const recu: Array<Record<string, unknown> | undefined> = [];
     const dit = (key: string, params?: Record<string, unknown>) => {
@@ -105,9 +105,9 @@ describe('deriveProfile: the target the reader set', () => {
   });
 
   /**
-   * Le formulaire du matelas montre l estimation a cote du champ qui la remplace, donc
-   * la valeur derivee doit survivre a l arrivee de celle du lecteur. C est le meme calcul
-   * qui produit les deux : rien d autre dans l application ne redit ce bareme.
+   * The cushion form shows the estimate beside the field that replaces it, so the derived
+   * value has to survive the reader's own arriving. One calculation produces both, and
+   * nothing else in the application restates that scale.
    */
   it("keeps the derived value beside the reader's own", () => {
     const forcee = deriveProfile(data(), sit({ pro: 'cdi', owner: true, targetMonthsOverride: 9 }));
@@ -125,9 +125,9 @@ describe('deriveProfile: the target the reader set', () => {
   });
 
   it('ignores a null or negative value and falls back to the derived target', () => {
-    // Le curseur du matelas descend jusqu a zero, et GET /profile ne transmet pas ce
-    // zero-la : la fonction ne depend pas de cette garde pour autant, car zero
-    // signifierait « aucun matelas n'est necessaire », ce que rien ne doit affirmer.
+    // The cushion slider goes down to zero and GET /profile does not carry that zero
+    // through. The function does not lean on that guard either, since zero would mean "no
+    // cushion is needed", which nothing may assert.
     for (const v of [0, -3]) {
       const p = deriveProfile(data(), sit({ pro: 'cdi', targetMonthsOverride: v }));
       expect(p.targetMonths).toBe(3);
@@ -140,27 +140,25 @@ describe('deriveProfile: the target the reader set', () => {
       data({ loanMonthly: 500 }),
       sit({ salary: 3_000, fixedExpenses: 1_500, targetMonthsOverride: 3 }),
     );
-    // monthlyNeed = depenses incompressibles + mensualites de credit. Le formulaire du
-    // matelas s ouvre dessus ; plus rien ne divise d argent par cette valeur.
+    // monthlyNeed = fixed expenses + loan instalments. The cushion form opens on it, and
+    // nothing divides money by it.
     expect(p.monthlyNeed).toBe(2_000);
-    // 500 / 3 000 : le taux d endettement ne depend pas de la cible.
+    // 500 / 3 000: the debt ratio does not depend on the target.
     expect(p.debtRatio).toBeCloseTo(16.667, 2);
   });
 });
 
 /**
- * La couleur d'une bande de risque est une mesure, pas une note.
+ * The colour of a risk band is a measurement and not a mark.
  *
- * Deux des quatre portaient `--positive` et `--negative` : la tuile disait donc en
- * couleur qu'Équilibré est bien et qu'Offensif est mauvais, alors que le produit
- * n'a pas cet avis. `risk.info` l'écrit désormais noir sur blanc, et un avertissement
- * qu'un vert et un rouge contredisent à trois lignes de distance ne vaut rien. Les
- * quatre suivent maintenant l'ordre de `RISK_WEIGHT` côté API, dans les couleurs de
- * classes d'actifs que la légende sous la tuile emploie déjà.
+ * `--positive` and `--negative` on two of the four would say in colour that Équilibré is
+ * good and Offensif is bad, which the product does not claim. `risk.info` says so in as
+ * many words, and a warning contradicted by a green and a red three lines away is worth
+ * nothing. The four follow the order of `RISK_WEIGHT` on the API side, in the asset-class
+ * colours the legend under the tile already uses.
  *
- * Le test porte sur les tokens et non sur des hex : les palettes vivent dans
- * `index.css`, et une valeur recopiée ici cesserait d'être la vraie au premier
- * changement de thème.
+ * The test reads tokens rather than hex: the palettes live in `index.css`, and a value
+ * copied here stops being the real one at the first change of theme.
  */
 describe('the colours of the risk bands', () => {
   const BANDS = [10, 40, 60, 90].map(riskBand);

@@ -82,7 +82,7 @@ async function landing(address: string) {
 }
 
 describe('the addresses of the wealth section', () => {
-  /* Chacune est une adresse, pas une redirection, et aucune n est la page introuvable. */
+  /* Each one is an address rather than a redirect, and none of them is the not-found page. */
   it.each([
     '/patrimoine',
     '/investissement',
@@ -95,7 +95,7 @@ describe('the addresses of the wealth section', () => {
     expect(await landing(address)).toEqual({ at: address, missing: false });
   });
 
-  /* Les anciennes ne renvoient nulle part: personne ne les tient en favori. */
+  /* The old ones redirect nowhere: nobody holds them in a bookmark. */
   it.each(['/patrimoine/investissement', '/patrimoine/immobilier', '/patrimoine/operations'])(
     'ne sert plus %s',
     async (address) => {
@@ -104,11 +104,11 @@ describe('the addresses of the wealth section', () => {
   );
 
   /**
-   * Une adresse inconnue reste la page introuvable.
+   * An address the app does not know stays the not-found page.
    *
-   * Les categories sont une route chacune et pas un parametre a la racine: un
-   * `:category` la aurait pris `/budgte` pour une categorie et l aurait renvoye vers
-   * l accueil du patrimoine au lieu de dire que la page n existe pas.
+   * The categories are one route each rather than a parameter at the root: a `:category`
+   * there would take `/budgte` for a category and send it to the wealth home instead of
+   * saying the page does not exist.
    */
   it('leaves an unknown address to the not-found page', async () => {
     expect(await landing('/budgte')).toEqual({ at: '/budgte', missing: true });

@@ -176,7 +176,7 @@ function orderField(id: string): HTMLInputElement {
   return found as HTMLInputElement;
 }
 
-/** Les cinq valeurs d'un ordre du 12 mars 2026, saisies comme un lecteur les tape. */
+/** The five values of an order dated 12 March 2026, typed the way a reader types them. */
 function fillOrder() {
   fireEvent.change(orderField('date'), { target: { value: '12/03/2026' } });
   fireEvent.change(orderField('quantity'), { target: { value: '12' } });
@@ -198,14 +198,14 @@ describe('the door that records an order lives on the movements tab', () => {
     await settle();
 
     expect(screen.queryByRole('button', { name: 'Enregistrer un ordre' })).toBeNull();
-    // Et /positions n'est pas demandé du tout : ce serait un portefeuille chargé pour rien.
+    // And /positions is not asked for at all: that would be a book fetched for nothing.
     expect(get.mock.calls.flat()).not.toContain('/positions');
   });
 
   it('shares its row with the way out to the ledger of operations', async () => {
-    // Les deux contrôles de l'en-tête de cet onglet, et ils ne se disputent pas la place :
-    // la sortie à gauche, l'enregistrement à droite. Sur un compte les deux existent, et le
-    // rebasage qui les a réunis est ce que cette assertion tient.
+    // The two controls of this tab's header, and they do not fight for the room: the way
+    // out on the left, the recording on the right. Both exist on an account, and this
+    // assertion is what holds them on one row.
     serve({ lines: () => [line()] });
     renderTab([account()]);
     await settle();
@@ -215,9 +215,9 @@ describe('the door that records an order lives on the movements tab', () => {
   });
 
   it('is offered while the account has no movement yet', async () => {
-    // Le cas qui compte le plus : une ligne saisie à la main, aucun ordre, donc l'onglet
-    // est vide. C'est là que le premier ordre attend, et une porte écrite à l'intérieur de
-    // la liste aurait manqué à cet écran-là.
+    // The case that matters most: a line typed by hand, no order, so the tab is empty.
+    // That is where the first order waits, and a door written inside the list would be
+    // missing from exactly that screen.
     serve({ lines: () => [line()], months: { total: 0, months: [] } });
     renderTab([account()]);
     await settle();
@@ -265,7 +265,7 @@ describe('recording an order from that tab', () => {
   });
 
   it('names the account in the list when the perimeter carries several', async () => {
-    // Sur une catégorie, deux lignes du même fonds ne se distinguent que par leur compte.
+    // Over a category, two lines of one fund are told apart by their account alone.
     serve({
       lines: () => [
         line(),
@@ -297,15 +297,14 @@ describe('recording an order from that tab', () => {
     await click("Enregistrer l'ordre");
 
     expect(post).not.toHaveBeenCalled();
-    // Le refus ne prescrit plus de notation: la boite les prend toutes.
+    // The refusal prescribes no notation: the box takes every one of them.
     expect(screen.getByRole('alert').textContent).toMatch(/n'a pas été comprise/);
   });
 });
 
 /**
- * Ce que le lecteur lit en retour, qui est la seule chose que le déménagement pouvait
- * perdre : le fil des lots donnait les trois chiffres gratuitement en se tenant au-dessus
- * d'eux.
+ * What the reader reads back. A dialog standing apart from the lots has to say the three
+ * figures itself, where a panel sitting above them got them for free.
  */
 describe('what the line carries is on screen, before and after', () => {
   it('shows the quantity, the invested amount and the fees of the chosen line', async () => {
@@ -320,8 +319,8 @@ describe('what the line carries is on screen, before and after', () => {
   });
 
   it("reads the line's quantity again after the write", async () => {
-    // La réponse de /positions change dès que l'ordre est parti, comme le serveur le fera :
-    // 100 parts saisies à la main, puis 12 parts décidées par le seul ordre daté.
+    // The answer of /positions changes the moment the order is sent, the way the server
+    // will: 100 units typed by hand, then 12 decided by the dated order alone.
     let recorded = false;
     serve({
       lines: () => (recorded ? [line({ quantity: 12, quantityFromLots: true })] : [line()]),
@@ -349,7 +348,7 @@ describe('the switch of the first lot is announced here too', () => {
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
     expect(said).toContain('Dès votre premier lot');
-    // La quantité annoncée est celle de la ligne, et non celle de l'ordre en cours de saisie.
+    // The quantity announced is the line's, not the one being typed into the order.
     expect(said).toContain('(100)');
   });
 
@@ -363,8 +362,8 @@ describe('the switch of the first lot is announced here too', () => {
 
 describe('a perimeter with no line at all', () => {
   it('does not say there is none while the answer is on the wire', async () => {
-    // Les deux phrases sont opposées : « ce compte ne porte aucune ligne » sur un compte qui
-    // en porte douze est une phrase sur laquelle le lecteur agirait.
+    // The two sentences are opposites: "this account holds no line" on an account holding
+    // twelve is a sentence the reader would act on.
     get.mockImplementation((path: string) => {
       if (path.startsWith('/movements')) return Promise.resolve(MONTHS);
       if (path === '/positions') return new Promise(() => {});
@@ -388,10 +387,10 @@ describe('a perimeter with no line at all', () => {
     const way = within(dialog).getByRole('link', {
       name: 'Ajouter une ligne dans PEA Parquet Direct',
     });
-    // Le formulaire que l'onglet Lignes de ce compte propose déjà, avec le compte choisi :
-    // une seule porte dans le produit crée une ligne.
+    // The form this account's Lignes tab already offers, with the account picked: one
+    // door in the product creates a line.
     expect(way.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
-    // Et aucun champ d'ordre, puisqu'il n'y aurait rien à quoi le rattacher.
+    // And no order field, since there would be nothing to attach it to.
     expect(document.getElementById('lot-add-date')).toBeNull();
   });
 });

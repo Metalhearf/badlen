@@ -48,8 +48,8 @@ describe('the DPE label', () => {
   });
 
   it('keeps the floor on the tightest of its seven grades', () => {
-    // Tenu contre 4.5 et jamais contre le chiffre du jour : assombrir une teinte
-    // ameliore la lisibilite, et une assertion sur le rapport exact en ferait un echec.
+    // Held against 4.5 and never against today's figure: darkening a hue improves
+    // legibility, and an assertion on the exact ratio would call that a failure.
     const parGrade = Object.entries(DPE_COLOR).map(
       ([grade, fond]) => [grade, contrast(DPE_INK, fond)] as const,
     );

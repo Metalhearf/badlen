@@ -40,14 +40,14 @@ describe("the simulator's opening rates", () => {
       </MemoryRouter>,
     );
 
-    // La bourse : un PEA passé ses cinq ans, donc ses prélèvements sociaux et rien d'autre.
+    // The market seat: a PEA past its five years, so its social levies and nothing else.
     const pea = defaultTaxRates('pea');
     expect(pea.maturedIncomePct).toBe(0);
     expect(field('Imposition bourse')).toBe(pea.socialPct);
 
-    // Le reste : le taux forfaitaire, somme de ses deux parts, et la somme est faite ici
-    // plutôt que recopiée -- 18,6 + 12,8 vaut 31,400000000000002 en binaire, et un champ
-    // qui porterait ce nombre-là afficherait 31,4 en projetant sur autre chose.
+    // The rest: the flat rate, the sum of its two halves, added here rather than copied.
+    // 18.6 + 12.8 is 31.400000000000002 in binary, and a field carrying that number would
+    // show 31,4 while projecting on something else.
     const flat = DEFAULT_TAX_RATES.socialPct + DEFAULT_TAX_RATES.incomePct;
     expect(field('Imposition autre')).toBe(Math.round(flat * 100) / 100);
     expect(String(field('Imposition autre'))).toBe(String(Math.round(flat * 100) / 100));

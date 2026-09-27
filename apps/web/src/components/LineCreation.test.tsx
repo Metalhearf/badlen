@@ -121,13 +121,12 @@ describe('what an add form puts on the wire', () => {
   });
 
   /**
-   * La date d'achat voyage AVEC la creation, et le refus ne vide plus le formulaire.
+   * The purchase date travels WITH the creation, and a refusal does not empty the form.
    *
-   * Envoyee dans le PATCH qui suivait, une annee mal tapee -- 2027 pour 2026 -- etait
-   * refusee par la route au-dessus d'un compte deja cree: un lingot sans details, sans
-   * solde et sans date restait en base, le formulaire etait vide, et un second essai en
-   * laissait un deuxieme. Une seule requete porte les deux, et le formulaire n'est vide
-   * qu'une fois la creation acceptee.
+   * Sent in a PATCH afterwards, a mistyped year (2027 for 2026) is refused by the route
+   * over an account that already exists: a bar with no details, no balance and no date
+   * stays in the database, the form is empty, and a second attempt leaves a second one.
+   * One request carries both, and the form empties only once the creation is accepted.
    */
   it('creates the object and its purchase date in one request', async () => {
     wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
@@ -154,7 +153,7 @@ describe('what an add form puts on the wire', () => {
     await submit();
 
     expect(document.body.textContent).toContain('futur');
-    // Rien a retaper: le lecteur corrige le champ fautif et renvoie.
+    // Nothing to type again: the reader corrects the field at fault and sends.
     expect((document.querySelector('[name="name"]') as HTMLInputElement).value).toBe(
       "Louis d'or 20F",
     );

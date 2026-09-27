@@ -547,7 +547,7 @@ describe('SnapshotsService: rebuilt history', () => {
     });
     const res = await svc.backfillForUser('u1');
     expect(res.points).toBe(2);
-    // 10 x 150 d actifs contre 180 000 dus : les trois colonnes restent honnetes.
+    // 10 x 150 of assets against 180 000 owed: the three columns stay honest.
     expect(rowsOf(prisma)[0]).toMatchObject({
       gross: '1500.00',
       liabilities: '180000.00',
