@@ -1,12 +1,12 @@
 /**
  * Overlay sweep: what the keyboard can do once a dialog, a drawer or a menu is open.
  *
- * The four sweeps written before this one all measure a page nobody has touched.
- * `keyboard.mjs` says so in its own header: "a dialog that is not open and a menu that is
- * closed, and therefore the two questions those ask: whether focus is held inside them
- * while they are open, and whether it is handed back to the trigger when they close".
- * This file is that walk. It presses a control, waits to see whether something opened on
- * top of the page, and then asks four questions of what it finds, all four of them facts:
+ * The other sweeps measure a page at rest, and what a page at rest cannot show is named
+ * in `keyboard.mjs`'s own header: "a dialog that is not open and a menu that is closed,
+ * and therefore the two questions those ask: whether focus is held inside them while they
+ * are open, and whether it is handed back to the trigger when they close". This file is
+ * that walk. It presses a control, waits to see whether something opened on top of the
+ * page, and then asks four questions of what it finds, all four of them facts:
  *
  *  - **Does focus go in?** A modal dialog that opens while focus stays on the page behind
  *    it means the next `Tab` lands behind the overlay (WCAG 2.4.3, and the ARIA authoring

@@ -53,8 +53,8 @@
  * controls of each route instead, and asks the same four questions of what appears: the
  * close cross of a dialog, the fields of a drawer and the entries of a menu are exactly
  * the shape of control that reaches a page with no name. The pressing is
- * `tools/lib/badlen-overlays.mjs`, shared with `dialogs.mjs` and `contrast.mjs` so that
- * the three sweeps open the same panels the same way.
+ * `tools/lib/badlen-overlays.mjs`, shared with every other sweep that opens something so
+ * they all open the same panels the same way.
  *
  * Inside an overlay the collection is bounded to the panel (`data-a11y-in`), so the two
  * hundred rows of `/operations` are not measured a second time under the name of the

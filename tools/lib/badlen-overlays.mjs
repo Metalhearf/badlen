@@ -504,16 +504,16 @@ export async function closedOverlay(page, ceiling) {
 /**
  * Presses the controls of one route and hands back each overlay nobody has measured yet.
  *
- * This is the walk the four sweeps share: `contrast` reads the colours of what opens on
- * twenty-four palettes, `a11y` asks what a screen reader would announce in it, `touch`
- * measures its tap targets and `keyboard` walks it with the Tab key. They differ in what
- * they ask of an open panel and in nothing else, so what is here is the opening, the
- * closing and the bookkeeping, and the caller does its own measuring in the loop body.
+ * This is the walk every sweep that opens something shares: `dialogs` asks what the
+ * keyboard can do in what opens, `contrast` reads its colours on twenty-four palettes,
+ * `a11y` asks what a screen reader would announce in it, `touch` measures its tap targets
+ * and `keyboard` walks it with the Tab key. They differ in what they ask of an open panel
+ * and in nothing else, so what is here is the opening, the closing and the bookkeeping,
+ * and the caller does its own measuring in the loop body.
  *
  * `tried` and `seen` are the caller's, because their scope is the caller's: they are
- * carried across a whole run in three of the four sweeps, and across the routes of one
- * screen in `touch`, which walks a phone and a tablet and where a panel measured on one
- * says nothing about the other.
+ * carried across a whole run in every sweep but `touch`, which walks a phone and a tablet
+ * and where a panel measured on one says nothing about the other.
  *
  * `tally` is filled as the walk goes: `clicks`, `repeats`, and `unmeasured` when the route
  * could not be opened again. A caller reads it after its loop, and a walk that stopped

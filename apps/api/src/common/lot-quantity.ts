@@ -84,12 +84,12 @@ export interface LotTable {
 /**
  * The one read of the lot table.
  *
- * Thirteen `prisma.trade.findMany` calls stood in ten services, nine of them repeating
- * `orderBy: LOT_ORDER` and four deliberately silent about the order, with the reason for
- * the silence written in a test that read the sources rather than beside the call. The
- * order a line's lots are walked in decides its cost basis and its realized gain (see
- * `LOT_ORDER` above and `lot-order.test.ts`), so it is not a per-call decision: a read
- * names what it is going to do with the rows and gets the order that goes with it.
+ * A `prisma.trade.findMany` per service means every one of them repeating
+ * `orderBy: LOT_ORDER`, or being silent about the order with the reason written somewhere
+ * other than beside the call. The order a line's lots are walked in decides its cost basis
+ * and its realized gain (see `LOT_ORDER` above and `lot-order.test.ts`), so it is not a
+ * per-call decision: a read names what it is going to do with the rows and gets the order
+ * that goes with it.
  *
  * `where` and `select` stay the caller's, because what a page needs of a lot really is its
  * own business; the order is not.
@@ -112,10 +112,10 @@ export async function readLots<S extends Prisma.TradeSelect | undefined = undefi
 /**
  * Which way a lot moves: `+1` for a buy, `-1` for a sell.
  *
- * `side === 'sell' ? -1 : 1` was written out eleven times in seven files, on quantities
- * and on amounts alike. The default matters as much as the test: anything that is not the
- * word `sell` is a purchase, so a row a restore left with an empty side adds units rather
- * than silently taking them away.
+ * Written out at the call site, `side === 'sell' ? -1 : 1` spreads over quantities and
+ * amounts alike. The default matters as much as the test: anything that is not the word
+ * `sell` is a purchase, so a row a restore left with an empty side adds units rather than
+ * silently taking them away.
  */
 export function lotSign(side: string): 1 | -1 {
   return side === 'sell' ? -1 : 1;

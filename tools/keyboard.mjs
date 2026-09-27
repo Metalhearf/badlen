@@ -62,7 +62,7 @@
  * Everything above is a page nobody has touched. A dialog that is not open draws nothing,
  * so the ring of its Cancel button, the ring of its fields and the order of its stops are
  * in no line of the report. With `OVERLAYS=1` the run presses the controls of each route
- * with the walk `lib/badlen-overlays.mjs` shares with the three other sweeps, and asks the
+ * with the walk `lib/badlen-overlays.mjs` shares with the other sweeps, and asks the
  * same questions of the panel that appeared, its stops only.
  *
  * Whether focus is *held* inside an open dialog, whether `Escape` closes it and whether the

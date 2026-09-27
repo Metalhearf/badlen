@@ -449,8 +449,8 @@ it: their silence there says nothing.
 
 `OVERLAYS=1 pnpm a11y:overlays` presses the controls of each route instead of reading the
 page, and asks the same four questions of whatever appears on top of it. The pressing is
-`tools/lib/badlen-overlays.mjs`, the same walk `dialogs.mjs` and `contrast.mjs` use, so the
-three sweeps open the same panels the same way and none of them has its own copy of a
+`tools/lib/badlen-overlays.mjs`, the same walk every other sweep that opens something
+uses, so they all open the same panels the same way and none of them has its own copy of a
 sign-in or of a click loop.
 
 The reason for it is the shape of the defect it looks for. A close cross, the entries of a
@@ -626,9 +626,9 @@ page at rest, and measures the targets of whatever appears on top. A dialog that
 draws nothing and is counted as an element drawn nowhere, so its close cross, its dropdown
 entries and its switches — exactly the shape of control that is drawn at icon size — are in
 no line of the report otherwise. The pressing is `tools/lib/badlen-overlays.mjs`, shared
-with `dialogs.mjs`, `contrast.mjs` and `a11y.mjs`, so the four sweeps open the same panels
-the same way; that file's header says what it does and does not press (never "Supprimer",
-never "Déconnexion").
+with `dialogs.mjs`, `contrast.mjs`, `a11y.mjs` and `keyboard.mjs`, so they all open the
+same panels the same way; that file's header says what it does and does not press (never
+"Supprimer", never "Déconnexion").
 
 Inside a panel the collection is bounded to the panel, while the hit test stays a question
 asked of the whole document: what takes a tap at a point is whatever is painted there.
@@ -664,7 +664,7 @@ on screen, the ones drawn nowhere a visitor can see, the ones behind something e
 walks that cannot get out of where they went, the stops the walk reaches before the page
 reads them, and the elements the DOM offers to a tab that no tab ever reached.
 
-The other three sweeps measure a page at rest, which is why none of them can answer any of
+The other sweeps measure a page at rest, which is why none of them can answer any of
 those. This one is also the only one where the _browser_ decides the order: sequential
 focus navigation skips a `tabindex="-1"`, an `inert` subtree, a `visibility: hidden`, a box
 of no size, a `disabled` and a closed `<details>`, and obeys a positive `tabindex` before
@@ -752,7 +752,7 @@ walk are counted, so a row that React unmounted mid-walk is not a finding.
 ### What a click opens: `OVERLAYS=1`
 
 `OVERLAYS=1 pnpm keyboard:overlays` presses the controls of each route instead of reading
-the page, with the same shared walk as the three sweeps above (`lib/badlen-overlays.mjs`),
+the page, with the same shared walk as the sweeps above (`lib/badlen-overlays.mjs`),
 and asks the same six questions of the panel that appeared, its stops only. Whether focus
 is _held_ inside an open dialog, whether `Escape` closes it and whether the trigger gets
 its focus back stay `dialogs.mjs`'s questions; this mode asks the one that sweep never

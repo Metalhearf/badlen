@@ -20,10 +20,9 @@ function grossAmount(quantity: string, unitPrice: string): string {
 /**
  * The dated lots of one held line: adding one, correcting one, deleting one.
  *
- * These are the three routes the product never had. A lot could only arrive with the
- * demonstration seed or with a restored backup until now, which is why a reader who
- * typed their lines by hand had no realized gain, no curve starting at their purchase
- * and a performance page made of dashes.
+ * Without them a lot can only arrive with the demonstration seed or with a restored
+ * backup, which leaves a reader who typed their lines by hand no realized gain, no curve
+ * starting at their purchase and a performance page made of dashes.
  *
  * Every write reports the day the stored history has to be recomputed from, the way the
  * four repair routes of AccountsService do, and for a reason of its own on top of

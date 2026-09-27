@@ -65,7 +65,8 @@
  * route instead and measures what appears: the close cross of a dialog, the entries of a
  * dropdown and the switches of a drawer are exactly the shape of control that is drawn at
  * icon size. The pressing is `tools/lib/badlen-overlays.mjs`, shared with `dialogs.mjs`,
- * `contrast.mjs` and `a11y.mjs` so the four sweeps open the same panels the same way.
+ * `contrast.mjs`, `a11y.mjs` and `keyboard.mjs` so every sweep that opens something opens
+ * the same panels the same way.
  *
  * Inside an overlay the measure is bounded to the panel, so the two hundred rows of
  * `/operations` are not measured a second time under the name of the dialog in front of

@@ -426,8 +426,8 @@ const ANALYSIS = {
   avgTer: 0.25,
   projected: { years: 20, ter: 0.25, amount: 500 },
   costCurve: Array.from({ length: 21 }, (_, year) => ({ year, cost: year * 25 })),
-  /* Ranked by weight, which is how the route hands them over (`analysis.service.ts`
-     sorts on `pct` before answering). Five of them, close enough together that the two
+  /* Ranked by weight, which is how the route hands them over
+     (`scope-analysis.service.ts` sorts on `pct` before answering). Five of them, close enough together that the two
      folded into the tail outweigh the largest named one: 22 against 37. That is the
      shape the fold has to survive, since the card ranks what it is given. */
   sectors: [

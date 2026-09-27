@@ -8,12 +8,12 @@ import { LotsService } from './lots.service';
 /**
  * Typing the dated lots of a line: adding one, correcting one, deleting one.
  *
- * These three routes are the thing the product did not have. A lot could only arrive with
- * the demonstration seed or with a restored backup, so a reader who typed their holdings
- * by hand had an empty lot table for good, and three screens were empty or wrong because
- * of it: the realized gain read unknown, the curve of a line began at the first price ever
- * stored for the security rather than at the purchase, and the performance page was a
- * grid of dashes with a sentence explaining why.
+ * Without these three routes a lot can only arrive with the demonstration seed or with a
+ * restored backup, so a reader who typed their holdings by hand keeps an empty lot table
+ * for good and three screens go empty or wrong with it: the realized gain reads unknown,
+ * the curve of a line begins at the first price ever stored for the security rather than
+ * at the purchase, and the performance page is a grid of dashes with a sentence
+ * explaining why.
  *
  * What is proved here is that the writes land on the right columns, that the two ways of
  * writing an impossible lot are refused rather than absorbed, and that the three figures
