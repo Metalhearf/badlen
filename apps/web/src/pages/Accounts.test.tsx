@@ -505,8 +505,8 @@ function answer(path: string) {
   if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
   if (path.startsWith('/analysis')) {
-    // acc-2 est l assurance vie: elle tient des lignes par nature et n en tient aucune
-    // pour l instant, ce qui est le seul cas ou l onglet Analyse s ouvre sur une phrase.
+    // acc-2 is the assurance-vie: it holds lines by nature and holds none right now,
+    // which is the one case where the Analyse tab opens on a sentence.
     return path.includes('livret') || path.includes('acc-2') || path.includes('acc-3')
       ? ANALYSIS_NO_LINES
       : ANALYSIS;
@@ -552,13 +552,12 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * L ordre des cartes, et d ou il vient.
+   * The order of the cards, and where it comes from.
    *
-   * Elles sortaient par leur poids, la plus grosse en tete: l ordre changeait donc le jour
-   * ou une valeur changeait, et la barre laterale, qui lit la meme liste, changeait avec
-   * lui. Elles sortent maintenant dans l ordre partage -- du plus courant au plus rare --
-   * qui est le meme sur toutes les surfaces qui listent les categories. Le montant, lui,
-   * est sur la carte.
+   * Sorted by weight with the heaviest first, the order changes the day a value changes,
+   * and the sidebar reading the same list changes with it. They come out in the shared
+   * order instead, from the most common to the rarest, which is the order every surface
+   * listing the categories uses. The amount is on the card.
    */
   it('orders the cards from the commonest to the rarest, and not by their weight', async () => {
     renderAt('/patrimoine');
@@ -568,7 +567,7 @@ describe('the wealth screen', () => {
     const drawn = [...assets.parentElement!.querySelectorAll('a')].map(
       (a) => a.textContent?.split('\n')[0] ?? '',
     );
-    // Les livrets pesent 5 000 contre 10 000 aux actions, et passent devant quand meme.
+    // The passbooks weigh 5 000 against the equities' 10 000, and still come first.
     expect(drawn.findIndex((c) => c.includes('Livrets'))).toBeLessThan(
       drawn.findIndex((c) => c.includes('Actions & Fonds')),
     );
@@ -606,28 +605,28 @@ describe('the wealth screen', () => {
     renderAt('/investissement');
     await settle();
 
-    // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
-    // et c est un compte que le lecteur ouvre en cliquant une de ses rangees. Deux onglets
-    // et non cinq: Performance, Analyse et Distribution sont des rangees du premier.
+    // "Comptes" and not "Actifs": at this level the tab lists the category's accounts, and
+    // an account is what the reader opens by clicking one of its rows. Two tabs and not
+    // five: Performance, Analyse and Distribution are rows of the first.
     expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Mouvements']);
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
   /**
-   * Les trois rangees du premier onglet, dans l ordre du haut vers le bas.
+   * The three rows of the first tab, top to bottom.
    *
-   * C est la forme entiere de l ecran et elle se lit ici plutot que sur une capture: la
-   * bande (performance et repartition), la liste des comptes, puis ce que la categorie
-   * coute et ce dont elle est faite. Une rangee posee ailleurs passerait toutes les
-   * assertions de contenu de ce fichier sans que rien ne le dise.
+   * The whole shape of the screen, read here rather than off a screenshot: the band
+   * (performance and distribution), the list of accounts, then what the category costs
+   * and what it is made of. A row put somewhere else passes every content assertion in
+   * this file without a word.
    */
   it('stacks the three rows of the first tab in the order it states', async () => {
     renderAt('/investissement');
     await settle();
 
-    // Trois rangees et non quatre cartes: l exposition sectorielle est une vue de la
-    // carte de repartition, derriere son selecteur, et la rangee du bas ne porte plus
-    // que ce qui repond a une autre question -- ce que la detention coute.
+    // Three rows and not four cards: the sector exposure is a view of the distribution
+    // card behind its selector, and the bottom row carries only what answers another
+    // question, which is what holding costs.
     const panel = detailPanel();
     const order = ['Performance', 'Répartition par compte', 'Frais courants'].map((name) =>
       cardOf(name),
@@ -638,11 +637,11 @@ describe('the wealth screen', () => {
         order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    // Et la liste des comptes est entre la bande et l analyse, ce qui est le seul
-    // endroit ou ce que le lecteur vient lire ligne a ligne a sa place. Un compte de la
-    // liste plutot qu une ligne de tableau: la largeur que jsdom rapporte ici est sous
-    // ce que six colonnes demandent, donc c est la liste d enregistrements qui est
-    // dessinee, et c est un detail de ce fichier et non de l ecran.
+    // And the list of accounts sits between the band and the analysis, the one place
+    // where what the reader came to read row by row belongs. An account is a record of
+    // the list rather than a table row here: the width jsdom reports is under what six
+    // columns ask for, so the record list is what gets drawn, which is a detail of this
+    // file rather than of the screen.
     const account = screen.getByRole('link', { name: /PEA Banque du Toucan/ });
     expect(
       cardOf('Répartition par compte').compareDocumentPosition(account) &
@@ -654,14 +653,13 @@ describe('the wealth screen', () => {
   });
 
   /**
-   * Une categorie dont aucun compte ne tient de lignes n a pas de rangee Analyse.
+   * A category no account of which holds lines has no Analyse row.
    *
-   * Ce que cette rangee sait calculer, ce sont des frais courants et une exposition
-   * sectorielle, deux proprietes de titres detenus. Un livret n en detient aucun, donc
-   * la question n existe pas et la rangee non plus. La regle se lit sur les comptes et
-   * jamais sur le nom de la categorie: le jour ou un livret tiendrait des lignes, la
-   * rangee reviendrait sans que ce fichier bouge. Les onglets, eux, ne bougent plus: ils
-   * sont deux quoi que la categorie tienne.
+   * What that row can compute is ongoing charges and a sector exposure, two properties of
+   * held securities. A passbook holds none, so the question does not exist and neither
+   * does the row. The rule is read off the accounts and never off the category's name:
+   * the day a passbook held lines the row would come back without this file moving. The
+   * tabs do not move either: there are two of them whatever the category holds.
    */
   it('takes the Analyse row away from a category that holds no security', async () => {
     renderAt('/livret');
@@ -670,14 +668,14 @@ describe('the wealth screen', () => {
     expect(detailTabs().map((tab) => tab.textContent)).toEqual(['Comptes', 'Mouvements']);
     expect(screen.queryByRole('heading', { name: 'Frais courants' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
-    // Les deux autres rangees sont bien la, et la liste est remontee sous la bande.
+    // The other two rows are there, and the list has moved up under the band.
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Répartition par compte' })).toBeTruthy();
   });
 
   /**
-   * Chaque onglet dessine ou dit quelque chose, et aucun ne promet. Un troisieme onglet
-   * ajoute a `detailTabs` atterrit ici sans rien derriere lui et echoue sur son nom.
+   * Every tab draws or says something, and none of them promises. A third tab added to
+   * `detailTabs` lands here with nothing behind it and fails under its own name.
    */
   it.each(['comptes', 'mouvements'])(
     'repond sur l onglet %s de la categorie, sans rien promettre',
@@ -809,16 +807,16 @@ describe('an account of the wealth screen', () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
-    // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
-    // compte liste ses lignes. Un seul mot pour les deux listes en cachait une.
+    // The same tab as above under another name: a category lists accounts, an account
+    // lists its lines. One word for both lists hides one of them.
     //
-    // "Lignes" et non "Actifs": sur cet ecran un actif est ce que le lecteur possede par
-    // opposition a ce qu il doit -- c est le titre qui coiffe les categories sur
-    // /patrimoine, en face de Passifs -- et "ligne" est deja le mot du produit pour un titre
+    // "Lignes" and not "Actifs": on this screen an asset is what the reader owns as
+    // against what they owe, which is the heading over the categories on /patrimoine,
+    // facing Passifs. "Ligne" is already the product's word for a security
     // detenu ("Vos lignes", "Ajouter une ligne", "Repartition par ligne").
-    // Fiscalite parce que ce compte porte une plus-value latente, et Reglages parce que
-    // tout compte a des reglages: la fiche, la date d ouverture, les frais de la
-    // plateforme, le plafond et la zone de danger.
+    // Fiscalité because this account carries a latent gain, and Réglages because every
+    // account has settings: the record, the opening date, the platform's fees, the cap
+    // and the danger zone.
     expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Lignes',
       'Mouvements',
@@ -828,15 +826,15 @@ describe('an account of the wealth screen', () => {
   });
 
   /**
-   * Et les memes rangees qu une categorie, dans le meme ordre.
+   * And the same rows as a category, in the same order.
    *
-   * C est tout l argument du composant partage: un lecteur qui descend d Actions & Fonds
-   * a son PEA retrouve la performance au meme endroit, la repartition a cote et les frais
-   * en bas. Une fiche de compte rangee autrement serait une seconde forme a apprendre
-   * pour la meme question posee un cran plus bas.
+   * That is the whole argument for the shared component: a reader going down from Actions
+   * & Fonds to their PEA finds the performance in the same place, the distribution beside
+   * it and the fees at the bottom. An account sheet laid out differently is a second
+   * shape to learn for the same question asked one level down.
    *
-   * Les secteurs ne sont pas une quatrieme rangee: ils sont la seconde vue de la carte de
-   * repartition, derriere son selecteur, et la seconde moitie de ce test le dit.
+   * The sectors are not a fourth row: they are the distribution card's second view behind
+   * its selector, which the second half of this test says.
    */
   it("stacks the same rows on a securities account's own tab", async () => {
     renderAt(`${PEA}/lignes`);
@@ -850,7 +848,7 @@ describe('an account of the wealth screen', () => {
         order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    // Et ce que le compte tient reste entre les deux.
+    // And what the account holds stays between the two.
     expect(screen.getByRole('table', { name: 'Lignes' })).toBeTruthy();
   });
 
@@ -858,13 +856,13 @@ describe('an account of the wealth screen', () => {
     renderAt(`${PEA}/lignes`);
     await settle();
 
-    // Rien n annonce les secteurs tant que personne ne les demande...
+    // Nothing announces the sectors while nobody asks for them...
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
 
     await click(screen.getByRole('button', { name: 'Par secteur' }));
 
-    // ...et une fois demandes, ils remplacent la repartition par ligne au lieu de s y
-    // ajouter: une carte, deux lectures d une meme question.
+    // ...and once asked for they replace the per-line distribution rather than joining
+    // it: one card, two readings of one question.
     expect(screen.getByRole('heading', { name: 'Exposition sectorielle' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Répartition par ligne' })).toBeNull();
   });
@@ -948,14 +946,14 @@ describe('an account of the wealth screen', () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
-    // "Lignes" ne decrirait rien ici: ce compte ne contient aucune ligne, sa valeur est
-    // un solde saisi a la main, et ce que l onglet peut porter ce sont ses propres
-    // informations. Une repartition diviserait ce solde par lui-meme et l analyse lirait
-    // des secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici,
-    // donc ni l une ni l autre n est dessinee. Reste la performance, qui en a une -- la
-    // variation de la valeur, sans pourcentage -- et ce que le compte est.
-    // Pas d onglet Fiscalite: sans ligne, il n y a aucune plus-value latente a estimer,
-    // et un onglet sur rien promet une reponse et rend une excuse.
+    // "Lignes" would describe nothing here: this account holds no line, its value is a
+    // balance typed by hand, and what the tab can carry is its own facts. A distribution
+    // would divide that balance by itself and the analysis would read sectors of absent
+    // securities, so neither will ever have an answer and neither is drawn. What is left
+    // is the performance, which does have one, the change in value without a percentage,
+    // and what the account is.
+    // No Fiscalité tab: with no line there is no latent gain to estimate, and a tab over
+    // nothing promises an answer and gives back an excuse.
     expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Détails',
       'Mouvements',
@@ -966,8 +964,8 @@ describe('an account of the wealth screen', () => {
     expect(screen.queryByRole('heading', { name: 'Exposition sectorielle' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Solde de ce compte' })).toBeTruthy();
-    // La fiche n est plus ici: elle est sur Reglages, ou tous les comptes en ont une et
-    // non les seuls comptes sans ligne.
+    // The record is not here: it is on Réglages, where every account has one rather than
+    // only the accounts holding no line.
     expect(screen.queryByRole('heading', { name: 'Fiche du compte' })).toBeNull();
   });
 
@@ -995,10 +993,10 @@ describe('an account of the wealth screen', () => {
    * each gesture does is asserted in `AccountActions.test.tsx`; what is asserted here is
    * that a reader who opens an account can reach them at all.
    */
-  /* Les gestes sur l enveloppe elle-meme sont sur l onglet Reglages, et sur les deux
-     formes de compte: celui qui tient des lignes comme celui dont la valeur est un solde
-     saisi. Ils etaient au milieu du premier onglet, avec 800 px d analyse en dessous --
-     une zone de danger se lit comme une fin d ecran, donc elle doit en etre une. */
+  /* The gestures on the envelope itself are on the Réglages tab, on both shapes of
+     account: the one holding lines and the one whose value is a typed balance. In the
+     middle of the first tab they sit over 800 px of analysis, and a danger zone reads as
+     the end of a screen, so it has to be one. */
   it("carries the account's gestures on the Réglages tab, in both shapes", async () => {
     for (const at of [`${LIVRET}/reglages`, `${PEA}/reglages`]) {
       cleanup();
@@ -1007,8 +1005,8 @@ describe('an account of the wealth screen', () => {
       expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
-      // Et la fiche, qui n existait que sur un compte sans ligne: un PEA n avait aucun
-      // moyen de corriger sa banque.
+      // And the record, which on the first tab exists only on an account holding no
+      // line, leaving a PEA no way to correct its bank.
       expect(screen.getByRole('heading', { name: 'Fiche du compte' })).toBeTruthy();
     }
   });
@@ -1188,9 +1186,9 @@ describe('the Analyse tab of the wealth screen', () => {
   });
 
   /**
-   * Les secteurs sont la seconde vue de la carte de repartition, derriere son selecteur:
-   * « par ligne » et « par secteur » sont deux lectures d une meme question -- de quoi
-   * c est fait -- et un onglet sert une autre question, pas une autre vue.
+   * The sectors are the distribution card's second view, behind its selector: by line and
+   * by sector are two readings of one question, what this is made of, and a tab serves
+   * another question rather than another view.
    */
   async function bySector() {
     renderAt('/investissement/analyse');
@@ -1227,12 +1225,9 @@ describe('the Analyse tab of the wealth screen', () => {
   });
 
   /**
-   * L exposition geographique n a jamais eu de source dans ce produit, et elle avait une
-   * carte pleine hauteur pour le dire -- soixante et un mots, sur la categorie et sur
-   * chacun de ses comptes a titres, quatre ecrans de la demonstration. Elle finissait sur
-   * « Cet onglet attend une source », a propos d une barre d onglets qui n en a plus que
-   * deux depuis le 19 aout. La regle du fichier tranche: un bloc dessine sur rien promet
-   * une reponse et rend une excuse.
+   * Geographic exposure has no source in this product, and a full-height card saying so
+   * draws on the category and on each of its securities accounts. The rule of this file
+   * settles it: a block drawn over nothing promises an answer and gives back an excuse.
    */
   it('draws no card for a geographic exposure', async () => {
     renderAt('/investissement/analyse');
@@ -1241,16 +1236,16 @@ describe('the Analyse tab of the wealth screen', () => {
     const panel = detailPanel();
     expect(panel.textContent).not.toContain('Exposition géographique');
     expect(panel.textContent).not.toContain('attend une source');
-    // Ce qui reste est ce qui a une reponse: le cout et la composition.
+    // What is left is what has an answer: the cost and the composition.
     expect(panel.textContent).toContain('Frais courants');
     expect(panel.textContent).toContain('Exposition sectorielle');
   });
 
   /**
-   * Un compte qui tiendra des titres mais n en tient encore aucun garde son onglet et
-   * l ouvre sur une phrase: la question a un sens ici, elle n a simplement pas encore
-   * de reponse. C est ce qui la distingue d une categorie de livrets, qui n a pas
-   * d onglet Analyse du tout parce que la question ne s y posera jamais.
+   * An account that will hold securities and holds none yet keeps its tab and opens it on
+   * a sentence: the question makes sense here, it simply has no answer yet. That is what
+   * separates it from a category of passbooks, which has no Analyse tab at all because
+   * the question will never arise there.
    */
   it('says in one sentence that a securities account with no line has nothing to analyse', async () => {
     renderAt('/investissement/compte/acc-2/lignes');
@@ -1343,15 +1338,15 @@ describe('the first tab, as a table', () => {
   });
 
   /**
-   * Le mot "actif" ne nomme qu une chose sur cet ecran: ce que le lecteur possede par
-   * opposition a ce qu il doit -- le titre qui coiffe les categories sur /patrimoine, en
-   * face de Passifs, et la phrase qui les separe ("Une dette n'est pas un actif").
+   * The word "actif" names one thing on this screen: what the reader owns as against what
+   * they owe. It is the heading over the categories on /patrimoine, facing Passifs, and
+   * the sentence that separates them ("Une dette n'est pas un actif").
    *
-   * La ligne de total du meme tableau disait "3 actifs" au-dessus de trois comptes,
-   * "1 actif" au-dessus d une ligne, et "2 actifs" au-dessus de deux dettes -- soit
-   * exactement le contraire de cette phrase, sur le meme ecran. Elle compte desormais ce
-   * qu elle a sous elle, et le mot vient du perimetre (`ListedThing`, dans
-   * `wealthScreen.ts`, a cote des noms d onglets qui se decident au meme endroit).
+   * A total row that names what it counts itself says "3 actifs" over three comptes,
+   * "1 actif" over one ligne and "2 actifs" over two dettes, which is the opposite of
+   * that sentence on the same screen. It counts what is under it instead, and the word
+   * comes from the perimeter (`ListedThing`, in `wealthScreen.ts`, beside the tab names
+   * decided in the same place).
    */
   it.each([
     ['/investissement', '2 comptes'],
@@ -1402,19 +1397,19 @@ describe('the first tab, as a table', () => {
   });
 
   /**
-   * La bascule "Grouper par type" se lit sur les lignes affichees.
+   * The "Grouper par type" switch is read off the rows on display.
    *
-   * Grouper par type une categorie qui n en porte qu un donne un seul entete au-dessus
-   * de toute la liste: un controle qui ne peut rien apprendre. Il disparait donc, et il
-   * revient de lui-meme le jour ou la categorie gagne un second type, sans qu une liste
-   * de categories meritantes soit tenue a jour quelque part.
+   * Grouping by type a category carrying one type gives a single header over the whole
+   * list: a control that can teach nothing. So it goes, and it comes back by itself the
+   * day the category gains a second type, with no list of deserving categories kept up
+   * to date anywhere.
    */
   it('offers no grouping by type on a category that carries only one', async () => {
     renderAt('/livret');
     await settle();
 
     expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
-    // Et la liste est bien la: c est le controle qui manque, pas son tableau.
+    // And the list is there: it is the control that is missing, not its table.
     expect(screen.getAllByRole('row').some((it) => it.textContent?.includes('Livret A'))).toBe(
       true,
     );
@@ -1424,7 +1419,7 @@ describe('the first tab, as a table', () => {
     renderAt('/investissement');
     await settle();
 
-    // Un PEA et une assurance vie: la question "par type" a deux reponses, donc elle
+    // A PEA and an assurance-vie: the "by type" question has two answers, so it
     // vaut d etre posee.
     expect(screen.getByRole('switch', { name: 'Grouper par type' })).toBeTruthy();
   });
@@ -1546,15 +1541,14 @@ describe('the first tab, as a table', () => {
 /* -------------------------------------------------------------------------- */
 
 /**
- * L adresse d une categorie, qui ne porte plus deux fois le meme mot.
+ * A category's address, which does not carry one word twice.
  *
- * `/investissement/comptes` disait "comptes" a la categorie et "comptes" a son
- * premier onglet. L onglet par defaut n ecrit plus son segment, donc la categorie seule
- * est cet ecran. Trois choses sont tenues ici, et la premiere n est pas negociable:
- * l ancienne forme longue reste une adresse valide et mene au meme ecran; le saut de
- * l une a l autre ne coute aucune entree d historique; et une seule des deux est jamais
- * ecrite, sinon deux adresses designent un ecran et le lecteur ne sait plus laquelle
- * partager.
+ * `/investissement/comptes` says "comptes" for the category and "comptes" for its first
+ * tab. The default tab writes no segment, so the category alone is that screen. Three
+ * things are held here, and the first is not negotiable: the old long form stays a valid
+ * address and leads to the same screen; jumping from one to the other costs no history
+ * entry; and only one of the two is ever written, or two addresses name one screen and
+ * the reader no longer knows which to share.
  */
 describe("a category's address", () => {
   beforeEach(() => {
@@ -1580,8 +1574,8 @@ describe("a category's address", () => {
   });
 
   /**
-   * Une seule forme est ecrite: la carte de la categorie et l onglet lui-meme pointent
-   * tous deux la forme courte, et l autre onglet pend dessous.
+   * One form is written: the category's card and the tab itself both point at the short
+   * form, and the other tab hangs under it.
    */
   it('writes only the short form, everywhere it is written', async () => {
     renderAt('/patrimoine');
@@ -1602,8 +1596,8 @@ describe("a category's address", () => {
   });
 
   /**
-   * L adresse du premier onglet est le prefixe de celle de l autre, donc sans `end` la
-   * barre allumerait deux onglets a la fois depuis Mouvements.
+   * The first tab's address is a prefix of the other's, so without `end` the bar would
+   * light two tabs at once from Mouvements.
    */
   it('lights one tab only, including from the tab hanging under the first', async () => {
     renderAt('/investissement/mouvements');
@@ -1621,15 +1615,13 @@ describe("a category's address", () => {
   });
 
   /**
-   * Les trois adresses retirees le 2026-08-19, qui menent a l ecran qui a repris leur
-   * contenu.
+   * The three withdrawn addresses, which lead to the screen that took their content.
    *
-   * Performance, Analyse et Distribution ont ete des onglets a elles pendant assez
-   * longtemps pour etre dans des favoris et dans des liens envoyes. Chacune est
-   * aujourd hui une rangee du premier onglet, donc chacune doit y mener plutot que de
-   * tomber en erreur ou de rebondir sur la liste des categories. Rien n a ete ajoute pour
-   * cela: c est la meme branche qui renvoie un slug inconnu, et ce test est ce qui dit
-   * qu elle couvre bien ces trois-la.
+   * Performance, Analyse and Distribution were tabs of their own long enough to be in
+   * bookmarks and in links people sent. Each is a row of the first tab now, so each has
+   * to lead there rather than error or bounce onto the list of categories. Nothing was
+   * added for it: the same branch answers an unknown slug, and this test is what says it
+   * covers these three.
    */
   it.each(['performance', 'analyse', 'distribution'])(
     'mene au premier onglet l ancienne adresse /%s d une categorie',
@@ -1641,14 +1633,14 @@ describe("a category's address", () => {
       expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe(
         'true',
       );
-      // Et ce que l adresse promettait est bien sur cet ecran-la.
+      // And what the address promised is on that screen.
       expect(screen.getByRole('heading', { name: 'Performance' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Répartition par compte' })).toBeTruthy();
       expect(screen.getByRole('heading', { name: 'Frais courants' })).toBeTruthy();
     },
   );
 
-  /** La meme chose un niveau plus bas, ou c est une autre branche qui redirige. */
+  /** The same one level down, where another branch does the redirecting. */
   it.each(['performance', 'analyse', 'distribution'])(
     'mene au premier onglet l ancienne adresse /%s d un compte',
     async (slug) => {
