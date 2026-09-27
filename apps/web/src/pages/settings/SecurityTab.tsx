@@ -161,9 +161,9 @@ export function SecurityTab() {
         {/* The heading and the sentence above stay outside: `inert` takes its subtree
             out of the accessibility tree, and a card that named itself and then went
             silent would be worse than the blur it replaces. What is locked is the two
-            gestures the maintainer named — signing the other devices out, and the bin on
-            each row — and the list they act on comes with them, since a bin veiled on
-            its own beside a live row reads as a drawing rather than a refusal. */}
+            gestures that write, signing the other devices out and the bin on each row,
+            and the list they act on comes with them, since a bin veiled on its own
+            beside a live row reads as a drawing rather than a refusal. */}
         <DemoLock noteClassName="px-5 pt-4">
           {isDemo && revokeOthersButton && (
             <div className="flex justify-end border-b border-line px-5 py-3">

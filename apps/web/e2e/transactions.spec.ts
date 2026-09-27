@@ -135,10 +135,8 @@ test.describe('entering, editing and deleting an operation', () => {
     await expect(edited).toBeVisible();
     await expect(edited).toContainText('21,50');
     // The date as the ledger writes it, which is `formatDate` and not the ISO form the
-    // field was filled with. This assertion asked for `2026-07-19` and had done since the
-    // page that rendered dates that way; the table has printed the reader's own format
-    // for longer than that, and the three tests of this file all failed one line earlier
-    // -- on a sidebar entry that no longer exists -- so nothing ever reached it.
+    // field was filled with. An assertion asking for `2026-07-19` here passes only while
+    // nothing reaches it.
     await expect(edited).toContainText('19 juil. 2026');
     await expect(edited).toContainText('1,25');
 

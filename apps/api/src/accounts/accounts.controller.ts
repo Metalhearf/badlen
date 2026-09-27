@@ -56,11 +56,8 @@ export class AccountsController {
   //
   // Both read it through `windowAsked`, which is `GET /dashboard`'s own reading: a year
   // when none is named, and a 400 naming the value and the windows when one is named that
-  // this application has no window for. These two used to land it on `1y` instead, and
-  // the reason was scope and not a decision -- they were left out of the change that
-  // refused it on the dashboard (7 September 2026, whose subject was the category
-  // parameter and its silent fallback to the whole wealth), and the note here said so
-  // until this closed it.
+  // this application has no window for. Landing an unknown window on `1y` instead is what
+  // lets a reader compare a figure over a week with a figure over a year and never know.
   @Get('variations')
   variations(@CurrentUser() user: AuthUser, @Query('window') windowParam?: string) {
     const window: TimeWindow = windowAsked(windowParam, '1y');

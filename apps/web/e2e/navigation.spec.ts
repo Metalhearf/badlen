@@ -86,9 +86,9 @@ test('the two cross-cutting readings are tabs of the wealth screen', async ({ pa
 
 // The accounts screen opens on its categories, and a category opens on the accounts
 // filed under it: the two levels the sidebar entry leads to, one click apart.
-// Out of quarantine, 2026-09-07: it was `test.fixme` under the name 'Comptes opens a
-// category on the accounts it holds'. What it walks to changed twice -- the sidebar entry it started from, and the address it lands on -- so
-// both are rewritten and its name says the section rather than a vanished entry.
+// Named for the section rather than for a sidebar entry: both the entry this walk starts
+// from and the address it lands on have moved before, and a name tied to either goes
+// stale without the walk changing.
 test('a category opens on the accounts it holds', async ({ page }) => {
   await page.getByRole('link', { name: 'Actions & Fonds', exact: true }).click();
   await expect(page).toHaveURL(/\/investissement$/);

@@ -8,12 +8,10 @@ import { RealEstateService } from '../real-estate/real-estate.service';
 /**
  * What a loan funding no property can be told, and what telling it actually builds.
  *
- * The defect: the principal, the rate and the term were written by the property dialog and
- * by no other screen, so a loan added from Ajouter › Emprunt carried none of them for ever
- * and `schedule` was null on it whatever its reader did. The real-estate page drew that
- * loan a card naming the three facts it is missing: the principal, the term or the start day
- * with no door in the application. The day got one on 7 September 2026; the Réglages tab
- * now carries the other two beside it (`LoanTerms` in the web app).
+ * Written by the property dialog and by no other screen, the principal, the rate and the
+ * term never reach a loan added from Ajouter › Emprunt, so `schedule` stays null on it
+ * whatever its reader does and the real-estate page draws it a card naming the facts it
+ * is missing. The Réglages tab is where all three are typed (`LoanTerms` in the web app).
  *
  * WHAT IS PROVEN HERE is the condition, not the presence of the fields: the very route the
  * card calls, against a real PostgreSQL, and then the page's own service reading the row

@@ -166,8 +166,8 @@ const EXPECTATION = {
  * Rows the restore answers for itself, which this bench is told to expect rather than
  * to report.
  *
- * Since 2026-09-20 `POST /data/import` recomputes the net-worth point of the day once
- * the rows have landed, and that is deliberate: the file's own point of today was taken
+ * `POST /data/import` recomputes the net-worth point of the day once the rows have
+ * landed, and that is deliberate: the file's own point of today was taken
  * on the exporting machine, against prices that machine could reach, and the point worth
  * keeping is this instance's reading of the rows it now holds. Nothing is lost, one row
  * is replaced by a better one. Every other day of the history is restored untouched.

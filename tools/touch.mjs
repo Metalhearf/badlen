@@ -498,13 +498,12 @@ function measureTargets([floor, scoped]) {
       // it was missing: whatever the screenful walk never caught with the floor's worth of
       // room on each side was measured wherever the last scroll happened to leave it, edge
       // included, which is the very reading the first pass exists to avoid. Measured on
-      // 2026-08-19: the "Grouper par type" switch of /<categorie> at 820x1180, whose
-      // `::after` gives it a 46 x 45 tap square, came back 45 x 41 and a defect -- and did so
-      // or not depending on the height of the page *above* it, that being what decides
-      // whether any screenful holds it with 44 px to spare. Shortening a row therefore
-      // reddened this sweep on a control nobody had touched. Centring costs one in-page
-      // scroll per unmeasured target and can only give a target more room, never less, so a
-      // short reading after it is a short target.
+      // Without centring, a target's reading depends on the height of the page ABOVE it,
+      // that being what decides whether any screenful holds it with 44 px to spare: a
+      // control whose `::after` gives it a 46 x 45 tap square comes back 45 x 41 and a
+      // defect, and shortening a row somewhere else is enough to flip it. Centring costs
+      // one in-page scroll per unmeasured target and can only give a target more room,
+      // never less, so a short reading after it is a short target.
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       attempt(el, margin);
     }

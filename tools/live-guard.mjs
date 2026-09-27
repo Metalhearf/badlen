@@ -8,20 +8,18 @@
  * database at all is green from end to end. One of them was red for 81 commits and no run
  * ever mentioned it.
  *
- * What is asserted is that no test was left unrun, test by test. It used to be a total:
- * `{ passed: 54, skipped: 3, failed: 0, fileRuns: 7 }`, exact. That went red on the next
- * commit that added a live test, which is a false alarm on a guard whose whole value is
- * being believed when it speaks -- and the cure for a guard that cries wolf is always to
- * delete the guard, which would reopen the hole. A total is not the property anyway: 54
- * was a consequence of how many tests happened to be written, and it moves for reasons
- * that have nothing to do with whether they ran. So: do not put a count back. Adding a
- * live test must leave this silent. If you want the numbers, they are printed below,
- * unasserted.
+ * What is asserted is that no test was left unrun, test by test. An exact total
+ * (`{ passed: 54, skipped: 3, failed: 0 }`) goes red on the next commit that adds a live
+ * test, which is a false alarm on a guard whose whole value is being believed when it
+ * speaks, and the cure for a guard that cries wolf is always to delete it and reopen the
+ * hole. A total is not the property anyway: it is a consequence of how many tests happen
+ * to be written, and it moves for reasons that have nothing to do with whether they ran.
+ * So: do not put a count back. Adding a live test must leave this silent. If you want the
+ * numbers, they are printed below, unasserted.
  *
- * `fileRuns` in particular proves nothing on its own, which was checked rather than
- * assumed: with no LIVE_DB_URL the files are still loaded and still reported, so all the
- * runs are there and every one of them is green and empty. Being loaded and having run
- * are different facts.
+ * `fileRuns` in particular proves nothing on its own: with no LIVE_DB_URL the files are
+ * still loaded and still reported, so all the runs are there and every one of them is
+ * green and empty. Being loaded and having run are different facts.
  *
  * The four that carry the meaning:
  *

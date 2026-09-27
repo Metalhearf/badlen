@@ -241,11 +241,10 @@ function ApiKeysCard() {
         {!isDemo && newKeyButton}
       </div>
 
-      {/* Minting a key on the shared demonstration account would hand the next visitor
-          a live credential against it, which is the leak the maintainer named, and revoking
-          one takes away a key somebody else is holding. So the whole of the card under
-          its heading goes behind the veil, the button moving out of the heading row to
-          join it. */}
+      {/* Minting a key on the shared demonstration account would hand the next visitor a
+          live credential against it, and revoking one takes away a key somebody else is
+          holding. So the whole of the card under its heading goes behind the veil, the
+          button moving out of the heading row to join it. */}
       <DemoLock className="mt-4">
         {isDemo && newKeyButton && <div className="mb-4 flex">{newKeyButton}</div>}
 

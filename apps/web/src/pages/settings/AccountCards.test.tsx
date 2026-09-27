@@ -957,10 +957,10 @@ describe('the export announces the achievement it has just earned', () => {
 });
 
 /**
- * The two cards the maintainer named on this tab: the name and the email, and the
- * password. Both write to the one account every visitor of the demonstration shares, so
- * either of them succeeding would take the demonstration away from the next reader —
- * and the server has always refused them, silently as far as this screen was concerned.
+ * The two writing cards of this tab: the name and the email, and the password. Both write
+ * to the one account every visitor of the demonstration shares, so either of them
+ * succeeding would take the demonstration away from the next reader. The server refuses
+ * them, silently as far as this screen can tell.
  *
  * The export card below them is deliberately not locked: it works on the demonstration
  * account, and taking a backup is one of the things a visitor is meant to try.

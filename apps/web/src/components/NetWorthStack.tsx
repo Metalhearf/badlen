@@ -469,11 +469,11 @@ function StackTooltip({
 
           `net` and not the gap alone, and that half is not decoration. The gap is a debt
           only where the total line *is* a net worth and the bands are the gross assets
-          under it. Where the two are the same quantity read two ways -- a category's own
-          curve against the accounts filed in it -- any difference between them is the two
-          disagreeing, and calling it a debt names the wrong thing: measured on the seeded
-          savings category, 428 EUR of disagreement between a modelled history and the
-          accounts' typed balances printed "Dont dettes -428 EUR" on a passbook. */}
+          under it. Where the two are the same quantity read two ways, a category's own
+          curve against the accounts filed in it, any difference between them is the two
+          disagreeing, and calling it a debt names the wrong thing: a few hundred euros
+          between a modelled history and the accounts' typed balances would print "Dont
+          dettes" on a category of passbooks. */}
       {net && debts > 0.5 && (
         <div className="mt-1 flex items-center gap-2 border-t border-line pt-1">
           <span className="flex-1 text-ink-soft">{t('netWorth.stack.debts')}</span>

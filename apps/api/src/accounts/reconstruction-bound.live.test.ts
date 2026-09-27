@@ -13,7 +13,7 @@ import type { EtfPriceService } from '../integrations/etf-price.service';
 const unusedPerformance = null as never;
 
 /**
- * The bound on the rebuilt history, measured on the case section 23 measured.
+ * The bound on the rebuilt history, measured on the case below.
  *
  * One line, 30 units of a fund, entered in June 2026. Yahoo answers `max`, so the
  * price history reaches back to 1 January 2019, when the unit was worth 200 EUR

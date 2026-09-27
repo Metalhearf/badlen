@@ -203,13 +203,12 @@ export async function openRoute(
  * Signs in once as the seeded demo visitor and returns the storage state.
  *
  * Once, not per viewport or per palette: signing in again at every width is a form to
- * walk and a session to prove for nothing. Not the rate limiter, which this note used to
- * name: neither `/auth/config` nor `/auth/demo` carries a tier decorator, so both sit in
- * the generous global budget of `apps/api/src/common/throttling.ts` -- 300 a minute, per
- * route and per address -- and a sweep's two dozen sign-ins never come near it. The run
- * that re-examined this on 2026-09-21 found not one 429 in the API log either, and by
- * then the wrong name had cost an investigation: "the sign-in screen goes mute" has two
- * causes, and the limit is neither. One is the demo button below, which does not exist until
+ * walk and a session to prove for nothing. Not the rate limiter: neither `/auth/config`
+ * nor `/auth/demo` carries a tier decorator, so both sit in the generous global budget of
+ * `apps/api/src/common/throttling.ts`, 300 a minute per route and per address, and a
+ * sweep's two dozen sign-ins never come near it. Naming the limit here costs an
+ * investigation, because "the sign-in screen goes mute" has two causes and the limit is
+ * neither. One is the demo button below, which does not exist until
  * `GET /auth/config` has answered. The other is the browser losing the dev server
  * mid-load (`net::ERR_NETWORK_CHANGED` on modules Vite was still serving), which leaves
  * `Login.tsx` unmounted and nothing on the page for any wait here to find.

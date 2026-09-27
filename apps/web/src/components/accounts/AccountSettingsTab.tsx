@@ -242,12 +242,10 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
             </Button>
             {/* Taking the date back, drawn whenever there is one to take back. Reaching
                 the empty state by accident is refused above; reaching it on purpose is
-                offered here, on every account this card is drawn for -- a mortgage
-                included. It was withheld on a loan funding a property until 2026-09-08,
-                because emptying the day left that property valued as if its debt were
-                repaid; what a loan owes is the balance its reader stated now
-                (`RealEstateService`), so there is no figure left for this button to
-                spoil and no reason to withhold it. */}
+                offered here, on every account this card is drawn for, a mortgage
+                included. What a loan owes is the balance its reader stated
+                (`RealEstateService`) rather than what its schedule implies, so emptying
+                the day spoils no figure. */}
             {removalOffered && (
               <Button
                 type="button"

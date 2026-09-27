@@ -348,7 +348,7 @@ export function AllocationCard({
  * insetting every block by half of this on each of its sides. One number is then the
  * whole answer -- between two blocks and at the outer edge of the chart alike -- and
  * moving it is an edit of this line and of nothing else. 4px is a starting point the
- * owner chose on 2026-09-20, not a measurement.
+ * owner chose, not a measurement.
  */
 const CELL_GAP = 4;
 

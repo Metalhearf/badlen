@@ -9,14 +9,12 @@ import { windowAsked } from './window-param';
 /**
  * The three routes that take `?window=`, held against one another.
  *
- * They read one parameter against one list and they used to read it in three places, of
- * which one had stopped agreeing with the other two: `GET /dashboard` refused a word it
- * had no window for from 7 September 2026, while `GET /accounts/variations` and
- * `GET /accounts/:id/performance` went on answering for a year instead. That is the
- * defect of that same day, in the family the day was about: a value nobody could honour
- * replaced by a plausible one, and nothing in the answer saying so. A reader pressing a
- * chip on the Performance tab compares a figure over a week with a figure over a year
- * with no way of telling.
+ * They read one parameter against one list. Read in three places, one of them stops
+ * agreeing with the other two: `GET /dashboard` refusing a word it has no window for
+ * while `GET /accounts/variations` and `GET /accounts/:id/performance` answer for a year
+ * instead is a value nobody could honour replaced by a plausible one, with nothing in the
+ * answer saying so. A reader pressing a chip on the Performance tab then compares a
+ * figure over a week with a figure over a year and has no way of telling.
  *
  * So the assertion is not that each route refuses something. It is that the three refuse
  * the same values, accept the same values, and say the same sentence, which is what
