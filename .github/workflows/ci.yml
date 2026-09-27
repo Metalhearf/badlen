@@ -407,7 +407,7 @@ jobs:
         # 8s against a 30s budget. What one worker takes is the suite figure in the cost
         # block above; four workers were never timed, so nothing is claimed for them.
         #
-        # The three content-security-policy tests report as skipped here: they need the
+        # The four content-security-policy tests report as skipped here: they need the
         # app served with the policy, which the dev server does not send, so the image job
         # below runs them against the container that does.
         run: pnpm --filter @badlen/web test:e2e --workers=1
@@ -505,19 +505,23 @@ jobs:
           # notice: the About screen compiles its copy in at build time and would keep
           # showing the right number over an API that had stopped knowing its own.
           test "$(curl -fsS "$APP_URL/api/version")" = "{\"version\":\"$(tr -d '[:space:]' < VERSION)\"}"
+          # And that the policy is on the wire. The browser tests below skip themselves
+          # when the header is absent, and four skipped tests read as a green job.
+          curl -fsS -D - -o /dev/null "$APP_URL/connexion" | grep -qi '^content-security-policy:'
 
       # Node comes in only now: the image either boots or it does not, and finding
       # that out should not wait behind an install.
       - uses: ./.github/actions/node-toolchain
 
+      # The shared package is built here although this job tests the image rather than
+      # the local code: e2e/routes.ts reads the route table through @badlen/shared, and
+      # without its build the suite below loads no test at all.
       - uses: ./.github/actions/workspace-install
-        with:
-          shared: 'false'
 
       - uses: ./.github/actions/chromium
 
       - name: The security policy, walked in a browser
-        # The three tests the dev server cannot run, against the one thing that
+        # The four tests the dev server cannot run, against the one thing that
         # serves the policy: this image. A blocked script is invisible to the app and
         # leaves a blank page in production, so this is the only cover it has.
         # Playwright reuses what is already serving that origin, so no dev server
