@@ -141,10 +141,10 @@ export class RealEstateService {
 
     /* The two perimeters of the tiles, and the reason they differ.
 
-       The VALUE is the walls this page lists: paper real estate is a category of its own
-       since 2026-09-05, and which properties those are is asked of `accountCategoryOf`
-       rather than restated here, so the heading of the page and the tile under it cannot
-       come to disagree by a thousand euros the way they once did.
+       The VALUE is the walls this page lists. Paper real estate is a category of its
+       own, and which properties those are is asked of `accountCategoryOf` rather than
+       restated here, so the heading of the page and the tile under it cannot come to
+       disagree by a thousand euros.
 
        The DEBT is EVERY loan, because what a reader owes does not depend on the nature of
        what it funded. Narrowing it to the walls' own loans is what left a SCPI bought on

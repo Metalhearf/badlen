@@ -22,7 +22,7 @@ import { TransactionsService } from '../transactions/transactions.service';
  *
  * - The state a reader's database is actually in the moment after `migrate deploy`. The
  *   migration is additive and writes no value, so every existing category comes out of it
- *   with `seedKey` null — including the one the reader renamed months ago, whose name
+ *   with `seedKey` null, including the one the reader renamed months ago, whose name
  *   matches nothing any more. The first test puts a database in exactly that state and
  *   runs the catch-up on it.
  * - `@@unique([userId, seedKey])`, which is an index and not code: only PostgreSQL can

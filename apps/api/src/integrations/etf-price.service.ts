@@ -26,8 +26,8 @@ interface HistoryPoint {
 /**
  * Closes always travel with the currency they are quoted in. Returned bare, a caller
  * storing them assumes EUR: a US listing's dollars and an LSE listing's pence land in
- * price history labelled EUR, and the valuation — which selects EUR rows — takes them
- * for euros.
+ * price history labelled EUR, and the valuation selects EUR rows and takes them for
+ * euros.
  *
  * `currency` is null when Yahoo did not state one, and `points` is then empty:
  * closes we cannot label are closes we refuse to hand back, because the only

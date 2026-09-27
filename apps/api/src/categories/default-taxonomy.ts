@@ -278,11 +278,11 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
  * consumption?" is a judgement about two particular families, and there is nothing on a
  * node for it to be read off.
  *
- * By key and not by name, which is what the whole column is for: everything downstream
- * of `isNonExpense` — the donut, the budget, the recurring charges, the insights, the
- * recommendations, the profile — drops what carries one of these, and a reader who calls
+ * By key and not by name, which is what the whole column is for. Everything downstream
+ * of `isNonExpense` drops what carries one of these: the donut, the budget, the
+ * recurring charges, the insights, the recommendations, the profile. A reader who calls
  * `Mouvements internes` something of their own has not turned their transfers into
- * spending. Naming them by label is exactly what used to make that happen.
+ * spending, which is what naming them by label does.
  */
 export const NON_EXPENSE_KEYS = new Set(['epargne-et-placements', 'mouvements-internes']);
 

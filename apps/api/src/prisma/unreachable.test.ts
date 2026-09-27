@@ -4,10 +4,10 @@ import { isDatabaseUnreachable } from './unreachable';
 /**
  * The predicate three boot-time hooks lean on.
  *
- * It decides whether a failure is "the database is not there" — in which case the
- * hook logs a line and lets the API come up — or a real fault to raise. Getting it
- * wrong the generous way swallows genuine bugs at startup; getting it wrong the
- * strict way is a crash loop: with Postgres a few seconds behind, the API dies in
+ * It decides whether a failure is "the database is not there", in which case the hook
+ * logs a line and lets the API come up, or a real fault to raise. Getting it wrong the
+ * generous way swallows genuine bugs at startup; getting it wrong the strict way is a
+ * crash loop: with Postgres a few seconds behind, the API dies in
  * `DemoSeedService.onApplicationBootstrap` and the container restarts for ever, with a
  * Prisma stack trace as its only word to the operator.
  */

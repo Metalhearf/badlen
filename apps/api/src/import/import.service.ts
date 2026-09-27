@@ -138,12 +138,11 @@ export class ImportService {
     const from = dates[0] ?? null;
     const to = dates[dates.length - 1] ?? null;
 
-    // Decimal, not floats. `canonicalTransactionSchema` accepts any number of
-    // decimals, and past two the exact sum often lands on a half-cent — where
-    // `toFixed(2)` on a float arbitrates by the float's bits instead of rounding up.
-    // A random sweep over three-decimal batches had 4 of 39 reporting one of these
-    // totals a cent out, in the very function whose job is to let a caller check a
-    // batch before writing it.
+    // Decimal, not floats. `canonicalTransactionSchema` accepts any number of decimals,
+    // and past two the exact sum often lands on a half-cent, where `toFixed(2)` on a
+    // float arbitrates by the float's bits instead of rounding up. That puts a total a
+    // cent out in the very function whose job is to let a caller check a batch before
+    // writing it.
     let inflow = new Decimal(0);
     let outflow = new Decimal(0);
     for (const i of items) {

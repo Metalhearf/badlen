@@ -9,7 +9,7 @@ import { fakePriceHistory } from '../common/fake-prices';
  *
  * The freshness table beside this one covers the four kinds the product prices,
  * every one of them carrying a quote date. An account valued by a balance the
- * reader typed — a flat, a share of a property fund, a crowdlending position —
+ * reader typed (a flat, a share of a property fund, a crowdlending position)
  * enters none of it: whatever day it was written, it weighs in today's net worth
  * exactly like an ETF refreshed this morning, and those are often the largest
  * figures on the page.

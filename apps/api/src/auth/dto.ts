@@ -26,9 +26,9 @@ import { ClearableDecimalString, POSITIVE_AMOUNT } from '../common/decimal-input
  * they type has to be the rule all three enforce; `packages/shared/src/password.ts`
  * holds the two figures and the reasoning behind them.
  *
- * Composed rather than a bare pair of decorators so that adding a rule — a blocklist of
- * breached passwords is the one this policy is still missing — lands in one place and
- * on all three screens at once.
+ * Composed rather than a bare pair of decorators so that adding a rule lands in one
+ * place and on all three screens at once. The rule this policy is still missing is a
+ * blocklist of breached passwords.
  */
 function IsChosenPassword(): PropertyDecorator {
   return applyDecorators(
@@ -48,8 +48,8 @@ function IsChosenPassword(): PropertyDecorator {
  * is four characters; a minimum here would lock them all out of an application whose
  * stored hash still verifies. The ceiling is the opposite case and belongs on every one
  * of them: without it the body parser's 25 MB is the real bound, and argon2 spends
- * ~700 ms on such a body against ~300 ms on a legitimate one — twice the cost of a
- * sign-in attempt, charged to an unauthenticated caller. Refused here, argon2 never
+ * ~700 ms on such a body against ~300 ms on a legitimate one, twice the cost of a
+ * sign-in attempt and charged to an unauthenticated caller. Refused here, argon2 never
  * runs.
  */
 function IsPasswordProof(): PropertyDecorator {

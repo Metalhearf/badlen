@@ -125,10 +125,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * `isEnabled()` reads a row, and with the database not yet accepting connections that
    * read throws out of the bootstrap hook. Left to escape, it kills the process, and a
    * self-hoster whose Postgres is a few seconds behind gets a container that restarts for
-   * ever and a Prisma stack trace for an explanation. The API is
-   * perfectly able to come up without a database — `/api/health` says `db: down`,
-   * and the web app has a stated wait for exactly that — so a database that is not
-   * there is one line in the log, and the seeding happens on the next start.
+   * ever and a Prisma stack trace for an explanation. The API comes up perfectly well
+   * without a database: `/api/health` says `db: down` and the web app has a stated wait
+   * for exactly that. So a database that is not there is one line in the log, and the
+   * seeding happens on the next start.
    */
   async onApplicationBootstrap(): Promise<void> {
     try {

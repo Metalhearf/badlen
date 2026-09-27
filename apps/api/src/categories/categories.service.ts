@@ -36,16 +36,16 @@ export const NON_EXPENSE_CATEGORIES = new Set([
 /**
  * Is this the category of a move rather than of spending? Key first, then name.
  *
- * The one form of the question, and always asked of a top-level row — every caller
- * hands it the answer of `topLevelCategory`. There used to be a second form, the same
- * rule written as a Prisma `where` for the queries that filtered in the database, and
- * keeping the two in step was a standing cost: renaming is cosmetic and moving is
- * semantic, so a child the reader moved has to answer through whoever it now hangs from
- * on both sides, or the same euro is spending on one screen and a move on the other.
- * That form is gone with the last query that used it. It was also half of a rule that
- * looked complete — spreading it into a `where` excluded the categories and said nothing
- * about a transfer between the reader's own accounts, which is the other half — and four
- * screens reached for it and announced figures a third too high for it.
+ * The one form of the question, always asked of a top-level row: every caller hands it
+ * the answer of `topLevelCategory`.
+ *
+ * Writing the same rule a second time as a Prisma `where`, so a query can filter in the
+ * database, costs more than it saves. Renaming is cosmetic and moving is semantic, so a
+ * child the reader moved has to answer through whoever it now hangs from on both sides,
+ * or the same euro is spending on one screen and a move on the other. A `where` is also
+ * only half the rule: it excludes the categories and says nothing about a transfer
+ * between the reader's own accounts, which is the half that makes a figure a third too
+ * high.
  */
 export function isNonExpense(
   category: { name: string; seedKey?: string | null } | null | undefined,
@@ -67,9 +67,9 @@ const UNCATEGORIZED_SEED_KEY = 'uncategorized';
 /**
  * Counted outflows summed into their top-level category, heaviest first.
  *
- * Apart from the reading that fetches them so that /insights can group one set of rows
- * two ways — by label for the biggest-expenses podium, by category for the one beside it
- * — without reading the reader's operations twice for one page.
+ * Apart from the reading that fetches them, so /insights can group one set of rows two
+ * ways (by label for the biggest-expenses podium, by category for the one beside it)
+ * without reading the reader's operations twice for one page.
  */
 export function summarizeSpending(rows: CountedTransaction[]): CategorySummaryRow[] {
   // Sum into the top-level bucket, so two sub-categories of one parent land on the same

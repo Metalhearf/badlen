@@ -81,7 +81,7 @@ const countTo = (target: number, pick: (f: Facts) => number) => (f: Facts) => ({
 });
 
 export const ACHIEVEMENTS: AchievementDef[] = [
-  // Tier 1 — taking hold. Deliberately trivial: the first one is already earned
+  // Tier 1, taking hold. Deliberately trivial: the first one is already earned
   // by being here, and the rest are a few clicks.
   { key: 'account_created', tier: 1, done: () => true },
   { key: 'theme_picked', tier: 1 },
@@ -91,7 +91,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { key: 'course_first_section', tier: 1 },
   { key: 'pyramid_visited', tier: 1 },
 
-  // Tier 2 — steering. Real use of the daily surfaces.
+  // Tier 2, steering. Real use of the daily surfaces.
   { key: 'three_accounts', tier: 2, progress: countTo(3, (f) => f.accounts) },
   { key: 'categorized_10', tier: 2, progress: countTo(10, (f) => f.categorizedTransactions) },
   { key: 'privacy_tried', tier: 2 },
@@ -100,7 +100,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { key: 'tracked_3m', tier: 2, progress: countTo(90, (f) => f.daysTracked) },
   { key: 'course_chapter_1', tier: 2 },
 
-  // Tier 3 — command. Hygiene and the features that repay some effort.
+  // Tier 3, command. Hygiene and the features that repay some effort.
   { key: 'totp_enabled', tier: 3, done: (f) => f.totpEnabled },
   { key: 'category_rule', tier: 3, done: (f) => f.categoryRules >= 1 },
   { key: 'sub_category', tier: 3, done: (f) => f.subCategories >= 1 },
@@ -128,7 +128,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   { key: 'course_chapters_4', tier: 3 },
 
-  // Tier 4 — expert. Reachable, but not in a weekend. No "perfect quiz" here: the
+  // Tier 4, expert. Reachable, but not in a weekend. No "perfect quiz" here: the
   // answers are changeable and explained on the spot, so it would prove nothing.
   { key: 'course_done', tier: 4 },
   { key: 'categorized_95', tier: 4, progress: (f) => ({ current: categorizedPct(f), target: 95 }) },

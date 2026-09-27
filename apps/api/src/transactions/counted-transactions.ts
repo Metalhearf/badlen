@@ -79,11 +79,11 @@ export async function countedTransactions(
   if (scope.accountIds && scope.accountIds.length === 0) return [];
 
   // One read of the reader's period, and the scope narrowed on it afterwards. The
-  // pairing has to see every account — the counterpart of a leg on the account being
-  // looked at is by definition on another one — so a second, narrower query would only
-  // be re-reading a subset of what is already here. It also means the scope can never
-  // reach outside this reader: an account id that is not theirs matches nothing rather
-  // than matching their rows' neighbour.
+  // pairing has to see every account, since the counterpart of a leg on the account
+  // being looked at is by definition on another one, so a second and narrower query
+  // would only re-read a subset of what is already here. It also means the scope can
+  // never reach outside this reader: an account id that is not theirs matches nothing
+  // rather than matching their rows' neighbour.
   const rows = await prisma.transaction.findMany({
     where: { account: { userId }, ...dateWhere(scope) },
     select: {
@@ -126,11 +126,10 @@ const AVERAGE_MONTHS = 12;
  * What a month costs this reader: their real spending over the twelve months behind
  * `now`, divided by twelve.
  *
- * Two screens ask it — the average monthly spend of `/profile`, and the months of
- * emergency fund `/recommendations` derives by dividing the reader's cash into it — and
- * they had a character-for-character copy of it each. One figure, one function: they
- * cannot drift apart, and neither can drift from the budget, because all three now read
- * `countedTransactions`.
+ * Two screens ask it: the average monthly spend of `/profile`, and the months of
+ * emergency fund `/recommendations` derives by dividing the reader's cash into it. One
+ * figure and one function, so the two cannot drift apart, and neither can drift from the
+ * budget, because all three read `countedTransactions`.
  *
  * Every account, not just the current ones: a direct debit charged to a savings account
  * is money the reader spent, and a cushion sized on a figure that ignored it would be
@@ -168,7 +167,7 @@ async function categoryTree(prisma: PrismaService, userId: string): Promise<Cate
 /**
  * The category an operation is grouped under: itself when it is top-level, its parent
  * when it is not. Answers the row and not just its name, because the two questions asked
- * of it want different halves — the display wants the name the reader gave it, the
+ * of it want different halves: the display wants the name the reader gave it, the
  * non-expense exclusion wants the seed key no rename touches.
  */
 function topLevelCategory(

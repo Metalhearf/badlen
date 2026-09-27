@@ -29,8 +29,8 @@ const CATEGORIES = [
  *
  * `onDelete: SetNull` on the tree means deleting a parent does not take its children:
  * they come back up to the root, keeping the key that says which family they belong to.
- * The withdrawal filed under one of them is still a move and not spending, and the only
- * thing left to say so is that key — there is no parent to ask any more.
+ * The withdrawal filed under one of them is still a move and not spending, and with no
+ * parent left to ask, that key is the only thing that says so.
  */
 const ORPHANED = [
   { id: 'daily', userId: 'u1', name: 'Vie quotidienne', parentId: null },
@@ -49,9 +49,9 @@ const ORPHANED = [
  * `Vie quotidienne`, which `patch` allows: the child carries nothing under it.
  *
  * Renaming is cosmetic, moving is semantic. The key survives a rename and yields to a
- * move, so what this row answers for now is the family it hangs from — and both halves
- * of the exclusion have to say so, or the same euro is spending on one screen and a
- * move on the other.
+ * move, so what this row answers for now is the family it hangs from. Both halves of the
+ * exclusion have to say so, or the same euro is spending on one screen and a move on the
+ * other.
  */
 const MOVED = [
   { id: 'daily', userId: 'u1', name: 'Vie quotidienne', parentId: null },

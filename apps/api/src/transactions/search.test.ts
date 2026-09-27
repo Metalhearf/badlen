@@ -11,8 +11,8 @@ import { TransactionsService } from './transactions.service';
  * a term matched against those 200 answers "no such payment" about an operation sitting at
  * row 3000. That is a worse failure than the truncated count this page was just repaired
  * for, because a list makes no promise and a search makes one: it says it looked. So the
- * term is applied where the count is, in the database, and the two things that proves are
- * held below — the match is found beyond the first page, and `total` is how many
+ * term is applied where the count is, in the database. The two things that proves are
+ * held below: the match is found beyond the first page, and `total` is how many
  * operations match rather than how many came back.
  *
  * The second promise is that it looked at the words a reader actually types. Bank labels on

@@ -13,25 +13,20 @@ import { RealEstateService } from './real-estate.service';
 /**
  * WHO ANSWERS THE DEBT: the balance the reader stated, on every screen, in every state.
  *
- * There were three answers to "how much does this reader still owe" and the one on screen
- * was the lowest. `ValuationService` subtracted the stated balances; `GET /real-estate`
- * summed the balances a reconstructed amortization implied; and /immobilier recomputed a
- * third total in the browser over the loans of the walls it listed. Measured on the reader
- * below, on 2026-09-07:
+ * Three places can answer "how much does this reader still owe". `ValuationService`
+ * subtracts the stated balances, `GET /real-estate` can sum the balances a reconstructed
+ * amortization implies, and /immobilier could recompute a third total in the browser over
+ * the loans of the walls it lists. On the reader below those three answers are 246 000,00,
+ * 244 516,40 and 200 168,57, so the tile the reader looks at runs 45 831,43 short of their
+ * debt and their net worth reads 20 169 too high.
  *
- *     /patrimoine, Prets / passifs, the stated balances    246 000,00
- *     GET /real-estate, totals.debt, the schedules         244 516,40
- *     /immobilier, the "Capital restant du" tile           200 168,57
+ * THE RULE, held here: the stated balance is a DATUM, the schedule is a MODEL, and a model
+ * does not replace a datum, least of all in silence.
  *
- * The tile the reader actually looks at was 45 831,43 short of their debt and their net
- * worth was 20 169 too high. THE RULE, held here: the stated balance is a DATUM, the
- * schedule is a MODEL, and a model does not replace a datum -- least of all in silence.
- *
- * SIX GESTURES reached the same wrong figure, and every one of them is a gesture a reader
- * is entitled to make: the defect was never in the writing. Each has a block below, and
- * each asserts the FIGURE THE SCREEN SHOWS -- `totals`, which /immobilier now renders
- * verbatim -- and not the absence of a write, which says nothing about what the reader
- * then reads.
+ * SIX GESTURES can reach the wrong figure, and every one is a gesture a reader is entitled
+ * to make. Each has a block below, and each asserts the FIGURE THE SCREEN SHOWS, `totals`,
+ * which /immobilier renders verbatim, rather than the absence of a write, which says
+ * nothing about what the reader then reads.
  */
 
 const USER = 'user-1';

@@ -3,11 +3,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The two throwaway-database tools refuse to touch the databases someone is running,
- * and they name them. A name is only a guard while it is the name Docker really gives
- * the container: `badlen-db-dev` was pinned as a `container_name` until c52f7455 took
- * every `container_name` out, after which the guard listed a container that has not
- * existed since and refused nothing.
+ * The two throwaway-database tools refuse to touch the databases someone is running, and
+ * they name them. A name is only a guard while it is the name Docker really gives the
+ * container: drop a `container_name` from a compose file and the guard goes on listing a
+ * container nothing answers to, refusing nothing.
  *
  * So the names are not read from the tools and compared to a literal here; they are
  * derived from the compose files, which is where the truth moves.

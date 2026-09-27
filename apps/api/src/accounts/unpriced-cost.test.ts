@@ -9,24 +9,18 @@ import { AnalyticsService } from '../analytics/analytics.service';
  *
  * A hand-typed fund whose ticker no source knows is the ordinary case, not an outage:
  * nothing in the product refuses such a line, and a reader who owns one owns it for
- * years. `/patrimoine` has always answered it right, because `counted-cost.ts` holds the
- * rule it applies -- a line that does not weigh its real value does not bring its cost
- * either, or the zero it contributes reads as a total loss on it. `/performance` did not
- * ask that rule, and on the audit's sequence of 2026-09-07 the two screens answered the
- * same two rows ten thousand euros and one sign apart:
+ * years. The rule both screens apply is in `counted-cost.ts`: a line that does not weigh
+ * its real value does not bring its cost either, or the zero it contributes reads as a
+ * total loss on it.
  *
- *     /patrimoine, PEA row      valeur 11 000,00 EUR   gain +2 000,00 EUR (+22,22 %)
- *     /performance              Versements 19 000, Valeur investie 11 000,
- *                               Plus-value latente -8 000,00 EUR (-42,11 %)
- *
- * A reader up 2 000 read that they were down 8 000, in the large negative ink, with only
- * `SeriesGapNote` under it -- and that sentence is about the freshness of the curve's
- * points, not about the sign of a plus-value.
+ * A screen that skips that rule sends the same two rows out ten thousand euros and one
+ * sign apart, a PEA up 2 000 read as down 8 000 in the large negative ink, with only
+ * `SeriesGapNote` under it, and that sentence is about the freshness of the curve's
+ * points rather than the sign of a plus-value.
  *
  * So this file pins the agreement rather than either figure: whatever the two screens
- * answer, they answer the same thing, and neither invents a loss. The last case is the
- * one that keeps the fix from being a mute button: with every line quoted, the figure is
- * still rendered.
+ * answer, they answer the same thing, and neither invents a loss. The last case keeps
+ * that from being a mute button: with every line quoted, the figure is still rendered.
  */
 
 const USER = 'user-1';

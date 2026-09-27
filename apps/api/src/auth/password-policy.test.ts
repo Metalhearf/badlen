@@ -16,10 +16,12 @@ import { runWithLocale } from '../common/request-locale';
 /**
  * The password policy, one test per rule.
  *
- * Three screens choose a password and four places read one as proof, which is seven
- * chances for a rule to be copied wrong or left out. This file is the proof that there is
- * one policy: each rule is asserted on every route that should carry it, and — the half
- * that is easy to forget — on the routes that should not.
+ * Three screens choose a password and four fields read one as proof, so there are seven
+ * chances for a rule to be copied wrong or left out. Each rule is asserted on every route
+ * `CHOICES` and `PROOFS` name, and, the half that is easy to forget, on the routes that
+ * must not carry it. The field outside those two lists is
+ * `ChangePasswordDto.currentPassword`, which spells its ceiling by hand rather than
+ * taking `IsPasswordProof()`.
  *
  * The figures are read from `@badlen/shared` rather than typed, so lowering the minimum
  * cannot leave a green suite asserting the old one. What the sentences quote is checked

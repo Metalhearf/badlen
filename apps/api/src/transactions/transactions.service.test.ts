@@ -502,8 +502,8 @@ describe('the category the reader renamed', () => {
 
   it('files two levels deep on an account seeded with the ten flat names', async () => {
     // The population the migration lands on hardest: ten top-level categories, no
-    // children, three of whose names — `Logement`, `Santé`, `Revenus` — are also names
-    // in the tree, so `adoptSeedKeys` gives them a key. Carrying a key must change
+    // children, three of whose names (`Logement`, `Santé`, `Revenus`) are also names in
+    // the tree, so `adoptSeedKeys` gives them a key. Carrying a key must change
     // nothing about how deep the operation is filed: the electricity bill belongs under
     // `Logement > Énergie` as it did before the column existed.
     //
@@ -539,7 +539,7 @@ describe('the category the reader renamed', () => {
     // since no root carries that name any more.
     //
     // Two things must not happen here. A second `Vie quotidienne` must not be written
-    // beside the first — that is what the create route refuses and what the index cannot
+    // beside the first, which is what the create route refuses and what the index cannot
     // refuse at the top level, since PostgreSQL never compares two NULL parents equal.
     // And the groceries must not be filed into the row that holds the name, because it
     // answers for another family: `isNonExpense` calls that family a move, so they would
@@ -562,8 +562,8 @@ describe('the category the reader renamed', () => {
 
   it('writes nothing into a child that holds the name but answers for another family', async () => {
     // The same rule, one storey down. The reader deleted `Logement > Eau`, moved
-    // `Mouvements internes > Chèque` under `Logement` — `patch` allows it, the child
-    // carries nothing — and renamed it `Eau`, which no sibling holds any more.
+    // `Mouvements internes > Chèque` under `Logement`, which `patch` allows because the
+    // child carries nothing, and renamed it `Eau`, which no sibling holds any more.
     //
     // The water bills must not land there. That row answers for a non-expense family,
     // so they would leave the insights, the recommendations and the profile while still
@@ -590,9 +590,9 @@ describe('the category the reader renamed', () => {
 
   it('files into a sibling of the same branch that took the name of a deleted child', async () => {
     // The other side of the guard above, and the case it must not catch. The reader
-    // deleted `Logement > Énergie`, then renamed `Logement > Eau` to `Énergie` — both
-    // gestures the product offers, and the second one is exactly the rename this whole
-    // change exists to respect. The row keeps `logement/eau`.
+    // deleted `Logement > Énergie`, then renamed `Logement > Eau` to `Énergie`. Both are
+    // gestures the product offers, and the second is exactly the rename the seed keys
+    // exist to respect. The row keeps `logement/eau`.
     //
     // Nothing here is at risk: the row hangs under `Logement`, so the donut, the budget
     // and the database filter all answer `logement` for it, and no family's key ends up
@@ -619,10 +619,10 @@ describe('the category the reader renamed', () => {
     // The reader made a `Banque` of their own and a `Chèque` under it. The tree hands
     // out a `Chèque` too, under `Mouvements internes`. One name in common is a
     // coincidence and not evidence: adopting on it would put every euro the reader filed
-    // there under the ruleset's claim, on the strength of a single word — and under this
+    // there under the ruleset's claim on the strength of a single word, and under this
     // branch it would take them out of the spending figures on top, since a non-expense
     // family is money moved and not money spent. That floor is the whole guard, and it
-    // is the same one for all twenty-two families.
+    // is the same one for every family.
     const { svc, prisma } = makeService(
       [EDF],
       [
@@ -638,7 +638,7 @@ describe('the category the reader renamed', () => {
   it('keeps an exact name against a single child of the same branch', async () => {
     // The flat account: the reader's `Logement` carries years of operations and, by
     // construction, no child at all, and beside it they made a `Maison` holding one
-    // `Eau`. Zero against one is not shape beating a name — it is one incidental child
+    // `Eau`. Zero against one is not shape beating a name: it is one incidental child
     // taking a whole branch and every bill after it, since the resolver looks the key up
     // and would find `Maison` for ever.
     const { svc, prisma, created } = makeService(

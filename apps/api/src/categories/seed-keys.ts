@@ -128,7 +128,7 @@ export async function adoptSeedKeys(
     });
   };
 
-  // Pass 1 — the parents the reader never renamed, by name. That is the overwhelming
+  // Pass 1: the parents the reader never renamed, by name. That is the overwhelming
   // majority of every account, and the only pass that would have been easy in SQL.
   for (const node of DEFAULT_TAXONOMY) {
     if (taken.has(node.key)) continue;

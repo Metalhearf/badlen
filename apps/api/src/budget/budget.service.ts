@@ -363,9 +363,9 @@ export class BudgetService {
   /**
    * The checking accounts of a reader, and what one selection on the page resolves to.
    *
-   * A specific `accountId` only counts if it is one of those accounts; anything else —
-   * absent, because the page is showing every account, or an id that is stale or another
-   * reader's — falls back to all of them rather than to none, so a parameter nobody can
+   * A specific `accountId` only counts if it is one of those accounts. Anything else
+   * falls back to all of them rather than to none, whether it is absent because the page
+   * is showing every account or stale or another reader's, so a parameter nobody can
    * make sense of never empties the page.
    */
   private async checkingScope(userId: string, accountId?: string): Promise<CheckingScope> {
@@ -381,12 +381,11 @@ export class BudgetService {
   /**
    * Which of this reader's operations count, on the scope the page has resolved and over
    * this period. One line, and deliberately so: the rule itself, both halves of it, lives
-   * in `countedTransactions` and is shared with the four readings outside this module
-   * that answer "what does this reader spend". Three readings sit on it here — `build`
-   * (the cards, the two breakdowns and the cash-flow diagram), `findRecurring` (the
-   * monthly commitments) and `series` (the trend chart) — and the chart answering it its
-   * own way is what made one month read 2 600 / 1 320 on the cards and 3 100 / 1 820 on
-   * the chart.
+   * in `countedTransactions`, shared with every other reading that answers "what does
+   * this reader spend". Three readings sit on it here: `build` (the cards, the two
+   * breakdowns and the cash-flow diagram), `findRecurring` (the monthly commitments) and
+   * `series` (the trend chart). A chart answering the question its own way is what makes
+   * one month read 2 600 / 1 320 on the cards and 3 100 / 1 820 on the chart.
    */
   private counted(
     userId: string,
@@ -405,15 +404,15 @@ export class BudgetService {
   /**
    * Monthly cashflow trend over the last `months` months: income, expenses and savings
    * rate per month, on the same accounts and under the same exclusions as the cards
-   * above it — both read `countedTransactions`, which is where that is decided.
+   * above it: both read `countedTransactions`, which is where that is decided.
    *
    * `accountId` is the page's account selector, and it is passed through for the reason
    * the exclusions are shared: the cards and the chart sit one under the other on the
    * same screen, so a chart that kept answering for every account while the cards
    * narrowed to one was contradicting them in the reader's field of view.
    *
-   * The period runs to the end of the current month rather than being left open. Nothing
-   * is dropped by that — a point beyond the current month has no bucket to land in — and
+   * The period runs to the end of the current month rather than being left open. That
+   * drops nothing, since a point beyond the current month has no bucket to land in, and
    * a bounded period is what the transfer pairing needs to be asked over.
    */
   async series(

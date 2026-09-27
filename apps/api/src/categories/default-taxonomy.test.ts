@@ -64,8 +64,8 @@ describe('the default category tree', () => {
  * one is simply not seeded, and an empty key means a category the ruleset can find only
  * by its label again. The third is the one worth reading twice: a key is derived from
  * the name it was born with, once, on the day it is written, and nothing checks it
- * against that name afterwards — that check is exactly the link this column cuts.
- * Renaming a default name is free. Changing a key below is a data migration.
+ * against that name afterwards, because that check is the link this column exists to
+ * cut. Renaming a default name is free. Changing a key below is a data migration.
  */
 describe('the seed keys of the tree', () => {
   const keys = DEFAULT_TAXONOMY.flatMap((n) => [

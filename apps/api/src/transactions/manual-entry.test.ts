@@ -72,7 +72,7 @@ function makeStore() {
     account: ACCOUNTS.find((a) => a.id === r.accountId)!,
   });
 
-  /** `where: { id, account: { userId } }` — the ownership check every route makes. */
+  /** `where: { id, account: { userId } }`, the ownership check every route makes. */
   const owned = (where: { id: string; account?: { userId: string } }) =>
     txs.find(
       (r) =>

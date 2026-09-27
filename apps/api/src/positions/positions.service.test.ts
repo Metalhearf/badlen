@@ -297,8 +297,8 @@ describe('PositionsService.computeForUser', () => {
   it('serves the last ten orders, newest first', async () => {
     // Twelve monthly buys, oldest first: the answer must be the ten newest, and
     // it must be turned round. `take` is asserted through the count, so a service
-    // that fetched everything and sliced in JavaScript would still pass — the cost
-    // of that shape is what page-cost.test.ts holds, not this file.
+    // that fetched everything and sliced in JavaScript would still pass. The cost of
+    // that shape is what page-cost.test.ts holds, not this file.
     const trades = Array.from({ length: 12 }, (_, i) => ({
       assetId: 'a-etf',
       side: 'buy',

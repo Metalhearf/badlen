@@ -21,20 +21,20 @@ import { RecommendationsService } from '../recommendations/recommendations.servi
  * money that left the reader's hands that month is 1 320 €. The 500 € left one pocket
  * for the other and is nobody's expense.
  *
- * `/budget` says 1 320 since the trend chart and the cards were made to ask one question
- * once. What is pinned here is that the four readings outside that module say the same
- * thing about the same month, because they ask that same question rather than each
- * holding half of its answer:
+ * `/budget` says 1 320, its trend chart and its cards asking one question once. What is
+ * pinned here is that the readings outside that module say the same thing about the same
+ * month, because they ask that same question rather than each holding half of its
+ * answer:
  *
- * - the average monthly spend of `/profile` announced 151,67 € a month against the
- *   budget's 110,00, a third too high;
- * - `/recommendations` divided the reader's cash by that inflated figure, so the months
- *   of emergency fund it announced were short — on the one number a reader reads to
- *   decide whether they can afford to invest;
- * - the biggest-expenses card of `/insights` put the transfer second of three, above the
- *   groceries;
- * - `/categories/summary`, which draws the ring beside it, counted the same 500 € as
- *   uncategorised spending.
+ * - the average monthly spend of `/profile`, which counting the transfer puts at
+ *   151,67 € a month against the budget's 110,00, a third too high;
+ * - `/recommendations`, which divides the reader's cash by that figure, so the months of
+ *   emergency fund it states run short on the one number a reader reads to decide
+ *   whether they can afford to invest;
+ * - the biggest-expenses card of `/insights`, where the transfer takes second place of
+ *   three, above the groceries;
+ * - `/categories/summary`, which draws the ring beside it and would count the same 500 €
+ *   as uncategorised spending.
  *
  * Every expectation below is written against what `/budget` answers rather than against
  * a number typed twice: a figure that agrees with a literal proves nothing about the two

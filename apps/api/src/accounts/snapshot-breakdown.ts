@@ -5,9 +5,9 @@ import { Decimal } from 'decimal.js';
  *
  * `SnapshotsService` writes `breakdown.byCat` into every point it takes: one signed
  * decimal string per account category, the sum of the accounts filed under it that
- * day. Two screens now decompose the wealth from it — the allocation drift of
- * /evolution, in percentages, and the stacked wealth curve of the dashboard, in
- * euros — and they have to answer the same question the same way. Which categories
+ * day. Two screens decompose the wealth from it, the allocation drift of /evolution in
+ * percentages and the stacked wealth curve of the dashboard in euros, and they have to
+ * answer the same question the same way. Which categories
  * exist, which of their values are assets, and which categories a given history ever
  * held one under: those three answers live here, once, so a band the drift draws and
  * a band the curve draws can never come from two different readings of one point.

@@ -27,11 +27,10 @@ import { readSource } from '../common/sources';
  * that locks out the accounts that predate it.
  *
  * Moving the floor is only safe because the floor lives on the routes where a password is
- * chosen and nowhere near the one that checks it. That
- * sentence is cheap to write and cheap to break — a `@MinLength` copied onto `LoginDto`
- * by somebody tidying up would read as an improvement and would shut the owner out of
- * their own instance on the next deploy, with a refusal about length in front of a
- * password that is perfectly correct.
+ * chosen and nowhere near the one that checks it. That sentence is cheap to write and
+ * cheap to break: a `@MinLength` copied onto `LoginDto` by somebody tidying up reads as
+ * an improvement and shuts the owner out of their own instance on the next deploy, with
+ * a refusal about length in front of a password that is perfectly correct.
  *
  * So it is proved over HTTP against a real PostgreSQL rather than by validating a DTO:
  * the real controller, the real global validation pipe, the real Argon2 verification.
