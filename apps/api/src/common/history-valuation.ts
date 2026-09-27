@@ -83,6 +83,12 @@ export interface DayValuation {
   datedQuantities: number;
   /** Lines held that day that no stored price reaches: they weigh zero here. */
   unpricedHoldings: number;
+  /**
+   * Which securities those were. The count says a point is understated; only the
+   * names say what a reader could do about it, and a backfill that reached nothing
+   * answers with an empty list of outages either way.
+   */
+  unpricedAssets: string[];
   /** Oldest quote day the figure rests on, in ms, or null when it rests on none. */
   oldestPriceUsed: number | null;
 }
@@ -154,6 +160,7 @@ export function historyValuer(input: {
     let assumedQuantities = 0;
     let datedQuantities = 0;
     let unpricedHoldings = 0;
+    const unpricedAssets: string[] = [];
     let oldestPriceUsed: number | null = null;
 
     for (const [i, h] of holdings.entries()) {
@@ -168,6 +175,7 @@ export function historyValuer(input: {
       const known = pts ? priceAt(h.assetId, pts, t) : null;
       if (!pts || !known) {
         unpricedHoldings++;
+        if (!unpricedAssets.includes(h.assetId)) unpricedAssets.push(h.assetId);
         continue;
       }
       const [priceTime, price] = known;
@@ -182,7 +190,14 @@ export function historyValuer(input: {
       if (bal) parts.push({ accountId, value: bal });
     }
 
-    return { parts, assumedQuantities, datedQuantities, unpricedHoldings, oldestPriceUsed };
+    return {
+      parts,
+      assumedQuantities,
+      datedQuantities,
+      unpricedHoldings,
+      unpricedAssets,
+      oldestPriceUsed,
+    };
   };
 }
 

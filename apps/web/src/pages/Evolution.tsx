@@ -31,6 +31,7 @@ import { formatDate } from '../lib/preferences';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { SeriesGapNote } from '../components/PriceFreshness';
+import { HistoryBackfill } from '../components/HistoryBackfill';
 import { SeriesAssumptionNote } from '../components/SeriesAssumptionNote';
 import type { SeriesAssumption, SeriesGap } from '../lib/provenance';
 import {
@@ -328,6 +329,7 @@ function PortfolioCard({
         </ComposedChart>
       </ChartFrame>
       <SeriesGapNote gap={gap} />
+      <HistoryBackfill gap={gap} />
       <SeriesAssumptionNote assumption={assumption} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />

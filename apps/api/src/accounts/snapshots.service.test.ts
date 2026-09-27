@@ -372,6 +372,57 @@ describe('SnapshotsService: rebuilt history', () => {
     }
   });
 
+  /**
+   * What the report says about the marks it did not remove.
+   *
+   * `unavailable` is empty on exactly the run a reader re-runs: a source answering
+   * promptly with a history that stops short leaves every point before it marked, and
+   * no outage is recorded anywhere. Without this the answer to "why is my curve still
+   * dashed" is a report of a successful run.
+   */
+  describe('the lines a rebuilt point could not price', () => {
+    // The ETF of the fixtures, plus a coin whose stored quotes start a day late: the
+    // point of the 19th is rebuilt without it, the point of the 20th with it.
+    const withLateCoin = () => ({
+      ...fixtures(),
+      assets: [{ id: 'a-coin', kind: 'crypto', name: 'Gnosis', coingeckoId: null, ticker: null }],
+      holdings: [
+        ...fixtures().holdings,
+        {
+          assetId: 'a-coin',
+          quantity: new Decimal('2'),
+          createdAt: CREATED,
+          account: { type: 'crypto' },
+        },
+      ],
+      prices: [
+        ...fixtures().prices,
+        { assetId: 'a-coin', date: day('2026-07-20'), price: new Decimal('90') },
+      ],
+    });
+
+    it('names the security, counts the points and gives the stretch', async () => {
+      const { svc } = makeService(withLateCoin());
+      const res = await svc.backfillForUser('u1');
+      expect(res.unavailable).toEqual([]);
+      expect(res.unpriced).toEqual([
+        { asset: 'Gnosis', points: 1, from: '2026-07-19', to: '2026-07-19' },
+      ]);
+    });
+
+    it('says nothing when every rebuilt point was complete', async () => {
+      const { svc } = makeService(fixtures());
+      expect((await svc.backfillForUser('u1')).unpriced).toEqual([]);
+    });
+
+    it('leaves out a day whose point was never written', async () => {
+      // The 19th is already recorded, so the walk skips it: a mark the reader cannot
+      // see is not a mark this report may claim.
+      const { svc } = makeService({ ...withLateCoin(), existing: [{ date: day('2026-07-19') }] });
+      expect((await svc.backfillForUser('u1')).unpriced).toEqual([]);
+    });
+  });
+
   it('does not count a quantity coming from the lots as assumed', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),

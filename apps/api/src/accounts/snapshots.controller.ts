@@ -26,6 +26,11 @@ export class SnapshotsController {
    * The answer carries `unavailable`, one entry per source that did not answer during
    * the run. A backfill exists to reach back, so a source that was down shortens the
    * curve, and a shortened curve is exactly what nobody can tell from a true one.
+   *
+   * And `unpriced`, one entry per security the rebuilt points still could not price.
+   * That is the empty-handed run's own account of itself: a source whose history simply
+   * does not reach back far enough answers without an outage, so a reader re-running
+   * this because the marks are still on their curve would otherwise be told nothing.
    */
   @Post('backfill')
   async backfill(@CurrentUser() user: AuthUser) {

@@ -8,6 +8,11 @@ installLocalStorage();
 
 const { get } = await import('../test/doubles/api');
 
+// The card carries `HistoryBackfill`, which asks who is reading before it offers the
+// demonstration account a write the API would refuse.
+const { stubSession } = await import('../test/doubles/auth');
+stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false } }));
+
 const { Evolution } = await import('./Evolution');
 const i18n = (await import('../i18n')).default;
 

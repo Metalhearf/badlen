@@ -195,9 +195,10 @@ export function PriceFreshnessMark({ pricing }: { pricing: Pricing | undefined }
  * price at zero, and no later refresh goes back to fix a past day: the hole stays
  * in the history and reads exactly like a real drop.
  *
- * Deliberately in the quiet ink, unlike the note under a live total: this one is
- * about days that have already passed, so it can never be acted upon and never
- * goes away, and a permanent alarm is one the reader learns to stop seeing.
+ * Deliberately in the quiet ink, unlike the note under a live total: this one is about
+ * days that have already passed, and a permanent alarm is one the reader learns to stop
+ * seeing. It is not beyond acting on, though: `HistoryBackfill` sits under it on the
+ * evolution page, and a rebuilt point the price history can now reach drops its mark.
  */
 export function SeriesGapNote({ gap, className }: { gap?: SeriesGap | null; className?: string }) {
   const { t } = useTranslation('wealth');

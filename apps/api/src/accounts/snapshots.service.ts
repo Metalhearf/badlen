@@ -36,11 +36,32 @@ export interface BackfillReport {
   points: number;
   unavailable: Array<{ source: string; reason: string }>;
   /**
+   * Lines the rebuilt points could not price, one entry per security, with how many
+   * points it understated and over which stretch.
+   *
+   * `unavailable` is about a source that did not answer, and it is empty on the run that
+   * matters most here: a source answering perfectly well with a history that does not
+   * reach back far enough leaves every one of those points marked, and a report of no
+   * outages reads as a run that fixed everything. What a reader re-running a backfill
+   * asks is why the marks are still there, and this is the answer.
+   */
+  unpriced: UnpricedLine[];
+  /**
    * Days the walk valued past what a money column holds, and therefore did not write.
    * Counted for the same reason `unavailable` is: a curve with a hole in it is not
    * something the shape of the answer would otherwise reveal.
    */
   outOfRange: number;
+}
+
+/** One security the rebuilt history could not price, and what that cost the curve. */
+export interface UnpricedLine {
+  asset: string;
+  /** Points written on a valuation missing this line. */
+  points: number;
+  /** First and last such point (YYYY-MM-DD), equal when there is only one. */
+  from: string;
+  to: string;
 }
 
 /**
@@ -211,12 +232,39 @@ export class SnapshotsService {
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
       }
     }
-    const { points, outOfRange } = await this.reconstruct(userId);
+    const { points, outOfRange, unpriced } = await this.reconstruct(userId);
     return {
       points,
       unavailable: [...unavailable].map(([source, reason]) => ({ source, reason })),
       outOfRange,
+      unpriced,
     };
+  }
+
+  /**
+   * The securities a walk could not price, as the reader knows them.
+   *
+   * Names are read here rather than carried down from the holdings, because the walk
+   * needs none: a run that priced everything asks nothing, which is every run on a
+   * healthy portfolio.
+   */
+  private async nameAssets(
+    unpriced: Map<string, { points: number; from: number; to: number }>,
+  ): Promise<UnpricedLine[]> {
+    if (unpriced.size === 0) return [];
+    const named = await this.prisma.asset.findMany({
+      where: { id: { in: [...unpriced.keys()] } },
+      select: { id: true, name: true },
+    });
+    const byId = new Map(named.map((a) => [a.id, a.name]));
+    return [...unpriced]
+      .sort(([, a], [, b]) => b.points - a.points)
+      .map(([assetId, { points, from, to }]) => ({
+        asset: byId.get(assetId) ?? assetId,
+        points,
+        from: ymd(new Date(from)),
+        to: ymd(new Date(to)),
+      }));
   }
 
   /**
@@ -312,7 +360,12 @@ export class SnapshotsService {
   private async reconstruct(
     userId: string,
     rewriteFrom?: Date,
-  ): Promise<{ points: number; rewritten: number; outOfRange: number }> {
+  ): Promise<{
+    points: number;
+    rewritten: number;
+    outOfRange: number;
+    unpriced: UnpricedLine[];
+  }> {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
@@ -338,7 +391,8 @@ export class SnapshotsService {
     // A reader whose accounts are all dated balances has no price row at all, and
     // their whole history is live points. Their correction still has to reach it, so
     // the walk only gives up early when there is nothing to rewrite either.
-    if (prices.length === 0 && !rewriteFrom) return { points: 0, rewritten: 0, outOfRange: 0 };
+    if (prices.length === 0 && !rewriteFrom)
+      return { points: 0, rewritten: 0, outOfRange: 0, unpriced: [] };
 
     // Real quantity over time from dated lots (the Trade table). For a line with lots we
     // hold qty(date) = cumulative signed lots up to that date, so history ramps up with
@@ -410,6 +464,9 @@ export class SnapshotsService {
     const walked = [...new Set([...dates, ...staleTimes])].sort((a, b) => a - b);
 
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
+    // Counted over the points actually written, and not over the days walked: a day
+    // whose point was dropped carries no mark and is nothing the reader can see.
+    const unpriced = new Map<string, { points: number; from: number; to: number }>();
     let outOfRange = 0;
     for (const t of walked) {
       if (existingTimes.has(t)) continue;
@@ -460,6 +517,15 @@ export class SnapshotsService {
         outOfRange += 1;
         continue;
       }
+      for (const assetId of day.unpricedAssets) {
+        const seen = unpriced.get(assetId);
+        if (seen) {
+          seen.points += 1;
+          seen.to = t;
+        } else {
+          unpriced.set(assetId, { points: 1, from: t, to: t });
+        }
+      }
       const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({
         userId,
@@ -488,7 +554,12 @@ export class SnapshotsService {
     if (outOfRange > 0) {
       this.logger.warn(`${outOfRange} reconstructed points out of range for user ${userId}`);
     }
-    return { points: rows.length, rewritten: staleTimes.length, outOfRange };
+    return {
+      points: rows.length,
+      rewritten: staleTimes.length,
+      outOfRange,
+      unpriced: await this.nameAssets(unpriced),
+    };
   }
 }
 
