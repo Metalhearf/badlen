@@ -119,9 +119,9 @@ describe('the dates of the real-estate dialog', () => {
     expect(alert()).toContain("date d'acquisition");
   });
 
-  /* La date de depart du pret, elle, peut etre a venir -- une premiere echeance le mois
-     prochain est le cas ordinaire -- mais pas etre un jour qui n'existe pas. Le capital
-     est saisi, donc un pret part vraiment et cette date en fait partie. */
+  /* The loan's start date may be ahead, a first instalment next month being the ordinary
+     case, but it may not be a day that does not exist. The principal is typed, so a loan
+     really starts and this date is part of it. */
   it('writes nothing when the start of the loan is not a day of the calendar', async () => {
     renderDialog();
 
@@ -131,19 +131,17 @@ describe('the dates of the real-estate dialog', () => {
     await save();
 
     expect(post).not.toHaveBeenCalled();
-    // Deux champs de date dans ce dialogue: le refus dit lequel est en cause.
+    // Two date fields in this dialog: the refusal says which one is at fault.
     expect(alert()).toContain('Début du prêt');
     expect(alert()).toContain("n'existe pas");
   });
 
   /**
-   * Le meme jour impossible, mais sans capital: aucun pret ne part.
+   * The same impossible day, with no principal: no loan starts.
    *
-   * Le bloc « Prêt » est toujours dessine en creation, et `saveProperty` le saute
-   * entierement quand le capital est vide -- cette date n'aurait jamais ete envoyee.
-   * Refuser dessus empechait d'enregistrer un bien pour une date que personne n'ecrit,
-   * et un test montait justement le dialogue sans capital pour asserer ce refus: il
-   * tenait le defaut en place a cote de son jumeau qui asserait l'inverse.
+   * The Prêt block is always drawn on creation, and `saveProperty` skips it entirely when
+   * the principal is empty, so this date would never be sent. Refusing on it stops a
+   * property being saved over a date nobody writes.
    */
   it('saves a property with no loan even when the loan start is not a real day', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
@@ -179,14 +177,13 @@ describe('the dates of the real-estate dialog', () => {
   });
 
   /**
-   * Une saisie incomplete n'est pas une demande d'effacement.
+   * An incomplete entry is not a request to erase.
    *
-   * `DateField` repond `''` pour tout ce qu'il ne sait pas lire, et ce dialogue envoie une
-   * date vide telle quelle -- la route la lit comme un ordre d'effacer la colonne. Le
-   * lecteur qui entrait dans « Début du prêt » pour verifier son jour, laissait « 15/01 »
-   * et enregistrait effacait donc la date de depart du pret: tout l'echeancier de
-   * /immobilier disparaissait, et l'ecran annoncait un enregistrement reussi. Les deux
-   * gestes sont maintenant distingues, et c'est la phrase de la carte Reglages qui le dit.
+   * `DateField` answers `''` for anything it cannot read, and an empty date sent as is
+   * reads at the route as an order to clear the column. A reader who opens Début du prêt
+   * to check the day, leaves "15/01" and saves would erase the loan's start date: the
+   * whole schedule of /immobilier goes, and the screen announces a successful save. The
+   * two gestures are told apart, and the sentence on the Réglages card is what says so.
    */
   it('refuses a half-typed entry rather than erasing the date', async () => {
     renderDialog(flat());
@@ -196,12 +193,12 @@ describe('the dates of the real-estate dialog', () => {
 
     expect(patch).not.toHaveBeenCalled();
     expect(post).not.toHaveBeenCalled();
-    // Et le refus nomme celui des deux champs qui est en cause.
+    // And the refusal names which of the two fields is at fault.
     expect(alert()).toContain('Début du prêt');
     expect(alert()).toContain('date complète');
   });
 
-  /* Le meme refus sur l'autre date du dialogue, que rien ne gardait. */
+  /* The same refusal on the dialog's other date, which nothing guarded. */
   it('refuses a half-typed acquisition rather than erasing the date', async () => {
     renderDialog(flat());
 
@@ -215,10 +212,10 @@ describe('the dates of the real-estate dialog', () => {
   });
 
   /**
-   * En creation, le bloc « Prêt » est toujours dessine et le lecteur peut y entrer sans
-   * vouloir de pret. Le refus de la date de depart ne vaut donc que si un pret part
-   * vraiment: `saveProperty` saute tout ce bloc quand le capital est vide, donc cette date
-   * n'aurait jamais ete envoyee, et refuser dessus empechait d'enregistrer un bien.
+   * On creation the Prêt block is always drawn and the reader may type in it without
+   * wanting a loan. So the refusal on the start date only holds when a loan really
+   * starts: `saveProperty` skips the whole block when the principal is empty, the date is
+   * never sent, and refusing on it would stop a property being saved.
    */
   it('saves a property with no loan even when the loan start was left half typed', async () => {
     post.mockResolvedValue({ id: 'acc-flat' });
@@ -234,22 +231,21 @@ describe('the dates of the real-estate dialog', () => {
   });
 
   /**
-   * Le vrai geste, et les deux moities de la regle sur le meme chemin.
+   * The real gesture, and both halves of the rule on one path.
    *
-   * Un lecteur qui veut retirer la date d'acquisition appuie sur Retour arriere, pas sur
-   * tout-selectionner-puis-supprimer. Au premier appui le jour ISO tombe a `''` et le
-   * champ se vidait entierement a l'ecran: le lecteur lisait la boite vide qu'il voulait,
-   * enregistrait, et se faisait refuser au-dessus d'un champ qui ne montrait rien -- sans
-   * pouvoir en sortir, un Retour arriere dans une boite deja vide n'emettant aucun
-   * evenement. Le champ garde donc ce qui est sous le curseur, et c'est seulement une fois
-   * vide pour de bon que le vide redevient ce qu'il a toujours ete ici: la facon de retirer
-   * une date, ce dialogue n'ayant pas de bouton pour cela.
+   * A reader removing the acquisition date presses Backspace rather than select-all then
+   * delete. On the first press the ISO day falls to `''`, and a field that cleared itself
+   * on screen at that point shows the reader the empty box they wanted, refuses the save
+   * over a field showing nothing, and leaves no way out, Backspace in an already empty box
+   * emitting no event. So the field keeps what is under the cursor, and only once it is
+   * empty for real does empty mean what it always means here: the way to remove a date,
+   * this dialog having no button for it.
    */
   it('refuses mid-way then erases once the field is empty, backspace after backspace', async () => {
     get.mockResolvedValue({ properties: [], loans: [], totals: {} });
     renderDialog(flat());
     const box = () => document.querySelector('#pe-opened') as HTMLInputElement;
-    // La notation est celle que le lecteur a choisie, ici celle par defaut.
+    // The notation is the one the reader picked, here the default.
     expect(box().value).toBe('15 janv. 2015');
 
     await backspace('#pe-opened');

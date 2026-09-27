@@ -195,10 +195,10 @@ async function save(type = 'av') {
 }
 
 describe('the opening date of an account', () => {
-  /* 2019 sur un compte cree aujourd'hui, et c'est delibere: une date anterieure a la
-     fiche est le cas courant et non une faute -- une assurance-vie ouverte en 2019 et
-     saisie en 2026 est exactement le lecteur pour qui le seuil des huit ans existe. Seul
-     le futur est refuse, plus bas. */
+  /* 2019 on an account created today, deliberately: a date earlier than the record is the
+     ordinary case and not a mistake. An assurance-vie opened in 2019 and typed in 2026 is
+     exactly the reader the eight-year threshold exists for. Only the future is refused,
+     below. */
   it("sends the typed date to the account's own route", async () => {
     renderTab();
     await settle();
@@ -211,16 +211,16 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * Le defaut que ce fichier existe pour tenir.
+   * The defect this file exists to hold.
    *
-   * Un champ a moitie tape rend la meme chaine vide qu'un champ efface, et la route lit
-   * la chaine vide comme « efface cette colonne ». Enregistrer a ce moment-la effacait
-   * la date, sans un mot, et avec elle le seuil que la carte Fiscalite en tire.
+   * A half-typed field answers the same empty string as a cleared one, and the route
+   * reads an empty string as "clear this column". Saving at that point erases the date
+   * without a word, and with it the threshold the Fiscalité card dates from it.
    *
-   * Ce que le champ AFFICHE alors n'est pas assere ici, et c'est delibere: `DateField`
-   * reprend son texte de la valeur qu'il vient de rendre, donc une saisie devenue
-   * impossible a lire le vide sous les doigts du lecteur. C'est le comportement de ce
-   * composant partage, sur toutes ses pages, et il n'appartient pas a cette carte.
+   * What the field SHOWS then is not asserted here, deliberately: `DateField` takes its
+   * text from the value it has just answered, so an entry that has become unreadable
+   * empties under the reader's fingers. That is the shared component's behaviour on every
+   * page it draws on, and it does not belong to this card.
    */
   it('refuses an empty date rather than erasing it in silence', async () => {
     renderTab({ openedAt: '2019-07-12' });
@@ -232,15 +232,15 @@ describe('the opening date of an account', () => {
     expect(patch).not.toHaveBeenCalled();
     const shown = within(card() as HTMLElement).getByRole('alert').textContent ?? '';
     expect(shown).toContain('date complète');
-    // La reprise nommee, parce qu'elle est la: ce compte porte une date et son retrait ne
-    // laisse aucun bien en plan, donc le bouton est dessine juste a cote.
+    // The way back, named because it is there: this account carries a date and removing it
+    // strands no property, so the button is drawn right beside it.
     expect(shown).toContain('Retirer la date');
   });
 
-  /* Et la meme phrase sans sa clause de reprise la ou le bouton n'est pas dessine: deux
-     phrases visibles en meme temps dans la meme carte, l'une envoyant vers un bouton que
-     l'autre declare impossible, est ce qui fait douter le lecteur de tout l'ecran. Ici
-     c'est un compte qui ne porte aucune date: il n'y a rien a retirer. */
+  /* And the same sentence without its way-back clause where the button is not drawn. Two
+     sentences visible at once in one card, one pointing at a button the other calls
+     impossible, is what makes a reader doubt the whole screen. Here the account carries
+     no date at all: there is nothing to remove. */
   it('does not point at a button the card does not draw', async () => {
     renderTab({ type: 'loan', openedAt: null });
     await settle();
@@ -258,7 +258,7 @@ describe('the opening date of an account', () => {
     renderTab();
     await settle();
 
-    // 2026 n'est pas bissextile: `new Date` roulerait ce jour au 1er mars.
+    // 2026 is not a leap year: `new Date` would roll this day forward to 1 March.
     await type('29/02/2026');
     await save();
 
@@ -280,23 +280,22 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * Le futur n'est pas une faute partout: c'est la meme table que le mot qui le dit.
+   * The future is not a mistake everywhere, and the table that says the word says this too.
    *
-   * Rien n'est ouvert demain ni achete demain, donc une enveloppe, un objet et une SCPI
-   * le refusent. La premiere echeance d'un pret signe aujourd'hui tombe le mois prochain:
-   * c'est le cas ordinaire, l'API le calcule juste, et le dialogue immobilier l'acceptait
-   * deja -- la carte le refusait, donc les deux portes disaient deux choses de la meme
-   * colonne.
+   * Nothing is opened tomorrow or bought tomorrow, so an envelope, an object and a SCPI
+   * refuse it. The first instalment of a loan signed today falls next month: that is the
+   * ordinary case, the API computes it right, and the property dialog accepts it. A card
+   * that refused it would make the two doors say two things about one column.
    */
   it('accepts a first instalment in the future and refuses a future day elsewhere', async () => {
     const ahead = new Date(Date.now() + 30 * 86_400_000);
     const dd = String(ahead.getDate()).padStart(2, '0');
     const mm = String(ahead.getMonth() + 1).padStart(2, '0');
     const typed = `${dd}/${mm}/${ahead.getFullYear()}`;
-    /* Le jour attendu se lit sur les memes composantes locales que celles tapees, et non
-       par `toISOString`, qui rend le jour UTC: a Paris entre minuit et deux heures les
-       deux ne sont pas le meme jour, et ce test echouait pendant ces deux heures-la sur
-       un composant qui n'avait rien fait de mal. */
+    /* The expected day is read off the same local parts as the ones typed, and not through
+       `toISOString`, which answers the UTC day: in Paris between midnight and two the two
+       are different days, and the test fails for those two hours over a component that
+       did nothing wrong. */
     const expected = `${ahead.getFullYear()}-${mm}-${dd}`;
 
     renderTab({ type: 'loan' });
@@ -325,9 +324,9 @@ describe('the opening date of an account', () => {
     }
   });
 
-  /* Refuser le vide sans laisser d autre porte rendrait la premiere faute de frappe
-     definitive. Le geste existe, il est nomme, et il n est offert que quand il y a
-     quelque chose a reprendre. */
+  /* Refusing an empty field with no other door would make the first typo permanent. The
+     gesture exists, it is named, and it is offered only when there is something to take
+     back. */
   it('removes the date through a gesture that says so, and only when there is one', async () => {
     const { unmount } = renderTab();
     await settle();
@@ -350,20 +349,19 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * Le champ ne peut pas montrer une date sous un message qui annonce son retrait.
+   * The field cannot show a date under a message announcing its removal.
    *
-   * `DateField` garde ce que le lecteur est en train de taper, ce qui est voulu: un
-   * Retour arriere dans « 15/01/2015 » laisse « 15/01/201 » a l'ecran pendant que le jour
-   * tombe a rien. Mais le bouton « Retirer la date » reste dessine pendant ce temps -- il
-   * se lit sur ce qui est enregistre, pas sur ce qui est tape -- et le retrait accepte ne
-   * changeait plus rien a la boite: elle continuait d'afficher les caracteres a moitie
-   * effaces sous « Date d'ouverture retirée. » La carte disait une chose et en montrait
-   * une autre.
+   * `DateField` keeps what the reader is typing, which is deliberate: a Backspace in
+   * "15/01/2015" leaves "15/01/201" on screen while the day falls to nothing. The Retirer
+   * la date button stays drawn through that, reading what is stored rather than what is
+   * typed, so an accepted removal that left the box alone would go on showing the
+   * half-erased characters under "Date d'ouverture retirée." The card would say one thing
+   * and show another.
    */
   it('empties the field once the removal is accepted, even mid-erasure', async () => {
     renderTab({ openedAt: '2015-01-15' });
     await settle();
-    // La notation est celle que le lecteur a choisie, ici celle par defaut.
+    // The notation is the one the reader picked, here the default.
     expect(field()!.value).toBe('15 janv. 2015');
 
     await type('15/01/201');
@@ -381,8 +379,8 @@ describe('the opening date of an account', () => {
     expect(field()!.value).toBe('');
   });
 
-  /* Un compte archive se lit et ne s ecrit plus, ce que la carte du plafond juste
-     au-dessus applique deja. La date reste lisible: la lire n est pas l ecrire. */
+  /* An archived account is read and no longer written, which the cap card just above
+     already applies. The date stays readable: reading it is not writing it. */
   it('offers no field on an archived account, but shows what it carries', async () => {
     renderTab({ archived: true, openedAt: '2019-07-12' });
     await settle();
@@ -395,26 +393,25 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * La note de bas d onglet ne promet pas une carte que le compte ne porte pas.
+   * The note at the foot of the tab promises no card the account does not carry.
    *
-   * Elle enumerait ce que l onglet rassemble -- « la fiche, le plafond de versements, les
-   * taux d imposition, les frais... » -- et trois de ces cartes ont une garde: un livret
-   * n en porte aucune des trois, et lisait donc une liste de six cartes sous les trois
-   * qu il a. Elle dit maintenant la regle, et sans nommer un seul type: une phrase qui
-   * prend un type pour exemple redevient fausse a la carte suivante qui gagne ou perd sa
-   * garde, ce qui est deja arrive une fois sur cette branche.
+   * Listing what the tab gathers (the record, the contribution cap, the tax rates, the
+   * fees) puts six cards under the three a passbook actually has, three of them being
+   * behind a guard. So the note states the rule instead, and names no type: a sentence
+   * that takes one type as an example goes false again at the next card to gain or lose
+   * its guard.
    */
   it('promises a passbook none of the cards a passbook does not carry', async () => {
     renderTab({ type: 'savings', name: 'Livret A' });
     await settle();
 
-    // Rien de l'onglet ne nomme une carte que ce type ne porte pas: ni un titre, ni une
-    // phrase, ni une explication derriere une marque.
+    // Nothing on the tab names a card this type does not carry: not a heading, not a
+    // sentence, not an explanation behind a mark.
     const said = document.body.textContent ?? '';
     expect(said).not.toMatch(/plafond de versements/i);
     expect(said).not.toMatch(/taux d'imposition/i);
     expect(said).not.toMatch(/PEA|assurance-vie|emprunt/i);
-    // Et elles sont bien absentes de l'onglet.
+    // And they are genuinely absent from the tab.
     expect(screen.queryByRole('heading', { name: 'Plafond de versements' })).toBeNull();
     expect(screen.queryByRole('heading', { name: "Taux d'imposition" })).toBeNull();
     expect(screen.queryByRole('heading', { name: dateLabel('savings') })).toBeNull();
@@ -423,23 +420,23 @@ describe('the opening date of an account', () => {
   /**
    * La carte est offerte la ou cette date sert et ou aucun autre ecran ne l'ecrit.
    *
-   * Deux raisons et non une. Sur un PEA et une assurance-vie, la date compte un seuil
-   * fiscal. Sur un emprunt et un objet, elle est la seule trace de l'acquisition: un
-   * emprunt ajoute depuis Ajouter > Emprunt n'est lie a aucun bien, donc le dialogue
-   * immobilier ne l'atteint jamais et la page Immobilier le rend en lecture seule; la
-   * date d'achat d'un objet n'est ecrite qu'a sa creation, et il n'existe aucun dialogue
-   * d'edition d'objet. Sans cette carte, une date tapee de travers y serait definitive.
+   * Two reasons and not one. On a PEA and an assurance-vie the date counts a tax
+   * threshold. On a loan and an object it is the only record of the acquisition: a loan
+   * added from Ajouter > Emprunt is tied to no property, so the property dialog never
+   * reaches it and the Immobilier page renders it read-only, and an object's purchase date
+   * is written at its creation with no edit dialog anywhere. Without this card a mistyped
+   * date there would be permanent.
    *
-   * La question se pose du COMPTE et non de son type, et c'est un immobilier qui le
-   * montre: « sauf si un autre ecran l'ecrit » se tranche sur ce que cet autre ecran fait
-   * vraiment de ce compte-la. Les murs ont leur porte dans le dialogue immobilier, donc
-   * pas cette carte. Une SCPI n'en a aucune: /immobilier ne donne son bouton d'edition
-   * qu'aux biens `p.kind !== 'scpi'`, et le papier a quitte cette page pour la categorie
-   * `papier` de /patrimoine. Un type suffisait a se tromper; le compte, non.
+   * The question is asked of the ACCOUNT rather than of its type, and a property shows
+   * why: "unless another screen writes it" turns on what that other screen actually does
+   * with that account. Walls have their door in the property dialog, so not this card. A
+   * SCPI has none: /immobilier gives its edit button to `p.kind !== 'scpi'` alone, and
+   * paper left that page for the `papier` category of /patrimoine. A type is enough to
+   * get it wrong; the account is not.
    *
-   * Les cas sont nommes un par un et ecrivent leur attendu. Un balayage compare aux
-   * regles ne tomberait pas: la carte lit le predicat que l'assertion lirait, donc il se
-   * donnerait raison a lui-meme sur un type dont la regle serait devenue fausse.
+   * The cases are named one by one and write their expectation out. A sweep compared
+   * against the rules would never fall: the card reads the predicate the assertion would
+   * read, so it would prove itself right on a type whose rule had gone false.
    */
   it('offers the card where the date is useful and written nowhere else', async () => {
     const offeredOn = async (over: Record<string, unknown>) => {
@@ -451,7 +448,7 @@ describe('the opening date of an account', () => {
       return offered;
     };
 
-    // Les cas qui font la regle, nommes.
+    // The cases the rule is made of, named.
     for (const over of [
       { type: 'pea' },
       { type: 'av' },
@@ -461,7 +458,7 @@ describe('the opening date of an account', () => {
     ]) {
       expect(await offeredOn(over), JSON.stringify(over)).toBe(true);
     }
-    // Les murs gardent la porte du dialogue immobilier, `null` compris.
+    // Walls keep the property dialog's door, `null` included.
     expect(await offeredOn({ type: 'real_estate', realEstateKind: 'appartement' })).toBe(false);
     expect(await offeredOn({ type: 'real_estate', realEstateKind: null })).toBe(false);
     expect(await offeredOn({ type: 'savings' })).toBe(false);
@@ -469,15 +466,11 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * Le retrait est offert sur tout compte qui porte une date, pret immobilier compris.
+   * The removal is offered on every account carrying a date, a mortgage included.
    *
-   * Il etait retire sur un pret qui finance un bien et doit encore, parce que la route le
-   * refusait a tous les coups: vider le jour vidait l'echeancier, et le bien s'affichait
-   * alors comme si sa dette etait remboursee. Ce n'etait pas l'ecriture qui etait fautive,
-   * c'etait la lecture -- ce qu'un pret doit est desormais le solde que son lecteur a
-   * enonce (`RealEstateService`), quel que soit son echeancier. Il ne reste donc aucun
-   * chiffre a proteger, et ni le refus ni la phrase qui expliquait l'absence du bouton
-   * n'ont plus de raison d'etre.
+   * What a loan owes is the balance its reader stated (`RealEstateService`), whatever its
+   * schedule says, so clearing the day leaves no figure unprotected. Neither a refusal
+   * nor a sentence explaining an absent button has anything left to stand on.
    */
   it('offers the removal on a mortgage as on everything else', async () => {
     renderTab({ type: 'loan', openedAt: '2015-01-15' });
@@ -485,26 +478,26 @@ describe('the opening date of an account', () => {
     const shown = card('loan') as HTMLElement;
     expect(within(shown).getByRole('button', { name: 'Retirer la date' })).toBeTruthy();
     expect(within(shown).getByRole('button', { name: 'Enregistrer' })).toBeTruthy();
-    // Et plus aucune phrase n'explique une absence qui n'existe plus.
+    // And no sentence explains an absence that does not exist.
     expect(shown.textContent).not.toContain('échéancier');
   });
 
   /**
-   * La carte appelle cette date du mot que l'ecran de creation emploie deja.
+   * The card calls this date by the word the creation screen already uses.
    *
-   * Le lecteur qui ajoute un lingot tape sa date sous « Date d'achat ». S'il s'est
-   * trompe d'un mois, l'onglet Reglages est le seul endroit qui la corrige -- il n'existe
-   * aucun dialogue d'edition d'objet -- et il l'y trouvait sous « Date d'ouverture », un
-   * mot que son lingot n'a pas. Rien ne lui disait que c'etait le meme champ, donc la
-   * date etait joignable sans etre corrigeable.
+   * A reader adding a bar types its date under "Date d'achat". If they were a month out,
+   * the Réglages tab is the only place that corrects it, there being no object edit
+   * dialog, and finding it there under "Date d'ouverture" is a word their bar does not
+   * have. Nothing would tell them it is the same field, so the date is reachable without
+   * being correctable.
    *
-   * Ce que ce test tient, c'est qu'un seul endroit decide du mot: les deux ecrans sont
-   * montes pour de vrai et leurs mots compares l'un a l'autre, sans qu'aucune des deux
-   * chaines soit reecrite ici. Recopier une table de mots dans la carte les ferait
-   * diverger et ce test tomberait -- c'est exactement la condition sous test.
+   * What this test holds is that one place decides the word: both screens are really
+   * mounted and their words compared to each other, with neither string rewritten here.
+   * Copying a table of words into the card would let them diverge, which is exactly the
+   * condition under test.
    */
   it('names the date as the screen that first asked for it does, down to its sentences', async () => {
-    // Ce que l'ecran de creation affiche pour un objet.
+    // What the creation screen shows for an object.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <MemoryRouter>
@@ -518,7 +511,7 @@ describe('the opening date of an account', () => {
     expect(atCreation).toBeTruthy();
     cleanup();
 
-    // Ce que la carte de correction affiche pour le meme type de compte.
+    // What the correction card shows for the same type of account.
     renderTab({ type: 'object', name: 'Louis d or 20F' });
     await settle();
     const shown = card('object') as HTMLElement;
@@ -526,8 +519,8 @@ describe('the opening date of an account', () => {
     expect(atCreation).toContain(heading);
     expect(within(shown).getByLabelText(heading)).toBe(field());
 
-    // Et le mot suit jusque dans les phrases: un titre « Date d'achat » au-dessus d'une
-    // confirmation « Date d'ouverture enregistree » serait le meme defaut une ligne plus bas.
+    // And the word follows into the sentences: a "Date d'achat" heading over a "Date
+    // d'ouverture enregistrée" confirmation is the same defect one line lower.
     expect(shown.textContent).not.toContain("Date d'ouverture");
     await type('12/04/2021');
     await save('object');
@@ -537,18 +530,18 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * Les phrases de la carte sont vraies du compte qui la porte.
+   * The card's sentences are true of the account carrying it.
    *
-   * Elles etaient fiscales et rien d'autre: le sous-titre promettait une maturite
-   * fiscale, le retrait annoncait que la carte Fiscalite ne pourrait plus dater le seuil.
-   * Sur un emprunt et sur un objet, qui n'ont pas de seuil, les deux etaient fausses. La
-   * clause fiscale n'est donc servie que la ou `taxMaturityYears` repond, et ce qui reste
-   * est la phrase vraie des quatre.
+   * Written as tax sentences and nothing else, the subtitle promises a tax maturity and
+   * the removal announces that the Fiscalité card can no longer date the threshold. On a
+   * loan and on an object, which have no threshold, both are false. So the tax clause is
+   * served only where `taxMaturityYears` answers, and what is left is the sentence that
+   * is true of all four.
    */
   it('promises a tax maturity only where there is one', async () => {
     renderTab({ type: 'av' });
     await settle();
-    // La clause fiscale est derriere la marque du titre de la carte.
+    // The tax clause is behind the mark on the card's title.
     expect(within(card() as HTMLElement).getByLabelText(/maturité fiscale/)).toBeTruthy();
     cleanup();
 
@@ -564,8 +557,8 @@ describe('the opening date of an account', () => {
     }
   });
 
-  /* Le retrait de la date le dit de la meme facon: la consequence fiscale n'est annoncee
-     qu au compte qui en a une. */
+  /* Removing the date says it the same way: the tax consequence is announced only to the
+     account that has one. */
   it('announces the tax consequence of a removal only on an account with a threshold', async () => {
     renderTab({ type: 'av', openedAt: '2019-07-12' });
     await settle();
@@ -588,22 +581,21 @@ describe('the opening date of an account', () => {
   });
 
   /**
-   * La seule raison d'etre de ce champ, et donc la seule preuve qui vaille.
+   * The only reason this field exists, and so the only proof worth having.
    *
-   * Taper une date et verifier qu'elle part sur la route ne prouve rien: ce qui est en
-   * jeu, c'est que la carte Fiscalite du meme compte cesse de dire qu'elle ne connait pas
-   * la date d'ouverture et date le seuil des huit ans. Les deux vivent sur deux onglets
-   * d'un seul ecran, `AccountDetail`, qui passe `account.openedAt` a la carte: c'est cet
-   * ecran-la qui est monte ici, et non les deux composants cousus a la main.
+   * Typing a date and checking it leaves on the route proves nothing. What is at stake is
+   * that the Fiscalité card of the same account stops saying it does not know the opening
+   * date and dates the eight-year threshold. The two live on two tabs of one screen,
+   * `AccountDetail`, which hands `account.openedAt` to the card, so that screen is what is
+   * mounted here rather than the two components sewn together by hand.
    *
-   * Le second rendu recoit la chaine que la carte vient d'envoyer, telle quelle -- la
-   * route la rend dans la ligne du compte, que la requete `accounts` invalidee par cette
-   * meme carte va rechercher. La chaine n'est pas reecrite par le test: c'est celle-la, ou
-   * rien.
+   * The second render receives the string the card has just sent, as is: the route answers
+   * it in the account row, which the `accounts` query this same card invalidates will
+   * fetch. The test does not rewrite that string.
    */
   it("dates the Fiscalité card's threshold with the date just typed", async () => {
-    // Une assurance-vie ouverte il y a trois ans: son seuil de huit ans est devant, quel
-    // que soit le jour ou ce test tourne.
+    // An assurance-vie opened three years ago: its eight-year threshold is ahead whatever
+    // day this test runs on.
     const opened = new Date();
     opened.setFullYear(opened.getFullYear() - 3);
     const dd = String(opened.getDate()).padStart(2, '0');
@@ -611,7 +603,7 @@ describe('the opening date of an account', () => {
     const year = opened.getFullYear();
     heldLines([{ id: 'h1', accountId: 'acc-1', gainAbs: 10000 }]);
 
-    // Avant la saisie: la carte ne peut pas dater le seuil, et c'est ce qu'elle dit.
+    // Before the entry: the card cannot date the threshold, and that is what it says.
     const before = renderDetail({ type: 'av', openedAt: null }, 'fiscal');
     await settle();
     expect(said()).toContain("Date d'ouverture inconnue");
@@ -628,12 +620,12 @@ describe('the opening date of an account', () => {
     renderDetail({ type: 'av', openedAt: sent }, 'fiscal');
     await settle();
     expect(said()).toContain('seuil des 8 ans est atteint');
-    // Huit ans apres le jour saisi, dans le format que le lecteur lit partout ailleurs.
+    // Eight years after the day typed, in the format the reader reads everywhere else.
     expect(said()).toContain(formatDate(`${year + 8}-${mm}-${dd}`));
   });
 
-  /* Une ecriture qui echoue sans rien dire se lit comme une ecriture qui a marche: le
-     champ montre ce qui a ete tape dans les deux cas. */
+  /* A write that fails without a word reads as a write that worked: the field shows what
+     was typed either way. */
   it('says what the route refused', async () => {
     const { ApiError } = await import('../../lib/api');
     patch.mockRejectedValue(new ApiError(400, 'La date est invalide.'));
