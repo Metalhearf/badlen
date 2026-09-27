@@ -1,0 +1,16 @@
+name: The browser the suite drives
+description: Playwright's own Chromium, and the CHROMIUM_PATH the config launches.
+
+runs:
+  using: composite
+  steps:
+    # playwright.config.ts launches CHROMIUM_PATH (defaulting to a system Chromium,
+    # which the runner has no package for), so the runner gets Playwright's own build
+    # and the system libraries it needs.
+    - name: Install the browser the suite drives
+      shell: bash
+      run: |
+        pnpm --filter @badlen/web exec playwright install --with-deps chromium
+        chromium=$(pnpm --filter @badlen/web exec node -e \
+          "process.stdout.write(require('@playwright/test').chromium.executablePath())")
+        echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"

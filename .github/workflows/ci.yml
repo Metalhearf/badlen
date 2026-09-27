@@ -36,13 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Version comes from the "packageManager" field in package.json.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: ./.github/actions/node-toolchain
 
       # What keeps the committed VERSION file from lying, on the one day it can.
       #
@@ -70,13 +64,7 @@ jobs:
           fi
           echo "release $committed"
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      # The Prisma client needs no step of its own: the API's postinstall generates it
-      # during Install, the same way a fresh clone gets one.
-      - name: Build shared package
-        run: pnpm --filter @badlen/shared build
+      - uses: ./.github/actions/workspace-install
 
       - name: Format
         run: pnpm format:check
@@ -122,6 +110,11 @@ jobs:
     runs-on: ubuntu-latest
     services:
       # The same major the self-hosted stack ships, as in the two jobs below.
+      #
+      # Spelled out in each of the three jobs that need one, and not because nobody
+      # tried: `services` is a job key, so no composite action can supply it, and
+      # GitHub's parser rejects the YAML anchor that would. A reusable workflow is the
+      # only thing that would carry it, at the price of three jobs living in three files.
       db:
         image: postgres:18-alpine
         env:
@@ -166,18 +159,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/node-toolchain
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Build shared package
-        run: pnpm --filter @badlen/shared build
+      - uses: ./.github/actions/workspace-install
 
       # Every live file but the two-phase one shares this database and this invocation.
       # Their headers each describe a container of their own, but every one of them
@@ -261,127 +245,28 @@ jobs:
           LIVE_DB_URL: ${{ env.RESTORE_DB_URL }}
           LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
 
-      # The step this job exists for. vitest exits 0 on a suite it skipped entirely, so
-      # every step above would be green against no database at all, and the family of
-      # defect being closed here is precisely "nobody noticed it was not running".
+      # The step this job exists for, and the reason a green run above proves nothing:
+      # vitest exits 0 on a suite it skipped entirely, so every step up to here would be
+      # green against no database at all, and the family of defect being closed is
+      # precisely "nobody noticed it was not running". What is asserted, why no count is
+      # asserted, and what each of the four facts is for, are in tools/live-guard.mjs,
+      # which `pnpm live` ends on too.
       #
-      # What is asserted is that no test was left unrun, test by test. It used to be a
-      # total: `{ passed: 54, skipped: 3, failed: 0, fileRuns: 7 }`, exact. That went red
-      # on the next commit that added a live test, which is a false alarm on a job whose
-      # whole value is being believed when it speaks -- and the cure for a guard that
-      # cries wolf is always to delete the guard, which would reopen the hole. A total is
-      # not the property anyway: 54 was a consequence of how many tests happened to be
-      # written, and it moves for reasons that have nothing to do with whether they ran.
+      # That file walks apps/api/src for `*.live.test.ts` itself rather than reading the
+      # list the steps above ran, and the independence is the point: a `find` that
+      # silently matched nothing takes its own invocation down with it, and a guard
+      # sharing that list would agree that nothing was left unrun.
       #
-      # So: do not put a count back. Adding a live test must leave this step silent. If
-      # you want the numbers, they are printed below, unasserted.
-      #
-      # `fileRuns` in particular proves nothing on its own, which was checked rather than
-      # assumed: with no LIVE_DB_URL the files are still loaded and still reported, so
-      # all the runs are there and every one of them is green and empty. Being loaded and
-      # having run are different facts.
-      #
-      # This walks apps/api/src for `*.live.test.ts` itself rather than reading the list
-      # the step above ran, and the independence is the point: a discovery that silently
-      # matched nothing would take the invocation down with it, and a guard sharing that
-      # list would agree that nothing was left unrun. Two walks of the same tree, one
-      # deciding what to run and one deciding what should have run, disagree loudly when
-      # either breaks. It is also what closes the hole a written list left open, where a
-      # file nobody added was a file nobody could miss.
-      #
-      # The four that carry the meaning:
-      #
-      #   - the walk found something, and found the two-phase file where TWO_PHASE says
-      #     it is, since the two steps running that one still name it by hand;
-      #   - every file on disk was invoked, as many times as a step above invokes it, so
-      #     a file that runs nowhere is caught by name and not as a lowered number that
-      #     reads like a deleted test;
-      #   - nothing failed;
-      #   - nothing was skipped except the roundtrip's two phases seeing each other's
-      #     tests. That last one is the whole point: "skipped" is what a missing
-      #     LIVE_DB_URL looks like, so the single-phase files must skip nothing at all,
-      #     and every test of the two-phase file must have passed in one phase or the
-      #     other. Should one of them ever gain a test that is legitimately skipped, name
-      #     that test here rather than relaxing the rule.
-      #
-      # node rather than jq, which would read better: setup-node ran six steps above, so
-      # node is provably on this runner, and whether jq is depends on the image rather
-      # than on anything this file says. A step whose job is to catch a silent skip is
-      # the wrong place to leave a tool it might not find.
+      # node rather than jq, which would read better: the toolchain came in six steps
+      # above, so node is provably on this runner, and whether jq is depends on the image
+      # rather than on anything this file says. A step whose job is to catch a silent skip
+      # is the wrong place to leave a tool it might not find.
       - name: None of them was quietly skipped
         run: |
-          node -e '
-            const { readFileSync, readdirSync } = require("node:fs");
-            const TWO_PHASE = process.env.TWO_PHASE;
-            // Every live file that exists, and how many of the steps above invoke it.
-            // readdirSync gives paths relative to the directory walked, so they are put
-            // back under "src/" to read the way the suites are named everywhere else.
-            const found = readdirSync("apps/api/src", { recursive: true })
-              .map((p) => "src/" + String(p).split(require("node:path").sep).join("/"))
-              .filter((p) => p.endsWith(".live.test.ts"))
-              .sort();
-            if (found.length === 0) {
-              console.log("::error::no live suite was found under apps/api/src, so this job proved nothing");
-              process.exit(1);
-            }
-            if (!found.includes(TWO_PHASE)) {
-              console.log(`::error::TWO_PHASE names ${TWO_PHASE}, which no longer exists; the two roundtrip steps are running a path that moved`);
-              process.exit(1);
-            }
-            const want = new Map(found.map((f) => [f, f === TWO_PHASE ? 2 : 1]));
-            const reports = ["live-suites", "live-roundtrip-seed", "live-roundtrip-restore"]
-              .map((n) => JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/" + n + ".json", "utf8")));
-            const runs = reports.flatMap((r) => r.testResults).map((f) => ({
-              file: [...want.keys()].find((k) => f.name.endsWith(k)) ?? f.name,
-              tests: f.assertionResults,
-            }));
-            const wrong = [];
-
-            // Every live file on disk was loaded, as often as it is invoked.
-            for (const [file, times] of want) {
-              const got = runs.filter((run) => run.file === file).length;
-              if (got !== times) wrong.push(`${file} was loaded ${got} time(s), expected ${times}`);
-            }
-            for (const run of runs) {
-              if (!want.has(run.file)) wrong.push(`${run.file} ran and is not a live suite this job knows about`);
-            }
-
-            // Nothing failed.
-            for (const run of runs) {
-              for (const t of run.tests) {
-                if (t.status === "failed") wrong.push(`${run.file} failed: ${t.fullName}`);
-              }
-            }
-
-            // The single-phase files skip nothing.
-            for (const run of runs.filter((run) => run.file !== TWO_PHASE)) {
-              for (const t of run.tests) {
-                if (t.status !== "passed") wrong.push(`${run.file} did not run (${t.status}): ${t.fullName}`);
-              }
-            }
-
-            // Every test of the two-phase file passed in one phase or the other.
-            const phases = runs.filter((run) => run.file === TWO_PHASE);
-            for (const name of new Set(phases.flatMap((p) => p.tests.map((t) => t.fullName)))) {
-              const ran = phases.some((p) => p.tests.some((t) => t.fullName === name && t.status === "passed"));
-              if (!ran) wrong.push(`${TWO_PHASE} ran ${name} in neither phase`);
-            }
-
-            const sum = (f) => reports.reduce((n, r) => n + f(r), 0);
-            console.log({
-              passed: sum((r) => r.numPassedTests),
-              skipped: sum((r) => r.numPendingTests),
-              failed: sum((r) => r.numFailedTests),
-              fileRuns: runs.length,
-            });
-            if (wrong.length > 0) {
-              for (const line of wrong) {
-                console.log(`::error::the live suites did not run the way this job claims: ${line}`);
-              }
-              process.exit(1);
-            }
-            console.log("every live test ran against a real PostgreSQL");
-          '
+          node tools/live-guard.mjs \
+            "$RUNNER_TEMP/live-suites.json" \
+            "$RUNNER_TEMP/live-roundtrip-seed.json" \
+            "$RUNNER_TEMP/live-roundtrip-restore.json"
 
   # The two jobs below are what nobody could see from `check`: whether the app still
   # works when it runs. A UI change once removed three user-visible strings, passed
@@ -458,64 +343,21 @@ jobs:
       E2E_USER: e2e
       E2E_PASSWORD: e2e-password-not-a-secret
     steps:
-      # The two values the app refuses to start without, and the reason they are no
-      # longer written in this file.
-      #
-      # They are throwaway: the database lives as long as the job, no instance reuses
-      # them, and neither opens anything outside this run. That was the argument for
-      # spelling them here, and it stops being one the day the repository is public:
-      # nothing called a secret sits in the open in a public repository, whatever it
-      # happens to be worth. So they come from the repository secrets now.
-      #
-      # The fallback is not a convenience. A pull request from a fork gets no repository
-      # secrets at all: `secrets.*` is the empty string there, and an empty
-      # JWT_ACCESS_SECRET is a boot failure, so an outside contributor's run would go red
-      # for a reason that has nothing to do with their change. An absent secret is
-      # therefore generated here, once, for this job, with the very commands
-      # configuration.ts names in its own refusals. Which also means the secrets are
-      # optional: declaring neither leaves this job green.
-      #
-      # $GITHUB_ENV rather than step outputs, so every step below reads them as ordinary
-      # environment variables, the way the app does. Values that came from `secrets.*`
-      # stay masked in the log.
-      - name: The two secrets this run needs
-        run: |
-          set -euo pipefail
-          jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
-          key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
-          # One line each, by construction: hex, and base64 of 32 bytes. Stripped all
-          # the same, because a stray newline in a repository secret would write the
-          # rest of it into $GITHUB_ENV as further variables.
-          printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
-          printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
-        env:
-          FROM_SECRETS_JWT: ${{ secrets.JWT_ACCESS_SECRET }}
-          FROM_SECRETS_KEY: ${{ secrets.SECRET_ENCRYPTION_KEY }}
-
+      # Checked out first, and only because of the step below it: a local composite
+      # action is a file in this repository, so it does not exist until the checkout has
+      # run. Nothing else here depends on the order of these two.
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/boot-secrets
         with:
-          node-version: 24
-          cache: pnpm
+          jwt: ${{ secrets.JWT_ACCESS_SECRET }}
+          key: ${{ secrets.SECRET_ENCRYPTION_KEY }}
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/node-toolchain
 
-      - name: Build shared package
-        run: pnpm --filter @badlen/shared build
+      - uses: ./.github/actions/workspace-install
 
-      - name: Install the browser the suite drives
-        # playwright.config.ts launches CHROMIUM_PATH (defaulting to a system
-        # Chromium, which the runner has no package for), so the runner gets
-        # Playwright's own build and the system libraries it needs.
-        run: |
-          pnpm --filter @badlen/web exec playwright install --with-deps chromium
-          chromium=$(pnpm --filter @badlen/web exec node -e \
-            "process.stdout.write(require('@playwright/test').chromium.executablePath())")
-          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/chromium
 
       - name: Build the API
         run: pnpm --filter @badlen/api build
@@ -605,23 +447,15 @@ jobs:
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
       APP_URL: http://localhost:3001
     steps:
-      # The repository secrets, or a value made for this job when there are none,
-      # exactly as in the job above and for the reasons written there.
-      - name: The two secrets this run needs
-        run: |
-          set -euo pipefail
-          jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
-          key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
-          # One line each, by construction: hex, and base64 of 32 bytes. Stripped all
-          # the same, because a stray newline in a repository secret would write the
-          # rest of it into $GITHUB_ENV as further variables.
-          printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
-          printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
-        env:
-          FROM_SECRETS_JWT: ${{ secrets.JWT_ACCESS_SECRET }}
-          FROM_SECRETS_KEY: ${{ secrets.SECRET_ENCRYPTION_KEY }}
-
+      # Checked out first, and only because of the step below it: a local composite
+      # action is a file in this repository, so it does not exist until the checkout has
+      # run. Nothing else here depends on the order of these two.
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/boot-secrets
+        with:
+          jwt: ${{ secrets.JWT_ACCESS_SECRET }}
+          key: ${{ secrets.SECRET_ENCRYPTION_KEY }}
 
       - name: Build the image
         run: docker build --file Dockerfile.api --target runtime --tag badlen:ci .
@@ -674,22 +508,13 @@ jobs:
 
       # Node comes in only now: the image either boots or it does not, and finding
       # that out should not wait behind an install.
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/node-toolchain
 
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/workspace-install
         with:
-          node-version: 24
-          cache: pnpm
+          shared: 'false'
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install the browser the suite drives
-        run: |
-          pnpm --filter @badlen/web exec playwright install --with-deps chromium
-          chromium=$(pnpm --filter @badlen/web exec node -e \
-            "process.stdout.write(require('@playwright/test').chromium.executablePath())")
-          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/chromium
 
       - name: The security policy, walked in a browser
         # The three tests the dev server cannot run, against the one thing that

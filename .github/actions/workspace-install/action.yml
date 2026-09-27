@@ -1,0 +1,21 @@
+name: Install the workspace
+description: The dependencies, and the shared package the other two workspaces import from its build.
+
+inputs:
+  shared:
+    description: Build @badlen/shared afterwards. Only a job that never imports it says false.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # The Prisma client needs no step of its own: the API's postinstall generates it
+    # during Install, the same way a fresh clone gets one.
+    - name: Build shared package
+      if: inputs.shared == 'true'
+      shell: bash
+      run: pnpm --filter @badlen/shared build
