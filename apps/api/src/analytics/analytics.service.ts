@@ -24,6 +24,7 @@ import {
   assetsByCat,
   categoriesHoldingAssets,
   readByCat as readByCatDecimal,
+  WEALTH_CATEGORIES,
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
@@ -86,6 +87,15 @@ interface SnapshotRow {
 // cost-of-ownership figure wants the per-line fee book, and LotRow is what walks that.
 type TradeRow = LotRow;
 
+/**
+ * Whether a JSON column holds an object whose fields can be read one by one. The
+ * preferences blob is written by other builds and by hand, so what comes back is
+ * whatever was stored, array and null included.
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 @Injectable()
 export class AnalyticsService {
   // etfPrice is optional so unit tests can construct the service with only a
@@ -98,11 +108,11 @@ export class AnalyticsService {
   async build(userId: string, rate?: number, locale: Locale = 'fr'): Promise<AnalyticsResponse> {
     const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_GROWTH_RATE_PCT : rate;
 
-    const snapshots = (await this.prisma.netWorthSnapshot.findMany({
+    const snapshots: SnapshotRow[] = await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
       select: { date: true, net: true, liabilities: true, breakdown: true },
-    })) as SnapshotRow[];
+    });
 
     // The rung this reader set for themselves, if any. Read here rather than taken as a
     // query parameter so the ladder has one author: the browser would otherwise be free
@@ -186,8 +196,8 @@ export class AnalyticsService {
       select: { preferences: true },
     });
     const prefs: unknown = row?.preferences;
-    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return null;
-    const raw = (prefs as Record<string, unknown>).customMilestone;
+    if (!isRecord(prefs)) return null;
+    const raw = prefs.customMilestone;
     if (typeof raw !== 'string' || raw.trim() === '') return null;
     let amount: Decimal;
     try {
@@ -256,9 +266,9 @@ export class AnalyticsService {
       ? months.findIndex((m) => m.monthKey >= firstContribKey)
       : -1;
 
-    const totalValue =
-      snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
-    const investedValue = months.length > 0 ? months[months.length - 1]!.invested : 0;
+    const lastSnapshot = snapshots.at(-1);
+    const totalValue = lastSnapshot ? Number(lastSnapshot.net.toString()) : 0;
+    const investedValue = months.at(-1)?.invested ?? 0;
     // The value the book has today less the money that went into it, the same arithmetic
     // on both paths.
     //
@@ -348,13 +358,13 @@ export class AnalyticsService {
 
   /** The four reads the performance page is computed from, and why each column is asked for. */
   private async readPerfSources(userId: string): Promise<PerfSources> {
-    const snapshots = (await this.prisma.netWorthSnapshot.findMany({
+    const snapshots: SnapshotRow[] = await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
       select: { date: true, net: true, breakdown: true },
-    })) as SnapshotRow[];
+    });
 
-    const trades = (await readLots(this.prisma, {
+    const trades: TradeRow[] = await readLots(this.prisma, {
       where: { userId },
       order: 'walk',
       select: {
@@ -366,7 +376,7 @@ export class AnalyticsService {
         amount: true,
         fee: true,
       },
-    })) as TradeRow[];
+    });
 
     // Only count contributions for securities whose value is counted. A fully-sold line
     // has no Holding and is absent from the value series, so its buys would make the
@@ -414,8 +424,8 @@ export class AnalyticsService {
       select: { preferences: true },
     });
     const prefs: unknown = row?.preferences;
-    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return benchmarkOf(undefined);
-    return benchmarkOf((prefs as Record<string, unknown>).benchmark);
+    if (!isRecord(prefs)) return benchmarkOf(undefined);
+    return benchmarkOf(prefs.benchmark);
   }
 
   /**
@@ -469,10 +479,16 @@ export class AnalyticsService {
     // whose history begins after the reader's first purchase shortens the comparison
     // instead of shifting one curve against the other, and `baseMonth` below is what
     // states the shorter window on screen.
-    const startK = era.findIndex((m) => closeByMonth.has(m.monthKey));
-    if (startK < 0) return null;
-    const baseMonth = era[startK]!.monthKey;
-    const baseClose = closeByMonth.get(baseMonth)!;
+    let start: { k: number; monthKey: string; close: Decimal } | null = null;
+    for (const [k, m] of era.entries()) {
+      const close = closeByMonth.get(m.monthKey);
+      if (close !== undefined) {
+        start = { k, monthKey: m.monthKey, close };
+        break;
+      }
+    }
+    if (start === null) return null;
+    const { k: startK, monthKey: baseMonth, close: baseClose } = start;
 
     const series: BenchmarkPoint[] = [];
     // The index side is exact: a price divided by a price, scaled to a hundred, in
@@ -482,7 +498,8 @@ export class AnalyticsService {
     // move figures this page has always printed.
     let portfolioIndex = 100; // portfolio TWR index, 100 at the common start
     let indexValue = new Decimal(100); // reference index, 100 at the common start
-    for (let k = startK; k < era.length; k++) {
+    for (const [k, m] of era.entries()) {
+      if (k < startK) continue;
       const globalIdx = firstContribIdx + k;
       // Compound the portfolio return into each month after the start.
       if (k > startK) {
@@ -490,10 +507,10 @@ export class AnalyticsService {
         if (r !== null) portfolioIndex *= 1 + r;
       }
       // Carry the last index value forward when a month has no close.
-      const close = closeByMonth.get(era[k]!.monthKey);
+      const close = closeByMonth.get(m.monthKey);
       if (close !== undefined) indexValue = close.div(baseClose).mul(100);
       series.push({
-        date: ymd(era[k]!.date),
+        date: ymd(m.date),
         index: round2(indexValue),
         portfolio: round2(portfolioIndex),
       });
@@ -634,9 +651,13 @@ function datedFlows(trades: TradeRow[], heldAssetIds: Set<string>): DatedFlows {
  * not would understate the money-in by its whole cost.
  */
 function statedContributionsOf(invested: PerfHolding[], linesWithLots: number): number | null {
-  return invested.length > 0 && linesWithLots === 0 && invested.every((h) => h.costBasis != null)
-    ? invested.reduce((s, h) => s + Number(h.costBasis!.toString()), 0)
-    : null;
+  if (invested.length === 0 || linesWithLots !== 0) return null;
+  let total = 0;
+  for (const h of invested) {
+    if (h.costBasis == null) return null;
+    total += Number(h.costBasis.toString());
+  }
+  return total;
 }
 
 /** Month-end sampling shared with build(): one point per calendar month. */
@@ -670,8 +691,8 @@ function monthGrid(monthlySnaps: SnapshotRow[], flows: DatedFlows): PerfMonth[] 
  */
 function dietzReturns(months: PerfMonth[], firstContribIdx: number): (number | null)[] {
   return months.map((m, i) => {
-    if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
-    const prev = months[i - 1]!;
+    const prev = i > 0 ? months[i - 1] : undefined;
+    if (prev === undefined || firstContribIdx < 0 || i < firstContribIdx) return null;
     const denom = prev.invested + m.weightedContrib;
     if (denom <= 0) return null;
     return (m.invested - prev.invested - m.contrib) / denom;
@@ -732,12 +753,17 @@ function annualIrr(
   investedValue: number,
 ): number | null {
   if (!(flows.total > 0) || !firstContribKey) return null;
-  const lastKey = months[months.length - 1]!.monthKey;
+  // A book can carry purchases and no stored month end at all, and a grid needs both
+  // ends: no last month, no cashflows, no rate.
+  const lastMonth = months.at(-1);
+  if (lastMonth === undefined) return null;
   const cashflows: number[] = [];
-  for (let key = firstContribKey; key <= lastKey; key = addMonthKey(key, 1)) {
+  for (let key = firstContribKey; key <= lastMonth.monthKey; key = addMonthKey(key, 1)) {
     cashflows.push(-(flows.byMonth.get(key) ?? 0));
   }
-  cashflows[cashflows.length - 1]! += investedValue;
+  const last = cashflows.pop();
+  if (last === undefined) return null;
+  cashflows.push(last + investedValue);
   // One point is a money-in and a value on the same day: no time, so no rate.
   const monthlyIrr = cashflows.length >= 2 ? solveIrr(cashflows) : null;
   if (monthlyIrr === null) return null;
@@ -813,6 +839,15 @@ function netWorthHeatmap(monthlySnaps: SnapshotRow[]): MonthlyPerfRow[] {
   return monthlyNet;
 }
 
+// The first and last month end a year holds, both figures together: a year the months
+// carry has all four, which is what spares the lookups below their assertions.
+interface YearBounds {
+  firstNet: number;
+  endNet: number;
+  firstInvested: number;
+  endInvested: number;
+}
+
 // Annual whole-portfolio table over the FULL history: start and end are net worth,
 // `gainEur` is the equity market gain, `apports` the rest of the net-worth change
 // (household savings and every move outside the invested bucket), and `perfPct` the
@@ -822,24 +857,30 @@ function annualTable(
   contribByYear: Map<number, number>,
   flowsKnown: boolean,
 ): AnnualPerfRow[] {
-  const yearEndNet = new Map<number, number>();
-  const yearFirstNet = new Map<number, number>();
-  const yearEndInvested = new Map<number, number>();
-  const yearFirstInvested = new Map<number, number>();
+  const bounds = new Map<number, YearBounds>();
   for (const m of months) {
     const year = m.date.getUTCFullYear();
-    yearEndNet.set(year, m.net);
-    yearEndInvested.set(year, m.invested);
-    if (!yearFirstNet.has(year)) yearFirstNet.set(year, m.net);
-    if (!yearFirstInvested.has(year)) yearFirstInvested.set(year, m.invested);
+    const b = bounds.get(year);
+    if (b === undefined) {
+      bounds.set(year, {
+        firstNet: m.net,
+        endNet: m.net,
+        firstInvested: m.invested,
+        endInvested: m.invested,
+      });
+    } else {
+      b.endNet = m.net;
+      b.endInvested = m.invested;
+    }
   }
-  return [...yearEndNet.keys()]
-    .sort((a, b) => a - b)
-    .map((year) => {
-      const endNet = yearEndNet.get(year)!;
-      const startNet = yearEndNet.get(year - 1) ?? yearFirstNet.get(year)!;
-      const endInvested = yearEndInvested.get(year)!;
-      const startInvested = yearEndInvested.get(year - 1) ?? yearFirstInvested.get(year)!;
+  return [...bounds.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([year, b]) => {
+      const previous = bounds.get(year - 1);
+      const endNet = b.endNet;
+      const startNet = previous?.endNet ?? b.firstNet;
+      const endInvested = b.endInvested;
+      const startInvested = previous?.endInvested ?? b.firstInvested;
       const contributions = contribByYear.get(year) ?? 0;
       // Without the lots there is no way to tell a market gain from money paid in:
       // the whole rise of the invested value would be booked as gain and the
@@ -890,8 +931,10 @@ function assumptionOfMonths(rows: SnapshotRow[]): SeriesAssumption | null {
 // amounts anything is paid from, so they leave the shared Decimal reading here.
 function readByCat(breakdown: unknown): Partial<Record<WealthCategory, number>> {
   const out: Partial<Record<WealthCategory, number>> = {};
-  for (const [key, value] of Object.entries(readByCatDecimal(breakdown))) {
-    out[key as WealthCategory] = value.toNumber();
+  const byCat = readByCatDecimal(breakdown);
+  for (const key of WEALTH_CATEGORIES) {
+    const value = byCat[key];
+    if (value !== undefined) out[key] = value.toNumber();
   }
   return out;
 }
@@ -923,7 +966,7 @@ function computeDrawdown(series: SeriesPoint[]): Drawdown {
 function summarizeDrawdown(points: DrawdownPoint[]): Drawdown {
   const measured = points.map((p) => p.dd).filter((dd): dd is number => dd !== null);
   return {
-    current: points.length > 0 ? points[points.length - 1]!.dd : null,
+    current: points.at(-1)?.dd ?? null,
     max: measured.length > 0 ? Math.min(...measured) : null,
     series: points,
   };
@@ -1047,9 +1090,13 @@ export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[
       break;
     }
   }
-  if (last < 0) return null;
-  const from = months[first - 1]!.date.getTime();
-  const to = months[last]!.date.getTime();
+  // The two arrays are read side by side, and nothing in the signature says they are the
+  // same length: a return with no point against it spans nothing.
+  const fromMonth = months[first - 1];
+  const toMonth = months[last];
+  if (fromMonth === undefined || toMonth === undefined) return null;
+  const from = fromMonth.date.getTime();
+  const to = toMonth.date.getTime();
   return to > from ? (to - from) / 86_400_000 : null;
 }
 
@@ -1068,9 +1115,11 @@ export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[
  * 31st would call the 28 February after it partial when it is a whole month.
  */
 export function trailingMonthIsPartial(months: { date: Date }[]): boolean {
-  if (months.length < 2) return false;
-  const prev = months[months.length - 2]!.date;
-  const last = months[months.length - 1]!.date;
+  const previous = months.at(-2);
+  const latest = months.at(-1);
+  if (previous === undefined || latest === undefined) return false;
+  const prev = previous.date;
+  const last = latest.date;
   const year = prev.getUTCFullYear();
   const month = prev.getUTCMonth();
   const daysInNext = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();

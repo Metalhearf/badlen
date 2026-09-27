@@ -214,8 +214,8 @@ export function Performance() {
  */
 function NetWorthBridge({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
-  if (annual.length === 0) return null;
-  const y = annual[annual.length - 1]!;
+  const y = annual.at(-1);
+  if (!y) return null;
   // Without the dated lots there is no split: every euro of the rise would be booked as a
   // market gain and the contributions would read zero. The notes above say why.
   if (y.gainEur === null || y.apports === null) return null;
@@ -255,8 +255,6 @@ function NetWorthBridge({ annual }: { annual: PerformanceAnnual[] }) {
  */
 function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefined }) {
   const { t } = useTranslation('wealth');
-  const s = perf?.summary;
-  const gainClass = s?.unrealizedGain != null ? signClass(s.unrealizedGain) : 'text-ink';
 
   return (
     <Card className="animate-rise">
@@ -270,68 +268,82 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
       {!perf ? (
         <p className="py-6 text-sm text-ink-faint">{t('perf.loading')}</p>
       ) : (
-        <>
-          <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
-            <StatTile
-              label={t('perf.invested.label')}
-              money={s!.contributionsNet != null}
-              value={s!.contributionsNet != null ? formatEur(s!.contributionsNet) : '—'}
-              // Where this euro figure came from, on the figure itself, because the four
-              // tiles below it are dashes on this path: the amounts typed on the lines
-              // answer what went in, and nothing answers when. The note under the grid
-              // carries the other half of the sentence.
-              sub={
-                s!.contributionsSource === 'costBasis'
-                  ? t('perf.invested.fromCostBasis')
-                  : undefined
-              }
-              subClass="text-ink-faint"
-              info={t('perf.invested.info')}
-            />
-            <StatTile
-              label={t('perf.investedValue.label')}
-              value={formatEur(s!.investedValue ?? 0)}
-              info={t('perf.investedValue.info')}
-            />
-            <StatTile
-              label={t('perf.unrealizedGain.label')}
-              money={s!.unrealizedGain != null}
-              value={s!.unrealizedGain != null ? formatEur(s!.unrealizedGain) : '—'}
-              valueClass={gainClass}
-              sub={s!.unrealizedGainPct != null ? formatPct(s!.unrealizedGainPct) : undefined}
-              info={t('perf.unrealizedGain.info')}
-            />
-            <StatTile
-              label={t('perf.tri.label')}
-              value={perfPctSigned(s!.tri)}
-              valueClass={s!.tri != null ? signClass(s!.tri) : 'text-ink'}
-              info={t('perf.tri.info')}
-            />
-            <StatTile
-              label={t('perf.ttwr.label')}
-              value={perfPctSigned(s!.ttwr)}
-              valueClass={s!.ttwr != null ? signClass(s!.ttwr) : 'text-ink'}
-              info={t('perf.ttwr.info')}
-            />
-            <StatTile
-              label={t('perf.volatility.label')}
-              value={perfPct(s!.volatility)}
-              info={t('perf.volatility.info')}
-            />
-            <StatTile
-              label={t('perf.sharpe.label')}
-              value={perfNum2(s!.sharpe)}
-              info={t('perf.sharpe.info', {
-                rate: formatNumber(s!.riskFreePct, { maxDecimals: 2 }),
-              })}
-            />
-          </div>
-          {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
-          {/* The returns, the volatility and the Sharpe on this card are all
+        <InvestmentsFigures perf={perf} />
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The tiles and the notes of the card above, once there is an answer to draw them from.
+ *
+ * A component of its own and not a branch of that card, so the summary is read from an
+ * answer the type carries rather than asserted on every tile.
+ */
+function InvestmentsFigures({ perf }: { perf: PerformanceData }) {
+  const { t } = useTranslation('wealth');
+  const s = perf.summary;
+  const gainClass = s.unrealizedGain != null ? signClass(s.unrealizedGain) : 'text-ink';
+
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+        <StatTile
+          label={t('perf.invested.label')}
+          money={s.contributionsNet != null}
+          value={s.contributionsNet != null ? formatEur(s.contributionsNet) : '—'}
+          // Where this euro figure came from, on the figure itself, because the four
+          // tiles below it are dashes on this path: the amounts typed on the lines
+          // answer what went in, and nothing answers when. The note under the grid
+          // carries the other half of the sentence.
+          sub={s.contributionsSource === 'costBasis' ? t('perf.invested.fromCostBasis') : undefined}
+          subClass="text-ink-faint"
+          info={t('perf.invested.info')}
+        />
+        <StatTile
+          label={t('perf.investedValue.label')}
+          value={formatEur(s.investedValue ?? 0)}
+          info={t('perf.investedValue.info')}
+        />
+        <StatTile
+          label={t('perf.unrealizedGain.label')}
+          money={s.unrealizedGain != null}
+          value={s.unrealizedGain != null ? formatEur(s.unrealizedGain) : '—'}
+          valueClass={gainClass}
+          sub={s.unrealizedGainPct != null ? formatPct(s.unrealizedGainPct) : undefined}
+          info={t('perf.unrealizedGain.info')}
+        />
+        <StatTile
+          label={t('perf.tri.label')}
+          value={perfPctSigned(s.tri)}
+          valueClass={s.tri != null ? signClass(s.tri) : 'text-ink'}
+          info={t('perf.tri.info')}
+        />
+        <StatTile
+          label={t('perf.ttwr.label')}
+          value={perfPctSigned(s.ttwr)}
+          valueClass={s.ttwr != null ? signClass(s.ttwr) : 'text-ink'}
+          info={t('perf.ttwr.info')}
+        />
+        <StatTile
+          label={t('perf.volatility.label')}
+          value={perfPct(s.volatility)}
+          info={t('perf.volatility.info')}
+        />
+        <StatTile
+          label={t('perf.sharpe.label')}
+          value={perfNum2(s.sharpe)}
+          info={t('perf.sharpe.info', {
+            rate: formatNumber(s.riskFreePct, { maxDecimals: 2 }),
+          })}
+        />
+      </div>
+      {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
+      {/* The returns, the volatility and the Sharpe on this card are all
               chained from the month-end points, so the caveat belongs beside them
               and not under one chart further down. */}
-          <SeriesGapNote gap={perf.seriesGap} />
-          {/* What the figures above cover, in up to two sentences. Which lines first: a
+      <SeriesGapNote gap={perf.seriesGap} />
+      {/* What the figures above cover, in up to two sentences. Which lines first: a
               line nothing quotes weighs zero in the invested value, so its cost is left
               out with it and the tiles describe the quoted lines only -- said here and
               not by SeriesGapNote, which is about the freshness of the curve's points and
@@ -339,18 +351,16 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
               cover: a book with none states its money-in off the amounts typed on its
               lines and leaves the returns blank, a book half covered by lots states
               neither. */}
-          <LotCoverageNote
-            coverage={perf.lotCoverage}
-            contributionsSource={perf.summary.contributionsSource}
-          />
-          {/* Last, under the rule: the headline figures of the whole net worth, which the
+      <LotCoverageNote
+        coverage={perf.lotCoverage}
+        contributionsSource={perf.summary.contributionsSource}
+      />
+      {/* Last, under the rule: the headline figures of the whole net worth, which the
               waterfall card used to carry on its own. Below the invested notes rather than
               between them and their grid, so nothing separates a caveat from what it
               qualifies. */}
-          <NetWorthBridge annual={perf.annual} />
-        </>
-      )}
-    </Card>
+      <NetWorthBridge annual={perf.annual} />
+    </>
   );
 }
 
@@ -486,8 +496,8 @@ function BenchmarkTooltip({
   indexLabel?: string;
 }) {
   const { t } = useTranslation('analytics');
-  if (!active || !payload?.length) return null;
-  const p = payload[0]!.payload;
+  const p = payload?.[0]?.payload;
+  if (!active || !p) return null;
   return (
     <TooltipShell title={formatDate(String(label))}>
       <Row
@@ -615,8 +625,8 @@ function DrawdownTooltip({
   label?: string;
 }) {
   const { t } = useTranslation('analytics');
-  if (!active || !payload?.length) return null;
-  const p = payload[0]!.payload;
+  const p = payload?.[0]?.payload;
+  if (!active || !p) return null;
   return (
     <TooltipShell title={formatDate(String(label))}>
       <Row color="var(--negative)" label={t('evolution.drawdown.label')} value={ddPct(p.dd)} />
@@ -630,13 +640,11 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   const pf = usePrivacyFormat();
   // Years whose split is unknown are left out rather than drawn as a bar at zero,
   // which would read as a year with no contribution and no market move.
-  const rows = annual
-    .filter((a) => a.apports !== null && a.gainEur !== null)
-    .map((a) => ({
-      year: a.year,
-      apports: a.apports!,
-      gainEur: a.gainEur!,
-    }));
+  const rows = annual.flatMap((a) =>
+    a.apports === null || a.gainEur === null
+      ? []
+      : [{ year: a.year, apports: a.apports, gainEur: a.gainEur }],
+  );
   if (rows.length === 0) return null;
   return (
     <Card className="animate-rise">
@@ -673,8 +681,8 @@ function ContribGainTooltip({
   label?: string | number;
 }) {
   const { t } = useTranslation('analytics');
-  if (!active || !payload?.length) return null;
-  const p = payload[0]!.payload;
+  const p = payload?.[0]?.payload;
+  if (!active || !p) return null;
   return (
     <TooltipShell title={String(label)}>
       <Row
@@ -697,6 +705,20 @@ function tintEuro(v: number | null, maxAbs: number): CSSProperties {
   return tintCell(v == null ? null : Math.min(Math.abs(v) / maxAbs, 1), v != null && v >= 0);
 }
 
+/**
+ * The twelve month names of the grid, read from the locale bundle.
+ *
+ * Twelve or nothing: a bundle answering a shorter list would head the table with fewer
+ * columns than the rows carry cells, so the runtime's own short names take over rather
+ * than leaving the calendar without its axis.
+ */
+function monthLabels(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [];
+  if (list.length === 12) return list.map((m) => String(m));
+  const fmt = new Intl.DateTimeFormat(dateLocale(), { month: 'short' });
+  return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))));
+}
+
 function MonthlyHeatmapCard({
   monthly,
   monthlyNet,
@@ -711,7 +733,7 @@ function MonthlyHeatmapCard({
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
   const [mode, setMode] = useState<'invested' | 'net'>('net');
-  const months = t('evolution.monthly.months', { returnObjects: true }) as string[];
+  const months = monthLabels(t('evolution.monthly.months', { returnObjects: true }));
   const rows = mode === 'net' ? monthlyNet : monthly;
   // Net mode shows euros (tint scaled to the biggest monthly move); invested
   // mode shows percentages (tint capped in monthTint).
