@@ -1045,7 +1045,7 @@ describe('an account of the wealth screen', () => {
  *
  * The figure is Modified Dietz: the value's move less the money the reader moved, over
  * the capital that was really at work. What these hold is the part a screenshot cannot
- * prove — that the same component answers a category and an account, that the euros and
+ * prove: that the same component answers a category and an account, that the euros and
  * the ratio come from the one answer rather than from a subtraction done here, and above
  * all that the ratio is *absent* wherever the flows are not dated. A percentage shown
  * there would read as a return on a passbook whose rise is a transfer, which is the one

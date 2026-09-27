@@ -82,7 +82,7 @@ describe('the password policy', () => {
   /**
    * The bound that matters most where it is easiest to forget. Without a ceiling on
    * sign-in the body parser's 25 MB is the real one and argon2 is handed whatever
-   * arrives — on the one route an unauthenticated caller can reach at will.
+   * arrives, on the one route an unauthenticated caller can reach at will.
    */
   it('refuses an oversized password wherever one is read as proof', async () => {
     for (const [where, body] of Object.entries(PROOFS)) {

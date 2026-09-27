@@ -366,7 +366,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
  * The cash of an envelope, stated and repaired, in a dialog opened from the row that
  * carries it.
  *
- * It holds exactly what the card it replaces held — the same `StateABalance` form, on the
+ * It holds exactly what the card it replaces held: the same `StateABalance` form, on the
  * same route, with the same two refusals, and the same dated history under it. What
  * changed is where the reader reaches it from: the row of the table whose figure it is,
  * instead of a card of its own under that table. Nothing about a pocket at zero is lost,

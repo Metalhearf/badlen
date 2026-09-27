@@ -56,9 +56,9 @@ export function Tools() {
           The tier-2 achievement is "use a simulator", and it is reported from
           here, on a control of the panel being touched, rather than on the page
           being rendered. Landing on /outils redirects to the first calculator, so
-          arriving used to be enough to earn it — including by clicking the very
-          nudge on the progression screen that says this is where to go and earn
-          it. `onChange` covers a figure typed and a slider dragged, `onClick` the
+          reporting it on the render earns it for arriving, the nudge on the
+          progression screen that says this is where to go and earn it included.
+          `onChange` covers a figure typed and a slider dragged, `onClick` the
           steppers beside each field, and neither fires from the rail, which is
           outside this element. */}
         <div

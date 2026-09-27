@@ -162,7 +162,7 @@ function installOverlayProbe() {
       api.expandedBefore = el.getAttribute('aria-expanded');
       api.labelBefore = el.getAttribute('aria-label');
       // What is *drawn* before the click, not what is in the document before it. React
-      // mounts this app's dialogs when they open, so the two lists are the same here — but
+      // mounts this app's dialogs when they open, so the two lists are the same here, but
       // a panel written in the page and merely un-hidden on click is in the document all
       // along, and a sweep comparing node lists finds nothing and prints a clean report.
       // The probe page is written that way on purpose and caught exactly this.
@@ -350,7 +350,7 @@ function installOverlayProbe() {
      * every route after that one is measured with a sidebar a visitor never collapsed,
      * and the three section headers it holds come back as controls that vanished.
      *
-     * Two signals, and no others: `aria-expanded` flipped, or the `aria-label` changed —
+     * Two signals, and no others: `aria-expanded` flipped, or the `aria-label` changed,
      * which is how this app's sidebar button says the same thing ("Déplier le menu"
      * becomes "Replier le menu"). Pressing anything else a second time would be doing it
      * twice rather than undoing it, and a label written in the *text* rather than in an

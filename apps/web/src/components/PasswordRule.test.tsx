@@ -134,8 +134,8 @@ describe('the password rule', () => {
   });
 
   /**
-   * What the sentence does not say: no method for choosing a password — advice in the
-   * middle of a form is noise — and no list of things that would get one refused, since
+   * What the sentence does not say: no method for choosing a password, advice in the
+   * middle of a form being noise, and no list of things that would get one refused, since
    * three of those four are not refusals. What is left is the two bounds and the absence
    * of a composition rule, which is all the server will actually turn a password down for
    * on length grounds.
@@ -253,7 +253,7 @@ describe('the password rule', () => {
    * The reset form's refusal, which was about the wrong thing entirely.
    *
    * It turned every `ApiError` into "Ce lien est invalide ou a expiré. Demandez-en un
-   * nouveau." — so a password refused for its length or its weakness told a reader their
+   * nouveau." So a password refused for its length or its weakness told a reader their
    * link was dead and sent them to request another one, which would have refused the same
    * password. The server now answers 410 for a dead link and 400 for a refused password,
    * and this screen shows the sentence that belongs to each.

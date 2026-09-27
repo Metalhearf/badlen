@@ -400,7 +400,7 @@ function UserMenu({
  *
  * In rem, so a reader who enlarges their default font size moves this line exactly where it
  * moves `md:flex`'s, and as `not (min-width: …)` rather than `max-width: 1023px`, which
- * would leave 1023.5px — a real width on a scaled display — matching neither side.
+ * would leave 1023.5px, a real width on a scaled display, matching neither side.
  */
 const NARROW_VIEWPORT = '(min-width: 48rem) and (not (min-width: 64rem))';
 
@@ -471,7 +471,7 @@ export function AppLayout() {
         {/* Collapse toggle, hidden until the sidebar is hovered.
          *
          * Tailwind compiles `group-hover:` under `@media (hover: hover)`, so on a touch
-         * screen the reveal never fires and the control would stay at opacity 0 —
+         * screen the reveal never fires and the control would stay at opacity 0:
          * invisible, yet still taking the tap. `pointer-coarse:` shows it outright there,
          * and `focus-visible:` does the same for the keyboard. */}
         <button

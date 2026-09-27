@@ -188,8 +188,8 @@ describe('the export button takes the whole backup', () => {
    * clear on `Account.connectorMeta` (accounts.service.ts:118), secret-crypto.service.ts
    * says so above the list of what it does encrypt, and `export()` copies the column
    * into `accounts` (data-io.service.ts:516) for both shapes of file. So the plain file
-   * holds it, and a card saying the opposite — "does not contain: your wallet addresses"
-   * — has somebody mail the file to themselves, where an address ties them to a public
+   * holds it, and a card saying the opposite ("does not contain: your wallet addresses")
+   * has somebody mail the file to themselves, where an address ties them to a public
    * balance that no passphrase taken later can take back.
    *
    * The passphrase buys the `secrets` block and nothing else, which today is the
@@ -886,7 +886,7 @@ describe('the demonstration exports, and the milestone that names it ticks', () 
  * The ordinary account's half moved out of this file, to
  * `apps/web/src/lib/achievementRefresh.test.tsx`. Its row is written by the export
  * route itself, server-side, so what was missing was the browser asking for the answer
- * again — and that is no longer this card's business: the write layer sees the request
+ * again, which is not this card's business: the write layer sees the request
  * go through and asks for it, for this gesture and for the twelve others that earn a
  * criterion the API derives. Proving it needs the real transport under `api`, which this
  * file replaces wholesale.

@@ -969,7 +969,7 @@ export class DataIoService {
       // tree and not just a row: `mouvements-internes/cheque` on a root, or under a
       // parent that is not `Mouvements internes`, is a key nothing downstream can read
       // the way it reads every other one. The second is reachable without editing a file
-      // by hand — merging two backups leaves `Logement` keyless because the key is taken
+      // by hand: merging two backups leaves `Logement` keyless because the key is taken
       // while its `Énergie` still asks for `logement/energie`. So a composed key is only
       // taken when the parent this row resolved to carries its first segment, and a
       // family key only on a root.

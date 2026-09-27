@@ -63,8 +63,8 @@ describe('category icons', () => {
   /**
    * The two tables are keyed the same and read together on one card, so a category added
    * to one alone is a name with a gap before it, or a bar with no colour. They live in
-   * different files — the icons where lucide is imported, the colours beside the rest of
-   * the palette — and this is what keeps them from drifting.
+   * different files, the icons where lucide is imported and the colours beside the rest
+   * of the palette, and this is what keeps them from drifting.
    */
   it('covers exactly the categories the colours cover', () => {
     expect(Object.keys(CATEGORY_ICON).sort()).toEqual(Object.keys(CATEGORY_COLOR).sort());

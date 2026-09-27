@@ -154,7 +154,7 @@ describe('a non-expense child the reader moved under a spending parent', () => {
 describe('a legacy non-expense name the reader moved under a spending parent', () => {
   // An account older than the tree: ten flat names, no key anywhere, so the only thing
   // that ever said `Virements internes` was a move is the name itself. The reader tidies
-  // up and moves it under `Autre`, which `patch` allows — it carries no child.
+  // up and moves it under `Autre`, which `patch` allows because it carries no child.
   const LEGACY_MOVED = [
     { id: 'other', userId: 'u1', name: 'Autre', parentId: null },
     { id: 'internal', userId: 'u1', name: 'Virements internes', parentId: 'other' },

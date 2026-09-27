@@ -449,12 +449,12 @@ function TwoFactorCard() {
         {!isDemo && action}
       </div>
 
-      {/* The sentence this card used to print in the place of its button — "Désactivé en
-          mode démonstration." — said the right thing and showed nothing: a visitor
-          weighing whether to run this app on their own machine could not see that it
-          offers a second factor at all. The button is back, under the veil every other
-          locked setting now wears, and it leaves the heading row to get there so the
-          sentence can read across the card instead of into its right-hand column. */}
+      {/* A sentence in the place of the button ("Désactivé en mode démonstration.")
+          says the right thing and shows nothing: a visitor weighing whether to run this
+          app on their own machine cannot see that it offers a second factor at all. The
+          button is drawn under the veil every other locked setting wears, and it leaves
+          the heading row to get there so the sentence can read across the card instead
+          of into its right-hand column. */}
       {isDemo && action && <DemoLock className="mt-4">{action}</DemoLock>}
 
       {/* Setup step: show the QR + secret, then confirm with a code. */}

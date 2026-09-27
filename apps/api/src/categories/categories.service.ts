@@ -349,8 +349,8 @@ export class CategoriesService {
    *
    * What counts as spending at all is not decided here: `countedTransactions` answers
    * it, and this reading is one of five that ask it. Deciding it here meant deciding
-   * half of it — `isNonExpense`, never the pairing of a transfer between the reader's
-   * own accounts — and the 500 € the audit's reader moved from one of their current
+   * half of it, `isNonExpense` and never the pairing of a transfer between the reader's
+   * own accounts, and the 500 € a reader moves from one of their current
    * accounts to the other made this ring read 1 820 € of spending for a month /budget
    * reads 1 320 € for, as an uncategorised slice larger than their groceries.
    */

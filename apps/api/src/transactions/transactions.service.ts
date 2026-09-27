@@ -814,7 +814,7 @@ export class TransactionsService {
 
     const resolved = new Map<string, { id: string; label: string }>();
     /**
-     * The parents already answered in this run, found or created — and the ones that
+     * The parents already answered in this run, found or created, and the ones that
      * came back with no answer at all, which is why `undefined` is a value here and not
      * a miss: a branch whose default name is held by another family's row is refused
      * once and stays refused for the rest of the run.

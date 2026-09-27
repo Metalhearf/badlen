@@ -308,8 +308,8 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   // says which one it is, and one child of their own that is not in the tree at all.
   // Renamed on purpose: a name is what a backup used to carry alone, so a category whose
   // name no longer matches the tree is the one whose identity the file has to carry.
-  // Neither leaves the catch-up a shape to read on arrival — `Habitation` holds one child
-  // the tree never named and `Transferts` holds none — so without the key in the file
+  // Neither leaves the catch-up a shape to read on arrival: `Habitation` holds one child
+  // the tree never named and `Transferts` holds none, so without the key in the file
   // both come back as ordinary categories. `Transferts` is the sharper half: it is a
   // family the whole product treats as movement and not as spending, so losing its key
   // makes every euro the reader moved between their own accounts count as spending.

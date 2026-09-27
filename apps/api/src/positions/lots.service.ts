@@ -150,7 +150,7 @@ export class LotsService {
    * The quantity of a line with lots is their signed sum, and a negative sum is not a
    * quantity: it would value the line below nothing in every total that reads it. The
    * check is on the whole line rather than on the running quantity at the lot's date, so
-   * it does not depend on the order the reader types their lots in — a sell typed before
+   * it does not depend on the order the reader types their lots in: a sell typed before
    * the buy it followed is a normal way to fill a table in.
    */
   private async refuseOversell(

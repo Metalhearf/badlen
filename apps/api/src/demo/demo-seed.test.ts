@@ -350,7 +350,7 @@ describe('the brokerage of the demonstration portfolio', () => {
  *
  * The demonstration used to name them by their French label, three lines under the call
  * that seeds those labels. It worked, and it would have gone on working right up until a
- * default name was reworded — at which point `catId` would have answered null and the
+ * default name was reworded, at which point `catId` would have answered null and the
  * operations would have arrived uncategorized, filling the donut, the budget and the
  * breakdown of the showcase with nothing at all, in silence. The lookup now throws on a
  * key the tree does not carry, and this is the assertion that the result is filed.

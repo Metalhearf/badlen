@@ -361,7 +361,7 @@ describe('no visible string escapes the locale files', () => {
 
         // The same words, written as a default in a component's signature rather than
         // in JSX: `placeholder = 'JJ/MM/AAAA',`. The matchers above cannot see those,
-        // and a default is what every call site that passes nothing ends up showing —
+        // and a default is what every call site that passes nothing ends up showing:
         // which is how ten date fields spelled their pattern in French to an English
         // reader for as long as nobody opened the app in English.
         for (const m of line.matchAll(

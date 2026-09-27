@@ -50,8 +50,8 @@ function makeService(
   const prisma = {
     netWorthSnapshot: { findMany: () => Promise.resolve(snapshots) },
     transaction: {
-      // Asked twice — once for the pairing, over every row, once for the card, over the
-      // outflows — and every row of this fixture is an outflow, so one answer serves both.
+      // Asked twice: once for the pairing, over every row, once for the card, over the
+      // outflows, and every row of this fixture is an outflow, so one answer serves both.
       findMany: () => Promise.resolve(rows),
       count: () => Promise.resolve(0),
     },

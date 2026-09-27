@@ -328,7 +328,7 @@ export function DataCard() {
       // holding it is asked for again by the write layer, which sees this very request
       // go through (`onApiWrite` in `lib/apiWrites.ts`, subscribed from
       // `lib/achievements.ts`). This card used to do it by hand, and was the only gesture
-      // in the app that did — the fourteen criteria the API derives from the reader's own
+      // in the app that did: the fourteen criteria the API derives from the reader's own
       // rows all waited for the next read.
       if (isDemo) rememberDemoAchievement('data_exported');
     } catch (e) {
@@ -532,7 +532,7 @@ export function DataCard() {
           on the demonstration account and taking a backup is one of the things a visitor
           is meant to try, milestone included. Restoring a file over it is the write that
           would take the demonstration away from the next reader, so it is the restore
-          alone that goes behind the veil — and it leaves the action row to get there,
+          alone that goes behind the veil, and it leaves the action row to get there,
           rather than sitting hatched beside a button that works. */}
       {isDemo && <DemoLock className="mt-4 flex flex-col items-end">{importControl}</DemoLock>}
       {/* A sealed file that has been chosen and not yet opened. */}

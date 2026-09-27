@@ -360,7 +360,7 @@ export function seedKeyOf(parentKey: string, childKey?: string): string {
  *
  * Derived here rather than written out, for the reason everything else in this file is:
  * a second list would be a second thing to keep in step. Read where a key arrives from
- * outside the build — a backup file — and the question is whether it came from this tree
+ * outside the build, a backup file, and the question is whether it came from this tree
  * at all.
  */
 export const SEED_KEYS = new Set(

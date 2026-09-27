@@ -77,7 +77,7 @@ export function CategoryCard({
       {/* The share as a length as well as a figure, so the categories can be compared
           by eye down the column. Still the share of the assets and nothing else: the
           bar changed how it is drawn, not what it measures. A category worth nothing or
-          less has no bar at all, rail included — Passifs is not a share of the assets,
+          less has no bar at all, rail included: Passifs is not a share of the assets,
           and an empty rail under it would read as a share of zero. */}
       {ratio !== null && <SegmentedBar pct={ratio * 100} color={color} />}
     </Link>

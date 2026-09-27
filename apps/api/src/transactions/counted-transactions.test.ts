@@ -205,7 +205,7 @@ describe('what this reader spends, asked of every screen that answers it', () =>
     const expenses = await budgetExpenses(db);
     const rows = await new CategoriesService(db.client() as PrismaService).summary(USER);
 
-    // Everything this reader spent is filed nowhere, so the ring is one slice — and it
+    // Everything this reader spent is filed nowhere, so the ring is one slice, and it
     // has to weigh what the budget says the month weighed. It weighed 1 820 before.
     expect(rows).toHaveLength(1);
     expect(rows[0]!.name).toBe('Non catégorisé');

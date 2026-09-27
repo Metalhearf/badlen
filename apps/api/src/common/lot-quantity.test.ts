@@ -430,7 +430,7 @@ describe("A line's lots count for that line alone", () => {
  * beside the gain already realized. Performance subtracts the money that went in from the
  * value it became. Those are the same arithmetic seen from two ends, and they agree only if
  * both read the same purchase history: while the cost of a line came from a form and the
- * money-in came from the lots, the two pages answered figures with no relation — measured
+ * money-in came from the lots, the two pages answered figures with no relation, measured
  * at -15 712,00 EUR against +2 708,05 EUR on one line of the proof account.
  *
  * The identity is that the *total* of the positions page equals the performance page's
@@ -573,8 +573,8 @@ describe('Positions and Performance say the same figure', () => {
  * The fees, which are the same decision one field further out.
  *
  * A lot carries the fee paid on that one order. The line carries a cumulative amount the
- * reader typed. Both were stored, both were shown — the lot table printed its own sum right
- * above itself — and only the typed column was ever added up, by the cost-of-ownership page.
+ * reader typed. Both were stored, both were shown, the lot table printing its own sum right
+ * above itself, and only the typed column was ever added up, by the cost-of-ownership page.
  * So a reader who recorded their orders saw one fees total over their lot table and another
  * on their fees page, with nothing saying which one counted.
  *

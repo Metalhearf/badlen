@@ -270,7 +270,7 @@ export function ProfileTab() {
         </div>
         {/* The state of the card, then the button, both at the right edge: a form that
           saves on click has to say out loud whether it is holding anything, or the
-          button becomes the opposite trap — the reader typed, saw no complaint, and
+          button becomes the opposite trap: the reader typed, saw no complaint, and
           believes it went. A refusal takes that place rather than the head of the card,
           because it answers the click and the click happened here; it replaces the
           unsaved mark rather than joining it, the two saying the same thing. */}

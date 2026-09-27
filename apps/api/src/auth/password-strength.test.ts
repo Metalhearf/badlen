@@ -182,7 +182,7 @@ describe('the password strength check', () => {
   /**
    * A password with nothing nameable in it still has to be refused with a sentence rather
    * than an empty one. `'0000000000000000'` matches as a repeat, so the fallback is
-   * reached by scoring something with no pattern at all under the bar — which the length
+   * reached by scoring something with no pattern at all under the bar, which the length
    * rule would catch first in production, and which is exactly why this is a unit test.
    */
   it('refuses with a sentence even when it has no pattern to point at', () => {
@@ -212,7 +212,7 @@ describe('the password strength check', () => {
   /**
    * It runs on three routes a person visits a handful of times, but it runs before argon2
    * and inside the request, so a pathological password must not hold the event loop for
-   * seconds. The bound is loose on purpose — this is a regression pin against a setting
+   * seconds. The bound is loose on purpose: this is a regression pin against a setting
    * (Levenshtein matching, an extra dictionary) that multiplies the cost, not a benchmark.
    */
   it('costs milliseconds and not seconds, even at the length ceiling', () => {

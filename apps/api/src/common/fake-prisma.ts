@@ -272,8 +272,8 @@ export class FakePrisma {
       }
       // A list of children, which is the half a foreign key cannot answer: the rows of
       // another table pointing back at this one. The nested `where`, `orderBy` and `take`
-      // are honoured because the callers rely on them to mean something — the valuation
-      // asks an account for its newest balance and one only — and the nested include is
+      // are honoured because the callers rely on them to mean something: the valuation
+      // asks an account for its newest balance and one only, and the nested include is
       // resolved in turn, since a held line arrives with its asset or not at all.
       const children = CHILDREN[model]?.[key];
       if (!children) continue;

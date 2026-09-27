@@ -941,7 +941,7 @@ export class AccountsService {
    * delisted in March last quoted in March, in dollars, and that day is the answer.
    *
    * A line with no stored price at all has no such day, and inventing one would be a
-   * fabrication rather than a deduction: it takes today, the one day that is a fact —
+   * fabrication rather than a deduction: it takes today, the one day that is a fact,
    * the reader really did say so today. At UTC midnight like every deduced day, because
    * the reconstruction
    * compares it against price days stored at UTC midnight.

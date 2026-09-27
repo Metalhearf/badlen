@@ -92,12 +92,12 @@ export interface ScopePerformance {
  * breakdown of every stored net-worth point, which is the same curve the top of the
  * screen draws for the whole wealth, so a reader stepping down into a category meets
  * the same numbers they were just looking at. An account has no stored history of its
- * own — a point breaks a day down by category and by nothing finer — so
+ * own, a point breaking a day down by category and by nothing finer, so
  * `GET /accounts/:id/performance` values it, by the rule that history is written with.
  *
  * One exception, and the route decides it rather than this hook: a stored point files an
  * account by its type alone, so it cannot answer for a category that tells two kinds of
- * one type apart — Pierre-papier, and the Immobilier those shares were carved out of, on
+ * one type apart: Pierre-papier, and the Immobilier those shares were carved out of, on
  * a reader who holds such a share. Those days are valued from the dated balances by the
  * same rule, which is what keeps the two ends of that page agreeing. Nothing here reads
  * differently for it; see `storedHistoryFits` in the shared package.

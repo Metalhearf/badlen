@@ -1103,8 +1103,8 @@ describe('a docblock and the declaration it opens', () => {
         const isTagOnly = /^\s*\/\*\*\s*@\w/.test(lines[i + 1]!);
         if (isFileHeader || isTagOnly) continue;
         // The pair is named by the declaration it now sits on rather than by its line
-        // number. That declaration is the sweep's own subject — the defect is a block whose
-        // declaration walked away from underneath it — so the name expires the day the pair
+        // number. That declaration is the sweep's own subject, the defect being a block whose
+        // declaration walked away from underneath it, so the name expires the day the pair
         // is folded into one block, the declaration is renamed, or something else is slipped
         // in between the two blocks, and it does not move for a line inserted anywhere above.
         let close = i + 1;

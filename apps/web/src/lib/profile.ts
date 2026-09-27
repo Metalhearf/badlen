@@ -177,8 +177,8 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
   if (age !== null && age >= AGE_BUMP_FROM) target += 1;
   // A stated figure replaces the derived one outright rather than nudging it: the
-  // point of saying "six months" is to get six months. Everything downstream — the
-  // status bands, the covered ratio, the advice — reads `targetMonths` and so follows
+  // point of saying "six months" is to get six months. Everything downstream (the
+  // status bands, the covered ratio, the advice) reads `targetMonths` and so follows
   // without knowing which of the two it is. `targetIsCustom` exists only so the tile
   // can stop explaining the number by factors that no longer produce it.
   const override = sit.targetMonthsOverride;

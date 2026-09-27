@@ -438,7 +438,7 @@ describe('the category the reader renamed', () => {
   it('files two levels deep on every run, not only the one that opened the branch', async () => {
     // The flat account again, one import later. The first run gives `Logement` its key
     // and puts `Énergie` under it; the second must put `Eau` under it too. Deciding
-    // that per parent — "does it already carry a keyed child?" — reads the branch this
+    // that per parent ("does it already carry a keyed child?") reads the branch this
     // run just opened as a branch the reader has been pruning, and drops February's
     // water bill onto `Logement` while January's electricity went to `Logement >
     // Énergie`. The same import, twice, must file the same way.

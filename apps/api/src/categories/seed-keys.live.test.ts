@@ -173,7 +173,7 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
   it("gives the key to the reader's category and not to the duplicate beside it", async () => {
     // The account of the probe, in the state `migrate deploy` actually finds it in.
     // The reader renamed `Logement`; the old catch-up then wrote a second `Logement`
-    // straight to the database — which is what it did, bypassing the create route — and
+    // straight to the database, bypassing the create route, and
     // filed the bills into it. `beforeColumn` leaves every row keyless, so the passes
     // have exactly the evidence a real database offers: one name that matches and one
     // shape that matches, pointing at different rows.
@@ -238,7 +238,7 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
 
   it('does not flatten the filing of an account seeded with the ten original names', async () => {
     // The other population the migration lands on, and the one the key nearly cost a
-    // level of detail. Three of the ten flat names — `Logement`, `Santé`, `Revenus` —
+    // level of detail. Three of the ten flat names (`Logement`, `Santé`, `Revenus`)
     // are also names in the tree, so the catch-up adopts them. Carrying a key must not
     // read as "the reader deleted `Énergie`": no child ever existed on this account, so
     // the electricity bill goes to `Logement > Énergie` as it did before the column.
@@ -286,8 +286,8 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
   it('never writes a third level, even under a category the reader moved', async () => {
     // Reachable with nothing but the operations the product offers. `patch` refuses to
     // move a category that has children, and this one has none, so a keyed `Logement`
-    // legitimately ends up on the second level. The catch-up then finds it by key —
-    // wherever it now sits, which is the point of the key — and must not hang `Énergie`
+    // legitimately ends up on the second level. The catch-up then finds it by key,
+    // wherever it now sits, which is the point of the key, and must not hang `Énergie`
     // off it: `create` and `patch` both refuse a third level, and the donut, the budget
     // and the non-expense exclusion all look one parent up and no further, so a category
     // written down there holds money nothing counts.

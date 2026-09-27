@@ -341,14 +341,14 @@ describe('the per-month reading of a long period', () => {
  * accounts. They used to answer it differently.
  *
  * The chart applied one of the two exclusions and ignored the account selector, so a
- * transfer between the reader's own two current accounts counted twice — once as income
+ * transfer between the reader's own two current accounts counted twice: once as income
  * on the receiving side, once as spending on the sending side. On the sequence below,
  * two current accounts and one €500 transfer the reader's bank labelled "Virement",
  * that read 2 600 / 1 320 / 49 % on the cards and 3 100 / 1 820 / 41 % on the chart:
  * eight points apart on the one figure a reader looks at to judge themselves.
  *
- * So what is pinned here is not that an exclusion function gets called — that says
- * nothing about what is on screen — but that the two blocks announce the same three
+ * So what is pinned here is not that an exclusion function gets called, which says
+ * nothing about what is on screen, but that the two blocks announce the same three
  * numbers, on the same month, with and without an account selected.
  */
 describe('the cards and the trend chart, on one month', () => {
@@ -483,7 +483,7 @@ describe('the cards and the trend chart, on one month', () => {
 /**
  * The trend chart asks for 24 months and must get 24 of them, whatever day it is
  * asked on. It builds its buckets by stepping back from `now` one month at a time,
- * so an unclamped step — 31 January minus one month landing on 3 March — used to
+ * so an unclamped step, 31 January minus one month landing on 3 March, used to
  * fall back into a month already taken, collapse two keys into one, and silently
  * drop every operation of the month that then had no bucket. Seven months of twelve
  * lost ten of their 24 buckets on their last day. The same step sets the lower bound

@@ -168,8 +168,8 @@ function ProgressRecap() {
  *
  * One component for all of them, driven by `action.demands`, and that is what keeps the
  * gradation honest. The old three cards each wrote their own confirmation, so the lightest
- * of them ended up with a browser `window.confirm()` — a native box, in the system font,
- * that a single Enter dismisses — while the two below it asked for a password and a code.
+ * of them ended up with a browser `window.confirm()`, a native box in the system font
+ * that a single Enter dismisses, while the two below it asked for a password and a code.
  * Here the panel is the same object every time and a row can only differ in what it
  * declares, so nothing can be forgotten by being written somewhere else.
  *
@@ -351,7 +351,7 @@ function Demands({ demands }: { demands: Demand[] }) {
 /**
  * The danger zone: everything on this instance that destroys something, in one list.
  *
- * It was three cards — reset the progress, erase the figures, delete the account — sitting
+ * It was three cards (reset the progress, erase the figures, delete the account) sitting
  * one under the other and looking like three unrelated features. They are one family, and
  * the reader's real question is which of the three they want, so the answer has to be
  * readable by comparing them. A list does that and three cards did not: the "what stays"
@@ -506,12 +506,11 @@ export function DangerZoneCard() {
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
-      {/* The sentence this card printed here — "Le compte de démonstration ne peut rien
-          détruire." — is gone, and the veil below says the same thing in the same words
-          as every other locked setting. Keeping both would have the page say it twice
-          in two shapes, which is worse than the silence this replaced. The four action
-          buttons come back with it: a list of four gestures with an empty right-hand
-          column showed nothing of what this card is for. */}
+      {/* A sentence of this card's own ("Le compte de démonstration ne peut rien
+          détruire.") would say twice, in two shapes, what the veil below already says in
+          the same words as every other locked setting. The four action buttons stay
+          drawn under it: a list of four gestures with an empty right-hand column shows
+          nothing of what this card is for. */}
       <DemoLock className="mt-4">
         <ul>
           {actions.map((a) => {

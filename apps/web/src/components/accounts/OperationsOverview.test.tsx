@@ -558,7 +558,7 @@ describe("the row's category picker", () => {
  * and the answer comes back from it. The list is read a page at a time, so a box that
  * sifted the rows already in the browser would answer "no such payment" about an operation
  * the reader owns and has never scrolled to, and a search makes a promise a list does not
- * — it says it looked. The fake route above narrows the set itself, which is what lets the
+ * it says it looked. The fake route above narrows the set itself, which is what lets the
  * first test below mean anything at all.
  */
 describe('the search bar', () => {

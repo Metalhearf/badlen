@@ -431,7 +431,7 @@ describe('What the entered lots unlock', () => {
 
     await threeLots(db);
     const after = await api.detail(me, 'hold-pea');
-    // The first lot is 2 February, so the March point stays — and it is now valued at the
+    // The first lot is 2 February, so the March point stays, and it is now valued at the
     // six units the lots say were held then, not at the ten that were typed.
     expect(after.history[0]).toEqual({ date: '2026-03-31', value: 4800 }); // 12 x 400
     // April: twelve bought, two sold on the 2nd, so ten at 450.

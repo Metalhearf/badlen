@@ -229,7 +229,7 @@ function ApiKeysCard() {
     <Card className="animate-rise">
       {/* `sm:flex-1` on the text and `ml-auto` on the button, which are two halves of
           one rule: from `sm` up the description shrinks rather than pushing the action
-          onto a line of its own, and below it the row wraps — where `ml-auto` keeps the
+          onto a line of its own, and below it the row wraps, where `ml-auto` keeps the
           action at the right edge instead of falling back to the left. Not `flex-1` at
           every width: on a phone it left the description a narrow column beside an
           empty half-row. */}

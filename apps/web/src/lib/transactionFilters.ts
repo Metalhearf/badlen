@@ -127,7 +127,7 @@ function isDay(value: string): boolean {
  *
  * Total rather than partial: an address is typed, truncated, pasted and kept in bookmarks,
  * so every value that is not one this app writes is read as absent. What that buys is the
- * one guarantee this codec owes its caller — the object it returns can always be sent. A
+ * one guarantee this codec owes its caller: the object it returns can always be sent. A
  * search longer than the column allows is cut to it, a day that is not a day is dropped,
  * and `sans-categorie` beats a category named beside it rather than the two travelling
  * together into the pair the route refuses.

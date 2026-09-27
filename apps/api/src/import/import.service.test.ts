@@ -275,7 +275,7 @@ describe('ImportService.reconcile: the review before writing', () => {
   });
 
   /**
-   * Summed as floats — `Number(amount)`, `+=`, `.toFixed(2)` — the totals go wrong,
+   * Summed as floats (`Number(amount)`, `+=`, `.toFixed(2)`) the totals go wrong,
    * because `canonicalTransactionSchema` accepts any number of decimals. Past two,
    * the exact sum often lands on a half-cent, and there `toFixed(2)` on a float
    * arbitrates by the float's bits rather than rounding up. A random sweep over

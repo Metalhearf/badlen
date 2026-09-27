@@ -1137,12 +1137,12 @@ async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
  * The seed key across a backup, which is the one place a rename can still cost the
  * reader something.
  *
- * A key survives a rename in the database — that is the whole point of the column — but a
+ * A key survives a rename in the database, which is the whole point of the column, but a
  * backup is a fresh start: the wipe takes every category away and the restore writes them
  * again from the file. If the file does not carry the key, all the catch-up has on
  * arrival is the shape under each parent, and it needs two of the branch's children to
  * call that proof. A family the reader renamed and whose children they renamed too leaves
- * nothing to read, so it came back as an ordinary category — and for one of the two
+ * nothing to read, so it came back as an ordinary category, and for one of the two
  * families that are moves rather than spending, that means their own transfers started
  * counting as spending, with nothing on screen to say so.
  *
@@ -1195,7 +1195,7 @@ describe('the seed key across a backup', () => {
     // that family, and the one child under it, `Livret A`, is not a name of the tree
     // either, so there is no shape for the catch-up to read and it assigns nothing. This
     // is the loss the file now carries the key to avoid, kept here as what an old backup
-    // still does — restore it, do not refuse it.
+    // still does: restore it, do not refuse it.
     const byName = new Map(rows.category.map((c) => [c.name as string, c]));
     expect([...byName.keys()].sort()).toEqual(['Epargne', 'Livret A']);
     expect(byName.get('Epargne')!.seedKey ?? null).toBeNull();
@@ -1203,7 +1203,7 @@ describe('the seed key across a backup', () => {
   });
 
   it('drops a key the tree does not carry and lets the catch-up name the row', async () => {
-    // A backup older than a taxonomy migration, or one edited by hand — the file is
+    // A backup older than a taxonomy migration, or one edited by hand: the file is
     // readable and the product says so. Writing such a key would be permanent: no screen
     // shows one, and nothing re-judges a row that has one, so `logement` would stay
     // unclaimed for ever and the next catch-up would build a second `Logement` beside
@@ -1230,7 +1230,7 @@ describe('the seed key across a backup', () => {
     // A key names a place in the tree, not just a row, and the same reasoning that
     // refuses a key the tree never handed out refuses one at the wrong storey. A root
     // carrying a child's key would answer for itself everywhere, since nothing hangs
-    // above it to be asked — `Mes retraits` would leave the reader's spending for good
+    // above it to be asked: `Mes retraits` would leave the reader's spending for good
     // and nothing would have decided that. And a child under a parent of another family
     // is reachable without editing a file: merging two backups leaves `Ma maison`
     // keyless because the key is taken, while its child still asks for `logement/energie`.

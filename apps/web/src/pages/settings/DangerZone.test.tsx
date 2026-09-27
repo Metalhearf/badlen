@@ -338,7 +338,7 @@ describe('one row open at a time', () => {
  * This card said "Le compte de démonstration ne peut rien détruire." above a list whose
  * right-hand column was empty. The sentence was true and the empty column was the
  * defect: four gestures with nothing beside them show none of what the card offers, to
- * the one reader — somebody weighing a self-hosted install — the demonstration is for.
+ * the one reader the demonstration is for, somebody weighing a self-hosted install.
  *
  * The sentence is gone rather than kept beside the veil: two spellings of one refusal in
  * one card is worse than the silence the sentence was written against.
@@ -349,8 +349,8 @@ describe('the demonstration account', () => {
     const { container } = await mount();
     expect(screen.getByText(i18n.t('demoLock.note'))).toBeTruthy();
     for (const id of IDS) {
-      // The gradation is still readable — that is the point of a veil rather than a
-      // removal — and so is the button each row would offer.
+      // The gradation is still readable, which is the point of a veil rather than a
+      // removal, and so is the button each row would offer.
       expect(
         within(row(id)).getByRole('heading', { name: t(`danger.list.${id}.title`) }),
       ).toBeTruthy();
