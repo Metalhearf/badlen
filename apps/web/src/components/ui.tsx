@@ -1284,7 +1284,7 @@ export function Switch({
  * on `--surface` is 1.06:1 at its widest of the twenty-four palettes, `--paper` on it
  * 1.00:1, against the 3:1 a meaningful part of a control owes. So no fill at all, and the
  * distinction moves onto the box, where `--ink` on `--surface` is 5.61 at its floor
- * (solarized dark) and far over that 3:1. `chipContrast.test.ts` measures all of it.
+ * (solarized dark) and far over that 3:1. `chipContrast.test.tsx` measures all of it.
  *
  * Legibility is not half of that argument: the label over a `--surface-2` fill reads 4.53
  * at its worst of the twenty-four palettes (solarized dark), over the 4.5 it owes, and the

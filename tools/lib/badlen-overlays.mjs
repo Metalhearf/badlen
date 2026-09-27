@@ -34,8 +34,9 @@ const OVERLAY_DENY = 'd[ée]connex|logout|sign out';
  *
  * One bootstrap rather than a function per `page.evaluate` call: an evaluated function is
  * serialised alone, without anything it closes over, so helpers shared by four of them
- * have to live in the page. It also gives the walk somewhere to keep the two references it
- * needs between round trips — the control that was pressed and the overlay that appeared.
+ * have to live in the page. It also gives the walk somewhere to keep the two references
+ * it needs between round trips: the control that was pressed and the overlay that
+ * appeared.
  */
 function installOverlayProbe() {
   if (!document.getElementById('dialog-sweep-still')) {

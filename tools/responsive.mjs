@@ -142,8 +142,8 @@ function measurePage(viewportW) {
   //
   // The element sorting rightmost is NOT the answer: a clipped element keeps its full
   // rect, so a table inside a working scroller outranks the element actually pushing the
-  // document right. On /positions that named a `min-w-[52rem]` table while the real
-  // defect was an info dot 8 px away. Anything an ancestor already clips is dropped
+  // document right: on the held-lines page that names a `min-w-[52rem]` table while the
+  // real defect is an info dot 8 px away. Anything an ancestor already clips is dropped
   // here, and when that leaves nothing the overflow is reported without a culprit
   // rather than with a wrong one.
   const documentWidth = document.documentElement.scrollWidth;

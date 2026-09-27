@@ -1,7 +1,7 @@
 /**
  * Keyboard sweep: what a visitor without a mouse can see, reach and escape on every page.
  *
- * The three other sweeps of this run measure a page at rest. This one presses a key: it
+ * The other sweeps of this run measure a page at rest. This one presses a key: it
  * walks every route with `Tab` alone, from the top of the document to the end of it, and
  * says what happened at each stop. Four of the things it looks for are facts, not
  * opinions: whether taking focus changed anything at all on screen (WCAG 2.4.7), whether
@@ -30,7 +30,7 @@
  * pixels: the stop is photographed focused, blurred, photographed again, and focus is
  * handed back. Two identical images mean that region is unchanged by focus, which is a
  * focus indicator that does not exist. It cannot say a ring is *good enough* (3:1 against
- * its surroundings is the contrast sweep's business) — only that there is one.
+ * its surroundings is the contrast sweep's business), only that there is one.
  *
  * A computed style cannot answer it. Tailwind v4 writes `outline-none` as
  * `--tw-outline-style: none` over a registered property whose initial value is `solid`, so
@@ -246,7 +246,7 @@ function prepareWalk(scoped) {
     document.activeElement.blur();
   }
   // A `Tab` from outside the panel would walk the page behind it, so the walk is placed
-  // inside when the panel left focus outside itself — which is a finding `dialogs.mjs`
+  // inside when the panel left focus outside itself. That is a finding `dialogs.mjs`
   // already makes, and this walk is about what happens once inside.
   if (scoped && !root.contains(document.activeElement)) {
     const first = root.querySelector('[data-kb-known]');
@@ -486,7 +486,7 @@ async function photographFocus(client, page, clip) {
  * focus goes to `<body>`, which is exactly the state being compared against.
  *
  * Inside a panel it usually cannot be. The home-made dropdown closes when focus leaves it,
- * and that is not a bug to work around — it is the reason a list does not float over a page
+ * and that is not a bug to work around: it is the reason a list does not float over a page
  * a visitor has tabbed back into. A `blur()` between the two shots would photograph the page
  * where the list used to be and call every option's ring visible. So focus is moved
  * somewhere else *inside the same panel*, in this order:

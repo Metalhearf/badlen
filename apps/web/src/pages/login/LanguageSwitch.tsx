@@ -29,7 +29,7 @@ export function LanguageSwitch() {
     <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
       {/* The framed group every view switch in the app is drawn in. `Chip` in ui.tsx
           holds why the chosen one is a 1px box and not a fill, and
-          `chipContrast.test.ts` measures it; `bg-surface` here is what puts these two
+          `chipContrast.test.tsx` measures it; `bg-surface` here is what puts these two
           on the ground those figures were measured against, this panel being
           `--paper` where the rest of the app asks from inside a card. */}
       <div

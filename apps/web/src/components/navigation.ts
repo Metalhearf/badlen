@@ -47,7 +47,7 @@ export interface NavSection {
 
 /**
  * The sidebar, as data, so it can be asserted rather than only rendered:
- * `navigation.test.ts` walks it and refuses two entries drawing the same icon. That is why
+ * `navigation.test.tsx` walks it and refuses two entries drawing the same icon. That is why
  * it lives here instead of inside `AppLayout`.
  */
 export const SECTIONS: NavSection[] = [

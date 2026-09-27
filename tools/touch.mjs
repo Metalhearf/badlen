@@ -2,7 +2,7 @@
  * Touch-target sweep: how big every tappable thing really is, on a device with a finger.
  *
  * The house rule is a 44px floor asked for by the pointer (`pointer-coarse:min-h-11`, held
- * by `apps/web/src/test/touchFloor.test.ts`). That test reads the sources: it proves the
+ * by `apps/web/src/test/touchFloor.test.tsx`). That test reads the sources: it proves the
  * floor is *spelled* right, and it cannot prove it is *reached*, because jsdom resolves no
  * media query and a class that never applies renders exactly like one that does. So this
  * opens the app on a coarse pointer and measures the boxes.
@@ -75,11 +75,11 @@
  *
  * The page is not walked down in screenfuls in that mode, because a panel is not the page:
  * a fixed dialog does not move when the document scrolls, and a dialog that locks the
- * body's scroll answers no scroll at all, which left 61 of the 82 targets of the panels of
- * `/positions` unprobed. Each target is centred with `scrollIntoView` instead, which
- * scrolls whatever really scrolls around it — the panel's own `overflow-y-auto`, or the
- * document when the panel rides with it. What neither can bring into view is measured on
- * its box alone, like everything else unprobed.
+ * body's scroll answers no scroll at all, which leaves most of a panel's targets
+ * unprobed. Each target is centred with `scrollIntoView` instead, which scrolls whatever
+ * really scrolls around it: the panel's own `overflow-y-auto`, or the document when the
+ * panel rides with it. What neither can bring into view is measured on its box alone,
+ * like everything else unprobed.
  *
  * This is NOT part of `pnpm test`. It needs a live instance and a browser. See
  * tools/README.md.
@@ -213,7 +213,7 @@ function measureTargets([floor, scoped]) {
    * of the eight controls of the page this sweep is proven on, planted defect included.
    *
    * The third is what "in a sentence" actually means: there are words *beside* the target,
-   * in its own inline formatting context — a text node next to it, up to the block. A link
+   * in its own inline formatting context, a text node next to it up to the block. A link
    * in a paragraph has one; a button in a flex row of elements has none, however inline it
    * is drawn, and its neighbours' words are in boxes of their own rather than in the run of
    * text the target interrupts.
@@ -244,7 +244,7 @@ function measureTargets([floor, scoped]) {
    * control on the same page that does meet the floor: a stepper beside a number field is
    * the shape of it, since typing the figure is the same act. That is a fact about a pair
    * of controls, not something a sweep can read off one of them, so it is written in the
-   * markup next to the control — `data-touch-exempt="…"` carrying the reason — and every
+   * markup next to the control, as `data-touch-exempt="…"` carrying the reason, and every
    * claim is printed in the report. An exemption nobody can see is how a sweep goes quiet.
    */
   const declared = [];
@@ -292,7 +292,7 @@ function measureTargets([floor, scoped]) {
     // Asked of the label when there is one, because the label is then the target and the
     // question is about the target. A checkbox is `inline-block` and the words of its own
     // label sit right beside it, so asking the control exempts every `<label><input> …`
-    // in the app — while the region a finger lands on is the whole label, which is
+    // in the app, while the region a finger lands on is the whole label, which is
     // exactly what the floor is about.
     if (isInlineInText(drawnLabel ?? el)) {
       exempt.inline += 1;
@@ -306,7 +306,7 @@ function measureTargets([floor, scoped]) {
    *
    * Not a defect and not an overlay: a scroller shows a window onto its content and the
    * rest is simply not drawn, so the page rightly answers with whatever is painted there
-   * instead. The operations list on the phone is the shape of it — two hundred records
+   * instead. The operations list on the phone is the shape of it: two hundred records
    * inside a `max-h-[32rem] overflow-y-auto`, and the card's own footer is what is at the
    * centre of the record fifty rows down. Scrolling the page never brings that record
    * back; only scrolling the list does, which is the visitor's to do and not the sweep's.
@@ -379,7 +379,7 @@ function measureTargets([floor, scoped]) {
     /** What the probe should walk out from: the label, when the control itself is drawn
      * nowhere. A `<input type="file" class="hidden">` has a box of nothing at the corner
      * of the document, so probing it asks the page what is at 0,0 and comes back with the
-     * sticky header — an overlay that has nothing to do with the control. */
+     * sticky header, an overlay that has nothing to do with the control. */
     let from = el;
     let fromBox = box;
     for (const label of el.labels ? [...el.labels] : []) {
@@ -427,13 +427,13 @@ function measureTargets([floor, scoped]) {
   // measured two pixels below the top of the screen therefore reads 45 x 36 and comes
   // back a defect on a page where the same mark reads 46 everywhere else. So the first
   // pass only measures what has the floor's worth of room on each side, and the second
-  // takes whatever is left on the old terms — a target taller than a screen has no pass
-  // that could give it that margin, and its reading is a floor on the truth either way.
+  // takes whatever is left on the old terms, since a target taller than a screen has no
+  // pass that could give it that margin and its reading is a floor on the truth anyway.
   //
   // Except with `scoped`: a panel is not the page. Scrolling the document does nothing to
   // a fixed dialog, and a dialog that locks the body's scroll answers no scroll at all, so
-  // the screenful walk leaves everything below the first screen unprobed — 61 of the 82
-  // targets of the panels of `/positions`, measured. What moves a panel's own content is
+  // the screenful walk leaves everything below the first screen unprobed, which on a
+  // long panel is most of its targets. What moves a panel's own content is
   // `scrollIntoView`, which scrolls whatever actually scrolls around the element: the
   // panel's inner `overflow-y-auto` when there is one, the document when the panel rides
   // with it, and nothing at all when neither can, which is then the honest answer.

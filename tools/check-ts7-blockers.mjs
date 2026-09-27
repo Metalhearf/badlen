@@ -22,7 +22,7 @@
 //     along; the alias is what keeps that from being a second, conflicting copy.
 //
 // Both have to open before the alias can go, so this script speaks only when every
-// blocker it knows about accepts a 7 — announcing one of the two would announce a
+// blocker it knows about accepts a 7. Announcing one of the two would announce a
 // release that is not one.
 //
 // Run it by hand with `pnpm ts7:check`; .github/workflows/ts7-watch.yml runs it weekly,

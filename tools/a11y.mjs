@@ -38,7 +38,7 @@
  *    a screen reader to stop reading and hand every key to the page: its contents are not
  *    an announcement, so a nameless one is silent even when it is full of words.
  *  - **A tab stop absent from the accessibility tree**: the same walk, for elements whose
- *    node is ignored by assistive technology — inside `aria-hidden`, or made presentational
+ *    node is ignored by assistive technology, inside `aria-hidden` or made presentational
  *    by a role. The keyboard reaches them and a screen reader is told they do not exist.
  *  - **No accessible name**: a node whose role is an interactive one (a button, a link, a
  *    field, a tab, a switch…) or an image, exposed to assistive technology, whose name is
@@ -197,10 +197,10 @@ function sampleOf(html) {
  * Marks every element a tab can land on, and says what each one is.
  *
  * Run in the page rather than deduced from the accessibility tree, for two reasons. An
- * element hidden from assistive technology has no name and no role there — its absence is
- * the whole finding — so the tree cannot be the list. And three of the things that take an
- * element out of the tab order are not on the element: an `inert` ancestor, a box of no
- * size, and a `visibility: hidden` inherited from above.
+ * element hidden from assistive technology has no name and no role there, and that
+ * absence is the whole finding, so the tree cannot be the list. Three of the things that
+ * take an element out of the tab order are not on the element either: an `inert`
+ * ancestor, a box of no size, and a `visibility: hidden` inherited from above.
  *
  * The marks are what lets the two halves meet: `data-a11y-stop` is a numbered attribute,
  * so the same elements can be asked for again through the protocol and matched to their
