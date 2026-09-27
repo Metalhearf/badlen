@@ -717,7 +717,7 @@ describe('how deep Binance reaches, and the outage that shortens it', () => {
 
     const res = await svc.backfillForUser('u1');
 
-    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365);
+    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365, 0);
     expect(res.unavailable).toEqual([{ source: 'Binance', reason: 'timeout' }]);
   });
 
@@ -730,7 +730,7 @@ describe('how deep Binance reaches, and the outage that shortens it', () => {
 
     const res = await svc.backfillForUser('u1');
 
-    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365);
+    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365, 0);
     expect(res.unavailable).toEqual([]);
   });
 });

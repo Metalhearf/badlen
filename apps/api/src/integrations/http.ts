@@ -31,21 +31,122 @@ export class SourceUnavailableError extends Error {
     readonly source: string,
     readonly reason: OutageReason,
     detail: string,
+    /**
+     * How long the source itself asked to be left alone, in milliseconds, or null
+     * when it asked for nothing. Only a source that states a delay produces a
+     * number here: a caller that may wait waits exactly that long, and nothing in
+     * this file ever invents one.
+     */
+    readonly retryAfterMs: number | null = null,
   ) {
     super(`${source} unavailable (${reason}): ${detail}`);
     this.name = 'SourceUnavailableError';
   }
 }
 
+/** The longest delay a source may ask for and still be waited out rather than reported. */
+const MAX_RETRY_AFTER_MS = 5 * 60_000;
+
+/**
+ * The delay a refusal states, in milliseconds, or null when it states none.
+ *
+ * `Retry-After` is either a number of seconds or an HTTP date, and both are in the
+ * field. A source asking for longer than `MAX_RETRY_AFTER_MS` is read as asking for
+ * nothing: an hour-long wait is not a wait, it is an outage, and it belongs in the
+ * report rather than inside a job holding its breath.
+ */
+function retryAfterOf(res: { headers?: { get(name: string): string | null } }): number | null {
+  const raw = res.headers?.get('retry-after');
+  if (!raw) return null;
+  const seconds = Number(raw.trim());
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(raw) - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  return ms > MAX_RETRY_AFTER_MS ? null : ms;
+}
+
+/**
+ * When each source told us to come back, as an epoch in milliseconds.
+ *
+ * Held per source and in memory, like the rate-limiter counters in `throttling.ts`:
+ * one process, nothing to run alongside it, and losing it on a restart costs one
+ * extra refused request. What it buys is the request that is not sent: CoinGecko
+ * refuses a keyless caller for a whole minute, so once it has refused once, every
+ * call made inside that minute is known to fail before it leaves the machine. The
+ * nightly backfill walks a coin at a time and would spend its whole window being
+ * refused; a reader clicking down a column of crypto rows would do the same, faster.
+ */
+const refusedUntil = new Map<string, number>();
+
+/** Milliseconds left on this source's stated refusal, zero when it may be called now. */
+export function sourceRefusedForMs(source: string): number {
+  const until = refusedUntil.get(source);
+  if (until === undefined) return 0;
+  const left = until - Date.now();
+  if (left > 0) return left;
+  refusedUntil.delete(source);
+  return 0;
+}
+
+/** Forget every stated refusal. For tests: this map outlives a test file. */
+export function clearSourceRefusals(): void {
+  refusedUntil.clear();
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function detailOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/**
+ * `retryBudgetMs` is the total time this call may spend waiting out a refusal the
+ * source stated itself. Zero, the default, is today's behaviour: a refusal comes
+ * straight back as an error. A caller nobody is waiting for hands a budget and the
+ * call sits out the delay instead of losing the answer.
+ */
 export async function fetchJson<T>(
   url: string,
-  init: RequestInit & { timeoutMs?: number; source?: string } = {},
+  init: RequestInit & { timeoutMs?: number; source?: string; retryBudgetMs?: number } = {},
 ): Promise<T> {
-  const { timeoutMs = SOURCE_TIMEOUT_MS, source = new URL(url).host, ...rest } = init;
+  const {
+    timeoutMs = SOURCE_TIMEOUT_MS,
+    source = new URL(url).host,
+    retryBudgetMs = 0,
+    ...rest
+  } = init;
+  let budget = retryBudgetMs;
+  for (;;) {
+    // A source that has already said when to come back has said it about every call,
+    // not only the one that met the refusal: one sent inside that window is known to
+    // fail before it is made.
+    const refused = sourceRefusedForMs(source);
+    if (refused > 0) {
+      if (refused > budget) {
+        throw new SourceUnavailableError(
+          source,
+          'status',
+          `refused for ${Math.ceil(refused / 1000)} more second(s), ${url}`,
+          refused,
+        );
+      }
+      budget -= refused;
+      await sleep(refused);
+    }
+    const attempt = await attemptJson<T>(url, { ...rest, timeoutMs, source });
+    if ('value' in attempt) return attempt.value;
+    const wait = attempt.error.retryAfterMs;
+    if (wait === null || wait > budget) throw attempt.error;
+    budget -= wait;
+    await sleep(wait);
+  }
+}
+
+/** One request: the answer, or the outage it was. */
+async function attemptJson<T>(
+  url: string,
+  init: RequestInit & { timeoutMs: number; source: string },
+): Promise<{ value: T } | { error: SourceUnavailableError }> {
+  const { timeoutMs, source, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -54,18 +155,27 @@ export async function fetchJson<T>(
       res = await fetch(url, { ...rest, signal: controller.signal });
     } catch (err) {
       const reason = controller.signal.aborted ? 'timeout' : 'network';
-      throw new SourceUnavailableError(source, reason, detailOf(err));
+      return { error: new SourceUnavailableError(source, reason, detailOf(err)) };
     }
     if (!res.ok) {
-      throw new SourceUnavailableError(source, 'status', `HTTP ${res.status} for ${url}`);
+      const retryAfterMs = retryAfterOf(res);
+      if (retryAfterMs !== null) refusedUntil.set(source, Date.now() + retryAfterMs);
+      return {
+        error: new SourceUnavailableError(
+          source,
+          'status',
+          `HTTP ${res.status} for ${url}`,
+          retryAfterMs,
+        ),
+      };
     }
     try {
-      return (await res.json()) as T;
+      return { value: (await res.json()) as T };
     } catch (err) {
       // A rate-limit or captcha page is served as HTML with a 200: reading it as
       // JSON is where that shows up, and it is an outage, not a real answer.
       const reason = controller.signal.aborted ? 'timeout' : 'malformed';
-      throw new SourceUnavailableError(source, reason, detailOf(err));
+      return { error: new SourceUnavailableError(source, reason, detailOf(err)) };
     }
   } finally {
     clearTimeout(timer);

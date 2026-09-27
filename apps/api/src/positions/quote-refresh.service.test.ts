@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { FakePrisma } from '../common/fake-prisma';
 import { runWithLocale } from '../common/request-locale';
-import { SourceUnavailableError } from '../integrations/http';
+import { clearSourceRefusals, SourceUnavailableError } from '../integrations/http';
+import { PriceService } from '../integrations/price.service';
 import { QuoteRefreshService, QUOTE_REFRESH_COOLDOWN_MS } from './quote-refresh.service';
 
 /**
@@ -266,5 +268,88 @@ describe('refreshing one price from its row', () => {
 
     await expect(refresh(svc, 'hold-bob')).rejects.toBeInstanceOf(NotFoundException);
     expect(etfPrice.getQuote).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The wait above is per security, and that is deliberate: two lines are two prices, and
+ * a reader watching one of them must not be locked out by having just looked at the
+ * other. What it does not hold is the source behind them. Six crypto lines are six
+ * CoinGecko requests, and keyless CoinGecko refuses from the sixth of a minute, so six
+ * clicks in a second reach the very rate limit the wait was written to keep the reader
+ * away from. Nothing below fixes that; what it pins is the part that no longer costs a
+ * request: once the source has said when to come back, the clicks made inside that
+ * minute never leave the machine, and the reader is told which source is down instead
+ * of watching six rows fail one by one.
+ */
+describe('a column of crypto rows clicked down', () => {
+  const COINS = ['cardano', 'polkadot', 'chainlink', 'dogecoin', 'stellar', 'monero', 'tron'];
+
+  beforeEach(() => clearSourceRefusals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearSourceRefusals();
+  });
+
+  function column() {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: ALICE, email: 'alice@example.test', role: 'user' }]);
+    db.seed('account', [{ id: 'acc', userId: ALICE, name: 'Wallet', type: 'crypto_wallet' }]);
+    db.seed(
+      'asset',
+      COINS.map((coin, i) => ({
+        id: `asset-${i}`,
+        userId: ALICE,
+        kind: 'crypto',
+        isin: null,
+        ticker: null,
+        coingeckoId: coin,
+        name: coin,
+        currency: 'EUR',
+      })),
+    );
+    db.seed(
+      'holding',
+      COINS.map((_, i) => ({
+        id: `hold-${i}`,
+        accountId: 'acc',
+        assetId: `asset-${i}`,
+        quantity: '1',
+      })),
+    );
+    return db;
+  }
+
+  it('stops reaching the source once it has stated when to come back', async () => {
+    let served = 0;
+    const source = vi.fn(async () => {
+      if (++served <= 5) {
+        return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({}) };
+      }
+      return {
+        ok: false,
+        status: 429,
+        headers: { get: (name: string) => (name === 'retry-after' ? '60' : null) },
+        json: async () => ({}),
+      };
+    });
+    vi.stubGlobal('fetch', source);
+    const db = column();
+    const keyless = { get: () => undefined } as unknown as ConfigService<never, true>;
+    const svc = new QuoteRefreshService(db.client(), {} as never, new PriceService(keyless));
+
+    const outcomes: string[] = [];
+    for (const [i] of COINS.entries()) {
+      outcomes.push(
+        await call(svc, `hold-${i}`).then(
+          () => 'ok',
+          (err: unknown) => (err instanceof ServiceUnavailableException ? 'source down' : 'other'),
+        ),
+      );
+    }
+
+    expect(outcomes).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'source down', 'source down']);
+    // Five answers and the one refusal: the seventh click sent nothing.
+    expect(source.mock.calls.length).toBe(6);
   });
 });

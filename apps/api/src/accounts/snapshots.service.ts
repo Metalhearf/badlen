@@ -121,6 +121,20 @@ export class SnapshotsService {
     return { recorded: true };
   }
 
+  /**
+   * The whole time the nightly run may spend waiting out refusals the price sources
+   * state themselves, shared by every user it walks.
+   *
+   * Keyless, CoinGecko refuses the sixth distinct call made inside a minute and asks
+   * for the rest of that minute back. The walk below asks per coin, so a portfolio of
+   * six coins Binance does not cover loses the sixth one's history outright, and a
+   * longer one loses every coin after the fifth: the run finishes inside the minute it
+   * was refused in. Nobody is waiting for this job at two in the morning, so it waits
+   * rather than coming back short. Bounded all the same, because a job with no end is
+   * a job still running at nine.
+   */
+  private static readonly NIGHTLY_RETRY_BUDGET_MS = 15 * 60_000;
+
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async runForAll(): Promise<void> {
     // Demo accounts are frozen sample data: never refresh their prices or snapshots
@@ -129,9 +143,10 @@ export class SnapshotsService {
       where: { isDemo: false },
       select: { id: true },
     });
+    const deadline = Date.now() + SnapshotsService.NIGHTLY_RETRY_BUDGET_MS;
     for (const u of users) {
       try {
-        await this.backfillForUser(u.id);
+        await this.backfillForUser(u.id, { retryBudgetMs: Math.max(0, deadline - Date.now()) });
         await this.runForUser(u.id);
       } catch (err) {
         this.logger.error(`Snapshot failed for user ${u.id}`, err as Error);
@@ -152,11 +167,22 @@ export class SnapshotsService {
    * starts later, which is indistinguishable from a reader who simply owns nothing
    * older. Every outage met on the way is reported alongside the count, so a short
    * history has a reason attached to it instead of looking like a fact.
+   *
+   * `retryBudgetMs` is the whole time this run may spend waiting out a refusal a source
+   * states itself, and zero is the answer for every caller a reader is waiting behind:
+   * the three account routes and `POST /snapshots/backfill` report the refusal instead
+   * of holding the request open for the minute CoinGecko asks for. The nightly run is
+   * the one caller that waits.
    */
-  async backfillForUser(userId: string): Promise<BackfillReport> {
+  async backfillForUser(
+    userId: string,
+    { retryBudgetMs = 0 }: { retryBudgetMs?: number } = {},
+  ): Promise<BackfillReport> {
     const assets = await this.prisma.asset.findMany({
       where: { userId, holdings: { some: {} } },
     });
+    const deadline = Date.now() + retryBudgetMs;
+    const budget = () => Math.max(0, deadline - Date.now());
     const unavailable = new Map<string, string>();
     for (const asset of assets) {
       try {
@@ -168,15 +194,17 @@ export class SnapshotsService {
             : { points: [], outage: null };
           if (long.outage) unavailable.set(long.outage.source, long.outage.reason);
           let hist = long.points;
-          if (hist.length === 0) hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
+          if (hist.length === 0) {
+            hist = await this.price.getMarketChartEur(asset.coingeckoId, 365, budget());
+          }
           // Both sources are EUR pairs by construction, hence the name of each.
           await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
-          await this.storeEtfHistory(asset.id, asset.ticker);
+          await this.storeEtfHistory(asset.id, asset.ticker, budget());
         } else if (asset.kind === 'crypto' && asset.ticker) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
-          await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`);
+          await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`, budget());
         }
       } catch (err) {
         if (err instanceof SourceUnavailableError) unavailable.set(err.source, err.reason);
@@ -230,8 +258,8 @@ export class SnapshotsService {
    * No caller chooses that label: this method takes a symbol and nothing else, reads
    * the currency off Yahoo's own answer, and hands it down to `storePrices`.
    */
-  private async storeEtfHistory(assetId: string, yahooSymbol: string) {
-    const hist = await this.etfPrice.getHistory(yahooSymbol, 'max');
+  private async storeEtfHistory(assetId: string, yahooSymbol: string, retryBudgetMs = 0) {
+    const hist = await this.etfPrice.getHistory(yahooSymbol, 'max', retryBudgetMs);
     if (!hist.currency) {
       this.logger.warn(`Yahoo stated no currency for ${yahooSymbol}: history not stored`);
       return;

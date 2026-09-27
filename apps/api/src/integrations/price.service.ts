@@ -74,15 +74,22 @@ export class PriceService {
    * Daily EUR price history for a coin (free tier caps at ~365 days). Throws
    * SourceUnavailableError rather than answering an empty history, which the
    * caller could not tell from a coin CoinGecko has no chart for.
+   *
+   * One coin per request: the endpoint takes a single id, so a portfolio is a walk
+   * and not a batch, unlike `getCryptoPricesEur` above. Keyless, CoinGecko refuses
+   * the sixth distinct call inside a minute and states how long it wants; a caller
+   * nobody is waiting for hands a `retryBudgetMs` and gets the history anyway.
    */
   async getMarketChartEur(
     coingeckoId: string,
     days = 365,
+    retryBudgetMs = 0,
   ): Promise<Array<{ date: string; price: number }>> {
     const url = `https://api.coingecko.com/api/v3/coins/${coingeckoId}/market_chart?vs_currency=eur&days=${days}&interval=daily`;
     const data = await fetchJson<{ prices?: unknown }>(url, {
       headers: this.headers(),
       source: COINGECKO,
+      retryBudgetMs,
     });
     if (!Array.isArray(data.prices)) return [];
     // Keep one point per day (the CoinGecko daily series already is), latest wins.

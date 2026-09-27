@@ -75,13 +75,16 @@ export class EtfPriceService {
 
   /**
    * Daily closes over a range (e.g. "1y", "2y", "max") for backfilling price history,
-   * with the currency the symbol is quoted in — the same `meta.currency` getQuote
+   * with the currency the symbol is quoted in, the same `meta.currency` getQuote
    * reads.
+   *
+   * `retryBudgetMs` is how long the call may wait out a refusal Yahoo states itself,
+   * for the same reason the CoinGecko chart takes one: the backfill asks per symbol.
    */
-  async getHistory(yahooSymbol: string, range = '1y'): Promise<EtfHistory> {
+  async getHistory(yahooSymbol: string, range = '1y', retryBudgetMs = 0): Promise<EtfHistory> {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=${range}`,
-      { headers: this.headers, source: YAHOO },
+      { headers: this.headers, source: YAHOO, retryBudgetMs },
     );
     const res = data?.chart?.result?.[0];
     const currency = quotedCurrency(res?.meta?.currency);
