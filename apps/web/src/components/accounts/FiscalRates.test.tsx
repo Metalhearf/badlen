@@ -173,27 +173,27 @@ describe('the tax rates of an account', () => {
     expect(said).toContain(
       "Badlen estime l'impôt latent de ce compte avec les taux en vigueur en 2026",
     );
-    // Les trois taux d'une assurance-vie, dont celui d'après le cap des huit ans : 7,5 %
-    // et non zéro, ce que la carte affirmait jusqu'au 6 septembre 2026. Le terme et sa
-    // valeur sont deux éléments voisins d'une liste de définitions, donc `textContent` les
-    // colle : c'est ce qui prouve que la valeur lue est bien celle de ce terme-là.
+    // The three rates of an assurance-vie, the one past the eight-year cap included:
+    // 7,5 % and not zero. The term and its value are neighbours in a definition list, so
+    // `textContent` runs them together, which is what proves the value read belongs to
+    // that term.
     expect(said).toContain('Prélèvements sociaux17,2 %');
     expect(said).toContain('Impôt sur le revenu avant 8 ans12,8 %');
     expect(said).toContain('Impôt sur le revenu après 8 ans7,5 %');
-    // L'autre moitié de la règle : tant que rien n'est saisi, le paragraphe du bas a le
-    // droit de nommer le cas courant, et il le nomme. Le cas d'à côté prouve qu'il se tait
-    // dès que ce n'est plus vrai ; les deux ensemble prouvent la condition, là où l'un des
-    // deux seul ne prouverait qu'une phrase.
+    // The other half of the rule: while nothing is typed, the paragraph at the bottom may
+    // name the ordinary case, and it does. The case beside this one proves it goes quiet
+    // as soon as that stops being true; together they prove the condition, where either
+    // alone would only prove a sentence.
     expect(said).toContain('Les taux ci-dessus sont donc ceux du cas courant');
   });
 
   /**
-   * Sur une enveloppe qui a passé son seuil, le libellé nu serait faux : la carte énoncerait
-   * deux taux d'impôt sur le revenu pour le même compte sans dire lequel s'applique.
+   * On an envelope past its threshold, the bare label would be false: the card would state
+   * two income-tax rates for one account without saying which applies.
    *
-   * Le cas rendu est le plus net des deux, le PEA mûr — 12,8 % listés contre 0 % appliqués
-   * à quelques centimètres au-dessus. Sur l'assurance-vie mûre du compte de référence,
-   * c'est 12,8 % contre 7,5 %.
+   * The case rendered is the sharper of the two, a mature PEA: 12,8 % listed against 0 %
+   * applied a couple of centimetres above. On the reference account's mature
+   * assurance-vie it is 12,8 % against 7,5 %.
    */
   it('dates the pre-threshold rate on an account that has already passed it', async () => {
     const { container } = renderTab({
@@ -206,11 +206,11 @@ describe('the tax rates of an account', () => {
     const said = text(container);
     expect(said).toContain('Impôt sur le revenu avant 5 ans12,8 %');
     expect(said).toContain('Impôt sur le revenu après 5 ans0,0 %');
-    // Le libellé nu, celui qui laissait le lecteur choisir entre les deux.
+    // The bare label, the one that left the reader to choose between the two.
     expect(said).not.toContain('Impôt sur le revenu12,8 %');
 
-    // Et le champ qui corrige ce taux porte le nom de la ligne qui l'annonce : deux noms
-    // pour un taux seraient la même ambiguïté, un écran plus loin.
+    // And the field correcting that rate carries the name of the row announcing it: two
+    // names for one rate would be the same ambiguity, one screen further on.
     fireEvent.click(
       [...container.querySelectorAll('button')].find(
         (b) => b.textContent === 'Régler les taux',
@@ -230,30 +230,29 @@ describe('the tax rates of an account', () => {
       "Badlen estime l'impôt latent de ce compte avec les taux que vous avez saisis",
     );
     expect(said).toContain('Impôt sur le revenu après 8 ans0,0 %');
-    // Les deux qu'il n'a pas touchés restent ceux de la table.
+    // The two they did not touch stay the table's.
     expect(said).toContain('Prélèvements sociaux17,2 %');
-    // Et la carte cesse d'appeler « cas courant » des taux qu'elle vient d'attribuer au
-    // lecteur : le paragraphe du bas affirmait le contraire de l'en-tête, deux lignes plus
-    // bas, sur le chemin même que ce chantier ouvre. Ce qui reste de ce paragraphe est ce
-    // qui est vrai dans les deux états.
+    // And the card stops calling rates it has just attributed to the reader the ordinary
+    // case: the paragraph at the bottom would contradict the heading two lines above it,
+    // on the very path this screen opens. What is left of that paragraph is what is true
+    // in both states.
     expect(said).not.toContain('cas courant');
     expect(said).toContain('Badlen ne connaît pas votre foyer fiscal');
   });
 
   /**
-   * Les deux cartes sont sur deux onglets, et chacune renvoie à l'autre par son nom.
+   * The two cards sit on two tabs, and each names the other.
    *
-   * Elles se lisaient l'une sous l'autre, et la phrase de l'estimation disait « plus bas ».
-   * Ce que ce cas tient est ce qui remplace ce voisinage : l'estimation nomme l'onglet où
-   * les taux se règlent, la carte des taux est bien sur cet onglet-là, et les chiffres que
-   * la phrase promet sont dessinés.
+   * One under the other, the estimate's sentence could say "below". What this case holds
+   * is what replaces that adjacency: the estimate names the tab where the rates are set,
+   * the rates card is on that tab, and the figures the sentence promises are drawn.
    */
   it('names the tab it is set on, from the card it sets', async () => {
     const { container } = renderTab({});
     await settle();
     const settings = text(container);
     expect(settings).toContain("Taux d'imposition");
-    // Et l'onglet des réglages ne dessine pas l'estimation: ce sont deux questions.
+    // And the settings tab does not draw the estimate: they are two questions.
     expect(settings).not.toContain('Fiscalité (estimation)');
 
     const estimate = render(
@@ -268,19 +267,19 @@ describe('the tax rates of an account', () => {
     );
     const drawn = text(estimate.container);
     expect(drawn).toContain('Fiscalité (estimation)');
-    // 5 000 EUR de plus-value, une assurance-vie mûre : 17,2 % + 7,5 % = 24,7 %.
+    // 5 000 EUR of gain on a mature assurance-vie: 17,2 % + 7,5 % = 24,7 %.
     expect(drawn).toContain('1 235,00');
-    // La phrase envoie sur l'onglet, pas vers le bas de celui-ci. (« plus bas » tout court
-    // ne prouverait rien: la réserve sur l'abattement dit qu'un montant dû est plus bas.)
+    // The sentence sends the reader to the tab and not further down this one. ("below" on
+    // its own would prove nothing: the allowance note says an amount owed is lower.)
     expect(drawn).toContain("Ces taux se règlent sur l'onglet Réglages");
     expect(drawn).not.toContain('se règlent sur ce compte, plus bas');
   });
 
   /**
-   * Un PEA fraîchement ouvert, ou un compte dont toutes les lignes sont en moins-value :
-   * `FiscalEstimate` ne dessine rien, et la carte ne doit pas renvoyer à une estimation
-   * absente. Elle reste en place — un taux qu'on ne pourrait régler qu'une fois en
-   * plus-value serait un taux qu'on ne peut pas régler avant d'acheter.
+   * A freshly opened PEA, or an account whose every line is at a loss: `FiscalEstimate`
+   * draws nothing, and the card must not point at an estimate that is absent. It stays in
+   * place. A rate that could only be set once the account is in profit is a rate nobody
+   * can set before buying.
    */
   it('announces no estimate when there is none, and is still settable', async () => {
     positions([{ ...LINE, costBasis: 30000, costBasisUnit: 300, gainAbs: -10000, gainPct: -33.3 }]);
@@ -292,7 +291,7 @@ describe('the tax rates of an account', () => {
     expect(said).toContain("Taux d'imposition");
     expect(said).not.toContain('estimation ci-dessus');
     expect(said).toContain("Badlen estime l'impôt latent de ce compte avec les taux en vigueur");
-    // Et le réglage reste atteignable : le bouton est là, et le champ s'ouvre.
+    // And the setting stays reachable: the button is there, and the field opens.
     fireEvent.click(
       [...container.querySelectorAll('button')].find(
         (b) => b.textContent === 'Régler les taux',
@@ -302,15 +301,15 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * Ce que Badlen ne sait pas n'est pas le même d'une enveloppe à l'autre, et la carte se
-   * dessine sur quatre.
+   * What Badlen does not know is not the same from one envelope to the next, and the card
+   * draws on four of them.
    *
-   * La date de chacun des versements — la réforme se joue au 27 septembre 2017 et sur le
-   * jour de chaque prime, pas sur celui du contrat — le total versé sur tous les contrats
-   * et l'abattement annuel sont des faits d'assurance-vie. Un compte-titres est au taux
-   * forfaitaire, plat : lui annoncer que ces faits décident de son taux réel serait lui
-   * opposer le barème d'une autre enveloppe. Ce qui reste vrai partout est le foyer fiscal,
-   * qui décide bien entre forfait et barème progressif.
+   * The date of each payment (the reform turns on 27 September 2017 and on the day of each
+   * premium, not on the day of the contract), the total paid across every contract and the
+   * annual allowance are facts about an assurance-vie. A compte-titres is at the flat rate,
+   * so telling it those facts decide its real rate is holding another envelope's scale
+   * against it. What stays true everywhere is the tax household, which does decide between
+   * the flat rate and the progressive scale.
    */
   it('cites the unknowns of a life-insurance contract only on one', async () => {
     const life = renderTab({});
@@ -335,23 +334,23 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * L'abattement est un fait, et l'onglet ne doit le dire qu'une fois.
+   * The allowance is a fact, and the tab may state it once.
    *
-   * Les deux cartes se dessinent dans la même colonne, et la réserve a vécu un temps sur
-   * les deux à la fois, dans deux formulations déjà divergentes — quatre chaînes pour une
-   * affirmation, dont la moitié aurait fini par qualifier l'estimation autrement que
-   * l'autre. Elle reste sur la carte qui montre le montant qu'elle rend trop haut ; la
-   * carte des taux, qui ne montre aucun montant, ne la reprend pas.
+   * The two cards draw in one column. Carried on both, the note is four strings for one
+   * claim, and half of them end up qualifying the estimate differently from the other
+   * half. It stays on the card showing the amount it makes too high; the rates card,
+   * which shows no amount, does not repeat it.
    *
-   * Le compte de ce cas est une assurance-vie de 2015 aux taux du cas courant, donc l'état
-   * où la réserve EST servie : c'est le seul où un retour de la phrase sur la seconde carte
-   * ferait deux occurrences plutôt qu'une, et donc le seul où ce test peut échouer.
+   * The account here is a 2015 assurance-vie at the ordinary rates, which is the state
+   * where the note IS served: the only one where the sentence coming back on the second
+   * card makes two occurrences rather than one, and so the only one where this test can
+   * fail.
    */
   it('names the allowance on the amounts card alone, and only once', async () => {
     const { container } = renderTab({});
     await settle();
-    // Rien sur l'onglet des réglages: la réserve porte sur un montant, et aucun montant
-    // n'est écrit ici.
+    // Nothing on the settings tab: the note is about an amount, and no amount is written
+    // here.
     expect(text(container)).not.toContain('abattement');
 
     const estimate = render(
@@ -377,13 +376,13 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * Corriger un taux ne doit pas en figer trois.
+   * Correcting one rate must not freeze three.
    *
-   * C'est tout l'intérêt de trois colonnes plutôt qu'une : un lecteur qui corrige ses
-   * prélèvements sociaux n'a rien dit de son impôt sur le revenu, et écrire dans sa ligne
-   * le chiffre du jour sortirait ce compte de la table pour de bon — la loi de finances
-   * suivante déplacerait `tax.ts` pendant que cette ligne continuerait de citer l'ancien
-   * taux sous la phrase « les taux que vous avez saisis ».
+   * That is the whole point of three columns rather than one: a reader correcting their
+   * social levies has said nothing about their income tax, and writing today's figure
+   * into that row would take the account out of the table for good. The next finance act
+   * would move `tax.ts` while the row went on quoting the old rate under the sentence
+   * that calls them the rates the reader typed.
    */
   it('sends only the rate the reader moved', async () => {
     const { container } = renderTab({});
@@ -394,16 +393,16 @@ describe('the tax rates of an account', () => {
         (b) => b.textContent === 'Régler les taux',
       ) as HTMLButtonElement,
     );
-    // Le champ s'ouvre sur ce qui s'applique, pas vide : le lecteur corrige un terme sur
-    // trois et n'a pas à retrouver les deux autres.
+    // The field opens on what applies rather than empty: the reader corrects one term of
+    // three and does not have to go and find the other two.
     expect(field('account-tax-social').value).toBe('17.2');
     fireEvent.change(field('account-tax-social'), { target: { value: '15,5' } });
     fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
     await settle();
 
-    // La virgule d'un clavier français devient le point que la route accepte, et les deux
-    // taux laissés tels quels restent absents, donc leurs colonnes restent nulles et
-    // suivront la table le jour où elle bougera.
+    // A French keyboard's comma becomes the point the route accepts, and the two rates
+    // left alone stay absent, so their columns stay null and follow the table the day it
+    // moves.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { taxSocialPct: '15.5' });
   });
 
@@ -432,14 +431,13 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * Et ouvrir le formulaire pour le refermer par Enregistrer ne fait rien, ni dans la base
-   * ni dans ce que la carte annonce.
+   * Opening the form and closing it through Enregistrer does nothing, neither in the
+   * database nor in what the card announces.
    *
-   * Aucune requête : un PATCH vide toucherait `updatedAt` sans qu'une colonne change. Et
-   * surtout, pas « Taux enregistrés. » — la carte annoncerait un enregistrement deux
-   * centimètres au-dessus d'un paragraphe qui continue de dire « les taux en vigueur en
-   * 2026 ». Le formulaire reste ouvert avec sa réponse dedans : un lecteur à qui on ne dit
-   * rien se demande si c'est passé.
+   * No request: an empty PATCH would touch `updatedAt` without a column changing. And
+   * above all no "Taux enregistrés.", which would announce a save two centimetres above a
+   * paragraph still calling them the rates in force in 2026. The form stays open with its
+   * answer in it: a reader told nothing wonders whether it went through.
    */
   it('saves nothing and announces nothing when the reader moved nothing', async () => {
     const { container } = renderTab({});
@@ -457,14 +455,14 @@ describe('the tax rates of an account', () => {
     const said = text(container);
     expect(said).toContain("Aucun taux n'a changé");
     expect(said).not.toContain('Taux enregistrés');
-    // Et la carte dit toujours ce qu'elle disait : le compte n'a pas basculé.
+    // And the card still says what it said: the account did not switch over.
     expect(said).toContain('avec les taux en vigueur en 2026');
     expect(document.querySelector('#account-tax-social')).not.toBeNull();
   });
 
   /**
-   * Retaper la valeur déjà appliquée est le même non-événement, et doit donner la même
-   * réponse : c'est la comparaison qui décide, pas le fait d'avoir touché au clavier.
+   * Typing the value already applied is the same non-event and owes the same answer: the
+   * comparison decides, not whether a key was pressed.
    */
   it('saves nothing when the reader retypes the value already applied', async () => {
     const { container } = renderTab({});
@@ -484,9 +482,9 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * Un compte archivé se lit et ne s'écrit plus : le bouton n'y est pas, donc aucune phrase
-   * de cette carte ne doit y proposer une correction. Ce qui reste — le taux appliqué et ce
-   * que Badlen ne sait pas — est vrai d'un compte clos.
+   * An archived account is read and no longer written, so the button is absent and no
+   * sentence on this card may offer a correction. What is left, the rate applied and what
+   * Badlen does not know, is true of a closed account.
    */
   it('invites no correction on an archived account', async () => {
     const { container } = renderTab({ archived: true });
@@ -520,10 +518,9 @@ describe('the tax rates of an account', () => {
   });
 
   /**
-   * La carte promet de dire quels taux elle a appliqués. Un taux à deux décimales tiendrait
-   * dans la colonne mais dans aucune des surfaces qui le citent : 17,25 s'afficherait
-   * « 17,3 % » sous une estimation calculée à 30,05 %, et le chiffre montré cesserait
-   * d'être le chiffre appliqué.
+   * The card promises to say which rates it applied. A rate with two decimals fits the
+   * column and none of the surfaces quoting it: 17,25 shows as "17,3 %" under an estimate
+   * computed at 30,05 %, and the figure shown stops being the figure applied.
    */
   it('refuses a decimal the display could not render', async () => {
     const { container } = renderTab({});
@@ -540,25 +537,24 @@ describe('the tax rates of an account', () => {
 
     expect(patch).not.toHaveBeenCalled();
     expect(text(container)).toContain('au plus une décimale');
-    // Et une seule décimale passe, sinon la borne aurait mangé le cas ordinaire.
+    // And one decimal goes through, or the bound would have eaten the ordinary case.
     fireEvent.change(field('account-tax-social'), { target: { value: '17,2' } });
     fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
     await settle();
 
-    // 17,2 est ce qui s'applique déjà, donc rien ne part : la saisie est acceptée, et
-    // aucune colonne ne quitte la table pour un chiffre qui ne la contredit pas.
+    // 17,2 is what already applies, so nothing is sent: the entry is accepted, and no
+    // column leaves the table for a figure that does not contradict it.
     expect(patch).not.toHaveBeenCalled();
     expect(text(container)).toContain("Aucun taux n'a changé");
   });
 
   /**
-   * Le formulaire ne doit pas s'ouvrir sur une valeur que son propre contrôle refuse.
+   * The form must not open on a value its own control refuses.
    *
-   * La borne à une décimale ne vit que dans cette carte : la route et la colonne en
-   * acceptent quatre, et un export retouché à la main ou un appel direct peut donc y
-   * déposer 17,25. Prérempli tel quel, le lecteur s'entendrait reprocher une décimale de
-   * trop sur un chiffre que l'application a tapé pour lui, et ne pourrait plus rien
-   * enregistrer sans le retaper.
+   * The one-decimal bound lives in this card alone: the route and the column take four, so
+   * a hand-edited export or a direct call can leave 17,25 there. Prefilled as is, the
+   * reader is told off for one decimal too many on a figure the application typed for
+   * them, and can save nothing without typing it again.
    */
   it('opens the field on a value its own check accepts', async () => {
     const { container } = renderTab({ taxSocialPct: '17.25' });
@@ -571,25 +567,25 @@ describe('the tax rates of an account', () => {
     );
     expect(field('account-tax-social').value).toBe('17.3');
 
-    // Et l'enregistrement passe sans que le lecteur ait rien retapé.
+    // And the save goes through without the reader typing anything again.
     fireEvent.submit(field('account-tax-social').closest('form') as HTMLFormElement);
     await settle();
 
     expect(text(container)).not.toContain('au plus une décimale');
-    // 17,3 n'est pas 17,25 : c'est bien une correction, et elle part seule.
+    // 17,3 is not 17,25: it is a correction, and it is sent on its own.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { taxSocialPct: '17.3' });
   });
 
   /**
-   * Une enveloppe sans seuil n'a pas d'« après », donc pas de champ pour un second taux
-   * d'impôt : `tax.ts` pose que les deux figures y sont le même nombre. Un champ non
-   * dessiné ne doit pas envoyer une valeur que le lecteur n'a ni vue ni choisie.
+   * An envelope with no threshold has no "after", so no field for a second income-tax
+   * rate: `tax.ts` states that the two figures are one number there. A field that is not
+   * drawn must not send a value the reader has neither seen nor chosen.
    */
   it('does not let an undrawn field send a diverging rate', async () => {
     const { container } = renderTab({ type: 'cto', name: 'Compte-titres', openedAt: null });
     await settle();
 
-    // Ni la ligne du taux mûr dans la liste, ni son champ dans le formulaire. Et le taux
+    // Neither the matured row in the list nor its field in the form. And the rate
     // d'impôt garde son libellé nu : sans « après », il n'y a pas d'« avant » à dater.
     expect(text(container)).not.toContain('Impôt sur le revenu après');
     expect(text(container)).not.toContain('Impôt sur le revenu avant');
@@ -605,9 +601,9 @@ describe('the tax rates of an account', () => {
     fireEvent.submit(field('account-tax-income').closest('form') as HTMLFormElement);
     await settle();
 
-    // Le taux d'après le seuil suit celui d'aujourd'hui plutôt que de rester aux 12,8 %
-    // sur lesquels le champ absent s'était ouvert. Les prélèvements sociaux, eux, n'ont pas
-    // bougé, donc leur colonne reste nulle.
+    // The rate past the threshold follows today's rather than staying at the 12,8 % the
+    // absent field would have opened on. The social levies did not move, so their column
+    // stays null.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
       taxIncomePct: '30',
       taxMaturedIncomePct: '30',
@@ -630,9 +626,9 @@ describe('the tax rates of an account', () => {
     );
     await settle();
 
-    // Trois chaînes vides : la route lit chacune comme un retour à null, donc le compte
-    // suivra de nouveau la table le jour où une loi de finances la déplace. Trois zéros
-    // auraient dit « rien n'est dû », ce qui est une autre réponse.
+    // Three empty strings: the route reads each as a return to null, so the account
+    // follows the table again the day a finance act moves it. Three zeroes would say
+    // nothing is owed, which is a different answer.
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', {
       taxSocialPct: '',
       taxIncomePct: '',

@@ -228,7 +228,7 @@ describe('the terms of a loan that funds no property', () => {
     renderTab();
     await settle();
 
-    // Ce qu'un champ vide fait est derriere la marque du titre de la carte.
+    // What an empty field does is behind the mark on the card's own title.
     expect(
       within(card()).getByLabelText(/Un champ laissé vide garde ce qui est enregistré/),
     ).toBeTruthy();

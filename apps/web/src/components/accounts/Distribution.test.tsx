@@ -402,7 +402,7 @@ describe('the distribution of one account', () => {
     await settle();
 
     expect(arcs(container)).toHaveLength(8);
-    // Une seule rangee pour la queue, qui dit combien elle replie et nomme lesquelles.
+    // One row for the tail, saying how many it folds and naming which.
     expect(screen.getByTitle(/^Ligne 7, Ligne 8, Ligne 9, Ligne 10, Ligne 11$/).textContent).toBe(
       '5 autres',
     );
@@ -410,19 +410,17 @@ describe('the distribution of one account', () => {
 });
 
 /**
- * Le nom d'une part entier, et la bande qui la porte inchangee.
+ * A share's name whole, and the band carrying it unmoved.
  *
- * Les deux moities d'une meme decision, prise le 2026-09-04 apres mesure au navigateur
- * sur la categorie Immobilier du compte de demonstration: entre 1030 et 1920 px de
- * fenetre, la colonne de l'anneau faisait 272 px, une rangee de legende sur une seule
- * ligne laissait 56 px au nom, et "Residence principale" en demande 133. Elargir la
- * colonne reglait le nom mais faisait tomber la bande de 62,6/37,4 a 51,6/48,4 a
- * 1280 px; donner sa ligne au nom lui achete 200 px sans deplacer un pixel de la bande.
+ * Two halves of one decision. Measured in a browser on the Immobilier category between
+ * 1030 and 1920 px of window: the ring's column is 272 px, a legend row on a single line
+ * leaves the name 56 px, and "Residence principale" asks for 133. Widening the column
+ * fixes the name and drops the band from 62.6/37.4 to 51.6/48.4 at 1280 px; giving the
+ * name a line of its own buys it 200 px without moving a pixel of the band.
  *
- * jsdom ne met rien en page, donc aucun test ici ne peut mesurer une troncature. Ce
- * qu'il peut tenir, ce sont les deux formes dont la mesure decoulait: que le nom n'a
- * pas de voisin sur sa ligne, et que le plancher de la colonne de l'anneau est reste
- * celui d'avant. Une regression casserait l'une ou l'autre.
+ * jsdom lays nothing out, so no test here can measure a truncation. What it can hold are
+ * the two shapes the measurement produced: the name has no neighbour on its line, and the
+ * ring's column keeps the floor it had. A regression breaks one or the other.
  */
 describe('the name of a share and the band that carries it', () => {
   it('gives the name a line of its own, with neither the share nor the amount beside it', () => {
@@ -434,9 +432,9 @@ describe('the name of a share and the band that carries it', () => {
     const name = row!.querySelector('[title="Compte-titres"]')!;
     const share = [...row!.querySelectorAll('span')].find((s) => s.textContent === '50,0 %')!;
 
-    // Le nom et le pourcentage ne partagent plus de parent: ce sont deux lignes.
+    // The name and the percentage share no parent: they are two lines.
     expect(name.parentElement).not.toBe(share.parentElement);
-    // Et le nom est un bloc, donc il prend toute la largeur que la colonne lui laisse.
+    // And the name is a block, so it takes every pixel the column leaves it.
     expect(name.className).toContain('block');
     expect(name.className).not.toContain('flex-1');
   });
@@ -444,7 +442,7 @@ describe('the name of a share and the band that carries it', () => {
   it("leaves the ring's column at the floor it had", () => {
     const source = readSource('components/accounts/DetailRows.tsx');
 
-    // Le prix de la premiere moitie, s'il fallait la payer en largeur: 22rem, mesure.
+    // What the first half would cost if it had to be paid in width: 22rem, measured.
     expect(source).toContain('grid-cols-[minmax(0,3fr)_minmax(17rem,1fr)]');
   });
 });

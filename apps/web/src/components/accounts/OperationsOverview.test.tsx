@@ -265,13 +265,12 @@ afterEach(() => {
 });
 
 /**
- * La date d une rangee: celle du reglage du lecteur, et separee de son libelle.
+ * A row's date: the one the reader's preference names, and set apart from its label.
  *
- * Le registre ecrivait `tx.date` telle que l API l envoie, en ISO, et c etait le seul
- * ecran de la section a le faire -- l onglet Transactions d un compte, a deux clics de la,
- * passe par `formatDate` depuis toujours. Et la cellule voisine n avait pas de gouttiere:
- * zero pixel entre la fin de la date et le debut du libelle, sur deux cents rangees, ce
- * qui se lisait « 2026-09-26Cinéma ».
+ * Written as `tx.date` arrives from the API, the ledger shows an ISO day where every
+ * other screen of the section goes through `formatDate`. And with no gutter on the cell
+ * beside it, zero pixels separate the end of the date from the start of the label over
+ * two hundred rows, which reads as "2026-09-26Cinéma".
  */
 describe("an operation's date", () => {
   const firstRow = () => document.querySelector('tbody tr')!;
@@ -285,8 +284,8 @@ describe("an operation's date", () => {
     answer(3);
     await renderPage();
 
-    // `locale` est la valeur par defaut du reglage, et la seule chose que cet ecran
-    // affichait etait la forme ISO, qui en est une autre.
+    // `locale` is the preference's default, and an ISO day is a different form from any
+    // the preference names.
     expect(dateCell().textContent).toBe('01 juil. 2026');
   });
 
@@ -310,9 +309,9 @@ describe("an operation's date", () => {
     answer(3);
     await renderPage();
 
-    // jsdom ne met rien en page, donc la preuve est la classe et non les pixels: c est
-    // `pl-3`, la meme gouttiere que porte deja la derniere colonne du meme tableau et
-    // chaque colonne de celui de l onglet Transactions.
+    // jsdom lays nothing out, so the proof is the class rather than the pixels: `pl-3`,
+    // the same gutter the last column of this table already carries and every column of
+    // the Transactions tab's.
     expect((firstRow().children[1] as HTMLElement).className).toContain('pl-3');
   });
 });
