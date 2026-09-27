@@ -33,7 +33,12 @@
     "contrib": {
       "title": "Apports vs gains par année",
       "netContributions": "Apports nets",
-      "gains": "Gains"
+      "gains": "Gains",
+      "deposit": "Apport net",
+      "withdrawal": "Retrait net",
+      "gain": "Gain marché",
+      "loss": "Perte marché",
+      "info": "Gain marché : ce que la valeur du portefeuille investi a gagné ou perdu sur l'année, hors apports. Apport net : tout le reste de la variation du patrimoine, versements moins retraits. Ce qui retire de la valeur est hachuré, retrait comme perte ; un retrait reste gris et jamais rouge, car sortir de l'argent n'est pas une perte."
     },
     "monthly": {
       "title": "Performances mensuelles",

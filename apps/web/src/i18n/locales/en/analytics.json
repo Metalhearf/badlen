@@ -33,7 +33,12 @@
     "contrib": {
       "title": "Contributions vs gains per year",
       "netContributions": "Net contributions",
-      "gains": "Gains"
+      "gains": "Gains",
+      "deposit": "Net contribution",
+      "withdrawal": "Net withdrawal",
+      "gain": "Market gain",
+      "loss": "Market loss",
+      "info": "Market gain: what the invested portfolio's value gained or lost over the year, excluding contributions. Net contribution: all the rest of the net-worth change, deposits less withdrawals. Whatever takes value away is hatched, a withdrawal as much as a loss; a withdrawal stays grey and never red, because taking money out is not a loss."
     },
     "monthly": {
       "title": "Monthly performance",
