@@ -91,6 +91,9 @@ export async function waitForContent(page, timeout) {
       if (quiet && probe.text > 20 && probe.text === previous) return { ready: true };
       previous = probe.text;
     }
+    // The one wait in this directory that stays a number: this is the sampling interval
+    // of the condition above, not a bet on how long a page takes. Rows are appended over
+    // hundreds of milliseconds, and two readings a frame apart would call that still.
     await page.waitForTimeout(250);
   }
   if (!last) return { ready: false, why: 'the page never answered' };
@@ -101,6 +104,99 @@ export async function waitForContent(page, timeout) {
   if (last.text <= 20) reasons.push(`<main> holds ${last.text} characters`);
   if (!reasons.length) reasons.push(`its text never settled (${last.text} characters)`);
   return { ready: false, why: reasons.join(', ') };
+}
+
+/**
+ * Two painted frames, which is what "after the browser has drawn it" means here.
+ *
+ * Every wait in this directory is paced with this rather than with a number of
+ * milliseconds: a millisecond is a bet on the machine, and a loaded runner loses it while
+ * a fast one pays for it. The watchdog is there because a frame callback that never fires
+ * would hang the run rather than fail it, which is the one thing worse than a stale read.
+ */
+export function nextPainted(page) {
+  return page
+    .evaluate(
+      () =>
+        new Promise((resolve) => {
+          const done = () => resolve();
+          requestAnimationFrame(() => requestAnimationFrame(done));
+          setTimeout(done, 250);
+        }),
+    )
+    .catch(() => {});
+}
+
+/**
+ * What the page looks like to a measurement, folded into one string.
+ *
+ * The three things that move after a route says it is ready: a running animation, a chart
+ * being interpolated, and rows still being appended. Recharts is the reason the SVG is
+ * hashed rather than counted -- it animates the `d` of a path frame by frame with its own
+ * timer, so `getAnimations` never hears about it and the element count never changes.
+ */
+function stillnessProbe() {
+  let mark = '';
+  for (const svg of document.querySelectorAll('svg')) mark += svg.innerHTML;
+  let hash = 0;
+  for (let i = 0; i < mark.length; i++) hash = (hash * 31 + mark.charCodeAt(i)) | 0;
+  const main = document.querySelector('main');
+  const running = document.getAnimations().filter((a) => a.playState === 'running').length;
+  return [
+    running,
+    hash,
+    mark.length,
+    main ? main.innerText.length : 0,
+    document.body.scrollHeight,
+  ].join('|');
+}
+
+/**
+ * Waits until the page has stopped drawing, and says whether it did.
+ *
+ * Two readings a painted frame apart that agree, with nothing animating: that is the
+ * condition the fixed waits scattered here used to stand in for. A still page answers in
+ * about two frames instead of the third of a second the largest of them spent, and a page
+ * that is still moving is given the whole ceiling rather than a guess that expired first.
+ *
+ * `false` is not a failure to report: it means the ceiling was reached with something
+ * still moving, and the caller measures anyway, exactly as it did when the wait was a
+ * number.
+ */
+export async function waitForStillness(page, { timeout = 4_000 } = {}) {
+  const deadline = Date.now() + timeout;
+  let previous = null;
+  while (Date.now() < deadline) {
+    const now = await page.evaluate(stillnessProbe).catch(() => null);
+    if (now !== null && now === previous) return true;
+    previous = now;
+    await nextPainted(page);
+  }
+  return false;
+}
+
+/**
+ * Opens a route, and refuses to go on when the app sent the browser back to /connexion.
+ *
+ * The session can go while a run is in flight (an expired cookie, an API restart: not the
+ * rate limiter, whose 429 the app never reads as a sign-out), and the app answers that by
+ * routing to the sign-in screen. Measuring it would file the login form under this
+ * route's name and report no defect, so a run stops here loudly instead of quietly
+ * measuring the wrong page under every name it walks.
+ */
+export async function openRoute(
+  page,
+  base,
+  route,
+  { refusing, where = `/${route}`, guard = true } = {},
+) {
+  await page.goto(`${base}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (guard && new URL(page.url()).pathname.startsWith('/connexion')) {
+    throw new SessionLost(
+      `${where} sent the browser to /connexion: the session is gone. ` +
+        `Stopping rather than ${refusing}.`,
+    );
+  }
 }
 
 /**

@@ -406,7 +406,7 @@ Without Docker, `BASE=http://localhost:5173 pnpm a11y`. One page load per route 
 palettes, so the whole app takes about two minutes. `BASE`, `ROUTES`, `WIDTH`, `HEIGHT`,
 `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean
 what they mean in the sweep above. Four more belong to the overlay run below:
-`OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT` (350 ms), `MAX_CANDIDATES`
+`OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT` (350 ms, a ceiling: the walk goes on as soon as the panel has settled), `MAX_CANDIDATES`
 (80 controls pressed per route) and `TRIES_PER_SIGNATURE` (2 routes before a control that
 has opened nothing is dropped). That run writes `a11y-overlays.json` rather than
 `a11y.json`, and takes about a quarter of an hour for the 54 routes, a third of it on
@@ -510,7 +510,8 @@ in the sweeps above. Two more are its own: `FLOOR` (44) and `VIEWPORTS`
 (`390x844,820x1180` — a phone and a tablet, because half of this app's coarse-pointer rules
 are written `max-lg:` and the two sides of that line are different markup). Four belong to
 the overlay mode below: `OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT`
-(350 ms), `MAX_CANDIDATES` (80) and `TRIES_PER_SIGNATURE` (2).
+(350 ms, a ceiling: the walk goes on as soon as the panel has settled), `MAX_CANDIDATES`
+(80) and `TRIES_PER_SIGNATURE` (2).
 
 **The finger is emulated, and the run says so out loud.** `hasTouch: true` is what makes
 `(pointer: coarse)` match in Chromium; without it every `pointer-coarse:` utility in the app
@@ -757,7 +758,7 @@ is _held_ inside an open dialog, whether `Escape` closes it and whether the trig
 its focus back stay `dialogs.mjs`'s questions; this mode asks the one that sweep never
 asks: **once inside, can a visitor see where they are.**
 
-Four variables of its own, all shared with the other overlay modes: `OPEN_WAIT` (350 ms),
+Four variables of its own, all shared with the other overlay modes: `OPEN_WAIT` (350 ms, a ceiling: the walk goes on as soon as the panel has settled),
 `MAX_CANDIDATES` (80 controls pressed per route), `TRIES_PER_SIGNATURE` (2 routes before a
 control that has opened nothing is dropped) and `MAX_PANEL_STOPS` (60, the ceiling on one
 panel's walk). The report goes to `keyboard-overlays.json`, and the panel a stop was walked

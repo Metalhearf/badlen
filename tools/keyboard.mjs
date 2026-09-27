@@ -104,12 +104,13 @@ import { fileURLToPath } from 'node:url';
 import {
   chromium,
   discoverRoutes,
-  SessionLost,
+  openRoute,
   signInOnce,
   STATIC_ROUTES,
   waitForContent,
+  waitForStillness,
 } from './lib/badlen-page.mjs';
-import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
+import { eachOverlay, openRouteForOverlays } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -135,7 +136,7 @@ const MAX_STOPS = Number(process.env.MAX_STOPS ?? 1500);
 const PHOTOS_PER_SIGNATURE = Number(process.env.PHOTOS_PER_SIGNATURE ?? 2);
 /** Press the controls of each route and walk what they open, instead of the page. */
 const OVERLAYS = process.env.OVERLAYS === '1';
-/** How long an overlay gets to be drawn after the control that opens it was pressed. */
+/** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** Controls pressed per route, at most. Eighty covers every page of this app. */
 const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
@@ -552,17 +553,13 @@ function refocus() {
 }
 
 async function measureRoute(page, client, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than walking the login form under every route name.`,
-    );
-  }
+  await openRoute(page, BASE, route, {
+    refusing: 'walking the login form under every route name',
+  });
   const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
   if (!ready) return { route, unmeasured: why };
   await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(300);
+  await waitForStillness(page);
 
   const { focusable, positive } = await page.evaluate(prepareWalk, false);
 
@@ -632,26 +629,6 @@ async function measureRoute(page, client, route) {
 }
 
 /* -------------------------------------------- the measure, inside what opens -- */
-
-/** Loads a route and marks the controls worth pressing. Shared by the walk below. */
-async function openRouteForOverlays(page, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than opening the dialogs of the login form under every route name.`,
-    );
-  }
-  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
-  if (!ready) return { ready: false, why };
-  await page.waitForTimeout(200);
-  await page.evaluate(installOverlayProbe);
-  const prepared = await page.evaluate(
-    ([deny, limit]) => window.__dlg.prepare(deny, limit),
-    [OVERLAY_DENY, MAX_CANDIDATES],
-  );
-  return { ready: true, ...prepared };
-}
 
 /**
  * Walks the panel that is open with `Tab`, and hands back its stops.
@@ -731,9 +708,6 @@ async function walkPanel(page, client) {
  * cross drawn in two dialogs is two components to fix.
  */
 async function measureRouteOverlays(page, client, route, tried, seen) {
-  let opened = await openRouteForOverlays(page, route);
-  if (!opened.ready) return { route, unmeasured: opened.why };
-
   const result = {
     route,
     focusable: 0,
@@ -753,113 +727,54 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
     covered: [],
     backwards: [],
   };
+  const tally = { clicks: 0, repeats: 0, unmeasured: null };
 
-  /** Anything overlay-shaped still drawn, which the next press would be walked under. */
-  const stillOpen = () =>
-    page.evaluate(() => {
-      const OVERLAY =
-        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
-      for (const el of document.querySelectorAll(OVERLAY)) {
-        if (el.checkVisibility()) return true;
-      }
-      for (const el of document.body.querySelectorAll('div:empty, span:empty')) {
-        const style = getComputedStyle(el);
-        if (style.position !== 'fixed' && style.position !== 'absolute') continue;
-        if (style.pointerEvents === 'none' || !el.checkVisibility()) continue;
-        const box = el.getBoundingClientRect();
-        if (box.width * box.height >= innerWidth * innerHeight * 0.25) return true;
-      }
-      return false;
+  const walk = eachOverlay(page, route, {
+    open: () =>
+      openRouteForOverlays(page, BASE, route, {
+        timeout: CONTENT_TIMEOUT,
+        limit: MAX_CANDIDATES,
+      }),
+    tried,
+    seen,
+    tally,
+    tries: TRIES_PER_SIGNATURE,
+    limit: MAX_CANDIDATES,
+    openWait: OPEN_WAIT,
+    settleTimeout: CONTENT_TIMEOUT,
+  });
+  for await (const { overlay, candidate } of walk) {
+    const walked = await walkPanel(page, client);
+    if (!walked) continue;
+    const where = overlay.name || overlay.signature;
+    result.focusable += walked.focusable;
+    result.stops += walked.stops.length;
+    result.photographed += walked.photographed;
+    result.signatures += walked.signatures;
+    result.unphotographed += walked.unphotographed;
+    const tag = (x) => ({ ...x, overlay: where });
+    for (const x of walked.positive) result.positive.push(tag(x));
+    for (const x of walked.missed) result.missed.push(tag(x));
+    for (const x of walked.stops) {
+      if (x.invisibleFocus) result.invisible.push(tag(x));
+      if (!x.onScreen) result.offScreen.push(tag(x));
+      if (x.coveredBy) result.covered.push(tag(x));
+      if (x.backwards) result.backwards.push(tag(x));
+    }
+    if (walked.cut) result.cut.push(where);
+    if (walked.closedByMeasure) result.closedByMeasure.push(where);
+    result.panels.push({
+      signature: overlay.signature,
+      name: overlay.name,
+      role: overlay.role,
+      trigger: candidate.words,
+      stops: walked.stops.length,
+      invisible: walked.stops.filter((s) => s.invisibleFocus).length,
     });
-
-  for (const candidate of opened.candidates) {
-    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
-    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
-
-    if (await stillOpen()) {
-      opened = await openRouteForOverlays(page, route);
-      if (!opened.ready) return { route, unmeasured: opened.why };
-    }
-    const before = page.url();
-    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
-    if (click.gone) continue;
-    result.clicks += 1;
-    history.tries += 1;
-    tried.set(candidate.signature, history);
-    await page.waitForTimeout(OPEN_WAIT);
-
-    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
-    if (!overlay) {
-      if (page.url() !== before) {
-        opened = await openRouteForOverlays(page, route);
-        if (!opened.ready) return { route, unmeasured: opened.why };
-      } else {
-        await page.evaluate(() => window.__dlg.restoreIfToggled());
-      }
-      continue;
-    }
-    history.opened += 1;
-    tried.set(candidate.signature, history);
-
-    if (seen.has(overlay.signature)) {
-      result.repeats += 1;
-    } else {
-      seen.add(overlay.signature);
-      const walked = await walkPanel(page, client);
-      const where = overlay.name || overlay.signature;
-      if (walked) {
-        result.focusable += walked.focusable;
-        result.stops += walked.stops.length;
-        result.photographed += walked.photographed;
-        result.signatures += walked.signatures;
-        result.unphotographed += walked.unphotographed;
-        const tag = (x) => ({ ...x, overlay: where });
-        for (const x of walked.positive) result.positive.push(tag(x));
-        for (const x of walked.missed) result.missed.push(tag(x));
-        for (const x of walked.stops) {
-          if (x.invisibleFocus) result.invisible.push(tag(x));
-          if (!x.onScreen) result.offScreen.push(tag(x));
-          if (x.coveredBy) result.covered.push(tag(x));
-          if (x.backwards) result.backwards.push(tag(x));
-        }
-        if (walked.cut) result.cut.push(where);
-        if (walked.closedByMeasure) result.closedByMeasure.push(where);
-        result.panels.push({
-          signature: overlay.signature,
-          name: overlay.name,
-          role: overlay.role,
-          trigger: candidate.words,
-          stops: walked.stops.length,
-          invisible: walked.stops.filter((s) => s.invisibleFocus).length,
-        });
-      }
-    }
-
-    // Closed the way the overlay sweep closes one, and for the same reason: the next
-    // candidate is pressed on the page this leaves behind.
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    let state = await page.evaluate(() => window.__dlg.afterClose());
-    if (!state.closed) {
-      const closer = await page.evaluate(() => window.__dlg.focusCloser());
-      if (closer) {
-        await page.keyboard.press('Enter');
-        await page.waitForTimeout(250);
-        state = await page.evaluate(() => window.__dlg.afterClose());
-      }
-    }
-    if (state.closed && !(await stillOpen())) {
-      opened = await page
-        .evaluate(
-          ([deny, limit]) => window.__dlg.prepare(deny, limit),
-          [OVERLAY_DENY, MAX_CANDIDATES],
-        )
-        .then((prepared) => ({ ...opened, ...prepared }));
-    } else {
-      opened = await openRouteForOverlays(page, route);
-      if (!opened.ready) return { route, unmeasured: opened.why };
-    }
   }
+  if (tally.unmeasured) return { route, unmeasured: tally.unmeasured };
+  result.clicks = tally.clicks;
+  result.repeats = tally.repeats;
 
   return result;
 }
@@ -970,9 +885,7 @@ if (truncated.length) {
 }
 const cutPanels = measured.flatMap((r) => r.cut ?? []);
 if (cutPanels.length) {
-  console.log(
-    `\nPANELS CUT SHORT at ${MAX_PANEL_STOPS} stops, so the rest of them is unwalked\n`,
-  );
+  console.log(`\nPANELS CUT SHORT at ${MAX_PANEL_STOPS} stops, so the rest of them is unwalked\n`);
   for (const name of new Set(cutPanels)) console.log(`  ${name}`);
 }
 // Not a finding about the app: a panel that closes when focus leaves it is doing its job,
@@ -1144,7 +1057,11 @@ if (writing) {
   const file = join(OUT_DIR, OVERLAYS ? 'keyboard-overlays.json' : 'keyboard.json');
   await writeFile(
     file,
-    JSON.stringify({ base: BASE, width: WIDTH, height: HEIGHT, overlays: OVERLAYS, results }, null, 2),
+    JSON.stringify(
+      { base: BASE, width: WIDTH, height: HEIGHT, overlays: OVERLAYS, results },
+      null,
+      2,
+    ),
   );
   console.log(`Rows written to ${file}`);
 }

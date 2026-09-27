@@ -1,6 +1,10 @@
 /**
  * Opening what sits on top of a page: dialogs, drawers and menus, found by pressing.
  *
+ * Both halves live here. `installOverlayProbe` is everything that runs inside the page and
+ * has to be autonomous; `eachOverlay` at the bottom is the walk that drives it, which five
+ * sweeps used to hold a copy of.
+ *
  * Two sweeps need this. `dialogs.mjs` asks what the keyboard can do once an overlay is
  * open; `contrast.mjs`, with `OVERLAYS=1`, asks what its colours read at on the
  * twenty-four palettes. Both have to press the same controls in the same way to get
@@ -10,6 +14,17 @@
  * What is here is only the opening: marking the controls worth pressing, pressing one,
  * and saying what appeared. What to ask of what appeared belongs to the caller.
  */
+
+import { nextPainted, openRoute, waitForContent, waitForStillness } from './badlen-page.mjs';
+
+/**
+ * How often an opening panel is asked whether it has finished filling.
+ *
+ * The one interval in this file, and it is the sampling rate of a condition rather than a
+ * wait: `waitForContent` samples a loading route at the same rate, because content arrives
+ * over hundreds of milliseconds and a shorter window calls a half-drawn thing still.
+ */
+const SETTLE_SAMPLE = 250;
 
 /** Signing out would make every route after it the login form under another name. */
 export const OVERLAY_DENY = 'd[ée]connex|logout|sign out';
@@ -249,6 +264,22 @@ export function installOverlayProbe() {
       };
     },
 
+    /**
+     * What the open overlay holds, as one string, for a caller waiting for it to settle.
+     *
+     * A panel that fills from a query keeps its shape while the answer is in flight, so
+     * asking `detect` twice says a half-drawn dialog has stopped changing. This counts
+     * what a measurement is about to read instead: the skeletons it still draws, the
+     * markup it holds and the elements a `Tab` could land on.
+     */
+    settleMark() {
+      const overlay = api.overlay;
+      if (gone(overlay)) return null;
+      const busy = overlay.querySelectorAll('.skeleton, [aria-busy="true"]').length;
+      const focusables = [...overlay.querySelectorAll(FOCUSABLE)].filter(shown).length;
+      return `${busy}|${overlay.innerHTML.length}|${focusables}`;
+    },
+
     /** Where the last `Tab` landed, seen from the overlay. */
     focusNow() {
       const overlay = api.overlay;
@@ -345,4 +376,219 @@ export function installOverlayProbe() {
   };
 
   window.__dlg = api;
+}
+
+/* ------------------------------------------------------------- the walk -- */
+
+/**
+ * A route loaded, settled, and marked with the controls worth pressing.
+ *
+ * Every sweep that opens anything starts here, and none of them may start anywhere else:
+ * the marks are what `press` finds a control by, and a page without them answers "gone"
+ * to every candidate.
+ */
+export async function openRouteForOverlays(page, base, route, { timeout, limit }) {
+  await openRoute(page, base, route, {
+    refusing: 'opening the dialogs of the login form under every route name',
+  });
+  const { ready, why } = await waitForContent(page, timeout);
+  if (!ready) return { ready: false, why };
+  await waitForStillness(page);
+  await page.evaluate(installOverlayProbe);
+  return { ready: true, ...(await prepareRoute(page, limit)) };
+}
+
+/**
+ * Marks the controls worth pressing again, on the page the last press left behind.
+ *
+ * What a route costs without this is eleven reloads of a two-hundred-row page on
+ * /operations alone. The marks have to be written again rather than trusted: a React
+ * re-render can have replaced the nodes the previous ones were on.
+ */
+export function prepareRoute(page, limit) {
+  return page.evaluate(([deny, max]) => window.__dlg.prepare(deny, max), [OVERLAY_DENY, limit]);
+}
+
+/**
+ * Anything overlay-shaped still drawn, which the next press would be measured under.
+ *
+ * Asked before every press and not only after a close: a press that opened nothing this
+ * walk could name leaves no overlay for the close to work on, and the page keeps it. What
+ * that costs is not a stray panel in a report -- it is measured content read as
+ * unreachable. The three lists of `/dashboard` came back covered, 21 targets, under a
+ * `<div class="fixed inset-0 z-10">` measuring 299 by 844: the sidebar's account menu,
+ * opened twenty presses earlier, too small to be detected as an overlay and carrying no
+ * role and, at the time, no `aria-expanded` for the walk to put back.
+ *
+ * Two shapes, because the second is what the first missed. A panel with an overlay role
+ * is the declared case. The other is the click-catcher every disclosure in this app lays
+ * behind its panel: an element with no children, positioned, covering a quarter of the
+ * screen or more. That is precisely the thing that takes a press meant for something
+ * else, whether or not anything nearby says what it is.
+ */
+function stillOpen(page) {
+  return page.evaluate(() => {
+    const OVERLAY =
+      '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+    for (const el of document.querySelectorAll(OVERLAY)) {
+      if (el.checkVisibility()) return true;
+    }
+    for (const el of document.body.querySelectorAll('div:empty, span:empty')) {
+      const style = getComputedStyle(el);
+      if (style.position !== 'fixed' && style.position !== 'absolute') continue;
+      if (style.pointerEvents === 'none' || !el.checkVisibility()) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width * box.height >= innerWidth * innerHeight * 0.25) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * What the press opened, once it has stopped filling.
+ *
+ * Two questions, not one, and both halves were paid for. The first is whether anything
+ * appeared, asked frame by frame so that a press opening nothing is the only one paying
+ * the whole ceiling -- which is what the fixed wait here used to cost every press.
+ *
+ * The second is whether what appeared is finished, and it cannot be asked of the
+ * detection: a dialog that fills from a query keeps its name, its role and its shape while
+ * the answer is in flight, so two readings a frame apart agree about a panel that is still
+ * empty. One dialog in this app does exactly that, and it came back with one tab stop
+ * instead of two until the panel's own contents were what settled. So the second question
+ * is asked of `settleMark`, on the sampling interval `waitForContent` uses and for the
+ * same reason: content arrives over hundreds of milliseconds, and two frames are not a
+ * window wide enough to notice.
+ */
+export async function openedOverlay(page, ceiling, settleTimeout) {
+  const appeared = Date.now() + ceiling;
+  let overlay = null;
+  while (Date.now() < appeared) {
+    overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
+    if (overlay) break;
+    await nextPainted(page);
+  }
+  if (!overlay) return null;
+
+  const settled = Date.now() + settleTimeout;
+  let previous = null;
+  while (Date.now() < settled) {
+    const mark = await page.evaluate(() => window.__dlg.settleMark()).catch(() => null);
+    if (mark === null) break;
+    if (mark === previous) break;
+    previous = mark;
+    await page.waitForTimeout(SETTLE_SAMPLE);
+  }
+  return (await page.evaluate(() => window.__dlg.detect()).catch(() => null)) ?? overlay;
+}
+
+/**
+ * Whether the key that should have closed the overlay closed it, asked until it has.
+ *
+ * The ceiling is reached only by an overlay that is not closing, which is a finding rather
+ * than a slow machine.
+ */
+export async function closedOverlay(page, ceiling) {
+  const deadline = Date.now() + ceiling;
+  let state = await page.evaluate(() => window.__dlg.afterClose());
+  while (!state.closed && Date.now() < deadline) {
+    await nextPainted(page);
+    state = await page.evaluate(() => window.__dlg.afterClose());
+  }
+  return state;
+}
+
+/**
+ * Presses the controls of one route and hands back each overlay nobody has measured yet.
+ *
+ * This is the walk the four sweeps share: `contrast` reads the colours of what opens on
+ * twenty-four palettes, `a11y` asks what a screen reader would announce in it, `touch`
+ * measures its tap targets and `keyboard` walks it with the Tab key. They differ in what
+ * they ask of an open panel and in nothing else, so what is here is the opening, the
+ * closing and the bookkeeping, and the caller does its own measuring in the loop body.
+ *
+ * `tried` and `seen` are the caller's, because their scope is the caller's: they are
+ * carried across a whole run in three of the four sweeps, and across the routes of one
+ * screen in `touch`, which walks a phone and a tablet and where a panel measured on one
+ * says nothing about the other.
+ *
+ * `tally` is filled as the walk goes: `clicks`, `repeats`, and `unmeasured` when the route
+ * could not be opened again. A caller reads it after its loop, and a walk that stopped
+ * early has left in it whatever it had measured until then.
+ */
+export async function* eachOverlay(
+  page,
+  route,
+  { open, tried, seen, tally, tries, limit, openWait, settleTimeout },
+) {
+  let opened = await open();
+  if (!opened.ready) {
+    tally.unmeasured = opened.why;
+    return;
+  }
+
+  const restart = async () => {
+    opened = await open();
+    if (opened.ready) return true;
+    tally.unmeasured = opened.why;
+    return false;
+  };
+
+  for (const candidate of opened.candidates) {
+    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
+    if (history.opened === 0 && history.tries >= tries) continue;
+
+    if (await stillOpen(page)) {
+      if (!(await restart())) return;
+    }
+    const before = page.url();
+    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
+    if (click.gone) continue;
+    tally.clicks += 1;
+    history.tries += 1;
+    tried.set(candidate.signature, history);
+
+    const overlay = await openedOverlay(page, openWait, settleTimeout);
+    if (!overlay) {
+      // Nothing on top. If the press navigated, the page the next candidate's mark was
+      // written on is gone, so the route is started again; otherwise a disclosure it
+      // flipped is put back.
+      if (page.url() !== before) {
+        if (!(await restart())) return;
+      } else {
+        await page.evaluate(() => window.__dlg.restoreIfToggled());
+      }
+      continue;
+    }
+    history.opened += 1;
+    tried.set(candidate.signature, history);
+
+    if (seen.has(overlay.signature)) {
+      tally.repeats += 1;
+    } else {
+      seen.add(overlay.signature);
+      yield { overlay, candidate };
+    }
+
+    // The next candidate has to be pressed on a page in a known state: Escape, then the
+    // control inside that says it closes it.
+    await page.keyboard.press('Escape');
+    let state = await closedOverlay(page, openWait);
+    if (!state.closed) {
+      const closer = await page.evaluate(() => window.__dlg.focusCloser());
+      if (closer) {
+        await page.keyboard.press('Enter');
+        state = await closedOverlay(page, openWait);
+      }
+    }
+    // Closed is not the same as nothing left open: `afterClose` speaks for the panel this
+    // press opened, and `stillOpen` for the page it leaves behind. An overlay that closed
+    // leaves the page as it was, and only the marks need writing again, since a React
+    // re-render can have replaced the nodes they were on.
+    if (state.closed && !(await stillOpen(page))) {
+      opened = { ...opened, ...(await prepareRoute(page, limit)) };
+    } else if (!(await restart())) {
+      return;
+    }
+  }
 }

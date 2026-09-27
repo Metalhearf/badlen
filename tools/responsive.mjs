@@ -59,10 +59,12 @@ import { fileURLToPath } from 'node:url';
 import {
   chromium,
   discoverRoutes,
+  openRoute,
   SessionLost,
   signInOnce,
   STATIC_ROUTES,
   waitForContent,
+  waitForStillness,
 } from './lib/badlen-page.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -363,18 +365,10 @@ try {
     for (const route of routes) {
       const label = (route || 'dashboard').replace(/\//g, '-');
       try {
-        await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-        // The session can go while a run is in flight (an expired cookie, an API restart:
-        // not the rate limiter, whose 429 the app never reads as a sign-out), and the app
-        // answers that by routing to the sign-in screen. Measuring it would file the login
-        // form under this route's name and report no defect, so the run stops here loudly
-        // instead of quietly measuring the wrong page.
-        if (new URL(page.url()).pathname.startsWith('/connexion')) {
-          throw new SessionLost(
-            `/${route} @ ${vp.w}px sent the browser to /connexion: the session is gone. ` +
-              `Stopping rather than measuring the login form under ${routes.length} route names.`,
-          );
-        }
+        await openRoute(page, BASE, route, {
+          where: `/${route} @ ${vp.w}px`,
+          refusing: `measuring the login form under ${routes.length} route names`,
+        });
         const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
         if (!ready) {
           results.push({ page: label, width: vp.w, unmeasured: why, errors: errors.splice(0) });
@@ -385,7 +379,7 @@ try {
         }
         // Content is there; charts still animate in.
         await page.waitForLoadState('networkidle').catch(() => {});
-        await page.waitForTimeout(600);
+        await waitForStillness(page);
         const m = await page.evaluate(measurePage, vp.w);
         results.push({ page: label, width: vp.w, ...m, errors: errors.splice(0) });
         if (shooting && (m.overflows || m.clipped.length || m.outOfFrame.length)) {

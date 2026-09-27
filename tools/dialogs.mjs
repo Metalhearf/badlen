@@ -48,15 +48,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chromium, discoverRoutes, signInOnce, STATIC_ROUTES } from './lib/badlen-page.mjs';
 import {
-  chromium,
-  discoverRoutes,
-  SessionLost,
-  signInOnce,
-  STATIC_ROUTES,
-  waitForContent,
-} from './lib/badlen-page.mjs';
-import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
+  closedOverlay,
+  openedOverlay,
+  openRouteForOverlays,
+  prepareRoute,
+} from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -67,7 +65,7 @@ const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
 const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
-/** How long an overlay is given to appear after the click that should open it. */
+/** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** `Tab` presses inside one overlay before the walk is called a lap. */
 const MAX_TABS = Number(process.env.MAX_TABS ?? 40);
@@ -84,25 +82,6 @@ const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
 const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
 
 /* -------------------------------------------------------------- the measure -- */
-
-async function openRoute(page, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than opening the dialogs of the login form under every route name.`,
-    );
-  }
-  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
-  if (!ready) return { ready: false, why };
-  await page.waitForTimeout(200);
-  await page.evaluate(installOverlayProbe);
-  const prepared = await page.evaluate(
-    ([deny, limit]) => window.__dlg.prepare(deny, limit),
-    [OVERLAY_DENY, MAX_CANDIDATES],
-  );
-  return { ready: true, ...prepared };
-}
 
 /**
  * The four questions, asked of one open overlay.
@@ -137,8 +116,7 @@ async function measureOverlay(page, overlay) {
   let closedBy = closedByTab ? 'the walk itself (it closes when focus leaves)' : null;
   if (!closedByTab) {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    state = await page.evaluate(() => window.__dlg.afterClose());
+    state = await closedOverlay(page, OPEN_WAIT);
     escapeCloses = state.closed;
     if (escapeCloses) closedBy = 'Escape';
     else {
@@ -147,8 +125,7 @@ async function measureOverlay(page, overlay) {
       const closer = await page.evaluate(() => window.__dlg.focusCloser());
       if (closer) {
         await page.keyboard.press('Enter');
-        await page.waitForTimeout(250);
-        state = await page.evaluate(() => window.__dlg.afterClose());
+        state = await closedOverlay(page, OPEN_WAIT);
         if (state.closed) closedBy = 'the control inside it that says it closes it';
       }
     }
@@ -169,7 +146,10 @@ async function measureOverlay(page, overlay) {
 }
 
 async function measureRoute(page, route, tried) {
-  let opened = await openRoute(page, route);
+  let opened = await openRouteForOverlays(page, BASE, route, {
+    timeout: CONTENT_TIMEOUT,
+    limit: MAX_CANDIDATES,
+  });
   if (!opened.ready) return { route, unmeasured: opened.why };
 
   const found = [];
@@ -197,14 +177,16 @@ async function measureRoute(page, route, tried) {
     clicks += 1;
     history.tries += 1;
     tried.set(candidate.signature, history);
-    await page.waitForTimeout(OPEN_WAIT);
 
-    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
+    const overlay = await openedOverlay(page, OPEN_WAIT, CONTENT_TIMEOUT);
     if (!overlay) {
       // Nothing on top. If the click navigated, the page the next candidate's mark was
       // written on is gone, so the route is started again.
       if (page.url() !== before) {
-        opened = await openRoute(page, route);
+        opened = await openRouteForOverlays(page, BASE, route, {
+          timeout: CONTENT_TIMEOUT,
+          limit: MAX_CANDIDATES,
+        });
         if (!opened.ready) return { route, unmeasured: opened.why, found, clicks };
       } else {
         await page.evaluate(() => window.__dlg.restoreIfToggled());
@@ -223,14 +205,15 @@ async function measureRoute(page, route, tried) {
     // React re-render can have replaced the nodes they were on. The difference is eleven
     // reloads of a two-hundred-row page on /operations alone.
     if (measured.closedBy) {
-      opened = await page
-        .evaluate(
-          ([deny, limit]) => window.__dlg.prepare(deny, limit),
-          [OVERLAY_DENY, MAX_CANDIDATES],
-        )
-        .then((prepared) => ({ ready: true, ...prepared }));
+      opened = await prepareRoute(page, MAX_CANDIDATES).then((prepared) => ({
+        ready: true,
+        ...prepared,
+      }));
     } else {
-      opened = await openRoute(page, route);
+      opened = await openRouteForOverlays(page, BASE, route, {
+        timeout: CONTENT_TIMEOUT,
+        limit: MAX_CANDIDATES,
+      });
       if (!opened.ready) return { route, unmeasured: opened.why, found, clicks };
     }
   }

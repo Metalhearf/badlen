@@ -83,13 +83,15 @@ import { fileURLToPath } from 'node:url';
 import {
   chromium,
   discoverRoutes,
-  SessionLost,
+  nextPainted,
+  openRoute,
   signInOnce,
   PUBLIC_ROUTES,
   STATIC_ROUTES,
   waitForContent,
+  waitForStillness,
 } from './lib/badlen-page.mjs';
-import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
+import { eachOverlay, openRouteForOverlays } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -113,7 +115,7 @@ const OVERLAYS = process.env.OVERLAYS === '1';
  * password screens beside it. See the header for why they need a mode of their own.
  */
 const SIGNED_OUT = process.env.SIGNED_OUT === '1';
-/** How long an overlay is given to appear after the click that should open it. */
+/** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** Controls pressed on one route, at most. Both this and the name are `dialogs.mjs`'s. */
 const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
@@ -700,19 +702,17 @@ async function shippedSkins(page) {
 }
 
 async function measureRoute(page, client, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  // Not in the signed-out run, where the login form is the page we came for and landing
-  // on it is the run working. Everywhere else it means the session died mid-sweep.
-  if (!SIGNED_OUT && new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than measuring the login form under every route name.`,
-    );
-  }
+  // The guard is off in the signed-out run, where the login form is the page we came for
+  // and landing on it is the run working. Everywhere else it means the session died
+  // mid-sweep.
+  await openRoute(page, BASE, route, {
+    guard: !SIGNED_OUT,
+    refusing: 'measuring the login form under every route name',
+  });
   const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
   if (!ready) return { route, unmeasured: why };
   await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(400);
+  await waitForStillness(page);
 
   const rows = [];
   const notMeasurable = [];
@@ -722,7 +722,9 @@ async function measureRoute(page, client, route) {
   let selfPainted = [];
   for (const state of STATES) {
     await forceState(client, state).catch(() => {});
-    if (state !== 'rest') await page.waitForTimeout(120);
+    // Two painted frames, so the forced pseudo-state is in the cascade before anything
+    // is read.
+    if (state !== 'rest') await nextPainted(page);
     await page.evaluate(installMeasure);
     const collected = await page.evaluate(() => window.__contrast.collect());
     targets = collected.targets;
@@ -758,9 +760,7 @@ async function measurePalettes(page, route, state) {
       [skin, mode],
     );
     // Two frames, so the cascade has recomputed before anything is read.
-    await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-    );
+    await nextPainted(page);
     const stuck = await page.evaluate(
       ([s, m]) =>
         document.documentElement.getAttribute('data-skin') !== s ||
@@ -791,30 +791,6 @@ async function measurePalettes(page, route, state) {
  */
 const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
 
-/** A route ready to have its controls pressed, and the palette it arrived on. */
-async function openRouteForOverlays(page, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than opening the dialogs of the login form under every route name.`,
-    );
-  }
-  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
-  if (!ready) return { ready: false, why };
-  await page.waitForTimeout(200);
-  await page.evaluate(installOverlayProbe);
-  const prepared = await page.evaluate(
-    ([deny, limit]) => window.__dlg.prepare(deny, limit),
-    [OVERLAY_DENY, MAX_CANDIDATES],
-  );
-  const home = await page.evaluate(() => ({
-    skin: document.documentElement.getAttribute('data-skin'),
-    mode: document.documentElement.getAttribute('data-theme'),
-  }));
-  return { ready: true, home, ...prepared };
-}
-
 /**
  * Presses the controls of one route and measures the colours of whatever opens on top.
  *
@@ -824,9 +800,6 @@ async function openRouteForOverlays(page, route) {
  * it closes it), because the next candidate has to be pressed on a page in a known state.
  */
 async function measureRouteOverlays(page, client, route, tried, seen) {
-  let opened = await openRouteForOverlays(page, route);
-  if (!opened.ready) return { route, unmeasured: opened.why };
-
   const rows = [];
   const notMeasurable = [];
   const found = [];
@@ -834,97 +807,68 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
   let targets = 0;
   let exempt = 0;
   let unseen = 0;
-  let clicks = 0;
-  let repeats = 0;
-  const candidates = opened.candidates;
-  for (const candidate of candidates) {
-    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
-    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
+  const tally = { clicks: 0, repeats: 0, unmeasured: null };
+  const partial = () => ({ route, unmeasured: tally.unmeasured, rows, notMeasurable });
 
-    const before = page.url();
-    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
-    if (click.gone) continue;
-    clicks += 1;
-    history.tries += 1;
-    tried.set(candidate.signature, history);
-    await page.waitForTimeout(OPEN_WAIT);
+  const open = () =>
+    openRouteForOverlays(page, BASE, route, {
+      timeout: CONTENT_TIMEOUT,
+      limit: MAX_CANDIDATES,
+    });
+  // The palette the app itself arrived on, read at the first panel and not before: every
+  // panel is measured on the carousel of twenty-four and then handed back to this one, so
+  // that the page the next press happens on is the page the app would have drawn.
+  let home = null;
 
-    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
-    if (!overlay) {
-      if (page.url() !== before) {
-        opened = await openRouteForOverlays(page, route);
-        if (!opened.ready) return { route, unmeasured: opened.why, rows, notMeasurable };
-      } else {
-        await page.evaluate(() => window.__dlg.restoreIfToggled());
-      }
-      continue;
-    }
-    history.opened += 1;
-    tried.set(candidate.signature, history);
-
-    if (seen.has(overlay.signature)) {
-      repeats += 1;
-    } else {
-      seen.add(overlay.signature);
-      let inside = 0;
-      for (const state of STATES) {
-        await forceState(client, state).catch(() => {});
-        if (state !== 'rest') await page.waitForTimeout(120);
-        await page.evaluate(installMeasure);
-        const collected = await page.evaluate(() => {
-          window.__contrast.scope = window.__dlg.overlay;
-          return window.__contrast.collect();
-        });
-        inside = collected.targets;
-        targets += collected.targets;
-        exempt += collected.exempt;
-        unseen += collected.unseen ?? 0;
-        for (const s of collected.selfPainted ?? []) selfPainted.push(s);
-        const read = await measurePalettes(page, route, state);
-        for (const r of read.rows) rows.push({ ...r, overlay: overlay.name || overlay.signature });
-        for (const u of read.unmeasurable) {
-          notMeasurable.push({ ...u, overlay: overlay.name || overlay.signature });
-        }
-      }
-      await forceState(client, 'rest').catch(() => {});
-      await page.evaluate((p) => {
-        document.documentElement.setAttribute('data-skin', p.skin);
-        document.documentElement.setAttribute('data-theme', p.mode);
-      }, opened.home);
-      found.push({
-        signature: overlay.signature,
-        name: overlay.name,
-        role: overlay.role,
-        targets: inside,
-        trigger: candidate.words,
+  const walk = eachOverlay(page, route, {
+    open,
+    tried,
+    seen,
+    tally,
+    tries: TRIES_PER_SIGNATURE,
+    limit: MAX_CANDIDATES,
+    openWait: OPEN_WAIT,
+    settleTimeout: CONTENT_TIMEOUT,
+  });
+  for await (const { overlay, candidate } of walk) {
+    home ??= await page.evaluate(() => ({
+      skin: document.documentElement.getAttribute('data-skin'),
+      mode: document.documentElement.getAttribute('data-theme'),
+    }));
+    let inside = 0;
+    for (const state of STATES) {
+      await forceState(client, state).catch(() => {});
+      if (state !== 'rest') await nextPainted(page);
+      await page.evaluate(installMeasure);
+      const collected = await page.evaluate(() => {
+        window.__contrast.scope = window.__dlg.overlay;
+        return window.__contrast.collect();
       });
-    }
-
-    // Closed the way the overlay sweep closes one, and for the same reason: the next
-    // candidate is pressed on the page this leaves behind.
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    let state = await page.evaluate(() => window.__dlg.afterClose());
-    if (!state.closed) {
-      const closer = await page.evaluate(() => window.__dlg.focusCloser());
-      if (closer) {
-        await page.keyboard.press('Enter');
-        await page.waitForTimeout(250);
-        state = await page.evaluate(() => window.__dlg.afterClose());
+      inside = collected.targets;
+      targets += collected.targets;
+      exempt += collected.exempt;
+      unseen += collected.unseen ?? 0;
+      for (const s of collected.selfPainted ?? []) selfPainted.push(s);
+      const read = await measurePalettes(page, route, state);
+      for (const r of read.rows) rows.push({ ...r, overlay: overlay.name || overlay.signature });
+      for (const u of read.unmeasurable) {
+        notMeasurable.push({ ...u, overlay: overlay.name || overlay.signature });
       }
     }
-    if (state.closed) {
-      opened = await page
-        .evaluate(
-          ([deny, limit]) => window.__dlg.prepare(deny, limit),
-          [OVERLAY_DENY, MAX_CANDIDATES],
-        )
-        .then((prepared) => ({ ...opened, ...prepared }));
-    } else {
-      opened = await openRouteForOverlays(page, route);
-      if (!opened.ready) return { route, unmeasured: opened.why, rows, notMeasurable };
-    }
+    await forceState(client, 'rest').catch(() => {});
+    await page.evaluate((p) => {
+      document.documentElement.setAttribute('data-skin', p.skin);
+      document.documentElement.setAttribute('data-theme', p.mode);
+    }, home);
+    found.push({
+      signature: overlay.signature,
+      name: overlay.name,
+      role: overlay.role,
+      targets: inside,
+      trigger: candidate.words,
+    });
   }
+  if (tally.unmeasured) return partial();
 
   return {
     route,
@@ -935,8 +879,8 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
     unseen,
     selfPainted,
     overlays: found,
-    clicks,
-    repeats,
+    clicks: tally.clicks,
+    repeats: tally.repeats,
   };
 }
 

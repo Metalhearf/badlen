@@ -77,12 +77,13 @@ import { fileURLToPath } from 'node:url';
 import {
   chromium,
   discoverRoutes,
-  SessionLost,
+  openRoute,
   signInOnce,
   STATIC_ROUTES,
   waitForContent,
+  waitForStillness,
 } from './lib/badlen-page.mjs';
-import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
+import { eachOverlay, openRouteForOverlays } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -101,7 +102,7 @@ const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
 /** Press the controls of each route and measure what they open, instead of the page. */
 const OVERLAYS = process.env.OVERLAYS === '1';
-/** How long an overlay gets to be drawn after the control that opens it was pressed. */
+/** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** Controls pressed per route, at most. Eighty covers every page of this app. */
 const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
@@ -405,41 +406,17 @@ async function inspect(page, client, scoped = false) {
 }
 
 async function measureRoute(page, client, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than measuring the login form under every route name.`,
-    );
-  }
+  await openRoute(page, BASE, route, {
+    refusing: 'measuring the login form under every route name',
+  });
   const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
   if (!ready) return { route, unmeasured: why };
   await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(300);
+  await waitForStillness(page);
   return { route, ...(await inspect(page, client)) };
 }
 
 /* ------------------------------------------- the measure, inside what opens -- */
-
-/** Loads a route and marks the controls worth pressing. Shared by the walk below. */
-async function openRouteForOverlays(page, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
-    throw new SessionLost(
-      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
-        `than opening the dialogs of the login form under every route name.`,
-    );
-  }
-  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
-  if (!ready) return { ready: false, why };
-  await page.waitForTimeout(200);
-  await page.evaluate(installOverlayProbe);
-  const prepared = await page.evaluate(
-    ([deny, limit]) => window.__dlg.prepare(deny, limit),
-    [OVERLAY_DENY, MAX_CANDIDATES],
-  );
-  return { ready: true, ...prepared };
-}
 
 /**
  * Presses the controls of one route and asks the four questions of what appears.
@@ -449,9 +426,6 @@ async function openRouteForOverlays(page, route) {
  * repeat and closed. The dialog of `/patrimoine` is the same dialog on every account page.
  */
 async function measureRouteOverlays(page, client, route, tried, seen) {
-  let opened = await openRouteForOverlays(page, route);
-  if (!opened.ready) return { route, unmeasured: opened.why };
-
   const silent = [];
   const hidden = [];
   const nameless = [];
@@ -460,81 +434,42 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
   let stops = 0;
   let spoken = 0;
   let exposed = 0;
-  let clicks = 0;
-  let repeats = 0;
-  for (const candidate of opened.candidates) {
-    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
-    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
+  const tally = { clicks: 0, repeats: 0, unmeasured: null };
 
-    const before = page.url();
-    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
-    if (click.gone) continue;
-    clicks += 1;
-    history.tries += 1;
-    tried.set(candidate.signature, history);
-    await page.waitForTimeout(OPEN_WAIT);
-
-    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
-    if (!overlay) {
-      if (page.url() !== before) {
-        opened = await openRouteForOverlays(page, route);
-        if (!opened.ready) return { route, unmeasured: opened.why };
-      } else {
-        await page.evaluate(() => window.__dlg.restoreIfToggled());
-      }
-      continue;
-    }
-    history.opened += 1;
-    tried.set(candidate.signature, history);
-
-    if (seen.has(overlay.signature)) {
-      repeats += 1;
-    } else {
-      seen.add(overlay.signature);
-      const inside = await inspect(page, client, true);
-      const where = overlay.name || overlay.signature;
-      stops += inside.stops;
-      spoken += inside.spoken;
-      exposed += inside.exposed;
-      for (const x of inside.silent) silent.push({ ...x, overlay: where });
-      for (const x of inside.hidden) hidden.push({ ...x, overlay: where });
-      for (const x of inside.nameless) nameless.push({ ...x, overlay: where });
-      for (const x of inside.tables) tables.push({ ...x, overlay: where });
-      found.push({
-        signature: overlay.signature,
-        name: overlay.name,
-        role: overlay.role,
-        stops: inside.stops,
-        exposed: inside.exposed,
-        trigger: candidate.words,
-      });
-    }
-
-    // Closed the way the overlay sweep closes one, and for the same reason: the next
-    // candidate is pressed on the page this leaves behind.
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
-    let state = await page.evaluate(() => window.__dlg.afterClose());
-    if (!state.closed) {
-      const closer = await page.evaluate(() => window.__dlg.focusCloser());
-      if (closer) {
-        await page.keyboard.press('Enter');
-        await page.waitForTimeout(250);
-        state = await page.evaluate(() => window.__dlg.afterClose());
-      }
-    }
-    if (state.closed) {
-      opened = await page
-        .evaluate(
-          ([deny, limit]) => window.__dlg.prepare(deny, limit),
-          [OVERLAY_DENY, MAX_CANDIDATES],
-        )
-        .then((prepared) => ({ ...opened, ...prepared }));
-    } else {
-      opened = await openRouteForOverlays(page, route);
-      if (!opened.ready) return { route, unmeasured: opened.why };
-    }
+  const walk = eachOverlay(page, route, {
+    open: () =>
+      openRouteForOverlays(page, BASE, route, {
+        timeout: CONTENT_TIMEOUT,
+        limit: MAX_CANDIDATES,
+      }),
+    tried,
+    seen,
+    tally,
+    tries: TRIES_PER_SIGNATURE,
+    limit: MAX_CANDIDATES,
+    openWait: OPEN_WAIT,
+    settleTimeout: CONTENT_TIMEOUT,
+  });
+  for await (const { overlay, candidate } of walk) {
+    const inside = await inspect(page, client, true);
+    const where = overlay.name || overlay.signature;
+    stops += inside.stops;
+    spoken += inside.spoken;
+    exposed += inside.exposed;
+    for (const x of inside.silent) silent.push({ ...x, overlay: where });
+    for (const x of inside.hidden) hidden.push({ ...x, overlay: where });
+    for (const x of inside.nameless) nameless.push({ ...x, overlay: where });
+    for (const x of inside.tables) tables.push({ ...x, overlay: where });
+    found.push({
+      signature: overlay.signature,
+      name: overlay.name,
+      role: overlay.role,
+      stops: inside.stops,
+      exposed: inside.exposed,
+      trigger: candidate.words,
+    });
   }
+  if (tally.unmeasured) return { route, unmeasured: tally.unmeasured };
 
   return {
     route,
@@ -546,8 +481,8 @@ async function measureRouteOverlays(page, client, route, tried, seen) {
     nameless,
     tables,
     overlays: found,
-    clicks,
-    repeats,
+    clicks: tally.clicks,
+    repeats: tally.repeats,
   };
 }
 
