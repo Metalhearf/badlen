@@ -27,7 +27,7 @@ import { nextPainted, openRoute, waitForContent, waitForStillness } from './badl
 const SETTLE_SAMPLE = 250;
 
 /** Signing out would make every route after it the login form under another name. */
-export const OVERLAY_DENY = 'd[ée]connex|logout|sign out';
+const OVERLAY_DENY = 'd[ée]connex|logout|sign out';
 
 /**
  * Everything this sweep does inside the page, installed once per page load on `window`.
@@ -37,7 +37,7 @@ export const OVERLAY_DENY = 'd[ée]connex|logout|sign out';
  * have to live in the page. It also gives the walk somewhere to keep the two references it
  * needs between round trips — the control that was pressed and the overlay that appeared.
  */
-export function installOverlayProbe() {
+function installOverlayProbe() {
   if (!document.getElementById('dialog-sweep-still')) {
     const style = document.createElement('style');
     style.id = 'dialog-sweep-still';
@@ -474,12 +474,15 @@ export async function openedOverlay(page, ceiling, settleTimeout) {
   let previous = null;
   while (Date.now() < settled) {
     const mark = await page.evaluate(() => window.__dlg.settleMark()).catch(() => null);
-    if (mark === null) break;
+    // Gone while it was filling. Whatever it was, a hover card or a panel that closed
+    // itself, it is not something a sweep can measure, and saying it opened would file a
+    // measurement of the page under its name.
+    if (mark === null) return null;
     if (mark === previous) break;
     previous = mark;
     await page.waitForTimeout(SETTLE_SAMPLE);
   }
-  return (await page.evaluate(() => window.__dlg.detect()).catch(() => null)) ?? overlay;
+  return await page.evaluate(() => window.__dlg.detect()).catch(() => null);
 }
 
 /**
