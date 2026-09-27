@@ -1330,7 +1330,7 @@ describe('the first tab, as a table', () => {
 
     // The total leads the rows rather than closing them, and says how many it answers
     // for -- in the word for what they are. These rows are accounts, so it counts
-    // comptes; it used to say "2 actifs" whatever it was over.
+    // comptes; a fixed word would say "2 actifs" whatever it was over.
     const rows = screen.getAllByRole('row');
     expect(rows[1]!.textContent).toContain('Total');
     expect(rows[1]!.textContent).toContain('2 comptes');

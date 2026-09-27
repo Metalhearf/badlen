@@ -361,9 +361,8 @@ describe("the per-account composition on a category's page", () => {
  *
  * A payload field nobody renders is a field that does not exist, and this is the failure
  * already met on this codebase: a block arriving for a night and quietly dropped because
- * the page never showed it. This used to be checked by reading the sources for the tag's
- * name, which the quality review defeated by commenting the tag out -- the name was still
- * in the file, and two hundred and fourteen tests stayed green.
+ * the page never showed it. Reading the sources for the tag's name does not catch it,
+ * since commenting the tag out leaves the name in the file and every test green.
  */
 describe('what the tab says about the curve it draws', () => {
   it('shows the points taken while a line had no price', async () => {

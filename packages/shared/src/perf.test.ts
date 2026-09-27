@@ -169,7 +169,7 @@ describe('windowStart: edge cases', () => {
 
 describe('computeWindowChange: what the measure really covers', () => {
   // Two months of history, read on its last day: the chips longer than that all answer
-  // over the same two months, and used to say so in the same four words.
+  // over the same two months, which four words alone cannot tell apart.
   const young = [
     { date: '2026-07-09', value: '100000' },
     { date: '2026-08-05', value: '102000' },

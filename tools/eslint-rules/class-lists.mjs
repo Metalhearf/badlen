@@ -1,10 +1,10 @@
 /**
  * Reading Tailwind class lists off the syntax tree.
  *
- * The rules beside this file used to be vitest files that read `src/` as text. Text cannot
- * tell a class list from a comment quoting one, nor `'x'` from `"x"`, and both cost this
- * repo a green run over a broken product. A visitor over string literals has neither
- * problem: a comment is not a node, and a quote is not part of a value.
+ * A vitest file reading `src/` as text cannot tell a class list from a comment quoting
+ * one, nor `'x'` from `"x"`, and both buy a green run over a broken product. A visitor
+ * over string literals has neither problem: a comment is not a node, and a quote is not
+ * part of a value.
  */
 
 /** Every literal string inside a node: plain strings and the fixed parts of a template. */

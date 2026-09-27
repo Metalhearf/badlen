@@ -72,11 +72,11 @@ export function OperationsListCard({
         <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
         <div className="flex items-center gap-3">
           <AutoCategorizeButton onCategorized={onCategorized} />
-          {/* The number used to stand here bare, and a bare number beside a title
-            reads as the size of the thing the title names. It was the size of the
-            slice: a reader holding 5304 operations was shown "200" and had nothing on
-            screen telling them the two differed. Two numbers while a page is missing,
-            one when the list is whole, and never one number standing for both.
+          {/* A bare number beside a title reads as the size of the thing the title names,
+            where it is the size of the slice: a reader holding 5304 operations is shown
+            "200" with nothing on screen telling them the two differ. Two numbers while
+            a page is missing, one when the list is whole, and never one number standing
+            for both.
 
             Under a search it counts the matches and says so: `total` comes from the
             database with the filters applied, so it is how many operations answer the

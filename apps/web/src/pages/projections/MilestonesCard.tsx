@@ -122,10 +122,10 @@ export function MilestonesCard({
             read four paragraphs of method as the title of the card. */}
         <div className="flex items-center gap-1.5">
           <h2 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h2>
-          {/* Three paragraphs of method used to sit at the foot of this card: how an
-              unreached rung is dated, where the distribution comes from, and why a
-              household's wealth is not a reader's. All true, all read once. Behind the
-              mark they cost no room and stay one keystroke away. */}
+          {/* Three paragraphs of method, all true and all read once: how an unreached rung
+              is dated, where the distribution comes from, and why a household's wealth is
+              not a reader's. At the foot of the card they take its room; behind the mark
+              they cost none and stay one keystroke away. */}
           <InfoDot
             title={t('projections.milestones')}
             text={[

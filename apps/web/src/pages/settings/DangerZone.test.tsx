@@ -197,7 +197,7 @@ describe('one click destroys nothing', () => {
   });
 
   it('runs no browser dialog of its own anywhere on the card', async () => {
-    // The reset used to be a native `window.confirm()`: one system-font box, one Enter.
+    // A native `window.confirm()` here is one system-font box and one Enter.
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     del.mockResolvedValue({});
     await mount();

@@ -7,10 +7,10 @@ import { ACCOUNT_CATEGORIES } from '@badlen/shared';
 /**
  * Every address the router answers, read from the router itself.
  *
- * The inventory used to be typed out here, and a list typed out here is a list that
- * does not follow: `/objectifs`, eight of the ten category pages, three settings tabs
- * and one tool had been shipped without ever entering it, so two suites walked what
- * they believed was "every page of the app" and audited none of them. So App.tsx is
+ * An inventory typed out here is a list that does not follow: `/objectifs`, eight of the
+ * ten category pages, three settings tabs and one tool can ship without ever entering it,
+ * and two suites then walk what they believe is "every page of the app" and audit none of
+ * them. So App.tsx is
  * parsed instead, and what cannot be visited from the declaration alone -- a route with
  * a parameter in it -- has to be named in `PARAM_SAMPLES` or in `UNVISITED` with the
  * reason. A route that is in neither fails `coverageGaps`, which is what makes the page

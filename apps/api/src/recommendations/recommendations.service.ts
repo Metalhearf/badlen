@@ -244,8 +244,8 @@ export class RecommendationsService {
       // Nobody has stated a cushion, so nothing the reader said contradicts the course,
       // and its three bands are the only scale there is to read a reserve by: the same
       // function and the same bounds the slider on /objectifs/matelas previews with. This
-      // side used to hold its own `< 3` and a ceiling of 18 that came from none of the
-      // course's three ranges and cleared the top of the widest.
+      // Bounds of its own here, a `< 3` and a ceiling of 18, come from none of the
+      // course's three ranges and clear the top of the widest.
       const band = cushionBand(shown);
       if (band === 'exposed') {
         add(
@@ -260,10 +260,10 @@ export class RecommendationsService {
           0.4,
         );
       } else if (band === 'ample') {
-        // Past the covered band, and that is the whole of what this card says. It used to
-        // add "invest the excess", which asserts a surplus: what to do with money above
-        // the band cannot be answered without knowing the target, and on this path there
-        // is none to know. So the card stops at the fact.
+        // Past the covered band, and that is the whole of what this card says. Adding
+        // "invest the excess" asserts a surplus, and what to do with money above the band
+        // cannot be answered without knowing the target, which this path does not. So the
+        // card stops at the fact.
         add(
           {
             id: 'liquidity',

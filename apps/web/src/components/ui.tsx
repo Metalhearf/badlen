@@ -709,9 +709,9 @@ export function Card({
  * The name of a card or of a section inside one, with the explanation of what it holds
  * folded behind the app's information mark rather than printed under the heading.
  *
- * Both halves matter. Pages used to draw their own heading and then a paragraph of small
- * grey text under it, which is what made a screen unreadable at a glance; `info` sends
- * that paragraph to `InfoDot`, the one bubble the whole app explains things with. `aside`
+ * Both halves matter. A page drawing its own heading and then a paragraph of small grey
+ * text under it is what makes a screen unreadable at a glance; `info` sends that
+ * paragraph to `InfoDot`, the one bubble the whole app explains things with. `aside`
  * stays visible, for the handful of words that say what the card is rather than how it
  * works.
  */

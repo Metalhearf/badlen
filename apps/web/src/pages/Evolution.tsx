@@ -189,12 +189,11 @@ export function Evolution() {
  * `netWorth.net` /patrimoine writes at the top of its curve. "Patrimoine actuel" means
  * today on both screens or it means nothing on either.
  *
- * The one thing lost with the local arithmetic was a guard worth keeping, so it is kept
- * here in the form the answer allows: no percentage where there is no capital to take it
- * over. It used to read `start > 0`, which also withheld the ratio from a reader who
- * began in the red; `computeWindowChange` divides by `|invested|` precisely so that a
- * debt being repaid reads as the gain it is, so the condition is now the only one that
- * really has no answer -- a denominator of zero.
+ * One guard from the local arithmetic is worth keeping, in the form the answer allows:
+ * no percentage where there is no capital to take it over. `start > 0` also withholds the
+ * ratio from a reader who began in the red, and `computeWindowChange` divides by
+ * `|invested|` precisely so that a debt being repaid reads as the gain it is, so the
+ * condition is the only one that really has no answer: a denominator of zero.
  */
 function SummaryRow({
   netWorth,

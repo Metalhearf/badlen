@@ -64,8 +64,8 @@ interface Copy {
     cushionMet: (months: string, target: number) => string;
     // The target met by a reader who still holds a lot of idle money. The months alone
     // cannot say that once the reserve is the size its owner asked for, so this one
-    // sentence says both rather than letting a share-of-wealth card take the place of the
-    // verdict -- which is what the band past the course's range used to do here.
+    // sentence says both rather than letting a share-of-wealth card stand in for the
+    // verdict.
     cushionMetIdle: (months: string, target: number, share: string) => string;
     shareTitle: string;
     share: (share: string) => string;

@@ -249,9 +249,9 @@ export function DataCard() {
    * change exists to remove is a mode that disagrees with what the screen says.
    *
    * What deliberately does *not* happen here is a focus move into the revealed field.
-   * It used to, back when a switch made this choice and the field appeared elsewhere
-   * on the card, and it was right there: revealing a field far from the control is
-   * half a gesture. It is wrong here. These are two radios in one group, so a reader
+   * Behind a switch, with the field appearing elsewhere on the card, that move is right:
+   * revealing a field far from the control is half a gesture. Here it is wrong. These
+   * are two radios in one group, so a reader
    * on the keyboard reaches the pair with one Tab and moves between them with the
    * arrows; stealing the focus on the way to the sealed option would drop them into a
    * text field from which no arrow can bring them back to the plain one. The keyboard
@@ -327,9 +327,8 @@ export function DataCard() {
       // On an account the row was written for, nothing is needed here: the answer
       // holding it is asked for again by the write layer, which sees this very request
       // go through (`onApiWrite` in `lib/apiWrites.ts`, subscribed from
-      // `lib/achievements.ts`). This card used to do it by hand, and was the only gesture
-      // in the app that did: the fourteen criteria the API derives from the reader's own
-      // rows all waited for the next read.
+      // `lib/achievements.ts`). No gesture in the app asks by hand: the fourteen criteria
+      // the API derives from the reader's own rows all wait for the next read.
       if (isDemo) rememberDemoAchievement('data_exported');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('data.exportFailed'));

@@ -125,9 +125,9 @@ describe('RecommendationsService.build', () => {
 
     // Liquidity: 30000 cash / 2000 monthly ~= 15 months. Above the course's "3 to 9
     // months" range, so the same band the goals page paints for it: ample, and said as an
-    // observation rather than as a problem. This rule used to call anything under 18
-    // months healthy, a ceiling that came from none of the course's three ranges and
-    // cleared the top of the widest -- so one reserve got two verdicts on two screens.
+    // observation rather than as a problem. A ceiling of 18 months here comes from none
+    // of the course's three ranges and clears the top of the widest, which gives one
+    // reserve two verdicts on two screens.
     expect(byId['liquidity']?.severity).toBe('info');
 
     // Regularity: 7 of the last 12 months -> good.

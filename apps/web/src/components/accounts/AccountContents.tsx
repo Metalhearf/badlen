@@ -211,8 +211,8 @@ function HeldLines({ account, onChanged }: { account: AccountRow; onChanged: () 
         <LinePanel name={onSheet.name} holdingId={onSheet.id} onClose={() => setOpened(null)} />
       )}
 
-      {/* The pencil of the cash row. The card that used to hold this form is gone; the
-          form is not, and neither is the dated history it repairs. */}
+      {/* The pencil of the cash row: the form and the dated history it repairs outlived
+          the card that first held them. */}
       {correcting === CASH_ROW && (
         <CashRowDialog
           account={account}

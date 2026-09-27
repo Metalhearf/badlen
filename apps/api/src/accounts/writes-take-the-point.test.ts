@@ -156,8 +156,8 @@ describe('POST /positions/:id/refresh: the quote it wrote reaches the curve', ()
     await runWithLocale('en', () => positions.refresh(user, 'hold-etf'));
 
     const after = await screen(dashboard);
-    // The 2 000 EUR the header gains is the whole of the defect: it used to arrive
-    // alone, on a curve that still ended at 9 000 and beside a pill reading +0,00 EUR.
+    // The 2 000 EUR the header gains is the whole of the defect: arriving alone, it
+    // leaves a curve still ending at 9 000 beside a pill reading +0,00 EUR.
     expect(after.header).toBe('11000.00');
     expect(after.lastPoint).toMatchObject({ date: TODAY, net: '11000.00' });
     expect(after.change?.abs).toBe('2000');

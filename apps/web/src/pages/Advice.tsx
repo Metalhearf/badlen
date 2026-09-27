@@ -123,10 +123,10 @@ export function Advice() {
           treatment so the whole app answers a failure the same way. */}
       {isError && !data && <LoadError onRetry={() => void refetch()} retrying={isFetching} />}
 
-      {/* Nothing to measure: no score at all rather than a made-up one. The card
-          that used to stand here read 100 / 100 "Solide" on a full green bar for an
-          account holding nothing, which is the one reading a newcomer must not be
-          given. It says what the page will hold and points at what fills it. */}
+      {/* Nothing to measure: no score at all rather than a made-up one. A card here
+          reads 100 / 100 "Solide" on a full green bar for an account holding nothing,
+          which is the one reading a newcomer must not be given. This says what the page
+          will hold and points at what fills it. */}
       {data && data.score == null && data.recommendations.length === 0 && (
         <EmptyState
           title={t('score.unknown.title')}

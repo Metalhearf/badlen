@@ -175,10 +175,10 @@ export function AllocationCard({
 
               The frame is this card's own and the chips inside it are the app's, which
               is the whole point: this pair and the wealth curve's two controls sit on
-              one screen asking the same kind of question, and they were three drawings
-              of it. The hand-written pair that used to be here named its choice with a
+              one screen asking the same kind of question, and drawing each by hand makes
+              three drawings of it. A hand-written pair names its choice with a
               `--surface-2` fill, which is 1.06:1 against the card it sits on and so says
-              nothing at all; `Chip` says what replaced it and why. */}
+              nothing at all; `Chip` says what it does instead and why. */}
           <div
             className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
             role="group"
@@ -373,10 +373,10 @@ const FIGURES_MIN_HEIGHT = 36;
 /**
  * The halo, which is what makes a label on a block legible at all.
  *
- * The two lines used to be `--paper` laid straight on the block's own hue, which is a
- * hue the reader's allocation picks and not one this file can choose: measured on
- * 2026-09-07, six of badlen light's nine hues and two of tokyo-night dark's put the
- * name under 4.5:1, the worst at 1.97:1 and 2.76:1. No ink fixes that, because no
+ * `--paper` laid straight on the block's own hue is a hue the reader's allocation picks
+ * and not one this file can choose: six of badlen light's nine hues and two of
+ * tokyo-night dark's put the name under 4.5:1, the worst at 1.97:1 and 2.76:1. No ink
+ * fixes that, because no
  * single ink clears 4.5:1 against all nine hues of a palette: badlen light's hues run
  * from 0.14 to 0.48 of relative luminance, and the two ends want opposite inks.
  *
@@ -387,8 +387,8 @@ const FIGURES_MIN_HEIGHT = 36;
  * allocation. What the pair has to hold is then `--paper` on `--ink`, which
  * `treemapLabel.test.ts` measures on the twenty-four palettes.
  *
- * 3px was the width shown on the review page the owner chose from; at 11px semibold
- * the stems are near 1.3px, so the ring is about as wide as the stem it surrounds.
+ * 3px is the width the owner picked; at 11px semibold the stems are near 1.3px, so the
+ * ring is about as wide as the stem it surrounds.
  */
 const HALO_WIDTH = 3;
 

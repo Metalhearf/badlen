@@ -154,11 +154,11 @@ describe('ValuationService.computeForUser', () => {
    * The net worth adds the account amounts this payload states, so a reader who checks
    * the header of /patrimoine against the category cards under it finds the same figure.
    *
-   * It used to add the holdings behind those amounts and round once at the end, which is
-   * the more accurate of the two and was a cent away from the six cards on the
-   * demonstration account (396 850,34 against 396 850,35). Two accuracies of the same
-   * money on one screen is not accuracy. The fixture below is that shape in miniature:
-   * three lines each worth a third of a cent more than the cent they are stated at.
+   * Adding the holdings behind those amounts and rounding once at the end is the more
+   * accurate of the two and lands a cent away from the six cards (396 850,34 against
+   * 396 850,35 on the demonstration account). Two accuracies of the same money on one
+   * screen is not accuracy. The fixture below is that shape in miniature: three lines
+   * each worth a third of a cent more than the cent they are stated at.
    */
   it('sums the account amounts, the ones the answer states', async () => {
     const holdings = ['a1', 'a2', 'a3'].map((assetId) => ({

@@ -142,10 +142,10 @@ describe('RealEstateService.computeForUser', () => {
   /**
    * A loan without terms has no schedule and still owes what its reader stated.
    *
-   * It used to be dropped from the response entirely, which is how 18 000 EUR of one
-   * reader's borrowings appeared on no screen at all while net worth went on subtracting
-   * them. `schedule: null` is the whole of what missing terms mean: no split, no payoff
-   * day, no progress -- and a capital restant du like any other loan's.
+   * Dropped from the response entirely, it puts 18 000 EUR of a reader's borrowings on no
+   * screen at all while net worth goes on subtracting them. `schedule: null` is the whole
+   * of what missing terms mean: no split, no payoff day, no progress, and a capital
+   * restant du like any other loan's.
    */
   it('serves a loan with no terms, with its balance and no schedule', async () => {
     const svc = makeService([

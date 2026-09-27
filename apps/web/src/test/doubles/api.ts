@@ -4,12 +4,11 @@ import { onDoubleReset } from './registry';
 /**
  * The one double of `lib/api`, shared by every suite that replaces the transport.
  *
- * Sixty-four files used to write their own, each closing over its own `vi.fn()`s. Under
- * `isolate: false` that cannot work: the first file served a module keeps it for the
- * whole worker, so whichever suite ran first imposed its doubles on everyone after it,
- * and which suite that was depended on how the files were shared out between workers.
- * One double, put back to its starting state before each test, answers the same way
- * whatever the order.
+ * A double per file, each closing over its own `vi.fn()`s, cannot work under
+ * `isolate: false`: the first file served a module keeps it for the whole worker, so
+ * whichever suite runs first imposes its doubles on everyone after it, and which suite
+ * that is depends on how the files were shared out between workers. One double, put back
+ * to its starting state before each test, answers the same way whatever the order.
  *
  * `ApiError` is the real class rather than a copy: five components ask
  * `err instanceof ApiError` before reading a status, and a look-alike thrown by a test

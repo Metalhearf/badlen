@@ -162,7 +162,7 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
     // The interface refuses `Logement` while `logement` exists...
     await expect(categories.create(userId, 'Logement')).rejects.toThrow();
     await transactions.autoCategorize(userId);
-    // ...and so does the catch-up now, which used to write it anyway.
+    // ...and so does the catch-up, which reaches the column by another door.
     const spellings = await prisma.category.findMany({
       where: { userId, parentId: null, name: { in: ['Logement', 'logement'] } },
       select: { name: true },

@@ -122,9 +122,9 @@ describe('what a reader corrected on one account', () => {
 });
 
 /**
- * The shared table against the arithmetic the account card used to run on its own
- * constants, which `before` below reproduces: 12.8 % of income tax, 17.2 % of social
- * levies on an assurance-vie and 18.6 % elsewhere, thresholds at five and eight years.
+ * The shared table against an account card running its own constants, which `before`
+ * below reproduces: 12.8 % of income tax, 17.2 % of social levies on an assurance-vie and
+ * 18.6 % elsewhere, thresholds at five and eight years.
  *
  * Every type is walked in every state its threshold allows, on a latent gain of
  * 10 000 EUR, and the estimates are compared to the cent. One figure is expected to move,

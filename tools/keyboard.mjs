@@ -74,7 +74,7 @@
  *  - The second photograph moves focus to another control **of the same panel** rather than
  *    blurring, whenever there is one out of frame. The home-made dropdown closes when focus
  *    leaves it (that is what makes it a good dropdown), so a `blur()` between the two shots
- *    photographs the page where the list used to be.
+ *    photographs the page the list was floating over.
  *  - The panel itself is walked over rather than photographed. Eight dialogs take focus on
  *    open through `useDialogFocus`, on a container that carries `tabindex="-1"` and exists
  *    to be read out by a screen reader; it is not a control a visitor tabs to, and asking it
@@ -487,8 +487,8 @@ async function photographFocus(client, page, clip) {
  *
  * Inside a panel it usually cannot be. The home-made dropdown closes when focus leaves it,
  * and that is not a bug to work around: it is the reason a list does not float over a page
- * a visitor has tabbed back into. A `blur()` between the two shots would photograph the page
- * where the list used to be and call every option's ring visible. So focus is moved
+ * a visitor has tabbed back into. A `blur()` between the two shots photographs the page
+ * the list was floating over and calls every option's ring visible. So focus is moved
  * somewhere else *inside the same panel*, in this order:
  *
  *  1. Another control of the panel, far enough from the frame being photographed that its

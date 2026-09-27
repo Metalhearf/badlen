@@ -269,10 +269,10 @@ describe('the dates of the real-estate dialog', () => {
  * The state this dialog had no way of showing: the property is written and its loan's
  * first balance is not.
  *
- * Stating that balance is the last of six requests, and it used to be chained to the five
- * before it. A /real-estate that answered 502 therefore closed nothing, refreshed nothing
- * and printed "nothing was saved" over an account that existed -- from which the reader's
- * only move was to press Enregistrer again and own the property twice. What is asserted
+ * Stating that balance is the last of six requests. Chained to the five before it, a
+ * /real-estate answering 502 closes nothing, refreshes nothing and prints "nothing was
+ * saved" over an account that exists, from which the reader's only move is to press
+ * Enregistrer again and own the property twice. What is asserted
  * here is that condition, never the happy path: the write is reported, the list behind
  * the dialog is refreshed, and pressing again writes no second property.
  */

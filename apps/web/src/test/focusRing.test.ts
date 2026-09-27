@@ -14,8 +14,8 @@ import { readSource } from './sources';
  * rule drawing an `outline`, which is the one thing the unlayered border rules above it
  * cannot swallow. The source-level half -- no `focus:border-`, no `focus:outline-none`, and
  * an `outline-none` replaced on the spot -- is `badlen/focus-ring` in tools/eslint-rules.
- * It moved there because this file used to read the sources as text, and a class list
- * written with double quotes walked straight past it.
+ * It belongs there because reading the sources as text lets a class list written with
+ * double quotes walk straight past.
  */
 describe('the focus ring of a field', () => {
   const css = readSource('index.css');

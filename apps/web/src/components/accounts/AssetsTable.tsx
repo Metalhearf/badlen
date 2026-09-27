@@ -577,10 +577,9 @@ function TotalRecord({ totals, holds }: { totals: AssetTotals; holds: ListedThin
 /**
  * How many of them a total answers for, beside the word Total.
  *
- * Named by the caller and never by this file, which is the whole of the fix: the badge
- * used to say "actifs" whatever it was over, so a category of three comptes was totalled
- * as "3 actifs" and, worse, two dettes as "2 actifs" -- on the one screen whose own note
- * reads "Une dette n'est pas un actif".
+ * Named by the caller and never by this file. A badge saying "actifs" whatever it is
+ * over totals a category of three comptes as "3 actifs" and two dettes as "2 actifs", on
+ * the one screen whose own note reads "Une dette n'est pas un actif".
  */
 function CountBadge({ count, holds }: { count: number; holds: ListedThing }) {
   const { t } = useTranslation('wealth');

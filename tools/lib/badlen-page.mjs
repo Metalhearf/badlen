@@ -154,10 +154,10 @@ function stillnessProbe() {
 /**
  * Waits until the page has stopped drawing, and says whether it did.
  *
- * Two readings a painted frame apart that agree, with nothing animating: that is the
- * condition the fixed waits scattered here used to stand in for. A still page answers in
- * about two frames instead of the third of a second the largest of them spent, and a page
- * that is still moving is given the whole ceiling rather than a guess that expired first.
+ * Two readings a painted frame apart that agree, with nothing animating: the condition a
+ * fixed wait can only stand in for. A still page answers in about two frames instead of
+ * the third of a second the largest of those waits spent, and a page that is still moving
+ * is given the whole ceiling rather than a guess that expires first.
  *
  * `false` is not a failure to report: it means the ceiling was reached with something
  * still moving, and the caller measures anyway, exactly as it did when the wait was a
@@ -273,10 +273,10 @@ export async function signInOnce(browser, base) {
 /**
  * Every address the sweeps walk, read from the same inventory the end-to-end suite reads.
  *
- * It used to be typed out here, and a fourth hand-written route list is a fourth list that
- * does not follow: the categories, the tabs, the course chapters, the glossary and the
- * administration tab were all shipped without entering it, so a sweep that printed a clean
- * report had measured none of them. `apps/web/e2e/routes.ts` parses App.tsx instead, and
+ * A fourth hand-written route list is a fourth list that does not follow: the categories,
+ * the tabs, the course chapters, the glossary and the administration tab can all ship
+ * without entering it, and a sweep then prints a clean report having measured none of
+ * them. `apps/web/e2e/routes.ts` parses App.tsx instead, and
  * its `coverageGaps` fails a test when a route reaches neither a walk nor a written reason.
  *
  * Node strips the types on import, so a `.ts` module is read here without a build step.

@@ -850,14 +850,14 @@ describe('DataIoController.export', () => {
   });
 
   /**
-   * The one that used to be a fallback, and the reason this route mattered more than the
-   * other two of its family: a scope this route cannot honour was read as `full`, so a
-   * request for a part of the reader's data was answered with all of it.
+   * The refusal that matters more here than on the other two routes of this family: read
+   * as a fallback to `full`, a scope this route cannot honour answers a request for part
+   * of the reader's data with all of it.
    *
-   * The file states its own scope, so the answer said `full`, and it was the only thing
-   * that said so: `personel` misspelt and a deliberate `full` came back byte for byte
-   * identical. Nothing was lost, which was the argument; something was given, which was
-   * not weighed.
+   * The file states its own scope, so the answer says `full` and is the only thing that
+   * says so: `personel` misspelt and a deliberate `full` come back byte for byte
+   * identical. Nothing is lost, which is the argument for a fallback; something is given,
+   * which is what that argument leaves out.
    *
    * What comes back is described rather than merely type-checked, so the failure says
    * what a reader would have been handed instead of saying that no exception was raised:

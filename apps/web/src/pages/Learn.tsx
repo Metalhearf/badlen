@@ -278,8 +278,7 @@ function ConceptCard({
       <ToolBridge bridge={conceptBridge(index)} />
 
       {/* Pinned to the bottom of the card so the disclosures of a row line up rather than
-          each sitting under its own text, which is what the cross references used to do
-          before there was something below them. */}
+          each sitting under its own text. */}
       <div className="mt-auto border-t border-line pt-2.5">
         <button
           type="button"

@@ -84,11 +84,10 @@ export function AdminTab() {
               the control onto its own line, which would leave the two cards on this
               page reading differently.
 
-              The title names the thing and stops there. It used to carry the verb too
-              ("Allow anyone to create an account"), which was how a checkbox got read
-              at all; a switch says whether it is true, so a verb in the title said the
-              same thing twice. The sentence under it keeps the consequence, and is now
-              what explains. */}
+              The title names the thing and stops there. A verb in it ("Allow anyone to
+              create an account") is how a checkbox gets read at all, but a switch already
+              says whether it is true, so the title would say the same thing twice. The
+              sentence under it carries the consequence and does the explaining. */}
           <div className="min-w-0 flex-1">
             <h2 id="admin-registration" className="font-display text-lg tracking-tight">
               {t('admin.registrationTitle')}
@@ -168,11 +167,10 @@ export function AdminTab() {
                 <th className="px-3 py-2.5 font-medium">{t('admin.colCreated')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('admin.colLastSeen')}</th>
                 {/* Counted, right-aligned and tabular, like the two beside it: the
-                    keys used to be a pill inside "Security", where a figure had to be
-                    read out of a sentence ("1 clé API") in a column otherwise made of
-                    states, and where nothing said which readers had none. A column of
-                    its own answers both, and it answers by scanning down rather than
-                    by reading across. */}
+                    keys as a pill inside "Security" put a figure inside a sentence
+                    ("1 clé API") in a column otherwise made of states, and said nothing
+                    about which readers had none. A column of its own answers both, and
+                    it answers by scanning down rather than by reading across. */}
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colKeys')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colTx')}</th>

@@ -361,14 +361,13 @@ function Demands({ demands }: { demands: Demand[] }) {
  *
  * ## The floor rises, no ceiling drops
  *
- * The merge was allowed to make the lightest gesture harder and forbidden to make any of
- * them easier. Deleting the account still wants the password, the account name typed out
- * and the one-time code; erasing the figures still wants the password and the code; the
- * difference in weight between those two is still the typed name, and it is still there
- * because that one leaves the reader able to sign in and restore the file they just took.
- * What changed is the progress reset, which used to be a browser `window.confirm()`: one
- * native box, one Enter, and the course was gone. It now unfolds the same confirmation
- * every other row does, and no native dialog is left on this card.
+ * One list may make the lightest gesture harder and may make none of them easier.
+ * Deleting the account wants the password, the account name typed out and the one-time
+ * code; erasing the figures wants the password and the code; the difference in weight
+ * between those two is the typed name, and it is there because that one leaves the reader
+ * able to sign in and restore the file they just took. The progress reset unfolds the
+ * same confirmation every other row does, where a browser `window.confirm()` would be one
+ * native box and one Enter. No native dialog is left on this card.
  *
  * ## One row at a time
  *

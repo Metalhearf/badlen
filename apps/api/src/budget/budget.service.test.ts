@@ -338,14 +338,14 @@ describe('the per-month reading of a long period', () => {
 /**
  * The cards and the trend chart sit one under the other on `/budget`, and they are two
  * readings of one question: what did this reader earn and spend in this month, on these
- * accounts. They used to answer it differently.
+ * accounts. Nothing stops them answering it differently.
  *
- * The chart applied one of the two exclusions and ignored the account selector, so a
- * transfer between the reader's own two current accounts counted twice: once as income
- * on the receiving side, once as spending on the sending side. On the sequence below,
- * two current accounts and one €500 transfer the reader's bank labelled "Virement",
- * that read 2 600 / 1 320 / 49 % on the cards and 3 100 / 1 820 / 41 % on the chart:
- * eight points apart on the one figure a reader looks at to judge themselves.
+ * A chart applying one of the two exclusions and ignoring the account selector counts a
+ * transfer between the reader's own two current accounts twice: once as income on the
+ * receiving side, once as spending on the sending side. On the sequence below, two
+ * current accounts and one €500 transfer the reader's bank labelled "Virement", that
+ * reads 2 600 / 1 320 / 49 % on the cards and 3 100 / 1 820 / 41 % on the chart: eight
+ * points apart on the one figure a reader looks at to judge themselves.
  *
  * So what is pinned here is not that an exclusion function gets called, which says
  * nothing about what is on screen, but that the two blocks announce the same three

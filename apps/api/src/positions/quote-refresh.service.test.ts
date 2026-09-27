@@ -278,10 +278,9 @@ describe('refreshing one price from its row', () => {
  * six crypto rows all go to CoinGecko, which serves a keyless caller five distinct
  * requests a minute.
  *
- * Six clicks down the column used to be six requests: measured here on 27 September
- * 2026 against the rule below, five rows were repriced and the sixth was told the
- * source was down, after which the stated refusal covered every coin for the rest of
- * the minute. Six clicks are plausible use, not an attack.
+ * Six clicks down the column sent one request each would reprice five rows and tell the
+ * sixth the source is down, after which the stated refusal covers every coin for the rest
+ * of the minute. Six clicks are plausible use, not an attack.
  *
  * Two facts are pinned below. Asks that overlap travel in one request, because the
  * endpoint takes a list and grouping costs a row nothing while pacing would have cost

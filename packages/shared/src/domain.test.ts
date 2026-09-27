@@ -472,12 +472,12 @@ describe('the scopes whose money in and out is dated', () => {
 });
 
 /**
- * The bands of a safety reserve, which two screens used to draw differently.
+ * The bands of a safety reserve, which two screens can easily draw differently.
  *
- * The goals page read `< 3` exposed and `> 9` ample; the advice service read `< 3` a
- * warning and `> 18` an observation. The floor matched by coincidence, and the reader
- * saw both verdicts. The bounds kept are the sourced ones: the course puts the
- * intermediate reserve at "3 to 9 months", and the 18 came from none of its three
+ * A goals page reading `< 3` exposed and `> 9` ample, against an advice service reading
+ * `< 3` a warning and `> 18` an observation, matches on the floor by coincidence and
+ * shows the reader both verdicts. The bounds here are the sourced ones: the course puts
+ * the intermediate reserve at "3 to 9 months", and 18 comes from none of its three
  * ranges.
  */
 describe('cushionBand', () => {

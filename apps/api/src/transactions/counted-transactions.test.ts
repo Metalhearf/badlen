@@ -193,7 +193,7 @@ describe('what this reader spends, asked of every screen that answers it', () =>
     );
 
     const items = cards.find((c) => c.id === 'top-expense')?.items ?? [];
-    // The rent, then the groceries, and no third line: the transfer used to sit between
+    // The rent, then the groceries, and no third line: counted, the transfer sits between
     // them. Spaces normalised because a French amount carries a narrow no-break one.
     const spaces = (s: string) => s.replace(/[\u202f\u00a0]/g, ' ');
     expect(items.map((i) => i.label)).toEqual(['Loyer', 'Courses']);

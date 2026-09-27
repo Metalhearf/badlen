@@ -270,7 +270,7 @@ describe('GhostPage', () => {
   });
 
   /**
-   * The one switch a reader can reach while a skeleton is up, and what it used to do.
+   * The one switch a reader can reach while a skeleton is up.
    *
    * `paintWords` moves every text node into a `<span>` of its own after React has
    * committed it, so React's record of where a text node lives is already out of date.

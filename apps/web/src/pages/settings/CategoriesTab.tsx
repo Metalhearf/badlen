@@ -348,8 +348,8 @@ function OrganisationCard({
                           </span>
                         )}
                       </button>
-                      {/* Both controls beside the name they act on. The add used to sit
-                        at the right edge of a full-width row, 500 px from its parent. */}
+                      {/* Both controls beside the name they act on: at the right edge of a
+                        full-width row the add sits 500 px from its parent. */}
                       <button
                         type="button"
                         onClick={() => setRenaming(parent.id)}

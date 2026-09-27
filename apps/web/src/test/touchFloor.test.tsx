@@ -32,11 +32,11 @@ const withQuery = (node: ReactNode) =>
  * a control that had to be given one, rather than the next full sweep finding it again
  * months later.
  *
- * It used to do that by reading the sources and asking whether the file mentioned the
- * utility anywhere. The quality review measured what that was worth: the floor taken off
- * two named controls left twenty-one tests green, because other elements of the same files
- * still carried the string. So each control is rendered here and asked for its own class
- * list, and the spelling rules -- the floor behind a breakpoint, `any-pointer`, a slider
+ * Reading the sources and asking whether the file mentions the utility anywhere is worth
+ * little: the floor taken off two named controls leaves twenty-one tests green, because
+ * other elements of the same files still carry the string. So each control is rendered
+ * here and asked for its own class list, and the spelling rules -- the floor behind a
+ * breakpoint, `any-pointer`, a slider
  * with no floor, an exemption with no argument -- are `badlen/touch-floor` in
  * tools/eslint-rules, which reads values off the syntax tree instead of text off a file.
  */

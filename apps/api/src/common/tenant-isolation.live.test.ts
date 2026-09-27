@@ -959,7 +959,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         dedupHash: `import:${nom}:${n}`,
       },
     });
-    // The tombstone table: a register of what the reader used to hold, so it goes too.
+    // The tombstone table: a register of what the reader once held, so it goes too.
     await prisma.deletedTransaction.create({
       data: { accountId: pea.id, dedupHash: `import:${nom}:partie:${n}` },
     });

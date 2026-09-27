@@ -18,10 +18,10 @@ import { sources } from './sources';
  * sentence somebody has to write rather than a check somebody can forget.
  *
  * Every class with decorated properties is read, wherever it is declared, and off the
- * syntax tree. This file used to open the files called `dto.ts` and split the text on
- * semicolons: seven DTO classes of this API are declared inside their controller, and the
- * quality review put `@IsNumber() amount!: number` in one of them with all four cases
- * still green.
+ * syntax tree. Opening the files called `dto.ts` and splitting the text on semicolons
+ * misses the seven DTO classes this API declares inside their controller, so
+ * `@IsNumber() amount!: number` can sit in one of them with every case here still
+ * green.
  */
 
 /** A property name that sounds like an amount, a quantity or a rate. */

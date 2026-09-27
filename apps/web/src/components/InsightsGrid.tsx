@@ -191,13 +191,13 @@ function useProfileItems(): {
     body: (
       <>
         {/* The band's name is text, so it wears the ink every other headline wears.
-            It used to be painted in `band.color`, which is an asset-class hue: those
-            are built to be vivid fills on a chart, not ink, and at 20px/600 they are
-            ordinary text under WCAG, so 4.5:1 is the floor and not 3. Forty-three of
-            the ninety-six palette x band combinations sat under it, `--c-bonds` in
-            ayu light at 2.08 being the worst. The ramp itself is not the problem and
-            has not moved: it is on the bar below, where 3:1 against the track is the
-            right floor and the score beside it says the same thing in words.
+            Painted in `band.color` it takes an asset-class hue, and those are built
+            to be vivid fills on a chart rather than ink. At 20px/600 the name is
+            ordinary text under WCAG, so its floor is 4.5:1 and not 3, and forty-three
+            of the ninety-six palette x band combinations sit under it, `--c-bonds` in
+            ayu light at 2.08 being the worst. The ramp itself is not the problem: it
+            is on the bar below, where 3:1 against the track is the right floor and the
+            score beside it says the same thing in words.
             `riskBandInk.test.ts` measures both against index.css. */}
         <p className="font-display text-xl tracking-tight">
           {t(`risk.${band.key}`)} · {Math.round(data.risk.score)}/100

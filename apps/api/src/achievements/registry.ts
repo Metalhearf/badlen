@@ -69,8 +69,8 @@ export interface AchievementDef {
  * Share of categorized transactions, read off the one place that decides it.
  *
  * These two badges and the completeness card of /insights measure the same filing, and
- * they used to round it apart: 79,6 % showed as "80 %" on the card while the 80 % badge
- * sat unearned at 79/80. `categorizedShare` now answers both, and says why it floors.
+ * rounding it apart shows 79,6 % as "80 %" on the card while the 80 % badge sits
+ * unearned at 79/80. `categorizedShare` answers both, and says why it floors.
  */
 const categorizedPct = (f: Facts): number =>
   categorizedShare({ categorized: f.categorizedTransactions, total: f.transactions });

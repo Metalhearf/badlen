@@ -364,9 +364,9 @@ describe('anchoring', () => {
  * typed balances and the category's reads the stored history -- and the only way the two
  * can be made to agree is to write one from the other.
  *
- * The two livrets joined this list when the category page began drawing a category as a
- * stack of its accounts: they used to carry a running total of a standing order instead,
- * and `STATED_EVERY_MONTHS` holds what that cost and why it went.
+ * The two livrets are on this list because the category page draws a category as a stack
+ * of its accounts. A running total of a standing order instead costs what
+ * `STATED_EVERY_MONTHS` sets out.
  */
 describe('the days an account valued by hand was written down on', () => {
   const runs = [

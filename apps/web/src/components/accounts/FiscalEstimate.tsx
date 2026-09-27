@@ -292,13 +292,10 @@ export function FiscalEstimate({
           rather than written out state by state: a clause that exists once is a clause that
           cannot be corrected in one place and left stale in another.
 
-          The clause about a missing opening date names where to state it, and that is new:
-          it used to say only that the threshold could not be dated. It had to, because
-          there was nowhere to go -- the route accepted `openedAt` and no screen in this
-          application wrote it, so telling a reader to fill it in was pointing at a door
-          that did not exist. The door was built with the account's own settings, beside
-          the ceiling on its payments and the platform fees, exactly where this comment
-          said it belonged, so the clause points there now. */}
+          The clause about a missing opening date names where to state it, which it can
+          only do because there is somewhere to go: the account's own settings carry the
+          date beside the ceiling on its payments and the platform fees. Saying only that
+          the threshold cannot be dated leaves the reader with nothing to act on. */}
       <p className="measure-note mt-3 text-xs text-ink-soft">
         {[status, noSaving].filter(Boolean).join(' ')}
       </p>

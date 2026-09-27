@@ -79,8 +79,8 @@ export function AchievementToasts() {
 
   // One ticker for the whole stack, counting real elapsed time down and dropping whatever
   // reaches zero. The countdown lives in the state each card carries rather than in a
-  // timer closed over the ids it was told to drop: a card raised in the same breath as
-  // another is dismissed used to be left with no timer at all, and stayed for good.
+  // timer closed over the ids it was told to drop, which leaves a card raised in the
+  // same breath as another is dismissed with no timer at all, and so on screen for good.
   useEffect(() => {
     if (!shown.length || held) return;
     let last = Date.now();

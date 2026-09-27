@@ -2,8 +2,7 @@
  * Opening what sits on top of a page: dialogs, drawers and menus, found by pressing.
  *
  * Both halves live here. `installOverlayProbe` is everything that runs inside the page and
- * has to be autonomous; `eachOverlay` at the bottom is the walk that drives it, which five
- * sweeps used to hold a copy of.
+ * has to be autonomous; `eachOverlay` at the bottom is the walk that drives it.
  *
  * Two sweeps need this. `dialogs.mjs` asks what the keyboard can do once an overlay is
  * open; `contrast.mjs`, with `OVERLAYS=1`, asks what its colours read at on the

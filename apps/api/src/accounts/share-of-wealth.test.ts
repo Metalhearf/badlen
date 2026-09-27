@@ -181,9 +181,9 @@ describe('the share of wealth, on a book carrying debts', () => {
   /**
    * The threshold that reads the share. 20 000 € of cash is 5 % of this book's assets and
    * 9,1 % of its net worth: neither crosses 40, so what this pins is the rule rather than
-   * a flip. What did change is that the warning is now read off the figure the reader is
-   * shown -- a book at 8 % on the ring can no longer trip a rule announcing "part de
-   * liquidités élevée", which is exactly what it used to do at 41 % of net worth.
+   * a flip. The warning is read off the figure the reader is shown, so a book at 8 % on
+   * the ring cannot trip a rule announcing "part de liquidités élevée", which reading it
+   * off net worth would do at 41 %.
    */
   it('reads the high-cash threshold off the share that is shown', async () => {
     const res = await recommendations().build('user-1');

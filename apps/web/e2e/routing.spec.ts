@@ -68,10 +68,10 @@ test.describe('routing', () => {
   });
 
   /**
-   * The pages of the wealth section sit at the root, and what they used to sit under is
-   * not answered: the home of the section stays /patrimoine, and a category or a reading
-   * written under it is an address nobody links to any more, so it is the 404 page and
-   * not a redirect kept for a bookmark nobody holds.
+   * The pages of the wealth section sit at the root, and the section's home stays
+   * /patrimoine. A category or a reading written under that home is an address nobody
+   * links to, so it is the 404 page and not a redirect kept for a bookmark nobody
+   * holds.
    */
   test('the wealth pages answer at the root', async ({ page }) => {
     // Four pages, one of them the ledger of every operation, which takes longer than the

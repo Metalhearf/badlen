@@ -234,8 +234,8 @@ describe('what a reader creates, and what can be repaired', () => {
    * in the direction of "no correction available".
    *
    * Held against the controllers and not against the inventory's own shape. Asking only
-   * whether the entry is a string, which is what this used to do, is a question about the
-   * constant above and no mutation of the product can answer it wrongly.
+   * whether the entry is a string is a question about the constant above, and no mutation
+   * of the product can answer it wrongly.
    */
   it('the three hand-entered rows can be corrected and deleted', () => {
     const declared = collectRoutes();

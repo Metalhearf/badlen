@@ -35,8 +35,8 @@ export default tseslint.config(
     },
   },
   {
-    // The house rules about this app's markup, which used to be vitest files reading
-    // `src/` as text. tools/eslint-rules/index.mjs says why they moved.
+    // The house rules about this app's markup. tools/eslint-rules/index.mjs says why
+    // they are lint rules rather than vitest files reading `src/` as text.
     files: ['apps/web/src/**/*.tsx'],
     plugins: { badlen },
     rules: {

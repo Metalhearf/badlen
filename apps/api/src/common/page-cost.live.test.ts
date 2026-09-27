@@ -275,11 +275,11 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
   }, 600_000);
 
   /**
-   * And what it does to the marks a rewritten point used to carry. The old point
-   * recorded that a source was down that day; the recomputation does not call a source
-   * at all, it reads the stored price history, so the mark is earned again rather than
-   * copied. A day the history can now price loses it, which is the only honest outcome;
-   * a day it still cannot reach keeps it.
+   * And what it does to the marks a rewritten point carried. A stored point records that
+   * a source was down that day; the recomputation calls no source at all, it reads the
+   * stored price history, so the mark is earned again rather than copied. A day the
+   * history can price loses it, which is the only honest outcome; a day it still cannot
+   * reach keeps it.
    */
   it('a rewritten point records the freshness of the recomputation, not of the day', async () => {
     const valuation = new ValuationService(prisma as unknown as PrismaService);

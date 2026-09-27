@@ -170,11 +170,11 @@ export function MonteCarlo() {
     <div className="flex flex-col gap-4">
       {/* The lead of the page, and the annotation of the two charts under it: it says
           what a scenario is and what the withdrawal rate assumes, which is what the fan
-          and the histogram cannot say themselves. It used to carry a ceiling of eighty
-          characters written on itself, a copy with no way to stay in step with the three
-          measures `index.css` sets out, and it held four lines in a third of the page for
-          it. Named in words and not in its own syntax, for the reason `measure.test.ts`
-          gives: that sweep reads the source as text, comments included. */}
+          and the histogram cannot say themselves. A ceiling of eighty characters written
+          on the element is a copy with no way to stay in step with the three measures
+          `index.css` sets out, and it holds four lines in a third of the page. Named in
+          words and not in its own syntax, for the reason `measure.test.ts` gives: that
+          sweep reads the source as text, comments included. */}
       <p className="measure-note flex items-baseline gap-1 text-sm text-ink-soft">
         {t('monteCarlo.intro', { scenarios })}
         <InfoDot text={t('monteCarlo.introWhy', { rate: SAFE_WITHDRAWAL_RATE_PCT })} />

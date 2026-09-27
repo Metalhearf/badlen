@@ -402,8 +402,8 @@ describe('the category the reader renamed', () => {
 
   it('never gets a second spelling of its own name', async () => {
     // The other half of the same defect: the create route refuses `Logement` when
-    // `logement` exists, and the catch-up used to write it anyway, because it looked up
-    // by exact name where the route compares folded. Both now go through the key.
+    // `logement` exists, and a catch-up looking up by exact name writes it anyway, where
+    // the route compares folded. Both go through the key.
     const { svc, created } = makeService(
       [EDF],
       [{ id: 'c-home', name: 'logement', parentId: null }],
