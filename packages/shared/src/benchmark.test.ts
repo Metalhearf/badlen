@@ -10,14 +10,13 @@ import {
 /**
  * The catalogue of reference indices, held to what the API and the card assume of it.
  *
- * None of this can check a price series, which lives at Yahoo and is measured against it
- * by hand (the dates are in the module's own comment). What it can check is that the
- * catalogue is internally coherent, because every entry is read three ways: the key is
+ * Nothing here can check a price series, which lives at Yahoo. What it can check is that
+ * the catalogue is internally coherent, since every entry is read three ways: the key is
  * stored in a reader's preferences, the ticker is fetched, and the label and the tracker
  * name are printed side by side as two different things.
  */
 describe('the reference indices', () => {
-  it('names the two world indices and one euro-zone index', () => {
+  it('names one world index, one US index and one euro-zone index', () => {
     // Spelled out rather than derived: a fourth entry is a fourth price series someone has
     // to answer for, so it reddens this line and gets argued for.
     expect([...BENCHMARK_KEYS]).toEqual(['world', 'sp500', 'eurostoxx50']);

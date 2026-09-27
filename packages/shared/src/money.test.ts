@@ -214,12 +214,10 @@ describe('an amount restated for a different quantity', () => {
 /**
  * The masking knows what an amount is because the formatter told it.
  *
- * These two used to be two descriptions of the same thing — `formatEur` letting Intl
- * decide, and a regular expression in the web app spelling out digits-then-sign — and
- * they came apart the moment English arrived, where the sign leads. So the cases below
- * are generated from `formatEur` itself rather than typed out: every language the app
- * ships, every notation it uses, and the amount is whatever the formatter answers. A
- * new language joins these tests by joining LOCALES.
+ * A regular expression describing the same amounts drifts from `formatEur` as soon as a
+ * language puts the sign first, so the cases below are generated from the formatter
+ * itself: every language the app ships, every notation it uses. A new language joins
+ * these tests by joining LOCALES.
  */
 describe('masking an amount inside prose', () => {
   const shapes = [

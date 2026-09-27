@@ -9,13 +9,11 @@ import {
 import { ACCOUNT_TYPES } from './domain.js';
 
 /**
- * The barème, now that there is one of it.
+ * The barème, held to one table.
  *
- * These figures lived in thirteen places on 5 September 2026 -- eight of them executable --
- * and two of them already contradicted each other about a mature assurance-vie. What is
- * pinned here is not the law: it is that one table answers for every reader of it, that an
- * account nobody has touched is estimated exactly as it was before this table existed, and
- * that the one figure which does move is the one that was wrong.
+ * What is pinned here is not the law. It is that every reader of these figures gets the
+ * same answer, and that a type nobody wrote into the table falls through to the flat rate
+ * rather than to a regime of its own.
  */
 describe('the tax treatment of an envelope', () => {
   it('gives a PEA its own social rate and no income tax past the threshold', () => {
@@ -27,11 +25,9 @@ describe('the tax treatment of an envelope', () => {
   });
 
   it('leaves a mature assurance-vie owing income tax, at the reduced rate', () => {
-    // The correction this table carries. The account screen applied 17,2 % alone and said
-    // in as many words that "seuls les prélèvements sociaux restent", while the course
-    // shipped in the same product taught 7,5 % above the annual allowance. Seven and a
-    // half, not zero: on 10 000 EUR of latent gain the estimate moves from 1 720,00 EUR to
-    // 2 470,00 EUR, and that is the only figure in the product this table moves.
+    // Seven and a half above the annual allowance, which is what the course shipped in
+    // this same product teaches. A matured rate of zero would say the levies are all that
+    // is left, and on a contract past eight years that is wrong by 7,5 % of the gain.
     expect(defaultTaxRates('av')).toEqual({
       socialPct: 17.2,
       incomePct: 12.8,
@@ -126,29 +122,20 @@ describe('what a reader corrected on one account', () => {
 });
 
 /**
- * The proof that centralising the barème changed exactly one figure in the product.
+ * The shared table against the arithmetic the account card used to run on its own
+ * constants, which `before` below reproduces: 12.8 % of income tax, 17.2 % of social
+ * levies on an assurance-vie and 18.6 % elsewhere, thresholds at five and eight years.
  *
- * `before` below is the arithmetic the account screen ran until 6 September 2026, copied
- * from `FiscalEstimate.tsx` at commit 127c1d5a with its own constants -- 12.8 % of income
- * tax, 17.2 % of social levies on an assurance-vie and 18.6 % everywhere else, five and
- * eight years of threshold. `after` is what the shared table now produces for an account
- * nobody has touched. Every type is walked, in every state its threshold allows, and the
- * two are compared to the cent on a latent gain of 10 000 EUR, which is what the card
- * rounds to.
- *
- * One difference is expected and it is named: **a mature assurance-vie**. The old code
- * kept the social levies alone past eight years and said so in as many words, where the
- * law -- and the course shipped in this same product -- puts income tax at 7.5 % above the
- * annual allowance rather than at nothing. 17,2 % becomes 24,7 %, so on 10 000 EUR of
- * latent gain the estimate moves from 1 720,00 EUR to 2 470,00 EUR: **750,00 EUR more**,
- * on both the "si vente aujourd'hui" figure of a contract past its threshold and the "à
- * maturité" figure of one still short of it. Nothing else in the table moves at all.
+ * Every type is walked in every state its threshold allows, on a latent gain of
+ * 10 000 EUR, and the estimates are compared to the cent. One figure is expected to move,
+ * the mature assurance-vie: 17,2 % becomes 24,7 %, so the estimate goes from 1 720,00 EUR
+ * to 2 470,00 EUR. The test is here to catch any second one.
  */
 describe('the defaults against the figures the product showed before them', () => {
   const GAIN = 10_000;
   const cents = (n: number) => Math.round(n * 100) / 100;
 
-  /** The card's arithmetic as it stood at 127c1d5a, constants and all. */
+  /** The card's own arithmetic, constants and all, before the shared table. */
   function before(type: string, matured: boolean) {
     const IR = 0.128;
     const social = type === 'av' ? 0.172 : 0.186;

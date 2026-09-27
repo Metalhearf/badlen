@@ -35,9 +35,9 @@ const ADA = {
 };
 
 /**
- * What the browser says next to the field, and — the part that matters — what nothing
- * does about it. These four are a sentence with no consequence, which is why the
- * assertions here are about what is *recognised* and never about what is allowed.
+ * What the browser says next to the field, and what nothing does about it. These are a
+ * sentence with no consequence, so the assertions below are about what is recognised and
+ * never about what is allowed.
  */
 describe('the pieces of a password that give it away', () => {
   it('recognises the reader’s own identity, the product and the year', () => {

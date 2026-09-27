@@ -1,7 +1,6 @@
 /**
- * The password policy, in one place, because it is said in four screens and enforced in
- * seven routes: `dto.ts` and the three components read these constants rather than
- * repeating the figures.
+ * The password policy, in one place: the API's `dto.ts` and every screen that shows or
+ * enforces a bound read these constants rather than repeating the figures.
  *
  * The minimum is 12, the CNIL's figure (deliberation 2022-100) and ANSSI-PG-078's
  * 80-bit equivalent. NIST SP 800-63B-4 and OWASP ask for 15 without MFA, and two-factor

@@ -106,16 +106,12 @@ describe('the fold a search compares through', () => {
 });
 
 /**
- * Crowdlending is money lent at interest, so it files under `bonds` and not under
- * `real_estate`, where it sat until this pass. The two views of the same money used to
- * disagree out loud: the allocation by asset class filed a crowdlending line under
- * property, while the ring by category already drew it in the bonds hue
- * (`CATEGORY_COLOR` in the web app). What the class answers is a risk question, and the
- * risk of a crowdlending line is a borrower defaulting, not a property market falling.
+ * Crowdlending files under `bonds`. The class answers a risk question, and the risk of a
+ * crowdlending line is a borrower defaulting rather than a property market falling, which
+ * is also the hue the ring by category draws it in (`CATEGORY_COLOR` in the web app).
  *
- * The category is untouched: `crowdlending` stays its own bucket, so a reader who wants
- * to see it apart still can. Only the coarser view merges it, and it now merges it with
- * the other lending.
+ * The category stays its own bucket, so a reader who wants to see it apart still can.
+ * Only the coarser view merges it with the other lending.
  */
 describe('crowdlending as an asset class', () => {
   it('files under bonds, not under real estate', () => {
@@ -131,7 +127,7 @@ describe('crowdlending as an asset class', () => {
     expect(storedCategoryOf({ type: 'real_estate' })).toBe('immobilier');
   });
 
-  /** Neither label names the other thing any more, in either language. */
+  /** Neither label names the other thing, in either language. */
   it('names one thing per class label, in both languages', () => {
     for (const locale of LOCALES) {
       for (const text of [
