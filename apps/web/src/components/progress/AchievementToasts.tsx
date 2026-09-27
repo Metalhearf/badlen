@@ -2,16 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { markAchievementsSeen, useAchievements } from '../../lib/achievements';
+import { useReducedMotion } from '../../lib/useReducedMotion';
 import { tierMedal } from './TierRing';
 import { IconClose } from '../icons';
 
-const LINGER_MS = 7000;
+const LINGER_MS = 30000;
+const TICK_MS = 100;
+/** How many places the bar may rest at when the reader refuses movement. */
+const REDUCED_STEPS = 6;
 
 /** What one card announces: everything a single tier gained in the same read. */
 interface Group {
   id: number;
   tier: number;
   keys: string[];
+  /** Milliseconds this card has left. The bar and the departure read this same number,
+   *  so what the reader watches run out is what is actually about to happen. */
+  remaining: number;
 }
 
 /**
@@ -32,14 +39,11 @@ export function AchievementToasts() {
   const { t } = useTranslation('progress');
   const { data } = useAchievements();
   const [shown, setShown] = useState<Group[]>([]);
+  // Whether the reader is on the stack: reading a card, or tabbing towards its link.
+  const [held, setHeld] = useState(false);
+  const reduced = useReducedMotion();
   const handled = useRef(new Set<string>());
   const nextId = useRef(0);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  // Only cleared on unmount: a card is dismissed by its own timer, and cancelling
-  // that timer whenever the achievements answer happens to change would leave the
-  // card up for good.
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     if (!data) return;
@@ -53,49 +57,69 @@ export function AchievementToasts() {
       const tier = tierOf.get(key) ?? 1;
       byTier.set(tier, [...(byTier.get(tier) ?? []), key]);
     }
-    const groups = [...byTier.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([tier, keys]) => ({ id: nextId.current++, tier, keys }));
+    const groups = [...byTier.entries()].sort(([a], [b]) => a - b);
 
-    // Only the tiers with no card up yet are scheduled to leave: a group folded into a
-    // visible card leaves with it, on the timer that card already has. Extending that
-    // timer instead would let a reader earning something every few seconds keep a card
-    // alive indefinitely.
-    const fresher = new Set<number>();
+    // A group folded into a visible card leaves on the time that card has left, rather
+    // than winding it back up: a reader earning something every few seconds would
+    // otherwise keep a card alive indefinitely.
     setShown((s) => {
       const next = [...s];
-      for (const g of groups) {
-        const at = next.findIndex((x) => x.tier === g.tier);
+      for (const [tier, keys] of groups) {
+        const at = next.findIndex((x) => x.tier === tier);
         if (at === -1) {
-          next.push(g);
-          fresher.add(g.id);
+          next.push({ id: nextId.current++, tier, keys, remaining: LINGER_MS });
         } else {
-          next[at] = { ...next[at]!, keys: [...next[at]!.keys, ...g.keys] };
+          next[at] = { ...next[at]!, keys: [...next[at]!.keys, ...keys] };
         }
       }
       return next;
     });
     markAchievementsSeen(fresh);
-    if (fresher.size) {
-      timers.current.push(
-        setTimeout(() => setShown((s) => s.filter((x) => !fresher.has(x.id))), LINGER_MS),
-      );
-    }
   }, [data]);
+
+  // One ticker for the whole stack, counting real elapsed time down and dropping whatever
+  // reaches zero. The countdown lives in the state each card carries rather than in a
+  // timer closed over the ids it was told to drop: a card raised in the same breath as
+  // another is dismissed used to be left with no timer at all, and stayed for good.
+  useEffect(() => {
+    if (!shown.length || held) return;
+    let last = Date.now();
+    const tick = setInterval(() => {
+      const now = Date.now();
+      const elapsed = now - last;
+      last = now;
+      setShown((s) =>
+        s.map((x) => ({ ...x, remaining: x.remaining - elapsed })).filter((x) => x.remaining > 0),
+      );
+    }, TICK_MS);
+    return () => clearInterval(tick);
+  }, [shown.length, held]);
 
   if (!shown.length) return null;
 
   const dismiss = (id: number) => setShown((s) => s.filter((x) => x.id !== id));
+
+  // Continuous for whoever accepts movement -- a tenth of a second is about a pixel of
+  // bar -- and six resting places for whoever does not, which still says how much is
+  // left without anything moving between them.
+  const left = (remaining: number) => {
+    const share = Math.max(0, Math.min(1, remaining / LINGER_MS));
+    return reduced ? Math.ceil(share * REDUCED_STEPS) / REDUCED_STEPS : share;
+  };
 
   return (
     <div
       aria-live="polite"
       className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
     >
-      {shown.map(({ id, tier, keys }) => (
+      {shown.map(({ id, tier, keys, remaining }) => (
         <div
           key={id}
-          className="animate-rise pointer-events-auto flex items-start gap-3 rounded-card border bg-surface p-3 shadow-[var(--shadow-card)]"
+          onMouseEnter={() => setHeld(true)}
+          onMouseLeave={() => setHeld(false)}
+          onFocus={() => setHeld(true)}
+          onBlur={() => setHeld(false)}
+          className="animate-rise pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-card border bg-surface p-3 shadow-[var(--shadow-card)]"
         >
           <span className="text-xl leading-none" aria-hidden>
             {tierMedal(tier)}
@@ -127,6 +151,14 @@ export function AchievementToasts() {
           >
             <IconClose width={15} height={15} />
           </button>
+          {/* Out of the tree on purpose: a card that is read out says what was unlocked,
+              and how long it has left is neither news nor something to hear. */}
+          <span aria-hidden data-toast-timer className="absolute inset-x-0 bottom-0 h-[3px]">
+            <span
+              className="block h-full bg-brand/60"
+              style={{ width: `${left(remaining) * 100}%` }}
+            />
+          </span>
         </div>
       ))}
     </div>

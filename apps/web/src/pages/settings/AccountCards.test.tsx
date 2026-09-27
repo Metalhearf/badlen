@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { installMatchMedia } from '../../test/matchMedia';
 import { reachable } from '../../test/inert';
 import { backupFileName } from '../../lib/backup';
 import { queryClient } from '../../lib/queryClient';
@@ -14,6 +15,7 @@ import { Progression } from '../Progression';
 import { setDemoSession } from '../../lib/demoSession';
 
 installLocalStorage();
+installMatchMedia();
 
 const refresh = vi.fn();
 

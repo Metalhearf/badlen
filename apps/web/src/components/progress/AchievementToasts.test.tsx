@@ -1,13 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { installMatchMedia } from '../../test/matchMedia';
 import { SIGNAL_KEYS, TIER_1_KEYS, achievementsFixture } from '../../test/achievements';
 import type { AchievementsData } from '../../lib/achievements';
 import { AchievementToasts } from './AchievementToasts';
 
 installLocalStorage();
+const media = installMatchMedia(false);
 
 const { post } = await import('../../test/doubles/api');
 
@@ -110,5 +112,125 @@ describe('AchievementToasts', () => {
     await act(async () => void mount());
     expect(screen.getByText('Achievements unlocked')).toBeTruthy();
     expect(screen.getByText('2 achievements in "Discovery"')).toBeTruthy();
+  });
+});
+
+// The card leaving on its own is the whole point of the bar under it: a notification
+// nobody closes has to close itself. These four hold that path.
+describe('AchievementToasts, the time a card is given', () => {
+  const cards = () => screen.queryAllByRole('button', { name: 'Fermer' }).length;
+  const bar = () =>
+    (document.querySelector('[data-toast-timer] > span') as HTMLElement).style.width;
+
+  beforeEach(async () => {
+    post.mockClear();
+    media.emit(false);
+    await i18n.changeLanguage('fr');
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('runs its bar down and leaves at the end of it', async () => {
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+    expect(bar()).toBe('100%');
+
+    await act(async () => void vi.advanceTimersByTime(15000));
+    expect(cards()).toBe(1);
+    expect(Number.parseFloat(bar())).toBeGreaterThan(45);
+    expect(Number.parseFloat(bar())).toBeLessThan(55);
+
+    await act(async () => void vi.advanceTimersByTime(15000));
+    expect(cards()).toBe(0);
+  });
+
+  it('holds the bar still under the pointer, and lets it go again', async () => {
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+    const card = screen.getByRole('button', { name: 'Fermer' }).closest('div')!;
+
+    await act(async () => void vi.advanceTimersByTime(10000));
+    const held = bar();
+    await act(async () => void fireEvent.mouseEnter(card));
+    await act(async () => void vi.advanceTimersByTime(120000));
+    expect(cards()).toBe(1);
+    expect(bar()).toBe(held);
+
+    await act(async () => void fireEvent.mouseLeave(card));
+    await act(async () => void vi.advanceTimersByTime(21000));
+    expect(cards()).toBe(0);
+  });
+
+  it('holds it still for the keyboard too', async () => {
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+    const link = screen.getByRole('link');
+
+    await act(async () => void fireEvent.focus(link));
+    await act(async () => void vi.advanceTimersByTime(120000));
+    expect(cards()).toBe(1);
+
+    await act(async () => void fireEvent.blur(link));
+    await act(async () => void vi.advanceTimersByTime(31000));
+    expect(cards()).toBe(0);
+  });
+
+  it('closes on the button straight away, without waiting for the bar', async () => {
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Fermer' })));
+    expect(cards()).toBe(0);
+  });
+
+  // The bug this countdown was rebuilt for: dismissing a card by hand in the same breath
+  // as another one arrives left the newcomer with no timer at all, for good.
+  it('leaves on its own even when another card is dismissed as it arrives', async () => {
+    payload = withUnseen(['theme_picked']);
+    const { rerender } = mount();
+    await act(async () => {});
+
+    payload = withUnseen(['three_accounts']);
+    await act(async () => {
+      screen.getByRole('button', { name: 'Fermer' }).click();
+      rerender(
+        <MemoryRouter>
+          <AchievementToasts />
+        </MemoryRouter>,
+      );
+    });
+    expect(cards()).toBe(1);
+
+    await act(async () => void vi.advanceTimersByTime(31000));
+    expect(cards()).toBe(0);
+  });
+
+  // A reader who refuses movement still needs to know the card is on its way out. The
+  // bar keeps its meaning and drops the movement: it rests at a sixth at a time.
+  it('moves the bar in steps when the reader refuses movement', async () => {
+    media.emit(true);
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+
+    await act(async () => void vi.advanceTimersByTime(11000));
+    expect(bar()).toBe(`${(4 / 6) * 100}%`);
+    await act(async () => void vi.advanceTimersByTime(3000));
+    expect(bar()).toBe(`${(4 / 6) * 100}%`);
+    await act(async () => void vi.advanceTimersByTime(3000));
+    expect(bar()).toBe(`${(3 / 6) * 100}%`);
+  });
+
+  // The remaining time is not news. A reader on a screen reader hears what was unlocked
+  // and nothing about the clock, however often the bar moves inside the live region.
+  it('keeps the countdown out of what is read aloud', async () => {
+    payload = withUnseen(['theme_picked']);
+    await act(async () => void mount());
+    const timer = document.querySelector('[data-toast-timer]')!;
+    expect(timer.getAttribute('aria-hidden')).toBe('true');
+    expect(timer.textContent).toBe('');
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
+import { installMatchMedia } from '../test/matchMedia';
 import { ALL_KEYS, SIGNAL_KEYS, achievementsFixture } from '../test/achievements';
 import type { AchievementsData } from './achievements';
 import { reloadModuleGraph } from '../test/modules';
@@ -23,6 +24,7 @@ import { del, get, patch, post, put } from '../test/doubles/api';
  */
 
 installLocalStorage();
+installMatchMedia();
 
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }));
