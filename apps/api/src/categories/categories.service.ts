@@ -56,6 +56,15 @@ export function isNonExpense(
 }
 
 /**
+ * The key the bucket of uncategorised outflows answers on.
+ *
+ * It is not a category, so it has no seed key of its own, and a caller drawing something
+ * per category still has to tell it apart from a category the reader made and from one
+ * they deleted, which both answer null. No slug the tree hands out can collide with it.
+ */
+const UNCATEGORIZED_SEED_KEY = 'uncategorized';
+
+/**
  * Counted outflows summed into their top-level category, heaviest first.
  *
  * Apart from the reading that fetches them so that /insights can group one set of rows
@@ -69,19 +78,26 @@ export function summarizeSpending(rows: CountedTransaction[]): CategorySummaryRo
   // it is not uncategorised, and merging the two would hide it.
   const totals = new Map<
     string,
-    { categoryId: string | null; name: string; total: Decimal; count: number }
+    {
+      categoryId: string | null;
+      seedKey: string | null;
+      name: string;
+      total: Decimal;
+      count: number;
+    }
   >();
   for (const tx of rows) {
     const top = tx.top;
     const key = top?.id ?? (tx.categoryId ? `?${tx.categoryId}` : 'none');
     const name = top ? top.name : tx.categoryId ? 'Inconnue' : 'Non catégorisé';
+    const seedKey = top ? top.seedKey : tx.categoryId ? null : UNCATEGORIZED_SEED_KEY;
     const amount = tx.amount.abs();
     const row = totals.get(key);
     if (row) {
       row.total = row.total.plus(amount);
       row.count += 1;
     } else {
-      totals.set(key, { categoryId: top?.id ?? null, name, total: amount, count: 1 });
+      totals.set(key, { categoryId: top?.id ?? null, seedKey, name, total: amount, count: 1 });
     }
   }
 
@@ -89,6 +105,7 @@ export function summarizeSpending(rows: CountedTransaction[]): CategorySummaryRo
     .filter((r) => r.total.gt(0))
     .map((r) => ({
       categoryId: r.categoryId,
+      seedKey: r.seedKey,
       name: r.name,
       total: r.total.toFixed(2),
       count: r.count,
@@ -98,6 +115,13 @@ export function summarizeSpending(rows: CountedTransaction[]): CategorySummaryRo
 
 export interface CategorySummaryRow {
   categoryId: string | null;
+  /**
+   * The stable identity of the category this row sums, null for one the reader made and
+   * for one they deleted, UNCATEGORIZED_SEED_KEY for the bucket that is no category at
+   * all. What a caller decides anything per category on: the name is the reader's and
+   * changes under a rename, the key does not.
+   */
+  seedKey: string | null;
   name: string;
   total: string;
   /**

@@ -910,9 +910,9 @@
         "detail": "",
         "tone": "neutral",
         "items": [
-          { "value": "22 546,00 €", "label": "Logement" },
-          { "value": "9 571,00 €", "label": "Vie quotidienne" },
-          { "value": "2 538,00 €", "label": "Loisirs et sorties" }
+          { "value": "22 546,00 €", "label": "Logement", "seedKey": "logement" },
+          { "value": "9 571,00 €", "label": "Vie quotidienne", "seedKey": "vie-quotidienne" },
+          { "value": "2 538,00 €", "label": "Loisirs et sorties", "seedKey": "loisirs-et-sorties" }
         ]
       },
       {

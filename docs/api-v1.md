@@ -461,6 +461,7 @@ Response:
     items?: {
       label: string
       value: string
+      seedKey?: string | null
       note?: string
       noteHint?: string
     }[]

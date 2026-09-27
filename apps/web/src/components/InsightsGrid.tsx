@@ -27,51 +27,47 @@ interface InsightCard {
   value: string;
   detail: string;
   tone: Tone;
-  items?: { label: string; value: string; note?: string; noteHint?: string }[];
+  items?: {
+    label: string;
+    value: string;
+    /** Set where the line stands for a category; see CATEGORY_EMOJI. */
+    seedKey?: string | null;
+    note?: string;
+    noteHint?: string;
+  }[];
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-// A fitting emoji per spending category, keyed by the category name the API returns
-// (stored data, not identifiers); falls back to 💸. The flat names beside the parents are
-// the ones an account made before the default tree still carries.
+// A fitting emoji per spending category, keyed by the seed key the API sends beside the
+// label; falls back to 💸. One entry per family of the tree, so the table is complete by
+// construction rather than by whatever the podium happens to reach. The key is what makes
+// it survive a rename: a category the reader calls something of their own keeps its
+// emoji, and a spelling changed in the tree costs nothing here. Keyed on the displayed
+// name, it took a second entry per rename and lost the emoji of every name not listed.
 const CATEGORY_EMOJI: Record<string, string> = {
-  'Abonnements et téléphonie': '📶',
-  'Auto et moto': '🚗',
-  'Cadeaux et solidarité': '🎁',
-  'Éducation et famille': '🎓',
-  'Emprunts hors immobilier': '🏦',
-  'Frais professionnels': '💼',
-  'Impôts et taxes': '🧾',
-  Logement: '🏠',
-  'Loisirs et sorties': '🎉',
-  Numérique: '💻',
-  Santé: '💊',
-  'Services financiers et professionnels': '🏛️',
-  'Vie quotidienne': '🛒',
-  'Voyages et transports': '✈️',
-  Revenus: '💰',
-  'Revenus du patrimoine': '🏡',
-  Remboursements: '↩️',
-  'Épargne et placements': '📈',
-  'Mouvements internes': '🔁',
-  // Not a category of the tree: the breakdown names the operations filed nowhere
-  // under this, and nothing is ever seeded under it.
-  'Non catégorisé': '📦',
-  // The flat names an account made before the default tree still carries.
-  Alimentation: '🛒',
-  Transport: '🚗',
-  Loisirs: '🎉',
-  Abonnements: '📺',
-  'Impôts & taxes': '🧾',
-  'Épargne & investissement': '📈',
-  Informatique: '💻',
-  Restauration: '🍽️',
-  Achats: '🛍️',
-  Retraits: '💶',
-  'Vie commune': '👥',
-  'Virements internes': '🔁',
-  Autre: '📦',
+  'abonnements-et-telephonie': '📶',
+  'auto-et-moto': '🚗',
+  'cadeaux-et-solidarite': '🎁',
+  'education-et-famille': '🎓',
+  'emprunts-hors-immobilier': '🏦',
+  'frais-professionnels': '💼',
+  'impots-et-taxes': '🧾',
+  logement: '🏠',
+  'loisirs-et-sorties': '🎉',
+  numerique: '💻',
+  sante: '💊',
+  'services-financiers-et-professionnels': '🏛️',
+  'vie-quotidienne': '🛒',
+  'voyages-et-transports': '✈️',
+  revenus: '💰',
+  'revenus-du-patrimoine': '🏡',
+  remboursements: '↩️',
+  'epargne-et-placements': '📈',
+  'mouvements-internes': '🔁',
+  // Not a category of the tree: the breakdown names the operations filed nowhere under
+  // this, and the API sends it under a key of its own for exactly that reason.
+  uncategorized: '📦',
 };
 
 interface InsightsData {
@@ -385,7 +381,7 @@ export function InsightsGrid({ title }: { title?: string }) {
             <li key={i} className="flex items-center gap-2.5 text-sm">
               <span className="w-5 shrink-0 text-center text-base leading-none">
                 {c.id === 'top-category'
-                  ? (CATEGORY_EMOJI[it.label] ?? '💸')
+                  ? ((it.seedKey ? CATEGORY_EMOJI[it.seedKey] : undefined) ?? '💸')
                   : (MEDALS[i] ?? `${i + 1}`)}
               </span>
               <span className="tnum shrink-0 font-medium text-ink">

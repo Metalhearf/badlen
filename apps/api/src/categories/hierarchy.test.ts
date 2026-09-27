@@ -187,9 +187,17 @@ describe('what the exclusion keeps', () => {
     ).summary('u1');
 
     // The uncategorized outflow stays: it is spending until the reader says otherwise.
+    // It is no category, so it answers on a key of its own rather than on none: a screen
+    // drawing something per category has to tell it from a category the reader made.
     expect(rows).toEqual([
       { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
-      { categoryId: null, name: 'Non catégorisé', total: '20.00', count: 1 },
+      {
+        categoryId: null,
+        seedKey: 'uncategorized',
+        name: 'Non catégorisé',
+        total: '20.00',
+        count: 1,
+      },
     ]);
   });
 });

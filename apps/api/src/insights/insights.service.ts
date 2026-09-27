@@ -133,7 +133,15 @@ export interface InsightCard {
   // `note` is the short form that is drawn beside the label without being part of
   // it, so it survives the truncation a long label meets, and `noteHint` is the
   // same thing said in full, for the tooltip and for whoever is listening.
-  items?: { label: string; value: string; note?: string; noteHint?: string }[];
+  // `seedKey` is set where the line stands for a category, so a screen can decide
+  // something per category without reading the name the reader is free to change.
+  items?: {
+    label: string;
+    value: string;
+    seedKey?: string | null;
+    note?: string;
+    noteHint?: string;
+  }[];
 }
 
 @Injectable()
@@ -289,7 +297,7 @@ export class InsightsService {
     if (catSummary.length > 0) {
       const items = catSummary
         .slice(0, 3)
-        .map((c) => ({ value: this.eur(c.total, locale), label: c.name }));
+        .map((c) => ({ value: this.eur(c.total, locale), label: c.name, seedKey: c.seedKey }));
       cards.push({
         id: 'top-category',
         title: m.topCategoryTitle,
