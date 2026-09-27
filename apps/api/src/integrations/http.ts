@@ -78,7 +78,7 @@ function retryAfterOf(res: { headers?: { get(name: string): string | null } }): 
 const refusedUntil = new Map<string, number>();
 
 /** Milliseconds left on this source's stated refusal, zero when it may be called now. */
-export function sourceRefusedForMs(source: string): number {
+function sourceRefusedForMs(source: string): number {
   const until = refusedUntil.get(source);
   if (until === undefined) return 0;
   const left = until - Date.now();
