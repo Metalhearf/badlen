@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, onSessionExpired } from '../lib/api';
+import { setDemoSession } from '../lib/demoSession';
 import { adoptServerPreferences, clearPreferences, type Preferences } from '../lib/preferences';
 import { queryClient } from '../lib/queryClient';
 
@@ -80,6 +81,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [],
   );
+
+  // Published from the render rather than from the effect below, because a child's
+  // effect runs before its parent's: a page that reports a signal as it mounts would ask
+  // before the effect had said who is reading, and the demonstration would send one
+  // refused write per visit anyway.
+  setDemoSession(user?.isDemo ?? false);
 
   // Every path that sets a user lands here, and so does signing out: one effect rather
   // than a call beside each setUser, which would be several places to forget.

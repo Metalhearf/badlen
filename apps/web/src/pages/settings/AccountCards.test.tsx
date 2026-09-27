@@ -11,6 +11,7 @@ import { resetAchievements } from '../../lib/achievements';
 import { achievementsFixture } from '../../test/achievements';
 import { AchievementToasts } from '../../components/progress/AchievementToasts';
 import { Progression } from '../Progression';
+import { setDemoSession } from '../../lib/demoSession';
 
 installLocalStorage();
 
@@ -23,8 +24,17 @@ const { get, post, patch, del } = await import('../../test/doubles/api');
 // The download itself is the browser's business; what this file is about is the
 // request that produced it.
 const { downloadBlob: downloaded } = await import('../../test/doubles/download');
-/** Flipped by the one suite that signs in as the demonstration visitor. */
+/**
+ * Flipped by the suites that sign in as the demonstration visitor. Said twice because
+ * the application says it twice: `AuthProvider` hands the flag to the components
+ * through context and publishes it to `lib/demoSession` for the plain functions, and a
+ * stubbed session renders neither.
+ */
 let demo = false;
+const reading = (value: boolean) => {
+  demo = value;
+  setDemoSession(value);
+};
 
 const { stubSession } = await import('../../test/doubles/auth');
 stubSession(() => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: demo }, refresh }));
@@ -65,7 +75,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
-  demo = false;
+  reading(false);
   patch.mockReset();
   post.mockReset();
   get.mockReset();
@@ -782,7 +792,7 @@ describe('the demonstration exports, and the milestone that names it ticks', () 
   ];
 
   beforeEach(() => {
-    demo = true;
+    reading(true);
     localStorage.clear();
     queryClient.clear();
     // Tier 4 folded is the default (the reader is shown the tier they are on), and the
@@ -925,7 +935,7 @@ describe('the export announces the achievement it has just earned', () => {
   }
 
   it('congratulates the demonstration visitor, writing nothing', async () => {
-    demo = true;
+    reading(true);
     get.mockImplementation((path: string) =>
       path === '/achievements' ? Promise.resolve(achievementsFixture([])) : Promise.resolve({}),
     );
@@ -942,9 +952,9 @@ describe('the export announces the achievement it has just earned', () => {
 
     await waitFor(() => expect(card()).toBeTruthy());
     expect(screen.getByText(i18n.t('progress:items.data_exported.label'))).toBeTruthy();
-    // Told to the API all the same, which refuses it like every other write to the
-    // shared account. What must not happen is the card coming back for it.
-    expect(post).toHaveBeenCalledWith('/achievements/seen', { keys: ['data_exported'] });
+    // And nothing told to the API, which would only refuse it: the card is dropped in
+    // the browser, which is what keeps it from coming back on the next read.
+    expect(post).not.toHaveBeenCalledWith('/achievements/seen', { keys: ['data_exported'] });
   });
 });
 
@@ -969,7 +979,7 @@ describe('the account and the password on the demonstration', () => {
     );
 
   it('shows both forms and lets no field of either be reached', () => {
-    demo = true;
+    reading(true);
     const { container } = both();
 
     // Both cards still name themselves and still show their fields.
@@ -985,7 +995,7 @@ describe('the account and the password on the demonstration', () => {
   });
 
   it('changes nothing for an ordinary account', () => {
-    demo = false;
+    reading(false);
     const { container } = both();
 
     expect(container.querySelector('[inert]')).toBeNull();

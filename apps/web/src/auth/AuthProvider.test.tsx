@@ -1,5 +1,7 @@
+import { useEffect, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { signalAchievement, type SignalKey } from '../lib/achievements';
 
 /**
  * The restore-the-session effect against a sign-in happening at the same time.
@@ -41,6 +43,27 @@ function Probe() {
   );
 }
 
+const READER = { ...DEMO, id: 'reader-id', username: 'lecteur', isDemo: false };
+
+/**
+ * A page that reports a signal as it mounts, behind the wait `ProtectedRoute` makes
+ * every page sit through.
+ *
+ * It is the shape that decides where the provider publishes who is reading: a child's
+ * effect runs before its parent's, so a page mounting in the very commit that sets the
+ * user asks first. Published from an effect, the demonstration would send one refused
+ * write per visit whatever the guard in `lib/achievements` says.
+ */
+function Reporting({ signal }: { signal: SignalKey }) {
+  useEffect(() => signalAchievement(signal), [signal]);
+  return <span data-testid="page">page</span>;
+}
+
+function Gate({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  return user && !loading ? children : null;
+}
+
 afterEach(() => {
   cleanup();
   get.mockReset();
@@ -74,6 +97,38 @@ describe('AuthProvider', () => {
     failRefresh();
     await waitFor(() => expect(screen.getByTestId('settled').textContent).toBe('yes'));
     expect(screen.getByTestId('who').textContent).toBe('demo');
+  });
+
+  it('tells the page it is the demonstration before the page can report anything', async () => {
+    get.mockResolvedValue(DEMO);
+
+    render(
+      <AuthProvider>
+        <Gate>
+          <Reporting signal="pyramid_visited" />
+        </Gate>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('page')).toBeTruthy());
+
+    expect(post).not.toHaveBeenCalledWith('/achievements/signal', { key: 'pyramid_visited' });
+  });
+
+  it('lets an ordinary reader report from that same first mount', async () => {
+    get.mockResolvedValue(READER);
+    post.mockResolvedValue({ ok: true });
+
+    render(
+      <AuthProvider>
+        <Gate>
+          <Reporting signal="concept_read" />
+        </Gate>
+      </AuthProvider>,
+    );
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/achievements/signal', { key: 'concept_read' }),
+    );
   });
 
   it('reports nobody signed in when there is no session to restore', async () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { setDemoSession } from '../../lib/demoSession';
 import { onDoubleReload, onDoubleReset } from './registry';
 
 /**
@@ -62,6 +63,9 @@ export function stubSession(session: () => object): void {
 
 onDoubleReset(() => {
   store.session = null;
+  // The provider publishes this from its render and a stubbed session never renders it,
+  // so a file that set it by hand would otherwise hand it to every file after it.
+  setDemoSession(false);
 });
 
 onDoubleReload(async () => {

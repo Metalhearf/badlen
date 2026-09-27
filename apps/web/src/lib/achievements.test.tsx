@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { installLocalStorage } from '../test/localStorage';
-import { ApiError } from './api';
+import { setDemoSession } from './demoSession';
 import { queryClient } from './queryClient';
 import {
   markAchievementsSeen,
@@ -14,11 +14,17 @@ import {
 
 installLocalStorage();
 
-// The real ApiError is kept: the 403 branch of signalAchievement recognises the
-// demo account with an `instanceof` check.
 const { get, post, del } = await import('../test/doubles/api');
 
+/**
+ * Who is reading, said the way the application says it: `AuthProvider` publishes this
+ * from its render, and a stubbed session never renders it.
+ */
 let demo = true;
+const reading = (value: boolean) => {
+  demo = value;
+  setDemoSession(value);
+};
 const { stubSession } = await import('../test/doubles/auth');
 stubSession(() => ({ user: { id: 'u1', isDemo: demo } }));
 /** Two tiers, one earned: enough to watch a single tick land. */
@@ -78,7 +84,7 @@ const mount = () =>
 
 describe('useAchievements', () => {
   beforeEach(async () => {
-    demo = true;
+    reading(true);
     localStorage.clear();
     queryClient.clear();
     get.mockReset();
@@ -101,15 +107,13 @@ describe('useAchievements', () => {
   // masked, so the tick has to show up on its own: folded in anywhere else it sits
   // there unseen until the next navigation or reload, which reads as an achievement
   // that never unlocks.
-  it('ticks a signal the API refused for the demo account, with nothing else re-rendering', async () => {
-    post.mockRejectedValue(new ApiError(403, 'demo read-only'));
+  it('ticks a signal for the demo account without asking, with nothing else re-rendering', async () => {
     mount();
     await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
 
     signalAchievement('privacy_tried');
 
     await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('2'));
-    expect(post).toHaveBeenCalledWith('/achievements/signal', { key: 'privacy_tried' });
   });
 
   /**
@@ -122,7 +126,6 @@ describe('useAchievements', () => {
    * green in silence while every other account got a card for it.
    */
   it('lists what this visit has just earned as unseen, so the card can name it', async () => {
-    post.mockRejectedValue(new ApiError(403, 'demo read-only'));
     mount();
     await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
     expect(screen.getByTestId('unseen').textContent).toBe('');
@@ -135,7 +138,6 @@ describe('useAchievements', () => {
   // Announced once. The component's own memory covers a card only while it stays
   // mounted, and the answer is read again on every navigation.
   it('stops listing a tick the card has announced', async () => {
-    post.mockRejectedValue(new ApiError(403, 'demo read-only'));
     mount();
     await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
 
@@ -162,8 +164,46 @@ describe('useAchievements', () => {
     expect(screen.getByTestId('unseen').textContent).toBe('');
   });
 
+  /**
+   * The console of the account the project shows itself with.
+   *
+   * Both of these used to be sent and refused: fifteen pages of the learning section
+   * raised thirty-eight of them between them, every one a round trip that could only
+   * come back 403. The refusal is right -- the demonstration is read-only on purpose --
+   * so the write is what has to go, decided before the request rather than caught after
+   * it. The ticks above prove the visitor still sees what they just did.
+   */
+  it('sends neither write for the demonstration', async () => {
+    mount();
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
+
+    signalAchievement('privacy_tried');
+    await waitFor(() => expect(screen.getByTestId('unseen').textContent).toBe('privacy_tried'));
+    markAchievementsSeen(['privacy_tried']);
+
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  // The other half, and the half that breaks without anyone noticing: an ordinary
+  // reader's ticks are the API's to keep, and silencing them here would leave a path
+  // that never progresses across sessions.
+  it('sends both writes for an ordinary reader', async () => {
+    reading(false);
+    post.mockResolvedValue({ ok: true });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('done').textContent).toBe('1'));
+
+    signalAchievement('privacy_tried');
+    markAchievementsSeen(['privacy_tried']);
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/achievements/signal', { key: 'privacy_tried' }),
+    );
+    expect(post).toHaveBeenCalledWith('/achievements/seen', { keys: ['privacy_tried'] });
+  });
+
   it('ticks a signal the API accepted, from the answer itself', async () => {
-    demo = false;
+    reading(false);
     post.mockResolvedValue({ ok: true });
     // What the API reports once the signal is recorded.
     get

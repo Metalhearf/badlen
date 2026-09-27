@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, api } from './api';
+import { api } from './api';
 import { onApiWrite } from './apiWrites';
+import { isDemoSession } from './demoSession';
 import { queryClient } from './queryClient';
 import { qk } from './queryKeys';
 import { readStoredJson, removeStored, writeStoredJson } from './storage';
-import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_OPERATIONS_PATH, ACCOUNTS_PATH } from './wealthScreen';
 
 /** One criterion, as the API resolves it. Labels live in the `progress` locale. */
@@ -76,9 +76,9 @@ function readDemoSignals(): Set<string> {
  * Ticks a criterion for the read-only demonstration, in the browser, since the API will
  * not store one for it.
  *
- * `signalAchievement` comes here by itself, off the 403 the demonstration gets. It is
- * exported for the one criterion the browser does not report: the export route answers the
- * demonstration with its file while writing no row, so there is no refusal to catch.
+ * `signalAchievement` comes here by itself, without asking the API first. It is exported
+ * for the one criterion the browser does not report: the export route answers the
+ * demonstration with its file while writing no row, so nothing reports that one.
  *
  * The refetch belongs here and not at the call sites: this store is invisible to the query
  * cache, so a tick nobody invalidates after reads as a criterion that never unlocks.
@@ -123,8 +123,6 @@ function withDemoSignals(data: AchievementsData, keys: Set<string>): Achievement
 }
 
 export function useAchievements() {
-  const { user } = useAuth();
-  const isDemo = user?.isDemo ?? false;
   return useQuery({
     queryKey: ACHIEVEMENTS_KEY,
     // Folded in while the data is being produced, not as a render-time transform: the
@@ -132,7 +130,7 @@ export function useAchievements() {
     // leave the cached answer untouched and nothing would re-render.
     queryFn: async () => {
       const data = await api.get<AchievementsData>('/achievements');
-      return isDemo ? withDemoSignals(data, readDemoSignals()) : data;
+      return isDemoSession() ? withDemoSignals(data, readDemoSignals()) : data;
     },
     staleTime: 60_000,
   });
@@ -188,23 +186,25 @@ const sent = new Set<SignalKey>();
 /**
  * Reports a client-only fact, at most once per page load: the server keeps the
  * first date, so repeating it would only add noise. Failures are swallowed on
- * purpose (the demo account is read-only, and gamification must never break a
- * page).
+ * purpose (gamification must never break a page).
+ *
+ * The demonstration keeps its tick without asking. It used to ask and catch the 403,
+ * which cost a round trip per criterion and filled the console of the very account the
+ * project shows itself with: fifteen pages of the learning section raise nine of these
+ * between them, and every one of them was refused.
  */
 export function signalAchievement(key: SignalKey): void {
   if (sent.has(key)) return;
   sent.add(key);
+  if (isDemoSession()) {
+    rememberDemoAchievement(key);
+    return;
+  }
   void api
     .post('/achievements/signal', { key })
     .then(() => queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY }))
-    .catch((err: unknown) => {
-      // The read-only demo account cannot be written to: keep the tick locally so
-      // the visitor still sees what they just did.
-      if (err instanceof ApiError && err.status === 403) {
-        rememberDemoAchievement(key);
-        return;
-      }
-      // Anything else (offline, restarting API): retry on the next page load.
+    .catch(() => {
+      // Offline, or a restarting API: retry on the next page load.
       sent.delete(key);
     });
 }
@@ -212,15 +212,15 @@ export function signalAchievement(key: SignalKey): void {
 /**
  * Tells the API the celebrations it listed have been shown, so they never come back.
  *
- * The demonstration's own pending ticks are dropped here rather than reported, the shared
+ * The demonstration's own pending ticks are dropped here and nothing is sent, the shared
  * account being refused this route like every other write. Forgetting them is what keeps
  * the card from being raised a second time by the next read.
  */
 export function markAchievementsSeen(keys: string[]): void {
   for (const key of keys) demoUnseen.delete(key);
+  if (isDemoSession()) return;
   void api.post('/achievements/seen', { keys }).catch(() => {
-    // Nothing to do: the celebration was shown, and the next read will retry. The
-    // demonstration is refused outright and has nothing left to retry for.
+    // Nothing to do: the celebration was shown, and the next read will retry.
   });
 }
 
