@@ -88,9 +88,9 @@ describe('the hover bubble of a chart', () => {
   });
 
   it('styles no bubble through contentStyle or itemStyle', () => {
-    // Les deux props par lesquelles on repare une couleur au lieu de la deplacer.
-    // `contentStyle` ne peut d'ailleurs pas la reparer : elle habille l'enveloppe, et
-    // la couleur qui cache le montant est un style en ligne sur l'item a l'interieur.
+    // The two props through which a colour gets repaired instead of moved. `contentStyle`
+    // cannot repair it anyway: it dresses the envelope, and the colour hiding the amount
+    // is an inline style on the item inside.
     for (const { file, text } of SOURCES) {
       expect(text, file).not.toMatch(/\bcontentStyle=/);
       expect(text, file).not.toMatch(/\bitemStyle=/);
@@ -103,8 +103,8 @@ describe('ChartTooltip, the owner of the drawing', () => {
   const KIT = readSource('components/analytics/chartKit.tsx');
 
   it('spends the series colour on the dot alone, and on no word', () => {
-    // Sur le code seul : le bloc de commentaire au-dessus explique justement d ou
-    // recharts tire cette couleur, et le compter serait compter la prose.
+    // On the code alone: the block above explains where recharts takes that colour from,
+    // so counting it would be counting the prose.
     const spent = CODE.replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n')
       .filter((l) => /\bentry\.color\b/.test(l));
@@ -113,25 +113,25 @@ describe('ChartTooltip, the owner of the drawing', () => {
   });
 
   it('borrows the house card and row, with no classes of its own', () => {
-    // Une treizieme variante serait une bulle de plus a tenir en phase. Aucune classe
-    // ici : tout le dessin est `TooltipShell` et `Row`, celui que l'application
-    // dessinait deja a la main dans ses propres bulles (les blocs de l'allocation, la
-    // courbe empilee, les creux, les calculatrices).
+    // Another variant would be one more bubble to keep in step. No classes here: the whole
+    // drawing is `TooltipShell` and `Row`, which is what the app already draws by hand in
+    // its own bubbles (the allocation blocks, the stacked curve, the dips, the
+    // calculators).
     expect(CODE).toMatch(/from '\.\/analytics\/chartKit'/);
     expect(CODE).not.toMatch(/className=/);
   });
 
   it('lets the row paint the colour as a shape and the ink as words', () => {
-    // Jusqu a ce que chartKit.tsx exporte ensuite : la liste de parametres de Row se
-    // ferme sur un `}` en premiere colonne, donc cette accolade n est pas la fin.
+    // Up to whatever chartKit.tsx exports next: Row's parameter list closes on a `}` in
+    // the first column, so that brace is not the end of the function.
     const body = /export function Row\(([\s\S]*?)(?:\n\/\*\*|\nexport |$)/.exec(KIT);
     expect(body, 'Row n est plus une fonction declaree dans chartKit.tsx').toBeTruthy();
     const row = body![1]!;
     expect(row).toContain('style={{ background: color }}');
     expect(row).toContain('text-ink-soft');
     expect(row).toContain('text-ink');
-    // Et `color` ne sert a rien d'autre : ni a un mot, ni a une bordure. Restent la
-    // ligne de destructuration et son type, qui ne peignent rien.
+    // And `color` serves nothing else, neither a word nor a border. What is left is the
+    // destructuring line and its type, which paint nothing.
     for (const line of row.split('\n').filter((l) => /\bcolor\b/.test(l))) {
       expect(line.trim(), line.trim()).toMatch(/^(?:color,|color: string;|.*background: color)/);
     }
@@ -151,11 +151,10 @@ describe('the twenty-four palettes', () => {
   });
 
   it('say why #000 was illegible: it fails the floor on appearances of its own', () => {
-    // Le defaut du mainteneur : recharts ecrit `#000` des que la serie ne declare pas de
-    // couleur, ce que font quatre graphiques (barres colorees par `<Cell>`, camembert de
-    // `<Cell>`s). Le nombre d'apparences concernees bouge avec les jetons ; ce qui ne
-    // bouge pas, et ce qui est affirme ici, c'est qu'un noir fixe ne peut pas etre un
-    // defaut sur un fond que le lecteur choisit.
+    // recharts writes `#000` as soon as a series declares no colour, which is what a bar
+    // or a pie coloured per `<Cell>` does. How many appearances that fails on moves with
+    // the tokens; what does not move, and what is asserted here, is that a fixed black
+    // cannot be a default on a ground the reader picks.
     const sombres = PALETTES.filter((p) => contrast('#000000', p.tokens[GROUND]!) < TEXT_MIN);
     expect(sombres.map((p) => p.name).join(', ')).not.toBe('');
     const pire = worst((t) => contrast('#000000', t[GROUND]!));
@@ -163,9 +162,9 @@ describe('the twenty-four palettes', () => {
   });
 
   it('say why a series colour is not an ink, light appearances included', () => {
-    // `index.css` l'ecrit : les `--c-*` sont des aplats et des traits, pas de l'encre.
-    // Deux d'entre eux etaient l'encre d'un montant, et le pire des deux echoue en
-    // clair, pas en sombre : ce n'est pas un defaut d'apparence sombre.
+    // `index.css` says it: the `--c-*` set are fills and strokes, not ink. Two of them
+    // were the ink of an amount, and the worse of the two fails in the light appearance
+    // rather than the dark one, so this is not a dark-mode defect.
     const under = (token: string) =>
       PALETTES.filter((p) => contrast(p.tokens[token]!, p.tokens[GROUND]!) < TEXT_MIN).length;
     expect(under('--c-cash')).toBeGreaterThan(0);
@@ -176,11 +175,10 @@ describe('the twenty-four palettes', () => {
   });
 
   it('say why the default was invisible on the other charts', () => {
-    // Les quatre autres encres que recharts prenait tenaient le plancher partout, et
-    // pas par chance : `--brand` est l'identite, `--ink-faint` est de l'encre, et les
-    // deux polarites sont tenues au-dessus de 4.5:1 contre `--surface` par
-    // `skinPreviewContrast.test.ts`. D'ou un defaut lu sur les quatre graphiques
-    // sans couleur de serie et sur eux seuls.
+    // The other four inks recharts took clear the floor everywhere, and not by luck:
+    // `--brand` is the identity, `--ink-faint` is ink, and the two polarities are held
+    // above 4.5:1 against `--surface` by `skinPreviewContrast.test.ts`. Which is why the
+    // defect reads on the charts with no series colour and on those alone.
     for (const token of ['--brand', '--positive', '--negative', '--ink-faint']) {
       const low = worst((t) => contrast(t[token]!, t[GROUND]!));
       expect(low[1], `${token} ${low[0]}`).toBeGreaterThanOrEqual(TEXT_MIN);

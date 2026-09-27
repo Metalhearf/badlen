@@ -65,10 +65,10 @@ describe("the returns calendar's tinted cells", () => {
   });
 
   it('leaves no colour on the table: every ceiling is the largest one that passes', () => {
-    // Un plafond en dessous du maximum coûte de la teinte pour rien, et la teinte est ce
-    // que ce composant raconte. Donc chaque palette est soit à 50 %, la valeur d'avant
-    // qu'on ne dépasse pas, soit exactement au point où un pour cent de plus tomberait
-    // sous le seuil. C'est aussi ce qui empêche d'arrondir un plafond « à peu près ».
+    // A ceiling under the maximum spends tint for nothing, and tint is what this
+    // component says. So every palette is either at 50 %, the bound nothing goes past, or
+    // exactly at the point where one more percent would fall under the threshold. It is
+    // also what stops a ceiling being rounded to roughly the right number.
     for (const palette of PALETTES) {
       const cap = ceiling(palette);
       if (cap === FORMER_CEILING) continue;
@@ -80,8 +80,8 @@ describe("the returns calendar's tinted cells", () => {
   });
 
   it('leaves the palettes that were already legal exactly as they were', () => {
-    // Le nombre est ici pour que la prochaine correction d'accent, qui déplace ces
-    // plafonds sans le vouloir, dise combien de palettes elle repeint.
+    // The list is here so the next accent correction, which moves these ceilings without
+    // meaning to, says how many palettes it repaints.
     const untouched = PALETTES.filter((p) => ceiling(p) === FORMER_CEILING);
     expect(untouched.map((p) => p.name)).toEqual([
       'badlen light',

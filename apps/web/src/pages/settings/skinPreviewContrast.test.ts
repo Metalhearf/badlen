@@ -119,14 +119,14 @@ describe("l'apercu de palette", () => {
   });
 
   it('measures the tokens the component actually draws', () => {
-    // Sans ces trois-la, un composant refondu ferait passer ce fichier a vide: il
-    // mesurerait `undefined` contre `undefined`, ou plus exactement ne mesurerait rien.
+    // Without these three, a rewritten component would run this file on nothing: it
+    // would measure `undefined` against `undefined`, which is to say measure nothing.
     expect(PREVIEW_SOURCE, 'function SkinPreview() introuvable').not.toBe('');
     expect(CURVE_TOKEN, 'aucun stroke: var(--x) dans SkinPreview').toBeTruthy();
     expect(GRADIENT_TOKENS, 'les deux arrets du degrade').toHaveLength(2);
-    // Le degrade est le trait delave: une autre teinte dessous et la courbe flotte.
+    // The gradient is the stroke washed out: another hue underneath and the curve floats.
     expect(new Set(GRADIENT_TOKENS)).toEqual(new Set([CURVE_TOKEN]));
-    // Le fond contre lequel tout ce fichier mesure. S'il change, les chiffres aussi.
+    // The ground this whole file measures against. Change it and the figures move.
     expect(PREVIEW_SOURCE).toContain('bg-surface');
   });
 
@@ -139,10 +139,10 @@ describe("l'apercu de palette", () => {
   });
 
   it('clears the text floor on its worst curve, not only the floor a line owes', () => {
-    // La courbe est peinte dans `--brand`, pousse au plancher du texte contre ses trois
-    // fonds (`test/accentsAsInk.test.ts`), donc elle tient 4.5 et pas seulement les 3
-    // d'un trait. Tenu contre le plancher et jamais contre le chiffre du jour :
-    // assombrir un jeton ameliore le contraste, et l'epingler en ferait un echec.
+    // The curve is painted in `--brand`, which is tuned to the text floor against all
+    // three grounds (`test/accentsAsInk.test.ts`), so it holds 4.5 rather than the 3 a
+    // line owes. Held against the floor and never against today's figure: darkening a
+    // token improves the contrast, and pinning it would call that a failure.
     const pire = COMBINATIONS.map(
       (c) => [`${c.skin} ${c.mode}`, againstSurface(c.tokens, CURVE_TOKEN!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
@@ -151,9 +151,9 @@ describe("l'apercu de palette", () => {
   });
 
   it('keeps the pair of figures legible, the red as much as the green', () => {
-    // La perte est la raison d'etre de la paire: le rouge d'une palette est la couleur la
-    // plus difficile a placer, et c'est celle qui a le plus souvent mal tourne. Du texte
-    // de 8px, donc le seuil du texte ordinaire et pas celui du grand texte.
+    // The loss is why the pair is here: a palette's red is its hardest colour to place.
+    // This is 8px text, so it owes the ordinary text threshold and not the large-text
+    // one.
     for (const c of COMBINATIONS) {
       expect(againstSurface(c.tokens, '--negative'), `${c.skin} ${c.mode}`).toBeGreaterThanOrEqual(
         TEXT_MIN,
@@ -165,15 +165,14 @@ describe("l'apercu de palette", () => {
   });
 
   it('has no slack on the pair: the worst palette holds at 4.952', () => {
-    // Ce plancher-la n'est pas serre, il est atteint. Le pire des vingt-quatre rouges et
-    // verts passe de peu, et le dire ici est ce qui empeche de croire qu'il reste de la
-    // place: la prochaine palette qui vise "a peu pres 4.5" rougira, et c'est voulu.
-    // Trois decimales parce qu'a deux, 4.50 ne se distingue plus d'un echec.
+    // This floor is not comfortable, it is met. The worst of the twenty-four reds and
+    // greens clears it narrowly, and saying so here is what stops anyone believing there
+    // is room left: the next palette aiming at "about 4.5" reddens, which is the point.
+    // Three decimals, because at two 4.50 no longer reads apart from a failure.
     //
-    // C'etait catppuccin clair a 4.501 tant que `--positive` et `--negative` n'etaient
-    // reglees que contre `--surface`. Elles le sont maintenant contre les trois fonds
-    // (`test/accentsAsInk.test.ts`), donc la palette la plus juste contre `--surface`
-    // seule a change avec elles.
+    // Which palette is tightest moves with the tokens: `--positive` and `--negative` are
+    // tuned against all three grounds (`test/accentsAsInk.test.ts`), not against
+    // `--surface` alone.
     const pire = COMBINATIONS.flatMap((c) =>
       (['--negative', '--positive'] as const).map(
         (token) => [`${c.skin} ${c.mode} ${token}`, againstSurface(c.tokens, token)] as const,

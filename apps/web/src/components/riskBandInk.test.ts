@@ -51,9 +51,9 @@ describe('the ink of the risk band', () => {
   });
 
   it("paints no label in a band's colour", () => {
-    // `band.color` a sa place sur la barre et nulle part ailleurs dans cette tuile. La
-    // regle porte sur `color:`, la propriete du texte, et laisse passer le `color=` que
-    // la barre recoit en attribut.
+    // `band.color` belongs on the bar and nowhere else in this tile. The rule is about
+    // `color:`, the text property, and lets through the `color=` the bar takes as an
+    // attribute.
     expect(RISK_SOURCE).toContain('<Bar pct={data.risk.score} color={band.color} />');
     expect(RISK_SOURCE).not.toMatch(/color:\s*band\.color/);
   });
@@ -67,12 +67,11 @@ describe('the ink of the risk band', () => {
   });
 
   it('keeps the text floor on its worst ink', () => {
-    // 4.86 jusqu'a ce que `--ink` de solarized soit poussee au plancher du texte contre
-    // `--surface-2`, ou elle valait 3.94 (voir `test/inkOnGrounds.test.ts`): le meme
-    // jeton dessine sur les trois fonds, donc la corriger sur le pire les remonte tous.
-    // `--ink` sur `--surface` est le texte courant de toute l'application, donc ce
-    // chiffre est celui de la page entiere et pas d'une tuile, et il est ici pour qu'une
-    // palette qui l'abaisse rougisse sur la ligne qui le nomme plutot que nulle part.
+    // One token draws on all three grounds, so raising it on its worst one raises them
+    // all; `test/inkOnGrounds.test.ts` holds the same token against `--surface-2`.
+    // `--ink` on `--surface` is the running text of the whole application, so this figure
+    // belongs to the page rather than to a tile, and it is here so a palette that lowers
+    // it reddens on the line that names it rather than nowhere.
     const pire = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface']!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
@@ -81,10 +80,9 @@ describe('the ink of the risk band', () => {
   });
 
   it('counts what the ramp gives as ink, and how many combinations fall under 4.5', () => {
-    // La mesure qui a decide du changement, gardee ici parce qu'elle est la raison du
-    // fichier. Elle porte sur les jetons de la rampe, que `riskBand` continue de
-    // renvoyer pour la barre: si une palette repeint l'un d'eux, ce nombre bouge et le
-    // commentaire ci-dessus cesse d'etre vrai en silence.
+    // The measurement this file exists for. It reads the ramp's tokens, which `riskBand`
+    // still returns for the bar: repaint one of them in a palette and this count moves,
+    // and the paragraph above stops being true without a word.
     const tokens = BANDS.map((b) => /var\((--[a-z0-9-]+)\)/.exec(b.color)![1]!);
     const ratios = PALETTES.flatMap((p) =>
       tokens.map(
@@ -92,9 +90,9 @@ describe('the ink of the risk band', () => {
       ),
     );
 
-    // Quatre jetons sur vingt-quatre apparences : ce nombre-la est structurel et reste
-    // affirme. Combien d'entre eux echouent bouge avec les jetons, donc c'est la
-    // propriete qui est tenue, pas le recensement du jour.
+    // Four tokens over twenty-four appearances: that product is structural and stays
+    // asserted. How many of them fail moves with the tokens, so the property is what is
+    // held rather than today's tally.
     expect(ratios).toHaveLength(96);
     expect(ratios.filter(([, r]) => r < TEXT_MIN).length).toBeGreaterThan(0);
 

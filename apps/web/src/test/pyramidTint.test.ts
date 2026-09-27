@@ -69,10 +69,10 @@ describe("the pyramid's tinted tiers", () => {
   });
 
   it('leaves no needless slack: one palette is what decides the strength', () => {
-    // La part est le plus grand nombre qui passe partout, et la palette qui la fixe est
-    // celle dont l'encre a le moins de place au-dessus d'une teinte vive. Le dire ici est
-    // ce qui empeche de baisser la pyramide plus qu'il ne faut, et ce qui fera rougir la
-    // prochaine palette dont une teinte serait plus claire que ses voisines.
+    // The share is the largest number that passes everywhere, and the palette that fixes
+    // it is the one whose ink has the least room above a vivid hue. Saying so here is
+    // what stops the pyramid being lowered further than it needs to be, and what reddens
+    // on the next palette with a hue lighter than its neighbours.
     const worst = PALETTES.flatMap((palette) =>
       HUES.map(
         (hue) =>

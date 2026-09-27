@@ -45,8 +45,8 @@ describe('the chosen box', () => {
   });
 
   it('detaches its border from the card that carries it, everywhere', () => {
-    // Le trait retenu doit d'abord exister a l'oeil: une bordure --brand qui se confond
-    // avec --surface ne met rien en avant, quelle que soit son epaisseur.
+    // The picked border has to exist to the eye first: a --brand border that merges into
+    // --surface highlights nothing, whatever its thickness.
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--brand']!, p.tokens['--surface']!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,
@@ -66,12 +66,12 @@ describe('the chosen box', () => {
   });
 
   /**
-   * La raison d'etre de l'epaisseur, et elle est mesuree plutot que plaidee.
+   * Why the ring has a thickness, measured rather than argued.
    *
-   * Si la seule teinte suffisait, ce test echouerait: il affirme qu'au moins une
-   * palette ne distingue pas --brand de --line. Le jour ou plus aucune ne le fait,
-   * l'anneau devient discutable et cette assertion le dira. En attendant, elle
-   * empeche quiconque de retirer l'epaisseur en croyant la couleur suffisante.
+   * If the hue were enough on its own this test would fail: it asserts that at least one
+   * palette cannot tell --brand from --line. The day none of them does, the ring becomes
+   * arguable and this assertion says so. Until then it stops anyone dropping the
+   * thickness in the belief that the colour carries it.
    */
   it('cannot rest on the hue alone: one palette collapses the two borders', () => {
     const parPalette = PALETTES.map(
@@ -79,14 +79,14 @@ describe('the chosen box', () => {
     );
     const pire = parPalette.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
     expect(pire[1], pire[0]).toBeLessThan(NON_TEXT_MIN);
-    // Et ce n'est pas un accident isole d'une seule apparence.
+    // And it is not one appearance's accident.
     expect(parPalette.filter(([, r]) => r < NON_TEXT_MIN).length).toBeGreaterThanOrEqual(2);
   });
 
   it('leaves the box not taken legible rather than greyed out', () => {
-    // Son titre passe a --ink-soft et rien d'autre ne bouge: pas d'opacite, qui
-    // emporterait le contraste du texte avec elle. La comparaison entre les deux
-    // cases est tout l'interet de ces cases, donc l'ecartee doit rester lue.
+    // Its title drops to --ink-soft and nothing else moves. No opacity, which would take
+    // the text contrast down with it: comparing the two boxes is the whole point of
+    // having two, so the one not taken has to stay readable.
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink-soft']!, p.tokens['--surface']!), p.name).toBeGreaterThan(
         4.5,
@@ -95,21 +95,20 @@ describe('the chosen box', () => {
   });
 
   /**
-   * Les puces de la case retenue, et les deux mesures qui decident de leur forme.
+   * The chips of the picked box, and the two measurements that decide their shape.
    *
-   * Le signe est rempli en --positive ou --negative, glyphe evide en --surface. Ces deux
-   * jetons sont ceux que l'app depense sur un gain contre une perte, et chaque palette
-   * les regle pour tenir en texte sur --surface: c'est donc exactement le rapport que la
-   * puce pleine met en jeu, pour le fond comme pour le glyphe, et il se mesure ici plutot
-   * que de se supposer.
+   * The sign is filled in --positive or --negative with the glyph knocked out in
+   * --surface. Those are the two tokens the app spends on a gain against a loss, and
+   * every palette tunes them to hold as text on --surface, which is exactly the ratio a
+   * filled chip puts at stake for its ground and for its glyph alike.
    */
   it('fills its chips in a colour that is legible on all twenty-four palettes', () => {
     for (const p of PALETTES) {
       for (const token of ['--positive', '--negative']) {
-        // Le meme chiffre porte deux exigences a la fois: le glyphe --surface sur le
-        // fond colore (4.5:1, WCAG 1.4.3) et le bord de la puce contre la carte qui la
-        // porte (3:1, WCAG 1.4.11), puisque la puce n'a pas de trait et se decoupe sur
-        // --surface. La plus haute des deux barres suffit.
+        // One figure carries two requirements: the --surface glyph on the coloured ground
+        // (4.5:1, WCAG 1.4.3) and the edge of the chip against the card holding it (3:1,
+        // WCAG 1.4.11), the chip having no stroke and cutting straight out of --surface.
+        // Clearing the higher of the two bars clears both.
         expect(
           contrast(p.tokens[token]!, p.tokens['--surface']!),
           `${p.name} ${token}`,
@@ -119,19 +118,13 @@ describe('the chosen box', () => {
   });
 
   /**
-   * Pourquoi la puce etait pleine, et ce que la mesure en dit maintenant.
+   * Whether the hue could ride on the glyph alone, over the chip's usual --surface-2.
    *
-   * Le geste evident etait de garder --surface-2 et de teinter le seul glyphe, ce que le
-   * proprietaire a demande a minima. Il ne tenait pas: ce rapport tombait a 3.31:1 dans
-   * dracula sombre, sous les 4.5:1 qu'un glyphe de cette taille reclame, et six palettes
-   * restaient sous la barre. C'est ce chiffre-la qui a decide du remplissage.
-   *
-   * Il a cesse d'etre vrai. --positive et --negative sont desormais reglees au plancher
-   * du texte contre les trois fonds, --surface-2 compris (`test/accentsAsInk.test.ts`),
-   * donc le pire des quarante-huit rapports vaut 4.500 et plus aucun n'est sous la
-   * barre. La puce reste pleine parce que c'est ce que le composant dessine, pas parce
-   * qu'une mesure l'y oblige: le choix est redevenu un choix, et il appartient au
-   * proprietaire. Ce que cette assertion tient maintenant, c'est le fait nouveau.
+   * --positive and --negative are tuned to the text floor against all three grounds,
+   * --surface-2 included (`test/accentsAsInk.test.ts`), so the worst of the forty-eight
+   * ratios is 4.500 and none is under the bar. The chip stays filled because that is what
+   * the component draws, not because a measurement forces it: the choice is a choice, and
+   * it belongs to the owner. What this assertion holds is the measurement.
    */
   it('leaves the hue on the one glyph that can carry it', () => {
     const ecarts = PALETTES.flatMap((p) =>
@@ -142,33 +135,27 @@ describe('the chosen box', () => {
     );
     const pire = ecarts.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
     expect(pire[0]).toBe('nord dark --negative');
-    // Trois decimales: a deux, 4.50 ne se distingue plus d'un echec.
+    // Three decimals: at two, 4.50 no longer reads apart from a failure.
     expect(Number(pire[1].toFixed(3))).toBe(4.5);
     expect(ecarts.filter(([, r]) => r < TEXT_MIN).map(([n]) => n)).toEqual([]);
   });
 
   /**
-   * Et la couleur reste une addition: la case ecartee garde exactement la puce grise
-   * qu'elle avait, --ink sur --surface-2, donc la comparaison ne perd rien a ne pas
-   * etre coloriee.
+   * The colour stays an addition: the box not taken keeps the grey chip it always had,
+   * --ink on --surface-2, so the comparison loses nothing by going uncoloured.
    *
-   * Ce que la mesure avait trouve au passage, et qui etait anterieur a la couleur:
-   * cette puce grise ne tenait pas 4.5:1 partout. Solarized sombre etait a 3.94 et
-   * solarized clair a 4.14, les deux seules sous la barre, et c'etait vrai des deux
-   * cases depuis que la puce existe. Ce fichier a longtemps fige ces deux chiffres pour
-   * qu'on ne les aggrave pas, ce qui etait la bonne chose a faire tant que personne
-   * n'avait mesure d'ou ils venaient: pas de cette puce, mais de `--ink` sur
-   * `--surface-2`, une paire que trente autres accompagnaient sous le plancher. Elles
-   * sont corrigees et tenues par `test/inkOnGrounds.test.ts`; ce qui etait un chiffre a
-   * ne pas aggraver est devenu un plancher a tenir, et l'assertion le dit ainsi.
+   * That pair is not this chip's own business. `--ink` on `--surface-2` is where every
+   * ink of the app sits when it draws on the second ground, and `test/inkOnGrounds.test.ts`
+   * is what holds it to the text floor. Here it is a floor to clear rather than a figure
+   * to avoid worsening.
    */
   it('keeps the chips of the box not taken above the text floor', () => {
     const sous = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface-2']!)] as const,
     ).filter(([, r]) => r < TEXT_MIN);
     expect(sous.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([]);
-    // Le plancher du non-texte est tenu de tres loin par la meme mesure, et le dire
-    // garde visible que cette puce porte les deux exigences a la fois.
+    // The non-text floor is cleared by a wide margin by the same measurement, and saying
+    // so keeps it visible that this chip carries both requirements at once.
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens['--surface-2']!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,
@@ -177,13 +164,12 @@ describe('the chosen box', () => {
   });
 
   /**
-   * Pourquoi la mise en avant de la case elle-meme ne passe pas par un fond.
+   * Why the highlight on the box itself does not go through a ground.
    *
-   * Teinter la case retenue en --brand-soft serait le geste evident, et il ne dit rien:
-   * dans nord clair ce token *est* --surface, au pixel pres, et nulle part il ne
-   * s'en detache de plus de 1.25:1. Un fond ne peut donc porter la decision dans
-   * aucune palette. Cette assertion garde la trace de la mesure, pour que le prochain
-   * qui aura l'idee la trouve faite plutot qu'a refaire.
+   * Tinting the picked box in --brand-soft is the obvious gesture and it says nothing: in
+   * nord light that token *is* --surface to the pixel, and nowhere does it detach by more
+   * than 1.25:1. So no palette lets a ground carry the decision. This assertion keeps the
+   * measurement, so the next person with the idea finds it done rather than to redo.
    */
   it('could not go through a brand-soft ground, which detaches nowhere', () => {
     const ecarts = PALETTES.map(

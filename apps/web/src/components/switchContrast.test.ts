@@ -53,8 +53,8 @@ describe("l'interrupteur", () => {
   });
 
   it('keeps its floor on both tracks, in every palette', () => {
-    // Tenu contre le plancher et jamais contre le chiffre du jour : foncer une encre
-    // ameliore le contraste, et une assertion sur le rapport exact en ferait un echec.
+    // Held against the floor and never against today's figure: darkening an ink improves
+    // the contrast, and an assertion on the exact ratio would call that a failure.
     const pire = (track: string) =>
       PALETTES.map((p) => [p.name, knobAgainst(p.tokens, track)] as const).reduce((bas, cur) =>
         cur[1] < bas[1] ? cur : bas,
@@ -68,8 +68,8 @@ describe("l'interrupteur", () => {
   });
 
   it('needs both of its edges: neither the knob nor its ring is enough alone', () => {
-    // La raison d'etre du rond a deux couleurs. Chacune tombe sous le plancher dans une
-    // palette, et pas la meme, donc retirer l'une ou l'autre casse l'etat a l'arret.
+    // Why the knob carries two colours. Each falls under the floor in some palette, and
+    // not the same one, so dropping either breaks the off state.
     const disqueSeul = PALETTES.map((p) =>
       contrast(p.tokens['--surface']!, p.tokens['--line-strong']!),
     );
@@ -81,8 +81,8 @@ describe("l'interrupteur", () => {
   });
 
   it('does not rest the on state on the track colour alone', () => {
-    // La piste en marche doit deja se detacher de la carte qui la porte, sinon un
-    // interrupteur allume ressemble a un trou dans la carte.
+    // The on track has to stand out from the card carrying it, or a switch that is on
+    // reads as a hole in the card.
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--brand']!, p.tokens['--surface']!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,

@@ -48,11 +48,11 @@ describe('the inks on their grounds', () => {
   });
 
   it('leaves no slack on --surface-2, which is the ground that decides', () => {
-    // Le plancher n'est pas confortable, il est atteint: trente et une valeurs ont ete
-    // poussees jusqu'a lui et pas au-dela. Le dire ici est ce qui empeche de croire
-    // qu'il reste de la place, et la prochaine palette qui vise « a peu pres 4,5 »
-    // rougira. C'est aussi ce qui rend le choix de --surface-2 visible: c'est contre lui
-    // que les vingt-quatre palettes sont le plus juste, jamais contre --surface.
+    // The floor is not comfortable, it is met: the values were pushed to it and no
+    // further. Saying so here is what stops anyone believing there is room left, and it
+    // reddens on the next palette aiming at "about 4.5". It also makes the choice of
+    // --surface-2 visible: that is the ground the twenty-four palettes are tightest
+    // against, never --surface.
     const worst = PALETTES.flatMap((palette) =>
       INKS.flatMap((ink) =>
         GROUNDS.map(
@@ -70,13 +70,12 @@ describe('the inks on their grounds', () => {
   });
 
   it('holds 4.5:1 for the three inks on --brand-soft, the fourth ground', () => {
-    // --brand-soft est le surlignage de la ligne choisie, et vingt-huit endroits de `src`
-    // ecrivent des mots dessus: la ligne selectionnee du tableau de Monte Carlo, la carte
-    // d'un objectif atteint, l'entree active de la navigation. Aucun test ne l'avait
-    // jamais mesure, et --ink-faint y manquait le plancher sur trois palettes sombres
-    // (4,27:1 au pire, badlen sombre). Ce sont les trois --brand-soft qui ont bouge, de
-    // moins de 0,02 de clarte, parce que les encres sont deja au plancher contre
-    // --surface-2 et n'ont plus nulle part ou aller.
+    // --brand-soft is the highlight of a picked row, and words are written on it all over
+    // `src`: the selected row of the Monte Carlo table, the card of a goal that is met,
+    // the active entry of the navigation. It is a ground like the other three, so the
+    // inks owe it the same floor. When one of them misses it, --brand-soft is what moves:
+    // the inks are already at the floor against --surface-2 and have nowhere left to
+    // go.
     for (const palette of PALETTES) {
       expect(palette.tokens['--brand-soft'], `${palette.name} --brand-soft`).toMatch(
         /^#[0-9a-f]{6}$/i,

@@ -58,10 +58,9 @@ describe('the accents as ink', () => {
   });
 
   it('leaves no slack: the floor is reached rather than cleared comfortably', () => {
-    // Trente-quatre valeurs d'accent, puis douze de --gold et trois de --brand-soft, ont
-    // ete poussees jusqu'a lui et pas au-dela. Le dire ici est ce qui empeche de croire
-    // qu'il reste de la place, et la prochaine palette qui viserait « a peu pres 4,5 »
-    // rougira.
+    // The accent values were pushed to the floor and no further. Saying so here is what
+    // stops anyone believing there is room left, and it reddens on the next palette that
+    // aims at "about 4.5".
     const worst = PALETTES.flatMap((palette) =>
       ACCENTS.flatMap((accent) =>
         GROUNDS.map(
@@ -78,11 +77,10 @@ describe('the accents as ink', () => {
   });
 
   it("keeps the primary button's label legible on its own fill", () => {
-    // Le bouton primaire est `bg-brand text-paper`, donc l'exigence « --brand contre
-    // --paper » ci-dessus est litteralement celle de son libelle. Le passage complet le
-    // trouvait a 3.96:1 sur six palettes claires, sur sept routes: c'est le controle le
-    // plus repandu de l'application, et le mesurer sous son propre nom est ce qui
-    // empeche de defaire la correction en croyant ne toucher qu'un jeton.
+    // The primary button is `bg-brand text-paper`, so the "--brand against --paper"
+    // requirement above is literally the one its label owes. It is the most widespread
+    // control of the application, and measuring it under its own name is what stops the
+    // fix being undone by somebody who believes they are moving one token.
     for (const palette of PALETTES) {
       expect(
         contrast(palette.tokens['--brand']!, palette.tokens['--paper']!),
