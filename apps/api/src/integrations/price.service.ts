@@ -18,6 +18,20 @@ const BINANCE_BUDGET_MS = 45_000;
 const BINANCE_MAX_PAGES = 40;
 
 /**
+ * One outbound `simple/price` call and everyone it answers for.
+ *
+ * `ids` is still being filled while the batch waits its turn, so it is a set and not a
+ * list: a caller arriving behind another adds its coins to the same request rather than
+ * opening a second one. `resolve` hands the whole answer to every member, and each
+ * reads its own coins out of it.
+ */
+interface PriceBatch {
+  ids: Set<string>;
+  answer: Promise<Record<string, number>>;
+  resolve: (answer: Promise<Record<string, number>>) => void;
+}
+
+/**
  * What a Binance walk brings back: the days it got, and the outage that stopped it
  * when one did. `outage: null` with an empty list means the pair has no history,
  * which is an answer; a list plus an outage means the depth is short for a reason.
@@ -27,11 +41,24 @@ export interface BinanceHistory {
   outage: SourceUnavailableError | null;
 }
 
+/** A batch nobody has called yet, whose answer is adopted from the call that carries it. */
+function pendingBatch(): PriceBatch {
+  let resolve!: (answer: Promise<Record<string, number>>) => void;
+  const answer = new Promise<Record<string, number>>((ok, fail) => {
+    resolve = (from) => from.then(ok, fail);
+  });
+  return { ids: new Set(), answer, resolve };
+}
+
 /** Crypto prices in EUR from CoinGecko. Uses the free Demo key if configured. */
 @Injectable()
 export class PriceService {
   private readonly logger = new Logger(PriceService.name);
   private readonly demoKey?: string;
+  /** The quote call that is out, or null when the source is free to be asked. */
+  private inFlight: Promise<void> | null = null;
+  /** The coins asked for while it was out, which go together when it comes back. */
+  private waiting: PriceBatch | null = null;
 
   constructor(config: ConfigService<AppConfig, true>) {
     this.demoKey = config.get('COINGECKO_DEMO_KEY', { infer: true });
@@ -47,11 +74,65 @@ export class PriceService {
    * Prices for the coins CoinGecko knows. Throws SourceUnavailableError when
    * CoinGecko is unreachable; a coin it answers about without a usable number is
    * left out of the map, so the caller stores nothing rather than storing a zero.
+   *
+   * Asks that overlap in time travel together: one call is out at a time, and every
+   * ask arriving while it is out joins the next one.
+   *
+   * The refresh button holds each line to its own wait, deliberately, because two lines
+   * are two prices. What a line cannot know is that five neighbours share its provider:
+   * six crypto rows clicked down a column were six distinct requests, and keyless
+   * CoinGecko serves five a minute, so the sixth met a refusal that then covered the
+   * whole minute for every coin. This endpoint takes a list, so they become one request
+   * rather than a queue: grouping costs a row nothing, pacing would have cost it the
+   * seconds the reader is watching.
+   *
+   * A member reads only the ids it asked for, and a call that failed throws into all of
+   * them, so no row is answered from a neighbour's coin and none fails in silence.
    */
   async getCryptoPricesEur(coingeckoIds: string[]): Promise<Record<string, number>> {
     const ids = [...new Set(coingeckoIds)].filter(Boolean);
     if (ids.length === 0) return {};
 
+    const answered = await this.batched(ids);
+    const out: Record<string, number> = {};
+    for (const id of ids) {
+      const price = answered[id];
+      if (price !== undefined) out[id] = price;
+    }
+    return out;
+  }
+
+  /** The batch this ask belongs to: the one in flight is closed, so it is the next one. */
+  private batched(ids: string[]): Promise<Record<string, number>> {
+    if (this.inFlight === null) return this.send(ids);
+    this.waiting ??= pendingBatch();
+    for (const id of ids) this.waiting.ids.add(id);
+    return this.waiting.answer;
+  }
+
+  /** Make the call, and hand the gate to whoever queued behind it. */
+  private send(ids: string[]): Promise<Record<string, number>> {
+    const answer = this.fetchPricesEur(ids);
+    // Handed on synchronously when this settles: an ask arriving in between must find
+    // the gate shut and queue, rather than opening a second call beside the queued one.
+    this.inFlight = answer.then(
+      () => this.handOver(),
+      () => this.handOver(),
+    );
+    return answer;
+  }
+
+  private handOver(): void {
+    const waiting = this.waiting;
+    this.waiting = null;
+    if (!waiting) {
+      this.inFlight = null;
+      return;
+    }
+    waiting.resolve(this.send([...waiting.ids]));
+  }
+
+  private async fetchPricesEur(ids: string[]): Promise<Record<string, number>> {
     const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(',')}&vs_currencies=eur`;
     const data = await fetchJson<Record<string, { eur?: unknown } | null>>(url, {
       headers: this.headers(),

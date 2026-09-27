@@ -274,13 +274,20 @@ describe('refreshing one price from its row', () => {
 /**
  * The wait above is per security, and that is deliberate: two lines are two prices, and
  * a reader watching one of them must not be locked out by having just looked at the
- * other. What it does not hold is the source behind them. Six crypto lines are six
- * CoinGecko requests, and keyless CoinGecko refuses from the sixth of a minute, so six
- * clicks in a second reach the very rate limit the wait was written to keep the reader
- * away from. Nothing below fixes that; what it pins is the part that no longer costs a
- * request: once the source has said when to come back, the clicks made inside that
- * minute never leave the machine, and the reader is told which source is down instead
- * of watching six rows fail one by one.
+ * other. What a line cannot know is which provider it shares with its neighbours, and
+ * six crypto rows all go to CoinGecko, which serves a keyless caller five distinct
+ * requests a minute.
+ *
+ * Six clicks down the column used to be six requests: measured here on 27 September
+ * 2026 against the rule below, five rows were repriced and the sixth was told the
+ * source was down, after which the stated refusal covered every coin for the rest of
+ * the minute. Six clicks are plausible use, not an attack.
+ *
+ * Two facts are pinned below. Asks that overlap travel in one request, because the
+ * endpoint takes a list and grouping costs a row nothing while pacing would have cost
+ * it the seconds the reader is watching. And once the source has stated when to come
+ * back, the clicks made inside that delay never leave the machine: the reader is told
+ * which source is down instead of watching row after row fail.
  */
 describe('a column of crypto rows clicked down', () => {
   const COINS = ['cardano', 'polkadot', 'chainlink', 'dogecoin', 'stellar', 'monero', 'tron'];
@@ -319,6 +326,75 @@ describe('a column of crypto rows clicked down', () => {
     );
     return db;
   }
+
+  /** A keyless CoinGecko: five distinct requests a minute, then the rest of it back. */
+  function fakeCoinGecko(sent: string[]) {
+    let served = 0;
+    return vi.fn(async (url: string) => {
+      sent.push(url);
+      if (++served > 5) {
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: (name: string) => (name === 'retry-after' ? '60' : null) },
+          json: async () => ({}),
+        };
+      }
+      const ids = new URL(url).searchParams.get('ids')?.split(',') ?? [];
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: async () => Object.fromEntries(ids.map((id, i) => [id, { eur: 10 + i }])),
+      };
+    });
+  }
+
+  function column6() {
+    const db = column();
+    const keyless = { get: () => undefined } as unknown as ConfigService<never, true>;
+    return new QuoteRefreshService(db.client(), {} as never, new PriceService(keyless));
+  }
+
+  it('prices six rows clicked together without spending six of the minute', async () => {
+    const sent: string[] = [];
+    vi.stubGlobal('fetch', fakeCoinGecko(sent));
+    const svc = column6();
+
+    const prices = await Promise.all(
+      COINS.slice(0, 6).map((_, i) => refresh(svc, `hold-${i}`).then((r) => r.price)),
+    );
+
+    // Every row repriced, none of them left to fail: before the asks were grouped the
+    // sixth met the refusal and the five others lost the rest of the minute with it.
+    expect(prices.every((price) => price !== null)).toBe(true);
+    expect(sent.length).toBeLessThanOrEqual(2);
+    // And the six coins were asked for, not five of them plus a row answered from a
+    // neighbour's quote: each name appears once across what left the machine.
+    const asked = sent.flatMap((url) => new URL(url).searchParams.get('ids')!.split(','));
+    expect([...asked].sort()).toEqual([...COINS.slice(0, 6)].sort());
+  });
+
+  it('tells every row of a failed batch, rather than leaving one silent', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('fetch failed');
+      }),
+    );
+    const svc = column6();
+
+    const outcomes = await Promise.all(
+      COINS.slice(0, 6).map((_, i) =>
+        call(svc, `hold-${i}`).then(
+          () => 'ok',
+          (err: unknown) => (err instanceof ServiceUnavailableException ? 'source down' : 'other'),
+        ),
+      ),
+    );
+
+    expect(outcomes).toEqual(Array<string>(6).fill('source down'));
+  });
 
   it('stops reaching the source once it has stated when to come back', async () => {
     let served = 0;

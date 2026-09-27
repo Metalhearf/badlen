@@ -150,7 +150,8 @@ describe('CoinGecko unreachable, slow, or answering anything at all', () => {
     );
     // Only the one real number survives: a zero written to price history is a
     // zero in the total, and nothing tells it apart from an asset worth nothing.
-    expect(await coinGecko().getCryptoPricesEur(['bitcoin'])).toEqual({ polkadot: 4.2 });
+    const asked = ['bitcoin', 'ethereum', 'solana', 'cardano', 'ripple', 'polkadot'];
+    expect(await coinGecko().getCryptoPricesEur(asked)).toEqual({ polkadot: 4.2 });
   });
 
   it('drops the same values inside a history', async () => {
