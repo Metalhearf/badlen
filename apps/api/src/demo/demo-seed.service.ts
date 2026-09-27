@@ -19,6 +19,7 @@ import {
   FUND_TER,
   HOUSE_AGE,
   HOUSE_PURCHASE,
+  LDDS_AGE,
   LDDS_DEPOSIT,
   LIVRET_A_DEPOSIT,
   LOAN_PRINCIPAL,
@@ -371,6 +372,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       institution: 'Banque du Toucan',
       iban: 'FR7600000000001234567890328',
       bic: 'TOUCFR0PXXX',
+      openedAt: monthDate(LDDS_AGE),
     });
     const pea = await acc('PEA', 'pea', {
       institution: 'Parquet Direct',
@@ -556,10 +558,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
      * Every run comes from the model, so each account's curve is the very figure the
      * stored history holds for its category on the same day, and every run ends on today's
      * figure -- the one every other screen already shows, so no total moves. What each run
-     * says between two days is the account's own nature: a running total for the two
-     * livrets, where the schedule knows what moved the money and says so; the category's
-     * own curve read every month or every quarter for the seven others, where nobody knows
-     * and no step is qualified.
+     * says between two days is the account's own nature: a run computed from the rate for
+     * the LDDS, where the schedule knows what moved the money and says so in the two words
+     * the movement list asks for; the category's own curve read every month or every
+     * quarter for the eight others, where nobody knows and no step is qualified.
      */
     // `accounts.typed` is a `Record` over the model's own key type and not a list, so the
     // pairing is checked rather than remembered: a run added to the model with no account
@@ -659,13 +661,13 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 18, -95, 'Restaurant', 'loisirs-et-sorties', 'restaurants-et-bars');
       line(age, 20, -35, 'Abonnement streaming', 'numerique', 'contenus-en-ligne');
       line(age, 22, -75, 'Carburant', 'auto-et-moto', 'carburant');
-      // The household's standing order, on the checking account and on it alone. It used
-      // to be the same day and the same amount as a step of the livret's own balance, and
-      // the two rows were written to corroborate each other; the livrets now carry a
-      // monthly reading of what they were worth instead, for the reason
-      // `STATED_EVERY_MONTHS` gives, so this is the order leaving and nothing claims to be
-      // its counterpart. Both are still written: the LDDS one was missing once, and a
-      // hundred euros a month arrived on that livret out of no account at all.
+      // The household's standing order, leaving the checking account. The LDDS row has a
+      // counterpart on the livret's own movement list, a step of the same amount answered
+      // "transfer" by the model that computed it; the Livret A row has none, because that
+      // account is the buffer every lump sum of this portfolio comes out of and nobody
+      // wrote down what the household did with the difference. Both are still written: the
+      // LDDS one was missing once, and a hundred euros a month arrived on that livret out
+      // of no account at all.
       line(
         age,
         BALANCE_DAY,

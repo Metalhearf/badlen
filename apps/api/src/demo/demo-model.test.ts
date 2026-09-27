@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TIME_WINDOWS, windowStart } from '@badlen/shared';
 import {
   buildDemoModel,
+  LDDS_DEPOSIT,
+  LIVRET_RATES,
   monthlyPayment,
   AV_DEPOSIT,
   BALANCE_YEARS,
@@ -35,6 +37,7 @@ import {
   STUDIO_PRINCIPAL,
   STUDIO_VALUE_NOW,
   type DemoBalanceKey,
+  type DemoModel,
 } from './demo-model';
 
 // A fixed anchor: the model must not depend on the day the tests run.
@@ -407,8 +410,14 @@ describe('the days an account valued by hand was written down on', () => {
     }
   });
 
-  it('answers no step, because nobody has said what moved a house or a current account', () => {
+  it('answers no step where nobody could have said what moved the money', () => {
+    // Every run but the LDDS: a house, a current account and a buffer every lump sum of
+    // this portfolio comes out of are figures somebody typed with no record of what put
+    // them there, and a demonstration that answered for them would print a guess as a
+    // fact. The LDDS is the exception because its schedule knows, and it is held to that
+    // below rather than left out of this list in silence.
     for (const { name, key } of runs) {
+      if (key === 'ldds') continue;
       for (const point of model.typedBalances[key]) expect(point.changeKind, name).toBeNull();
     }
   });
@@ -577,5 +586,93 @@ describe('the days an account valued by hand was written down on', () => {
     expect(near(median(gapsOf('livretA')), 30.4, 2)).toBe(true);
     expect(near(median(gapsOf('mortgage')), 30.4, 2)).toBe(true);
     expect(near(median(gapsOf('house')), 91.3, 3)).toBe(true);
+  });
+});
+
+/**
+ * The one run of this model whose steps are already answered, and why that is worth a
+ * describe of its own.
+ *
+ * The question a movement list asks of a typed balance is what moved the money, and the
+ * demonstration used to pre-fill no answer at all: every step of every account read
+ * "balance change", so a visitor met the control and never the two cases it exists for.
+ * The LDDS is the answer because it is the one account of this portfolio nothing is ever
+ * taken out of: the order arrives on the first of the month and the rate pays on the
+ * thirty-first of December, and those are the only two things that ever happen to it.
+ *
+ * What these tests hold is the difference between a figure computed and a figure written
+ * down. The interest on the screen has to be what `LIVRET_RATES` produces, which is why
+ * the schedule is handed in rather than held: change it and the interest moves, and
+ * nothing else about the demonstration does.
+ */
+describe('the livret whose curve comes out of a rate', () => {
+  const earningsOf = (m: DemoModel) =>
+    m.typedBalances.ldds
+      .map((point, i) =>
+        point.changeKind === 'earnings' ? point.balance - m.typedBalances.ldds[i - 1]!.balance : 0,
+      )
+      .filter((step) => step !== 0);
+
+  it('says what moved the money on every step but the newest', () => {
+    const run = model.typedBalances.ldds;
+    // The first reading is the account opening and has no step before it; the last is
+    // today and is left unanswered on purpose, so a visitor meets the question as well as
+    // the answer. Everything between is one of the two words.
+    expect(run[0]!.changeKind).toBeNull();
+    expect(run.at(-1)!.changeKind).toBeNull();
+    for (const point of run.slice(1, -1)) {
+      expect(point.changeKind, point.date.toISOString()).not.toBeNull();
+    }
+    const kinds = new Set(run.slice(1, -1).map((p) => p.changeKind));
+    // Both cases, which is the whole point: a transfer coming in and a year of interest.
+    expect(kinds).toEqual(new Set(['transfer', 'earnings']));
+  });
+
+  it('answers a transfer with the very order the checking account shows leaving', () => {
+    const run = model.typedBalances.ldds;
+    for (const [i, point] of run.entries()) {
+      if (point.changeKind !== 'transfer') continue;
+      expect(near(point.balance - run[i - 1]!.balance, LDDS_DEPOSIT, 0.01)).toBe(true);
+    }
+  });
+
+  it('pays its interest on the day a livret is capitalised, once a year and never nothing', () => {
+    const credits = model.typedBalances.ldds.filter((p) => p.changeKind === 'earnings');
+    for (const point of credits) {
+      expect(point.date.getUTCMonth(), point.date.toISOString()).toBe(11);
+      expect(point.date.getUTCDate(), point.date.toISOString()).toBe(31);
+    }
+    // One a year over the run, and every one of them a figure a reader can see.
+    expect(credits.length).toBe(new Set(credits.map((p) => p.date.getUTCFullYear())).size);
+    expect(credits.length).toBeGreaterThan(2);
+    for (const step of earningsOf(model)) expect(step).toBeGreaterThan(1);
+  });
+
+  it('moves the interest it shows when the rate moves, and moves nothing else', () => {
+    // The test the whole revision is for: a label written beside the data would not
+    // notice this, and a curve computed from the rate cannot help it.
+    const doubled = LIVRET_RATES.map(([from, pct]) => [from, pct * 2] as const);
+    const other = buildDemoModel(NOW, doubled);
+    const before = earningsOf(model);
+    const after = earningsOf(other);
+    expect(after.length).toBe(before.length);
+    for (const [i, step] of after.entries()) expect(step).toBeGreaterThan(before[i]! * 1.5);
+    // And the accounts the rate has nothing to do with are the same to the cent.
+    for (const key of ['checking', 'crowd', 'house', 'mortgage'] as DemoBalanceKey[]) {
+      expect(other.typedBalances[key]).toEqual(model.typedBalances[key]);
+    }
+  });
+
+  it('opens on a figure a real account could have been opened with', () => {
+    // Today's balance is what every other screen shows, so it is the opening one the model
+    // has to solve for. A rate change moves it, and a schedule that put it under zero or
+    // over a month's order would be a demonstration nobody could have lived.
+    for (const days of [0, 37, 121, 200, 300]) {
+      const built = buildDemoModel(new Date(NOW.getTime() + days * 86_400_000));
+      const run = built.typedBalances.ldds;
+      expect(near(run.at(-1)!.balance, LDDS_NOW, 0.01), `${days}`).toBe(true);
+      expect(run[0]!.balance, `${days}`).toBeGreaterThan(0);
+      expect(run[0]!.balance, `${days}`).toBeLessThan(LDDS_DEPOSIT * 12);
+    }
   });
 });

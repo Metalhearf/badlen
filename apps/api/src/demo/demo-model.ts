@@ -102,6 +102,60 @@ export const LIVRET_A_DEPOSIT = 200;
 export const LDDS_DEPOSIT = 100;
 
 /**
+ * How long the LDDS has been fed, in months before the anchor date.
+ *
+ * Not a taste: a hundred euros a month for sixty months is the six thousand the account
+ * holds today, so a run any deeper would have to open on a negative balance. Fifty-four is
+ * that ceiling less what the rate below paid over the period, and `demo-model.test.ts`
+ * holds the opening balance it implies to a plausible figure rather than to this number.
+ *
+ * The Livret A goes back to the first month the model draws and the LDDS does not, which
+ * is what makes the pair say two different things: one is the buffer every lump sum comes
+ * out of and nobody can say what a step of it was, the other is fed and left alone, so
+ * every step of it is either the order arriving or a year of interest.
+ */
+export const LDDS_AGE = 54;
+
+/**
+ * What the two regulated passbooks have paid, and since when: the month a rate took effect
+ * and the rate itself, in percent a year.
+ *
+ * One schedule for both, because the State sets the Livret A's rate and gives the LDDS the
+ * same one. These are the rates really set over the period the demonstration draws, and
+ * they are here rather than rounded off because a visitor who knows the product reads the
+ * figure before anything else on the screen. The last entry runs until another is added,
+ * so a demonstration re-anchored years from now keeps paying it.
+ */
+export type LivretRates = readonly (readonly [string, number])[];
+
+export const LIVRET_RATES: LivretRates = [
+  ['2009-08', 1.25],
+  ['2010-08', 1.75],
+  ['2011-02', 2.0],
+  ['2011-08', 2.25],
+  ['2013-02', 1.75],
+  ['2013-08', 1.25],
+  ['2015-08', 0.75],
+  ['2020-02', 0.5],
+  ['2022-02', 1.0],
+  ['2022-08', 2.0],
+  ['2023-02', 3.0],
+  ['2025-02', 2.4],
+  ['2025-08', 1.7],
+];
+
+/** The rate in force on the month `date` falls in, read oldest first so the last one wins. */
+function livretRateAt(date: Date, rates: LivretRates): number {
+  const month = date.getUTCFullYear() * 12 + date.getUTCMonth();
+  let pct = rates[0]![1];
+  for (const [from, value] of rates) {
+    const [year, first] = from.split('-').map(Number);
+    if (month >= year! * 12 + (first! - 1)) pct = value;
+  }
+  return pct;
+}
+
+/**
  * How often a reader writes down the balance of an account nobody prices for them, in
  * months.
  *
@@ -115,15 +169,12 @@ export const LDDS_DEPOSIT = 100;
  * that account's own value on that day, the very figure the stored history holds, so the
  * account's Performance tab and the category above it are one curve read at two grains.
  *
- * The livrets follow the same rule rather than carrying a running total of their standing
- * order. Such a run buys the movement list a shape a reader recognises and costs the
- * category page its decomposition: a stack whose bands miss the curve they decompose by
- * more than one percent says so in words (`mismatchOf`, in the dashboard service), and an
- * order large enough for a household to set is larger than that, because every lump sum
- * elsewhere in this portfolio is funded out of those same savings.
- *
- * What that costs is that the demonstration pre-fills no `BALANCE_CHANGE_KINDS` answer at
- * all, so no screen of it shows a step a reader has qualified.
+ * The Livret A follows that rule and carries no running total of its standing order: it is
+ * the household's buffer, every lump sum in this portfolio is funded out of it, and a run
+ * that added an order month after month without taking those back out would miss the curve
+ * it decomposes -- a stack whose bands are more than one percent off says so in words
+ * (`mismatchOf`, in the dashboard service). The LDDS is the other half of the answer: see
+ * `LDDS_AGE`.
  */
 export const STATED_EVERY_MONTHS = 1;
 export const REVALUED_EVERY_MONTHS = 3;
@@ -368,7 +419,12 @@ function amortization(principal: number, ratePct: number, term: number) {
   return (paid: number) => balances[Math.min(Math.max(0, Math.floor(paid)), term)]!;
 }
 
-export function buildDemoModel(now: Date): DemoModel {
+/**
+ * `rates` is the one thing besides the anchor date this model takes rather than holds: the
+ * interest the demonstration shows has to be the result of a schedule, and a test that can
+ * hand it another schedule is what tells a computed figure from a written one.
+ */
+export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): DemoModel {
   const monthDate = (age: number) =>
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - Math.round(age), 1));
   const nowMonths = now.getUTCFullYear() * 12 + now.getUTCMonth();
@@ -586,15 +642,87 @@ export function buildDemoModel(now: Date): DemoModel {
   const monthFirst = (age: number) =>
     new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, 1));
 
+  // --- the LDDS, whose curve comes out of the rate --------------------------
   /**
-   * What one livret held on a given month: its share of the household's savings.
+   * Every euro that ever landed on the LDDS, dated, and what put it there.
    *
-   * The share is taken on today's two figures and never moves, so the two runs always add
-   * up to the curve rather than to something near it, and each account's own Performance
-   * tab is that curve read at the grain of one account.
+   * The account is fed and never drawn on, so its balance is not a share of anything: it
+   * is an opening figure, the standing order arriving on the first of each month and, on
+   * every 31 December, the year's interest at the rate in force month by month. Change
+   * `LIVRET_RATES` and the interest this returns changes with it, which is the whole point
+   * of computing it rather than writing it down: nothing here can agree with a figure the
+   * model does not produce.
+   *
+   * By the month rather than by the quinzaine, which is the one simplification: a deposit
+   * really earns from the sixteenth of the month it lands in, and a demonstration that
+   * modelled that would differ from this one by a few cents a year.
    */
-  const livretAt = (amountNow: number) => (age: number) =>
-    (amountNow / (LIVRET_A_NOW + LDDS_NOW)) * savingsAt(age);
+  const lddsEvents = (opening: number) => {
+    const events: { date: Date; amount: number; kind: BalanceChangeKind }[] = [];
+    let balance = opening;
+    let accrued = 0;
+    for (let age = LDDS_AGE; age >= 0; age--) {
+      const month = monthDate(age);
+      if (age < LDDS_AGE) {
+        events.push({ date: month, amount: LDDS_DEPOSIT, kind: 'transfer' });
+        balance += LDDS_DEPOSIT;
+      }
+      accrued += (balance * livretRateAt(month, rates)) / 100 / 12;
+      if (month.getUTCMonth() === 11) {
+        const date = new Date(Date.UTC(month.getUTCFullYear(), 11, 31));
+        events.push({ date, amount: accrued, kind: 'earnings' });
+        balance += accrued;
+        accrued = 0;
+      }
+    }
+    return events;
+  };
+  const lddsOpenedOn = monthDate(LDDS_AGE);
+  const balanceFrom = (opening: number, events: ReturnType<typeof lddsEvents>, on: Date) =>
+    on.getTime() < lddsOpenedOn.getTime()
+      ? 0
+      : events.reduce((b, e) => (e.date.getTime() <= on.getTime() ? b + e.amount : b), opening);
+  /**
+   * What the account was opened with, solved rather than chosen.
+   *
+   * Today's figure is the one every screen of the demonstration shows, so it is the past
+   * that has to give: the balance the run ends on is affine in its opening one, two runs
+   * pin that line, and the opening balance is where it crosses `LDDS_NOW`. A rate change
+   * moves it, and `demo-model.test.ts` fails if it lands anywhere a real account could not.
+   */
+  const LDDS_OPENING = (() => {
+    const today0 = dayDate(0);
+    const zero = balanceFrom(0, lddsEvents(0), today0);
+    const unit = balanceFrom(1000, lddsEvents(1000), today0);
+    return ((LDDS_NOW - zero) * 1000) / (unit - zero);
+  })();
+  const lddsSchedule = lddsEvents(LDDS_OPENING);
+  const lddsOn = (date: Date) => balanceFrom(LDDS_OPENING, lddsSchedule, date);
+
+  /**
+   * What the Livret A held on a given month: the household's buffer, scaled to what the
+   * account holds today.
+   *
+   * Every lump sum in this portfolio comes out of this one account, which is why no step
+   * of it is qualified: nobody wrote down what the household did with the difference. The
+   * savings of the category are this curve plus the LDDS's own, so the two bands add up to
+   * the curve they decompose to the cent whatever the rate does to the other one.
+   */
+  const livretAAt = (age: number) => (LIVRET_A_NOW / (LIVRET_A_NOW + LDDS_NOW)) * savingsAt(age);
+
+  /**
+   * What put the money on the LDDS between two of its readings, or nothing when the two
+   * disagree. The schedule is the only thing that knows, so a step it cannot name in one
+   * word is left for the reader, which is the state every other run of this model is in.
+   */
+  const lddsStep = (from: Date, to: Date): BalanceChangeKind | null => {
+    const kinds = new Set(
+      lddsSchedule
+        .filter((e) => e.date.getTime() > from.getTime() && e.date.getTime() <= to.getTime())
+        .map((e) => e.kind),
+    );
+    return kinds.size === 1 ? [...kinds][0]! : null;
+  };
 
   /**
    * The days one account nobody prices was written down on, and what it was worth on each.
@@ -615,27 +743,73 @@ export function buildDemoModel(now: Date): DemoModel {
    * and is taken at the very age that point was written with: an integer number of months
    * where the history is monthly, and the fractional age inside the daily window. Both
    * grains of one function on one day, so the two curves agree to the cent.
+   *
+   * A run whose interest is capitalised is read on one day more, 31 December, because that
+   * is the day a livret's interest lands: without it the step from one first of the month
+   * to the next would be the standing order and the year's interest in one figure, and
+   * neither of the two words a reader is offered would be true of it. The extra reading
+   * costs the category nothing, because a band is the last reading on or before the day
+   * and a stored point falls on a first of the month or on a day of the recent window,
+   * where this run is read off the day like every other.
    */
   const statedBalances = (
-    value: (age: number) => number,
-    { every, oldest }: { every: number; oldest: number },
+    value: (age: number, date: Date) => number,
+    {
+      every,
+      oldest,
+      capitalised = false,
+      kindOf,
+    }: {
+      every: number;
+      oldest: number;
+      capitalised?: boolean;
+      kindOf?: (from: Date, to: Date) => BalanceChangeKind | null;
+    },
   ): TypedBalance[] => {
-    const run: TypedBalance[] = [];
+    const days: { date: Date; age: number }[] = [];
     for (let age = Math.floor(oldest / every) * every; age >= 0; age -= every) {
       const date = monthFirst(age);
+      days.push({ date, age });
+      // The extra reading carries the age of the month it closes, which is the age every
+      // other reading of that month is taken at. It is read off the day and not off that
+      // age by the only run that asks for it, so the two never disagree.
+      if (capitalised && date.getUTCMonth() === 11)
+        days.push({ date: new Date(Date.UTC(date.getUTCFullYear(), 11, 31)), age });
+    }
+    const run: TypedBalance[] = [];
+    for (const { date, age } of days.sort((a, b) => a.date.getTime() - b.date.getTime())) {
       if (date.getTime() >= today.getTime()) continue;
       const daysAgo = (today.getTime() - date.getTime()) / MS_PER_DAY;
-      const balance = round2(value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age));
+      const balance = round2(
+        value(date.getTime() >= dailyFrom ? daysAgo / DAYS_PER_MONTH : age, date),
+      );
       // An account worth nothing is an account that did not exist yet: the two ramps open
       // at zero on the month they start from, and nobody writes a nought down on the day
       // they open an SCPI. The run starts on the first reading there was something to read.
       if (balance === 0) continue;
-      run.push({ date, balance, changeKind: null });
+      const previous = run[run.length - 1];
+      run.push({
+        date,
+        balance,
+        changeKind: previous && kindOf ? kindOf(previous.date, date) : null,
+      });
     }
-    // Today closes the run on the figure every other screen shows, so no total moves.
-    run.push({ date: today, balance: round2(value(0)), changeKind: null });
+    // Today closes the run on the figure every other screen shows, so no total moves. Its
+    // own step stays unanswered whatever the schedule knows: that state is the one the two
+    // words of the movement list exist for, and a demonstration that answered every row
+    // would show the control and never the question.
+    run.push({ date: today, balance: round2(value(0, today)), changeKind: null });
     return run;
   };
+
+  /**
+   * The savings of the day: the buffer and the LDDS, added rather than shared out.
+   *
+   * The category's curve is built from its two accounts and not the other way round, which
+   * is what lets one of them be computed from a rate without the stack it belongs to
+   * drifting off the curve it decomposes.
+   */
+  const savingsOn = (age: number, date: Date) => livretAAt(age) + lddsOn(date);
 
   const snapshots: SnapshotPoint[] = points.map(({ date, age }) => {
     // Property is carried at its gross value, with the outstanding loans on their
@@ -647,7 +821,7 @@ export function buildDemoModel(now: Date): DemoModel {
     const liabilities = house.remaining(age) + studio.remaining(age);
     const byCat: Record<string, number> = {
       courant: checkingAt(age),
-      livret: savingsAt(age),
+      livret: savingsOn(age, date),
       investissement: investedAt(age),
       crypto: cryptoAt(age),
       crowdlending: crowdAt(age),
@@ -670,17 +844,23 @@ export function buildDemoModel(now: Date): DemoModel {
     priceDates: points,
     snapshots,
     typedBalances: {
-      // The two livrets go back to the first month the model draws, and not to
+      // The Livret A goes back to the first month the model draws, and not to
       // `BALANCE_YEARS`: theirs is the one category of the demonstration made of two
-      // accounts nobody prices, so it is drawn as a stack of them, and a run that started
-      // three years ago drew thirteen years of nothing under a curve that climbed.
-      livretA: statedBalances(livretAt(LIVRET_A_NOW), {
+      // accounts nobody prices, so it is drawn as a stack of them, and a band starting
+      // three years ago drew thirteen years of nothing under a curve that climbed. The
+      // LDDS opened later and its band says so, which the curve carries because it is
+      // built from the two of them.
+      livretA: statedBalances(livretAAt, {
         every: STATED_EVERY_MONTHS,
         oldest: MONTHS - 1,
       }),
-      ldds: statedBalances(livretAt(LDDS_NOW), {
+      // The LDDS goes back to the month it was opened and no further, and it is read on
+      // one day more a year: `LDDS_AGE` and `statedBalances` hold both reasons.
+      ldds: statedBalances((_age, date) => lddsOn(date), {
         every: STATED_EVERY_MONTHS,
-        oldest: MONTHS - 1,
+        oldest: LDDS_AGE,
+        capitalised: true,
+        kindOf: lddsStep,
       }),
       checking: statedBalances(checkingAt, {
         every: STATED_EVERY_MONTHS,
