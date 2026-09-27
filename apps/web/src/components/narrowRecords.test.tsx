@@ -518,6 +518,9 @@ describe('the annual summary on a screen too narrow for the table', () => {
     expect(text).toContain('Début 40 000,00 €');
     expect(text).toContain('Gain marché');
     expect(text).toContain('Épargne / apports');
+    // And the sum of the last two survives the fold: the figure the table is read for
+    // cannot be the one column a phone drops.
+    expect(text).toContain('Variation du patrimoine7 000,00 €+17,5 %');
   });
 
   it('keeps the table as soon as it fits', async () => {

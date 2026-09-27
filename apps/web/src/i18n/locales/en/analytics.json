@@ -70,11 +70,14 @@
         "end": "End",
         "gain": "Market gain",
         "netContributions": "Savings / added",
+        "total": "Net worth change",
         "gainInfo": "Market performance over the year: amount, and % of the starting value.",
-        "netContributionsInfo": "What income and savings added, excluding the market: amount, and % of the starting value."
+        "netContributionsInfo": "What income and savings added, excluding the market: amount, and % of the starting value.",
+        "totalInfo": "Market gain and Savings / added together: what the net worth gained or lost over the year. It is not the investments' performance, which only the Market gain column measures."
       },
-      "note": "* partial year. End = Start + Market gain + Savings / added.",
-      "info": "Each column shows the amount and its share of the starting value; the two %s add up to the year growth. Fees are in the Cost of ownership card."
+      "note": "For each year: End = Start + Market gain + Savings / added, and the net worth change is the sum of those two amounts. Every % is a share of the starting value.",
+      "info": "Fees are in the Cost of ownership card.",
+      "noteCurrent": "* the year under way, still incomplete."
     },
     "summaryNow": "Current net worth",
     "summaryChange": "Change over the period",

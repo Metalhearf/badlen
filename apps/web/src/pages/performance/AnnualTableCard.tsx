@@ -12,8 +12,28 @@ import { useNarrowerThan } from '../../lib/useNarrowerThan';
  * The width under which the annual summary of this page stops being a table, measured on
  * the box the table sits in and never on the window, for the reason the hook's own comment
  * gives.
+ *
+ * Six columns wide since the year's whole move joined the two drivers it is made of. The
+ * box is 984px at a 1280px window, so the table still has room there and the list takes
+ * over one step below.
  */
-const ANNUAL_MIN_WIDTH = 42 * 16;
+const ANNUAL_MIN_WIDTH = 54 * 16;
+
+/**
+ * The share of the opening value the year's whole move is.
+ *
+ * The move itself is the closing value minus the opening one, written where it is drawn,
+ * and never the two drivers added up: those two are null together when the dated lots do
+ * not cover the invested lines, and what the net worth did that year is known all the same.
+ *
+ * It is the quantity the calendar above totals in its euro mode, to the cent on all
+ * seventeen years of the demonstration account: that card adds up month-over-month moves
+ * of the net worth, which is this same distance walked month by month. Its other mode is a
+ * chained return excluding contributions, which is the market column here and not this one.
+ */
+function annualTotalShare(a: PerformanceAnnual): number | null {
+  return a.start > 0 ? ((a.end - a.start) / a.start) * 100 : null;
+}
 
 export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: string }) {
   const { t } = useTranslation('analytics');
@@ -31,14 +51,14 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
         />
       </div>
       {narrow ? (
-        /* Five columns of euros in 342px put the last two off the card. As a record the
-           year and the closing value share the first line, and the three columns that
-           followed drop underneath in the order they had.
+        /* Six columns of euros in 342px put the last three off the card. As a record the
+           year and the closing value share the first line, and the columns that followed
+           drop underneath in the order they had.
            Their names are drawn rather than hidden behind a screen-reader label, which is
            where this list departs from the accounts and positions ones: "Début" and "Gain
            marché" are not read off the figure the way a price or a quantity is, and two
            signed euro amounts side by side with no name on them say nothing at all. The
-           two marks that explain what the columns mean come along for the same reason. */
+           marks that explain what the columns mean come along for the same reason. */
         <RecordList label={t('evolution.annual.title')}>
           {annual.map((a) => (
             <RecordCard
@@ -64,8 +84,8 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
               }
             >
               {/* The rhythm the record's own meta line already sets, `mt-1` over a
-                  `0.5` gap, rather than a wider one of this card's own: four lines of
-                  the same size read as one block when the steps between them are equal,
+                  `0.5` gap, rather than a wider one of this card's own: lines of the
+                  same size read as one block when the steps between them are equal,
                   and the wider step made the record 111px where 107 says the same. */}
               <div className="mt-1 space-y-0.5 text-xs">
                 <AnnualRecordLine
@@ -80,6 +100,17 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                   amount={a.apports}
                   pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
                 />
+                {/* Under a rule, the way a table draws a total: three signed lines of the
+                    same weight would read as three drivers of the year. */}
+                <div className="border-t border-line pt-0.5">
+                  <AnnualRecordLine
+                    label={t('evolution.annual.col.total')}
+                    info={t('evolution.annual.col.totalInfo')}
+                    amount={a.end - a.start}
+                    pct={annualTotalShare(a)}
+                    strong
+                  />
+                </div>
               </div>
             </RecordCard>
           ))}
@@ -91,7 +122,7 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
            since a scroller clips at its padding box and not at its content box. Under
            `pointer-coarse:` only, the squares being drawn nowhere for a mouse. */
         <div className="overflow-x-auto pointer-coarse:pt-1">
-          <table className="w-full min-w-[42rem] text-sm">
+          <table className="w-full min-w-[54rem] text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                 <th className="py-3 pl-5 text-left font-medium">
@@ -109,12 +140,22 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                     />
                   </span>
                 </th>
-                <th className="py-3 pr-5 text-right font-medium">
+                <th className="py-3 text-right font-medium">
                   <span className="inline-flex items-center gap-1">
                     {t('evolution.annual.col.netContributions')}
                     <InfoDot
                       text={t('evolution.annual.col.netContributionsInfo')}
                       title={t('evolution.annual.col.netContributions')}
+                      align="right"
+                    />
+                  </span>
+                </th>
+                <th className="py-3 pr-5 text-right font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    {t('evolution.annual.col.total')}
+                    <InfoDot
+                      text={t('evolution.annual.col.totalInfo')}
+                      title={t('evolution.annual.col.total')}
                       align="right"
                     />
                   </span>
@@ -150,7 +191,7 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                   </td>
                   <td
                     className={clsx(
-                      'py-3 pr-5 text-right tnum',
+                      'py-3 text-right tnum',
                       a.apports === null ? 'text-ink-soft' : signClass(a.apports),
                     )}
                   >
@@ -159,14 +200,31 @@ export function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[];
                       pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
                     />
                   </td>
+                  {/* The only signed cell of the row that is never a dash, and the heavier
+                      of the three: it is what the two before it add up to. */}
+                  <td
+                    className={clsx(
+                      'py-3 pr-5 text-right tnum font-medium',
+                      signClass(a.end - a.start),
+                    )}
+                  >
+                    <Money>{formatEur(a.end - a.start)}</Money>
+                    <AnnualShare pct={annualTotalShare(a)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {/* Two sentences with nothing to do with each other, so two paragraphs: the reading
+          rule holds for every year, the mark is only about the one under way. Under a
+          single asterisk, the formula read as a footnote to that partial year alone. */}
       <div className="border-t border-line px-5 py-3 text-xs text-ink-faint">
         <p>{t('evolution.annual.note')}</p>
+        {annual.some((a) => a.year === currentYear) && (
+          <p className="mt-1">{t('evolution.annual.noteCurrent')}</p>
+        )}
       </div>
     </Card>
   );
@@ -209,11 +267,13 @@ function AnnualRecordLine({
   info,
   amount,
   pct,
+  strong,
 }: {
   label: string;
   info: string;
   amount: number | null;
   pct: number | null;
+  strong?: boolean;
 }) {
   return (
     /* The floor is on the line and not on the mark: `InfoDot` already carries its own 46
@@ -232,6 +292,7 @@ function AnnualRecordLine({
       <span
         className={clsx(
           'shrink-0 whitespace-nowrap text-right tnum',
+          strong && 'font-medium',
           amount === null ? 'text-ink-soft' : signClass(amount),
         )}
       >

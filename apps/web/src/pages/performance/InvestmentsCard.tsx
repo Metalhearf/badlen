@@ -19,8 +19,9 @@ import {
  * One line and not a card of its own: the split it states is the last row of « Apports
  * vs gains par année » below, and its four euro figures are the last row of the annual
  * table. On the demonstration account those are 205 653,84 €, 218 669,67 €, +12 381,21 €
- * and +634,62 €, and the table prints the same four in its 2026 row. Only the variation,
- * the sum of the two drivers, is written nowhere else, which is what this line is for.
+ * and +634,62 €, and the table prints the same four in its 2026 row. The variation is that
+ * table's last column now, so what this line adds is where it sits: the year under way, at
+ * the top of the page rather than at the foot of a seventeen-row table.
  *
  * It sits under the invested-portfolio grid and not inside it: the scope is the whole net
  * worth, not the invested lines, so it names that scope and stands behind its own rule.

@@ -70,11 +70,14 @@
         "end": "Fin",
         "gain": "Gain marché",
         "netContributions": "Épargne / apports",
+        "total": "Variation du patrimoine",
         "gainInfo": "Performance de marché sur l'année : montant, et % de la valeur de début.",
-        "netContributionsInfo": "Ce que revenus et épargne ont ajouté, hors marché : montant, et % de la valeur de début."
+        "netContributionsInfo": "Ce que revenus et épargne ont ajouté, hors marché : montant, et % de la valeur de début.",
+        "totalInfo": "Gain marché et Épargne / apports réunis : ce que le patrimoine a gagné ou perdu sur l'année. Ce n'est pas la performance des placements, que seule la colonne Gain marché mesure."
       },
-      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports.",
-      "info": "Chaque colonne montre le montant et sa part de la valeur de début ; les deux % additionnés donnent la croissance de l'année. Les frais sont dans la carte Coût de détention."
+      "note": "Pour chaque année : Fin = Début + Gain marché + Épargne / apports, et la variation du patrimoine est la somme de ces deux montants. Les % sont tous une part de la valeur de début.",
+      "info": "Les frais sont dans la carte Coût de détention.",
+      "noteCurrent": "* année en cours, encore incomplète."
     },
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation sur la période",

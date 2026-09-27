@@ -422,6 +422,64 @@ describe('Performance', () => {
   });
 
   /**
+   * The annual table stated a year as two signed columns and never as one figure, so
+   * whether they were to be added up was answered in two places the reader did not look:
+   * a formula sharing a footnote with the asterisk of the partial year, and a tooltip on
+   * the heading. Fifteen rows of mental arithmetic for the one figure the table is read
+   * for.
+   */
+  describe('the annual summary', () => {
+    function annualTable(): HTMLElement {
+      return screen.getByText('Variation du patrimoine').closest('table')!;
+    }
+
+    function lastRow(): string[] {
+      return [...annualTable().querySelectorAll('tbody tr:last-child td')].map((td) =>
+        (td.textContent ?? '').replace(/\s/g, ' '),
+      );
+    }
+
+    it('ends every row with the whole move of the year', async () => {
+      get.mockResolvedValue(SPLIT_YEAR);
+      renderPage();
+      await screen.findByText('Performance des investissements');
+
+      // 2 000 of market gain and 5 000 paid in over an opening 40 000: the last cell is
+      // the sum the reader was making by hand, and the share of that opening it is.
+      const total = lastRow().at(-1)!;
+      expect(total).toContain('7 000,00 €');
+      expect(total).toContain('+17,5 %');
+    });
+
+    it('still states it when the split between the two drivers is unknown', async () => {
+      // No dated lot: the two drivers are dashes, and what the net worth did that year is
+      // known all the same, being the closing value less the opening one.
+      get.mockResolvedValue(UNCOVERED);
+      renderPage();
+      await screen.findByText('Performance des investissements');
+
+      const cells = lastRow();
+      // Amount and share both, on each of the two: a dash where the figure would be.
+      expect(cells.at(-3)).toBe('——');
+      expect(cells.at(-2)).toBe('——');
+      expect(cells.at(-1)).toContain('7 000,00 €');
+    });
+
+    it('prints the reading rule under the table, the mark apart from it', async () => {
+      get.mockResolvedValue(SPLIT_YEAR);
+      renderPage();
+      await screen.findByText('Performance des investissements');
+
+      // Drawn, not behind a mark: this is how the table is read.
+      const rule = screen.getByText(/Fin = Début \+ Gain marché \+ Épargne \/ apports/);
+      expect(rule.tagName).toBe('P');
+      // And it carries nothing about the year under way, which the asterisk alone marks.
+      expect(rule.textContent).not.toContain('*');
+      expect(screen.getByText(/année en cours/).textContent).toContain('*');
+    });
+  });
+
+  /**
    * The order is a decision, not an accident. The index comparison answers the question a
    * reader of a performance page came with, so it comes first after the summary rather
    * than third, and the drawdown rides beside it because a return is only worth what the
