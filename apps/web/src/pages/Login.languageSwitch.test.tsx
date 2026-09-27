@@ -14,8 +14,8 @@ stubSession(() => ({ login: vi.fn(), register: vi.fn(), demoLogin: vi.fn() }));
 /**
  * The switch above the sign-in form, where a language is a fetch.
  *
- * `switchLanguage` is stubbed here on purpose: what it does — fetch the chunk, apply
- * it only once it is in, survive a double click — is held by i18n/localeBundles.test.ts
+ * `switchLanguage` is stubbed here on purpose. What it does (fetch the chunk, apply it
+ * only once it is in, survive a double click) is held by i18n/localeBundles.test.ts
  * against the real thing. What is held here is the wiring around it, and the wiring is
  * where a failed fetch turns into two buttons that appear broken: the preference must
  * not record a language the app could not show, and the reader must be told rather

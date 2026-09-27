@@ -88,10 +88,10 @@ export function OperationsListCard({
       </div>
       {narrow ? (
         /* The same window as the table below, and only the axis changes: `overflow-y`
-          rather than `overflow`, since a record has nothing to scroll sideways any
-          more. Dropping the window here was tried and is wrong on a phone: 200
-          records is 30 000px of page, and it puts "load more" — the one control that
-          answers the count in the header — three quarters of an hour of thumb away. */
+          rather than `overflow`, since a record has nothing to scroll sideways. No
+          window at all is wrong on a phone: 200 records is 30 000px of page, and it
+          puts "load more", the one control that answers the count in the header,
+          three quarters of an hour of thumb away. */
         <div className="max-h-[32rem] overflow-y-auto">
           <RecordList label={t('transactions.operations')}>
             {rows.map((tx) => (

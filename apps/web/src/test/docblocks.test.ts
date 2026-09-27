@@ -10,11 +10,10 @@ import { readSource, WEB_SRC, tree } from './sources';
  * stacked on top of each other, because a comment applies to what comes next and
  * both spellings are valid syntax.
  *
- * That is how `AppLayout.tsx` came to open `DemoBadge()`, which takes no props at
- * all, with a paragraph explaining what `collapsed` and `onNavigate` do: commit
- * 0e63d4c inserted the badge between `NavList`'s docblock and `NavList`. Not one
- * word of the sentence changed. Its subject walked away from underneath it, which
- * is why no grep on the claim's wording would ever have found it.
+ * Slip a component in between and its docblock opens the wrong declaration without
+ * one word of the sentence changing, which is why no grep on the claim's wording
+ * finds it. That is how `AppLayout.tsx` came to open `DemoBadge()`, which takes no
+ * props at all, with a paragraph explaining what `collapsed` and `onNavigate` do.
  *
  * So the shape is what gets swept for here, rather than the claim: a block that
  * closes on one line while another opens on the next has lost its declaration to
@@ -60,10 +59,11 @@ describe('a docblock and the declaration it opens', () => {
         while (open >= 0 && !lines[open]!.trim().startsWith('/**')) open--;
         if (open < 0) continue;
         // The pair is named by the declaration it now sits on rather than by its line
-        // number. That declaration is the sweep's own subject — the defect is a block whose
-        // declaration walked away from underneath it — so the name expires the day the pair
-        // is folded into one block, the declaration is renamed, or something else is slipped
-        // in between the two blocks, and it does not move for a line inserted anywhere above.
+        // number. That declaration is the sweep's own subject, the defect being a block
+        // whose declaration walked away from underneath it, so the name expires the day
+        // the pair is folded into one block, the declaration is renamed, or something
+        // else is slipped between the two blocks. It does not move for a line inserted
+        // anywhere above.
         let close = i + 1;
         while (close < lines.length && !lines[close]!.trim().endsWith('*/')) close++;
         let decl = close + 1;

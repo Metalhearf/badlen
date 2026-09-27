@@ -6,9 +6,9 @@ import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
 /**
  * The accessibility audit: axe-core run on every page, in the real browser.
  *
- * axe finds a subset of what a screen-reader user hits — a missing label, a
+ * axe finds a subset of what a screen-reader user hits (a missing label, a
  * control that is not a control, a contrast the eye forgives and the standard
- * does not — and it finds it without anyone reading the page. That is what makes
+ * does not) and it finds it without anyone reading the page. That is what makes
  * it worth having in the suite rather than in a checklist: a new page arrives
  * audited, and a regression fails here instead of shipping.
  *
@@ -50,7 +50,7 @@ const FAILING_IMPACTS = ['critical', 'serious'] as const;
 const GATED_RULES = ['heading-order'];
 
 /**
- * Measured, printed, written to the report — and not gated.
+ * Measured, printed, written to the report, and not gated.
  *
  * `color-contrast` is the whole list, and it is here for one reason: every one of
  * its nodes is a colour, and repainting is a design decision that belongs to the
@@ -100,11 +100,11 @@ function tally(audit: PageAudit): Record<Impact, number> {
  * Navigates, waits for the page to have finished rendering, and runs axe.
  *
  * The wait matters twice over. axe on an empty `#root` reports a clean page, so an
- * audit that does not wait is an audit that passes by arriving early — and the
- * shell renders before the data does. Measured: audited on `domcontentloaded`
- * alone, the transactions page reported nothing and its 189 unnamed selects were
- * simply not in the document yet. Hence waiting for the requests to settle, which
- * is what makes two runs of this file report the same numbers.
+ * audit that does not wait is an audit that passes by arriving early, and the
+ * shell renders before the data does. On `domcontentloaded` alone the transactions
+ * page reports nothing, its unnamed selects simply not in the document yet. Hence
+ * waiting for the requests to settle, which is what makes two runs of this file
+ * report the same numbers.
  */
 async function auditRoute(page: Page, route: string): Promise<PageAudit> {
   await page.goto(route, { waitUntil: 'domcontentloaded' });

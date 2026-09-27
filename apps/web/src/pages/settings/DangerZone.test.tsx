@@ -10,16 +10,14 @@ installLocalStorage();
 
 /**
  * The rule of the danger zone, in one file: nothing on this card destroys anything on a
- * single click, and merging the three cards into one list relaxed none of what the three
- * of them used to ask for.
+ * single click, and the three rows sharing one list relaxes nothing any of them asks for.
  *
- * The second half is the one worth spelling out. Before the merge the lightest of the
- * three ran on a browser `window.confirm()` — a native box that a stray Enter dismisses —
- * while the two below it wanted a password, a typed account name and a one-time code. A
- * refactor that made those three look alike could have made them *be* alike, and the
- * cheapest way for that to happen is for the heaviest to drift down to meet the lightest.
- * So every demand is asserted per row, by id, and the row that asks for nothing is
- * asserted to still take two presses.
+ * The second half is the one worth spelling out. The lightest of the three could run on
+ * a browser `window.confirm()`, a native box a stray Enter dismisses, while the two below
+ * it want a password, a typed account name and a one-time code. Three rows that look
+ * alike are one edit away from being alike, and the cheapest way for that to happen is
+ * for the heaviest to drift down to meet the lightest. So every demand is asserted per
+ * row, by id, and the row that asks for nothing is asserted to still take two presses.
  *
  * The exclusivity is here for a reason of its own: a half-filled confirmation left behind
  * a row nobody can see is a password sitting in the page after the reader believes they

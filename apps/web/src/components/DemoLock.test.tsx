@@ -32,13 +32,13 @@ afterEach(() => {
  *
  * The blur and the hatch are a picture. A picture disables nothing: the field under it
  * still takes Tab, still takes typing, and still throws it away at a server that was
- * always going to refuse — with the explanation drawn on top of the field, where a
- * reader on the keyboard has no reason to look. So what is anchored here is that the
- * subtree is `inert`, which is what actually takes it out of the tab order.
+ * always going to refuse, with the explanation drawn on top of the field where a reader
+ * on the keyboard has no reason to look. So what is anchored here is that the subtree is
+ * `inert`, which is what actually takes it out of the tab order.
  *
- * jsdom does not implement `inert`, measured on jsdom 30 on 4 September 2026: `focus()`
- * inside an `inert` div still moves `document.activeElement`. So the attribute is what
- * is read here, and a real Chromium pressing Tab is the other half of the proof.
+ * jsdom does not implement `inert`: `focus()` inside an `inert` div still moves
+ * `document.activeElement`. So the attribute is what is read here, and a real Chromium
+ * pressing Tab is the other half of the proof.
  */
 describe('DemoLock', () => {
   it('renders its children and nothing else for an ordinary account', () => {

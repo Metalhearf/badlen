@@ -6,7 +6,7 @@ import i18n from './index';
  * This lives apart from `components/learn/bundles.ts` for one reason: that module
  * has a top-level await, so anything importing it waits for a language to load.
  * The Learn route wants exactly that. The language selector in Settings wants the
- * opposite — to start a fetch without blocking on it — and importing `bundles.ts`
+ * opposite, to start a fetch without blocking on it, and importing `bundles.ts`
  * from there would also pull the Learn chunk into Settings. The glob and the
  * registration therefore sit here, with no top-level await, and both callers reach
  * for what they need.

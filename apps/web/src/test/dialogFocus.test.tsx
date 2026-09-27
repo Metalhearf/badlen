@@ -6,16 +6,15 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a modal dialog owes a visitor with no mouse, held here so it stays owed.
  *
- * The four facts below were all false in this app until the overlay sweep
- * (`tools/dialogs.mjs`) opened its dialogs and pressed keys at them: focus stayed on
- * the button behind the backdrop, the first `Tab` walked into the page the dialog was
- * covering, `Escape` did nothing, and closing dropped focus on `<body>` so the next `Tab`
- * restarted at the top of the document.
+ * A panel that does none of this leaves focus on the button behind the backdrop, lets
+ * the first `Tab` walk into the page it is covering, ignores `Escape`, and on closing
+ * drops focus on `<body>` so the next `Tab` restarts at the top of the document. The
+ * overlay sweep (`tools/dialogs.mjs`) is what finds those in a real browser.
  *
- * Two halves, and both are needed. The behaviour is asserted against a dialog written here
- * — jsdom moves focus and dispatches keys, which is all this needs — and the sources are
- * then read to check that every panel carrying `role="dialog"` uses the hook. A hook
- * nobody calls passes every behavioural test ever written about it.
+ * Two halves, and both are needed. The behaviour is asserted against a dialog written
+ * here, since jsdom moves focus and dispatches keys, and the sources are then read to
+ * check that every panel carrying `role="dialog"` uses the hook. A hook nobody calls
+ * passes every behavioural test ever written about it.
  */
 function Fixture({ withCloser = true }: { withCloser?: boolean }) {
   const [open, setOpen] = useState(false);

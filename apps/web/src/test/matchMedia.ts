@@ -2,9 +2,9 @@
  * A `window.matchMedia` for tests.
  *
  * The jsdom environment vitest sets up exposes a window but no `matchMedia`, so
- * anything that asks the operating system for its appearance — `ThemeProvider`, which
- * reads `prefers-color-scheme` and subscribes to it — throws on mount without this.
- * Production code never imports it.
+ * anything that asks the operating system for its appearance throws on mount without
+ * this. `ThemeProvider` reads `prefers-color-scheme` and subscribes to it. Production
+ * code never imports this module.
  *
  * `matches` is fixed at the value given, and the listener is real: `emit` flips it and
  * notifies, which is how a test drives a change of system appearance.

@@ -13,9 +13,9 @@ import {
 // The simulators are loaded on demand, not with the registry. This list is
 // imported for its metadata alone by `App` (the /outils redirect needs the first
 // slug) and by the Learn bridges (slug, label and icon of a linked tool), both of
-// which are in the eagerly loaded graph. A static import here therefore put every
-// calculator — and with them recharts — in the first payload of every page,
-// including the sign-in screen. `lazy` keeps the metadata eager and defers the
+// which are in the eagerly loaded graph. A static import here would therefore put
+// every calculator, and with them recharts, in the first payload of every page,
+// the sign-in screen included. `lazy` keeps the metadata eager and defers the
 // component to the moment `Tools` actually renders it.
 const CompoundInterest = lazy(() =>
   import('./CompoundInterest').then((m) => ({ default: m.CompoundInterest })),

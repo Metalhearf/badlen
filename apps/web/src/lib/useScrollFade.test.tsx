@@ -13,8 +13,8 @@ import { useScrollFade } from './useScrollFade';
  * jsdom lays nothing out, so every box here is 0 by 0 and the hook would always answer
  * "nothing hidden". The geometry is therefore written onto the node by hand, which is the
  * only part of the browser this hook reads: `scrollTop`, `clientHeight`, `scrollHeight`.
- * What a real browser proves instead — that the mask is drawn, and that the entry is whole
- * once the list is scrolled to its end — is measured in a browser, not here.
+ * What a real browser proves instead, that the mask is drawn and that the entry is whole
+ * once the list is scrolled to its end, is measured in a browser rather than here.
  */
 
 function Probe() {

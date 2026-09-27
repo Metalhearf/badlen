@@ -119,8 +119,8 @@ export function ResetPassword() {
       // A 410 is the link, and only the link: that one gets the local sentence, because
       // "ask for a new one" is the way out and the server has no idea there is a page to
       // go back to. Anything else the server refused is about the password in the box,
-      // and it already says which part of it is the problem — showing "this link has
-      // expired" over the top of that sent the reader to fix the wrong thing.
+      // and it already says which part of it is the problem. Showing "this link has
+      // expired" over the top of that sends the reader to fix the wrong thing.
       const isLink = err instanceof ApiError && err.status === 410;
       if (isLink) setError(t('reset.invalid'));
       else setError(err instanceof ApiError ? err.message : t('error.generic'));

@@ -9,12 +9,12 @@ import { reloadModuleGraph } from '../test/modules';
 /**
  * One language on the first screen, and the other one on demand.
  *
- * The eager glob this replaced put both languages in the entry bundle, 108,8 kB raw
- * a reader never read. Splitting it is only worth having if two things hold: the
- * language in use is in before anything renders, and the one that is not in use
- * stays out until someone asks for it. The first assertion below is the one that
- * fails if the split is quietly undone — a re-added `eager: true`, a `fallbackLng`
- * that preloads French for an English reader — so it is the guard on the saving.
+ * An eager glob puts both languages in the entry bundle, 108.8 kB raw a reader never
+ * reads. Splitting it is only worth having if two things hold: the language in use is
+ * in before anything renders, and the one that is not in use stays out until someone
+ * asks for it. The first assertion below is the one that fails if the split is quietly
+ * undone by a re-added `eager: true` or a `fallbackLng` that preloads French for an
+ * English reader, so it is the guard on the saving.
  *
  * The rest is the price the split has to pay for: switching is a fetch now, so it
  * can be raced and it can fail, and neither may leave the interface mute.
