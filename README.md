@@ -134,9 +134,9 @@ The outside world it reaches, and what each one is for:
 | Source                                     | What it answers                                                     | Key      |
 | ------------------------------------------ | ------------------------------------------------------------------- | -------- |
 | **Yahoo Finance**                          | quotes and history for shares, ETFs and funds, plus ongoing charges | none     |
-| **CoinGecko**                              | today's crypto prices, and up to 365 days of history                | optional |
+| **CoinGecko**                              | today's crypto prices, and up to 365 days of history                | env only |
 | **Binance**                                | daily crypto history in EUR, back to the day the pair opened        | none     |
-| **OpenFIGI**                               | ISIN to ticker, so an ISIN can be quoted at all                     | optional |
+| **OpenFIGI**                               | ISIN to ticker, so an ISIN can be quoted at all                     | env only |
 | **mempool.space, blockstream, public RPC** | on-chain BTC and ETH balances                                       | none     |
 
 Binance is there for one reason: depth. CoinGecko's free tier answers 365 days, which restarts every
@@ -144,6 +144,13 @@ curve a year ago, and Binance serves the whole EUR pair from the day it opened. 
 history only, never for today's price, and never as the only source: a Binance that does not answer
 falls back to CoinGecko's year, and the backfill's answer names it as unavailable rather than handing
 back a shorter curve without a word.
+
+None of these is asked for in the interface, and none is needed: every source above answers a
+self-hosted instance without a key. `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` are there for an
+operator who already holds a free key and wants the higher rate limits; left empty, the requests
+simply go out unauthenticated. When a source refuses one, the answer says the source was
+unavailable rather than showing a wrong figure. The settings screen asks for one key only, the
+Moralis one, which finds ERC-20 tokens on an Ethereum address and is read on every wallet sync.
 
 > Some free price sources are unofficial endpoints; fine for personal self-hosting, review their
 > terms before any other use.

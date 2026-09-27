@@ -22,7 +22,13 @@ interface CredentialInfo {
   updatedAt: string;
 }
 
-const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
+/**
+ * One card, because one key is read. A field for CoinGecko or OpenFIGI stored what the
+ * reader pasted and handed it to nobody: those two APIs are reached with
+ * COINGECKO_DEMO_KEY and OPENFIGI_API_KEY from the environment, and both answer without
+ * a key at all. Mirrors `CREDENTIAL_PROVIDERS`, which is what the API accepts.
+ */
+const PROVIDER_KEYS = ['moralis'] as const;
 
 /**
  * "Access": every key that crosses the boundary of this instance, in both directions, and
@@ -34,7 +40,7 @@ const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
  * they gave a script.
  *
  * The programmatic keys come first because they are the ones a reader comes here to make
- * or revoke; the provider keys follow, being set once and forgotten.
+ * or revoke; the provider key follows, being set once and forgotten.
  */
 export function AccessTab() {
   const { t } = useTranslation('settings');
@@ -58,7 +64,7 @@ export function AccessTab() {
           {t('access.outboundSection')}
         </p>
         <p className="mt-2 text-sm text-ink-soft">{t('access.outboundHelp')}</p>
-        {/* Above the three provider cards and not at the top of the tab, because the
+        {/* Above the provider card and not at the top of the tab, because the
             sentence is about these rows only: the API keys above are hashed rather than
             encrypted and no backup carries them, while `exportSecrets` decrypts these into
             a sealed backup. */}

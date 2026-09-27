@@ -145,7 +145,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     ]);
   });
 
-  it('names, in the schema, the providers the service really accepts', () => {
+  it('names, in the schema, the provider the service really accepts', () => {
     const schema = readFileSync(join(REPO, 'apps', 'api', 'prisma', 'schema.prisma'), 'utf8');
     const cited = /provider\s+String\s+\/\/\s*([a-z_|]+)/.exec(schema)?.[1]?.split('|') ?? [];
 
@@ -154,7 +154,7 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
       ...(/CREDENTIAL_PROVIDERS = \[([^\]]+)\]/.exec(source)?.[1] ?? '').matchAll(/'([^']+)'/g),
     ].map((m) => m[1]);
 
-    expect(declared).toEqual(['moralis', 'coingecko', 'openfigi']);
+    expect(declared).toEqual(['moralis']);
     expect(cited).toEqual(declared);
     // Three names the schema must not offer as examples: they are not providers this
     // build accepts, and two of them stand for a secret it never stores.

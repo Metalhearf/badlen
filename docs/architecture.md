@@ -131,11 +131,13 @@ entity through cascading relations.
   detaches it, which is what keeps a euro from being counted under two targets. `GoalsService`
   enforces that on every write.
 - **Credential**: a per-user provider key stored as `ciphertext`, `iv` and `authTag`. The settings
-  screen offers three: Moralis, CoinGecko and OpenFIGI. Only the Moralis one is read back, on a
-  wallet sync; the other two are stored and never opened, because the keys CoinGecko and OpenFIGI
-  actually receive come from `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment. A
-  wallet address is not a credential and is not stored here: it sits in the clear on
-  `Account.connectorMeta`.
+  screen offers one, Moralis, read back on a wallet sync. It offered CoinGecko and OpenFIGI too,
+  and neither row was ever opened: the keys those two APIs actually receive come from
+  `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment, so the fields promised a rate
+  limit they could not raise. `CREDENTIAL_PROVIDERS` now refuses both names, while `list` and
+  `remove` still take any name, so a row an older build stored is shown and can be deleted rather
+  than dropped underneath its owner. A wallet address is not a credential and is not stored here:
+  it sits in the clear on `Account.connectorMeta`.
 - **CourseProgress** and **UserAchievement**: what the reader has read and answered in the course,
   and the dated unlocks of the progress tiers. A criterion derivable from the reader's own figures is
   re-evaluated on every read, so `UserAchievement` never becomes the source of truth for one: it
@@ -282,8 +284,9 @@ External providers are keyless where possible, with optional keys to raise rate 
 - **ETH**: native balance from a public RPC, with optional Moralis for ERC-20 tokens.
 - **ETF prices**: OpenFIGI resolves an ISIN to a Yahoo symbol (adding the exchange suffix, for
   example `.PA` for Euronext Paris), then Yahoo chart data provides the quote and history. Keyless,
-  with an optional OpenFIGI key.
-- **Crypto prices**: CoinGecko provides EUR prices and recent history, with an optional Demo key.
+  with an optional `OPENFIGI_API_KEY` from the environment and nowhere else.
+- **Crypto prices**: CoinGecko provides EUR prices and recent history, with an optional
+  `COINGECKO_DEMO_KEY` from the environment and nowhere else.
   Its free tier answers 365 days, so the backfill also walks Binance's daily EUR klines, paginated
   under a budget, for the stretch before that. Binance is never asked for today's price and is never
   the only source: when it does not answer, the backfill falls back to CoinGecko's year and names it

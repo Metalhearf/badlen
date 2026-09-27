@@ -2179,9 +2179,11 @@ describe('DataIoService, the sealed backup', () => {
     expect(JSON.parse(text)).toEqual(plain);
   });
 
-  // `btc_address` is a provider name this build never writes: `CREDENTIAL_PROVIDERS`
-  // refuses it, and a real wallet address lives on `Account.connectorMeta`, not here.
-  // It is in the fixture to exercise the foreign-provider path a restore has to honour.
+  // Neither `btc_address` nor `coingecko` is a provider name this build writes:
+  // `CREDENTIAL_PROVIDERS` refuses both, the first because a real wallet address lives on
+  // `Account.connectorMeta` and never here, the second because the screen stopped offering
+  // a field for it. They are in the fixture to exercise the foreign-provider path a
+  // restore has to honour, which is also what carries an older build's rows forward.
   // Reading it as "wallet addresses live in Credential" is the misreading that put a
   // false sentence on the export screen.
   it('carries the stored provider keys when a passphrase is given', async () => {

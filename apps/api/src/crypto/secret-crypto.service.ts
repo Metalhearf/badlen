@@ -14,7 +14,7 @@ export interface EncryptedSecret {
  *
  * The TOTP secret on `User.totpSecret`, written by `AuthService.setupTotp` and opened
  * again on every code check, and the value of a `Credential` row, which today is one
- * of `CREDENTIAL_PROVIDERS` (moralis, coingecko, openfigi) or whatever provider name a
+ * of `CREDENTIAL_PROVIDERS` (moralis alone) or whatever provider name an older build or a
  * restored export happens to carry. That is the whole list, and it is worth keeping
  * exact, because it is also the answer to what a leaked `SECRET_ENCRYPTION_KEY`
  * exposes, and the 2FA secret is the expensive half of it.

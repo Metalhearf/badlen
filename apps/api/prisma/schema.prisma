@@ -613,7 +613,7 @@ model Credential {
   id         String   @id @default(cuid())
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider   String // moralis|coingecko|openfigi (CREDENTIAL_PROVIDERS); a restore can carry others
+  provider   String // moralis (CREDENTIAL_PROVIDERS); an older build or a restore can carry others
   label      String?
   ciphertext String
   iv         String

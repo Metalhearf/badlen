@@ -14,7 +14,14 @@ function makeSecrets(): SecretCryptoService {
   return new SecretCryptoService(config as never);
 }
 
-/** A user owning an Ethereum wallet, with a stored key for each provider on the list. */
+/**
+ * Provider names this build no longer accepts, which a database that has been through an
+ * older build still holds a row for. Nothing deletes them: they are exported, restored and
+ * listed like any other row, and opened by nobody.
+ */
+const LEGACY_PROVIDERS = ['coingecko', 'openfigi'];
+
+/** A user owning an Ethereum wallet, with a stored key under every provider name. */
 function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): void {
   db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
   db.seed('account', [
@@ -29,7 +36,7 @@ function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): v
   ]);
   db.seed(
     'credential',
-    CREDENTIAL_PROVIDERS.map((provider) => ({
+    [...CREDENTIAL_PROVIDERS, ...LEGACY_PROVIDERS].map((provider) => ({
       id: `cred-${provider}`,
       userId: 'u1',
       provider,
@@ -61,19 +68,15 @@ function makeAccounts(
 afterEach(() => vi.unstubAllGlobals());
 
 /**
- * Which of the three stored provider keys the app actually reads.
+ * Every provider key this service stores is a key something reads, and there is one.
  *
- * The list reads as the providers "the app knows how to use", two lines above a
- * paragraph giving the rule a provider has to meet: one nobody reads is an invitation to
- * paste a key for nothing. Two of the three break that rule. Only the Moralis row is ever
- * reopened; the keys CoinGecko and OpenFIGI really receive come from the environment, and
- * no method of either service takes a per-user key, so a CoinGecko key pasted into the
- * settings screen is encrypted, stored and sent to nobody.
- *
- * The comment says so, which makes it a claim worth holding down from both ends: the
- * one read that exists is watched end to end, and the two that do not exist are pinned by
- * showing where the key those APIs receive really comes from. A twin case for each half
- * keeps the pair from passing on an empty sync.
+ * The screen used to offer three fields. Only the Moralis row was ever reopened; the keys
+ * CoinGecko and OpenFIGI really receive come from the environment, and no method of either
+ * service takes a per-user key, so a CoinGecko key pasted into the settings screen was
+ * encrypted, stored and sent to nobody. The two fields are gone, and the claim is held
+ * down from both ends: the one read that exists is watched end to end, and the two that
+ * never existed are pinned by showing where the key those APIs receive really comes from.
+ * A twin case for each half keeps the pair from passing on an empty sync.
  */
 describe('the provider keys this service stores, against the ones something reads', () => {
   it('reopens the Moralis row and hands the key to the chain client', async () => {
@@ -96,7 +99,7 @@ describe('the provider keys this service stores, against the ones something read
     expect(seen[0]!.opts.moralisKey).toBe('secret-for-moralis');
   });
 
-  it('opens that one row and no other, with all three stored', async () => {
+  it('opens that one row and no other, with the old rows still stored beside it', async () => {
     const secrets = makeSecrets();
     const decrypt = vi.spyOn(secrets, 'decrypt');
     const db = new FakePrisma();
@@ -113,8 +116,9 @@ describe('the provider keys this service stores, against the ones something read
 
     await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
 
-    // Three rows are there for the taking and exactly one is opened. Without the twin
-    // case above this could pass on a sync that opened nothing at all.
+    // Three rows are there for the taking, two of them left over from a build that
+    // offered a field for them, and exactly one is opened. Without the twin case above
+    // this could pass on a sync that opened nothing at all.
     expect(db.rows('credential')).toHaveLength(3);
     expect(decrypt).toHaveBeenCalledTimes(1);
     expect(decrypt.mock.results[0]!.value).toBe('secret-for-moralis');
@@ -168,7 +172,32 @@ describe('the provider keys this service stores, against the ones something read
     await expect(sync).rejects.toThrow(/SECRET_ENCRYPTION_KEY/);
   });
 
-  it('sends CoinGecko the environment key, and has no way to send a stored one', async () => {
+  it('refuses the provider names the screen no longer offers, and keeps their rows', async () => {
+    const secrets = makeSecrets();
+    const db = new FakePrisma();
+    seedWalletWithEveryKey(db, secrets);
+    const service = new CredentialsService(db.client(), secrets);
+
+    for (const provider of LEGACY_PROVIDERS) {
+      await expect(service.set('u1', provider, 'CG-DEMO-9f2a')).rejects.toMatchObject({
+        status: 400,
+      });
+    }
+
+    // Refusing a write is not deleting a row: the reader's own data is theirs to remove,
+    // and `list` still shows it so they can.
+    const listed = (await service.list('u1')).map((c) => c.provider).sort();
+    expect(listed).toEqual(['coingecko', 'moralis', 'openfigi']);
+    await service.remove('u1', 'coingecko');
+    expect(
+      db
+        .rows('credential')
+        .map((c) => c.provider)
+        .sort(),
+    ).toEqual(['moralis', 'openfigi']);
+  });
+
+  it('sends CoinGecko the environment key, and has no field that could send a stored one', async () => {
     const calls: Array<Record<string, string>> = [];
     vi.stubGlobal(
       'fetch',
@@ -193,7 +222,7 @@ describe('the provider keys this service stores, against the ones something read
     expect(calls[1]!['x-cg-demo-api-key']).toBeUndefined();
   });
 
-  it('sends OpenFIGI the environment key, and has no way to send a stored one', async () => {
+  it('sends OpenFIGI the environment key, and has no field that could send a stored one', async () => {
     const calls: Array<Record<string, string>> = [];
     vi.stubGlobal(
       'fetch',

@@ -95,7 +95,7 @@ function world(hash: string) {
     pair((userId, tag) => ({
       id: `cred-${tag}`,
       userId,
-      provider: 'coingecko',
+      provider: 'moralis',
       ciphertext: 'c',
       iv: 'i',
       authTag: 't',

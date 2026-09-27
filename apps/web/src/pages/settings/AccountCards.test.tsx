@@ -181,7 +181,7 @@ describe('the export button takes the whole backup', () => {
    * balance that no passphrase taken later can take back.
    *
    * The passphrase buys the `secrets` block and nothing else, which today is the
-   * `Credential` table: moralis, coingecko, openfigi.
+   * `Credential` table, which is the Moralis key and whatever an older build left there.
    */
   it('puts the wallet addresses in the plain box and keeps them out of what a passphrase adds', async () => {
     for (const lng of ['fr', 'en']) {

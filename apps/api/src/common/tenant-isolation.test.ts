@@ -1113,7 +1113,7 @@ describe('Tenant isolation: DELETE /data/financial', () => {
       {
         id: 'cred-bob',
         userId: BOB,
-        provider: 'coingecko',
+        provider: 'moralis',
         label: 'Bob',
         ciphertext: 'c',
         iv: 'i',

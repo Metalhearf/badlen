@@ -187,7 +187,7 @@ describe('the access tab', () => {
  *
  * Two different leaks live on this tab and both are locked. Minting an API key on the
  * demonstration account hands the next visitor a live credential against it. And the
- * provider fields below take the reader's own Moralis or CoinGecko key: typed into an
+ * provider field below takes the reader's own Moralis key: typed into an
  * account whose password is public, a real key would be stored where anyone can reach
  * it. The second is the one that costs the visitor rather than the demonstration, which
  * is why the field is locked and not merely the button above it.
@@ -203,8 +203,8 @@ describe('the keys on the demonstration account', () => {
     expect(says(i18n.t('settings:apiKeys.title'))).toBe(true);
     expect(says(i18n.t('settings:apiKeys.new'))).toBe(true);
     expect(root.querySelector('input[type=password]')).not.toBeNull();
-    // One marker on the API keys card and one on each of the three provider cards.
-    expect(root.querySelectorAll('[inert]')).toHaveLength(4);
+    // One marker on the API keys card and one on the provider card.
+    expect(root.querySelectorAll('[inert]')).toHaveLength(2);
     expect(reachable(root)).toEqual([]);
   });
 

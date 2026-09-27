@@ -167,10 +167,11 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 And, in an **unencrypted** file only:
 
-- **Your provider API keys** (Moralis, CoinGecko, OpenFIGI). A plain file carries none, on purpose:
-  it is a file anybody who finds it can read. Export with a passphrase to carry them. Wallet
-  addresses are not on this list and never were: they are not credentials, they ride in the clear
-  on `connectorMeta` and both shapes of file have them.
+- **Your provider API keys**: the Moralis one, and any row an older build stored under another
+  provider name. A plain file carries none, on purpose: it is a file anybody who finds it can
+  read. Export with a passphrase to carry them. Wallet addresses are not on this list and never
+  were: they are not credentials, they ride in the clear on `connectorMeta` and both shapes of
+  file have them.
 
 The restore names all of these every time, so this is not something to remember.
 

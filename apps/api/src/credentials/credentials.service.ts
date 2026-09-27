@@ -4,24 +4,20 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 
-// The providers the settings screen offers a key field for, and the whole of what `set`
-// accepts: any other name comes back a 400 that quotes it. The union type below is
+// The one provider the settings screen offers a key field for, and the whole of what
+// `set` accepts: any other name comes back a 400 that quotes it. The union type below is
 // derived from this list, so the two cannot drift apart.
 //
-// Only `moralis` is ever read back, by `AccountsService.userKey` on a wallet sync. The
-// `coingecko` and `openfigi` rows are sealed, stored and opened by nobody: those two APIs
-// receive COINGECKO_DEMO_KEY and OPENFIGI_API_KEY, read from the environment, and no
-// method of either service takes a per-user key. A reader who pastes a CoinGecko key has
-// it encrypted and sent to nobody, while the help text beside the field promises it
-// raises their rate limits.
+// A provider nobody reads is an invitation to paste a key for nothing, so it does not
+// belong on this list. `moralis` is on it because `AccountsService.userKey` opens that row
+// on a wallet sync. `coingecko` and `openfigi` were on it and were opened by nobody: the
+// keys those two APIs receive come from COINGECKO_DEMO_KEY and OPENFIGI_API_KEY in the
+// environment, and no method of either service takes a per-user key. An operator who has
+// one still sets those variables; a reader is no longer asked for a key that goes nowhere.
 //
-// That is a gap rather than a rule, written down rather than smoothed over. Nothing
-// structural stands in the way of closing it: both services are reached from per-user
-// paths, the nightly walk included, since that one iterates users one at a time.
-//
-// The rule: a provider nobody reads is an invitation to paste a key for nothing, so it
-// does not belong on this list.
-export const CREDENTIAL_PROVIDERS = ['moralis', 'coingecko', 'openfigi'] as const;
+// `list` and `remove` take any name on purpose, so a row an older build stored, or a
+// restore carried in, is still shown and can still be deleted.
+export const CREDENTIAL_PROVIDERS = ['moralis'] as const;
 type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export interface CredentialInfo {
@@ -51,8 +47,8 @@ export class CredentialsService {
    * ciphertext, so a row restored into an instance running on another
    * SECRET_ENCRYPTION_KEY still prints a plausible `configured ••••3456` while its
    * plaintext is unreachable. That is the one thing this screen must not say, so the
-   * row is decrypted here rather than assumed readable: three rows of some thirty
-   * bytes is a cost worth paying to never claim a key the instance cannot use.
+   * row is decrypted here rather than assumed readable: a handful of rows of some
+   * thirty bytes is a cost worth paying to never claim a key the instance cannot use.
    */
   async list(userId: string): Promise<CredentialInfo[]> {
     const creds = await this.prisma.credential.findMany({ where: { userId } });
