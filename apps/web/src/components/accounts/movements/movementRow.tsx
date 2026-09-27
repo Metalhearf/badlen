@@ -53,7 +53,12 @@ function stepKindKey(kind: BalanceChangeKind | null, amount: string): string {
   return up ? 'accounts.movements.balance.transferUp' : 'accounts.movements.balance.transferDown';
 }
 
-/** The label of a movement, with what qualifies it: its side, its category, its note. */
+/**
+ * The label of a movement, with what qualifies it: its side, its note.
+ *
+ * Not its category: that is a column of its own, as it is in the ledger of operations,
+ * and a value the filter bar above the list searches on is a value rows are compared by.
+ */
 export function MovementName({ row }: { row: Movement }) {
   const { t } = useTranslation('wealth');
   if (row.kind === 'balance') {
@@ -85,11 +90,9 @@ export function MovementName({ row }: { row: Movement }) {
         {row.label ?? t('accounts.movements.unnamedLot')}
         {row.kind === 'lot' && <SideBadge side={row.side} />}
       </span>
-      {/* Under the label rather than in a column of its own: it exists on a cash flow and
-          on nothing else, so a column would be empty on every order beside it. */}
-      {row.kind === 'transaction' && row.categoryName && (
-        <span className="mt-0.5 block text-xs break-words text-ink-faint">{row.categoryName}</span>
-      )}
+      {/* Under the label and not in a column, unlike the category beside it: a note is
+          the reader's own sentence, of no length in particular, and nothing compares one
+          row's to the next. It exists on a cash flow and on nothing else. */}
       {row.kind === 'transaction' && row.note && (
         <span className="mt-0.5 block text-xs whitespace-pre-line text-ink-soft">{row.note}</span>
       )}
@@ -105,10 +108,10 @@ export function amountClass(row: Movement): string {
 }
 
 /**
- * What a movement lets the reader do, each control named after the movement it acts on: two
- * unlabelled pencils repeated sixty times name nothing a screen reader can tell apart. The
- * drawing and the thumb-sized target come from `RowIconButton`, which every list of this
- * app shares.
+ * What a movement lets the reader correct, each control named after the movement it acts
+ * on: two unlabelled pencils repeated sixty times name nothing a screen reader can tell
+ * apart. The drawing and the thumb-sized target come from `RowIconButton`, which every
+ * list of this app shares.
  *
  * A cash flow carries two: the pencil opens the operation's own form, the bin asks the
  * question this app asks before any deletion. An order carries the pencil alone, and its
@@ -119,11 +122,15 @@ export function amountClass(row: Movement): string {
  * An order that resolved to no security is on no line, so there is nothing to write a
  * correction against: it says so instead of offering a control that would not know where to
  * send it.
+ *
+ * A balance step carries nothing here. Nothing stores it, so there is neither a form to
+ * open nor a row to delete; what it takes is an answer, and that is `QualifyButtons` in a
+ * column of its own.
  */
 export function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
   const { t } = useTranslation('wealth');
 
-  if (row.kind === 'balance') return <QualifyButtons row={row} actions={actions} />;
+  if (row.kind === 'balance') return null;
 
   if (row.kind === 'lot') {
     if (row.holdingId === null) {
@@ -147,9 +154,11 @@ export function RowButtons({ row, actions }: { row: Movement; actions: RowAction
   }
 
   return (
-    // Tight between the two, whatever the row around them spaces its parts by: a pair of
-    // icons for one movement reads as one control when they sit together.
-    <span className="flex items-center gap-0.5">
+    // `inline-flex` and not `flex`: a flex span is a block as wide as its cell, and its
+    // two icons then sit at the left of a cell the header announces at the right. Tight
+    // between the two, whatever the row around them spaces its parts by: a pair of icons
+    // for one movement reads as one control when they sit together.
+    <span className="inline-flex items-center gap-0.5">
       <RowIconButton
         label={t('accounts.movements.editOf', { label: row.label })}
         title={t('accounts.movements.edit')}
@@ -187,51 +196,83 @@ export function RowButtons({ row, actions }: { row: Movement; actions: RowAction
  * mistake permanent. The note above the list is where that is said in words, because a
  * pressed button does not announce that pressing it again undoes it.
  *
+ * They are shaped like the app's own small outline button (its radius, its padding, its
+ * border, a fill that lifts under the pointer) and no longer like the pill the row draws
+ * a purchase's ACHAT badge in. A rounded pill carrying a noun is this product's badge, and
+ * four words dressed as badges is what made a reader take "Frais" and "Retrait" for
+ * information about the row rather than the two answers they are.
+ *
+ * `question` writes the question they answer where the reader can read it. The table
+ * writes it once, in the header of the column these live in; a record has no header, so
+ * it writes it on every card.
+ *
  * The name of each button says what the step was, dated and named after its account, and
  * it says the same thing pressed or not: the state belongs to `aria-pressed`, and putting
  * it in the name as well makes the two disagree about what the control is for and leaves
  * a button that stops answering to the name a walk found it by.
  */
-function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowActions }) {
+export function QualifyButtons({
+  row,
+  actions,
+  question = false,
+}: {
+  row: BalanceMovement;
+  actions: RowActions;
+  question?: boolean;
+}) {
   const { t } = useTranslation('wealth');
   const busy = actions.qualifying === row.id;
+  const asked = t('accounts.movements.balance.question');
+  const askedId = `qualify-${row.id}`;
   return (
-    // `group` and not `radiogroup`: a radio group is a choice one of whose options is
-    // always taken, and the state this starts in, nobody has said, is neither of the
-    // two. Two pressable buttons say that; two radios would have to pretend one was on.
-    <span
-      role="group"
-      aria-label={t('accounts.movements.balance.unqualified')}
-      className="inline-flex gap-1"
-    >
-      {(['earnings', 'transfer'] as const).map((kind) => {
-        const word = t(stepKindKey(kind, row.amount));
-        const on = row.changeKind === kind;
-        return (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={on}
-            aria-label={t('accounts.movements.balance.say', {
-              date: formatDate(row.date),
-              account: row.accountName,
-              kind: word,
-            })}
-            disabled={busy}
-            onClick={() => actions.onQualify(row, on ? null : kind)}
-            className={clsx(
-              // The 44px floor, asked of the pointer and not of the window: see `railTab`
-              // in ui.tsx for why, and `touchFloor.test.tsx` for what holds it there.
-              'rounded-full border px-2.5 py-1 pointer-coarse:min-h-11 text-xs whitespace-nowrap transition-colors disabled:opacity-40',
-              on
-                ? 'bg-brand-soft font-medium text-brand'
-                : 'border-line text-ink-soft hover:text-ink',
-            )}
-          >
-            {word}
-          </button>
-        );
-      })}
+    <span className="inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+      {question && (
+        <span id={askedId} className="text-xs text-ink-faint">
+          {asked}
+        </span>
+      )}
+      {/* `group` and not `radiogroup`: a radio group is a choice one of whose options is
+          always taken, and the state this starts in, nobody has said, is neither of the
+          two. Two pressable buttons say that; two radios would have to pretend one was on. */}
+      <span
+        role="group"
+        {...(question ? { 'aria-labelledby': askedId } : { 'aria-label': asked })}
+        className="inline-flex gap-1"
+      >
+        {(['earnings', 'transfer'] as const).map((kind) => {
+          const word = t(stepKindKey(kind, row.amount));
+          const on = row.changeKind === kind;
+          return (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={on}
+              aria-label={t('accounts.movements.balance.say', {
+                date: formatDate(row.date),
+                account: row.accountName,
+                kind: word,
+              })}
+              disabled={busy}
+              onClick={() => actions.onQualify(row, on ? null : kind)}
+              className={clsx(
+                // The small outline button of `ui.tsx`, spelled out here because this one
+                // also has a pressed state. The 44px floor is asked of the pointer and not
+                // of the window: see `railTab` in ui.tsx for why, and `touchFloor.test.tsx`
+                // for what holds it there.
+                'inline-flex items-center justify-center rounded-[var(--radius-sm)] border px-3 py-2 pointer-coarse:min-h-11 text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-40',
+                on
+                  ? 'bg-brand-soft text-brand'
+                  : // The fill it lifts onto has to differ from the row's own, which is
+                    // already `surface-2` under the pointer, or the hover lands on the
+                    // colour that is there and shows nothing.
+                    'text-ink-soft hover:bg-surface hover:text-ink',
+              )}
+            >
+              {word}
+            </button>
+          );
+        })}
+      </span>
     </span>
   );
 }

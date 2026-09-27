@@ -4,7 +4,13 @@ import { formatDate } from '../../../lib/preferences';
 import { Money } from '../../../lib/privacy';
 import type { Movement, MovementMonth } from '../../../lib/movements';
 import { MonthBand } from './MonthBand';
-import { amountClass, MovementName, RowButtons, type RowActions } from './movementRow';
+import {
+  amountClass,
+  MovementName,
+  QualifyButtons,
+  RowButtons,
+  type RowActions,
+} from './movementRow';
 import type { Columns } from './movementColumns';
 
 /** One movement as a row of the table, saying nothing in the columns it cannot answer. */
@@ -24,6 +30,11 @@ function MovementRow({
       <td className="py-3 pl-3">
         <MovementName row={row} />
       </td>
+      {columns.category && (
+        <td className="py-3 pl-3 break-words text-ink-soft">
+          {row.kind === 'transaction' && row.categoryName}
+        </td>
+      )}
       {columns.account && (
         <td className="py-3 pl-3 break-words text-ink-soft">{row.accountName}</td>
       )}
@@ -53,9 +64,17 @@ function MovementRow({
           )}
         </td>
       )}
-      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
-        <RowButtons row={row} actions={actions} />
-      </td>
+      {columns.balance && (
+        // The gutter of the last column, taken by whichever of the two is actually drawn.
+        <td className={`py-3 pl-3 text-right ${columns.actions ? '' : 'pr-5'}`}>
+          {row.kind === 'balance' && <QualifyButtons row={row} actions={actions} />}
+        </td>
+      )}
+      {columns.actions && (
+        <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+          <RowButtons row={row} actions={actions} />
+        </td>
+      )}
     </tr>
   );
 }
@@ -64,6 +83,16 @@ function MovementRow({
  * One table for the whole card and a `tbody` per month, rather than a table per month: the
  * column headers are written once at the top and the months stay the bands they were, each
  * opening on its own name and its own figures.
+ *
+ * The last two columns are both commands, and they are two columns because they are two
+ * different things. The pencil and the bin correct what is written down. The two words
+ * beside them answer a question the application cannot answer itself, and the header over
+ * them asks it in so many words: the one header of this table that is a question rather
+ * than the name of a value, which is what tells a reader those words are for pressing.
+ *
+ * Either of the two is absent where the perimeter has nothing for it, like every other
+ * column here: a livret stores none of its rows and draws no gestures column, and a
+ * perimeter of orders and payments is asked no question.
  */
 export function MovementsTable({
   months,
@@ -84,6 +113,11 @@ export function MovementsTable({
             <th className="py-2.5 pl-3 text-left font-medium">
               {t('accounts.movements.colLabel')}
             </th>
+            {columns.category && (
+              <th className="py-2.5 pl-3 text-left font-medium">
+                {t('accounts.movements.colCategory')}
+              </th>
+            )}
             {columns.account && (
               <th className="py-2.5 pl-3 text-left font-medium">{t('positions.movAccount')}</th>
             )}
@@ -101,9 +135,23 @@ export function MovementsTable({
                 {t('accounts.movements.colPerf')}
               </th>
             )}
-            <th className="py-2.5 pr-5 pl-3 text-right font-medium">
-              {t('positions.lotEdit.actions')}
-            </th>
+            {columns.balance && (
+              // The one header of this table that is a question rather than the name of a
+              // value, and lower case for the same reason: it is what tells a reader the
+              // two words under it are pressed rather than read.
+              <th
+                className={`py-2.5 pl-3 text-right font-medium normal-case ${
+                  columns.actions ? '' : 'pr-5'
+                }`}
+              >
+                {t('accounts.movements.balance.question')}
+              </th>
+            )}
+            {columns.actions && (
+              <th className="py-2.5 pr-5 pl-3 text-right font-medium">
+                {t('positions.lotEdit.actions')}
+              </th>
+            )}
           </tr>
         </thead>
         {months.map((month) => (

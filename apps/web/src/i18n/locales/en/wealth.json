@@ -319,6 +319,7 @@
         "since": "since {{date}}",
         "note": "The application cannot know whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer. Click the taken word again to go back: the month then counts interest apart.",
         "hint": "A balance change is not an operation: say in one click whether it is interest.",
+        "question": "What was it?",
         "say": "The change of {{date}} on {{account}} was: {{kind}}",
         "failed": "The qualification was not saved."
       },
@@ -337,6 +338,7 @@
       "more": "Show more months",
       "perfNote": "On a purchase, the percentage compares its unit price to the last known price: what the units bought that day are worth now. A sale carries none.",
       "colLabel": "Label",
+      "colCategory": "Category",
       "colPerf": "Since",
       "lotDialogHint": "The dated lots decide what the line holds, what it cost and the fees it paid. Correcting it recomputes those three figures and the curves that read them.",
       "deleteLotConfirm": "Delete this order for good?",

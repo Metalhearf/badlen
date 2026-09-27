@@ -304,7 +304,39 @@ describe('the columns are the ones the perimeter can fill', () => {
     renderTab([account('acc-1')]);
     await settle();
 
-    expect(headers()).toEqual(['Date', 'Libellé', 'Montant', 'Actions']);
+    expect(headers()).toEqual(['Date', 'Libellé', 'Catégorie', 'Montant', 'Actions']);
+  });
+
+  it('files the category of an operation in a column, as the ledger of operations does', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+
+    // Under the label it read as part of the shop's name and made every row two lines
+    // tall. The bar above this list filters on it, and a value rows are picked by is a
+    // value rows are compared by.
+    const cells = [...rows()[0]!.querySelectorAll('td')].map((td) => td.textContent);
+    expect(cells[1]).toBe('Cinéma');
+    expect(cells[2]).toBe('Sorties culturelles');
+  });
+
+  it('draws no category column where nothing is filed under one', async () => {
+    movementsAre({
+      total: 1,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: '-28.00',
+          invested: null,
+          earned: null,
+          movements: [cash({ categoryId: null, categoryName: null })],
+        },
+      ],
+    });
+    renderTab([account('acc-1')]);
+    await settle();
+
+    expect(headers()).not.toContain('Catégorie');
   });
 
   it('draws the quantity, the unit price and what the purchase has done since, on a securities account', async () => {
@@ -330,6 +362,7 @@ describe('the columns are the ones the perimeter can fill', () => {
     expect(headers()).toEqual([
       'Date',
       'Libellé',
+      'Catégorie',
       'Compte',
       'Qté',
       'Prix unit.',
@@ -340,9 +373,23 @@ describe('the columns are the ones the perimeter can fill', () => {
     // The cash flow leaves the three order columns empty rather than dashed: a dash in a
     // column of figures is read as a figure, and a payment has no quantity at all.
     const cells = [...rows()[0]!.querySelectorAll('td')].map((td) => td.textContent);
-    expect(cells[3]).toBe('');
     expect(cells[4]).toBe('');
-    expect(cells[6]).toBe('');
+    expect(cells[5]).toBe('');
+    expect(cells[7]).toBe('');
+  });
+
+  it('asks its question in a column of its own, and draws no gestures on a livret', async () => {
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    // The two words the reader answers with are not gestures on a row, and they no longer
+    // share the column of the pencils: the header over them is a question, which is what
+    // says those words are pressed rather than read. And a livret stores none of its rows,
+    // so there is nothing to correct and no column promising there is.
+    expect(headers()).toEqual(['Date', 'Libellé', 'Montant', "Qu'est-ce que c'était ?"]);
+    const cells = [...rows()[0]!.querySelectorAll('td')];
+    expect([...cells[3]!.querySelectorAll('button[aria-pressed]')]).toHaveLength(2);
   });
 
   it('names the account only where the perimeter carries several', async () => {
@@ -855,6 +902,37 @@ describe('a step between two stated balances', () => {
     expect(words).toEqual(['Frais', 'Retrait']);
   });
 
+  /**
+   * The defect this column exists against, in the reader's words: "Frais et Retrait je ne
+   * sais pas ce que c'est". Four nouns in rounded pills, in the column headed ACTIONS,
+   * two rows under a purchase whose ACHAT badge is a rounded pill that does nothing: they
+   * read as a label on the row rather than as the two answers they are. The header asks
+   * the question they answer, so a reader meets it before the words.
+   */
+  it('writes the question once, over the column the answers live in', async () => {
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    const asked = [...document.querySelectorAll('thead th')].map((th) => th.textContent);
+    expect(asked).toContain("Qu'est-ce que c'était ?");
+    // And not on every row: sixty steps would print it sixty times.
+    expect(document.querySelectorAll('tbody')[0]!.textContent).not.toContain(
+      "Qu'est-ce que c'était ?",
+    );
+  });
+
+  it('writes it on each record instead, where there is no header to carry it', async () => {
+    restore?.();
+    restore = layOut(PHONE);
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    expect(document.querySelector('table')).toBeNull();
+    expect(document.querySelector('li')!.textContent).toContain("Qu'est-ce que c'était ?");
+  });
+
   it('says what a step is, once, and only where there is one', async () => {
     movementsAre(CASH_ONLY);
     renderTab([account('acc-1')]);
@@ -918,6 +996,28 @@ describe('a step between two stated balances', () => {
     expect(plain(screen.getByRole('alert').textContent)).toContain(
       "La qualification n'a pas été enregistrée.",
     );
+  });
+});
+
+/**
+ * Where a row's two gestures are drawn, which is the second thing the reader saw.
+ *
+ * jsdom lays nothing out, so this is asserted on the box and not on its abscissa: the
+ * pair was a `flex` span, which is a block as wide as its cell, and its two icons
+ * therefore sat at the left of a cell whose header is at the right, beside a column of
+ * qualification buttons that were correctly at the right, in the same column.
+ */
+describe('the gestures of a row sit where their header is', () => {
+  it('keeps the pair inline, so the cell can put it to the right', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+
+    const cell = [...rows()[0]!.querySelectorAll('td')].at(-1)!;
+    expect(cell.className).toContain('text-right');
+    const pair = cell.querySelector('span')!;
+    expect(pair.className).toContain('inline-flex');
+    expect(pair.className).not.toMatch(/(^|\s)flex(\s|$)/);
   });
 });
 

@@ -319,6 +319,7 @@
         "since": "depuis le {{date}}",
         "note": "L'application ne peut pas savoir si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement. Recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part.",
         "hint": "Une variation de solde n'est pas une opération : dites d'un clic si c'est un intérêt.",
+        "question": "Qu'est-ce que c'était ?",
         "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
         "failed": "La qualification n'a pas été enregistrée."
       },
@@ -337,6 +338,7 @@
       "more": "Afficher plus de mois",
       "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu : ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas.",
       "colLabel": "Libellé",
+      "colCategory": "Catégorie",
       "colPerf": "Depuis",
       "lotDialogHint": "Les lots datés décident de ce que la ligne détient, de ce qu'elle a coûté et des frais payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
       "deleteLotConfirm": "Supprimer cet ordre définitivement ?",

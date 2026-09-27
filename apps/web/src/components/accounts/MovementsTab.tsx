@@ -98,16 +98,25 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * The columns this perimeter has anything to put in, and what they ask for in width.
    * Named on a row only when the perimeter holds more than one account: on a compte the
    * account column would repeat the heading of the page sixty times over.
+   *
+   * The category is drawn on the same rule, and it is a column here for the reason it is
+   * one in the ledger of operations: the bar above this list filters on it, and a value
+   * rows are picked by is a value rows are compared by. Under the label it read as part
+   * of the shop's name.
    */
   const columns = useMemo(
     () =>
       presentColumns({
         account: accounts.length > 1,
+        category: months.some((m) =>
+          m.movements.some((it) => it.kind === 'transaction' && it.categoryName !== null),
+        ),
         lot: months.some((m) => m.movements.some((it) => it.kind === 'lot')),
         perf: months.some((m) =>
           m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
         ),
         balance: months.some((m) => m.movements.some((it) => it.kind === 'balance')),
+        actions: months.some((m) => m.movements.some((it) => it.kind !== 'balance')),
       }),
     [accounts.length, months],
   );

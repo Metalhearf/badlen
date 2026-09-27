@@ -5,7 +5,13 @@ import { Money } from '../../../lib/privacy';
 import { monthHeading, type Movement, type MovementMonth } from '../../../lib/movements';
 import { RecordCard, RecordFact, RecordList } from '../../recordList';
 import { MonthBand } from './MonthBand';
-import { amountClass, MovementName, RowButtons, type RowActions } from './movementRow';
+import {
+  amountClass,
+  MovementName,
+  QualifyButtons,
+  RowButtons,
+  type RowActions,
+} from './movementRow';
 
 /**
  * One movement where the table has no room to be a table.
@@ -14,6 +20,9 @@ import { amountClass, MovementName, RowButtons, type RowActions } from './moveme
  * back to: the name and the amount share the first line, everything the columns said drops
  * underneath in the order the columns had, and each figure carries the name of its column
  * for a reader who hears the row rather than sees it.
+ *
+ * A balance step carries the question in so many words, where the table writes it once in
+ * the header of a column: there is no header here to carry it.
  */
 function MovementRecord({
   row,
@@ -46,6 +55,14 @@ function MovementRecord({
             <RecordFact label={t('positions.lotDate')} className="tnum">
               {formatDate(row.date)}
             </RecordFact>
+            {row.kind === 'transaction' && row.categoryName && (
+              <>
+                {' · '}
+                <RecordFact label={t('accounts.movements.colCategory')}>
+                  {row.categoryName}
+                </RecordFact>
+              </>
+            )}
             {namesAccount && (
               <>
                 {' · '}
@@ -79,7 +96,11 @@ function MovementRecord({
       }
     >
       <div className="mt-2 flex justify-end">
-        <RowButtons row={row} actions={actions} />
+        {row.kind === 'balance' ? (
+          <QualifyButtons row={row} actions={actions} question />
+        ) : (
+          <RowButtons row={row} actions={actions} />
+        )}
       </div>
     </RecordCard>
   );
