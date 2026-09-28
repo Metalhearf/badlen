@@ -14,7 +14,7 @@ import { DemoSeedService } from './demo-seed.service';
 
 /**
  * What every category page of the demonstration says about its own decomposition, on each
- * of the seven windows the screen offers.
+ * of the windows the screen offers.
  *
  * The page draws the category's curve and, under it, one band per account, and it says so
  * in words when the bands miss that curve, naming the worst gap and how many points
@@ -134,8 +134,9 @@ describe.skipIf(!LIVE_DB_URL)('the demonstration, taken apart by account', () =>
     expect(speaking, speaking.join('\n')).toEqual([]);
     // Not an empty guard. A demonstration whose categories all held one account would draw
     // no band at all and pass the line above without ever asking the question: the four
-    // categories that hold two accounts or more, over seven windows, are twenty-eight
-    // answers, and every one of them has to be a decomposition that adds up.
-    expect(decomposed).toBe(28);
+    // categories that hold two accounts or more, over every window the screen offers, and
+    // every one of those answers has to be a decomposition that adds up. Counted from the
+    // shared list, so a window added to it is a window this file measures.
+    expect(decomposed).toBe(4 * TIME_WINDOWS.length);
   }, 1_800_000);
 });
