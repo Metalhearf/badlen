@@ -3,9 +3,11 @@ import { TIME_WINDOWS, windowStart } from '@badlen/shared';
 import {
   buildDemoModel,
   LDDS_DEPOSIT,
+  LIVRET_A_DEPOSIT,
   LIVRET_RATES,
   monthlyPayment,
   AV_DEPOSIT,
+  BALANCE_DAY,
   BALANCE_YEARS,
   LDDS_NOW,
   LIVRET_A_NOW,
@@ -15,6 +17,7 @@ import {
   STUDIO_DOWN_PAYMENT,
   BTC_VALUE_NOW,
   CHECKING_NOW,
+  DAILY_MOVE_PCT,
   CTO_TOP_UPS,
   DAILY_DAYS,
   ETF_TER,
@@ -38,6 +41,7 @@ import {
   STUDIO_VALUE_NOW,
   type DemoBalanceKey,
   type DemoModel,
+  type PriceKey,
 } from './demo-model';
 
 // A fixed anchor: the model must not depend on the day the tests run.
@@ -327,16 +331,101 @@ describe("the cash on the plan's compte espèces", () => {
   });
 
   it('weighs on the investissement line from that day on, and on no day before it', () => {
+    // The cash is read as what the line holds over and above its own holdings, valued the
+    // way the model values them, rather than as the step from one day to the next: the
+    // three lines move with the market (`DAILY_MOVE_PCT`) and a day of that is worth more
+    // than the pocket, so a step bounded on both sides would be measuring the market.
+    const linesOn = (age: number) =>
+      model.lots
+        .filter((l) => l.asset !== 'btc' && l.asset !== 'eth' && l.age >= age)
+        .reduce((sum, l) => sum + l.quantity * model.price[l.asset](age), 0);
+    const cashOn = (s: (typeof model.snapshots)[number]) =>
+      s.byCat.investissement! - linesOn(s.age);
     const day = model.peaCash.date.getTime();
     const before = model.snapshots.filter((s) => s.date.getTime() < day);
     const after = model.snapshots.filter((s) => s.date.getTime() >= day);
-    // The step over that one day is the cash plus whatever the three lines did in a
-    // day, which on this model is a few tens of euros either way. Bounded on both
-    // sides rather than pinned: below catches a pocket that never arrived, above
-    // catches one counted twice.
-    const step = after[0]!.byCat.investissement! - before[before.length - 1]!.byCat.investissement!;
-    expect(step).toBeGreaterThan(PEA_CASH_NOW * 0.5);
-    expect(step).toBeLessThan(PEA_CASH_NOW * 1.5);
+    expect(near(cashOn(before[before.length - 1]!), 0, 0.01)).toBe(true);
+    for (const point of after) expect(near(cashOn(point), PEA_CASH_NOW, 0.01)).toBe(true);
+  });
+});
+
+/**
+ * What a day of this portfolio looks like, which is the whole point of drawing one point a
+ * day over the recent window.
+ *
+ * A trend with five dated crises on it is a straight line between them: a plan that moves
+ * 0.055 % a day and coins that move 0.017 %, the same way for weeks. These tests hold the
+ * grain the demonstration was given, because nothing else in this file would notice if it
+ * went.
+ */
+describe('the day-to-day movement of the recent window', () => {
+  const dailyPoints = model.snapshots.filter(
+    (s) => s.date.getTime() >= NOW.getTime() - DAILY_DAYS * 86_400_000,
+  );
+  const steps = (of: (s: (typeof dailyPoints)[number]) => number) => {
+    const moves: number[] = [];
+    for (let i = 1; i < dailyPoints.length; i++) {
+      const was = of(dailyPoints[i - 1]!);
+      if (was > 0) moves.push(Math.abs((of(dailyPoints[i]!) - was) / was) * 100);
+    }
+    return moves.sort((a, b) => a - b);
+  };
+  const median = (xs: number[]) => xs[Math.floor(xs.length / 2)]!;
+
+  it('moves each priced line about as much a day as that kind of holding really moves', () => {
+    // Against the standard deviation it was given: a median step of a walk is around two
+    // thirds of one, and the bounds are wide enough that the trend and the crises under it
+    // can carry the line in either direction without failing this.
+    for (const [key, sigma] of Object.entries(DAILY_MOVE_PCT) as [PriceKey, number][]) {
+      const moves = steps((s) => model.price[key](s.age));
+      expect(median(moves), key).toBeGreaterThan(sigma * 0.3);
+      expect(median(moves), key).toBeLessThan(sigma * 1.2);
+    }
+  });
+
+  it('keeps the contract quieter than the plan, which is what the two are sold on', () => {
+    expect(median(steps((s) => model.price.fund(s.age)))).toBeLessThan(
+      median(steps((s) => model.price.etf(s.age))) / 2,
+    );
+  });
+
+  it('fills the checking account once a month and draws it down every day after', () => {
+    const inMonth = dailyPoints.filter((s) => s.date.getUTCDate() <= 28);
+    const rises = inMonth.filter(
+      (s, i) => i > 0 && s.byCat.courant! > inMonth[i - 1]!.byCat.courant!,
+    );
+    // The pay is the only thing that puts money back, so a month has one rise in it.
+    expect(rises.length).toBeLessThan(inMonth.length / 20);
+    // And no two days cost the same, which a smooth wave over the month cannot say.
+    const spent = steps((s) => s.byCat.courant!);
+    expect(spent[Math.floor(spent.length * 0.25)]).toBeLessThan(median(spent) * 0.9);
+  });
+
+  it('leaves the standing orders visible as a step of their own', () => {
+    const orderDays = dailyPoints.filter((s) => s.date.getUTCDate() === BALANCE_DAY);
+    for (const day of orderDays) {
+      const before = dailyPoints[dailyPoints.indexOf(day) - 1];
+      if (!before) continue;
+      const drop = before.byCat.courant! - day.byCat.courant!;
+      expect(drop, day.date.toISOString()).toBeGreaterThan(LIVRET_A_DEPOSIT + LDDS_DEPOSIT - 50);
+    }
+  });
+
+  it('moves no figure any screen shows today', () => {
+    // The variation lives in the past and nowhere else: today is what the model was given.
+    const last = model.snapshots[model.snapshots.length - 1]!;
+    expect(near(last.byCat.courant!, CHECKING_NOW, 1)).toBe(true);
+    expect(near(model.price.btc(0) * model.quantity.btc, BTC_VALUE_NOW, 1)).toBe(true);
+  });
+
+  it('draws the same past every time it is rebuilt on the same day', () => {
+    // The chance in this model is seeded by how far back a day is, never by a clock: a
+    // rebuild that moved yesterday would rewrite a history the reader has already seen.
+    const again = buildDemoModel(NOW);
+    expect(again.snapshots.map((s) => s.net)).toEqual(model.snapshots.map((s) => s.net));
+    expect(again.snapshots.map((s) => s.byCat.courant)).toEqual(
+      model.snapshots.map((s) => s.byCat.courant),
+    );
   });
 });
 

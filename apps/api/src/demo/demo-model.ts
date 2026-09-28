@@ -295,6 +295,47 @@ export const ORDER_FEE_MIN = 1;
 export const BTC_VALUE_NOW = 600;
 export const ETH_VALUE_NOW = 400;
 
+/**
+ * The standard deviation of one day's move on each priced line, in percent of itself.
+ *
+ * A line drawn from a trend and its dated crises alone is a straight segment between two
+ * of them, running the same way for weeks, which is the one shape a statement never has.
+ * These are near what each kind of holding really shows over a year: a world tracker
+ * around twelve percent, one company's share twice that, a coin several times more again.
+ * The prudent fund is the quiet one on purpose, since moving less than the plan is what
+ * the two products are sold on.
+ */
+export const DAILY_MOVE_PCT: Record<PriceKey, number> = {
+  etf: 0.8,
+  fund: 0.25,
+  stock: 1.3,
+  btc: 2.9,
+  eth: 3.6,
+};
+
+/**
+ * How fast a line is pulled back towards the trend the events above draw, per day.
+ *
+ * Without it a sixteen-year walk wanders wherever its steps take it and the crises stop
+ * being visible under the noise. A departure is halved in about six weeks, and the walk
+ * settles within about three daily steps of its trend.
+ */
+const TREND_PULL_PER_DAY = 1 / 60;
+
+/**
+ * The checking account's month, as shares of an ordinary balance.
+ *
+ * A current account is not a curve: it is filled once and drawn down every day. The pay
+ * lands on the first, the two standing orders leave on `BALANCE_DAY`, and the days between
+ * each take an ordinary amount out. The carry-over differs from month to month because
+ * some months cost more, and without that spread every first of the month sits on one
+ * curve and the monthly readings of the account draw no relief at all.
+ */
+const CHECKING_CARRY_OVER = 0.26;
+const CHECKING_CARRY_SPREAD = 0.17;
+const CHECKING_DAILY_SPEND = 0.012;
+const CHECKING_ORDERS_SHARE = 0.12;
+
 const MS_PER_DAY = 86_400_000;
 const DAYS_PER_MONTH = 365.25 / 12;
 
@@ -354,6 +395,55 @@ export type DemoBalanceKey =
   | 'studio'
   | 'mortgage'
   | 'studioLoan';
+
+/**
+ * One value in [0, 1) from an integer, and the whole source of chance in this model.
+ *
+ * Seeded by how many days back a point is and by which line is asked, never by a clock or
+ * a counter: the same anchor date rebuilds the same portfolio, which is what lets a test
+ * assert a figure and a rebuild leave yesterday where it was.
+ */
+const spread = (seed: number) => {
+  let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296;
+};
+
+const WALK_DAYS = Math.ceil((MONTHS + 1) * DAYS_PER_MONTH);
+
+/**
+ * The factor one line's day-to-day movement puts on its trend, by age in months.
+ *
+ * Walked once from the oldest day forward, because every day depends on the one before: a
+ * step is taken, then what has accumulated is pulled back towards the trend. The table is
+ * divided through by its value on the anchor date, so the factor is exactly 1 today and no
+ * figure any screen shows now moves: the whole variation lives in the past, which is the
+ * only place it can live when today's holdings are what the model was given.
+ *
+ * It depends on the age of a day and not on the day itself, so one table serves every
+ * anchor the demonstration is ever rebuilt on.
+ */
+const walkOf = (key: PriceKey, salt: number) => {
+  // A step drawn flat and centred rather than from a bell: what a reader recognises is the
+  // grain, and a bounded step keeps the sixteen-year walk inside its trend.
+  const step = (DAILY_MOVE_PCT[key] / 100) * 1.73;
+  const table = new Float64Array(WALK_DAYS + 1);
+  let level = 0;
+  for (let d = WALK_DAYS; d >= 0; d--) {
+    level = level * (1 - TREND_PULL_PER_DAY) + step * (spread(salt + d) * 2 - 1);
+    table[d] = level;
+  }
+  const anchored = table[0]!;
+  for (let d = 0; d <= WALK_DAYS; d++) table[d] = Math.exp(table[d]! - anchored);
+  return (age: number) =>
+    table[Math.round(Math.min(WALK_DAYS, Math.max(0, age * DAYS_PER_MONTH)))]!;
+};
+
+const PRICE_KEYS: PriceKey[] = ['etf', 'fund', 'stock', 'btc', 'eth'];
+
+const walk = Object.fromEntries(
+  PRICE_KEYS.map((k, i) => [k, walkOf(k, (i + 1) * 1_000_003)]),
+) as Record<PriceKey, (age: number) => number>;
 
 export interface DemoModel {
   monthDate: (age: number) => Date;
@@ -458,12 +548,12 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
   const cyc = (age: number) => factor(age, CRYPTO, 0.2);
 
   const price: Record<PriceKey, (age: number) => number> = {
-    etf: (age) => lerp(40, 95, progress(age)) * mkt(age),
+    etf: (age) => lerp(40, 95, progress(age)) * mkt(age) * walk.etf(age),
     // A prudent multi-asset fund: dampened exposure to the same market.
-    fund: (age) => lerp(110, 152, progress(age)) * (0.4 + 0.6 * mkt(age)),
-    stock: (age) => lerp(90, 175, progress(age)) * mkt(age),
-    btc: (age) => lerp(2500, 58000, progress(age)) * cyc(age),
-    eth: (age) => lerp(120, 2900, progress(age)) * cyc(age),
+    fund: (age) => lerp(110, 152, progress(age)) * (0.4 + 0.6 * mkt(age)) * walk.fund(age),
+    stock: (age) => lerp(90, 175, progress(age)) * mkt(age) * walk.stock(age),
+    btc: (age) => lerp(2500, 58000, progress(age)) * cyc(age) * walk.btc(age),
+    eth: (age) => lerp(120, 2900, progress(age)) * cyc(age) * walk.eth(age),
   };
 
   // --- lots -----------------------------------------------------------------
@@ -535,12 +625,11 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
     for (const [age, weight] of plan) buyQuantity(asset, age, totalQuantity * weight);
   }
 
-  const keys: PriceKey[] = ['etf', 'fund', 'stock', 'btc', 'eth'];
   const sum = (fn: (l: Lot) => number, asset: PriceKey, upToAge = 0) =>
     lots.filter((l) => l.asset === asset && l.age >= upToAge).reduce((s, l) => s + fn(l), 0);
   const quantityAt = (asset: PriceKey, age: number) => sum((l) => l.quantity, asset, age);
   const byKey = <T>(fn: (k: PriceKey) => T) =>
-    Object.fromEntries(keys.map((k) => [k, fn(k)])) as Record<PriceKey, T>;
+    Object.fromEntries(PRICE_KEYS.map((k) => [k, fn(k)])) as Record<PriceKey, T>;
 
   const quantity = byKey((k) => quantityAt(k, 0));
   const costBasis = byKey((k) => sum((l) => l.amount, k));
@@ -602,14 +691,37 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
     peaCashAt(age);
   const cryptoAt = (age: number) =>
     quantityAt('btc', age) * price.btc(age) + quantityAt('eth', age) * price.eth(age);
-  // Checking wobbles month to month around a rising baseline.
-  const checkingAt = (age: number) =>
-    Math.max(
-      300,
-      lerp(900, CHECKING_NOW, progress(age)) +
-        420 * Math.sin(age * 0.9) +
-        240 * Math.sin(age * 2.3),
-    );
+  /**
+   * What is left of the month's pay on a given day, as a share of an ordinary balance.
+   *
+   * Read off the calendar rather than off an age, because that is what a current account
+   * answers to: the same `BALANCE_DAY` the two livrets are fed on, and a month running
+   * from a first to a first. A day's spending is its own amount, so the slope between the
+   * pay and the orders is a staircase and not a ramp. A smooth wave over the same months
+   * has the balance rising for six weeks and falling for six more, which no reader has
+   * ever seen their account do.
+   */
+  const monthShapes = new Map<number, Float64Array>();
+  const checkingShape = (date: Date) => {
+    const month = date.getUTCFullYear() * 12 + date.getUTCMonth();
+    let days = monthShapes.get(month);
+    if (!days) {
+      days = new Float64Array(32);
+      let left = 1 + CHECKING_CARRY_OVER + CHECKING_CARRY_SPREAD * (spread(month * 7 + 11) * 2 - 1);
+      for (let day = 1; day <= 31; day++) {
+        left -= CHECKING_DAILY_SPEND * (0.3 + 1.4 * spread(month * 64 + day));
+        if (day === BALANCE_DAY) left -= CHECKING_ORDERS_SHARE;
+        days[day] = left;
+      }
+      monthShapes.set(month, days);
+    }
+    return days[date.getUTCDate()]!;
+  };
+  // Anchored on the day the model is built, for the reason `walkOf` gives: today's balance
+  // is a figure the rest of the demonstration shows, so it is the past that has to give.
+  const checkingAnchor = checkingShape(now);
+  const checkingAt = (age: number, date: Date) =>
+    Math.max(300, lerp(900, CHECKING_NOW, progress(age)) * (checkingShape(date) / checkingAnchor));
   // Savings climb, and dip when money leaves them. Every lump sum elsewhere in the
   // portfolio has its counterpart here (the two down payments, the three opening
   // deposits), plus a car and some works, so nothing is ever funded from thin air.
@@ -820,7 +932,7 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
     // where the dashboard ring read 77.8 % for the same holding.
     const liabilities = house.remaining(age) + studio.remaining(age);
     const byCat: Record<string, number> = {
-      courant: checkingAt(age),
+      courant: checkingAt(age, date),
       livret: savingsOn(age, date),
       investissement: investedAt(age),
       crypto: cryptoAt(age),
