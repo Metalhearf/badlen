@@ -8,6 +8,7 @@ import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
 import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
 import { ChartFrame } from './ChartFrame';
+import { Chip } from './ui';
 
 /**
  * One curve taken apart: one band per part, stacked to the whole, in euros.
@@ -87,14 +88,24 @@ function stackOrder(bands: StackBand[], points: StackPoint[]): StackBand[] {
  * outweigh what is owned the total runs below every band, possibly below zero, and the
  * frame has to reach it. A window where nothing moved returns a zero-height stretch, which
  * the axis widens around the value rather than collapsing (see the `domain` below).
+ *
+ * `total` is false where the total line is not on the drawing, which is what the legend's
+ * filter does: framing on a curve that is not there squashed two bands worth 19 k under a
+ * 242 k ceiling, and the reader who asked to see those two bands got a flat line.
  */
-export function stackSpan(points: StackPoint[], order: StackBand[]): [number, number] {
+export function stackSpan(
+  points: StackPoint[],
+  order: StackBand[],
+  total = true,
+): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;
   for (const point of points) {
     let edge = 0;
-    lo = Math.min(lo, point.value);
-    hi = Math.max(hi, point.value);
+    if (total) {
+      lo = Math.min(lo, point.value);
+      hi = Math.max(hi, point.value);
+    }
     for (const band of order) {
       edge += point.parts[band.key] ?? 0;
       lo = Math.min(lo, edge);
@@ -140,17 +151,40 @@ export function NetWorthStack({
    * that triggers it.
    */
   const [focus, setFocus] = useState<string | null>(null);
+  /**
+   * The bands the reader asked to see alone, by pressing them in the legend. The empty set
+   * is every band, which is the dashboard category filter's own reading of "nothing ticked"
+   * and what makes the last press the way back out: pressing the only chosen band again
+   * empties the set and everything returns.
+   *
+   * Not stored anywhere. This is a reading of one drawing for one minute, and a stack that
+   * comes back from a reload with five of its bands gone is a chart the reader has to
+   * repair before they can read it.
+   */
+  const [picked, setPicked] = useState<string[]>([]);
+  // A band that has left the answer since it was pressed must not go on filtering by a key
+  // no point carries any more.
+  const chosen = useMemo(
+    () => picked.filter((key) => order.some((band) => band.key === key)),
+    [picked, order],
+  );
+  const drawn = useMemo(
+    () => (chosen.length > 0 ? order.filter((band) => chosen.includes(band.key)) : order),
+    [chosen, order],
+  );
+  const toggle = (key: string) =>
+    setPicked(chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key]);
   // The total line is split the same way the plain curve is, so the outage mark means the
   // same thing on both views. The rows carry one more key per band that has something to
   // confess: a stacked `Area` cannot be dashed over part of itself, so the marked stretch
   // is redrawn as a line on top of it.
   const rows = useMemo(() => {
-    const stale = order.filter((b) => b.staleFrom);
+    const stale = drawn.filter((b) => b.staleFrom);
     return outageSplit(points, (p) => p.value).map((row) => {
       if (stale.length === 0) return row;
       const tops: Record<string, number | null> = {};
       let cumulative = 0;
-      for (const band of order) {
+      for (const band of drawn) {
         cumulative += row.parts[band.key] ?? 0;
         if (band.staleFrom) {
           tops[staleKey(band.key)] = row.date >= band.staleFrom ? cumulative : null;
@@ -158,9 +192,12 @@ export function NetWorthStack({
       }
       return { ...row, ...tops };
     });
-  }, [points, order]);
-  const marked = hasOutagePoint(points);
-  const span = useMemo(() => stackSpan(points, order), [points, order]);
+  }, [points, drawn]);
+  const filtered = chosen.length > 0;
+  // The outage mark is drawn on the total line, so it has nothing to explain while that
+  // line is off the drawing.
+  const marked = hasOutagePoint(points) && !filtered;
+  const span = useMemo(() => stackSpan(points, drawn, !filtered), [points, drawn, filtered]);
 
   return (
     <>
@@ -178,7 +215,7 @@ export function NetWorthStack({
                 line rather than a wash: a straight ramp still sits near a sixth of the hue
                 halfway down, which on a band that is most of the drawing is a filled
                 surface hundreds of pixels tall. */}
-            {order.map((band) => (
+            {drawn.map((band) => (
               <linearGradient
                 key={band.key}
                 id={`${gradientId}-${band.key}`}
@@ -211,9 +248,9 @@ export function NetWorthStack({
           <Tooltip
             isAnimationActive={false}
             cursor={LINE_CURSOR}
-            content={<StackTooltip order={order} net={net} totalLabel={totalLabel} />}
+            content={<StackTooltip order={order} drawn={drawn} net={net} totalLabel={totalLabel} />}
           />
-          {order.map((band) => (
+          {drawn.map((band) => (
             <Area
               key={band.key}
               type="monotone"
@@ -236,7 +273,7 @@ export function NetWorthStack({
               cue for a reader who cannot separate two colours, and here there would be no
               second colour to separate anyway. The sentence under the legend names the
               band in words, for the reader who cannot see the drawing at all. */}
-          {order
+          {drawn
             .filter((band) => band.staleFrom)
             .map((band) => (
               <Line
@@ -254,36 +291,49 @@ export function NetWorthStack({
             ))}
           {/* The curve the header is set to, over the bands it is made of. On the
               gross side it rides the top of the stack and says so; on the net side
-              it runs below it, and the distance between the two is the debts. */}
-          <Line
-            type="monotone"
-            dataKey="solidValue"
-            stroke="var(--ink)"
-            strokeWidth={1.5}
-            dot={false}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-          <Line
-            type="monotone"
-            dataKey="outageValue"
-            stroke="var(--ink)"
-            strokeWidth={2}
-            strokeDasharray={outageDash}
-            dot={<OutageDot stroke="var(--ink)" />}
-            activeDot={false}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
+              it runs below it, and the distance between the two is the debts.
+
+              Off the drawing while the legend filters it, because the axis then frames the
+              chosen bands and a curve an order of magnitude above them would take the whole
+              height back. The figure it stands for is the one in the card's header, the
+              legend keeps naming it, and the sentence under the bands says so. */}
+          {!filtered && (
+            <>
+              <Line
+                type="monotone"
+                dataKey="solidValue"
+                stroke="var(--ink)"
+                strokeWidth={1.5}
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+              <Line
+                type="monotone"
+                dataKey="outageValue"
+                stroke="var(--ink)"
+                strokeWidth={2}
+                strokeDasharray={outageDash}
+                dot={<OutageDot stroke="var(--ink)" />}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            </>
+          )}
         </ComposedChart>
       </ChartFrame>
       <StackLegend
         order={order}
+        drawn={drawn}
+        chosen={chosen}
         points={points}
         latestGross={latestGross}
         totalLabel={totalLabel}
         marked={marked}
         onFocus={setFocus}
+        onToggle={toggle}
+        onShowAll={() => setPicked([])}
       />
     </>
   );
@@ -318,26 +368,43 @@ function staleKey(key: string): string {
  * already named and already summed (`AccountPerformanceService.compositionOf`). Which is
  * what keeps the old promise's substance, the legend, the chart and the tooltip draw one
  * and the same list, so no one of them can contradict another.
+ *
+ * It is also the way into the drawing: pressing a row draws that band alone, pressing a
+ * second adds it, and pressing the last chosen one gives every band back. Which is why the
+ * amounts stay printed on a row whose band is hidden: the press filters the picture, it
+ * does not take the figures away from the thumb that has no other way of reading them.
  */
 function StackLegend({
   order,
+  drawn,
+  chosen,
   points,
   latestGross,
   totalLabel,
   marked,
   onFocus,
+  onToggle,
+  onShowAll,
 }: {
   order: StackBand[];
+  /** The bands on the drawing right now: `order` itself while nothing is chosen. */
+  drawn: StackBand[];
+  /** The keys the reader pressed, empty while the whole stack is on screen. */
+  chosen: string[];
   points: StackPoint[];
   latestGross: number;
   totalLabel: string;
   marked: boolean;
   onFocus: (key: string | null) => void;
+  onToggle: (key: string) => void;
+  onShowAll: () => void;
 }) {
   const { t } = useTranslation('wealth');
   const latest = points[points.length - 1];
   const last = latest?.parts ?? {};
-  const stale = order.filter((band) => band.staleFrom);
+  // Only the bands on screen have something to confess about a stretch nobody can see.
+  const stale = drawn.filter((band) => band.staleFrom);
+  const filtered = chosen.length > 0;
   return (
     <>
       {/* auto-fit over the card's own width, not a viewport breakpoint: this card is
@@ -350,32 +417,51 @@ function StackLegend({
       <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-5 gap-y-1.5 text-sm">
         {order.map((band) => {
           const value = last[band.key] ?? 0;
+          const on = !filtered || chosen.includes(band.key);
           return (
-            <li
-              key={band.key}
-              className="flex items-center gap-2"
-              onMouseEnter={() => onFocus(band.key)}
-              onMouseLeave={() => onFocus(null)}
-            >
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ background: band.color }}
-              />
-              <span className="min-w-0 flex-1 truncate text-ink-soft">{band.label}</span>
-              {/* A closed account still has a band, because the total above still counts
-                  it. Saying so here is what stops the reader wondering why an account
-                  they shut is in their composition. */}
-              {band.archived && (
-                <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[0.65rem] text-ink-faint">
-                  {t('netWorth.stack.archived')}
+            <li key={band.key} className="flex items-center">
+              <button
+                type="button"
+                onClick={() => onToggle(band.key)}
+                onMouseEnter={() => onFocus(band.key)}
+                onMouseLeave={() => onFocus(null)}
+                aria-pressed={chosen.includes(band.key)}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded text-left pointer-coarse:min-h-11"
+              >
+                {/* Filled while the band is on the drawing, a ring of its own hue once it
+                    is off: a hue at rest and a hue put out read the same at 10px, and the
+                    ring is the shape that says which of the two this is. An inset shadow
+                    and not a border, which the unlayered rules of index.css beat. */}
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={
+                    on
+                      ? { background: band.color }
+                      : { boxShadow: `inset 0 0 0 1.5px ${band.color}` }
+                  }
+                />
+                <span
+                  className={`min-w-0 flex-1 truncate ${on ? 'text-ink-soft' : 'text-ink-faint'}`}
+                >
+                  {band.label}
                 </span>
-              )}
-              <span className="tnum shrink-0 text-xs text-ink-faint">
-                {latestGross > 0 ? formatPercent((value / latestGross) * 100, 1) : '—'}
-              </span>
-              <span className="tnum shrink-0 text-ink">
-                <Money>{formatEur(value, { decimals: 0 })}</Money>
-              </span>
+                {/* A closed account still has a band, because the total above still counts
+                    it. Saying so here is what stops the reader wondering why an account
+                    they shut is in their composition. */}
+                {band.archived && (
+                  <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[0.65rem] text-ink-faint">
+                    {t('netWorth.stack.archived')}
+                  </span>
+                )}
+                {/* Printed whether the band is drawn or not: this row is the only tooltip a
+                    thumb has, and hiding a band must not hide what it is worth. */}
+                <span className="tnum shrink-0 text-xs text-ink-faint">
+                  {latestGross > 0 ? formatPercent((value / latestGross) * 100, 1) : '—'}
+                </span>
+                <span className={`tnum shrink-0 ${on ? 'text-ink' : 'text-ink-faint'}`}>
+                  <Money>{formatEur(value, { decimals: 0 })}</Money>
+                </span>
+              </button>
             </li>
           );
         })}
@@ -385,7 +471,10 @@ function StackLegend({
             series the reader cannot account for. The mark is a stroke and not a dot,
             because the thing drawn is a line and not a surface. No share: it is not a
             part of the whole the shares are taken of. */}
-        {latest && (
+        {/* The stroke is the mark of a line that is drawn, so the entry goes when the
+            filter takes that line off the chart. The figure itself does not go anywhere:
+            it is the amount in the card's header, right above. */}
+        {latest && !filtered && (
           <li className="flex items-center gap-2">
             <span
               className="h-0.5 w-2.5 shrink-0 rounded-full"
@@ -398,6 +487,19 @@ function StackLegend({
           </li>
         )}
       </ul>
+      {/* What the filter does to the figures, said rather than left to be worked out: the
+          curve and the total are the whole quantity whatever is on the drawing, so the
+          stack no longer reaches the line and that is not a debt appearing. And the way
+          back, as a control and not as a gesture to guess: a reader who has pressed five
+          rows should not have to remember which five. */}
+      {filtered && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="measure-note min-w-0 flex-1 text-xs text-ink-faint">
+            {t('netWorth.stack.filtered', { count: chosen.length, total: order.length })}
+          </p>
+          <Chip onClick={onShowAll}>{t('netWorth.stack.showAll')}</Chip>
+        </div>
+      )}
       {/* One sentence per band that has something to confess, naming it. The dashed
           stretch on the chart says where; only words can say why, and a reader who
           cannot see the chart has nothing else. */}
@@ -428,24 +530,36 @@ function StackTooltip({
   payload,
   label,
   order,
+  drawn,
   net,
   totalLabel,
 }: {
   active?: boolean;
   payload?: Array<{ payload: StackPoint }>;
   label?: string;
+  /** Every band of the answer, drawn or not: what the gross and the debts are read from. */
   order: StackBand[];
+  /** The bands on screen, which are the ones named here. */
+  drawn: StackBand[];
   net: boolean;
   totalLabel: string;
 }) {
   const { t } = useTranslation('wealth');
   if (!active || !payload?.length) return null;
   const row = payload[0]!.payload;
+  // The whole gross, and never the sum of the bands on screen: the head of this bubble is
+  // the real total, so the shares under it have to be shares of the same thing, and the
+  // gap the last row calls a debt has to be the real gap.
   const gross = order.reduce((acc, band) => acc + (row.parts[band.key] ?? 0), 0);
   const debts = gross - row.value;
-  const shown = order
+  const shown = drawn
     .filter((band) => (row.parts[band.key] ?? 0) > 0)
     .sort((a, b) => (row.parts[b.key] ?? 0) - (row.parts[a.key] ?? 0));
+  // What the filter took off the picture, in one figure, so the rows on screen plus this
+  // one plus the debts still come back to the total at the head.
+  const withheld = order
+    .filter((band) => !drawn.includes(band))
+    .reduce((acc, band) => acc + (row.parts[band.key] ?? 0), 0);
   return (
     <TooltipShell title={formatDate(String(label))}>
       <div className="mb-1 flex items-center gap-3 border-b border-line pb-1">
@@ -475,6 +589,15 @@ function StackTooltip({
           disagreeing, and calling it a debt names the wrong thing: a few hundred euros
           between a modelled history and the accounts' typed balances would print "Dont
           dettes" on a category of passbooks. */}
+      {withheld > 0.5 && (
+        <div className="flex items-center gap-2">
+          <span className="flex-1 text-ink-soft">{t('netWorth.stack.hidden')}</span>
+          <span className="tnum text-ink-faint">
+            {gross > 0 ? formatPercent((withheld / gross) * 100, 1) : '—'}
+          </span>
+          <span className="tnum text-ink-faint">{formatEur(withheld, { decimals: 0 })}</span>
+        </div>
+      )}
       {net && debts > 0.5 && (
         <div className="mt-1 flex items-center gap-2 border-t border-line pt-1">
           <span className="flex-1 text-ink-soft">{t('netWorth.stack.debts')}</span>

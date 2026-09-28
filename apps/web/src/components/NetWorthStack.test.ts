@@ -66,4 +66,23 @@ describe('stackSpan', () => {
   it('answers zero to zero with no point at all', () => {
     expect(stackSpan([], ORDER)).toEqual([0, 0]);
   });
+
+  /**
+   * The legend's filter takes the total's curve off the drawing, and the frame has to stop
+   * reaching for it: the two bands a reader picked out of the demonstration are worth 19 k
+   * under a net worth of 242 k, so framing on the curve drew them as a rule along the foot
+   * of the plot. Which is the filter answering a request to see those two bands with a
+   * picture of neither.
+   */
+  it('leaves the total out of the frame when the total is not drawn', () => {
+    const points = [
+      point(242150, { livret: 18000, crypto: 1000 }),
+      point(243000, { livret: 18500, crypto: 1200 }),
+    ];
+    const chosen = [band('livret'), band('crypto')];
+    // The ceiling is the top of the two bands, 19 700, and not the 243 000 of a curve
+    // that is not on the drawing. The floor is the lowest edge either way, as always.
+    expect(stackSpan(points, chosen, false)).toEqual([18000, 19700]);
+    expect(stackSpan(points, chosen)).toEqual([18000, 243000]);
+  });
 });

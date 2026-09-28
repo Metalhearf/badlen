@@ -306,3 +306,127 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
     }
   });
 });
+
+/**
+ * Pressing a band in the legend draws that band alone.
+ *
+ * The bands themselves are recharts' business and jsdom gives the drawing no width, so
+ * what is asserted here is everything the card writes in HTML around it: which rows are
+ * pressed, what the sentence under them says, and, the one that matters most, that a row
+ * whose band is off the drawing still prints its amount. That row is the only tooltip
+ * a thumb has, and a filter that took the figures away with the band would cost the phone
+ * the whole reading.
+ */
+describe('NetWorthChartCard: filtering the stack from its legend', () => {
+  beforeAll(async () => {
+    localStorage.setItem(PREF_LANG_KEY, 'fr');
+    await i18n.changeLanguage('fr');
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem(PREF_NW_VIEW_KEY);
+    localStorage.removeItem(PREF_NW_VIEW_OVERRIDE_KEY);
+  });
+
+  /** A legend row, by the words it starts with. */
+  const row = (label: string) =>
+    screen.getAllByRole('button').find((b) => b.textContent?.startsWith(label))!;
+  const isPressed = (label: string) => row(label).getAttribute('aria-pressed') === 'true';
+  const showAll = () => screen.queryByRole('button', { name: 'Tout afficher' });
+
+  it('shows the whole stack, and nothing pressed, until the reader presses a band', () => {
+    render(card(THREE));
+
+    expect(isPressed('Immobilier')).toBe(false);
+    expect(isPressed('Comptes courants')).toBe(false);
+    expect(showAll()).toBeNull();
+  });
+
+  it('keeps one band when it is pressed, and takes a second on a second press', () => {
+    render(card(THREE));
+
+    fireEvent.click(row('Immobilier'));
+    expect(isPressed('Immobilier')).toBe(true);
+    expect(isPressed('Comptes courants')).toBe(false);
+    expect(screen.getByText(/1 bande affichée sur 3/)).toBeTruthy();
+
+    // "Livrets et/ou Crypto": more than one at a time is the point of the gesture.
+    fireEvent.click(row('Comptes courants'));
+    expect(isPressed('Immobilier')).toBe(true);
+    expect(isPressed('Comptes courants')).toBe(true);
+    expect(screen.getByText(/2 bandes affichées sur 3/)).toBeTruthy();
+  });
+
+  // The legend is the phone's tooltip before it is a filter, and it stays one.
+  it('goes on printing the amount and the share of a band it has taken off the drawing', () => {
+    render(card(THREE));
+    fireEvent.click(row('Comptes courants'));
+
+    expect(row('Immobilier').textContent).toMatch(/285\s000\s€/);
+    expect(row('Immobilier').textContent).toContain('81,6 %');
+  });
+
+  /**
+   * The choice this screen makes about the figures, which is the half of the gesture that
+   * can be read wrong. Framing on the chosen bands is the only framing that answers the
+   * request, since a net worth of 218 670 over two bands worth 2 500 draws them as a flat
+   * rule at the foot of the plot. So the total's curve leaves the drawing while the filter
+   * holds, its legend entry with it, and the sentence says where that figure still is.
+   */
+  it('frames on the chosen bands, and says where the total went', () => {
+    render(card(THREE));
+    const named = () =>
+      screen.getAllByRole('listitem').find((li) => li.textContent?.startsWith('Patrimoine net'));
+    expect(named()).toBeTruthy();
+
+    fireEvent.click(row('Comptes courants'));
+    expect(screen.getByText(/le montant en tête reste le total/)).toBeTruthy();
+    expect(named()).toBeUndefined();
+
+    // And the amount itself never moved: it is the card's own headline, above the chart.
+    // Twice on screen, the second copy being the invisible one that holds the cell's width.
+    expect(screen.getAllByText(/218\s669,67\s€/).length).toBeGreaterThan(0);
+  });
+
+  // The line comes back with the bands, so the legend never names a stroke nobody draws.
+  it('puts the total back on the drawing when the filter is lifted', () => {
+    render(card(THREE));
+    fireEvent.click(row('Comptes courants'));
+    fireEvent.click(showAll()!);
+
+    const total = screen
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.startsWith('Patrimoine net'));
+    expect(total!.textContent).toMatch(/218\s670\s€/);
+  });
+
+  // Two ways back, and neither of them is a guess: the button, and the last press undone.
+  it('gives every band back from the button', () => {
+    render(card(THREE));
+    fireEvent.click(row('Immobilier'));
+    fireEvent.click(row('Comptes courants'));
+
+    fireEvent.click(showAll()!);
+    expect(isPressed('Immobilier')).toBe(false);
+    expect(isPressed('Comptes courants')).toBe(false);
+    expect(showAll()).toBeNull();
+  });
+
+  it('gives them back as well when the last chosen band is pressed again', () => {
+    render(card(THREE));
+    fireEvent.click(row('Immobilier'));
+    fireEvent.click(row('Immobilier'));
+
+    expect(isPressed('Immobilier')).toBe(false);
+    expect(showAll()).toBeNull();
+  });
+
+  // A row a thumb has to hit, so it asks the pointer for its 44px and never a width.
+  it('asks the pointer for the 44px floor on the rows it made pressable', () => {
+    render(card(THREE));
+
+    const className = row('Immobilier').className;
+    expect(className).toContain('pointer-coarse:min-h-11');
+    expect(className).not.toMatch(/(?<![\w:-])min-h-11/);
+  });
+});
