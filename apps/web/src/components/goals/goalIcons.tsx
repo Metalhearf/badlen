@@ -94,10 +94,13 @@ export function GoalBubble({
   icon,
   className,
   size = 20,
+  tone,
 }: {
   icon: string | null;
   className?: string;
   size?: number;
+  /** The colour the mark is drawn in, when its caller has a standing to say. */
+  tone?: string;
 }) {
   const Glyph = icon && isGoalIcon(icon) ? GLYPHS[icon] : PiggyBank;
   return (
@@ -108,7 +111,12 @@ export function GoalBubble({
         'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand'
       }
     >
-      <Glyph size={size} strokeWidth={1.6} absoluteStrokeWidth />
+      <Glyph
+        size={size}
+        strokeWidth={1.6}
+        absoluteStrokeWidth
+        style={tone ? { color: tone } : undefined}
+      />
     </span>
   );
 }

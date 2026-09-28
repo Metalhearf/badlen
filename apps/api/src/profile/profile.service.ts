@@ -47,7 +47,7 @@ export interface Situation {
  * No months of cover, and no liquid total to divide into one. That figure belongs to the
  * cushion, which names the account funding it, and the web app computes it there from
  * that account. Answered here as well, from every liquid account the reader owns, it
- * puts 99 months on the Synthèse tile where /objectifs/matelas shows 66,2 for the same
+ * puts 99 months on the Synthèse tile where /objectifs shows 66,2 for the same
  * reader. One question cannot have two endpoints.
  */
 export interface ProfileResponse {

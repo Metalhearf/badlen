@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccountRow } from './accounts';
 import {
   HORIZON_STEPS,
+  byUrgency,
   cushionCoverage,
   dueDate,
   fundingOf,
@@ -277,5 +278,49 @@ describe('where a goal stands', () => {
         ?.toISOString()
         .slice(0, 7),
     ).toBe('2026-11');
+  });
+});
+
+describe('the order the projects are read in', () => {
+  const accounts = [account('livret', '20000.00')];
+  const today = new Date('2026-08-06T00:00:00.000Z');
+  const names = (goals: Goal[]) => byUrgency(goals, accounts, today).map((g) => g.name);
+
+  it('puts what has slipped first and what is done last', () => {
+    expect(
+      names([
+        goal({ id: 'a', name: 'atteint', horizonMonths: 3, accountIds: ['livret'] }),
+        goal({ id: 'b', name: 'sans date', horizonMonths: null }),
+        goal({ id: 'c', name: 'en retard', horizonMonths: 3 }),
+        goal({ id: 'd', name: 'en cours', horizonMonths: 24 }),
+      ]),
+    ).toEqual(['en retard', 'en cours', 'sans date', 'atteint']);
+  });
+
+  it('reads the nearest date first inside one standing', () => {
+    expect(
+      names([
+        goal({ id: 'a', name: 'dans deux ans', horizonMonths: 24 }),
+        goal({ id: 'b', name: 'dans dix mois', horizonMonths: 10 }),
+        goal({ id: 'c', name: 'dans un an', horizonMonths: 12 }),
+      ]),
+    ).toEqual(['dans dix mois', 'dans un an', 'dans deux ans']);
+  });
+
+  it("leaves the answer's own order where nothing tells two apart", () => {
+    // Two undated projects have no date to compare, and a list that reshuffled them
+    // between two renders would move a row under the reader's pointer.
+    expect(
+      names([
+        goal({ id: 'a', name: 'premier', horizonMonths: null }),
+        goal({ id: 'b', name: 'second', horizonMonths: null }),
+      ]),
+    ).toEqual(['premier', 'second']);
+  });
+
+  it('does not touch the array it is given', () => {
+    const goals = [goal({ id: 'a', horizonMonths: 24 }), goal({ id: 'b', horizonMonths: 3 })];
+    byUrgency(goals, accounts, today);
+    expect(goals.map((g) => g.id)).toEqual(['a', 'b']);
   });
 });

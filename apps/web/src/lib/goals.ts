@@ -243,3 +243,45 @@ export function dueDate(goal: Goal): Date | null {
   if (goal.horizonMonths === null) return null;
   return horizonDate(goal.horizonMonths, new Date(goal.createdAt));
 }
+
+/* -------------------------------------------------------------------------- */
+/* The order the projects are read in                                         */
+/* -------------------------------------------------------------------------- */
+
+/** What presses first. Reached is last: it is the one standing that asks for nothing. */
+const URGENCY: Record<GoalStanding, number> = {
+  overdue: 0,
+  running: 1,
+  undated: 2,
+  reached: 3,
+};
+
+/**
+ * The projects in the order they ask to be read: what has slipped, then what falls due
+ * soonest, then what carries no date, then what is done.
+ *
+ * Creation order says nothing about a plan, and a list in that order makes the reader
+ * scan every row to find the one that slipped. Ties keep the order the API answered in,
+ * `sort` being stable, so two undated projects never swap places between two renders.
+ */
+export function byUrgency(goals: Goal[], accounts: AccountRow[], today: Date): Goal[] {
+  const rank = new Map(
+    goals.map((goal) => {
+      const due = dueDate(goal);
+      return [
+        goal.id,
+        {
+          standing: URGENCY[standingOf(goal, fundingOf(goal, accounts), today)],
+          due: due === null ? null : due.getTime(),
+        },
+      ] as const;
+    }),
+  );
+  return [...goals].sort((a, b) => {
+    const left = rank.get(a.id)!;
+    const right = rank.get(b.id)!;
+    if (left.standing !== right.standing) return left.standing - right.standing;
+    if (left.due !== null && right.due !== null) return left.due - right.due;
+    return 0;
+  });
+}

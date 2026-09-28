@@ -169,6 +169,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // none of them words. The same three in the same order in both languages.
     'goals:picker.value',
     'goals:picker.valueNoInstitution',
+    // The same frame without the amount, which a project row and the cushion band use:
+    // the line above them already writes what the accounts hold together.
+    'goals:picker.named',
     // The tooltip on one mark of the icon grid. Same word in both languages.
     'goals:icons.TreePine',
     'settings:preferences.skin.label',

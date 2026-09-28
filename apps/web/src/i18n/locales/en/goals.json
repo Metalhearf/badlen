@@ -1,10 +1,6 @@
 {
   "title": "Goals",
   "subtitle": "What you are putting aside, and what for.",
-  "tabs": {
-    "goals": "Goals",
-    "cushion": "Safety cushion"
-  },
   "rule": {
     "short": "An account funds one goal at a time.",
     "long": "An account funds one goal: linking it here takes it from the goal that held it.",
@@ -18,6 +14,7 @@
   },
   "errorFallback": "Could not save.",
   "cushion": {
+    "base": "Your base",
     "title": "Safety cushion",
     "lead": "The money you keep available to absorb the unexpected, before any investment.",
     "empty": {
@@ -63,7 +60,8 @@
       "coveredUnknown": "No account linked: link one to know how many months you really cover.",
       "accountGone": "The account that funded it no longer exists: link another one.",
       "expenses": "Monthly expenses: {{amount}}",
-      "targetAmount": "Target: {{amount}}",
+      "heldLabel": "What your accounts hold",
+      "aimLabel": "What you are aiming at",
       "state": {
         "over": "Over-funded",
         "met": "Funded",
@@ -82,6 +80,7 @@
     }
   },
   "goal": {
+    "section": "Your projects",
     "empty": {
       "title": "No goal yet",
       "help": "A goal is an envelope for a one-off project: a deposit, a car, a holiday.",
@@ -145,7 +144,6 @@
       },
       "due": "Due {{when}}",
       "overdueText": "The date has passed. Push it back or adjust the target.",
-      "reachedText": "You have gathered what you were aiming at.",
       "projection": "At this rhythm, the target would be met in {{when}}.",
       "projectionAssumption": "This adds up your contributions and nothing else: no return is assumed.",
       "accounts": "Funded by",
@@ -165,6 +163,7 @@
   },
   "picker": {
     "value": "{{name}} ({{institution}}) - {{amount}}",
+    "named": "{{name}} ({{institution}})",
     "valueNoInstitution": "{{name}} - {{amount}}",
     "none": "No account linked",
     "takenSuffix": "{{account}} (already linked to \"{{name}}\")"

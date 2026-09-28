@@ -243,7 +243,7 @@ export class RecommendationsService {
 
       // Nobody has stated a cushion, so nothing the reader said contradicts the course,
       // and its three bands are the only scale there is to read a reserve by: the same
-      // function and the same bounds the slider on /objectifs/matelas previews with. This
+      // function and the same bounds the slider on /objectifs previews with. This
       // Bounds of its own here, a `< 3` and a ceiling of 18, come from none of the
       // course's three ranges and clear the top of the widest.
       const band = cushionBand(shown);

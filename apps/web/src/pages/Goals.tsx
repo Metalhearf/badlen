@@ -1,33 +1,37 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
-import { fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
+import { byUrgency, fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
 import type { ProfileData } from '../lib/profile';
 import { formatEur } from '../lib/format';
 import { MoneyText } from '../lib/privacy';
-import { Button, Card, CardSkeleton, TabsBar } from '../components/ui';
+import { Button, Card, CardSkeleton } from '../components/ui';
 import { IconPlus } from '../components/icons';
 import { CushionCard } from '../components/goals/CushionCard';
 import { CushionDialog } from '../components/goals/CushionDialog';
-import { GoalCard } from '../components/goals/GoalCard';
+import { GoalRow } from '../components/goals/GoalRow';
 import { GoalDialog, type GoalDraft } from '../components/goals/GoalDialog';
 import { EXAMPLE_GOALS } from '../components/goals/examples';
 import { GoalGlyph } from '../components/goals/goalIcons';
 
+/** The fragment `/objectifs/matelas` is redirected to; App.tsx holds the other half. */
+const CUSHION_ANCHOR = 'matelas';
+
 /**
- * Two subpages under one heading: the projects, and the safety cushion, which is a goal
- * like any other and only differs in how its target is produced.
+ * One screen: the safety cushion at its head, the projects under it.
  *
- * They live together because they compete for the same accounts: the rule that an account
- * funds one goal at a time only makes sense on a page that shows both ends of it.
+ * The cushion is a goal like any other and only differs in how its target is produced,
+ * and it comes first because the rule the page states under every project, that an
+ * account funds one goal at a time, is about both ends at once. Two tabs put those two
+ * ends on two screens that were never seen together, and left the cushion's own screen
+ * half empty.
  */
 export function Goals() {
-  const { pathname } = useLocation();
-  const view = pathname.endsWith('/matelas') ? 'cushion' : 'goals';
+  const { hash } = useLocation();
   const { t } = useTranslation('goals');
   const qc = useQueryClient();
 
@@ -41,7 +45,7 @@ export function Goals() {
   });
   // The cushion form opens on the months the situation comes to, and says so: the same
   // query the Synthèse tile reads, so the estimate on both screens is one figure. Only
-  // the cushion side of the page waits for it, below.
+  // the cushion band waits for it, below.
   const { data: profile } = useQuery({
     queryKey: qk.profile(),
     queryFn: () => api.get<ProfileData>('/profile'),
@@ -50,6 +54,14 @@ export function Goals() {
   const [cushionOpen, setCushionOpen] = useState(false);
   const [draft, setDraft] = useState<GoalDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The band is what an old `/objectifs/matelas` bookmark is redirected to, and it is
+  // not in the document until the two queries behind it have answered, which is why the
+  // data is a dependency rather than the fragment alone.
+  useEffect(() => {
+    if (hash.slice(1) !== CUSHION_ANCHOR) return;
+    document.getElementById(CUSHION_ANCHOR)?.scrollIntoView({ block: 'start' });
+  }, [hash, data, profile]);
 
   const refresh = () => {
     setError(null);
@@ -73,15 +85,10 @@ export function Goals() {
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
-  const tabs = [
-    { key: 'goals', label: t('tabs.goals'), to: '/objectifs', end: true },
-    { key: 'cushion', label: t('tabs.cushion'), to: '/objectifs/matelas' },
-  ] as const;
-
   const rows = accounts ?? [];
   const cushion = data?.cushion ?? null;
   const goals = data?.goals ?? [];
-  // Everything the picker has to know about to name a claimed account, whichever side
+  // Everything the picker has to know about to name a claimed account, whichever end
   // of the page the reader is on.
   const everyGoal: Goal[] = cushion ? [cushion, ...goals] : goals;
 
@@ -92,8 +99,6 @@ export function Goals() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </header>
 
-      <TabsBar items={[...tabs]} />
-
       {error && (
         <p role="alert" className="text-sm text-negative">
           {error}
@@ -103,28 +108,31 @@ export function Goals() {
       {/* The cushion waits for the questionnaire too, since its form opens on the
           estimate derived from it and a slider cannot start on a figure that has not
           arrived. The projects do not, so nothing else on the page pays for that. */}
-      {!data || (view === 'cushion' && !profile) ? (
+      {!data || !profile ? (
+        <CardSkeleton lines={4} />
+      ) : cushion ? (
+        <CushionCard
+          id={CUSHION_ANCHOR}
+          cushion={cushion}
+          accounts={rows}
+          onEdit={() => setCushionOpen(true)}
+          onDelete={() => removeCushion.mutate()}
+          deleting={removeCushion.isPending}
+        />
+      ) : (
+        <Card id={CUSHION_ANCHOR} className="animate-rise">
+          <h2 className="font-display text-lg tracking-tight">{t('cushion.title')}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{t('cushion.lead')}</p>
+          <Button className="mt-4" onClick={() => setCushionOpen(true)}>
+            <IconPlus width={16} height={16} />
+            {t('cushion.empty.invite')}
+          </Button>
+          <p className="mt-2 text-xs text-ink-faint">{t('cushion.empty.help')}</p>
+        </Card>
+      )}
+
+      {!data ? (
         <CardSkeleton lines={5} />
-      ) : view === 'cushion' ? (
-        cushion ? (
-          <CushionCard
-            cushion={cushion}
-            accounts={rows}
-            onEdit={() => setCushionOpen(true)}
-            onDelete={() => removeCushion.mutate()}
-            deleting={removeCushion.isPending}
-          />
-        ) : (
-          <Card className="animate-rise">
-            <h2 className="font-display text-lg tracking-tight">{t('cushion.title')}</h2>
-            <p className="mt-1 text-sm text-ink-soft">{t('cushion.lead')}</p>
-            <Button className="mt-4" onClick={() => setCushionOpen(true)}>
-              <IconPlus width={16} height={16} />
-              {t('cushion.empty.invite')}
-            </Button>
-            <p className="mt-2 text-xs text-ink-faint">{t('cushion.empty.help')}</p>
-          </Card>
-        )
       ) : (
         <div className="flex flex-col gap-4">
           {/* The invitation and the action are one thing while there is nothing to show,
@@ -133,13 +141,16 @@ export function Goals() {
               beside the total: one button, moving with the state, and no state in which
               a reader cannot add a goal. */}
           {goals.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-ink-soft">
-                <MoneyText>
-                  {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
-                </MoneyText>
-                <span className="ml-2 text-xs text-ink-faint">{t('goal.total.help')}</span>
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg tracking-tight">{t('goal.section')}</h2>
+                <p className="mt-0.5 text-sm text-ink-soft">
+                  <MoneyText>
+                    {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
+                  </MoneyText>
+                  <span className="ml-2 text-xs text-ink-faint">{t('goal.total.help')}</span>
+                </p>
+              </div>
               <Button
                 className="ml-auto"
                 onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
@@ -161,7 +172,7 @@ export function Goals() {
                 <IconPlus width={16} height={16} />
                 {t('goal.add')}
               </Button>
-              <p className="mt-5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+              <p className="mt-5 text-xs font-medium tracking-wider text-ink-faint uppercase">
                 {t('goal.empty.examplesTitle')}
               </p>
               {/* The examples are a way in, not a template: picking one opens the same
@@ -194,9 +205,12 @@ export function Goals() {
               </div>
             </Card>
           ) : (
-            <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-1">
-              {goals.map((goal) => (
-                <GoalCard
+            // One card holding one row per project, in the order they ask to be read.
+            // Two columns of cards forced each pair to the height of the taller one and
+            // started their bars in two different places.
+            <ul className="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--shadow-card)]">
+              {byUrgency(goals, rows, new Date()).map((goal) => (
+                <GoalRow
                   key={goal.id}
                   goal={goal}
                   funding={fundingOf(goal, rows)}
@@ -205,7 +219,7 @@ export function Goals() {
                   deleting={removeGoal.isPending}
                 />
               ))}
-            </div>
+            </ul>
           )}
         </div>
       )}

@@ -132,7 +132,7 @@ function Bar({ pct, color, title }: { pct: number; color: string; title?: string
  *
  * A reader with no cushion is invited to state one. The tile never falls back to the
  * liquid cash it can see: that silent fallback answers 99 months where
- * /objectifs/matelas answers 66,2, and a figure nobody chose is worse than an
+ * /objectifs answers 66,2, and a figure nobody chose is worse than an
  * invitation on a tile that already links to the page where the choice is made. The
  * other three name what is missing, since the reader mends each in a different field of
  * that same page.
@@ -223,7 +223,7 @@ function useProfileItems(): {
   });
 
   // Emergency fund. The months come from the account the reader linked to their cushion
-  // and from the monthly cost they stated there, which is what /objectifs/matelas shows:
+  // and from the monthly cost they stated there, which is what /objectifs shows:
   // one question, one figure, and the same function producing it on both screens.
   const coverage = goals.cushion ? cushionCoverage(goals.cushion, accounts) : null;
   const covered = coverage?.covered ?? null;
@@ -238,7 +238,7 @@ function useProfileItems(): {
     title: t('emergencyFund.title'),
     body:
       coverage === null || covered === null || status === null ? (
-        <Link to="/objectifs/matelas" className="text-sm text-brand hover:underline">
+        <Link to="/objectifs#matelas" className="text-sm text-brand hover:underline">
           {t(cushionPrompt(coverage))}
         </Link>
       ) : (

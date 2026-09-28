@@ -119,6 +119,19 @@ test.describe('routing', () => {
     await expect(page).not.toHaveURL('/apprendre/cours');
   });
 
+  /**
+   * The cushion and the projects became one screen, so the cushion's own subpage is
+   * gone. Its address is in bookmarks, and a bookmark that answers 404 is the only
+   * thing this merge was not allowed to cost: it lands on the band it used to open.
+   */
+  test('the cushion subpage lands on the band that replaced it', async ({ page }) => {
+    await loginDemo(page);
+    await page.goto('/objectifs/matelas');
+    await expect(page).toHaveURL('/objectifs#matelas');
+    await expect(page.locator('#matelas')).toBeVisible();
+    await expect(page.getByText('Page introuvable')).toHaveCount(0);
+  });
+
   test('each settings tab opens from its own address', async ({ page }) => {
     await loginDemo(page);
     // Typed in, not clicked: the tab has to come out of the path on a full page

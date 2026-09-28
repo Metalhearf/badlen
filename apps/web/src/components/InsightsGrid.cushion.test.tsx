@@ -89,11 +89,11 @@ function serve(goals: GoalsResponse, accounts: AccountRow[] = ACCOUNTS) {
   );
 }
 
-function mount(node: React.ReactNode, path = '/') {
+function mount(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
+      <MemoryRouter>{node}</MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -126,7 +126,7 @@ describe('the cushion coverage, on both screens', () => {
     expect(screen.queryByText(/99/)).toBeNull();
     cleanup();
 
-    mount(<Goals />, '/objectifs/matelas');
+    mount(<Goals />);
     await settled();
     expect(screen.getByText('Matelas de sécurité, 66,2 mois sur 3 couverts')).toBeTruthy();
   });
@@ -140,8 +140,8 @@ describe('the cushion coverage, on both screens', () => {
     const invite = screen.getByText(
       'Renseignez votre matelas de sécurité pour connaître votre couverture.',
     );
-    // The invitation leads to the page that answers it, and no figure is put forward.
-    expect(invite.closest('a')?.getAttribute('href')).toBe('/objectifs/matelas');
+    // The invitation leads to the band that answers it, and no figure is put forward.
+    expect(invite.closest('a')?.getAttribute('href')).toBe('/objectifs#matelas');
     expect(screen.queryByText(/mois de charges couverts/)).toBeNull();
   });
 
@@ -157,7 +157,7 @@ describe('the cushion coverage, on both screens', () => {
     expect(screen.queryByText(/0,0 mois/)).toBeNull();
     cleanup();
 
-    mount(<Goals />, '/objectifs/matelas');
+    mount(<Goals />);
     await settled();
     expect(screen.getByText(/Le compte qui le finançait n'existe plus/)).toBeTruthy();
     expect(screen.queryByText(/mois sur 3 couverts/)).toBeNull();

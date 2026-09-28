@@ -1,10 +1,6 @@
 {
   "title": "Objectifs",
   "subtitle": "Ce que vous mettez de côté, et pour quoi.",
-  "tabs": {
-    "goals": "Objectifs",
-    "cushion": "Matelas de sécurité"
-  },
   "rule": {
     "short": "Un compte ne finance qu'un objectif à la fois.",
     "long": "Un compte ne finance qu'un objectif : le lier ici le retire de celui qui le portait.",
@@ -18,6 +14,7 @@
   },
   "errorFallback": "Enregistrement impossible.",
   "cushion": {
+    "base": "Votre socle",
     "title": "Matelas de sécurité",
     "lead": "L'argent que vous gardez disponible pour absorber un imprévu, avant tout placement.",
     "empty": {
@@ -63,7 +60,8 @@
       "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
       "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
       "expenses": "Dépenses mensuelles : {{amount}}",
-      "targetAmount": "Cible : {{amount}}",
+      "heldLabel": "Ce que vos comptes portent",
+      "aimLabel": "Ce que vous visez",
       "state": {
         "over": "Surfinancé",
         "met": "Financé",
@@ -82,6 +80,7 @@
     }
   },
   "goal": {
+    "section": "Vos projets",
     "empty": {
       "title": "Aucun objectif pour l'instant",
       "help": "Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des vacances.",
@@ -145,7 +144,6 @@
       },
       "due": "Échéance {{when}}",
       "overdueText": "L'échéance est passée. Repoussez-la ou ajustez la cible.",
-      "reachedText": "Vous avez réuni ce que vous visiez.",
       "projection": "À ce rythme, la cible serait atteinte en {{when}}.",
       "projectionAssumption": "Ce calcul additionne vos versements et rien d'autre : aucun rendement n'est supposé.",
       "accounts": "Financé par",
@@ -165,6 +163,7 @@
   },
   "picker": {
     "value": "{{name}} ({{institution}}) - {{amount}}",
+    "named": "{{name}} ({{institution}})",
     "valueNoInstitution": "{{name}} - {{amount}}",
     "none": "Aucun compte lié",
     "takenSuffix": "{{account}} (déjà lié à « {{name}} »)"

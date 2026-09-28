@@ -88,7 +88,12 @@ const project = (patch: Partial<Goal> = {}): Goal => ({
   ...patch,
 });
 
-function mount(payload: GoalsResponse, path = '/objectifs', profile: ProfileData = PROFILE) {
+/**
+ * The cushion and the projects are one screen, so nothing here picks a subpage: the
+ * address `/objectifs/matelas` is a redirect App.tsx answers, and what it lands on is
+ * the band's anchor, checked below.
+ */
+function mount(payload: GoalsResponse, profile: ProfileData = PROFILE) {
   get.mockImplementation((p: string) =>
     Promise.resolve(
       p === '/goals' ? payload : p === '/profile' ? (profile as unknown) : (ACCOUNTS as unknown),
@@ -97,7 +102,7 @@ function mount(payload: GoalsResponse, path = '/objectifs', profile: ProfileData
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={['/objectifs']}>
         <Goals />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -126,7 +131,7 @@ afterEach(() => {
 
 describe('Goals: the safety cushion', () => {
   it('starts empty, with its invitation', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
 
     expect(screen.getByText('Renseigner mon matelas de sécurité')).toBeTruthy();
@@ -135,7 +140,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it('gathers two figures, and computes its target under the handle', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
 
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
@@ -160,7 +165,7 @@ describe('Goals: the safety cushion', () => {
    * estimate is indicative because the figure they leave is the one that is stored.
    */
   it("opens on the profile's estimate, the sentence that explains it, and calls it indicative", async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -177,7 +182,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it("lets the reader's own figure win, and goes on showing the estimate", async () => {
-    mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion(), goals: [] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
 
@@ -188,7 +193,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it('estimates nothing while the situation has not been stated', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas', { ...PROFILE, situation: null });
+    mount({ cushion: null, goals: [] }, { ...PROFILE, situation: null });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -204,7 +209,7 @@ describe('Goals: the safety cushion', () => {
    * open: three months is reassuring and nine is still fine.
    */
   it('says something different in each of the three bands', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
     const slider = screen.getByLabelText('Mois couverts');
@@ -223,7 +228,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it('carries, in the top band, a link to the passage that explains it', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -250,7 +255,7 @@ describe('Goals: the safety cushion', () => {
   };
 
   it('offers the cushion only capital that is guaranteed and available', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -269,7 +274,7 @@ describe('Goals: the safety cushion', () => {
    * which is what "the cushion sits on one account" means once it is saved.
    */
   it('rests the cushion on one account only, the second replacing the first', async () => {
-    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -298,10 +303,7 @@ describe('Goals: the safety cushion', () => {
    * goal rather than moving the funding in silence.
    */
   it('names the goal that already holds an account, and says what picking it takes away', async () => {
-    mount(
-      { cushion: null, goals: [project({ accountIds: ['acc-livret'] })] },
-      '/objectifs/matelas',
-    );
+    mount({ cushion: null, goals: [project({ accountIds: ['acc-livret'] })] });
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
@@ -317,10 +319,7 @@ describe('Goals: the safety cushion', () => {
 
   /** A cushion stored before the rule keeps its first account, and only that one. */
   it('keeps only the first account of a cushion that carried several', async () => {
-    mount(
-      { cushion: cushion({ accountIds: ['acc-livret', 'acc-courant'] }), goals: [] },
-      '/objectifs/matelas',
-    );
+    mount({ cushion: cushion({ accountIds: ['acc-livret', 'acc-courant'] }), goals: [] });
     await settled();
     fireEvent.click(screen.getByLabelText('Modifier'));
 
@@ -334,7 +333,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it('says the months covered and its standing once it is filled in', async () => {
-    mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion(), goals: [] });
     await settled();
 
     // 20 000 € on a 1 500 € month: 13,3 months held against a target of 6.
@@ -363,7 +362,7 @@ describe('Goals: the safety cushion', () => {
     // 2 300 € on a 1 000 € month: 2,3 months held, whichever target is set beside them.
     const held = { monthlyExpenses: '1000.00', accountIds: ['acc-courant'] };
 
-    mount({ cushion: cushion({ ...held, monthsCovered: 12 }), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion({ ...held, monthsCovered: 12 }), goals: [] });
     await settled();
     // A fifth of what this reader asked for. The course would have called twelve months
     // ample and painted the mark in the chart hue kept for that band.
@@ -371,7 +370,7 @@ describe('Goals: the safety cushion', () => {
     expect(cushionMarkColour()).not.toContain('--c-cash');
     cleanup();
 
-    mount({ cushion: cushion({ ...held, monthsCovered: 2 }), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion({ ...held, monthsCovered: 2 }), goals: [] });
     await settled();
     // The same 2,3 months, and this reader asked for two: they are past their own target.
     expect(cushionMarkColour()).toContain('--positive');
@@ -380,13 +379,13 @@ describe('Goals: the safety cushion', () => {
   it('places nothing when no account funds the cushion', async () => {
     // Nothing is held, so there is nothing to place against the target, and a mark that
     // picked one of the three anyway would be a verdict about no money at all.
-    mount({ cushion: cushion({ accountIds: [] }), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion({ accountIds: [] }), goals: [] });
     await settled();
     expect(cushionMarkColour()).toContain('--ink-faint');
   });
 
   it('explains itself when underfunded and points at the passage on the reserve', async () => {
-    mount({ cushion: cushion({ accountIds: ['acc-courant'] }), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion({ accountIds: ['acc-courant'] }), goals: [] });
     await settled();
 
     expect(screen.getByText('Sous-financé')).toBeTruthy();
@@ -397,7 +396,7 @@ describe('Goals: the safety cushion', () => {
   });
 
   it('can be corrected and deleted', async () => {
-    mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
+    mount({ cushion: cushion(), goals: [] });
     await settled();
 
     fireEvent.click(screen.getByLabelText('Modifier'));
@@ -672,5 +671,93 @@ describe('Goals: the projects', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByText('Supprimer'));
     await settled();
     expect(del).toHaveBeenCalledWith('/goals/goal-1');
+  });
+});
+
+/**
+ * What the tab bar used to hold.
+ *
+ * The cushion and the projects were two subpages, and the tab bar was what took the
+ * reader from one to the other. There is no bar left to click, so the tests that walked
+ * it are replaced by the thing that made it unnecessary: both ends are on one screen,
+ * the cushion first, and the address the bar's second tab pointed at now lands on the
+ * band itself.
+ */
+describe('Goals: one screen', () => {
+  it('shows the cushion and the projects together, with no tab bar', async () => {
+    mount({ cushion: cushion(), goals: [project()] });
+    await settled();
+
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByText(/Matelas de sécurité, 13,3 mois sur 6 couverts/)).toBeTruthy();
+    expect(screen.getByText('Préparer des vacances')).toBeTruthy();
+  });
+
+  it('puts the cushion first, the rule under the projects being about both', async () => {
+    mount({ cushion: cushion(), goals: [project()] });
+    await settled();
+
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent ?? '');
+    expect(headings[0]).toBe('Objectifs');
+    expect(headings[1]).toMatch(/^Matelas de sécurité/);
+    expect(headings[2]).toBe('Vos projets');
+  });
+
+  /**
+   * `/objectifs/matelas` is in the owner's bookmarks. App.tsx redirects it to
+   * `/objectifs#matelas`, which is only an address if something on the page answers to
+   * that name: this is the half that lives here.
+   */
+  it('names the cushion band so the old address lands on it', async () => {
+    mount({ cushion: cushion(), goals: [] });
+    await settled();
+
+    const anchor = document.getElementById('matelas');
+    expect(anchor).toBeTruthy();
+    expect(anchor?.textContent).toContain('Matelas de sécurité');
+  });
+
+  it('names the invitation too, a reader without a cushion having the same bookmark', async () => {
+    mount({ cushion: null, goals: [] });
+    await settled();
+
+    expect(document.getElementById('matelas')?.textContent).toContain(
+      'Renseigner mon matelas de sécurité',
+    );
+  });
+
+  /** Creation order says nothing; what has slipped is read first. */
+  it('reads the projects in the order they press', async () => {
+    mount({
+      cushion: null,
+      goals: [
+        project({ id: 'a', name: 'Atteint', targetAmount: '100.00' }),
+        project({ id: 'b', name: 'Sans échéance', targetAmount: '99999.00', horizonMonths: null }),
+        project({
+          id: 'c',
+          name: 'En retard',
+          targetAmount: '99999.00',
+          horizonMonths: 1,
+          createdAt: '2020-01-01T00:00:00.000Z',
+        }),
+        project({ id: 'd', name: 'En cours', targetAmount: '99999.00', horizonMonths: 240 }),
+      ],
+    });
+    await settled();
+
+    const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(['En retard', 'En cours', 'Sans échéance', 'Atteint']);
+  });
+
+  /**
+   * The share was drawn and never written: it existed as the width of a bar, which is
+   * the one reading a list of goals cannot be scanned for.
+   */
+  it('writes the share of each project as a figure', async () => {
+    mount({ cushion: null, goals: [project({ targetAmount: '4600.00' })] });
+    await settled();
+
+    // 2 300 € on a 4 600 € target.
+    expect(screen.getByText('50 %')).toBeTruthy();
   });
 });
