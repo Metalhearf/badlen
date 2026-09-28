@@ -4,13 +4,46 @@ import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 import { pctChange } from './money.js';
 
 /** Time windows offered on the dashboard. */
-export const TIME_WINDOWS = ['24h', '7d', '1m', '3m', 'ytd', '1y', 'all'] as const;
+export const TIME_WINDOWS = [
+  '24h',
+  '7d',
+  '1m',
+  '3m',
+  'ytd',
+  '1y',
+  '2y',
+  '3y',
+  '5y',
+  'all',
+] as const;
 export type TimeWindow = (typeof TIME_WINDOWS)[number];
 
 /** Chip labels for the window selector, kept as short as the chip is narrow. */
 const WINDOW_SHORT: Localized<Record<TimeWindow, string>> = {
-  fr: { '24h': '24h', '7d': '7J', '1m': '1M', '3m': '3M', ytd: 'YTD', '1y': '1A', all: 'Tout' },
-  en: { '24h': '24h', '7d': '7D', '1m': '1M', '3m': '3M', ytd: 'YTD', '1y': '1Y', all: 'All' },
+  fr: {
+    '24h': '24h',
+    '7d': '7J',
+    '1m': '1M',
+    '3m': '3M',
+    ytd: 'YTD',
+    '1y': '1A',
+    '2y': '2A',
+    '3y': '3A',
+    '5y': '5A',
+    all: 'Tout',
+  },
+  en: {
+    '24h': '24h',
+    '7d': '7D',
+    '1m': '1M',
+    '3m': '3M',
+    ytd: 'YTD',
+    '1y': '1Y',
+    '2y': '2Y',
+    '3y': '3Y',
+    '5y': '5Y',
+    all: 'All',
+  },
 };
 
 /** Spelt-out labels, for the preference picker where there is room. */
@@ -22,6 +55,9 @@ const WINDOW_LONG: Localized<Record<TimeWindow, string>> = {
     '3m': '3 mois',
     ytd: 'Depuis janvier',
     '1y': '1 an',
+    '2y': '2 ans',
+    '3y': '3 ans',
+    '5y': '5 ans',
     all: 'Tout',
   },
   en: {
@@ -31,6 +67,9 @@ const WINDOW_LONG: Localized<Record<TimeWindow, string>> = {
     '3m': '3 months',
     ytd: 'Year to date',
     '1y': '1 year',
+    '2y': '2 years',
+    '3y': '3 years',
+    '5y': '5 years',
     all: 'All',
   },
 };
@@ -97,6 +136,12 @@ export function windowStart(now: Date, w: TimeWindow): Date | null {
     case '1y':
       // 29 February has no counterpart a year back; clamping lands on the 28th.
       return monthsBefore(now, 12);
+    case '2y':
+      return monthsBefore(now, 24);
+    case '3y':
+      return monthsBefore(now, 36);
+    case '5y':
+      return monthsBefore(now, 60);
     case 'all':
       return null;
   }

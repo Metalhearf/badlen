@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { windowStart, computeWindowChange } from './perf.js';
+import { TIME_WINDOWS, windowStart, computeWindowChange } from './perf.js';
 
 const NOW = new Date('2026-07-20T12:00:00Z');
 
@@ -9,6 +9,37 @@ describe('windowStart', () => {
     expect(windowStart(NOW, '7d')).toEqual(new Date('2026-07-13T12:00:00Z'));
     expect(windowStart(NOW, '1y')).toEqual(new Date('2025-07-20T12:00:00Z'));
     expect(windowStart(NOW, 'all')).toBeNull();
+  });
+
+  // The long windows walk back in months like the others, so they clamp like the others
+  // and a leap day lands on the 28th instead of rolling into March.
+  it('walks the multi-year windows back in months', () => {
+    expect(windowStart(NOW, '2y')).toEqual(new Date('2024-07-20T12:00:00Z'));
+    expect(windowStart(NOW, '3y')).toEqual(new Date('2023-07-20T12:00:00Z'));
+    expect(windowStart(NOW, '5y')).toEqual(new Date('2021-07-20T12:00:00Z'));
+    expect(windowStart(new Date('2028-02-29T12:00:00Z'), '3y')).toEqual(
+      new Date('2025-02-28T12:00:00Z'),
+    );
+  });
+
+  // Every window answers, and only `all` answers with no bound: a window added to the
+  // shared list without a case here would fall through and return undefined.
+  it('answers for every window of the list', () => {
+    for (const w of TIME_WINDOWS) {
+      const start = windowStart(NOW, w);
+      if (w === 'all') expect(start, w).toBeNull();
+      else expect(start, w).toBeInstanceOf(Date);
+    }
+  });
+
+  // The chips are read left to right as a period growing, and a reader pressing the one
+  // to the right of another expects to see further back, never nearer. `ytd` is left out
+  // because it is the only one whose length is a date rather than a duration: in January
+  // it is shorter than the month beside it, which is what the word says and not a defect.
+  it('orders the fixed-length windows from the shortest to the longest', () => {
+    const fixed = TIME_WINDOWS.filter((w) => w !== 'all' && w !== 'ytd');
+    const starts = fixed.map((w) => windowStart(NOW, w)!.getTime());
+    expect(starts, fixed.join(' ')).toEqual([...starts].sort((a, b) => b - a));
   });
 });
 

@@ -1133,11 +1133,11 @@ describe('the Performance tab of the wealth screen', () => {
     expect(panel.textContent).not.toContain('10,00');
   });
 
-  it('offers the seven periods and asks for the measure again on the chosen one', async () => {
+  it('offers the ten periods and asks for the measure again on the chosen one', async () => {
     renderAt(`${PEA}/performance`);
     await settle();
 
-    // The seven the shared selector offers, "Tout" included: the same control as the bar
+    // The ten the shared selector offers, "Tout" included: the same control as the bar
     // at the top of the screen, so a reader whose stored default is Tout finds it lit.
     const chips = screen.getByRole('group', { name: 'Période mesurée' });
     expect([...chips.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
@@ -1147,12 +1147,20 @@ describe('the Performance tab of the wealth screen', () => {
       '3M',
       'YTD',
       '1A',
+      '2A',
+      '3A',
+      '5A',
       'Tout',
     ]);
     expect(screen.getByRole('button', { name: '1A' }).getAttribute('aria-pressed')).toBe('true');
 
     await click(screen.getByRole('button', { name: '3M' }));
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=3m');
+
+    // A window added to the shared list is a window this route has to answer for, and the
+    // three long ones are new addresses on an API that refuses what it has no window for.
+    await click(screen.getByRole('button', { name: '5A' }));
+    expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=5y');
   });
 });
 

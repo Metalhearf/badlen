@@ -1316,13 +1316,13 @@ export function Switch({
  * it: three modes in Preferences, two on Performance, two in the Sankey, five plus
  * a sixth in Budget, which comes to 244px of the 308px a 390px card offers.
  *
- * The seven windows over the wealth curve are the one row that does not, and they
- * are handled where they are laid out rather than here: seven 44px chips are 308px
- * with no gaps and no padding at all, which is the whole card. `WindowChips` gives
- * that row the card's full width and drops the pill's own padding to pay for it,
- * where the floor applies and the card is narrow enough to need it. A chip that is
- * given no room to reach 44px shrinks as it always did, which is
- * the honest failure mode: it stays a chip instead of wrapping onto a second line.
+ * The ten windows over the wealth curve are the one row that does not, and they
+ * are handled where they are laid out rather than here: ten 44px chips are 448px
+ * with no gaps and no padding at all, against the 318px a 390px card offers.
+ * `WindowChips` gives that row the card's full width, drops the pill's own padding
+ * to pay for it, and wraps it onto two lines of five, where the floor applies and
+ * the card is narrow enough to need it. A chip that is given no room to reach 44px
+ * shrinks as it always did, which is the honest failure mode.
  *
  * `icon` is for the chip whose whole label is a glyph. The horizontal padding a word
  * needs makes a 16px glyph sit in a squat 40x24 lozenge, so such a chip takes the

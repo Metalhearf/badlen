@@ -26,9 +26,10 @@ import { windowAsked } from './window-param';
  * these are keys and not words, exactly as the categories of `GET /dashboard` are, and
  * `YTD` is the label the chip draws rather than the value it sends. `tout` is `all` in
  * the other language of the interface, which is the shape of mistake a hand-written
- * address really makes.
+ * address really makes. `4y` is a year count the chips do not offer, sitting between two
+ * they do.
  */
-const INVENTED = ['nimportequoi', '1Y', '7D', 'YTD', '2y', '1y ', ' 1y', 'tout', '0'];
+const INVENTED = ['nimportequoi', '1Y', '7D', 'YTD', '4y', '1y ', ' 1y', 'tout', '0'];
 
 /** A refusal, as the sentence it refuses with. */
 function refusalOf(fn: () => unknown): string {
