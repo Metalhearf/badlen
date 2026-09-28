@@ -620,41 +620,58 @@ describe('the days an account valued by hand was written down on', () => {
     }
   });
 
-  it('lands on its own curve at every window, on whatever day the demo is rebuilt', () => {
-    const stacked: [string, DemoBalanceKey[], number][] = [
-      ['livret', ['livretA', 'ldds'], 1],
-      ['passif', ['mortgage', 'studioLoan'], -1],
-    ];
-    // Four months of consecutive anchor dates, so every day of the month is one of them:
-    // a run reading on the first of the month is at its most stale on the last day of it.
-    const DAYS = 120;
-    let measured = 0;
-    for (let d = 0; d < DAYS; d++) {
-      const now = new Date(NOW.getTime() + d * 86_400_000);
-      const built = buildDemoModel(now);
-      for (const [category, keys, sign] of stacked) {
-        for (const w of TIME_WINDOWS) {
-          const from = windowStart(now, w);
-          const drawn = built.snapshots.filter((s) => !from || s.date >= from);
-          const scale = Math.max(...drawn.map((s) => Math.abs(s.byCat[category] ?? 0)));
-          let off = 0;
-          for (const point of drawn) {
-            const bands = keys.reduce((total, key) => {
-              const known = built.typedBalances[key].filter(
-                (b) => b.date.getTime() <= point.date.getTime(),
-              );
-              return total + (known[known.length - 1]?.balance ?? 0);
-            }, 0);
-            if (Math.abs(sign * bands - (point.byCat[category] ?? 0)) > scale * 0.01) off++;
-            measured++;
+  const stacked: [string, DemoBalanceKey[], number][] = [
+    ['livret', ['livretA', 'ldds'], 1],
+    ['passif', ['mortgage', 'studioLoan'], -1],
+  ];
+  // Four months of consecutive anchor dates, so every day of the month is one of them:
+  // a run reading on the first of the month is at its most stale on the last day of it.
+  const DAYS = 120;
+  /**
+   * The budget is the work: one anchor, one category and one window at a time.
+   *
+   * Measured on this machine rather than guessed. Quiet, the walk takes 1,3 to 1,6 s over
+   * seven windows and 1,4 to 1,7 s over ten, so the windows added in September cost about
+   * a tenth of it. Under six other tasks sharing two cores it takes 5,2 s, and that is
+   * where it went past the 5 s default and reddened: a test holding nothing but the
+   * default fails on a busy runner rather than on a defect.
+   *
+   * Read from the lists, so a window added tomorrow brings its own allowance.
+   */
+  const CURVE_BUDGET_MS = DAYS * stacked.length * TIME_WINDOWS.length * 10 + 5_000;
+
+  it(
+    'lands on its own curve at every window, on whatever day the demo is rebuilt',
+    () => {
+      let measured = 0;
+      for (let d = 0; d < DAYS; d++) {
+        const now = new Date(NOW.getTime() + d * 86_400_000);
+        const built = buildDemoModel(now);
+        for (const [category, keys, sign] of stacked) {
+          for (const w of TIME_WINDOWS) {
+            const from = windowStart(now, w);
+            const drawn = built.snapshots.filter((s) => !from || s.date >= from);
+            const scale = Math.max(...drawn.map((s) => Math.abs(s.byCat[category] ?? 0)));
+            let off = 0;
+            for (const point of drawn) {
+              const bands = keys.reduce((total, key) => {
+                const known = built.typedBalances[key].filter(
+                  (b) => b.date.getTime() <= point.date.getTime(),
+                );
+                return total + (known[known.length - 1]?.balance ?? 0);
+              }, 0);
+              if (Math.abs(sign * bands - (point.byCat[category] ?? 0)) > scale * 0.01) off++;
+              measured++;
+            }
+            expect(off, `${category} ${w} ${now.toISOString().slice(0, 10)}`).toBe(0);
           }
-          expect(off, `${category} ${w} ${now.toISOString().slice(0, 10)}`).toBe(0);
         }
       }
-    }
-    // Not an empty guard: seven windows of two categories over four months of anchors.
-    expect(measured).toBeGreaterThan(100_000);
-  });
+      // Not an empty guard: every window of two categories over four months of anchors.
+      expect(measured).toBeGreaterThan(100_000);
+    },
+    CURVE_BUDGET_MS,
+  );
 
   it('reads a home four times less often than the loan secured on it', () => {
     // The cadence splits on what kind of figure it is, not on what the holding is worth or
