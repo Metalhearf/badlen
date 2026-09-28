@@ -92,9 +92,11 @@ export class CreateGoalDto {
 /**
  * The same fields, all optional, for a correction.
  *
- * `null` on the three optional ones is how a reader takes something back: clearing the
- * horizon or the contribution is a thing they will want, and an absent key has to keep
- * meaning "leave it alone" for a patch that only moves the name.
+ * `null` on the four clearable ones is how a reader takes something back: clearing the
+ * mark, the horizon or the contribution is a thing they will want, and a field left out
+ * has to keep meaning "leave it alone" for a patch that only moves the name. The service
+ * tells the two apart on the value rather than on the key, since the global pipe
+ * transforms and every field below exists on the instance either way.
  */
 export class PatchGoalDto {
   @IsOptional()
@@ -106,7 +108,7 @@ export class PatchGoalDto {
   @IsOptional()
   @IsString(says('goal.iconNotText'))
   @MaxLength(40, saysLimit('goal.iconTooLong'))
-  icon?: string;
+  icon?: string | null;
 
   @IsOptional()
   @DecimalString(POSITIVE_AMOUNT)

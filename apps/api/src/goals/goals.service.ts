@@ -131,6 +131,13 @@ export class GoalsService {
     return this.list(userId);
   }
 
+  /**
+   * A correction field by field: `undefined` leaves a field alone, `null` clears it.
+   *
+   * Read on the value and never on the key, because the global pipe runs with
+   * `transform: true`: `plainToInstance` materialises every field the DTO declares, so a
+   * field the caller never sent is present on the instance holding `undefined`.
+   */
   async patch(userId: string, id: string, dto: PatchGoalDto): Promise<GoalsResponse> {
     const existing = await this.prisma.goal.findFirst({ where: { id, userId } });
     if (!existing) throw new NotFoundException(msg('goal.notFound'));
@@ -138,13 +145,15 @@ export class GoalsService {
       throw new BadRequestException(msg('goal.cushionIsNotAProject'));
 
     // What the row will hold once patched, so the completeness of the contribution is
-    // judged on the result and not on the two keys the request happened to carry.
-    const amount = key(dto, 'contributionAmount')
-      ? (dto.contributionAmount ?? null)
-      : (existing.contributionAmount?.toString() ?? null);
-    const frequency = key(dto, 'contributionFrequency')
-      ? (dto.contributionFrequency ?? null)
-      : existing.contributionFrequency;
+    // judged on the result and not on the two fields the request happened to carry.
+    const amount =
+      dto.contributionAmount !== undefined
+        ? dto.contributionAmount
+        : (existing.contributionAmount?.toString() ?? null);
+    const frequency =
+      dto.contributionFrequency !== undefined
+        ? dto.contributionFrequency
+        : existing.contributionFrequency;
     checkContribution(amount ?? undefined, frequency ?? undefined);
 
     const accountIds =
@@ -156,9 +165,9 @@ export class GoalsService {
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
-        ...(key(dto, 'icon') ? { icon: dto.icon ?? null } : {}),
+        ...(dto.icon !== undefined ? { icon: dto.icon } : {}),
         ...(dto.targetAmount !== undefined ? { targetAmount: dto.targetAmount } : {}),
-        ...(key(dto, 'horizonMonths') ? { horizonMonths: dto.horizonMonths ?? null } : {}),
+        ...(dto.horizonMonths !== undefined ? { horizonMonths: dto.horizonMonths } : {}),
         contributionAmount: amount,
         contributionFrequency: frequency,
         ...(accountIds !== undefined ? { accountIds } : {}),
@@ -225,11 +234,6 @@ export class GoalsService {
       });
     }
   }
-}
-
-/** Whether the request actually carried a key, `null` included. */
-function key<T extends object>(dto: T, name: keyof T): boolean {
-  return Object.prototype.hasOwnProperty.call(dto, name);
 }
 
 /** Both halves of the optional effort, or neither. */
