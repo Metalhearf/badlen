@@ -281,7 +281,7 @@ function PortfolioCard({
           <CartesianGrid {...GRID} />
           <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
           <YAxis {...eurAxis(pf)} />
-          <Tooltip content={<PortfolioTooltip />} />
+          <Tooltip isAnimationActive={false} content={<PortfolioTooltip />} />
           <Area
             type="monotone"
             dataKey="liquidites"
@@ -427,7 +427,7 @@ function DriftCard({
             {...AXIS}
             tickFormatter={(v: number) => `${v} %`}
           />
-          <Tooltip content={<DriftTooltip categories={categories} />} />
+          <Tooltip isAnimationActive={false} content={<DriftTooltip categories={categories} />} />
           {categories.map((c) => (
             <Area
               key={c.key}

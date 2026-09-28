@@ -227,6 +227,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             />
             <YAxis {...eurAxis(pf)} />
             <Tooltip
+              isAnimationActive={false}
               cursor={LINE_CURSOR}
               content={<ChartTooltip />}
               labelFormatter={(label) =>

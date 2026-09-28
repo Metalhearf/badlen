@@ -101,6 +101,7 @@ export function ForwardCurveCard({
           <XAxis dataKey="year" {...AXIS} minTickGap={32} />
           <YAxis {...eurAxis(pf, 52)} />
           <Tooltip
+            isAnimationActive={false}
             content={<ChartTooltip />}
             formatter={(v, name) => [formatEur(chartNumber(v)), name]}
             labelFormatter={(l) => String(chartNumber(l))}

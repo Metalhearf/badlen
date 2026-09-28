@@ -373,6 +373,7 @@ function TrendsCard({
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
               <YAxis {...eurAxis(pf, 44)} />
               <Tooltip
+                isAnimationActive={false}
                 content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
                 formatter={(v, n) => [
@@ -431,6 +432,7 @@ function TrendsCard({
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
               <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
               <Tooltip
+                isAnimationActive={false}
                 content={<ChartTooltip />}
                 labelFormatter={(l) => tick(String(l))}
                 formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
@@ -534,7 +536,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
               node={<SankeyNode />}
               link={<SankeyLink />}
             >
-              <Tooltip content={<SankeyTooltip />} />
+              <Tooltip isAnimationActive={false} content={<SankeyTooltip />} />
             </Sankey>
           </ResponsiveContainer>
         ) : (

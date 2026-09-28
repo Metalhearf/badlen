@@ -456,6 +456,7 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
         <Tooltip
+          isAnimationActive={false}
           content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [
@@ -514,6 +515,7 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => formatPercent(v * 100, 0)} />
         <Tooltip
+          isAnimationActive={false}
           content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [formatPercent(chartNumber(value) * 100, 1), name]}
@@ -543,6 +545,7 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis {...eurAxis(pf, 52)} />
         <Tooltip
+          isAnimationActive={false}
           content={<ChartTooltip />}
           labelFormatter={axis.label}
           formatter={(value, name) => [formatEur(chartNumber(value), EURO), name]}

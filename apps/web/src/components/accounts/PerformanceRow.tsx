@@ -377,6 +377,7 @@ function PerformanceBody({
                 domain={['auto', 'auto']}
               />
               <Tooltip
+                isAnimationActive={false}
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}

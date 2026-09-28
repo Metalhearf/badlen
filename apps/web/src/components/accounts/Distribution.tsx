@@ -419,7 +419,7 @@ export function DistributionCard({
                     />
                   ))}
                 </Pie>
-                <Tooltip content={<DonutTooltip />} />
+                <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
               </PieChart>
             </ChartFrame>
           </div>

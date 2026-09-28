@@ -282,7 +282,7 @@ export function WealthSim() {
                 ticks={[0, Math.round(years / 2), years]}
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
-              <Tooltip content={<SimTooltip />} />
+              <Tooltip isAnimationActive={false} content={<SimTooltip />} />
               <Area
                 type="monotone"
                 dataKey="initial"

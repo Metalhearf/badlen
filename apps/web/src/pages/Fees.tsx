@@ -275,6 +275,7 @@ export function Fees() {
                         « fees : 28,00 € » to a French reader. It is the same word as
                         the table beside it puts over its own column. */}
                     <Tooltip
+                      isAnimationActive={false}
                       content={<ChartTooltip />}
                       formatter={eurTooltip(t('byAccount.fees'))}
                       cursor={BAR_CURSOR}

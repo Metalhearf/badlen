@@ -148,6 +148,7 @@ export function SavingsGoal() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
               <Tooltip
+                isAnimationActive={false}
                 content={<ChartTooltip typedInPage />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);

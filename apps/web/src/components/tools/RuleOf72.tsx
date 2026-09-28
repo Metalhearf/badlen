@@ -78,6 +78,7 @@ export function RuleOf72() {
                 tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
               />
               <Tooltip
+                isAnimationActive={false}
                 cursor={BAR_CURSOR}
                 content={<ChartTooltip typedInPage />}
                 formatter={(v) => [

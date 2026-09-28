@@ -87,6 +87,24 @@ describe('the hover bubble of a chart', () => {
     }
   });
 
+  /**
+   * Recharts moves a bubble to its new point by animating the translation between the two,
+   * so it slides across the plot from wherever it last was and the reader's eye follows the
+   * trip instead of reading the figure. Every series in this app already asks for
+   * `isAnimationActive={false}`; the bubbles had been left on the default, which is what the
+   * maintainer saw on the summary curve on 28 September 2026. It is a rule and not a repair of
+   * one chart: a new chart laying down a bare `<Tooltip>` would slide again.
+   */
+  it('appears where it is pointed at, rather than travelling there', () => {
+    for (const { file, text } of WITH_TOOLTIPS) {
+      for (const tag of tooltipTags(text)) {
+        expect(tag, `${file} : ${tag.replace(/\s+/g, ' ')}`).toMatch(
+          /\bisAnimationActive=\{false\}/,
+        );
+      }
+    }
+  });
+
   it('styles no bubble through contentStyle or itemStyle', () => {
     // The two props through which a colour gets repaired instead of moved. `contentStyle`
     // cannot repair it anyway: it dresses the envelope, and the colour hiding the amount

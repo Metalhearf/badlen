@@ -116,6 +116,7 @@ export function Inflation() {
               />
               <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
               <Tooltip
+                isAnimationActive={false}
                 content={<ChartTooltip typedInPage />}
                 labelFormatter={(l) => {
                   const y = chartNumber(l);

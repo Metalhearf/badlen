@@ -167,6 +167,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     width={48}
                   />
                   <Tooltip
+                    isAnimationActive={false}
                     content={<ChartTooltip />}
                     labelFormatter={(l) => year(String(l))}
                     formatter={(v, n) => [
@@ -221,6 +222,7 @@ export function LoanBlock({ loan }: { loan: LoanRow }) {
                     width={48}
                   />
                   <Tooltip
+                    isAnimationActive={false}
                     content={<ChartTooltip />}
                     labelFormatter={(l) => formatDate(String(l))}
                     formatter={(v) => [formatEur(chartNumber(v)), t('loan.modelled')]}

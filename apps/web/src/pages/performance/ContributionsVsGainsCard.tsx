@@ -83,7 +83,7 @@ export function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual
           <ReferenceLine y={0} stroke="var(--line-strong)" />
           <XAxis dataKey="year" {...AXIS} />
           <YAxis {...eurAxis(pf)} />
-          <Tooltip content={<ContribGainTooltip />} cursor={BAR_CURSOR} />
+          <Tooltip isAnimationActive={false} content={<ContribGainTooltip />} cursor={BAR_CURSOR} />
           <Bar dataKey="apports" stackId="cg" isAnimationActive={false}>
             {rows.map((r) => (
               <Cell key={r.year} fill={r.apports < 0 ? hatchFill(OUT_HATCH) : 'var(--c-other)'} />

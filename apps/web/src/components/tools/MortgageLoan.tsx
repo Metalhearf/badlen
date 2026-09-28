@@ -152,7 +152,7 @@ export function MortgageLoan() {
                 ticks={[1, years]}
               />
               <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
-              <Tooltip content={<LoanTooltip />} cursor={BAR_CURSOR} />
+              <Tooltip isAnimationActive={false} content={<LoanTooltip />} cursor={BAR_CURSOR} />
               <Bar dataKey="capital" stackId="1" fill={TOOL_COLORS.capital} />
               <Bar dataKey="interest" stackId="1" fill={TOOL_COLORS.interestLoan} />
               <Bar

@@ -86,6 +86,7 @@ export function LineComposition({ holdingId }: { holdingId: string }) {
                 ))}
               </Pie>
               <Tooltip
+                isAnimationActive={false}
                 content={<ChartTooltip />}
                 formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
               />

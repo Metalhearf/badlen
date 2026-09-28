@@ -250,7 +250,7 @@ export function AllocationCard({
                   <Cell key={s.key} fill={s.color} fillOpacity={dim(s.key)} {...highlight(s.key)} />
                 ))}
               </Pie>
-              <Tooltip content={<DonutTooltip />} />
+              <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
             </PieChart>
           ) : (
             /* `segKey`, not `key`: React eats a prop of that name before any content
@@ -269,7 +269,7 @@ export function AllocationCard({
                 <TreeCell dim={dim} money={(v) => pf.amount(formatEur(v, { compact: true }))} />
               }
             >
-              <Tooltip content={<DonutTooltip />} />
+              <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
             </Treemap>
           )}
         </ResponsiveContainer>

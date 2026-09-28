@@ -59,6 +59,7 @@ export function LineValueOverTime({
             <XAxis dataKey="date" {...AXIS} minTickGap={32} tickFormatter={formatTick} />
             <YAxis {...eurAxis(pf)} />
             <Tooltip
+              isAnimationActive={false}
               cursor={LINE_CURSOR}
               content={<ChartTooltip />}
               labelFormatter={(label) => formatDate(String(label))}

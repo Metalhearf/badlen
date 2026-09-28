@@ -209,6 +209,7 @@ export function NetWorthStack({
             allowDataOverflow
           />
           <Tooltip
+            isAnimationActive={false}
             cursor={LINE_CURSOR}
             content={<StackTooltip order={order} net={net} totalLabel={totalLabel} />}
           />

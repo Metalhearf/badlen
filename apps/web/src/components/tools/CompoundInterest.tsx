@@ -123,7 +123,7 @@ export function CompoundInterest() {
                 ticks={[0, Math.round(years / 2), years]}
               />
               <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
-              <Tooltip content={<CiTooltip />} />
+              <Tooltip isAnimationActive={false} content={<CiTooltip />} />
               <Area
                 type="monotone"
                 dataKey="contributions"

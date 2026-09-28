@@ -72,7 +72,7 @@ export function DrawdownCard({
             // plain space broke "-28 %" over two lines.
             tickFormatter={(v: number) => `${Math.round(v)}\u00a0%`}
           />
-          <Tooltip content={<DrawdownTooltip />} />
+          <Tooltip isAnimationActive={false} content={<DrawdownTooltip />} />
           <Area
             type="monotone"
             dataKey="dd"

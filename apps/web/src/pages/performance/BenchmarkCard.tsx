@@ -90,7 +90,10 @@ export function BenchmarkCard({
           <CartesianGrid {...GRID} />
           <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
           <YAxis width={44} {...AXIS} tickFormatter={(v: number) => String(Math.round(v))} />
-          <Tooltip content={<BenchmarkTooltip indexLabel={benchmark.label} />} />
+          <Tooltip
+            isAnimationActive={false}
+            content={<BenchmarkTooltip indexLabel={benchmark.label} />}
+          />
           <Line
             type="monotone"
             dataKey="portfolio"

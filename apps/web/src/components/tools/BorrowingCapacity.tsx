@@ -127,6 +127,7 @@ export function BorrowingCapacity() {
               />
               <YAxis width={52} {...AXIS} tickFormatter={EUR_TICK} />
               <Tooltip
+                isAnimationActive={false}
                 cursor={BAR_CURSOR}
                 content={<ChartTooltip typedInPage />}
                 formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
