@@ -60,7 +60,7 @@
       "coveredUnknown": "No account linked: link one to know how many months you really cover.",
       "accountGone": "The account that funded it no longer exists: link another one.",
       "expenses": "Monthly expenses: {{amount}}",
-      "heldLabel": "What your accounts hold",
+      "heldLabel": "Already gathered",
       "aimLabel": "What you are aiming at",
       "state": {
         "over": "Over-funded",
@@ -157,8 +157,7 @@
       "deleteConfirm": "Delete"
     },
     "total": {
-      "label": "Gathered across all your goals",
-      "help": "Each euro is counted once, since an account funds a single goal."
+      "label": "Gathered across all your goals"
     }
   },
   "picker": {

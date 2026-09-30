@@ -60,7 +60,7 @@
       "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
       "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
       "expenses": "Dépenses mensuelles : {{amount}}",
-      "heldLabel": "Ce que vos comptes portent",
+      "heldLabel": "Déjà réuni",
       "aimLabel": "Ce que vous visez",
       "state": {
         "over": "Surfinancé",
@@ -157,8 +157,7 @@
       "deleteConfirm": "Supprimer"
     },
     "total": {
-      "label": "Réuni sur l'ensemble de vos objectifs",
-      "help": "Chaque euro n'est compté qu'une fois, puisqu'un compte ne finance qu'un objectif."
+      "label": "Réuni sur l'ensemble de vos objectifs"
     }
   },
   "picker": {

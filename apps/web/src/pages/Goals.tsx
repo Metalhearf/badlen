@@ -148,7 +148,6 @@ export function Goals() {
                   <MoneyText>
                     {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
                   </MoneyText>
-                  <span className="ml-2 text-xs text-ink-faint">{t('goal.total.help')}</span>
                 </p>
               </div>
               <Button

@@ -643,21 +643,15 @@ describe('Goals: the projects', () => {
   });
 
   /**
-   * The rule stated where a reader could be misled: the picker says it, and the total
-   * across the goals counts a shared account once. The API is what makes the double
-   * link impossible; this is the page saying so out loud.
+   * An account funds one goal, so the total across the goals counts it once. The API is
+   * what makes the double link impossible; this is the page adding up accordingly.
    */
-  it('shows the one-account rule, and does not double the total', async () => {
+  it('does not double an account across the cushion and a goal', async () => {
     mount({ cushion: cushion(), goals: [project()] });
     await settled();
 
     // The cushion holds the livret (20 000), the project the current account (2 300).
     expect(screen.getByText(/22\s?300,00\s?€/)).toBeTruthy();
-    expect(
-      screen.getByText(
-        /Chaque euro n'est compté qu'une fois, puisqu'un compte ne finance qu'un objectif/,
-      ),
-    ).toBeTruthy();
   });
 
   it('deletes itself, saying what does not move', async () => {
