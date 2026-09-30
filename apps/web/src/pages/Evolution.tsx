@@ -168,13 +168,13 @@ export function Evolution() {
             change={wealth.data.change}
             drawdownMax={data.drawdown.max}
           />
+          <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
           <PortfolioCard
             series={data.series}
             gap={data.seriesGap}
             assumption={data.seriesAssumption}
             formatTick={formatTick}
           />
-          <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
         </>
       )}
     </div>
@@ -236,7 +236,7 @@ function SummaryRow({
   );
 }
 
-/* 1. Portfolio evolution: stacked assets, securities + cash, with the net-worth
+/* Portfolio evolution: stacked assets, securities + cash, with the net-worth
    line over them. ComposedChart because that is what this is, a mix of areas and
    a line, and a chart declared as one graphical type is free to treat a child of
    another as no layer at all: a Line inside an AreaChart then leaves the legend
@@ -391,7 +391,7 @@ function PortfolioTooltip({
   );
 }
 
-/* 2. Allocation drift: 100% stacked areas. */
+/* Allocation drift: 100% stacked areas. */
 function DriftCard({
   drift,
   categories,

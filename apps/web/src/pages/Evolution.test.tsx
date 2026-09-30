@@ -205,7 +205,10 @@ describe('Evolution', () => {
     const outage = () =>
       payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }, null, true);
 
-    const svgOf = (container: HTMLElement) => container.querySelector('svg.recharts-surface')!;
+    // Named rather than taken first: the drift chart is drawn above this one, and the
+    // name is the one `ChartFrame` hands recharts for the reader who tabs into it.
+    const svgOf = (container: HTMLElement) =>
+      container.querySelector('svg[aria-label="Évolution du portefeuille"]')!;
 
     it('draws the segments touching it dashed and the point as a hollow ring', async () => {
       const { container } = renderWith(outage());
