@@ -4,6 +4,7 @@
  * table per language, because both sides render them.
  */
 import { ymd } from './day.js';
+import { PEA_CONTRIBUTION_CAP_EUR } from './external-rules.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 
 export const ACCOUNT_TYPES = [
@@ -567,23 +568,20 @@ export function hasCashPocket(type: string): boolean {
  * about the payments, since neither a buy order nor a cash-flow operation is a versement;
  * the amount paid in is a figure the reader states (`Account.contributionsEur`).
  *
- * Only `pea` is in the table. The PEA-PME has its own ceiling below but no value in
+ * Only `pea` is in the table. The PEA-PME has its own ceiling but no value in
  * ACCOUNT_TYPES, so a reader who holds one files it under `pea` and a table entry would
  * apply the wrong ceiling. The PEA jeunes cap is a fact about a person and a year. A
  * `savings` livret is capped per product rather than per type, and one row cannot say
  * which product it is.
  *
+ * The figures themselves are `external-rules.ts`, with the article that sets each one and
+ * the day it took effect. This table only says which type carries which.
+ *
  * What a gain is taxed at is `tax.ts`.
  */
-export const CONTRIBUTION_CAP_EUR: Partial<Record<AccountType, number>> = { pea: 150_000 };
-
-/**
- * The ceiling of a PEA-PME, which no account in this build is filed under. Out of the
- * table above on purpose, and exported all the same because the screen drawing the PEA's
- * ceiling says in one sentence that the PEA-PME's is different; reading the figure from
- * here keeps that sentence and the table from quoting two different numbers.
- */
-export const PEA_PME_CONTRIBUTION_CAP_EUR = 225_000;
+export const CONTRIBUTION_CAP_EUR: Partial<Record<AccountType, number>> = {
+  pea: PEA_CONTRIBUTION_CAP_EUR,
+};
 
 /**
  * The ceiling on payments into this type of account, or null where there is none. See

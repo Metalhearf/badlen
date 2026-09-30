@@ -256,6 +256,17 @@ export function accountTabPath(categoryKey: string, accountId: string, tabSlug: 
   return `/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
 }
 
+/**
+ * One account, as an address, on whatever its first tab happens to be.
+ *
+ * What a link from elsewhere in the app takes: the first tab is named for the shape of the
+ * account (`accountTabs`), so a caller that does not hold the account cannot name its
+ * slug, and a slug that does not fit lands the reader on a redirect.
+ */
+export function accountPath(categoryKey: string, accountId: string): string {
+  return `/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}`;
+}
+
 /** The accounts of one category, and what the category is worth. */
 export interface AccountCategoryGroup {
   key: string;

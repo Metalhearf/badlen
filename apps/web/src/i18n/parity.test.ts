@@ -126,6 +126,11 @@ const IDENTICAL_ON_PURPOSE = new Set(
   [
     'advice:category.diversification',
     'advice:category.crypto',
+    // The top of the three levels the advice filter offers. One word in both languages,
+    // and the one the reader of either is asked to act on: the level has to say "look at
+    // this" without sounding like an alarm, which nothing arriving in a wealth tracker
+    // deserves.
+    'advice:severity.warning',
     'advice:pyramid.horizon',
     'advice:pyramid.levels.stocks.horizon',
     'advice:pyramid.levels.property.horizon',

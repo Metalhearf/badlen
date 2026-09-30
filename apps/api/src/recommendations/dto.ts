@@ -2,7 +2,28 @@
 export type RecoSeverity = 'good' | 'info' | 'warning';
 
 // The dimension a recommendation looks at.
-type RecoCategory = 'diversification' | 'liquidity' | 'regularity' | 'crypto' | 'tax' | 'fees';
+type RecoCategory =
+  'diversification' | 'liquidity' | 'regularity' | 'crypto' | 'tax' | 'caps' | 'fees';
+
+/**
+ * The one thing a card is about, when that thing has a screen of its own.
+ *
+ * Named and never addressed: a path is the web app's business, and this response is also
+ * read by `/v1`. What travels is what the sentence talks about, so the browser can offer
+ * to open it and anything else can ignore it.
+ *
+ * An account carries the category it is filed under because that is what its address is
+ * built from (`accountCategoryOf`), and asking the browser to fetch every account just to
+ * learn it would make this page load the whole portfolio to draw one link.
+ *
+ * A card whose subject is the portfolio at large carries none: a link has to land on the
+ * thing the sentence names, and a page about everything is not that thing.
+ */
+export type RecoSubject =
+  | { kind: 'account'; id: string; category: string }
+  | { kind: 'accountCategory'; key: string }
+  | { kind: 'cushion' }
+  | { kind: 'fees' };
 
 export interface Recommendation {
   id: string;
@@ -11,6 +32,7 @@ export interface Recommendation {
   title: string; // short headline (French, server-rendered)
   detail: string; // one or two actionable sentences
   metric: string | null; // optional highlighted figure (e.g. "70,7 %")
+  subject: RecoSubject | null; // what to open to see it, when there is one thing to open
   /**
    * The calendar day this advice counts down to, as `YYYY-MM-DD`, or null when it
    * counts down to nothing.

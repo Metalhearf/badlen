@@ -21,7 +21,31 @@
     "regularity": "Régularité",
     "crypto": "Crypto",
     "tax": "Fiscalité",
-    "fees": "Frais"
+    "fees": "Frais",
+    "caps": "Plafonds"
+  },
+  "severity": {
+    "warning": "Attention",
+    "info": "Informatif",
+    "good": "Bien"
+  },
+  "filter": {
+    "label": "Filtrer par niveau",
+    "showAll": "Tout afficher",
+    "empty": {
+      "title": "Aucun conseil dans ce filtre",
+      "help": "Aucun de vos conseils ne se trouve dans les niveaux cochés. Cochez-en un autre pour lire le reste."
+    },
+    "none": {
+      "title": "Aucun niveau coché",
+      "help": "Cochez au moins un niveau pour revoir vos conseils."
+    }
+  },
+  "open": {
+    "account": "Voir le compte",
+    "accountCategory": "Voir {{name}}",
+    "cushion": "Voir le matelas de sécurité",
+    "fees": "Voir le coût de détention"
   },
   "deadline": {
     "today": "Aujourd'hui",
@@ -38,7 +62,6 @@
   },
   "empty": "Pas encore assez de données. Ajoutez des comptes et des opérations pour commencer.",
   "loading": "Analyse de votre patrimoine…",
-  "disclaimer": "Conseils générés automatiquement, à titre indicatif. Pas un conseil en investissement.",
   "pyramid": {
     "title": "Pyramide patrimoniale",
     "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide.",

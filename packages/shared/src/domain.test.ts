@@ -27,6 +27,7 @@ import {
   ACCOUNT_TYPES,
 } from './domain.js';
 import * as domain from './domain.js';
+import { PEA_CONTRIBUTION_CAP_EUR } from './external-rules.js';
 import { LOCALES } from './locale.js';
 
 /**
@@ -199,6 +200,7 @@ describe('the cash pocket of an envelope', () => {
 describe('the ceiling on payments into an envelope', () => {
   it('is 150 000 euros on a PEA', () => {
     expect(contributionCapEur('pea')).toBe(150_000);
+    expect(contributionCapEur('pea')).toBe(PEA_CONTRIBUTION_CAP_EUR);
   });
 
   it('is nothing at all on every other declared type', () => {

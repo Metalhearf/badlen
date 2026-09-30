@@ -129,6 +129,20 @@ interface Copy {
     comingTitle: (type: 'pea' | 'av') => string;
     coming: (wrapper: string, opened: string, years: number, at: string) => string;
   };
+  caps: {
+    /**
+     * The ceiling on what may be paid into an envelope, in the two states worth a card.
+     *
+     * Both sentences say the ceiling counts payments and nothing else, because that is
+     * the half of the rule a holder acts on: an account sitting above its ceiling is the
+     * ordinary end of a plan that worked, not a fault, and a card that let "full" read as
+     * "finished earning" would push somebody to close it.
+     */
+    reachedTitle: string;
+    reached: (name: string, paid: string, cap: string) => string;
+    nearTitle: string;
+    near: (name: string, paid: string, cap: string, left: string) => string;
+  };
   fees: {
     title: string;
     detail: (amount: string, pct: string) => string;
@@ -209,6 +223,14 @@ const FR: Copy = {
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Assurance-vie'} : maturité fiscale à venir`,
     coming: (wrapper, opened, years, at) =>
       `Ouvert le ${opened}, votre ${wrapper} atteint le cap fiscal des ${years} ans le ${at}. Éviter tout retrait avant cette date préserve l'antériorité fiscale du plan.`,
+  },
+  caps: {
+    reachedTitle: 'Plafond de versements atteint',
+    reached: (name, paid, cap) =>
+      `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}. Vous ne pouvez plus y verser, mais le compte continue de produire: les gains et les dividendes réinvestis ne consomment pas ce plafond et s'ajoutent au-delà.`,
+    nearTitle: 'Plafond de versements en vue',
+    near: (name, paid, cap, left) =>
+      `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}: il reste ${left} à verser. Le plafond ne porte que sur vos versements, les gains ne le consomment pas.`,
   },
   fees: {
     title: 'Coût de détention',
@@ -291,6 +313,14 @@ const EN: Copy = {
     comingTitle: (type) => `${type === 'pea' ? 'PEA' : 'Life insurance'}: tax maturity ahead`,
     coming: (wrapper, opened, years, at) =>
       `Opened on ${opened}, your ${wrapper} reaches the ${years} year tax mark on ${at}. Avoiding any withdrawal before then preserves the wrapper's tax seniority.`,
+  },
+  caps: {
+    reachedTitle: 'Payment ceiling reached',
+    reached: (name, paid, cap) =>
+      `You have stated ${paid} paid into ${name}, against a ceiling of ${cap}. You can pay in no more, but the account keeps earning: gains and reinvested dividends consume none of that ceiling and add up beyond it.`,
+    nearTitle: 'Payment ceiling in sight',
+    near: (name, paid, cap, left) =>
+      `You have stated ${paid} paid into ${name}, against a ceiling of ${cap}: ${left} left to pay in. The ceiling is on your payments alone, gains do not consume it.`,
   },
   fees: {
     title: 'Cost of ownership',

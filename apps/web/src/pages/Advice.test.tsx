@@ -1,6 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -154,5 +154,178 @@ describe('Advice: the delay beside the date', () => {
 
     expect(screen.getByText('70,0 %')).toBeTruthy();
     expect(screen.queryByText(/^Dans /)).toBeNull();
+  });
+});
+
+/**
+ * The severity filter, and what the page says once it holds nothing.
+ *
+ * The three levels are the ones the API already sends. What is proved here is that the
+ * chips count what the list holds, that unticking one takes exactly its cards away, and
+ * above all that a reader left with nothing reads a sentence rather than a blank page.
+ */
+describe('Advice: the filter by level', () => {
+  const threeLevels = {
+    score: 72,
+    recommendations: [
+      {
+        id: 'diversification',
+        category: 'diversification',
+        severity: 'warning',
+        title: 'Concentration élevée',
+        detail: 'Mappemonde Actions pèse 70,7 % de vos positions investies.',
+        metric: '70,7 %',
+        subject: { kind: 'account', id: 'pea-1', category: 'investissement' },
+        deadline: null,
+      },
+      {
+        id: 'cap-pea-1',
+        category: 'caps',
+        severity: 'info',
+        title: 'Plafond de versements atteint',
+        detail: 'Vous avez déclaré 150 000,00 € versés sur PEA Toucan.',
+        metric: '100 %',
+        subject: { kind: 'account', id: 'pea-1', category: 'investissement' },
+        deadline: null,
+      },
+      {
+        id: 'crypto',
+        category: 'crypto',
+        severity: 'good',
+        title: 'Exposition crypto mesurée',
+        detail: 'La crypto reste sous 5 % de vos actifs.',
+        metric: '3,1 %',
+        subject: { kind: 'accountCategory', key: 'crypto' },
+        deadline: null,
+      },
+    ],
+  };
+
+  const show = async () => {
+    get.mockResolvedValue(threeLevels);
+    readerIsOn(2026, 4, 1);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+  };
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('counts the cards each level holds', async () => {
+    await show();
+    const chips = screen.getAllByRole('button', { pressed: true });
+    expect(chips.map((c) => c.textContent)).toEqual(['Attention1', 'Informatif1', 'Bien1']);
+  });
+
+  it('takes away exactly the level the reader unticks', async () => {
+    await show();
+    fireEvent.click(screen.getByRole('button', { name: /Attention/ }));
+
+    expect(screen.queryByText('Concentration élevée')).toBeNull();
+    expect(screen.getByText('Plafond de versements atteint')).toBeTruthy();
+    expect(screen.getByText('Exposition crypto mesurée')).toBeTruthy();
+    // The count on the chip is what the reader holds, not what is on screen: a chip
+    // reading zero the moment it is unticked could not be ticked back on purpose.
+    expect(screen.getByRole('button', { name: /Attention/ }).textContent).toBe('Attention1');
+  });
+
+  it('says why the list is empty rather than showing nothing', async () => {
+    get.mockResolvedValue({
+      score: 96,
+      recommendations: [threeLevels.recommendations[2]],
+    });
+    readerIsOn(2026, 4, 1);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+
+    // A reader who ticks the top level alone and holds no alert: the page has to answer
+    // that, and "Tout afficher" has to bring the rest back.
+    fireEvent.click(screen.getByRole('button', { name: /Informatif/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Bien/ }));
+    expect(screen.getByText('Aucun conseil dans ce filtre')).toBeTruthy();
+    expect(screen.queryByText('Exposition crypto mesurée')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }));
+    expect(screen.getByText('Exposition crypto mesurée')).toBeTruthy();
+  });
+
+  it('answers a reader who has unticked every level', async () => {
+    await show();
+    for (const name of [/Attention/, /Informatif/, /Bien/]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+    expect(screen.getByText('Aucun niveau coché')).toBeTruthy();
+  });
+});
+
+/**
+ * The link to the thing a card is about.
+ *
+ * Its address is built here and not by the API: what travels is the thing (`subject`),
+ * and where that thing is looked at is the web app's business.
+ */
+describe('Advice: opening what a card is about', () => {
+  const card = (over: Record<string, unknown>) => ({
+    score: 80,
+    recommendations: [
+      {
+        id: 'card-1',
+        category: 'tax',
+        severity: 'info',
+        title: 'Assurance-vie : maturité fiscale à venir',
+        detail: 'Ouvert le 01/08/2019.',
+        metric: null,
+        subject: null,
+        deadline: null,
+        ...over,
+      },
+    ],
+  });
+
+  const href = async (over: Record<string, unknown>) => {
+    get.mockResolvedValue(card(over));
+    readerIsOn(2026, 4, 1);
+    renderPage(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    await settle();
+    return screen.queryByRole('link');
+  };
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('opens the account a dated wrapper card names', async () => {
+    const link = await href({
+      subject: { kind: 'account', id: 'av-1', category: 'investissement' },
+    });
+    expect(link?.getAttribute('href')).toBe('/investissement/compte/av-1');
+    expect(link?.textContent).toContain('Voir le compte');
+  });
+
+  it('opens the settings tab for the ceiling on payments, where that figure lives', async () => {
+    const link = await href({
+      category: 'caps',
+      subject: { kind: 'account', id: 'pea-1', category: 'investissement' },
+    });
+    expect(link?.getAttribute('href')).toBe('/investissement/compte/pea-1/reglages');
+  });
+
+  it('opens the cushion, the category and the fees page', async () => {
+    expect((await href({ subject: { kind: 'cushion' } }))?.getAttribute('href')).toBe(
+      '/objectifs/matelas',
+    );
+    cleanup();
+    expect((await href({ subject: { kind: 'fees' } }))?.getAttribute('href')).toBe('/frais');
+    cleanup();
+    const category = await href({ subject: { kind: 'accountCategory', key: 'crypto' } });
+    expect(category?.getAttribute('href')).toBe('/crypto');
+    expect(category?.textContent).toContain('Crypto');
+  });
+
+  it('draws no link on a card about the portfolio at large', async () => {
+    // Regularity counts twelve months of buying across everything the reader holds. A
+    // link would have to land on an approximation of that, which is worse than none.
+    expect(await href({ subject: null })).toBeNull();
   });
 });

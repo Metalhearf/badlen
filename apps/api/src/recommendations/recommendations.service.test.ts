@@ -48,6 +48,7 @@ function makeService(cushion: Cushion = null) {
         gainPct: null,
         costBasis: null,
         archived: false,
+        contributionsEur: null,
         openedAt: '2015-01-01', // well past the 5-year PEA threshold
       },
       {
@@ -61,6 +62,7 @@ function makeService(cushion: Cushion = null) {
         gainPct: null,
         costBasis: null,
         archived: false,
+        contributionsEur: null,
         openedAt: null,
       },
     ],
@@ -73,8 +75,20 @@ function makeService(cushion: Cushion = null) {
   const posVal = {
     summary: { unrealized: 0, realized: 0, total: 0 },
     positions: [
-      { name: 'Mappemonde Actions', weight: 70, accountType: 'pea', feesTotal: 500 },
-      { name: 'Bitcoin', weight: 30, accountType: 'crypto_wallet', feesTotal: 80 },
+      {
+        name: 'Mappemonde Actions',
+        weight: 70,
+        accountId: 'pea-1',
+        accountType: 'pea',
+        feesTotal: 500,
+      },
+      {
+        name: 'Bitcoin',
+        weight: 30,
+        accountId: 'btc-1',
+        accountType: 'crypto_wallet',
+        feesTotal: 80,
+      },
     ],
   };
 
@@ -284,8 +298,20 @@ describe('RecommendationsService.build', () => {
         summary: { unrealized: 0, realized: 0, total: 0 },
         // 60349 of a book of 100000. Two decimals first would say 60.35, then 60.4.
         positions: [
-          { name: 'Gros ETF', weight: 60.349, accountType: 'pea', feesTotal: null },
-          { name: 'Petit ETF', weight: 39.651, accountType: 'pea', feesTotal: null },
+          {
+            name: 'Gros ETF',
+            accountId: 'pea-1',
+            weight: 60.349,
+            accountType: 'pea',
+            feesTotal: null,
+          },
+          {
+            name: 'Petit ETF',
+            accountId: 'pea-1',
+            weight: 39.651,
+            accountType: 'pea',
+            feesTotal: null,
+          },
         ],
       }),
     };
@@ -314,8 +340,20 @@ describe('RecommendationsService.build', () => {
       computeForUser: vi.fn().mockResolvedValue({
         summary: { unrealized: 0, realized: null, total: null },
         positions: [
-          { name: 'Sans prix', weight: null, accountType: 'pea', feesTotal: null },
-          { name: 'Sans prix non plus', weight: null, accountType: 'pea', feesTotal: null },
+          {
+            name: 'Sans prix',
+            accountId: 'pea-1',
+            weight: null,
+            accountType: 'pea',
+            feesTotal: null,
+          },
+          {
+            name: 'Sans prix non plus',
+            accountId: 'pea-1',
+            weight: null,
+            accountType: 'pea',
+            feesTotal: null,
+          },
         ],
       }),
     };
@@ -422,6 +460,7 @@ describe('RecommendationsService: the months of reserve', () => {
     gainPct: null,
     costBasis: null,
     archived: false,
+    contributionsEur: null,
     openedAt: null,
   });
 
@@ -552,6 +591,7 @@ describe('RecommendationsService: the reserve against its declared target', () =
       gainPct: null,
       costBasis: null,
       archived: false,
+      contributionsEur: null,
       openedAt: null,
     });
     const valuation = {
@@ -686,6 +726,7 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
             gainPct: null,
             costBasis: null,
             archived: false,
+            contributionsEur: null,
             openedAt: openedAt.toISOString().slice(0, 10),
             ...over,
           },
@@ -805,5 +846,165 @@ describe('RecommendationsService: the maturity of a dated piece of advice', () =
     const { svc: full } = makeService();
     const res = await full.build('user-1');
     expect(res.recommendations.map((r) => r.deadline)).toEqual(res.recommendations.map(() => null));
+  });
+});
+
+/**
+ * The ceiling on what may be paid into an envelope.
+ *
+ * Every assertion here is about the same distinction: the ceiling counts payments, and
+ * the value of the account is not one of them. The fixtures are deliberately worth far
+ * more than the ceiling while having been paid a fraction of it, because that is the
+ * portfolio a card reading `valueEur` would call full.
+ */
+describe('RecommendationsService: the ceiling on payments', () => {
+  function makeCapService(over: Record<string, unknown> = {}) {
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '400000', liabilities: '0', net: '400000' },
+        allocation: [],
+        accounts: [
+          {
+            id: 'pea-1',
+            name: 'PEA Toucan',
+            type: 'pea',
+            institution: null,
+            assetClass: 'equities',
+            // Four hundred thousand euros of plan, which is an ordinary PEA: what fills a
+            // ceiling is the payments below, never this.
+            valueEur: '400000.00',
+            gainAbs: null,
+            gainPct: null,
+            costBasis: null,
+            archived: false,
+            contributionsEur: null,
+            openedAt: null,
+            ...over,
+          },
+        ],
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+  }
+
+  const cap = async (over: Record<string, unknown> = {}, locale: 'fr' | 'en' = 'fr') =>
+    (await makeCapService(over).build('user-1', locale)).recommendations.find(
+      (r) => r.id === 'cap-pea-1',
+    );
+
+  it('says nothing about a plan whose payments the reader has never stated', async () => {
+    // The one state this application is actually in for most readers, and the one where a
+    // card would have to invent its figure. A plan worth 400 000 EUR is not evidence of
+    // anything having been paid into it.
+    expect(await cap()).toBeUndefined();
+  });
+
+  it('says nothing while there is ordinary room left', async () => {
+    expect(await cap({ contributionsEur: '90000.00' })).toBeUndefined();
+  });
+
+  it('names what is left once the ceiling is in sight', async () => {
+    const card = await cap({ contributionsEur: '138000.00' });
+    expect(card?.severity).toBe('info');
+    expect(card?.category).toBe('caps');
+    expect(card?.title).toBe('Plafond de versements en vue');
+    expect(card?.detail).toContain('PEA Toucan');
+    expect(card?.detail.replace(/\u202f|\u00a0/g, ' ')).toContain('12 000,00 \u20ac');
+    expect(card?.metric?.replace(/\u202f|\u00a0/g, ' ')).toBe('92 %');
+  });
+
+  it('says a full plan keeps earning', async () => {
+    const card = await cap({ contributionsEur: '150000.00' });
+    expect(card?.severity).toBe('info');
+    expect(card?.title).toBe('Plafond de versements atteint');
+    // The half of the rule a holder acts on: full means no more payments, it does not
+    // mean the plan has stopped working.
+    expect(card?.detail).toContain('les gains et les dividendes réinvestis ne consomment pas');
+    const en = await cap({ contributionsEur: '150000.00' }, 'en');
+    expect(en?.detail).toContain('consume none of that ceiling');
+  });
+
+  it('keeps the same card over the ceiling, without calling it an error', async () => {
+    const card = await cap({ contributionsEur: '156000.00' });
+    expect(card?.title).toBe('Plafond de versements atteint');
+    expect(card?.severity).toBe('info');
+  });
+
+  it('says nothing about a type with no ceiling, or about an archived plan', async () => {
+    expect(await cap({ type: 'av', contributionsEur: '150000.00' })).toBeUndefined();
+    expect(await cap({ contributionsEur: '150000.00', archived: true })).toBeUndefined();
+  });
+
+  it('scores no dimension', async () => {
+    // A plan filled to its ceiling is a plan that worked. Averaging it into the health
+    // score would mark a reader down for having saved.
+    const res = await makeCapService({ contributionsEur: '150000.00' }).build('user-1');
+    expect(res.score).toBeNull();
+  });
+
+  it('opens the account it is about', async () => {
+    expect((await cap({ contributionsEur: '150000.00' }))?.subject).toEqual({
+      kind: 'account',
+      id: 'pea-1',
+      category: 'investissement',
+    });
+  });
+});
+
+/**
+ * What each card offers to open.
+ *
+ * A card names one thing or it names the portfolio, and only the first can be opened.
+ * The assertion is on the subject a rule fills rather than on a path: an address is the
+ * web app's business, and `/v1` reads this same response.
+ */
+describe('RecommendationsService: what a card opens', () => {
+  it('sends each card to the thing its sentence names', async () => {
+    const { svc } = makeService();
+    const res = await svc.build('user-1');
+    const subjects = Object.fromEntries(res.recommendations.map((r) => [r.id, r.subject]));
+
+    // The heaviest line is held by one account, and that account's screen lists it.
+    expect(subjects.diversification).toEqual({
+      kind: 'account',
+      id: 'pea-1',
+      category: 'investissement',
+    });
+    expect(subjects['tax-pea-1']).toEqual({
+      kind: 'account',
+      id: 'pea-1',
+      category: 'investissement',
+    });
+    expect(subjects.crypto).toEqual({ kind: 'accountCategory', key: 'crypto' });
+    expect(subjects.fees).toEqual({ kind: 'fees' });
+    // Regularity is about twelve months of buying across the whole portfolio, and the
+    // cash share below is about every liquid account at once. Neither names one thing, so
+    // neither carries a subject rather than pointing at an approximation of one.
+    expect(subjects.regularity).toBeNull();
+    expect(subjects.liquidity).toBeNull();
+  });
+
+  it('sends a card measured against a stated cushion to that cushion', async () => {
+    const { svc } = makeService({
+      accountIds: ['pea-1'],
+      monthlyExpenses: new Decimal('1000'),
+      monthsCovered: 6,
+    });
+    const res = await svc.build('user-1');
+    expect(res.recommendations.find((r) => r.id === 'liquidity')?.subject).toEqual({
+      kind: 'cushion',
+    });
   });
 });

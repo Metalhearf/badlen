@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
+  accountCategoryOf,
   amountRatio,
+  contributionCapEur,
   cushionBand,
   emergencyFundStatus,
   shareOfWealth,
@@ -15,7 +17,7 @@ import { ValuationService, type UserValuation } from '../accounts/valuation.serv
 import { PositionsService } from '../positions/positions.service';
 import { averageMonthlyExpenses } from '../transactions/counted-transactions';
 import { COPY, fmt } from './messages';
-import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dto';
+import type { Recommendation, RecommendationsResponse, RecoSeverity, RecoSubject } from './dto';
 import { monthKey, ymd } from '../common/date-utc';
 import { readLots } from '../common/lot-quantity';
 
@@ -25,8 +27,30 @@ const INVESTED_TYPES = ['pea', 'av', 'cto'];
 
 const SEVERITY_RANK: Record<RecoSeverity, number> = { warning: 0, info: 1, good: 2 };
 
-/** A card as a rule writes it: the deadline is the one field only a dated rule fills. */
-type Advice = Omit<Recommendation, 'deadline'> & { deadline?: string };
+/**
+ * A card as a rule writes it: the deadline and the subject are the two fields a rule
+ * fills only when it has one, so the cards that count down to nothing and the ones about
+ * the portfolio at large stay written as what they say.
+ */
+type Advice = Omit<Recommendation, 'deadline' | 'subject'> & {
+  deadline?: string;
+  subject?: RecoSubject;
+};
+
+/**
+ * The share of the ceiling a reader has to have stated before a card says anything about
+ * it. Below it the room left is the ordinary state of the envelope and there is nothing
+ * to tell; a card on every PEA in the country would be noise.
+ */
+const CAP_NEAR_RATIO = 0.9;
+
+/** The wallets the crypto card is about, as the screen that lists them. */
+const CRYPTO_CATEGORY: RecoSubject = { kind: 'accountCategory', key: 'crypto' };
+
+/** One account, as the thing its card offers to open. */
+function accountSubject(account: { id: string; type: string }): RecoSubject {
+  return { kind: 'account', id: account.id, category: accountCategoryOf(account) };
+}
 
 /** The copy and the number formats for one request, passed to every rule. */
 interface Copy {
@@ -69,7 +93,7 @@ export class RecommendationsService {
     // A rule states a deadline only when it has one, so the fifteen cards that count
     // down to nothing stay written as what they say rather than each carrying a null.
     const add = (r: Advice, health?: number) => {
-      recos.push({ ...r, deadline: r.deadline ?? null });
+      recos.push({ ...r, deadline: r.deadline ?? null, subject: r.subject ?? null });
       if (health != null) healths.push(health);
     };
 
@@ -79,6 +103,7 @@ export class RecommendationsService {
     await this.regularity(userId, add, t);
     this.crypto(classShare('crypto'), add, t);
     this.tax(v.accounts, add, t);
+    this.contributionCaps(v.accounts, add, t);
     this.fees(pos.positions, v.accounts, add, t);
 
     const score = healths.length
@@ -104,6 +129,9 @@ export class RecommendationsService {
     // this rule answered "well spread, nothing above a quarter" and scored the dimension
     // a perfect one, about a portfolio it could not value a single line of.
     if (w === null) return;
+    // The line is held by one account, and the account's own screen is where it is
+    // listed: the card names a line, so it opens where that line can be read.
+    const held = accountSubject({ id: top.accountId, type: top.accountType });
     if (w > 50) {
       add(
         {
@@ -112,6 +140,7 @@ export class RecommendationsService {
           severity: 'warning',
           title: c.diversification.highTitle,
           metric: f.pct1(w),
+          subject: held,
           detail: c.diversification.high(top.name, f.pct1(w)),
         },
         0.35,
@@ -124,6 +153,7 @@ export class RecommendationsService {
           severity: 'info',
           title: c.diversification.okTitle,
           metric: f.pct1(w),
+          subject: held,
           detail: c.diversification.ok(top.name, f.pct1(w)),
         },
         0.75,
@@ -136,6 +166,7 @@ export class RecommendationsService {
           severity: 'good',
           title: c.diversification.goodTitle,
           metric: f.pct1(w),
+          subject: held,
           detail: c.diversification.good(f.pct1(w)),
         },
         1,
@@ -192,6 +223,7 @@ export class RecommendationsService {
               severity: 'warning',
               title: c.liquidity.cushionShortTitle,
               metric: c.liquidity.months(f.num1(shown)),
+              subject: { kind: 'cushion' },
               detail: c.liquidity.cushionShort(f.num1(shown), targetMonths),
             },
             0.4,
@@ -204,6 +236,7 @@ export class RecommendationsService {
               severity: 'info',
               title: c.liquidity.cushionNearTitle,
               metric: c.liquidity.months(f.num1(shown)),
+              subject: { kind: 'cushion' },
               detail: c.liquidity.cushionNear(f.num1(shown), targetMonths),
             },
             0.7,
@@ -221,6 +254,7 @@ export class RecommendationsService {
               severity: 'info',
               title: c.liquidity.cushionMetTitle,
               metric: c.liquidity.months(f.num1(shown)),
+              subject: { kind: 'cushion' },
               detail: c.liquidity.cushionMetIdle(f.num1(shown), targetMonths, f.pct0(cashShare)),
             },
             0.7,
@@ -233,6 +267,7 @@ export class RecommendationsService {
               severity: 'good',
               title: c.liquidity.cushionMetTitle,
               metric: c.liquidity.months(f.num1(shown)),
+              subject: { kind: 'cushion' },
               detail: c.liquidity.cushionMet(f.num1(shown), targetMonths),
             },
             1,
@@ -385,6 +420,7 @@ export class RecommendationsService {
           severity: 'warning',
           title: c.crypto.highTitle,
           metric: f.pct1(share),
+          subject: CRYPTO_CATEGORY,
           detail: c.crypto.high(f.pct1(share)),
         },
         0.5,
@@ -397,6 +433,7 @@ export class RecommendationsService {
           severity: 'info',
           title: c.crypto.notableTitle,
           metric: f.pct1(share),
+          subject: CRYPTO_CATEGORY,
           detail: c.crypto.notable(f.pct1(share)),
         },
         0.8,
@@ -409,6 +446,7 @@ export class RecommendationsService {
           severity: 'good',
           title: c.crypto.measuredTitle,
           metric: f.pct1(share),
+          subject: CRYPTO_CATEGORY,
           detail: c.crypto.measured(f.pct1(share)),
         },
         1,
@@ -447,6 +485,7 @@ export class RecommendationsService {
             severity: 'good',
             title: c.tax.matureTitle(a.type),
             metric: null,
+            subject: accountSubject(a),
             // Two sentences and not one, because a mature PEA and a mature assurance-vie
             // do not owe the same thing: the plan's gains leave income tax behind, the
             // contract's keep a reduced share of it above an annual allowance this
@@ -486,6 +525,7 @@ export class RecommendationsService {
             severity: 'info',
             title: c.tax.comingTitle(a.type),
             metric: f.date(mature),
+            subject: accountSubject(a),
             // The same day the metric and the sentence show, as the day itself: the
             // reader's browser turns it into the delay that stands beside it.
             deadline: ymd(mature),
@@ -497,6 +537,68 @@ export class RecommendationsService {
           },
           0.9,
         );
+      }
+    }
+  }
+
+  /**
+   * What is left of the ceiling on payments into an envelope that has one.
+   *
+   * The ceiling counts the payments and never the value: a plan worth 300 000 EUR whose
+   * holder has paid in 90 000 is not full, and gains do not consume it. So the rule reads
+   * `contributionsEur`, the total the reader states, and says nothing at all on an account
+   * where they have stated none. Reading `valueEur` instead would make this card a false
+   * statement about tax law on a page a reader acts on, which is the whole reason that
+   * column is stated rather than derived (see `CONTRIBUTION_CAP_EUR`).
+   *
+   * Neither branch scores the dimension. An envelope filled to its ceiling is a plan that
+   * worked, not a fault, and averaging it into a health score would mark a reader down for
+   * having saved.
+   */
+  private contributionCaps(
+    accounts: UserValuation['accounts'],
+    add: (r: Advice, health?: number) => void,
+    { c, f }: Copy,
+  ): void {
+    for (const a of accounts) {
+      if (a.archived) continue;
+      const cap = contributionCapEur(a.type);
+      if (cap === null || a.contributionsEur === null) continue;
+
+      const paid = new Decimal(a.contributionsEur);
+      const share = paid.div(cap).toNumber();
+      if (share < CAP_NEAR_RATIO) continue;
+
+      const capLabel = f.eur(new Decimal(cap).toFixed(2));
+      const paidLabel = f.eur(paid.toFixed(2));
+      // Past the ceiling as well as on it: a holder who has paid in more than the law
+      // allows still cannot pay in, and the figure they stated is theirs to sort out with
+      // their bank rather than an error this card corrects.
+      if (share >= 1) {
+        add({
+          id: `cap-${a.id}`,
+          category: 'caps',
+          severity: 'info',
+          title: c.caps.reachedTitle,
+          metric: f.pct0(share * 100),
+          subject: accountSubject(a),
+          detail: c.caps.reached(a.name, paidLabel, capLabel),
+        });
+      } else {
+        add({
+          id: `cap-${a.id}`,
+          category: 'caps',
+          severity: 'info',
+          title: c.caps.nearTitle,
+          metric: f.pct0(share * 100),
+          subject: accountSubject(a),
+          detail: c.caps.near(
+            a.name,
+            paidLabel,
+            capLabel,
+            f.eur(new Decimal(cap).minus(paid).toFixed(2)),
+          ),
+        });
       }
     }
   }
@@ -530,6 +632,7 @@ export class RecommendationsService {
       severity: 'info',
       title: c.fees.title,
       metric: f.eur(fees.toFixed(2)),
+      subject: { kind: 'fees' },
       detail: c.fees.detail(f.eur(fees.toFixed(2)), f.pct1(pct)),
     });
   }

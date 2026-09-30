@@ -24,3 +24,32 @@
  * is a paragraph about a norm rather than an instance of this number.
  */
 export const HCSF_MAX_DEBT_RATIO_PCT = 35;
+
+/**
+ * The ceiling on what one holder may PAY INTO a PEA, in euros.
+ *
+ * Set by article L221-30 of the code monétaire et financier. The figure is the one the
+ * loi de finances pour 2014 (n° 2013-1278 of 29 December 2013, article 13) raised it to,
+ * in force since 1 January 2014, and unchanged since. It is per plan and per holder: two
+ * spouses hold two ceilings.
+ *
+ * What the ceiling counts is the payments, never the value: gains and reinvested
+ * dividends consume none of it, and a withdrawal gives none of it back. The wording of
+ * that distinction, and why this application can only know the payments by being told
+ * them, is with the table that reads this number (`CONTRIBUTION_CAP_EUR` in `domain.ts`).
+ */
+export const PEA_CONTRIBUTION_CAP_EUR = 150_000;
+
+/**
+ * The ceiling on payments into a PEA-PME-ETI, in euros.
+ *
+ * Article L221-32-1 of the same code, at the figure the loi PACTE (n° 2019-486 of
+ * 22 May 2019, article 92) set, in force since 24 May 2019. The two ceilings are not
+ * added: a holder of both plans may pay 225 000 EUR across them, so a PEA filled to
+ * 150 000 leaves 75 000 for the PEA-PME.
+ *
+ * Here although no account in this build is a PEA-PME: the screen that draws the PEA's
+ * ceiling says in one sentence that the PEA-PME's is another figure, and one source keeps
+ * that sentence and the table from quoting two different numbers.
+ */
+export const PEA_PME_CONTRIBUTION_CAP_EUR = 225_000;

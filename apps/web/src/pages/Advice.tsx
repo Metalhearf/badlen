@@ -1,16 +1,25 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
-import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
+import { Button, Card, Chip, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
 import { useUiLocale } from '../lib/useUiLocale';
 import { daysUntil, delayIn } from '../lib/date';
+import { accountPath, accountTabPath, categoryTabPath } from '../lib/wealthScreen';
+import { categoryLabel } from '../lib/assetClasses';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
+
+/** What a card is about, when that thing has a screen of its own. See the API's dto. */
+type RecoSubject =
+  | { kind: 'account'; id: string; category: string }
+  | { kind: 'accountCategory'; key: string }
+  | { kind: 'cushion' }
+  | { kind: 'fees' };
 
 interface Recommendation {
   id: string;
@@ -19,6 +28,7 @@ interface Recommendation {
   title: string;
   detail: string;
   metric: string | null;
+  subject: RecoSubject | null;
   /** The day the advice counts down to, `YYYY-MM-DD`, or null when it counts down to nothing. */
   deadline: string | null;
 }
@@ -42,6 +52,75 @@ const SEVERITY = {
   info: { icon: IconInfo, color: 'var(--ink-soft)' },
   good: { icon: IconCheck, color: 'var(--positive)' },
 } as const;
+
+/**
+ * The three severities in the order the list already sorts by, which is also the order the
+ * filter draws them in: what needs a look first, then what is worth knowing, then what is
+ * settled. There is no fourth. In a wealth tracker nothing arrives fast enough to deserve
+ * an alarm, so the top level has to be enough to make a reader look rather than enough to
+ * frighten them, and a level nothing would ever fill is a filter that lies about its own
+ * scale.
+ */
+const SEVERITIES = ['warning', 'info', 'good'] as const;
+
+/**
+ * The tab a card's link opens the account on.
+ *
+ * Only the ceiling on payments names one: what it talks about is a figure the reader
+ * states, and the card holding that figure is on the account's settings tab. Every other
+ * card takes the account's own address, whose first tab is named for the shape of the
+ * account and is therefore the caller's to guess wrong.
+ */
+const CAPS_TAB = 'reglages';
+
+/** Where a card's subject is looked at, and what the link to it reads. */
+function subjectLink(
+  subject: RecoSubject,
+  category: string,
+): { to: string; labelKey: string; label?: string } {
+  switch (subject.kind) {
+    case 'account':
+      return {
+        to:
+          category === 'caps'
+            ? accountTabPath(subject.category, subject.id, CAPS_TAB)
+            : accountPath(subject.category, subject.id),
+        labelKey: 'open.account',
+      };
+    case 'accountCategory':
+      return {
+        to: categoryTabPath(subject.key, 'comptes'),
+        labelKey: 'open.accountCategory',
+        label: categoryLabel(subject.key),
+      };
+    case 'cushion':
+      return { to: '/objectifs/matelas', labelKey: 'open.cushion' };
+    case 'fees':
+      return { to: '/frais', labelKey: 'open.fees' };
+  }
+}
+
+/**
+ * The link to the thing the card is about, under the sentence that names it.
+ *
+ * A link and not a button: it goes to a page, and a reader who wants it in another tab is
+ * entitled to the browser's own ways of doing that. It is left off every card whose
+ * subject is the portfolio at large, because a link that lands on an approximation of what
+ * was named is worse than no link.
+ */
+function OpenSubject({ subject, category }: { subject: RecoSubject; category: string }) {
+  const { t } = useTranslation('advice');
+  const { to, labelKey, label } = subjectLink(subject, category);
+  return (
+    <Link
+      to={to}
+      className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline pointer-coarse:min-h-11"
+    >
+      {t(labelKey, { name: label })}
+      <span aria-hidden>&rarr;</span>
+    </Link>
+  );
+}
 
 /**
  * How long is left, beside the day itself: the reader wants to know when, and how long
@@ -80,6 +159,51 @@ function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: st
   return { key: 'watch', color: 'var(--negative)' };
 }
 
+/**
+ * The severity filter: three toggles, each carrying how many cards it holds.
+ *
+ * Toggles rather than one choice at a time, because the question a reader asks is "show me
+ * these and those" and a single-choice row cannot answer it without a fourth chip reading
+ * "all". A severity that holds nothing keeps its chip and stays pressable: its count is
+ * already the answer, and a disabled chip would hide the one reading a reader most wants,
+ * which is that they have no alert at all.
+ */
+function SeverityFilter({
+  counts,
+  shown,
+  onToggle,
+}: {
+  counts: Record<RecoSeverity, number>;
+  shown: Set<RecoSeverity>;
+  onToggle: (severity: RecoSeverity) => void;
+}) {
+  const { t } = useTranslation('advice');
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('filter.label')}>
+      {SEVERITIES.map((severity) => {
+        const on = shown.has(severity);
+        return (
+          <Chip
+            key={severity}
+            active={on}
+            aria-pressed={on}
+            onClick={() => onToggle(severity)}
+            className="gap-2"
+          >
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full"
+              style={{ background: SEVERITY[severity].color }}
+            />
+            {t(`severity.${severity}`)}
+            <span className="text-ink-faint">{counts[severity]}</span>
+          </Chip>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Advice() {
   const { t } = useTranslation('advice');
   // Every title, detail and metric below is written by the API, in the language the
@@ -93,6 +217,26 @@ export function Advice() {
   });
 
   const band = useMemo(() => (data?.score != null ? scoreBand(data.score) : null), [data]);
+  // Every severity shown until the reader says otherwise, and held in the page rather than
+  // in the address: it is a way of reading the list, not a place, and a reader who comes
+  // back to /conseils expects the whole of it.
+  const [shown, setShown] = useState<Set<RecoSeverity>>(() => new Set(SEVERITIES));
+  const recos = data?.recommendations;
+  const counts = useMemo(() => {
+    const tally: Record<RecoSeverity, number> = { warning: 0, info: 0, good: 0 };
+    for (const r of recos ?? []) tally[r.severity] += 1;
+    return tally;
+  }, [recos]);
+  const filtered = useMemo(
+    () => (recos ?? []).filter((r) => shown.has(r.severity)),
+    [recos, shown],
+  );
+  const toggle = (severity: RecoSeverity) =>
+    setShown((current) => {
+      const next = new Set(current);
+      if (!next.delete(severity)) next.add(severity);
+      return next;
+    });
   // The instant every delay below is counted from: this render, and nothing the response
   // carries. A delay is the one figure a cached answer cannot hold, since the answer
   // outlives the day it was fetched on and the number does not. Deliberately not
@@ -136,7 +280,6 @@ export function Advice() {
               <Button>{t('score.unknown.cta')}</Button>
             </Link>
           }
-          footnote={t('disclaimer')}
         />
       )}
 
@@ -182,7 +325,22 @@ export function Advice() {
             <p className="text-sm text-ink-soft">{t('empty')}</p>
           ) : (
             <div className="flex flex-col gap-3">
-              {data.recommendations.map((r) => {
+              <SeverityFilter counts={counts} shown={shown} onToggle={toggle} />
+              {/* Nothing left under the filter, which is an answer and not an accident:
+                  the reader asked for a severity they hold none of, and the sentence says
+                  which rather than leaving the page blank under three chips. */}
+              {filtered.length === 0 && (
+                <EmptyState
+                  title={t(shown.size === 0 ? 'filter.none.title' : 'filter.empty.title')}
+                  help={t(shown.size === 0 ? 'filter.none.help' : 'filter.empty.help')}
+                  action={
+                    <Button variant="outline" onClick={() => setShown(new Set(SEVERITIES))}>
+                      {t('filter.showAll')}
+                    </Button>
+                  }
+                />
+              )}
+              {filtered.map((r) => {
                 const sev = SEVERITY[r.severity];
                 const Icon = sev.icon;
                 return (
@@ -220,6 +378,7 @@ export function Advice() {
                           )}
                         </div>
                         <p className="mt-1 text-sm text-ink-soft">{r.detail}</p>
+                        {r.subject && <OpenSubject subject={r.subject} category={r.category} />}
                       </div>
                     </div>
                   </div>
@@ -227,8 +386,6 @@ export function Advice() {
               })}
             </div>
           )}
-
-          <p className="text-xs text-ink-faint">{t('disclaimer')}</p>
         </div>
       )}
     </div>

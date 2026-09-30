@@ -21,7 +21,31 @@
     "regularity": "Regularity",
     "crypto": "Crypto",
     "tax": "Taxation",
-    "fees": "Fees"
+    "fees": "Fees",
+    "caps": "Caps"
+  },
+  "severity": {
+    "warning": "Attention",
+    "info": "Informational",
+    "good": "Good"
+  },
+  "filter": {
+    "label": "Filter by level",
+    "showAll": "Show everything",
+    "empty": {
+      "title": "Nothing in this filter",
+      "help": "None of your advice sits at the levels you ticked. Tick another one to read the rest."
+    },
+    "none": {
+      "title": "No level ticked",
+      "help": "Tick at least one level to see your advice again."
+    }
+  },
+  "open": {
+    "account": "Open the account",
+    "accountCategory": "Open {{name}}",
+    "cushion": "Open the emergency fund",
+    "fees": "Open cost of ownership"
   },
   "deadline": {
     "today": "Today",
@@ -38,7 +62,6 @@
   },
   "empty": "Not enough data yet. Add accounts and transactions to get started.",
   "loading": "Analyzing your portfolio…",
-  "disclaimer": "Advice generated automatically, for guidance only. Not investment advice.",
   "pyramid": {
     "title": "Wealth pyramid",
     "subtitle": "Build from the base up: a tier only holds once the one below is solid.",
