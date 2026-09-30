@@ -87,6 +87,12 @@ interface AccountValuation {
   contributionsEur: string | null;
   contributionsStatedAt: string | null;
   /**
+   * Which regulated product a passbook is, and null on every other type and on a passbook
+   * nobody has named. What reads it is the ceiling on its payments (`savingsCapEur`), the
+   * one figure a passbook's type cannot carry.
+   */
+  savingsProduct: string | null;
+  /**
    * What the reader says this account's gains are taxed at, when the ordinary case is not
    * theirs. Percentages as decimal strings, null on each one they have not corrected.
    *
@@ -389,6 +395,7 @@ export class ValuationService {
         archived: account.archivedAt !== null,
         openedAt: account.openedAt ? ymd(account.openedAt) : null,
         realEstateKind: account.realEstateKind,
+        savingsProduct: account.savingsProduct,
         areaSqm: account.areaSqm,
         address: account.address,
         builtYear: account.builtYear,

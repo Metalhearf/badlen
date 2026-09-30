@@ -286,6 +286,23 @@
       "estimateUse": "Start from {{amount}}",
       "estimateNone": "No buy order on this account: nothing to offer you as a starting point."
     },
+    "savingsProduct": {
+      "title": "Savings product",
+      "why": "The payment ceiling is set per product and not per account type: Badlen can say nothing about it until you state which one this is. The ceiling is on what you pay in, never on the balance: interest is added beyond it.",
+      "unset": "Not stated",
+      "unknown": "Badlen does not know which passbook this is, so it says nothing about its ceiling.",
+      "capped": "Payment ceiling of {{cap}}.",
+      "uncapped": "This product has no ceiling set by law.",
+      "livret_a": "Livret A",
+      "ldds": "LDDS",
+      "lep": "LEP",
+      "livret_jeune": "Livret Jeune",
+      "pel": "PEL",
+      "cel": "CEL",
+      "autre": "Other passbook or term deposit",
+      "saved": "Savings product saved.",
+      "cleared": "Savings product cleared: Badlen does not know again."
+    },
     "balanceAdd": "State a balance",
     "balanceSaved": "Balance saved.",
     "noBalance": "No dated balance: the figure stays at zero until you state your first.",

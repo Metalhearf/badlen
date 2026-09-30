@@ -86,18 +86,20 @@ Body (`CreateAccountDto`):
   chain?: "BTC" | "ETH"
   address?: string
   openedAt?: string
+  savingsProduct?: "livret_a" | "ldds" | "lep" | "livret_jeune" | "pel" | "cel" | "autre"
 }
 ```
 
-| Field         | Checked with                          |
-| ------------- | ------------------------------------- |
-| `name`        | IsString, MinLength(1), MaxLength(80) |
-| `type`        | IsIn(ACCOUNT_TYPES)                   |
-| `institution` | IsOptional, IsString, MaxLength(80)   |
-| `currency`    | IsOptional, IsString, MaxLength(3)    |
-| `chain`       | IsOptional, IsIn(['BTC', 'ETH'])      |
-| `address`     | IsOptional, IsString, MaxLength(120)  |
-| `openedAt`    | IsOptional, IsString                  |
+| Field            | Checked with                          |
+| ---------------- | ------------------------------------- |
+| `name`           | IsString, MinLength(1), MaxLength(80) |
+| `type`           | IsIn(ACCOUNT_TYPES)                   |
+| `institution`    | IsOptional, IsString, MaxLength(80)   |
+| `currency`       | IsOptional, IsString, MaxLength(3)    |
+| `chain`          | IsOptional, IsIn(['BTC', 'ETH'])      |
+| `address`        | IsOptional, IsString, MaxLength(120)  |
+| `openedAt`       | IsOptional, IsString                  |
+| `savingsProduct` | IsOptional, IsIn(SAVINGS_PRODUCTS)    |
 
 Response:
 
@@ -117,6 +119,7 @@ Response:
   costBasis: string (decimal) | null
   contributionsEur: string (decimal) | null
   contributionsStatedAt: string (ISO 8601) | null
+  savingsProduct: string | null
   platformFeeAnnual: string (decimal) | null
   platformFeePerOperation: string (decimal) | null
   taxSocialPct: string (decimal) | null
@@ -422,6 +425,7 @@ Response:
     cashEur: string | null
     contributionsEur: string | null
     contributionsStatedAt: string | null
+    savingsProduct: string | null
     taxSocialPct: string | null
     taxIncomePct: string | null
     taxMaturedIncomePct: string | null
@@ -680,7 +684,7 @@ Response:
 {
   rate: number
   categories: {
-    key: "crowdlending" | "crypto" | "courant" | "livret" | "investissement" | "immobilier" | "objets" | "autre"
+    key: "crowdlending" | "autre" | "crypto" | "courant" | "livret" | "investissement" | "immobilier" | "objets"
     label: string
   }[]
   series: {
@@ -695,13 +699,13 @@ Response:
     date: string
     byCat: {
       crowdlending?: number
+      autre?: number
       crypto?: number
       courant?: number
       livret?: number
       investissement?: number
       immobilier?: number
       objets?: number
-      autre?: number
     }
   }[]
   drawdown: {

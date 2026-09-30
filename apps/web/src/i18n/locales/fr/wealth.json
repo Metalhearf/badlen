@@ -286,6 +286,23 @@
       "estimateUse": "Partir de {{amount}}",
       "estimateNone": "Aucun ordre d'achat sur ce compte : rien à vous proposer comme point de départ."
     },
+    "savingsProduct": {
+      "title": "Type de livret",
+      "why": "Le plafond de versements dépend du produit, pas du type de compte: Badlen ne peut rien en dire tant que vous ne l'avez pas précisé. Le plafond porte sur ce que vous versez, jamais sur le solde: les intérêts s'ajoutent au-delà.",
+      "unset": "Non précisé",
+      "unknown": "Badlen ne sait pas quel livret c'est, et ne dit donc rien de son plafond.",
+      "capped": "Plafond de versements de {{cap}}.",
+      "uncapped": "Ce produit n'a pas de plafond fixé par la loi.",
+      "livret_a": "Livret A",
+      "ldds": "LDDS",
+      "lep": "LEP",
+      "livret_jeune": "Livret Jeune",
+      "pel": "PEL",
+      "cel": "CEL",
+      "autre": "Autre livret ou compte à terme",
+      "saved": "Type de livret enregistré.",
+      "cleared": "Type de livret effacé: Badlen ne sait de nouveau pas."
+    },
     "balanceAdd": "Saisir un solde",
     "balanceSaved": "Solde enregistré.",
     "noBalance": "Aucun solde daté : le montant reste à zéro jusqu'à votre première saisie.",

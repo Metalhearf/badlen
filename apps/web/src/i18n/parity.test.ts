@@ -144,6 +144,15 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'analytics:projections.scenarioMid',
     'analytics:performance.title',
     'auth:field.email',
+    // The six regulated savings products, named by the French law that creates them.
+    // A reader of either language picks the name printed on their own statement, and
+    // translating "Livret A" would be inventing a product nobody holds.
+    'wealth:accounts.savingsProduct.livret_a',
+    'wealth:accounts.savingsProduct.ldds',
+    'wealth:accounts.savingsProduct.lep',
+    'wealth:accounts.savingsProduct.livret_jeune',
+    'wealth:accounts.savingsProduct.pel',
+    'wealth:accounts.savingsProduct.cel',
     'common:nav.budget',
     'common:nav.performance',
     'common:nav.projections',

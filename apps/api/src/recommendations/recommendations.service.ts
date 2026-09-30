@@ -5,6 +5,7 @@ import {
   amountRatio,
   contributionCapEur,
   cushionBand,
+  savingsCapEur,
   emergencyFundStatus,
   shareOfWealth,
   taxMaturityYears,
@@ -542,16 +543,22 @@ export class RecommendationsService {
   }
 
   /**
-   * What is left of the ceiling on payments into an envelope that has one.
+   * What is left of the ceiling on payments into an envelope that has one, account by
+   * account: a passbook and a plan each speak for themselves, with their own name and
+   * their own ceiling, because the figures differ by an order of magnitude between
+   * products and a total across them would be measured against nothing.
    *
    * The ceiling counts the payments and never the value: a plan worth 300 000 EUR whose
-   * holder has paid in 90 000 is not full, and gains do not consume it. So the rule reads
-   * `contributionsEur`, the total the reader states, and says nothing at all on an account
-   * where they have stated none. Reading `valueEur` instead would make this card a false
-   * statement about tax law on a page a reader acts on, which is the whole reason that
-   * column is stated rather than derived (see `CONTRIBUTION_CAP_EUR`).
+   * holder has paid in 90 000 is not full, and gains do not consume it. So this branch
+   * reads `contributionsEur`, the total the reader states, and says nothing at all on an
+   * account where they have stated none. Reading `valueEur` instead would make the card a
+   * false statement about tax law on a page a reader acts on, which is the whole reason
+   * that column is stated rather than derived (see `CONTRIBUTION_CAP_EUR`).
    *
-   * Neither branch scores the dimension. An envelope filled to its ceiling is a plan that
+   * A passbook has no such column and is handled by `savingsCap` below, on the balance and
+   * with the care that demands.
+   *
+   * No branch scores the dimension. An envelope filled to its ceiling is a plan that
    * worked, not a fault, and averaging it into a health score would mark a reader down for
    * having saved.
    */
@@ -561,7 +568,14 @@ export class RecommendationsService {
     { c, f }: Copy,
   ): void {
     for (const a of accounts) {
+      // Archived means closed, and a closed passbook has no ceiling worth a word.
+      // `archived` is what the valuation answers for `archivedAt`, the one place this
+      // distinction is made.
       if (a.archived) continue;
+      if (a.type === 'savings') {
+        this.savingsCap(a, add, { c, f });
+        continue;
+      }
       const cap = contributionCapEur(a.type);
       if (cap === null || a.contributionsEur === null) continue;
 
@@ -600,6 +614,69 @@ export class RecommendationsService {
           ),
         });
       }
+    }
+  }
+
+  /**
+   * The ceiling on one passbook, which is a different question from the one above because
+   * the figure this application holds is different.
+   *
+   * A PEA states its payments. A passbook states nothing: what is known is the balance,
+   * and a balance is the payments plus every year of interest credited since the account
+   * was opened. The two cannot be separated here, and they must not be confused, because
+   * the ceiling counts only the first.
+   *
+   * What follows from that is the whole shape of this rule. Below the ceiling, the balance
+   * is an upper bound on what was paid in, so the room left is *at least* the difference,
+   * and the card says "at least" rather than naming a figure that would be short by the
+   * interest and would stop a reader paying in before they had to. At or above it, no
+   * figure is named at all: whether the payments themselves have reached the ceiling is
+   * something only the holder's bank knows.
+   *
+   * One card per passbook and never one for the savings at large, each naming its own
+   * account and opening it, because the ceilings differ by an order of magnitude between
+   * products and a total across them would be measured against nothing.
+   */
+  private savingsCap(
+    account: UserValuation['accounts'][number],
+    add: (r: Advice, health?: number) => void,
+    { c, f }: Copy,
+  ): void {
+    // Null on a passbook nobody has named, which is most of them, and the card then says
+    // nothing rather than reading it against the commonest product's figure.
+    const cap = savingsCapEur(account.savingsProduct);
+    if (cap === null) return;
+
+    const balance = new Decimal(account.valueEur);
+    const share = balance.div(cap).toNumber();
+    if (share < CAP_NEAR_RATIO) return;
+
+    const capLabel = f.eur0(cap);
+    const balanceLabel = f.eur(balance.toFixed(2));
+    const card = {
+      id: `cap-${account.id}`,
+      category: 'caps' as const,
+      severity: 'info' as const,
+      metric: f.pct0(share * 100),
+      subject: accountSubject(account),
+    };
+    if (share >= 1) {
+      add({
+        ...card,
+        title: c.caps.savingsFullTitle,
+        detail: c.caps.savingsFull(account.name, balanceLabel, capLabel),
+      });
+    } else {
+      add({
+        ...card,
+        title: c.caps.savingsNearTitle,
+        detail: c.caps.savingsNear(
+          account.name,
+          balanceLabel,
+          capLabel,
+          f.eur(new Decimal(cap).minus(balance).toFixed(2)),
+        ),
+      });
     }
   }
 

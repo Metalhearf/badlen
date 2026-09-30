@@ -55,6 +55,11 @@ export interface AccountRow {
   contributionsEur?: string | null;
   contributionsStatedAt?: string | null;
   /**
+   * Which regulated product this passbook is, null until the reader says. What reads it is
+   * the ceiling on its payments (`savingsCapEur`), which the type alone cannot carry.
+   */
+  savingsProduct?: string | null;
+  /**
    * What the reader says this account's gains are taxed at, when the ordinary case is not
    * theirs. Percentages, and null on each one they have left alone.
    *

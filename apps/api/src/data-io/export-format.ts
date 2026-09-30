@@ -167,6 +167,8 @@ export interface DataExport {
     /** The property a financing loan funds, named the way accounts are named here. */
     linkedAccountName: string | null;
     realEstateKind: string | null;
+    /** Which regulated product a passbook is, and therefore which ceiling reads it. */
+    savingsProduct: string | null;
     areaSqm: number | null;
     address: string | null;
     builtYear: number | null;

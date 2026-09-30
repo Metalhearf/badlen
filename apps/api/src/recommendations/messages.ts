@@ -145,6 +145,21 @@ interface Copy {
     reached: (name: string, paid: string, cap: string) => string;
     nearTitle: string;
     near: (name: string, paid: string, cap: string, left: string) => string;
+    /**
+     * The same ceiling on a passbook, where the application knows the balance and not the
+     * payments, and where the two cannot be told apart: a balance is what was paid in plus
+     * every year of interest since the account was opened.
+     *
+     * So neither sentence states what is left. `savingsNear` says "at least", which is the
+     * one thing the balance establishes for certain -- interest has consumed none of the
+     * ceiling, so the room left is never smaller -- and it says why in the same breath.
+     * A figure given as exact here would be short by the interest, and a reader would stop
+     * paying in before they had to.
+     */
+    savingsFullTitle: string;
+    savingsFull: (name: string, balance: string, cap: string) => string;
+    savingsNearTitle: string;
+    savingsNear: (name: string, balance: string, cap: string, atLeast: string) => string;
   };
   fees: {
     title: string;
@@ -234,6 +249,12 @@ const FR: Copy = {
     nearTitle: 'Plafond de versements en vue',
     near: (name, paid, cap, left) =>
       `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}: il reste ${left} à verser. Le plafond ne porte que sur vos versements, les gains ne le consomment pas.`,
+    savingsFullTitle: 'Livret au niveau de son plafond',
+    savingsFull: (name, balance, cap) =>
+      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Le plafond ne limite que ce que vous versez: les intérêts s'ajoutent au-delà et produisent eux-mêmes des intérêts. Badlen connaît le solde, pas la part que vous avez versée.`,
+    savingsNearTitle: 'Plafond du livret en vue',
+    savingsNear: (name, balance, cap, atLeast) =>
+      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Il vous reste au moins ${atLeast} à verser: le solde comprend des intérêts, qui n'ont consommé aucune part du plafond.`,
   },
   fees: {
     title: 'Coût de détention',
@@ -324,6 +345,12 @@ const EN: Copy = {
     nearTitle: 'Payment ceiling in sight',
     near: (name, paid, cap, left) =>
       `You have stated ${paid} paid into ${name}, against a ceiling of ${cap}: ${left} left to pay in. The ceiling is on your payments alone, gains do not consume it.`,
+    savingsFullTitle: 'Passbook at its ceiling',
+    savingsFull: (name, balance, cap) =>
+      `${name} shows ${balance}, against a payment ceiling of ${cap}. The ceiling limits what you pay in and nothing else: interest is added beyond it and earns interest of its own. Badlen knows the balance, not the share of it you paid in.`,
+    savingsNearTitle: 'Passbook ceiling in sight',
+    savingsNear: (name, balance, cap, atLeast) =>
+      `${name} shows ${balance}, against a payment ceiling of ${cap}. You have at least ${atLeast} left to pay in: the balance includes interest, which has consumed none of the ceiling.`,
   },
   fees: {
     title: 'Cost of ownership',

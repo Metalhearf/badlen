@@ -1059,6 +1059,10 @@ const PARAMETERIZED = {
     fr: (kinds: string) => `Le type de bien se choisit parmi: ${kinds}.`,
     en: (kinds: string) => `The kind of property is one of: ${kinds}.`,
   },
+  'account.savingsProductUnknown': {
+    fr: (products: string) => `Le type de livret se choisit parmi: ${products}.`,
+    en: (products: string) => `The savings product is one of: ${products}.`,
+  },
   'account.linkedAccountIdTooLong': {
     fr: (n: string) => `L'identifiant du bien financé fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The id of the funded property is ${enChars(n)} at the longest.`,

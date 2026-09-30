@@ -12,6 +12,7 @@ import { Button, Card, DateField, SectionTitle, TextField } from '../ui';
 import { AccountSheet } from './AccountSheet';
 import { AccountActions } from './AccountActions';
 import { ContributionCap } from './ContributionCap';
+import { SavingsProduct } from './SavingsProduct';
 import { LoanTerms } from './LoanTerms';
 import { FiscalRates } from './FiscalRates';
 
@@ -63,6 +64,10 @@ export function AccountSettingsTab({ account }: { account: AccountRow }) {
       </Card>
 
       <ContributionCap account={account} onChanged={invalidate} />
+
+      {/* The passbook's answer to the same question the card above asks a plan: which
+          ceiling applies. It keeps its own guard and draws nothing on any other type. */}
+      <SavingsProduct account={account} onChanged={invalidate} />
 
       {/* What the Fiscalité tab's estimate assumes about this envelope's taxation, and the
           way to say the ordinary case is not this reader's. It keeps its own guard: it

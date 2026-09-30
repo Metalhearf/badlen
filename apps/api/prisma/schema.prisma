@@ -246,6 +246,16 @@ model Account {
   // lets a screen say how old the figure is, exactly as a stated balance carries its own.
   contributionsEur      Decimal?  @db.Decimal(38, 2)
   contributionsStatedAt DateTime?
+  // Which regulated product a 'savings' account is: SAVINGS_PRODUCTS in packages/shared,
+  // livret_a|ldds|lep|livret_jeune|pel|cel|autre. Null on every other type, and null on a
+  // passbook whose holder has not said which one it is.
+  //
+  // Stated by the reader and never derived. The ceiling on a passbook is set per product,
+  // not per type, so the type alone cannot carry it; and the name cannot either, since two
+  // banks call an in-house taxable passbook "Livret" and a reader's "Livret A" may be one
+  // of those. Null therefore means "not told", and every screen reading it says nothing
+  // about a ceiling rather than applying the commonest one.
+  savingsProduct        String?
   // What the reader says their platform takes for *holding* this account: a flat amount
   // per year (droits de garde, frais de tenue de compte) and a flat amount taken on each
   // operation. Both optional and independent -- a platform can charge one, the other,

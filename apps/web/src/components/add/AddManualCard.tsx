@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { hasCashPocket } from '@badlen/shared';
+import { hasCashPocket, SAVINGS_PRODUCTS } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
@@ -49,17 +49,24 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
   const [added, setAdded] = useState<string | null>(null);
   // When a category preselects the type (from the add hub), lock it and hide the picker.
   const [type, setType] = useState(presetType ?? 'checking');
+  // Which regulated product a passbook is, asked here rather than only in the settings
+  // tab: it is an attribute of the passbook, and a reader who states it while creating the
+  // account never has to come back to finish. Empty is "not stated", which is a real
+  // answer and the one every passbook starts in.
+  const [savingsProduct, setSavingsProduct] = useState('');
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
       type: string;
       institution?: string;
       balance?: string;
+      savingsProduct?: string;
     }) => {
       const account = await api.post<{ id: string }>('/accounts', {
         name: body.name,
         type: body.type,
         institution: body.institution || undefined,
+        savingsProduct: body.savingsProduct || undefined,
       });
       if (body.balance !== undefined) {
         await api.post(`/accounts/${account.id}/balance`, { balance: body.balance });
@@ -83,6 +90,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       type,
       institution: String(f.get('institution') ?? ''),
       balance: decimalInput(String(f.get('balance') ?? '')),
+      savingsProduct: type === 'savings' ? savingsProduct : undefined,
     });
     e.currentTarget.reset();
   }
@@ -133,6 +141,28 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             placeholder="0.00"
           />
         </div>
+        {type === 'savings' && (
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('accounts.savingsProduct.title')}
+            </span>
+            <Select
+              fullWidth
+              value={savingsProduct}
+              onChange={setSavingsProduct}
+              options={[
+                { value: '', label: t('accounts.savingsProduct.unset') },
+                ...SAVINGS_PRODUCTS.map((product) => ({
+                  value: product,
+                  label: t(`accounts.savingsProduct.${product}`),
+                })),
+              ]}
+            />
+            <span className="mt-1.5 block measure-line text-xs text-ink-faint">
+              {t('accounts.savingsProduct.why')}
+            </span>
+          </label>
+        )}
         {type === 'loan' && <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>}
         {error && (
           <p role="alert" className="text-sm text-negative">

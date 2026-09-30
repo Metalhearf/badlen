@@ -53,3 +53,59 @@ export const PEA_CONTRIBUTION_CAP_EUR = 150_000;
  * that sentence and the table from quoting two different numbers.
  */
 export const PEA_PME_CONTRIBUTION_CAP_EUR = 225_000;
+
+/**
+ * The ceilings on what may be PAID INTO each regulated savings product, in euros, keyed by
+ * the value `Account.savingsProduct` stores.
+ *
+ * Read by `savingsCapEur` in `domain.ts`, which is the only door to this table, and by the
+ * advice engine through it.
+ *
+ * Every one of them caps the payments and nothing else. Interest credited on 31 December
+ * is not a payment: it is added on top, it carries the balance past the ceiling, and it
+ * earns interest itself in the years after. A holder whose passbook is full may pay in no
+ * more, and their passbook has not stopped earning. Several of the texts below say so in
+ * as many words (article R315-29 for the PEL caps the payments "hors intérêts
+ * capitalisés"), which is why no screen may read a balance as a total paid in: the balance
+ * is the payments plus every year of interest since the account was opened, and this
+ * application holds neither figure apart.
+ *
+ * One entry per product, each with the text that set it and the day it took effect. They
+ * move: the LEP's went from 7 700 to 10 000 EUR in 2023, the Livret A's from 19 125 to
+ * 22 950 in 2013. Whoever checks in two years needs to know which article to open.
+ */
+export const SAVINGS_CONTRIBUTION_CAP_EUR: Record<string, number> = {
+  /**
+   * Livret A, for a natural person: article R221-2 of the code monétaire et financier, at
+   * the figure décret n° 2012-1445 of 24 December 2012 raised it to, in force since
+   * 1 January 2013. An association holds a higher one (76 500 EUR), which this table does
+   * not carry because nothing here tells an association's passbook from a person's.
+   */
+  livret_a: 22_950,
+  /**
+   * Livret de développement durable et solidaire: article R221-6 of the same code, at the
+   * figure décret n° 2012-1056 of 18 September 2012 doubled it to, in force since
+   * 1 October 2012.
+   */
+  ldds: 12_000,
+  /**
+   * Livret d'épargne populaire: article R221-49, at the figure décret n° 2023-750 of
+   * 9 August 2023 raised it to from 7 700 EUR, in force since 1 October 2023. Holding one
+   * is means-tested every year, which is a fact about the holder and not about the
+   * ceiling.
+   */
+  lep: 10_000,
+  /** Livret jeune: article R221-77 of the same code. Unchanged since the franc. */
+  livret_jeune: 1_600,
+  /**
+   * Plan d'épargne logement: article R315-29 of the code de la construction et de
+   * l'habitation, which caps the payments "hors intérêts capitalisés" in those words.
+   * Unchanged since the franc.
+   */
+  pel: 61_200,
+  /**
+   * Compte épargne logement: article R315-10 of the same code, on the same terms.
+   * Unchanged since the franc.
+   */
+  cel: 15_300,
+};

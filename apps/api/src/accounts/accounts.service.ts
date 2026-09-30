@@ -174,6 +174,11 @@ export class AccountsService {
         institution: dto.institution,
         currency,
         ...(dto.openedAt ? { openedAt: new Date(dto.openedAt) } : {}),
+        // Only on a passbook: the column names a regulated savings product, and on any
+        // other type it would be a fact about a thing this account is not.
+        ...(dto.type === 'savings' && dto.savingsProduct
+          ? { savingsProduct: dto.savingsProduct }
+          : {}),
         syncMode: connectorMeta ? 'connector' : 'manual',
         connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
       },
@@ -235,6 +240,7 @@ export class AccountsService {
       archived,
       openedAt,
       realEstateKind,
+      savingsProduct,
       address,
       details,
       linkedAccountId,
@@ -262,6 +268,7 @@ export class AccountsService {
         ...(openedAt !== undefined ? { openedAt: openedAt ? new Date(openedAt) : null } : {}),
         // Empty string clears the text field.
         ...(realEstateKind !== undefined ? { realEstateKind: realEstateKind || null } : {}),
+        ...(savingsProduct !== undefined ? { savingsProduct: savingsProduct || null } : {}),
         ...(address !== undefined ? { address: address || null } : {}),
         // The bank identifiers, stored the one way they are compared: upper case, no
         // separators. A reader types an IBAN the way their bank prints it, in groups of

@@ -15,9 +15,11 @@ import {
   ACCOUNT_TYPES,
   BALANCE_CHANGE_KINDS,
   REAL_ESTATE_KINDS,
+  SAVINGS_PRODUCTS,
   type AccountType,
   type BalanceChangeKind,
   type RealEstateKind,
+  type SavingsProduct,
 } from '@badlen/shared';
 import {
   AMOUNT,
@@ -70,6 +72,19 @@ export class CreateAccountDto {
   @IsOptional()
   @IsString(says('account.openedAtNotText'))
   openedAt?: string;
+
+  /**
+   * Which regulated product a passbook is, asked at the door it is asked at, exactly like
+   * the opening day above: the form that creates a savings account asks for it there, so
+   * a reader who states it never has to come back to the settings tab to finish.
+   *
+   * Optional at creation and for ever after. A passbook whose product nobody has stated is
+   * an ordinary passbook; what it is not is a passbook this application will say anything
+   * about the ceiling of.
+   */
+  @IsOptional()
+  @IsIn(SAVINGS_PRODUCTS, saysLimit('account.savingsProductUnknown'))
+  savingsProduct?: SavingsProduct;
 }
 
 export class PatchAccountDto {
@@ -184,6 +199,12 @@ export class PatchAccountDto {
   @ValidateIf((o: PatchAccountDto) => o.realEstateKind !== undefined && o.realEstateKind !== '')
   @IsIn(REAL_ESTATE_KINDS, saysLimit('account.realEstateKindUnknown'))
   realEstateKind?: RealEstateKind | '';
+
+  /** Which regulated product a passbook is, on the same terms as the kind above: `''`
+      clears it and puts the account back to saying nothing about any ceiling. */
+  @ValidateIf((o: PatchAccountDto) => o.savingsProduct !== undefined && o.savingsProduct !== '')
+  @IsIn(SAVINGS_PRODUCTS, saysLimit('account.savingsProductUnknown'))
+  savingsProduct?: SavingsProduct | '';
 
   @IsOptional()
   @IsNumber({}, says('account.areaSqmNotNumber'))

@@ -127,6 +127,7 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       costBasis: '',
       contributionsEur: '',
       contributionsStatedAt: '',
+      savingsProduct: '',
       platformFeeAnnual: '',
       platformFeePerOperation: '',
       taxSocialPct: '',

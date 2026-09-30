@@ -1010,3 +1010,134 @@ describe('RecommendationsService: what a card opens', () => {
     });
   });
 });
+
+/**
+ * The ceiling on a passbook, where the figure this application holds is the balance and
+ * the ceiling counts the payments.
+ *
+ * The two cannot be separated: a balance is what was paid in plus every year of interest
+ * since the account was opened. So the assertions here are as much about what the card
+ * refuses to say as about what it says.
+ */
+describe('RecommendationsService: the ceiling on a passbook', () => {
+  function makeSavingsService(accounts: Record<string, unknown>[]) {
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      category: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '100000', liabilities: '0', net: '100000' },
+        allocation: [],
+        accounts: accounts.map((over, i) => ({
+          id: `livret-${i + 1}`,
+          name: 'Livret A',
+          type: 'savings',
+          institution: null,
+          assetClass: 'cash',
+          valueEur: '10000.00',
+          gainAbs: null,
+          gainPct: null,
+          costBasis: null,
+          archived: false,
+          contributionsEur: null,
+          savingsProduct: null,
+          openedAt: null,
+          ...over,
+        })),
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+  }
+
+  const cards = async (over: Record<string, unknown>, locale: 'fr' | 'en' = 'fr') =>
+    (await makeSavingsService([over]).build('user-1', locale)).recommendations.filter(
+      (r) => r.category === 'caps',
+    );
+
+  it('says nothing about a passbook whose product nobody has stated', async () => {
+    // The state most passbooks are in. Falling back on the commonest product's figure
+    // would put a legal number about the wrong product in front of a reader.
+    expect(await cards({ valueEur: '30000.00' })).toEqual([]);
+  });
+
+  it('says nothing about a product the law caps at nothing', async () => {
+    expect(await cards({ savingsProduct: 'autre', valueEur: '90000.00' })).toEqual([]);
+  });
+
+  it('says nothing while there is ordinary room left', async () => {
+    expect(await cards({ savingsProduct: 'livret_a', valueEur: '12000.00' })).toEqual([]);
+  });
+
+  it('gives a floor and not a figure while the ceiling is in sight', async () => {
+    const [card] = await cards({ savingsProduct: 'livret_a', valueEur: '21000.00' });
+    expect(card?.severity).toBe('info');
+    expect(card?.title).toBe('Plafond du livret en vue');
+    // 1 950 EUR is the gap to the ceiling, and the room left is never smaller than it:
+    // the interest already in the balance consumed none of the ceiling. Said as a
+    // certainty, this figure would be short by that interest and would stop a reader
+    // paying in before they had to.
+    const detail = card!.detail.replace(/\u202f|\u00a0/g, ' ');
+    expect(detail).toContain('au moins 1 950,00 €');
+    expect(detail).toContain('22 950 €');
+  });
+
+  it('says a full passbook keeps earning', async () => {
+    const [card] = await cards({
+      savingsProduct: 'livret_a',
+      valueEur: '23400.00',
+    });
+    expect(card?.title).toBe('Livret au niveau de son plafond');
+    // The half of the rule that decides whether a reader leaves their money where it is.
+    expect(card?.detail).toContain("les intérêts s'ajoutent au-delà et produisent eux-mêmes");
+    // And it never claims to know what was paid in.
+    expect(card?.detail).toContain('Badlen connaît le solde');
+    const [en] = await cards({ savingsProduct: 'livret_a', valueEur: '23400.00' }, 'en');
+    expect(en?.detail).toContain('interest is added beyond it and earns interest of its own');
+  });
+
+  it('never states what is left once the balance is past the ceiling', async () => {
+    // Whether the payments themselves reached the ceiling is something only the holder's
+    // bank knows, so no figure is named for it either way.
+    const [card] = await cards({ savingsProduct: 'livret_a', valueEur: '23400.00' });
+    expect(card?.detail).not.toContain('au moins');
+    expect(card?.detail).not.toContain('reste');
+  });
+
+  it('reads each product against its own ceiling', async () => {
+    // A livret jeune is capped at a fourteenth of a Livret A. One figure for savings at
+    // large would be measured against nothing.
+    expect(await cards({ savingsProduct: 'livret_jeune', valueEur: '1550.00' })).toHaveLength(1);
+    expect(await cards({ savingsProduct: 'ldds', valueEur: '1550.00' })).toEqual([]);
+  });
+
+  it('speaks once per passbook, and not at all for a closed one', async () => {
+    const svc = makeSavingsService([
+      { savingsProduct: 'livret_a', valueEur: '23000.00', name: 'Livret A' },
+      { savingsProduct: 'ldds', valueEur: '12000.00', name: 'LDDS' },
+      { savingsProduct: 'lep', valueEur: '10000.00', name: 'LEP fermé', archived: true },
+    ]);
+    const caps = (await svc.build('user-1')).recommendations.filter((r) => r.category === 'caps');
+    expect(caps.map((r) => r.id)).toEqual(['cap-livret-1', 'cap-livret-2']);
+    expect(caps.map((r) => r.detail.split(' ')[0])).toEqual(['Livret', 'LDDS']);
+    expect(caps.map((r) => r.subject)).toEqual([
+      { kind: 'account', id: 'livret-1', category: 'livret' },
+      { kind: 'account', id: 'livret-2', category: 'livret' },
+    ]);
+  });
+
+  it('scores no dimension', async () => {
+    const res = await makeSavingsService([
+      { savingsProduct: 'livret_a', valueEur: '23000.00' },
+    ]).build('user-1');
+    expect(res.score).toBeNull();
+  });
+});

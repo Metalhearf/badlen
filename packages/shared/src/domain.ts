@@ -4,7 +4,7 @@
  * table per language, because both sides render them.
  */
 import { ymd } from './day.js';
-import { PEA_CONTRIBUTION_CAP_EUR } from './external-rules.js';
+import { PEA_CONTRIBUTION_CAP_EUR, SAVINGS_CONTRIBUTION_CAP_EUR } from './external-rules.js';
 import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 
 export const ACCOUNT_TYPES = [
@@ -684,6 +684,54 @@ export const REAL_ESTATE_KINDS = [
 
 /** What a property is filed under. See the list above. */
 export type RealEstateKind = (typeof REAL_ESTATE_KINDS)[number];
+
+/**
+ * Which regulated product a `savings` account is (`Account.savingsProduct`). Stored values
+ * rather than identifiers: they are the strings in the column, and `''` beside them is
+ * what the API reads as an instruction to clear it.
+ *
+ * The column exists because the ceiling on a passbook is set per product and not per type:
+ * a Livret A stops at 22 950 EUR and a livret jeune at 1 600, and one row reading
+ * `type = 'savings'` cannot say which. Guessing from the name is the one thing this must
+ * not do -- two banks both call a taxable in-house passbook "Livret", and a reader's
+ * "Livret A" may be either.
+ *
+ * `autre` closes the list and is not a gap: a boosted in-house passbook, a term deposit or
+ * a foreign account is a real answer, and one the application must be able to hear.
+ * Nothing is said about its ceiling, because it has none the law wrote.
+ *
+ * Each value needs an `accounts.savingsProduct.<value>` entry in both locale files.
+ */
+export const SAVINGS_PRODUCTS = [
+  'livret_a',
+  'ldds',
+  'lep',
+  'livret_jeune',
+  'pel',
+  'cel',
+  'autre',
+] as const;
+
+/** Which regulated product a passbook is. See the list above. */
+export type SavingsProduct = (typeof SAVINGS_PRODUCTS)[number];
+
+/**
+ * The ceiling on payments into this savings product, or null where there is none to state:
+ * `autre`, a product this build cannot name, and above all a passbook whose holder has not
+ * said which one it is.
+ *
+ * Null is "not known" and never "no ceiling", and the difference is the whole of why the
+ * column is asked for: a screen that fell back on a Livret A's 22 950 EUR for a passbook
+ * nobody has named would put a legal figure about the wrong product in front of a reader.
+ *
+ * What the figure counts is `SAVINGS_CONTRIBUTION_CAP_EUR`, in `external-rules.ts`, with
+ * the article that sets each one: the payments, never the balance. Interest is added past
+ * the ceiling and earns interest of its own.
+ */
+export function savingsCapEur(product: string | null | undefined): number | null {
+  if (!product) return null;
+  return SAVINGS_CONTRIBUTION_CAP_EUR[product] ?? null;
+}
 
 /**
  * The order every surface lists the categories in, commonest holding first, with `passif`

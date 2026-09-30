@@ -98,6 +98,7 @@ function account(over: Record<string, unknown>) {
     cashEur: null,
     contributionsEur: null,
     contributionsStatedAt: null,
+    savingsProduct: null,
     unpricedHoldings: 0,
     pricedHoldings: 0,
     foreignCurrency: [],
@@ -638,5 +639,57 @@ describe('the opening date of an account', () => {
     expect(within(card() as HTMLElement).getByRole('alert').textContent).toContain(
       'La date est invalide.',
     );
+  });
+});
+
+/**
+ * Which regulated product a passbook is.
+ *
+ * The card exists because the ceiling on a passbook is set per product and not per type,
+ * and what is held here is the state it starts in: until the reader says which product it
+ * is, the card says Badlen does not know, and no ceiling is shown. A card that fell back
+ * on the commonest product would put a legal figure about the wrong product in front of
+ * somebody deciding whether to pay in.
+ */
+describe('the savings product of a passbook', () => {
+  // The house Select is a button and a listbox, not a native field, so the choice is made
+  // the way a reader makes it.
+  const choose = async (label: string) => {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Type de livret/ }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('option', { name: label }));
+    });
+  };
+
+  it('says it does not know until the reader states one', () => {
+    renderTab({ type: 'savings', name: 'Livret bleu' });
+    expect(
+      screen.getByText("Badlen ne sait pas quel livret c'est, et ne dit donc rien de son plafond."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Plafond de versements de/)).toBeNull();
+  });
+
+  it('names the ceiling the stated product is read against', () => {
+    renderTab({ type: 'savings', savingsProduct: 'livret_a' });
+    const shown = screen.getByText(/Plafond de versements de/).textContent ?? '';
+    expect(shown.replace(/\u202f|\u00a0/g, ' ')).toBe('Plafond de versements de 22 950 \u20ac.');
+  });
+
+  it('says a product the law caps at nothing has no ceiling', () => {
+    renderTab({ type: 'savings', savingsProduct: 'autre' });
+    expect(screen.getByText("Ce produit n'a pas de plafond fixé par la loi.")).toBeTruthy();
+  });
+
+  it('saves the choice as it is made', async () => {
+    renderTab({ type: 'savings', id: 'acc-livret' });
+    await choose('LDDS');
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-livret', { savingsProduct: 'ldds' });
+  });
+
+  it('is asked of no other type', () => {
+    renderTab({ type: 'checking' });
+    expect(screen.queryByText('Type de livret')).toBeNull();
   });
 });
