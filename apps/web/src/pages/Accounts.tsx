@@ -1,28 +1,23 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import type { TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import type { AccountRow } from '../lib/accounts';
 import type { PositionsData } from '../lib/positions';
 import { hasFiscalEstimate } from '../components/accounts/FiscalEstimate';
-import { Button, Card, EmptyState, Loading, TabsBar } from '../components/ui';
+import { Button, EmptyState, TabsBar } from '../components/ui';
 import {
-  GhostBlock,
   GhostFixtureProvider,
   GhostPage,
-  useGhostBlock,
   useInGhost,
   type GhostFixture,
 } from '../components/ghost/GhostPage';
 import ghostFixture from '../components/ghost/fixtures/wealth.json';
 import operationsGhostFixture from '../components/ghost/fixtures/transactions.json';
 import linesGhostFixture from '../components/ghost/fixtures/lines.json';
-import { readDefaultWindow } from '../lib/preferences';
 import { IconPlus } from '../components/icons';
-import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { CategoryCard } from '../components/accounts/CategoryCard';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
@@ -65,7 +60,7 @@ function fixtureFor(category: string | undefined): GhostFixture {
  * The wealth screen, built around categories, at /patrimoine.
  *
  * Seven views behind one component, told apart by the URL:
- *   /patrimoine                          the wealth curve, then the categories
+ *   /patrimoine                          the categories, assets then liabilities
  *   /operations                          every operation at once, filtered and paged
  *   /lignes                              every held line at once, and its gains
  *   /:category                           one category, on its first tab
@@ -102,7 +97,6 @@ export function Accounts({
   const { t } = useTranslation('wealth');
   const { accountId, tab } = useParams();
   const fixture = fixtureFor(category);
-  const [win, setWin] = useState<TimeWindow>(readDefaultWindow);
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
   // what a row carries about the freshness of its value, which that copy leaves out.
@@ -110,9 +104,6 @@ export function Accounts({
     queryKey: qk.accounts(),
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
-  // Asked here and not only by the curve that draws it, so it is already on the wire while
-  // the accounts are: the curve is only mounted once they are in.
-  useDashboardData(win);
   /* Which tabs an account answers on depends on whether it has a latent tax to estimate,
      which is read off its lines. Asked for under the key every other view of that account
      already uses, so it costs no second request. */
@@ -140,8 +131,8 @@ export function Accounts({
       </GhostPage>
     );
 
-  /* Before the first account there are no categories to list, and a curve of nothing over
-     an empty heading says less than one card naming what this screen will hold. */
+  /* Before the first account there are no categories to list, and an empty heading says
+     less than one card naming what this screen will hold. */
   if (accounts.length === 0) {
     return (
       <EmptyState
@@ -178,8 +169,8 @@ export function Accounts({
   ];
   const frame = (selected: string, panel: ReactNode) => {
     const cross = crossTabs.some((it) => it.key === selected);
-    // The fixture goes down with the panel: its curve, its performance card and its
-    // analysis each answer after the accounts do, and draw themselves from it meanwhile.
+    // The fixture goes down with the panel: its performance card and its analysis each
+    // answer after the accounts do, and draw themselves from it meanwhile.
     return (
       <GhostFixtureProvider fixture={fixture}>
         <div className="flex flex-col gap-6">
@@ -294,11 +285,6 @@ export function Accounts({
         </Link>
       </div>
 
-      {/* The same block the dashboard leads with, from the same component and the same
-          answer: two curves of one wealth, drawn twice, would part company the day one
-          of them was corrected. */}
-      <WealthCurve window={win} onWindowChange={setWin} />
-
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
         {split.assets.length === 0 ? (
@@ -314,7 +300,7 @@ export function Accounts({
 
       {/* Under a heading of their own, and never under "Actifs": a debt is not something
           owned, and adding one into a total of assets would understate every share drawn
-          above it. The curve at the top of the page is where the two meet. */}
+          above it. The dashboard is where the two meet, on one curve. */}
       {split.liabilities.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-xl tracking-tight">{t('accounts.liabilitiesTitle')}</h2>
@@ -327,43 +313,5 @@ export function Accounts({
         </section>
       )}
     </div>,
-  );
-}
-
-/**
- * The wealth curve at the head of the screen, from the one answer the dashboard reads. A
- * component of its own because, while that answer is on the wire, it draws itself as a
- * skeleton from the screen's sample answer, which a block can only do by rendering itself
- * again inside one.
- */
-function WealthCurve({
-  window: win,
-  onWindowChange,
-}: {
-  window: TimeWindow;
-  onWindowChange: (w: TimeWindow) => void;
-}) {
-  const { t } = useTranslation('wealth');
-  const { data, isLoading } = useDashboardData(win);
-  const asGhost = useGhostBlock(isLoading || !data);
-  if (asGhost)
-    return (
-      <GhostBlock label={t('loading')}>
-        <WealthCurve window={win} onWindowChange={onWindowChange} />
-      </GhostBlock>
-    );
-  if (!data)
-    return (
-      <Card className="h-96 animate-rise">
-        <Loading label={t('loading')} />
-      </Card>
-    );
-  return (
-    <NetWorthOverviewCard
-      data={data}
-      window={win}
-      onWindowChange={onWindowChange}
-      chartHeightClass="h-64 sm:h-72"
-    />
   );
 }

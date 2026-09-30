@@ -523,16 +523,32 @@ describe('the wealth screen', () => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
-  it('shows the wealth curve and its periods above the categories', async () => {
+  /**
+   * The screen opens on what the reader owns, and on nothing the page beside it already
+   * says. The card that used to lead here is the dashboard's own, the same component fed
+   * by the same answer, so a reader walking from one to the other met the same curve
+   * twice and read the categories below the fold. It is drawn on the dashboard and here
+   * no longer; the window chips and the request behind them went with it, since the curve
+   * was the only thing on this page that ever read either.
+   */
+  it('opens on the categories, with the dashboard curve drawn on the dashboard only', async () => {
     renderAt('/patrimoine');
     await settle();
 
-    // The shared card, and not a second drawing of the same figures: the gross/net
-    // switch and the seven windows are what identify it.
-    expect(screen.getByRole('button', { name: /Patrimoine net/ })).toBeTruthy();
+    // The gross/net switch and the seven windows are what identified that card.
+    expect(screen.queryByRole('button', { name: /Patrimoine net/ })).toBeNull();
     for (const label of ['24h', '7J', '1M', '3M', 'YTD', '1A', 'Tout']) {
-      expect(screen.getByRole('button', { name: label })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: label })).toBeNull();
     }
+    // And the answer it was drawn from is not asked for at all: this screen's home reads
+    // the accounts, and the curve was the one caller of /dashboard under it.
+    expect(
+      get.mock.calls.map((c) => c[0] as string).filter((p) => p.startsWith('/dashboard')),
+    ).toEqual([]);
+
+    // What the reader meets instead, from the first pixel of the page.
+    expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Passifs', level: 2 })).toBeTruthy();
   });
 
   it('files the asset categories under Actifs, and the debt outside', async () => {
