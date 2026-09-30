@@ -569,7 +569,7 @@ export class RecommendationsService {
       const share = paid.div(cap).toNumber();
       if (share < CAP_NEAR_RATIO) continue;
 
-      const capLabel = f.eur(new Decimal(cap).toFixed(2));
+      const capLabel = f.eur0(cap);
       const paidLabel = f.eur(paid.toFixed(2));
       // Past the ceiling as well as on it: a holder who has paid in more than the law
       // allows still cannot pay in, and the figure they stated is theirs to sort out with

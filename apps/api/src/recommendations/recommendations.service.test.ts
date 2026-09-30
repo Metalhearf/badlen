@@ -922,6 +922,8 @@ describe('RecommendationsService: the ceiling on payments', () => {
     expect(card?.title).toBe('Plafond de versements en vue');
     expect(card?.detail).toContain('PEA Toucan');
     expect(card?.detail.replace(/\u202f|\u00a0/g, ' ')).toContain('12 000,00 \u20ac');
+    // The ceiling is a round figure the law wrote, and reads as one.
+    expect(card?.detail.replace(/\u202f|\u00a0/g, ' ')).toContain('150 000 \u20ac');
     expect(card?.metric?.replace(/\u202f|\u00a0/g, ' ')).toBe('92 %');
   });
 

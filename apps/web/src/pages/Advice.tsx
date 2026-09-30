@@ -179,7 +179,14 @@ function SeverityFilter({
 }) {
   const { t } = useTranslation('advice');
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={t('filter.label')}>
+    /* The frame the window selector is drawn in, for the reason that one has: unticked,
+       a chip carries no ground of its own, and three of them unticked on a bare page read
+       as a line of text rather than as the control that emptied the list. */
+    <div
+      className="flex flex-wrap gap-1 self-start rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+      role="group"
+      aria-label={t('filter.label')}
+    >
       {SEVERITIES.map((severity) => {
         const on = shown.has(severity);
         return (

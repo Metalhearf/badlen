@@ -23,6 +23,9 @@ export function fmt(locale: Locale) {
     pct0: (n: number) => formatPct(n, { decimals: 0, locale }),
     num1: (n: number) => formatNumber(n, { decimals: 1, locale }),
     eur: (v: string) => formatEur(v, { locale }),
+    // A ceiling is a round figure the law wrote, so it is quoted without cents; what a
+    // reader paid in is theirs and keeps them.
+    eur0: (v: number) => formatEur(v, { decimals: 0, locale }),
     // Numeric date, unambiguous once the order follows the locale.
     date: (d: Date) =>
       new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'fr-FR', {
