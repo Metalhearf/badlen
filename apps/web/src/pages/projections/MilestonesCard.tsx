@@ -10,17 +10,17 @@ import { OwnMilestone } from './OwnMilestone';
 import { WealthByAge } from './WealthByAge';
 
 /**
- * The ladder: every rung the server sends, where the reader stands on it, and the two
- * settings that move it, the growth rate the unreached rungs are dated at, and the one
- * rung the reader sets for themselves.
+ * The ladder: every rung the server sends, where the reader stands on it, and the one rung
+ * the reader sets for themselves.
+ *
+ * The growth rate is set on the projection card above, where it redraws a curve. Here it
+ * only dates the rungs that are still ahead, which is said beside the field itself.
  */
 export function MilestonesCard({
   milestones,
   latestNet,
   loading,
   answered,
-  rate,
-  onRateChange,
   ownMilestone,
   onOwnMilestoneChange,
 }: {
@@ -29,15 +29,13 @@ export function MilestonesCard({
   loading: boolean;
   /** Whether the request has landed, which is what tells an empty ladder from a pending one. */
   answered: boolean;
-  rate: number;
-  onRateChange: (next: number) => void;
   ownMilestone: string;
   onOwnMilestoneChange: (next: string) => void;
 }) {
   const { t } = useTranslation('analytics');
   const caption = useMilestoneCaption();
   // The reader's own rung is asked for on demand rather than held open: a disclosure, so
-  // `aria-expanded` and `aria-controls` say what the button beside the growth field opens.
+  // `aria-expanded` and `aria-controls` say what the button in this card's header opens.
   const [ownOpen, setOwnOpen] = useState(false);
   const ownPanelId = useId();
   const ownTriggerRef = useRef<HTMLButtonElement>(null);
@@ -136,40 +134,27 @@ export function MilestonesCard({
             ].join('\n\n')}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-ink-soft">
-            {t('projections.growth')}
-            <input
-              type="number"
-              value={rate}
-              min={-100}
-              max={1000}
-              step={0.5}
-              onChange={(e) => onRateChange(Number(e.target.value))}
-              className="no-spinner w-20 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
-            />
-            <span>{t('projections.perYear')}</span>
-          </label>
-          {/* The way in to the reader's own rung, beside the other setting of this
-              ladder. A permanent field, a label and a sentence of help held that place
-              for a gesture most readers make once or never; a named button holds it
-              for the width of its own words, and says what it will open. When a rung
-              is already set the button carries the figure, so nobody has to remember
-              where they typed it to change it. */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-expanded={ownOpen}
-            aria-controls={ownOpen ? ownPanelId : undefined}
-            ref={ownTriggerRef}
-            onClick={() => setOwnOpen((it) => !it)}
-          >
-            {ownMilestone === ''
-              ? t('projections.own.add')
-              : t('projections.own.edit', { amount: formatThreshold(Number(ownMilestone)) })}
-          </Button>
-        </div>
+        {/* The way in to the reader's own rung, now the only control this header carries.
+            A permanent field, a label and a sentence of help held that place for a gesture
+            most readers make once or never; a named button holds it for the width of its
+            own words, and says what it will open. When a rung is already set the button
+            carries the figure, so nobody has to remember where they typed it to change it.
+            It keeps the right edge the growth field used to share with it, and the header
+            still wraps: on a narrow card the heading takes one line and the button the
+            next, which is what it did beside the field. */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={ownOpen}
+          aria-controls={ownOpen ? ownPanelId : undefined}
+          ref={ownTriggerRef}
+          onClick={() => setOwnOpen((it) => !it)}
+        >
+          {ownMilestone === ''
+            ? t('projections.own.add')
+            : t('projections.own.edit', { amount: formatThreshold(Number(ownMilestone)) })}
+        </Button>
       </div>
 
       {ownOpen && (

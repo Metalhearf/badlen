@@ -91,20 +91,27 @@ export function Projections() {
         />
       )}
 
-      <IndependenceCard latestNet={latestNet} rate={rate} />
-
-      <ForwardCurveCard latestNet={latestNet} rate={rate} milestones={milestones} />
+      <ForwardCurveCard
+        latestNet={latestNet}
+        rate={rate}
+        onRateChange={setRate}
+        milestones={milestones}
+      />
 
       <MilestonesCard
         milestones={milestones}
         latestNet={latestNet}
         loading={isLoading}
         answered={data !== undefined}
-        rate={rate}
-        onRateChange={setRate}
         ownMilestone={ownMilestone}
         onOwnMilestoneChange={setOwnMilestone}
       />
+
+      {/* Last, and after the two cards that answer the page's own question. It reads a
+          book most readers do not keep, it speaks to one way of saving rather than to
+          everyone, and it held the top of the page: 236 px at 1280 and 560 px at 390
+          before the projection curve, which is what a reader came here for. */}
+      <IndependenceCard latestNet={latestNet} rate={rate} />
     </div>
   );
 }

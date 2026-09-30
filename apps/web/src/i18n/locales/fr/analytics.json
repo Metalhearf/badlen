@@ -101,6 +101,7 @@
     "milestones": "Jalons",
     "growth": "Croissance",
     "perYear": "%/an",
+    "growthAlsoDates": "Ce taux date aussi vos jalons non atteints, plus bas.",
     "milestone": "Jalon",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
@@ -154,6 +155,9 @@
     "fire": {
       "title": "Indépendance financière",
       "subtitle": "Règle des {{rate}} %",
+      "movement": "Le mouvement FIRE : vivre des revenus de son patrimoine et cesser de travailler plus tôt.",
+      "further": "Aller plus loin",
+      "openTool": "Ouvrir le simulateur : {{title}}",
       "passive": "Revenu passif",
       "perMonth": "mois",
       "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de {{rate}} %/an). Appliqué au patrimoine net entier, résidence principale comprise : la part mobilisable est plus petite.",

@@ -101,6 +101,7 @@
     "milestones": "Milestones",
     "growth": "Growth",
     "perYear": "%/yr",
+    "growthAlsoDates": "This rate also dates the milestones below that you have not reached.",
     "milestone": "Milestone",
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
@@ -154,6 +155,9 @@
     "fire": {
       "title": "Financial independence",
       "subtitle": "The {{rate}} % rule",
+      "movement": "The FIRE movement: living off what your wealth pays and stopping work early.",
+      "further": "Go further",
+      "openTool": "Open the simulator: {{title}}",
       "passive": "Passive income",
       "perMonth": "mo",
       "passiveInfo": "What your wealth can pay per year without shrinking ({{rate}} %/yr withdrawal). Applied to your whole net worth, main home included: the part you could draw on is smaller.",

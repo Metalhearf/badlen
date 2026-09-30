@@ -55,14 +55,23 @@ const LADDER: Rung[] = [
   decile(148100, 50, null),
 ];
 
-/** The two requests this page makes, answered by path. */
-function answer(body: unknown) {
+/**
+ * The two requests this page makes, answered by path.
+ *
+ * The budget answers zero unless a test asks otherwise, and zero expenses is what hides
+ * the independence card altogether: there is nothing to be independent of. A test that
+ * wants that card has to say what the reader spends.
+ */
+function answer(body: unknown, budget?: { income: string; expenses: string; available: string }) {
   get.mockImplementation((path: string) =>
     path.startsWith('/budget')
-      ? Promise.resolve({ income: '0', expenses: '0', available: '0' })
+      ? Promise.resolve(budget ?? { income: '0', expenses: '0', available: '0' })
       : Promise.resolve(body),
   );
 }
+
+/** A year of accounts with something spent in it, so the independence card renders. */
+const SPENT = { income: '48000', expenses: '30000', available: '18000' };
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -568,5 +577,105 @@ describe('Projections: the milestone the reader sets themselves', () => {
     // The empty string, which is what clears the column: not an absent key, which would
     // merge as "no change" and leave the old figure standing.
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { customMilestone: '' });
+  });
+});
+
+/**
+ * Where the growth rate is set, and where the cards sit.
+ *
+ * The field used to live in the ladder's header, and the ladder is the one place the rate
+ * changes nothing a reader can see: the rungs are Insee's, their shares are Insee's, and
+ * the colour of the rail is rate-independent by construction (see `legShare` above). What
+ * the rate redraws is the curve, so the field is in that card now, and the one effect that
+ * is still off it is named there in words.
+ */
+describe('Projections: the growth rate sits with the curve it redraws', () => {
+  /** The card a node belongs to, named by the heading that card carries. */
+  const cardOf = (node: Element) =>
+    (node.closest('.rounded-card')?.querySelector('h2')?.textContent ?? '').trim();
+
+  it('puts the field in the projection card and not in the ladder', async () => {
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    const field = screen.getByRole('spinbutton', { name: /Croissance/ });
+    expect(cardOf(field)).toBe('Projection du patrimoine');
+    // And the sentence that says what else the figure moves, beside the figure itself.
+    expect(cardOf(screen.getByText(/Ce taux date aussi vos jalons non atteints/))).toBe(
+      'Projection du patrimoine',
+    );
+  });
+
+  it('leaves the reader their own rung in the ladder, alone in its header', async () => {
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    const trigger = screen.getByRole('button', { name: 'Ajouter votre jalon' });
+    expect(cardOf(trigger)).toBe('Jalons');
+    // The header held two controls and now holds one; the button kept its own row.
+    const header = trigger.parentElement!;
+    expect(header.querySelector('input')).toBeNull();
+    expect(header.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it('redraws the curve from the field, at the rate the reader typed', async () => {
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    const field = screen.getByRole('spinbutton', { name: /Croissance/ });
+    await act(async () => {
+      fireEvent.change(field, { target: { value: '9' } });
+    });
+    await settle();
+
+    // The legend of the card the field now lives in carries the rate it was set to, and
+    // the request that dates the rungs went out at the same figure.
+    expect(screen.getByText(/^Central \(9/)).toBeTruthy();
+    expect(get).toHaveBeenCalledWith('/analytics?rate=9');
+  });
+});
+
+/**
+ * The independence card is for one way of saving rather than for every reader, so it is
+ * last, it says whose movement it belongs to, and it offers the simulator to whoever wants
+ * the rule taken further.
+ */
+describe('Projections: the independence card, relegated and named', () => {
+  it('comes after the curve and the ladder', async () => {
+    answer(payload(LADDER), SPENT);
+    renderPage();
+    await settle();
+
+    expect([...document.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'Projection du patrimoine',
+      'Jalons',
+      'Indépendance financière',
+    ]);
+  });
+
+  it('names the movement in words a reader who has never seen the acronym can read', async () => {
+    answer(payload(LADDER), SPENT);
+    renderPage();
+    await settle();
+
+    // The acronym is in the sentence, and so is what it stands for: the heading stays the
+    // plain words, and nobody has to already know "FIRE" to know what the card is for.
+    expect(
+      screen.getByText(/Le mouvement FIRE : vivre des revenus de son patrimoine/),
+    ).toBeTruthy();
+  });
+
+  it('offers the Monte Carlo simulator, by the reference the Learn area holds', async () => {
+    answer(payload(LADDER), SPENT);
+    renderPage();
+    await settle();
+
+    const link = screen.getByRole('link', {
+      name: 'Ouvrir le simulateur : Et si les marchés ne font pas la moyenne ?',
+    });
+    expect(link.getAttribute('href')).toBe('/outils/monte-carlo');
   });
 });

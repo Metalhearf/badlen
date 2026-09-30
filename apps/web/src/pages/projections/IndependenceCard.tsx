@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { SAFE_WITHDRAWAL_RATE_PCT } from '@badlen/shared';
 import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { Card, SectionTitle, StatTile } from '../../components/ui';
+import { IconArrowRight } from '../../components/icons';
+import { crossRefHref, crossRefLabel, MONTE_CARLO } from '../../components/learn/crossRefs';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 
@@ -19,9 +22,16 @@ const FIRE_SEARCH_YEARS = 60;
  * The card reads the budget itself, and says nothing at all until it has one: with no
  * expenses on record there is no figure to be independent of, and a number of years
  * computed from zero would be a promise about a book nobody has kept.
+ *
+ * It sits last on the page, and names who it is for. The heading is the plain words the
+ * glossary defines the acronym with, the line under it says what the movement is after in
+ * one sentence, and the acronym itself is a parenthesis rather than the name: a reader who
+ * has never seen "FIRE" still knows what the card is about, and one who has recognises it.
+ * The way further in is the simulator, which is where the four percent rule stops being a
+ * single number.
  */
 export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate: number }) {
-  const { t } = useTranslation('analytics');
+  const { t, i18n } = useTranslation('analytics');
   const pf = usePrivacyFormat();
   const { data: budget } = useQuery({
     queryKey: qk.budget('1y', 'all', 'projections'),
@@ -63,11 +73,11 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
   return (
     <Card className="animate-rise">
       <SectionTitle
-        className="mb-4"
         title={t('projections.fire.title')}
         info={t('projections.fire.info')}
         aside={t('projections.fire.subtitle', { rate: swrRate })}
       />
+      <p className="mt-1 mb-4 text-sm text-ink-soft">{t('projections.fire.movement')}</p>
       <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
         <StatTile
           label={t('projections.fire.passive')}
@@ -105,6 +115,30 @@ export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate:
         />
       </div>
       <p className="mt-3 text-xs text-ink-faint">{t('projections.fire.note')}</p>
+
+      {/* The way out to the simulator, shaped like the rows the Learn area, the Objectifs
+          page and the Monte Carlo tab itself draw for a reference, and deliberately not
+          using any of them: those read their wording from the `learn` namespace, which is
+          registered lazily with the whole course text behind it. The reference is the
+          shared one, so a retitled tool fails `crossRefs.test.ts` rather than quietly
+          pointing at nothing. */}
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3.5">
+        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+          {t('projections.fire.further')}
+        </span>
+        <Link
+          to={crossRefHref(MONTE_CARLO, i18n.language)}
+          // The title alone does not say what it leads to, so the kind is repeated in the
+          // accessible name, the way every other renderer of a reference does it.
+          aria-label={t('projections.fire.openTool', {
+            title: crossRefLabel(MONTE_CARLO, i18n.language),
+          })}
+          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
+        >
+          {crossRefLabel(MONTE_CARLO, i18n.language)}
+          <IconArrowRight width={12} height={12} className="text-ink-faint" />
+        </Link>
+      </div>
     </Card>
   );
 }

@@ -24,7 +24,7 @@ const OWN_MILESTONE_MAX = 1_000_000_000_000;
  * It is asked for and not offered. A heading, a sentence of help, a labelled field and two
  * buttons held a permanent block under the ladder for a gesture a reader makes once or
  * never, and that block was the page's largest single stretch of room per action taken in
- * it. The button beside the growth field opens this, which costs the width of its own
+ * it. A button in the ladder's own header opens this, which costs the width of its own
  * words and says what it does; and because that button carries the figure once one is set,
  * a rung already chosen is still one click from being changed or removed.
  */

@@ -66,9 +66,10 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
  *
  * A reference rather than a bridge (`bridges.ts`), even though it points at a tool,
  * because the glossary terms have to offer it too and a bridge only knows how to hang off
- * a course section or a concept card.
+ * a course section or a concept card. The financial independence card of Projections
+ * offers it for the same reason, on figures that are the reader's own.
  */
-const MONTE_CARLO: CrossRef = {
+export const MONTE_CARLO: CrossRef = {
   to: 'tool',
   slug: 'monte-carlo',
   title: ['Et si les marchés ne font pas la moyenne ?', 'What if the markets do not average out?'],
