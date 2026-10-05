@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { localeContext } from './request-locale';
@@ -33,6 +33,14 @@ function listeningPort(app: NestExpressApplication): number {
     throw new Error('the app is not on a TCP port');
   return address.port;
 }
+
+/**
+ * Every real tier is a minute or a quarter of an hour wide, so the renewal all three
+ * depend on cannot be observed on them. This route carries the same mechanism on a
+ * window a test can wait out, and nothing else uses it.
+ */
+const RENEWAL_TTL_MS = 500;
+const RENEWAL_LIMIT = 2;
 
 /**
  * The limits are exercised against a running server rather than asserted from
@@ -77,6 +85,13 @@ class ProbeController {
   @ThrottleCredentials()
   @Post('household')
   household() {
+    return { ok: true };
+  }
+
+  // The one route whose window a test can sit through, see RENEWAL_TTL_MS.
+  @Throttle({ default: { limit: RENEWAL_LIMIT, ttl: RENEWAL_TTL_MS } })
+  @Get('renewal')
+  renewal() {
     return { ok: true };
   }
 }
@@ -162,6 +177,39 @@ describe('rate limiting the routes that check a secret', () => {
     // this request would be the 302nd and would come back 429 like the one above.
     const elsewhere = await fetch(`${base}/api/probe/read-elsewhere`);
     expect(elsewhere.status).toBe(200);
+  });
+});
+
+/** Resolves at `deadline`, or straight away when it has already passed. */
+function at(deadline: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now())));
+}
+
+/**
+ * What every tier above rests on and no other case here observes: the budget is spent
+ * for the length of a window and then given back. @nestjs/throttler counts the hits
+ * itself, and how it expires them is its own business, which changes between releases;
+ * what a reader of this file is owed is that both halves still hold.
+ */
+describe('the window a spent budget is given back on', () => {
+  it('refuses for the whole of it, and answers again once it has passed', async () => {
+    const allowed = await fire('/api/probe/renewal', RENEWAL_LIMIT);
+    expect(allowed).toEqual(Array(RENEWAL_LIMIT).fill(200));
+
+    const spentAt = Date.now();
+    const blocked = await fetch(`${base}/api/probe/renewal`);
+    expect(blocked.status).toBe(429);
+
+    // Halfway through: a counter that forgot its hits early would answer here, and
+    // the ceiling an attacker faces would be twice what the constants above say.
+    await at(spentAt + RENEWAL_TTL_MS / 2);
+    const tooEarly = await fetch(`${base}/api/probe/renewal`);
+    expect(tooEarly.status).toBe(429);
+
+    // Past it: a counter that never forgot them would lock the reader out for good.
+    await at(spentAt + RENEWAL_TTL_MS * 2);
+    const renewed = await fetch(`${base}/api/probe/renewal`);
+    expect(renewed.status).toBe(200);
   });
 });
 

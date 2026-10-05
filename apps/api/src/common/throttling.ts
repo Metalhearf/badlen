@@ -159,7 +159,12 @@ export class AppThrottlerGuard extends ThrottlerGuard {
   @Inject(ConfigService)
   private readonly appConfig?: ConfigService<AppConfig, true>;
 
-  private readonly logger = new Logger(AppThrottlerGuard.name);
+  /**
+   * The base guard owns a logger of its own since 6.7.1, and warns through it when no
+   * throttler is configured. Overriding it rather than shadowing it keeps that line and
+   * the proxy warning below under one name, this class's.
+   */
+  protected override readonly logger = new Logger(AppThrottlerGuard.name);
   /** When the fallback last wrote a line, and how many requests it has covered since. */
   private lastForwardedWarningAt = 0;
   private unforwardedSinceWarning = 0;
