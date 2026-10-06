@@ -17,6 +17,33 @@ import { umamiAttrs } from './src/umami';
 // deployment, which would take the product showcase planned in `src/pages/` down to
 // /docs/ with the documentation instead of leaving the root to it.
 export default defineConfig({
+  // The origin the site is published under. Nothing in the pages depends on it, and the
+  // development server does not need it, but three things a published site owes a reader
+  // and a crawler are built from it and are silently skipped without it:
+  //
+  //  - the sitemap. Starlight wires `@astrojs/sitemap` itself, and that integration
+  //    refuses to run without an origin (`The Sitemap integration requires the 'site'
+  //    astro.config option. Skipping.`), so the 108 addresses were declared nowhere;
+  //  - the canonical address of every page, which Starlight only emits when it knows
+  //    `Astro.site` (`utils/head.ts`);
+  //  - the `<link rel="alternate" hreflang>` pair that tells a search engine the English
+  //    page and its French twin are two versions of one text. Starlight derives them from
+  //    the canonical address, so they came with it or not at all -- until now the only
+  //    thing joining the two halves of the site was the language `<select>` in the body,
+  //    which no crawler reads.
+  site: 'https://badlen.fr',
+  // `/` is answered by the showcase in `src/pages/`, so the one address left without a
+  // page is the French locale root: a reader who trims `/fr/docs/something/` back to
+  // `/fr/` would be served the 404 page, in English, for having stayed in French. The
+  // redirect sends them to the French documentation home instead.
+  //
+  // The English `/` had the same line until the showcase landed. It is gone rather than
+  // kept pointing elsewhere: two routes cannot claim one address, and a reader who types
+  // `badlen.fr` now meets the product rather than the documentation. The day the showcase
+  // writes a French half, this line goes the same way.
+  redirects: {
+    '/fr': '/fr/docs/',
+  },
   integrations: [
     starlight({
       // The site title is also the suffix Starlight appends to every page title
