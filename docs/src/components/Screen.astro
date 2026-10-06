@@ -5,8 +5,9 @@
  * It replaces the placeholder these mockups were written against. The screenshots were
  * from 21 September and showed screens that had moved, so the drafts reserved the space
  * instead; `tools/showcase.mjs` landed and retook the set, and `docs/showcase/<language>/`
- * now holds nineteen screens photographed on the demonstration account. The hole was
- * never the point -- a layout is judged on what fills it.
+ * now holds nineteen whole screens and seven frames -- a card, a chart, a grid of four --
+ * photographed on the demonstration account. The hole was never the point: a layout is
+ * judged on what fills it.
  *
  * The set is French only, because `UI_LANG` defaults to `fr` and only that run has been
  * made. These pages are English. One command settles it the day a mockup is picked:
@@ -14,9 +15,10 @@
  * import path in each page changes.
  *
  * `crop` is the one thing this does that an `<img>` would not: a page that wants a band
- * rather than a whole screen passes a wider `ratio` than the file's 1.5 and gets the top
+ * rather than a whole screen passes a wider `ratio` than the file's own and gets the top
  * of the screen filling it, which is where the curve and the figures are. Without it the
- * hero would letterbox.
+ * hero would letterbox. A framed image needs none of it -- the framing was done by the
+ * camera -- so those pass their file's own ratio and `crop` stays off.
  *
  * The frame, the rounding and the shadow belong to the page, through the element's own
  * class -- `.slot__frame` is gone with the placeholder and nothing here paints.

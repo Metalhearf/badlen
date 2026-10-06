@@ -912,8 +912,8 @@ BASE=http://localhost:3047 pnpm showcase dashboard    # one or more screens by n
 ```
 
 Walks a list of screens named in the script, on a running instance signed in as the
-**demonstration** account, and writes one image per screen into `docs/showcase/<language>/`.
-Nineteen screens, about six minutes.
+**demonstration** account, and writes one image per entry into `docs/showcase/<language>/`.
+Nineteen whole screens and seven frames, about eight minutes.
 
 It is the only tool in this directory that writes something the project ships, and the
 reason it exists is that the alternative does not keep: images taken by hand go stale the
@@ -963,11 +963,35 @@ calls `monospace`, which looks plausible and is wrong. So every capture asks the
 through CDP, which face actually drew the glyphs on screen, and a substitution fails the
 screen instead of being written to disk.
 
+### A frame, rather than a whole window
+
+Seven of the twenty-six entries are of a _part_ of a screen: one card, one chart, one grid
+of four, with the sidebar and the top bar outside the picture. They exist because of where
+this set lost its legibility, which is neither the capture nor the encoder: a 1440-wide
+window drawn 720 wide on a page is halved, and every figure in it then arrives with half
+the detail it was drawn with. Measured against a x4 capture resampled once, at the size the
+showcase actually draws these images: a x3 capture buys 0.6 dB, dropping the browser's own
+WebP pass buys 1.2 dB, and raising either quality buys nothing at all — while the frames
+are drawn 1.2 to 1.9 times larger than the same thing inside a whole window, and arrive
+with more pixels than the page has room for rather than fewer.
+
+A frame names the box it is of by shape rather than by what is written in it — `Card` in
+`apps/web/src/components/ui.tsx` draws one pair of classes and every card comes from it —
+because the set is taken in whichever language `UI_LANG` names, and a frame written against
+a French heading would silently photograph the wrong card on the English run. An index into
+a page is still a guess about a layout, so every frame declares the width it was written
+for: a frame that has slid onto another card is refused rather than written, the same way a
+blank screen is. Its density follows from that width, so a narrow frame is captured at x3
+or x4 and is never enlarged by the page.
+
+Whole screens stay. A page that has to say where the reader is needs the shell in it, and
+the hero of both showcase dressings is one. Frames are an addition to that set.
+
 ### Weight, and the format
 
 WebP by default, encoded by the browser that took the capture. A screenshot of this
-interface is flat areas and thin text, which is what WebP is good at: the nineteen images
-weigh about 3.1 MB in all at 2880x1920, where the raw PNGs would be three times that, and
+interface is flat areas and thin text, which is what WebP is good at: the twenty-six images
+weigh about 3.6 MB in all, where the raw PNGs would be three times that, and
 it needs neither `pngquant` nor `oxipng` — neither of which is installed on this machine or
 in the Playwright image. `FORMAT=png` writes the raw PNG instead. Every image's weight and
 the total are printed at the end of the run.
@@ -1002,6 +1026,7 @@ docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
 | `THEME`, `SKIN`                  | `dark`, `badlen`          | Appearance and palette, as `ThemeProvider` stores them.                       |
 | `WIDTH`, `HEIGHT`                | `1440`, `960`             | The desktop frame. Under 910 high the sidebar is cut across a word.           |
 | `SCALE`                          | `2`                       | Pixels per CSS pixel. One halves the weight and the definition.               |
+| `FRAME_WIDTH`, `FRAME_MAX_SCALE` | `1800`, `4`               | How wide a framed part is captured, and the density ceiling it may ask for.   |
 | `FORMAT`, `QUALITY`              | `webp`, `0.9`             | `png` writes the raw capture instead, and ignores the quality.                |
 | `OUT_DIR`                        | `docs/showcase/<UI_LANG>` | Where the images land.                                                        |
 | `MIN_COLOURS`, `MAX_DOMINANCE`   | `64`, `0.97`              | What tells an image of a screen from an image of nothing.                     |

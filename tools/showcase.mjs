@@ -47,6 +47,24 @@
  * in one appearance, with composites the README needs and a public page does not. Which of
  * the two sets survives is a decision, not a side effect of a tool run.
  *
+ * ## Why some entries are a frame rather than a screen
+ *
+ * A whole window photographed at 1440 and drawn 720 wide on a page is halved, and halving
+ * is where this set lost its legibility: every figure in it arrives with half the detail
+ * it was drawn with, and no amount of capture density gives that back, because the loss
+ * happens in the reader's browser rather than in the encoder. Measured on the showcase as
+ * it stood: a x3 capture and a lossless encode together bought 1.5 dB at that size, while
+ * the halving alone costs far more than any of them.
+ *
+ * So an entry can name a *part* of a screen -- one card, one chart, one grid of four --
+ * and the image is of that part alone, with the sidebar and the top bar outside it. The
+ * frame is then drawn two or three times larger than the same thing inside a whole-window
+ * shot, which is the whole gain, and `density` follows from the box's own width so that
+ * a narrow frame still arrives with more pixels than the page will draw it with.
+ *
+ * Whole screens stay: a page that has to say where the reader is needs the shell in the
+ * picture. Frames are an addition to that set, never a replacement for it.
+ *
  * WebP by default, encoded by the browser that took the capture (`FORMAT=png` for the raw
  * PNG). A screenshot of a dark interface is a photograph of flat areas and thin text, which
  * is what WebP is good at: it needs none of the optimisers `docs/screenshots` depends on
@@ -118,6 +136,16 @@ const HEIGHT = Number(process.env.HEIGHT ?? 960);
 const PHONE = { width: 414, height: 896 };
 /** Pixels per CSS pixel. Two is what a modern screen shows; one halves the weight. */
 const SCALE = Number(process.env.SCALE ?? 2);
+/**
+ * How many pixels wide a framed part is captured at, whatever its density works out to.
+ *
+ * It is the width the showcase draws its widest image with: 864 css pixels on a screen of
+ * two device pixels each, rounded up. A frame narrower than that would be enlarged by the
+ * page and arrive soft, which is the defect frames exist to remove.
+ */
+const FRAME_WIDTH = Number(process.env.FRAME_WIDTH ?? 1800);
+/** The ceiling on a frame's density: past it the file grows faster than the page can use. */
+const FRAME_MAX_SCALE = Number(process.env.FRAME_MAX_SCALE ?? 4);
 /** `webp` or `png`. See the header for why WebP is the default. */
 const FORMAT = process.env.FORMAT ?? 'webp';
 /** WebP quality. 0.9 is where the text of this interface stops losing anything visible. */
@@ -179,6 +207,155 @@ const RENDER_CHECKS = [
   { family: 'JetBrains Mono', probe: 'mono' },
 ];
 
+/* -------------------------------------------------------------- the frames, */
+
+/**
+ * How a card is pointed at, and why by its shape rather than by what is written in it.
+ *
+ * `Card` in `apps/web/src/components/ui.tsx` draws exactly this pair of classes and every
+ * card of the application comes from it, so one selector reaches all of them. The obvious
+ * alternative -- the heading above each one -- is a sentence of the interface, and these
+ * images are taken in whichever language `UI_LANG` names: a frame written against the
+ * French title would silently frame the wrong card, or nothing at all, on the English run.
+ *
+ * Which card is then said with an index into the page, and an index is only as stable as
+ * the page it counts in: that is what every frame's `is` guards, below.
+ */
+const CARD = '.rounded-card.bg-surface';
+
+/**
+ * What a frame has to still be, or the screen is refused rather than mis-framed.
+ *
+ * An index into a page is a guess about a layout, and a layout changes. Nothing about a
+ * frame that has slid onto the wrong card looks wrong in the file it writes -- it is a
+ * clean, sharp photograph of something else -- so the only moment it can be caught is
+ * here, against the width the frame was written for. The tolerance is wide because the
+ * box is the application's, not this file's: a card's height follows its data, and its
+ * width follows the window, which is fixed.
+ */
+const FRAME_WIDTH_TOLERANCE = 0.12;
+
+/** How far a frame is allowed to sit under a sticky header before it is refused. */
+const FRAME_CLEARANCE = 8;
+
+/**
+ * The box a framed image is of, in css pixels of the page, or the reason there is none.
+ *
+ * `find` answers with one locator or several; several are taken together, which is how a
+ * frame holds four cards of a grid that no single element wraps. The union is then padded,
+ * held against the frame's declared width, and checked for being whole and uncovered --
+ * a card half under a sticky header photographs as a card with a bar through it.
+ */
+async function frameBox(page, shot) {
+  const found = shot.frame.find(page);
+  const locators = Array.isArray(found) ? found : [found];
+
+  for (const locator of locators) {
+    const count = await locator.count();
+    if (count !== 1) {
+      return { why: `its frame matches ${count} elements of the page, not one` };
+    }
+  }
+  // Scrolling to the last of them puts the whole union as near the bottom of the window as
+  // the page allows, which is where the adjustment below has the most room to work from.
+  await locators[locators.length - 1].scrollIntoViewIfNeeded();
+
+  const pad = shot.frame.pad ?? 12;
+  /** The union of the frame's boxes, padded, in the window's own coordinates. */
+  const union = async () => {
+    const boxes = [];
+    for (const locator of locators) {
+      const box = await locator.boundingBox();
+      if (!box) return null;
+      boxes.push(box);
+    }
+    return {
+      left: Math.min(...boxes.map((b) => b.x)) - pad,
+      top: Math.min(...boxes.map((b) => b.y)) - pad,
+      right: Math.max(...boxes.map((b) => b.x + b.width)) + pad,
+      bottom: Math.max(...boxes.map((b) => b.y + b.height)) + pad,
+    };
+  };
+
+  let span = await union();
+  if (!span) return { why: 'its frame found a box the page does not draw' };
+
+  // `scrollIntoViewIfNeeded` moves the page by the least it can, which leaves a box that
+  // is only just taller than the room above or below it hanging over an edge by a few
+  // pixels. The rest of the scroll is asked for here, and only here: a frame still over an
+  // edge after it is a frame the window genuinely cannot hold, which is refused below.
+  const viewport = page.viewportSize();
+  const overshoot =
+    span.bottom > viewport.height
+      ? span.bottom - viewport.height
+      : span.top < FRAME_CLEARANCE
+        ? span.top - FRAME_CLEARANCE
+        : 0;
+  if (overshoot !== 0) {
+    await page.evaluate((by) => window.scrollBy(0, by), overshoot);
+    span = await union();
+    if (!span) return { why: 'its frame found a box the page does not draw' };
+  }
+
+  const { left, top, right, bottom } = span;
+
+  const inner = right - left - 2 * pad;
+  const drift = Math.abs(inner - shot.frame.is) / shot.frame.is;
+  if (drift > FRAME_WIDTH_TOLERANCE) {
+    return {
+      why:
+        `its frame is ${Math.round(inner)} css pixels wide where it was written for ` +
+        `${shot.frame.is}: it is no longer on what it was pointed at`,
+    };
+  }
+
+  if (left < 0 || top < FRAME_CLEARANCE || right > viewport.width || bottom > viewport.height) {
+    return {
+      why:
+        `its frame does not fit the ${viewport.width}x${viewport.height} window once scrolled ` +
+        `to (${Math.round(left)},${Math.round(top)})-(${Math.round(right)},${Math.round(bottom)})`,
+    };
+  }
+
+  // What the page floats over the box. A sticky header or a fixed control is invisible to
+  // a bounding box and plain in the image, and a frame exists precisely to leave the shell
+  // out: photographing it with the header cutting across the card is the failure.
+  const over = await page.evaluate(
+    ({ x, y, w, h }) => {
+      for (const el of document.querySelectorAll('body *')) {
+        const position = getComputedStyle(el).position;
+        if (position !== 'fixed' && position !== 'sticky') continue;
+        const b = el.getBoundingClientRect();
+        if (b.width < 1 || b.height < 1) continue;
+        if (b.right <= x || b.left >= x + w || b.bottom <= y || b.top >= y + h) continue;
+        // A sticky element that is an ancestor of the box is the box's own scroller, not
+        // something drawn over it.
+        if (el.contains(document.elementFromPoint(x + w / 2, y + h / 2))) continue;
+        return `${el.tagName.toLowerCase()}.${[...el.classList].slice(0, 2).join('.')}`;
+      }
+      return null;
+    },
+    { x: left, y: top, w: right - left, h: bottom - top },
+  );
+  if (over) return { why: `a ${over} is floating over its frame` };
+
+  return { box: { x: left, y: top, width: right - left, height: bottom - top } };
+}
+
+/**
+ * The density a frame is captured at: enough pixels for the widest box the page draws it
+ * in, and never more than `FRAME_MAX_SCALE`.
+ *
+ * It is derived from the declared width rather than stated per entry, so a frame says what
+ * it is of and the file works out what that costs. A frame too narrow for the ceiling to
+ * reach `FRAME_WIDTH` is captured at the ceiling and arrives slightly enlarged, which is
+ * still several times what the same card gets inside a whole-window shot.
+ */
+function densityFor(shot) {
+  if (!shot.frame) return SCALE;
+  return Math.min(FRAME_MAX_SCALE, Math.max(SCALE, Math.ceil(FRAME_WIDTH / shot.frame.is)));
+}
+
 /* ------------------------------------------------------------- the screens, */
 
 /**
@@ -226,6 +403,65 @@ const SHOTS = [
   { name: 'apprendre', route: 'apprendre', about: 'the course' },
   { name: 'progression', route: 'progression', about: 'what the reader has done with it' },
   { name: 'apparence', route: 'reglages/apparence', about: 'the twelve palettes' },
+  /* --- the frames: a part of a screen, drawn two to four times larger --------- */
+
+  {
+    name: 'dashboard-valeur',
+    route: '',
+    about: 'the net-worth card alone: the figure, its curve and the ten windows it reads over',
+    frame: { find: (page) => page.locator(CARD).first(), is: 794 },
+  },
+  {
+    name: 'patrimoine-categories',
+    route: 'patrimoine',
+    about: 'four of the category cards, close enough to read what each one states',
+    frame: {
+      find: (page) => [page.locator(CARD).first(), page.locator(CARD).nth(4)],
+      is: 758,
+      // Under the grid's own gap, or the row below shows as a sliver of another card.
+      pad: 6,
+    },
+  },
+  {
+    name: 'performance-investissements',
+    route: 'performance',
+    about: 'the two readings of performance, without the shell around them',
+    frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
+  },
+  {
+    name: 'projections-courbe',
+    route: 'projections',
+    about: 'the projection curve and the milestones drawn on it',
+    frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
+  },
+  {
+    name: 'budget-flux',
+    route: 'budget',
+    about: 'the cash-flow chart and the windows it is read over',
+    frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
+  },
+  {
+    name: 'outils-interets',
+    route: 'outils/interets-composes',
+    about: 'the eight calculators, and the one open: its fields, and the curve they draw',
+    // The tab bar is in the frame because the sentence beside this image counts the
+    // calculators, and a panel on its own would show one.
+    frame: {
+      find: (page) => [page.locator('[role="tablist"]'), page.locator('[role="tabpanel"]')],
+      is: 1144,
+    },
+  },
+  {
+    name: 'apprendre-chapitres',
+    route: 'apprendre',
+    about: 'four chapters of the course, close enough to read their summaries',
+    frame: {
+      find: (page) => [page.locator(CARD).nth(1), page.locator(CARD).nth(5)],
+      is: 758,
+      pad: 6,
+    },
+  },
+
   {
     name: 'mobile-dashboard',
     route: '',
@@ -483,12 +719,22 @@ async function capture(page, shot, inspector) {
     return { ok: false, why: `font requests failed: ${page.fontFailures.join(', ')}` };
   }
 
+  // A framed entry is scrolled onto its box before the pointer is parked: scrolling an
+  // element into view leaves whatever it passed under lit, and the park is what puts that
+  // out again.
+  let clip;
+  if (shot.frame) {
+    const framed = await frameBox(page, shot);
+    if (framed.why) return { ok: false, why: framed.why };
+    clip = framed.box;
+  }
+
   // The pointer is parked before the page is given its last chance to settle, so the
   // transition that puts a hover out is over by the time the shutter opens.
   await rest(page);
   const still = await waitForStillness(page, { timeout: 8_000 });
 
-  const image = await develop(inspector, await page.screenshot());
+  const image = await develop(inspector, await page.screenshot(clip ? { clip } : undefined));
   if (image.colours < MIN_COLOURS || image.dominance > MAX_DOMINANCE) {
     return {
       ok: false,
@@ -497,7 +743,7 @@ async function capture(page, shot, inspector) {
         `${Math.round(image.dominance * 100)}% of it: this is a photograph of nothing`,
     };
   }
-  return { ok: true, ...image, still };
+  return { ok: true, ...image, still, clip };
 }
 
 /* -------------------------------------------------------------------- run it, */
@@ -518,6 +764,7 @@ console.log(
     (FORMAT === 'webp' ? ` q${QUALITY}` : '') +
     `, into ${OUT_DIR}`,
 );
+console.log(`  framed entries are captured ${FRAME_WIDTH} px wide, up to x${FRAME_MAX_SCALE}`);
 console.log('='.repeat(78) + '\n');
 
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATH });
@@ -537,11 +784,11 @@ let stopped = null;
  * `timezoneId` and `locale` are stated rather than inherited: both reach the figures and
  * the dates on screen, and a machine's own are not a property of the product.
  */
-function frameFor(session, phone) {
+function frameFor(session, phone, density) {
   return {
     storageState: session,
     viewport: phone ? PHONE : { width: WIDTH, height: HEIGHT },
-    deviceScaleFactor: SCALE,
+    deviceScaleFactor: density,
     hasTouch: phone,
     isMobile: phone,
     locale: UI_LANG === 'en' ? 'en-GB' : 'fr-FR',
@@ -560,12 +807,19 @@ try {
   const inspector = await inspectorContext.newPage();
   await inspector.goto('about:blank');
 
-  /** One page per frame, opened the first time a shot asks for that frame. */
+  /**
+   * One page per frame and density, opened the first time a shot asks for that pair.
+   *
+   * The density is in the key because `deviceScaleFactor` is fixed at a context's birth:
+   * a frame that needs three pixels per css pixel cannot be a setting changed between two
+   * shots, it is a second browser context. There are two or three of them in a run, and
+   * each costs one page load.
+   */
   const pages = new Map();
-  const pageFor = async (phone) => {
-    const key = phone ? 'phone' : 'desktop';
+  const pageFor = async (phone, density) => {
+    const key = `${phone ? 'phone' : 'desktop'}@${density}`;
     if (pages.has(key)) return pages.get(key);
-    const context = await browser.newContext(frameFor(session, phone));
+    const context = await browser.newContext(frameFor(session, phone, density));
     await context.addInitScript((entries) => {
       for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
     }, STORAGE);
@@ -579,7 +833,7 @@ try {
   for (const [index, shot] of schedule.entries()) {
     const file = join(OUT_DIR, `${shot.name}.${FORMAT}`);
     process.stdout.write(`[${index + 1}/${schedule.length}] ${shot.name} `);
-    const page = await pageFor(Boolean(shot.phone));
+    const page = await pageFor(Boolean(shot.phone), densityFor(shot));
     page.fontFailures.length = 0;
     const result = await capture(page, shot, inspector);
     if (!result.ok) {
@@ -591,7 +845,9 @@ try {
         () => false,
       );
       await rm(file, { force: true });
-      console.log(`: REFUSED, ${result.why}${stale ? " — the image a previous run left under that name was removed" : ''}`);
+      console.log(
+        `: REFUSED, ${result.why}${stale ? ' — the image a previous run left under that name was removed' : ''}`,
+      );
       continue;
     }
     await writeFile(file, result.buffer);
@@ -599,6 +855,11 @@ try {
     written.push({ ...shot, file, size, ...result });
     console.log(
       `: ${result.width}x${result.height}, ${kb(size)}, ${result.colours} colours` +
+        (shot.frame
+          ? `, framed on ${Math.round(result.clip.width)}x${Math.round(result.clip.height)} ` +
+            `css px at x${densityFor(shot)} (x${(WIDTH / result.clip.width).toFixed(2)} the ` +
+            `detail of the whole window)`
+          : '') +
         (result.still ? '' : ', still moving when it was taken'),
     );
   }
