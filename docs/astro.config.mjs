@@ -91,6 +91,13 @@ export default defineConfig({
       // One string and not one per language, because `Docs` is the same word in French:
       // the French half of the site carries no English for it.
       title: 'Badlen Docs',
+      // The error page is written in `src/pages/404.astro` instead of being injected from
+      // here, and that file says why: an entry at `src/content/docs/404.md` is read both
+      // by the injected route and by `[...slug]`, so two routes claimed `/404` and the
+      // build warned about it on every run. Turning the injected route off leaves the
+      // address to `src/pages/`, where the page renders through `StarlightPage` and comes
+      // out byte for byte the same.
+      disable404Route: true,
       // The one route datum the nesting above leaves wrong, corrected where Starlight
       // offers it: see src/routeData.ts.
       routeMiddleware: './src/routeData.ts',

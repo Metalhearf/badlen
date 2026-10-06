@@ -1,0 +1,27 @@
+---
+/**
+ * The French twin of `../404.astro`, which says why both pages sit in `src/pages/`.
+ *
+ * This one answers at `/fr/404/`, the address the error page's language picker offers.
+ * It is not what a host serves on a miss -- a static site has one `404.html`, and it is
+ * the English one.
+ */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+// Out of the frontmatter object below only because the sentence does not fit beside it.
+const tagline =
+  "Cette adresse n'existe pas. L'accueil de la documentation est un bon endroit pour reprendre.";
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page introuvable',
+    description: "Cette adresse n'existe pas sur le site de documentation de Badlen.",
+    template: 'splash',
+    pagefind: false,
+    hero: {
+      tagline,
+      actions: [{ text: 'Documentation Badlen', link: '/fr/docs/', icon: 'right-arrow' }],
+    },
+  }}
+/>

@@ -389,6 +389,12 @@ Il classe chaque page en **à jour**, **en retard**, **pas encore traduite** ou
 **orpheline**. Orpheline veut dire : une page française dont l'original anglais a été
 renommé ou supprimé, donc servie et parlant de rien.
 
+Il ne lit que `src/content/docs`, donc deux pages du site lui échappent : les deux pages
+d'erreur, `src/pages/404.astro` et `src/pages/fr/404.astro`, qui ont quitté la collection
+pour que deux routes cessent de se disputer `/404` (le fichier anglais dit pourquoi). Leur
+texte tient en trois phrases dans le fichier lui-même ; il se relit à l'œil, en ouvrant les
+deux.
+
 C'est un rapport et pas un test, délibérément. Un test deviendrait rouge sur le commit qui
 améliore une page anglaise, c'est-à-dire sur le commit qui n'a rien fait de mal, et il le
 resterait jusqu'à ce que quelqu'un traduise. Une barrière qui se déclenche sur le geste

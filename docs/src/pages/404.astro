@@ -1,0 +1,60 @@
+---
+/**
+ * The page a reader meets at an address this site does not have, and the reason it lives
+ * here rather than in the documentation collection.
+ *
+ * Starlight injects a `404` route of its own and fills it from `getEntry('docs', '404')`
+ * (`utils/routing/data.ts`), which is why this page used to be `src/content/docs/404.md`.
+ * But a file in that directory is read twice: once by that `getEntry`, and once by the
+ * `getCollection` behind the `[...slug]` route, which then claims `/404` as an ordinary
+ * page. Two routes for one address, and the build said so on every run:
+ *
+ *   [WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with
+ *   higher priority route `/404`.
+ *
+ * Astro picked the right one on its own -- `/404` beats `/[...slug]` -- so nothing was
+ * ever wrong with the site it built. What was wrong is that the duplicate could only be
+ * announced and never resolved from inside the collection: Starlight offers no way to
+ * keep an entry out of `[...slug]`, and the one lever that exists, `draft: true`, is read
+ * by `getEntry` too and would have drawn `This content is a draft` across the error page.
+ *
+ * So the page leaves the collection instead. `disable404Route` in `astro.config.mjs`
+ * hands the `404` route back to this directory, nothing is left under
+ * `src/content/docs/` for `[...slug]` to claim, and one address has one route again.
+ * The route that had to win is this one: it is what writes `dist/404.html`, the single
+ * file a static host serves for every miss (`wrangler.jsonc`, `not_found_handling`).
+ * The other would have written `dist/404/index.html`, which no host asks for.
+ *
+ * `StarlightPage` is what keeps the page Starlight's: the same splash template, header,
+ * language picker and head tags as every other page of the site. Held to, rather than
+ * asserted -- the `404.html` this builds is byte for byte the one the content file built.
+ *
+ * A static host serves this one page, the default locale's, for every miss. A French
+ * reader who mistypes an address under `/fr/docs/` therefore meets English wording; the
+ * link below takes them to the English documentation home, whose own picker carries them
+ * back into French. Serving a French 404 for a French path is the host's job, not the
+ * build's -- and `fr/404.astro` beside this file is the page that picker offers in the
+ * other direction, at `/fr/404/`.
+ *
+ * Its own English entry points at `/404/`, which is the one address this site answers
+ * with no file of its own: the page is written at `/404.html`, and the host's fallback
+ * serves it for `/404/` too. That is the right destination, so nothing is built there.
+ */
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page not found',
+    description: 'This address does not exist on the Badlen documentation site.',
+    template: 'splash',
+    // A page nobody searches for, and one the reader lands on by accident: keeping it out
+    // of the index is what Starlight's own 404 does too.
+    pagefind: false,
+    hero: {
+      tagline:
+        'This address does not exist. The documentation home is a good place to start again.',
+      actions: [{ text: 'Badlen documentation', link: '/docs/', icon: 'right-arrow' }],
+    },
+  }}
+/>
