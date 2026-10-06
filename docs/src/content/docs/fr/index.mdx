@@ -1,19 +1,19 @@
 ---
 title: Badlen
-description: Gestionnaire de patrimoine personnel, open source et auto-hébergé.
+description: Gestionnaire de patrimoine personnel auto-hébergé. Ce qu'il fait, ce qu'il ne fera pas, et comment héberger votre propre instance.
 template: splash
 head:
   - tag: title
     content: Badlen
 hero:
-  tagline: Un gestionnaire de patrimoine personnel auto-hébergé. Vos comptes, vos positions, votre historique, sur votre propre machine.
+  tagline: Un gestionnaire de patrimoine personnel auto-hébergé. Vos comptes, vos lignes et votre historique, sur votre propre machine.
   image:
     file: ../../../assets/logo.svg
   actions:
     - text: Héberger votre instance
       link: /fr/install/requirements/
       icon: right-arrow
-    - text: Le code sur GitHub
+    - text: Les sources sur GitHub
       link: https://github.com/Metalhearf/badlen
       icon: external
       variant: minimal
@@ -21,30 +21,40 @@ hero:
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-Un foyer veut dire ici un compte : vous tenez tout le patrimoine sous votre propre
+Badlen réunit en un seul endroit tout ce que possède un foyer : comptes courants et
+comptes d'épargne, PEA et comptes-titres, assurance-vie, crypto, crowdlending, immobilier
+et les emprunts qui le financent. Il valorise ce qu'il peut valoriser seul, garde
+l'historique de l'ensemble, et répond aux questions qu'un relevé annuel ne traite jamais :
+ce que la ligne vaut aujourd'hui, ce qu'elle a rapporté, ce qu'elle coûte en frais, et si
+ce mois-ci prend la direction dont les dix prochaines années ont besoin.
+
+Tout tourne sur une seule machine, depuis deux conteneurs. Rien n'en sort.
+
+Un foyer veut dire ici un compte : vous tenez tout le patrimoine sous votre propre
 identifiant. Plusieurs personnes peuvent s'inscrire sur la même instance, et chacune ne
-voit que ses propres chiffres : il n'y a ni compte joint ni patrimoine partagé.
+voit que ses propres chiffres : il n'y a ni compte joint ni patrimoine partagé.
 
 Badlen est sous licence [AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE)
-et tenu par une seule personne sur son temps libre. Rien n'est encore publié : le fichier
+et tenu par une seule personne sur son temps libre. Rien n'est encore publié : le fichier
 `VERSION` indique `0.1.0-dev`, le dépôt ne porte aucune étiquette, et l'installation se
 fait en compilant les sources.
 
 <CardGrid>
-  <Card title="Auto-hébergement" icon="rocket">
-    Le premier démarrage, les variables qui comptent, et quoi lire quand la pile ne monte
-    pas. [Lire le guide](/fr/install/requirements/)
+  <Card title="Ce qu'il fait" icon="open-book">
+    Tout le produit en une page : les écrans, ce à quoi chacun répond, et ce qu'il contient
+    à côté des chiffres. [Lire la visite](/fr/start-here/what-it-does/)
   </Card>
-  <Card title="Sauvegardes" icon="approve-check">
-    Deux façons de sortir ses données d'une instance, et pourquoi elles ne sont pas
-    interchangeables. [Lire le guide](/fr/administration/backups/)
+  <Card title="Limites" icon="warning">
+    Aucune connexion bancaire, une seule devise, et des soldes que vous saisissez
+    vous-même. À lire avant d'installer. [Lire les limites](/fr/start-here/limitations/)
   </Card>
-  <Card title="Architecture" icon="setting">
-    Comment l'API, l'application web et le paquet partagé s'articulent.
-    [Lire la référence](https://github.com/Metalhearf/badlen/blob/main/docs/architecture.md)
+  <Card title="Le compte de démonstration" icon="laptop">
+    Seize ans de données d'exemple dans un compte qui refuse toute écriture. Il est livré
+    éteint : un administrateur l'allume depuis sa propre instance.
+    [Lire son fonctionnement](/fr/start-here/try-the-demo/)
   </Card>
-  <Card title="La surface /api/v1" icon="open-book">
-    Les routes qu'atteint une clé d'API, générées depuis le code lui-même.
-    [Lire la référence](https://github.com/Metalhearf/badlen/blob/main/docs/api-v1.md)
+  <Card title="Installer" icon="rocket">
+    Docker, trois secrets et une commande compose. Puis le premier compte, qui possède
+    l'instance. [Lire le guide](/fr/install/requirements/)
   </Card>
 </CardGrid>

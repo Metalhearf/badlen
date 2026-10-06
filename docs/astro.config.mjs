@@ -36,8 +36,16 @@ export default defineConfig({
       // its files in and they appear; nothing here has to be edited again, which is what
       // keeps eight parallel branches off this one file.
       sidebar: [
-        { label: 'Start here', items: [{ autogenerate: { directory: 'start-here' } }] },
-        { label: 'Install', items: [{ autogenerate: { directory: 'install' } }] },
+        {
+          label: 'Start here',
+          translations: { fr: 'Pour commencer' },
+          items: [{ autogenerate: { directory: 'start-here' } }],
+        },
+        {
+          label: 'Install',
+          translations: { fr: 'Installer' },
+          items: [{ autogenerate: { directory: 'install' } }],
+        },
         {
           label: 'First steps',
           translations: { fr: 'Premiers pas' },
@@ -70,6 +78,7 @@ export default defineConfig({
             { autogenerate: { directory: 'automation' } },
             {
               label: 'REST API',
+              translations: { fr: 'API REST' },
               link: 'https://github.com/Metalhearf/badlen/blob/main/docs/api-v1.md',
               attrs: { target: '_blank' },
             },
@@ -111,17 +120,23 @@ export default defineConfig({
             },
           ],
         },
-        { label: 'Help', items: [{ autogenerate: { directory: 'help' } }] },
+        {
+          label: 'Help',
+          translations: { fr: 'Aide' },
+          items: [{ autogenerate: { directory: 'help' } }],
+        },
         {
           // The same arrangement as Automation above, for the same reason. The
           // architecture note is `docs/architecture.md`, which three test files in this
           // repository cite by that path; a copy carried here would be the one nothing
           // holds against the code, so the section links out to it instead of holding one.
           label: 'Contributing',
+          translations: { fr: 'Contribuer' },
           items: [
             { autogenerate: { directory: 'contributing' } },
             {
               label: 'Architecture',
+              translations: { fr: 'Architecture' },
               link: 'https://github.com/Metalhearf/badlen/blob/main/docs/architecture.md',
               attrs: { target: '_blank' },
             },

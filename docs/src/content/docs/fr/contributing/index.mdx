@@ -1,0 +1,80 @@
+---
+title: Contribuer
+description: Faire tourner une copie de Badlen, les cinq commandes que sont les contrôles de qualité, et les conventions avec lesquelles se lit une pull request.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Le guide complet est
+[.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
+et c'est lui qui est tenu à jour. Cette page donne la forme du cycle, pour que vous sachiez
+dans quoi vous entrez avant de cloner. Le code, les commentaires et la documentation
+s'écrivent en **anglais** ; l'interface est livrée en français et en anglais, le français
+étant la langue source.
+
+## Le faire tourner
+
+Il vous faut Node 22.12 ou plus récent, pnpm 12.5.1, et Docker pour le PostgreSQL local.
+
+<Steps>
+
+1. `pnpm install`, puis `docker compose -f docker-compose.dev.yml up -d` pour la base de
+   données. Cette pile tourne sous son propre projet compose, si bien qu'elle se tient à
+   côté d'une instance auto-hébergée.
+
+2. Copiez `apps/api/.env.example` vers `apps/api/.env` et renseignez ses secrets, sinon
+   l'étape suivante s'arrête sur une URL de base de données vide.
+
+3. `pnpm --filter @badlen/shared build`, **avant** que quoi que ce soit d'autre ne passe
+   le typage : l'API lit ce paquet à travers sa sortie compilée.
+
+4. `pnpm --filter @badlen/api exec prisma migrate dev` pour le schéma, puis `pnpm dev`,
+   qui sert l'API sur `:3001` et l'application web sur `:5173`.
+
+</Steps>
+
+L'espace de travail compte quatre paquets : `apps/api` (NestJS, Prisma), `apps/web`
+(React, Vite, Tailwind), `packages/shared` (les types du domaine, le schéma d'import, la
+monnaie en Decimal) et `packages/mcp` ; `tools/` à côté d'eux porte les balayages lancés
+contre une instance vivante.
+
+## Les contrôles
+
+Les mêmes contrôles que lance la CI, depuis la racine du dépôt :
+
+```bash
+pnpm format:check
+pnpm -r lint
+pnpm -r typecheck
+pnpm -r test
+pnpm -r build
+```
+
+Les suites qui demandent un vrai PostgreSQL s'excluent elles-mêmes de ce passage, et la CI
+vérifie qu'aucune ne l'a fait. Rejouez-les comme le fait la CI, sur un port à vous :
+`PG_PORT=55613 pnpm live`.
+
+<Aside type="caution" title="Deux fichiers sont générés, pas écrits">
+  `docs/api-v1.md` vient du contrôleur, et un test relance le générateur et échoue à la moindre
+  différence, si bien qu'une route ou une portée que vous changez fait rougir la suite de l'API
+  jusqu'à ce que `pnpm api:reference` la réécrive. Le client Prisma est généré lui aussi : après
+  avoir modifié `schema.prisma`, relancez-le avec `pnpm --filter @badlen/api prisma:generate`.
+</Aside>
+
+## Ouvrir une pull request
+
+Un changement de schéma livre sa migration générée sous `apps/api/prisma/migrations`, une
+nouvelle chaîne visible par l'utilisateur existe à la fois dans `locales/fr` et
+`locales/en` avec les mêmes clés, et aucun chiffre réel, numéro de compte ou secret ne va
+dans le diff. Les sujets de commit sont concis et à l'impératif, comme dans _Add cost
+basis to positions view_. Gardez la prose en anglais, gardez-en les tirets dehors, et
+n'ajoutez aucune ligne de co-auteur.
+
+Les contributions sont sous licence
+[AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE), et le
+[code de conduite](https://github.com/Metalhearf/badlen/blob/main/.github/CODE_OF_CONDUCT.md)
+s'applique. Un problème de sécurité passe par
+[SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md), jamais
+par une pull request publique.

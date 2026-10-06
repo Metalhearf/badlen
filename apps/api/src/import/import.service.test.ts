@@ -424,6 +424,14 @@ describe('the import surface, against the prose that describes it', () => {
       // reader rather than to a contributor: the first thing somebody looks for is the
       // file drop, and the page has to say in its own words that there is none.
       'docs/src/content/docs/automation/import-statements.md',
+      // The French half of the three English pages in this list. The denial is the
+      // first thing a francophone reader looks for too, so it is carried in both
+      // languages rather than left to the English page: a translation that dropped it
+      // would leave the reader of /fr/ looking for a file drop this inventory says does
+      // not exist.
+      'docs/src/content/docs/fr/automation/import-statements.md',
+      'docs/src/content/docs/fr/help/faq.md',
+      'docs/src/content/docs/fr/start-here/limitations.md',
       // The site's FAQ, where "Where do I upload my CSV?" is the first question a
       // reader arrives with. It is the denial in the shortest form there is, and it
       // belongs in the inventory for the same reason the page it links to does.
