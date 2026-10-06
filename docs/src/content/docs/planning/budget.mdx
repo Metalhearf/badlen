@@ -1,0 +1,56 @@
+---
+title: Budget
+description: What comes in and goes out of your current accounts over a period you pick, with a spending breakdown, the recurring charges it detects, and a trend block.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`/budget` is the cashflow of your **current accounts**, over a period you choose. Nothing
+else feeds it: a savings passbook, a share plan or a wallet never appears here, whatever
+it holds.
+
+With no current account on file the page says so and offers to add one. The controls are
+not drawn before then, because they would narrow a set that does not exist.
+
+## The three controls
+
+| Control | What it does |
+| --- | --- |
+| **1M · 3M · 6M · 1A · Custom** | The period, counted back from today. *Custom* adds two date boxes and holds the page until both are filled. |
+| The account dropdown | **All checking accounts**, or one of them. It narrows the totals and the trend block together. |
+| **Aligned on start of month** | Snaps the period to whole calendar months: the start to the 1st, the end to the last day. |
+
+Without that switch, *1M* means the last thirty-odd days, which straddles two calendar
+months. Turn it on to compare like with like from one month to the next.
+
+## What it totals
+
+Four figures: **Inflows**, **Outflows**, **Available** (the difference) and **Savings
+rate** (available over inflows, rounded to the whole percent). Below them, one sentence
+restating all four, then the cashflow diagram: income sources on the left, your spending
+categories on the right, what is left over as its own branch.
+
+Over a period longer than a month, each of the first two figures also reads per month,
+against the last month of the period — *"Averages over the real length of the period, N
+months, against its last month."* A month still running counts only for the days elapsed.
+
+## Detected recurring expenses
+
+This card does not read the period above it. It looks over the **last twelve months** and
+asks for a shape: the same counterparty charged at a monthly cadence, with amounts that
+agree, and a charge recent enough to still be running. Twenty rows at most, biggest first.
+
+<Aside type="note" title="What it will not call recurring">
+A quarterly bill and an annual tax are regular without being monthly, a merchant charged
+twice in a month is not a subscription, and metered bills that swing by more than a
+quarter of their usual amount drop out. The card would rather miss one than invent one.
+</Aside>
+
+## Trends
+
+The last block draws income, expenses and savings rate month by month. It follows the
+period chips, with a floor of six months: below that, a trend has too few points to read,
+so *1M* and *3M* both draw six. A custom period says nothing about how many months to
+trend over, so it draws twenty-four. The block names the span it is showing, every time.
