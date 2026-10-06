@@ -1,0 +1,113 @@
+---
+title: MCP server
+description: Register Badlen's MCP server with Claude Code or Claude Desktop so your own Claude reads your statements and pushes the operations in.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Badlen ships an MCP server exposing eight tools over the `/api/v1` surface. It is how a
+whole statement gets into the product at once.
+
+```
+Your statements ──▶ Claude Code / Desktop ──▶ MCP tools ──▶ Badlen /api/v1
+                     reads and extracts       import_transactions   dedup, write
+                     (your subscription)
+```
+
+Your Claude client reads the files, on your machine, on your subscription. The server is a
+stdio bridge and holds no model, so Badlen never calls the Anthropic API, no model key is
+ever stored on the server, and nothing from a statement reaches Badlen except operations
+that have already been extracted.
+
+<Aside type="note">
+With no Claude client, this page buys you nothing: operations are then typed one at a time
+from the ledger of an account.
+</Aside>
+
+## Set it up
+
+<Steps>
+
+1. Have a running Badlen instance. The server defaults to `http://localhost:3001`.
+
+2. Run `pnpm install` at the repository root, which pulls the MCP SDK.
+
+3. Issue an [API key](/automation/api-keys/) carrying exactly five permissions:
+   `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
+   `transactions:write`.
+
+4. Register the server with your client. The path to `server.mjs` must be absolute: the
+   client does not start it from inside the repository.
+
+   <Tabs>
+   <TabItem label="Claude Code">
+   ```bash
+   claude mcp add badlen \
+     -e BADLEN_URL=http://localhost:3001 \
+     -e BADLEN_API_KEY=sk_your_key \
+     -- node /absolute/path/to/packages/mcp/src/server.mjs
+   ```
+   </TabItem>
+   <TabItem label="Claude Desktop">
+   ```json title="claude_desktop_config.json"
+   {
+     "mcpServers": {
+       "badlen": {
+         "command": "node",
+         "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+         "env": {
+           "BADLEN_URL": "http://localhost:3001",
+           "BADLEN_API_KEY": "sk_your_key"
+         }
+       }
+     }
+   }
+   ```
+   </TabItem>
+   </Tabs>
+
+</Steps>
+
+<Aside type="caution" title="A key short of one does not complain at once">
+A key missing a permission is accepted at creation. The failure arrives later, as a `403`,
+the first time Claude calls the one tool that needed it — while every other tool keeps
+working. Tick all five.
+</Aside>
+
+## The eight tools
+
+| Tool | What it does |
+| --- | --- |
+| `list_accounts` | The accounts, with id, name, type and value, so Claude knows where to import |
+| `get_net_worth` | Net worth and allocation by asset class |
+| `get_positions` | Holdings by security, with latent and realised gains |
+| `create_account` | Create an account to import into |
+| `set_balance` | Set a manual account's balance on a given day |
+| `add_holding` | Add a fund or ETF line by ISIN, price resolved automatically |
+| `reconcile_transactions` | Dry run: compare a batch against the account without writing |
+| `import_transactions` | Write the batch, deduplicated |
+
+None of them deletes anything.
+
+## Importing a statement
+
+Point your client at the files and ask it, in plain words, to import them into Badlen. It
+normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
+its questions with you, then calls `import_transactions` once you have answered.
+Re-running the same statement is safe: duplicates are skipped. What that second call does
+with the batch is on the [import page](/automation/import-statements/).
+
+## When a call fails
+
+| What you see | What it means |
+| --- | --- |
+| `401` on every tool | The key is absent, unknown, revoked or expired |
+| `403` on one tool | The key was issued without the permission that tool needs |
+| `400` on an amount | Amounts travel as decimal strings; a JSON number is refused outright |
+| `400` on a date | A date is ten characters, `YYYY-MM-DD`, not a timestamp |
+
+Every route the tools reach is written out in the
+[REST API reference](https://github.com/Metalhearf/badlen/blob/main/docs/api-v1.md),
+generated from the controller rather than typed by hand.

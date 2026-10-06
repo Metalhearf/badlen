@@ -420,6 +420,10 @@ describe('the import surface, against the prose that describes it', () => {
       'apps/web/src/i18n/locales/en/wealth.json', // the hub note: through MCP, not the web
       'apps/web/src/i18n/locales/fr/wealth.json',
       'docs/architecture.md', // the import section, and the tables that stood behind it
+      // The site's page on the one import route there is, which denies the parser to the
+      // reader rather than to a contributor: the first thing somebody looks for is the
+      // file drop, and the page has to say in its own words that there is none.
+      'docs/src/content/docs/automation/import-statements.md',
       // The documentation site's copy of that same page, carried word for word.
       // It stops being a second entry when the original goes and the site holds
       // the only copy.

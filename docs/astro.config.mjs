@@ -40,7 +40,22 @@ export default defineConfig({
           label: 'Settings and security',
           items: [{ autogenerate: { directory: 'settings-and-security' } }],
         },
-        { label: 'Automation', items: [{ autogenerate: { directory: 'automation' } }] },
+        {
+          // The one section with an entry that is not a page of this site. The /api/v1
+          // reference is generated from the controller by `tools/api-reference.mjs` and
+          // held against it by `public-api-reference.test.ts`; a copy carried here would
+          // drift the day a route changes, with no test watching the copy. So the section
+          // links out to the generated file instead of holding one.
+          label: 'Automation',
+          items: [
+            { autogenerate: { directory: 'automation' } },
+            {
+              label: 'REST API',
+              link: 'https://github.com/Metalhearf/badlen/blob/main/docs/api-v1.md',
+              attrs: { target: '_blank' },
+            },
+          ],
+        },
         {
           label: 'Administration',
           items: [{ autogenerate: { directory: 'administration' } }],
