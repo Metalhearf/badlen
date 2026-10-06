@@ -428,6 +428,9 @@ describe('the import surface, against the prose that describes it', () => {
       // It stops being a second entry when the original goes and the site holds
       // the only copy.
       'docs/src/content/docs/contributing/architecture.md',
+      // The site's Limitations page, which denies the parser to a reader deciding
+      // whether to install: no CSV upload in the interface, the /v1 surface instead.
+      'docs/src/content/docs/start-here/limitations.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });

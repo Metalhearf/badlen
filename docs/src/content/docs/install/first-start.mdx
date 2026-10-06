@@ -1,0 +1,64 @@
+---
+title: First start
+description: The first account created on a Badlen instance becomes its administrator; then close sign-ups and decide about the demo.
+sidebar:
+  order: 4
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The instance is up and the login page is open. What happens next decides who owns it.
+
+<Aside type="danger" title="The first account becomes the administrator">
+  There is no setup wizard and no default account. The very first real account created on a fresh
+  instance is given the role `admin`; every account created after it is an ordinary user. Nothing on
+  the sign-up form says so, and the role is not offered as a choice — whoever registers first owns
+  the instance.
+</Aside>
+
+The demonstration account does not count. It is created with `isDemo` set and carries the
+role `user`, so an instance seeded with the demo still hands administration to the first
+real person who signs up.
+
+<Steps>
+
+1. On the login page, follow **Create an account**. Email, username and a password of at
+   least twelve characters; the rule is written under the field, and a password that is
+   long but guessable is refused with a reason rather than accepted.
+
+2. You are signed in, and you are the administrator. **Settings → Administration** is now
+   drawn in your settings, and only in yours.
+
+3. Close sign-ups there, unless the instance is meant to take more people. The toggle is
+   stored in the database and, from the first time it is used, it wins over
+   `REGISTRATION_ENABLED` in `.env`: setting that variable to `false` afterwards leaves
+   sign-ups open.
+
+4. Decide about the [demonstration account](/start-here/try-the-demo/) on the same
+   screen. It is off unless `DEMO_SEED_ENABLED=true` was set before the first start.
+
+</Steps>
+
+## If you registered second
+
+An ordinary user cannot promote themselves, and the Administration tab is not drawn for
+them. There is one way back, and it is not a command: when an instance starts with no
+administrator at all — which happens once the only one has deleted their account — the
+oldest remaining real account is promoted on that start, and the log says whose it was.
+Short of that, the role is given once, at the first registration, and nothing reassigns
+it.
+
+## Forgotten password, with no mail server
+
+Badlen sends no email. A reset request writes the link to the application log instead,
+valid one hour, and an administrator with server access reads it:
+
+```bash
+docker compose logs app | grep "reset link"
+```
+
+The link is built from `PUBLIC_URL`, so a stale value there sends you to an address that
+answers nothing.
+
+Next: [Behind a proxy](/install/behind-a-proxy/) if the instance is to be reached from
+outside the machine.

@@ -1,0 +1,73 @@
+---
+title: Docker Compose
+description: The five commands that put a Badlen instance up, and how to tell a healthy stack from one that only looks healthy.
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+<Steps>
+
+1. Get the sources and copy the environment file.
+
+   ```bash
+   git clone https://github.com/Metalhearf/badlen.git
+   cd badlen
+   cp .env.example .env
+   ```
+
+2. Fill in the three secrets, as [Configuration](/install/configuration/) spells out. The
+   stack will not come up before they are set.
+
+   ```bash
+   $EDITOR .env
+   ```
+
+3. Build the image and start both containers.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   The first build takes minutes. The application then applies its pending migrations
+   itself and starts serving; nothing has to be run against the database by hand.
+
+4. Open **`http://localhost:8080`**, or whatever `WEB_PORT` you chose. The first screen
+   is the login page, and [First start](/install/first-start/) is what happens there.
+
+</Steps>
+
+## Checking it came up
+
+```bash
+docker compose ps
+docker compose logs app | tail -30
+```
+
+<Aside type="caution" title="A restarting container still reports Up">
+  The application takes itself down rather than answer against a schema or a configuration it does
+  not match, and Docker restarts it. A misconfigured stack therefore goes on reporting the app as
+  `Up` with its health check `starting`, because the container never lives long enough to fail one.
+  Read the log.
+</Aside>
+
+A stack whose `.env` still has an empty secret never reaches that log at all: compose
+refuses to interpolate the file and prints the missing variable and the command that
+fills it, for every empty one in the same pass.
+
+## Stopping and restarting
+
+```bash
+docker compose stop       # containers stopped, nothing removed
+docker compose down       # containers and network removed; the volume is untouched
+docker compose up -d      # back up, without rebuilding the image
+```
+
+<Aside type="danger">
+  Only `docker compose down -v` deletes the volume, and with it everything the database holds.
+  Nothing else in this page removes data.
+</Aside>
+
+Next: [First start](/install/first-start/), where the first account is created and takes
+ownership of the instance.
