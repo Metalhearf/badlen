@@ -41,7 +41,7 @@ Nothing in them leaves your instance.
 Three places, and they are the reason the questionnaire is worth filling in:
 
 - The **risk profile** on the same page, which scores your exposure from 0 to 100 and reads
-  nothing but the weight of each asset class in your wealth -- the questionnaire does not move
+  nothing but the weight of each asset class in your wealth — the questionnaire does not move
   that score, it frames it.
 - The **emergency fund**, whose recommended target rises with dependents, home ownership and
   age. [Your safety net](/first-steps/your-safety-net/) is the page about setting it.

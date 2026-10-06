@@ -16,8 +16,7 @@ either. Its address still answers, but you have to type it.
 
 ## The ten categories
 
-Each card opens a page of its own, addressed by one French word
-(`packages/shared/src/domain.ts`):
+Each card opens a page of its own, addressed by one French word:
 
 | Page | Category | What files there |
 | --- | --- | --- |
@@ -62,4 +61,10 @@ Clicking a row opens the account, at `/<category>/compte/<id>`. It has three tab
 A tab bar over the wealth screen offers **Overview**, **Your operations** (`/operations`),
 the single ledger of every payment in and out, and **Your lines** (`/lignes`), every
 security you hold whatever the account. The last one is drawn only once you hold a line.
+
+This **Overview** is the wealth screen itself, `/patrimoine`, and not the landing screen
+at `/`, which the left-hand menu also calls Overview. Two screens, one English word; the
+French interface tells them apart as *Vue d'ensemble* here and *Synthèse* there.
 </Aside>
+
+{/* Held by packages/shared/src/domain.ts. */}

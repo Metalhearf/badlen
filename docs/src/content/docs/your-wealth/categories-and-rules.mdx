@@ -13,10 +13,10 @@ redirects here.
 
 ## The tree you start with
 
-A new account is seeded with **19 top-level families and 87 subcategories**
-(`apps/api/src/categories/default-taxonomy.ts`): fourteen families of spending, three of
-income — *Revenus*, *Revenus du patrimoine*, *Remboursements* — and two that are neither,
-*Épargne et placements* and *Mouvements internes*.
+A new account is seeded with **19 top-level families and 87 subcategories**: fourteen
+families of spending, three of income — *Revenus*, *Revenus du patrimoine*,
+*Remboursements* — and two that are neither, *Épargne et placements* and *Mouvements
+internes*.
 
 Cheques, withdrawals and transfers file under *Mouvements internes* because they are means
 of payment rather than natures of spending, and putting money on a passbook is a move too,
@@ -55,8 +55,7 @@ operations it would catch.
 **Recategorize** does not rewrite anything. It runs exactly the same pass as *Categorize
 automatically* on the operations page: it reads the operations that have **no category**
 and files what it recognises. An operation that already carries a category is never
-touched, even by a rule you have just written
-(`apps/web/src/pages/settings/CategoriesTab.tsx`).
+touched, even by a rule you have just written.
 </Aside>
 
 So a rule added today applies to what is still unfiled, and to everything that arrives
@@ -64,5 +63,7 @@ afterwards — not retroactively to what you have already sorted. To refile some
 already categorized, change it on its own row in the ledger.
 
 Deleting a category leaves the operations filed under it — they become uncategorized
-rather than disappearing — but it does take its own rules with it
-(`apps/api/prisma/schema.prisma`).
+rather than disappearing — but it does take its own rules with it.
+
+{/* Held by apps/api/src/categories/default-taxonomy.ts,
+    apps/web/src/pages/settings/CategoriesTab.tsx and apps/api/prisma/schema.prisma. */}

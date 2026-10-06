@@ -9,8 +9,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 A **line** is one security or one coin held inside an account: an ETF, a fund, a share, a
 token. Four account types hold lines — PEA, securities account, life insurance and crypto
-wallet (`apps/web/src/lib/accounts.ts`) — and their value is the sum of their lines rather
-than a balance you typed.
+wallet — and their value is the sum of their lines rather than a balance you typed.
 
 ## Two places to read them
 
@@ -29,8 +28,8 @@ sectors and top holdings. Both are answers no other screen gives.
 ## The cash pocket
 
 A PEA, a securities account and a crypto wallet carry a **Cash** pocket beside their
-securities (`packages/shared/src/domain.ts`). It appears in the lines table as a row of
-its own, with no gain: it is money, not a holding that grew.
+securities. It appears in the lines table as a row of its own, with no gain: it is money,
+not a holding that grew.
 
 **State a cash balance** records it, and each figure is dated — the pencil corrects one,
 the bin removes it. An empty pocket says so: *this envelope's cash account is empty*.
@@ -65,3 +64,5 @@ typed by hand becomes the truth again the day every lot is deleted.
 
 A line that is worth nothing — a delisted share, a wound-up fund, a dead token — is
 declared so here: it values at zero and the loss keeps counting.
+
+{/* Held by apps/web/src/lib/accounts.ts and packages/shared/src/domain.ts. */}

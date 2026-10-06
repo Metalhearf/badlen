@@ -9,12 +9,18 @@ Badlen records what a household owns, values what it can, and keeps the history.
 account types cover the ordinary shapes: current and savings accounts, securities
 accounts, equity savings plans, life insurance, crypto wallets, crowdlending, property,
 loans, physical objects, and a catch-all. They are filed under ten categories, each with
-its own screen.
+its own screen. A household here is one account: a second person on the same instance
+keeps an estate of their own that neither of you sees from the other — [Managing
+users](/administration/users/).
+
+The interface itself reads in French or English, picked in Settings and switched whenever
+you like. The addresses stay French in both: `/patrimoine` is the wealth screen whichever
+language you read it in, and this site writes them the way the browser shows them.
 
 ## Where you stand
 
-**Overview** is the landing screen: net worth over time, the split across categories, and
-the recent movement. The curve is read over ten windows, from the last 24 hours to
+**Overview** is the landing screen, at `/`: net worth over time, the split across
+categories, and the recent movement. The curve is read over ten windows, from the last 24 hours to
 everything you hold history for. One button here, **Hide amounts**, blanks every figure
 in the whole application — it is the privacy switch of the product, and this is its only
 switch.
@@ -27,11 +33,11 @@ holds.
 
 ## What it is doing
 
-**Evolution** draws allocation drift and portfolio change. **Performance** offers two
-readings that answer different questions: the whole estate in euros, and the invested
-portfolio as a percentage. **Fees** collects what each platform and each product costs
-you, in editable tables. **Projections** compounds what you hold against milestones you
-set, and states a financial-independence figure.
+**[Evolution](/planning/evolution/)** draws allocation drift and portfolio change.
+**Performance** offers two readings that answer different questions: the whole estate in
+euros, and the invested portfolio as a percentage. **Fees** collects what each platform
+and each product costs you, in editable tables. **Projections** compounds what you hold
+against milestones you set, and states a financial-independence figure.
 
 ## What you are aiming at
 
@@ -52,8 +58,13 @@ once file the operations that follow.
 
 **Simulators** is eight calculators — net-worth projection, compound interest, a savings
 goal, a Monte-Carlo run, a mortgage, a monthly budget drawn as an editable Sankey,
-monetary erosion, and the rule of 72. **Learn** is a finance course in eight chapters
-with quizzes, a glossary of concepts, and a wealth pyramid.
+monetary erosion, and the rule of 72. **Learn**, at `/apprendre`, is a finance course in
+eight chapters with quizzes, a glossary of concepts and a wealth pyramid. It is part of
+the product rather than of this site, and three screens read their thresholds from it.
+
+A ring at the top of the sidebar counts twenty-four small things to do, in four tiers,
+each naming what the application can tell you once it is done —
+[Progress and achievements](/first-steps/progress/).
 
 Settings hold the profile and the investor questionnaire, the appearance, the categories
 and rules, security and two-factor authentication, API keys and the MCP server, the data

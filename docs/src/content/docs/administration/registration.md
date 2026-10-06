@@ -3,7 +3,7 @@ title: Open registration
 description: The switch that decides whether a visitor can open an account on your instance, where it is stored, and why the tab holding it may not be there.
 ---
 
-**Settings -> Administration -> Open registration.** While it is on, any visitor reaching the
+**Settings → Administration → Open registration.** While it is on, any visitor reaching the
 instance can open an account of their own. Turn it off once the people who should be on it are on
 it, which on a household instance is after the second or third sign-up.
 
@@ -44,5 +44,5 @@ on an account that is not an administrator redirects to the landing tab rather t
 page with no way out. Those two together are why "I cannot find the setting" and "I am not an
 administrator on this instance" look identical from the browser.
 
-[Managing users](/administration/users/) says where the admin role comes from: nothing in the
-interface grants it, and the first one is promoted at boot when the instance has none.
+The role itself comes from whoever created the instance's first account —
+[First start](/install/first-start/).

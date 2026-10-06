@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-**Settings -> Security.** Three cards, in the order of what they protect: the password that
+**Settings → Security.** Three cards, in the order of what they protect: the password that
 opens the account, the second factor that stands behind it, and the list of devices currently
 signed in.
 
@@ -18,7 +18,7 @@ at least **12 characters** and at most 200; every character is accepted, and no 
 rule asks for a digit or a symbol.
 
 Length alone is not the whole bar. The API scores the password and refuses one that is
-guessable even when it is long enough, naming the part that gives it away -- a common word, a
+guessable even when it is long enough, naming the part that gives it away — a common word, a
 keyboard walk, a date, a repeated fragment. `motdepasse12345` is fifteen characters and is
 turned down.
 
@@ -47,7 +47,7 @@ every sign-in. It is off until you turn it on.
 
 <Aside type="caution" title="The codes are shown once">
 Closing that panel destroys the only copy. If you lose them, **Regenerate the codes** on the
-same card mints a fresh set -- it needs only the session you are already in -- and the old set
+same card mints a fresh set — it needs only the session you are already in — and the old set
 stops working the moment the new one is drawn.
 </Aside>
 
@@ -66,7 +66,7 @@ no code could ever satisfy it. That one case asks for your **password** instead 
 ## Connected devices
 
 Every signed-in session is listed with its browser, its IP address, the day it started and the
-day it expires -- seven days after it was opened, unless the instance was configured otherwise.
+day it expires — seven days after it was opened, unless the instance was configured otherwise.
 Your own is marked *current session*.
 
 **Revoke** ends one of them. **Sign out the others** ends all but yours in one press. Neither

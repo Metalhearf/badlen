@@ -10,6 +10,8 @@ be a second `docker compose up` either: the compose file pins its project name, 
 it recreates the stack you are running rather than standing a copy beside it. Build the image under
 a name of your own and run the pair by hand.
 
+## Standing a copy beside your instance
+
 <Steps>
 
 1. A network and a database that are nobody else's.
@@ -48,6 +50,8 @@ a name of your own and run the pair by hand.
    ```
 
 </Steps>
+
+## The two secrets on that run
 
 Both secrets on that `docker run` are generated rather than typed, and the access one especially:
 the boot check refuses a `JWT_ACCESS_SECRET` shorter than 16 characters, and a container it refuses

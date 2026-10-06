@@ -17,8 +17,7 @@ Four controls sit on it:
 
 - **Net worth / Gross worth.** Net subtracts your loans and liabilities; gross does not.
 - **The period**, as a row of ten chips: 24h, 7D, 1M, 3M, YTD, 1Y, 2Y, 3Y, 5Y and All.
-  Ten everywhere, so the one you chose as your default in Settings is always selectable
-  (`packages/shared/src/perf.ts`).
+  Ten everywhere, so the one you chose as your default in Settings is always selectable.
 - **Chart reading**: *Total as a curve*, one line, or *Composition by category*, the same
   total split into bands. The second only appears where there is something to split.
 - **Categories shown.** Ticking none means every category: the way back is the *All
@@ -57,7 +56,9 @@ It has two doors and they are one setting:
 - the **Hide amounts** entry in the user menu, at the foot of the sidebar.
 
 Masking from the figure and then opening the menu finds the menu already offering *Show
-amounts* (`apps/web/src/components/PrivacyToggle.tsx`).
+amounts*.
+
+{/* Held by apps/web/src/components/PrivacyToggle.tsx and packages/shared/src/perf.ts. */}
 
 The choice is a preference on your account rather than a browser setting, so it follows
 you to another device, and it is read before the first paint: amounts are never drawn and

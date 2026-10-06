@@ -15,7 +15,7 @@ with the key that is gone.
 ## Your provider API keys
 
 The row is there, the last four characters beside it are in the clear, and the value cannot be read.
-Settings -> Access marks such a key **unreadable** rather than configured, and says to paste it
+Settings → Access marks such a key **unreadable** rather than configured, and says to paste it
 again; a wallet sync refuses with the same sentence rather than blaming the provider. Delete the
 line, paste the key, and that half is over.
 

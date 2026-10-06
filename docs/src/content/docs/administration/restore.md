@@ -3,7 +3,7 @@ title: Restoring an export
 description: Putting a JSON export back into an account, and picking up a restore that was interrupted halfway.
 ---
 
-**Settings -> Data -> Your data -> Import a file.** The restore merges into the account you are
+**Settings → Data → Your data → Import a file.** The restore merges into the account you are
 signed in as. It never creates an account and never changes who you are, so on a fresh instance you
 sign up first, with any email and password you like, and restore into that.
 

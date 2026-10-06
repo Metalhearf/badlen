@@ -7,6 +7,8 @@ This is the copy that puts a machine back: the whole database, every reader, int
 A single reader's file goes back through the interface instead, under
 [Restoring an export](/administration/restore/).
 
+## The sequence
+
 ```bash
 export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
 docker compose down
@@ -38,13 +40,15 @@ restore that failed halfway looks like one that worked.
 The count is to the restore what the completion marker is to the dump, and it comes before the app
 rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation that
 does not exist, mean nothing was restored. Bring the app up on an empty database and it applies the
-migrations and serves a sign-up page, which looks exactly like a first install -- the one thing a
+migrations and serves a sign-up page, which looks exactly like a first install — the one thing a
 restore is not supposed to look like.
 
 :::caution
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and seen
 your figures.
 :::
+
+## If the instance carries another key
 
 If the instance you are restoring into carries a different `SECRET_ENCRYPTION_KEY`, read
 [Restoring under another key](/administration/encryption-key/) before you sign in: two things come

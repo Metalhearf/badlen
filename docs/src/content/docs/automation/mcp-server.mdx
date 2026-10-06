@@ -32,13 +32,18 @@ from the ledger of an account.
 
 1. Have a running Badlen instance. The server defaults to `http://localhost:3001`.
 
-2. Run `pnpm install` at the repository root, which pulls the MCP SDK.
+2. Have Node and pnpm on the machine the client runs on. The server is a Node script
+   your Claude client starts directly, outside Docker, so a machine that only followed
+   [Install](/install/requirements/) is short of both: `node` 22.12 or newer and
+   `pnpm` 12, the versions the repository pins in its root `package.json`.
 
-3. Issue an [API key](/automation/api-keys/) carrying exactly five permissions:
+3. Run `pnpm install` at the repository root, which pulls the MCP SDK.
+
+4. Issue an [API key](/automation/api-keys/) carrying exactly five permissions:
    `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
    `transactions:write`.
 
-4. Register the server with your client. The path to `server.mjs` must be absolute: the
+5. Register the server with your client. The path to `server.mjs` must be absolute: the
    client does not start it from inside the repository.
 
    <Tabs>

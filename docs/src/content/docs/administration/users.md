@@ -3,7 +3,7 @@ title: Managing users
 description: The administration tab lists every account on the instance, what each one holds, and the two deletions it refuses.
 ---
 
-**Settings -> Administration.** The tab is drawn only for an account whose role is `admin`;
+**Settings → Administration.** The tab is drawn only for an account whose role is `admin`;
 [Open registration](/administration/registration/) says where that role comes from and why the
 tab may not be there at all.
 
@@ -33,7 +33,7 @@ take an export from that reader's own session first.
 
 Two deletions are refused outright:
 
-- **Your own.** `You cannot delete your own account here.` Settings -> Data holds the one that
+- **Your own.** `You cannot delete your own account here.` Settings → Data holds the one that
   deletes your own, and it asks for your password.
 - **The last administrator.** `The last administrator cannot be deleted.` The count ignores the
   demonstration account, which is read-only and administers nothing, so an admin badge on it never
@@ -53,8 +53,9 @@ That is how a single-reader install older than this screen ends up with one. The
 rather than fatal when the database is not up yet, and runs again at the next start.
 
 :::caution
-A _second_ administrator is not something this screen can make. Promoting one means writing
-`role = 'admin'` on that row against the database by hand.
+A _second_ administrator is not something this screen can make, and is made by hand against
+the database — [First start](/install/first-start/) carries the command with the rest of
+where the role comes from.
 :::
 
 ## The routes behind it

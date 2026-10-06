@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-**Settings -> Appearance.** Five preferences, saved to your account rather than to the browser,
+**Settings → Appearance.** Five preferences, saved to your account rather than to the browser,
 so they follow you to every device you sign in from.
 
 ## Palette
@@ -29,7 +29,7 @@ changes with it, including in the middle of a session.
 are fetched when you pick it, so the switch is a moment slower the first time and instant
 afterwards.
 
-URL stay French in both languages: `/patrimoine` is the wealth screen whichever one you read in.
+URLs stay French in both languages: `/patrimoine` is the wealth screen whichever one you read in.
 
 ## Date format
 
@@ -46,4 +46,4 @@ notation you type and echoes back the day it understood.
 
 The window the dashboard and an account's performance view open on, among ten: 24 hours,
 7 days, 1 month, 3 months, year to date, 1 year, 2 years, 3 years, 5 years, and everything. It
-is a starting point only -- changing the window on a page does not change this preference.
+is a starting point only — changing the window on a page does not change this preference.

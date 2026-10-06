@@ -5,9 +5,9 @@ sidebar:
   order: 2
 ---
 
-Five things Badlen does not do. None of them is a missing feature waiting its turn: each
-one follows from a decision written into the code, and knowing them before you install is
-the point of this page.
+Five things Badlen does not do, and what the five leave on your hands each month. None of
+the five is a missing feature waiting its turn: each one follows from a decision written
+into the code, and knowing them before you install is the point of this page.
 
 ## No bank connection
 
@@ -27,9 +27,23 @@ a loan is a figure you state, on a date, and correct later if it was wrong. Badl
 every stated balance and builds the history from them; it never guesses one.
 
 What it does resolve by itself is the price of a security. A holding is declared by its
-ISIN and a quantity, and the quote comes from a price source without you typing it. So
+ISIN and a quantity, and the quote comes from an outside source without you typing it. So
 the arithmetic is automatic and the input is declarative — which also means a portfolio
 left untouched for six months reports six-month-old balances, honestly labelled as such.
+
+Three sources answer, and none of them is an account you open:
+[OpenFIGI](https://www.openfigi.com/) turns an ISIN into a listing's ticker,
+[Yahoo Finance](https://finance.yahoo.com/) quotes that listing, and
+[CoinGecko](https://www.coingecko.com/) quotes crypto in euros, with
+[Binance](https://www.binance.com/) filling in the long history it has and CoinGecko does
+not. A free CoinGecko Demo key and an OpenFIGI key raise the rate limits and are both
+optional — [Configuration](/install/configuration/) lists them. A crypto wallet declared
+by its public address is read from the chain itself instead.
+
+So what Badlen quotes is what those three can name: ETFs, shares and funds that have an
+ISIN and a listing, and the coins CoinGecko carries. What they do not quote is everything
+else you hold — a euro fund, an SCPI, a life-insurance contract, a property, a savings
+book, a loan. Those have no listing anywhere, so their value is the figure you state.
 
 ## One currency, and no conversion
 
@@ -62,3 +76,17 @@ docker compose logs app | grep "reset link"
 
 That is a self-hosting consequence rather than a design one, and it is the reason a
 single-reader instance should keep its password somewhere it can be found.
+
+## What it asks of you each month
+
+The part that moves on its own needs nothing: a nightly run refreshes every quote and
+records the day's net worth, and a wallet's **Synchronise** button reads the chain. The
+part that does not is the hand — one balance per account whose value you state, entered
+when it moves, and the operations, typed one at a time from the register or written in
+batches through `/api/v1`.
+
+How long that takes is not a figure this project has measured, and it follows what you
+hold: an instance of three savings books and an ETF is a few balances a quarter, one that
+tracks every operation on a current account is the register, every week. Nothing is due
+on a schedule and nothing breaks if you skip a month — the history holds the last figure
+you stated, labelled with the day you stated it.

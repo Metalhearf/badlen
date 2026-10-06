@@ -42,8 +42,8 @@ really are the last three months rather than three months around a deployment.
 
 ## What it refuses
 
-The account carries `isDemo` on its user row, and `ReadOnlyGuard` sits in front of every
-request. Anything that is not a `GET`, `HEAD` or `OPTIONS` is refused with `403` and this
+The account is marked as the demonstration one and a guard sits in front of every request
+it makes. Anything that is not a `GET`, `HEAD` or `OPTIONS` is refused with `403` and this
 sentence: _The demonstration is read-only: you can browse everything, but nothing can be
 changed on this shared account._
 

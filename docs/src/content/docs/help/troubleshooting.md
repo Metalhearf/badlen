@@ -50,8 +50,7 @@ the account counts it apart rather than folding a silent zero into a total.
 ## Two things a restored instance cannot open
 
 An instance restored under a different `SECRET_ENCRYPTION_KEY` holds a provider key and a
-two-factor secret it cannot read. The key reads as **unreadable** and is pasted again; the
-authenticator produces codes nothing can check, so a **recovery code** is the only way in.
+two-factor secret it cannot read, and every figure beside them comes back.
 [Restoring under another key](/administration/encryption-key/) walks out of both.
 
 ## A restore that stopped halfway

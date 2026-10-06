@@ -15,7 +15,7 @@ Two ways out of a Badlen instance, and they are not interchangeable.
 Take both. The JSON export is the one that survives a schema change; the dump is the one that
 restores an instance without you signing up again.
 
-The JSON export is a reader's own button, under Settings -> Data. This page covers the operator's
+The JSON export is a reader's own button, under Settings → Data. This page covers the operator's
 copy. [Restoring an export](/administration/restore/) and [Reloading a dump](/administration/reload-dump/)
 cover putting each one back.
 
@@ -48,7 +48,7 @@ Neither is a backup while it sits on the same disk as the database.
 
 ## Before erasing your figures
 
-Settings -> Data offers a third thing, between resetting the progress and deleting the account:
+Settings → Data offers a third thing, between resetting the progress and deleting the account:
 erasing every figure and keeping the account. It takes the accounts, positions, balances,
 transactions, categories, snapshots, provider keys and the investor questionnaire, and leaves your
 email, your password, your second factor, your API keys and your achievements, so you stay signed in

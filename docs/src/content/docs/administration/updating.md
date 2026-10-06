@@ -48,7 +48,7 @@ interface until the next reload.
 
 ## Which version is running
 
-Settings -> About says so, on every installation. It reads the `VERSION` file committed in the
+Settings → About says so, on every installation. It reads the `VERSION` file committed in the
 repository, which the image carries, so it works on a build made from a downloaded source archive
 with no git history at all. That is the number to quote in a bug report. Between two releases it
 carries a `-dev` suffix, meaning a build made from `main` rather than from a tag;

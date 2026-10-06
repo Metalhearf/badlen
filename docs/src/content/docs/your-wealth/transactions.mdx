@@ -22,8 +22,8 @@ route](/automation/import-statements/), driven from outside the browser.
 ## Reading the list
 
 Operations load **200 at a time**, newest first, and **Load the next ones** fetches the
-rest (`packages/shared/src/domain.ts`). The header counts what is loaded against the
-total, so a page showing 200 of 5,304 says so.
+rest. The header counts what is loaded against the total, so a page showing 200 of 5,304
+says so.
 
 Six filters narrow it:
 
@@ -47,8 +47,9 @@ Every row carries a category dropdown, a note, **Edit** and **Delete**.
 <Aside type="caution" title="It never overwrites a category you have">
 **Categorize automatically** reads the label of each operation that has **no category**
 and files it by merchant and keyword. An operation already filed is left exactly as it is,
-whatever the rules would say about it today
-(`apps/api/src/transactions/transactions.service.ts`).
+whatever the rules would say about it today.
+
+{/* Held by apps/api/src/transactions/transactions.service.ts. */}
 </Aside>
 
 It runs in two layers: your own rules first, in priority order, then the built-in keyword
