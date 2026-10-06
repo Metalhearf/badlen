@@ -16,8 +16,8 @@ import tailwindcss from '@tailwindcss/vite';
 // `src/content/docs/fr/docs/` at `/fr/docs/...`, the locale segment first.
 // (withastro/starlight discussion #966; a `base` option is proposed there, not shipped.)
 // Astro's own `base` was the other candidate and is the wrong tool: it prefixes the whole
-// deployment, which would take the product showcase planned in `src/pages/` down to
-// /docs/ with the documentation instead of leaving the root to it.
+// deployment, which would take the product's front page in `src/pages/` down to /docs/
+// with the documentation instead of leaving the root to it.
 export default defineConfig({
   // The origin the site is published under. Nothing in the pages depends on it, and the
   // development server does not need it, but three things a published site owes a reader
@@ -35,30 +35,33 @@ export default defineConfig({
   //    which no crawler reads.
   site: 'https://badlen.fr',
 
-  // `/` is answered by the showcase in `src/pages/`, so the one address left without a
-  // page is the French locale root: a reader who trims `/fr/docs/something/` back to
-  // `/fr/` would be served the 404 page, in English, for having stayed in French. The
-  // redirect sends them to the French documentation home instead.
+  // Both locale roots are pages now and neither redirects. `/` is the English front page
+  // and `/fr/` the French one, in `src/pages/` and `src/pages/fr/`.
   //
-  // The English `/` had the same line until the showcase landed. It is gone rather than
-  // kept pointing elsewhere: two routes cannot claim one address, and a reader who types
-  // `badlen.fr` now meets the product rather than the documentation. The day the showcase
-  // writes a French half, this line goes the same way.
-  // The two new showcase dressings choose their type rather than inheriting the user
-  // agent's. Astro's own fonts API is what serves it: it downloads each family at build
-  // time and writes the files into `_astro/fonts/`, so a reader fetches them from
-  // badlen.fr and from nowhere else. That is not a detail of taste here -- the product's
-  // first promise is that nothing leaves the machine it runs on, and a front page that
-  // asks a font service for a file would break that promise on the way to making it.
+  // Each had a redirect here once, to `/docs/` and to `/fr/docs/`, for as long as there was
+  // nothing at the root to serve. They went one at a time as each half of the front page
+  // landed, and for the same reason both times: two routes cannot claim one address, and a
+  // reader who trims an address back to the root of their language should meet the product
+  // rather than be bounced into the documentation.
+  // The front page chooses its type rather than inheriting the user agent's. Astro's own
+  // fonts API is what serves it: it downloads the family at build time and writes the
+  // files into `_astro/fonts/`, so a reader fetches them from badlen.fr and from nowhere
+  // else. That is not a detail of taste here -- the product's first promise is that
+  // nothing leaves the machine it runs on, and a front page that asks a font service for
+  // a file would break that promise on the way to making it.
   //
-  // Variable families, one file each, so a dressing can use six weights for the price of
-  // one request. The `latin` subset only: these pages are English, and French accents and
-  // the OE ligature are inside it.
+  // One variable family in one file, so the page can use six weights for the price of one
+  // request. The `latin` subset only: the page is English, and French accents and the OE
+  // ligature are inside it.
+  //
+  // Two more families stood here, a serif and its companion, for a second drawing of this
+  // page that was not picked. They are gone with it rather than left declared: a family
+  // nothing draws is still downloaded at build time and still written into the site.
   //
   // Nothing here reaches the documentation. A family is only loaded by the page that
   // draws `<Font>` in its head, and the 114 Starlight pages draw none.
   fonts: [
-    // `Verre` sets the whole page in it -- display, prose and labels.
+    // The front page sets everything in it -- display, prose and labels.
     {
       provider: fontProviders.fontsource(),
       name: 'Inter',
@@ -68,33 +71,7 @@ export default defineConfig({
       subsets: ['latin'],
       fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
     },
-    // `Papier` headings. The optical-size axis is the reason for this family rather than
-    // another: a 56px title and a 15px label want different letterforms, and Fraunces
-    // draws both from one file.
-    {
-      provider: fontProviders.fontsource(),
-      name: 'Fraunces',
-      cssVariable: '--font-fraunces',
-      weights: ['400 700'],
-      styles: ['normal'],
-      subsets: ['latin'],
-      fallbacks: ['Georgia', 'serif'],
-    },
-    // `Papier` prose, beside the serif.
-    {
-      provider: fontProviders.fontsource(),
-      name: 'Source Sans 3',
-      cssVariable: '--font-source-sans',
-      weights: ['300 700'],
-      styles: ['normal'],
-      subsets: ['latin'],
-      fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
-    },
   ],
-  redirects: {
-    '/fr': '/fr/docs/',
-  },
-
   integrations: [
     starlight({
       // The site title is also the suffix Starlight appends to every page title
@@ -103,9 +80,9 @@ export default defineConfig({
       // the page belongs to.
       //
       // It names the documentation rather than the product, which is what the move under
-      // `/docs/` makes possible: the product showcase planned at the root lives in
-      // `src/pages/` and writes its own titles, so nothing outside this directory
-      // inherits the word. `Docs` over `Documentation` for the two reasons the string is
+      // `/docs/` makes possible: the product's front page at the root lives in
+      // `src/pages/` and writes its own title, so nothing outside this directory inherits
+      // the word. `Docs` over `Documentation` for the two reasons the string is
       // read: it is drawn next to the logo in the header, where short is the whole job,
       // and it is glued to a page title, where `Restaurer sous une autre clé | Badlen
       // Docs` is already the longest title the site can produce -- 28 characters, plus
@@ -127,7 +104,7 @@ export default defineConfig({
       // verbatim, without passing through Astro's script processing, so the tag lands in
       // the built `<head>` of all 108 pages with its attributes intact.
       //
-      // The attributes live in `src/umami.ts`, which says why: the showcase planned for
+      // The attributes live in `src/umami.ts`, which says why: the front page in
       // `src/pages/` writes its own head and has to declare the same tag.
       head: [{ tag: 'script', attrs: { ...umamiAttrs, defer: true } }],
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
@@ -299,9 +276,9 @@ export default defineConfig({
   // The plugin being global is not the same as Tailwind being global, and the difference
   // is the whole reason the 114 Starlight pages are untouched. The plugin only compiles
   // the stylesheets that ask for it, a stylesheet only reaches the pages that import it,
-  // and the two that ask -- `src/styles/verre.css` and `src/styles/papier.css` -- are
-  // imported by one showcase page each. Starlight's own pages import neither, so neither
-  // Tailwind's preflight nor one utility lands on them. That is also what Starlight's
+  // and the one that asks -- `src/styles/verre.css` -- is imported by the front page
+  // alone. Starlight's own pages import it nowhere, so neither Tailwind's preflight nor
+  // one utility lands on them. That is also what Starlight's
   // own guidance says to do when Tailwind is wanted beside it rather than inside it, and
   // it is why `@astrojs/starlight-tailwind`, the package for the other case, is not here.
   //

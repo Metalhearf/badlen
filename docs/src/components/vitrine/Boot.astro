@@ -1,8 +1,8 @@
 ---
 /**
- * Everything the two new dressings need settled before the first paint, in one place.
+ * Everything the front page needs settled before the first paint, in one place.
  *
- * It goes in the `head` slot `Mockup.astro` opens, and it does three things:
+ * It goes in the `head` slot `Site.astro` opens, and it does three things:
  *
  *  - declares the typefaces. `<Font>` is Astro's own, and what it writes is an
  *    `@font-face` whose `src` is a file under `_astro/fonts/` on this site: the family is
@@ -12,7 +12,7 @@
  *    Only the first family is preloaded -- it is the one the title above the fold is set
  *    in, and preloading the rest would make a reader wait for type they meet further down;
  *  - reads the colour mode. A stored choice wins; failing that the operating system's, and
- *    failing that the mode the dressing is drawn for, which is the one its stylesheet
+ *    failing that the mode the page is drawn for, which is the one its stylesheet
  *    writes on `:root`. It has to run before the body is painted or a reader who chose
  *    night sees a white flash of the other mode first;
  *  - marks the document as having scripting. The scroll appearances hide what they are

@@ -1,16 +1,16 @@
 ---
 /**
- * The one control on either dressing: night or day.
+ * The one control on the page: night or day.
  *
- * It exists because both dressings are drawn twice rather than once and inverted, and a
- * reader -- or someone comparing the two -- cannot see the second drawing without changing
- * their operating system otherwise. `Boot.astro` has already decided which mode the page
- * opened in; this only moves it and remembers the move.
+ * It exists because the page is drawn twice rather than once and inverted, and a reader
+ * cannot see the second drawing without changing their operating system otherwise.
+ * `Boot.astro` has already decided which mode the page opened in; this only moves it and
+ * remembers the move.
  *
- * It paints nothing. The page passes the classes, because a button that looked the same on
- * two pages meant to look nothing alike would be one of them borrowing from the other. The
- * two glyphs are inline SVG and the dead one is hidden from assistive technology, so the
- * button is read out once rather than as "sun moon".
+ * It paints nothing: the page passes the classes, so the button is placed and coloured by
+ * the drawing it sits in rather than by this file. The two glyphs are inline SVG and the
+ * dead one is hidden from assistive technology, so the button is read out once rather than
+ * as "sun moon".
  */
 interface Props {
   /** The page's own classes for the button. */

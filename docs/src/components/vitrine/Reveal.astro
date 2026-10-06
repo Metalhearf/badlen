@@ -1,12 +1,12 @@
 ---
 /**
- * The scroll appearances, for both dressings. It draws nothing and goes at the end of the
- * body; what it animates is every element the page marked `data-reveal`.
+ * The scroll appearances. It draws nothing and goes at the end of the body; what it
+ * animates is every element the page marked `data-reveal`.
  *
  * Three rules, and they are the brief rather than taste:
  *
  *  - a reader who asked their system for less motion sees none. That is settled in CSS,
- *    not here: the stylesheets only hide a `[data-reveal]` inside
+ *    not here: the stylesheet only hides a `[data-reveal]` inside
  *    `@media (prefers-reduced-motion: no-preference)`, so under `reduce` nothing is ever
  *    hidden and nothing has anything to move from. This file still checks the same query,
  *    because watching elements that were never hidden is work for nothing;

@@ -1,0 +1,106 @@
+---
+/**
+ * The shell the front page sits in, and deliberately the thinnest one that can hold it.
+ *
+ * It owns the document -- doctype, charset, viewport, title, description, favicon -- and
+ * it owns no colour, no type and no layout. Everything a reader will judge is written by
+ * the page itself and by `src/components/vitrine/`.
+ *
+ * It was a layout for eight drafts and it is a layout for one page served in two
+ * languages. What went with the drafts is the furniture that only a comparison needs: the
+ * bar that listed every mockup and linked back to the index, the `current` prop each page
+ * passed to mark its own entry in it, and the `--switcher-height` a full-height first
+ * screen subtracted so it would clear that bar. None of the three has anything left to
+ * describe -- nothing sticks above the page, and the first screen is a whole window tall.
+ *
+ * The `noindex` went with them for the same reason and is the one worth saying out loud:
+ * it was there because drafts should answer no search engine, and this page is what the
+ * site is for. In its place go the canonical address and the `hreflang` set, which
+ * Starlight emits on every documentation page and nothing was emitting here.
+ *
+ * Those two tags carry the one subtlety of serving one page twice. English at `/` and
+ * French at `/fr/` are the same page in two languages rather than two pages, and a search
+ * engine told otherwise either picks one and drops the other or counts them as duplicates.
+ * So each half declares the address it is served at -- never the one the reader typed, so
+ * a query string or a campaign parameter cannot fork it into a second page -- then names
+ * both halves as alternates and the English one as `x-default`, which is what to serve a
+ * reader whose language matches neither.
+ *
+ * A reader meets the same pair as the two-letter switch in the corner. Nothing detects a
+ * language and nothing redirects: arriving in English and staying there is a choice rather
+ * than an accident, and the maintainer settled it that way.
+ *
+ * Both addresses are built from `site` in `astro.config.mjs`, the same origin the sitemap
+ * is built from, so the two cannot disagree.
+ *
+ * The one thing it lets a page add is a `head` slot. The dressing needs it: a page that
+ * declares its own typeface has to name the faces before the first paint, and one that
+ * honours a stored colour mode has to read it before the first paint too. Both are head
+ * work, and neither is something the shell could write for a page whose drawing it knows
+ * nothing about.
+ *
+ * It also carries the audience-measurement tag, because it owns the `<head>` these pages
+ * have and `src/umami.ts` says why it has to: the front page does not pass through
+ * Starlight, so the tag Starlight injects into the documentation reaches nothing here.
+ */
+interface Props {
+  /** The browser-tab title. */
+  title: string;
+  /** The meta description. */
+  description: string;
+  /** The language this half is written in, for the document and for its `hreflang`. */
+  lang: 'en' | 'fr';
+  /** Where this half is served, which is also what it declares as its own alternate. */
+  home: string;
+}
+
+import { umamiAttrs } from '../umami';
+
+const { title, description, lang, home } = Astro.props;
+
+/**
+ * The two halves and the fallback, absolute as the specification wants them.
+ *
+ * `x-default` is the English one and not a third address: it names what a search engine
+ * should serve a reader whose language matches neither, which is the half the maintainer
+ * settled a visitor lands on.
+ */
+const alternates = [
+  { hreflang: 'en', href: new URL('/', Astro.site) },
+  { hreflang: 'fr', href: new URL('/fr/', Astro.site) },
+  { hreflang: 'x-default', href: new URL('/', Astro.site) },
+];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(home, Astro.site)} />
+    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      `is:inline` because Astro otherwise bundles the script and drops `src` and the
+      `data-*` attributes with it. `data-domains` keeps it silent anywhere but badlen.fr,
+      so reading this page on localhost measures and sends nothing.
+    -->
+    <script is:inline defer {...umamiAttrs}></script>
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+</style>

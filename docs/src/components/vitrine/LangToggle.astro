@@ -1,0 +1,44 @@
+---
+/**
+ * The second control, beside the day/night one: English page or French page.
+ *
+ * Two states and not a menu, because the site has two halves. It is drawn as the sibling
+ * of `ThemeToggle.astro` -- same round 2.25rem, same ground, same hairline, same corner --
+ * so a reader who has found one has found the other, and neither reads as the page's third
+ * action beside the two real buttons in the first screen.
+ *
+ * It is an `<a>` and not a `<button>`: it goes to another address, and a control that
+ * navigates has to be a link or a reader cannot open it in a new tab, copy it, or see where
+ * it leads. Nothing is stored and nothing is detected. The maintainer settled that: a reader
+ * arrives in English and switches if they want to, so there is no sniffing of the browser's
+ * languages and no redirect deciding for anybody.
+ *
+ * The glyph is the two-letter code of the language it leads to, which is the one label a
+ * reader of either language reads without translating. Two letters are not a sentence, so
+ * the accessible name is the language's own name for itself -- `Francais`, `English` --
+ * which is what Starlight's own picker lists under `/docs/` and therefore the word this
+ * site already uses for the thing. The element carries `lang` and `hreflang` so a screen
+ * reader pronounces that name with the right voice instead of reading French with English
+ * phonetics. `hreflang` is also what tells a crawler this pair is one text in two
+ * languages, beside the `<link rel="alternate">` the layout writes in the head.
+ */
+import { copy, type Lang } from './copy';
+
+interface Props {
+  /** The page this switch sits on. The other half is read out of the table. */
+  lang: Lang;
+  /** The page's own classes for the control. */
+  class?: string;
+}
+
+const { lang, class: className } = Astro.props;
+const other = copy[lang].other;
+---
+
+<a
+  class={className}
+  href={other.href}
+  lang={other.lang}
+  hreflang={other.lang}
+  aria-label={other.label}
+>{other.code}</a>

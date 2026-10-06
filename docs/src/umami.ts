@@ -2,12 +2,12 @@
  * The audience-measurement tag, in one place because two sites have to agree on it.
  *
  * Starlight owns `/docs/` and `/fr/docs/` and takes the tag through its `head` option
- * (see astro.config.mjs). The product showcase planned for `src/pages/` does not pass
- * through Starlight at all: it writes its own `<head>`, so it has to declare the tag
- * itself. Both read these attributes rather than carrying a copy of the website id, so
- * the day the instance moves or the id changes, one line changes.
+ * (see astro.config.mjs). The product's front page in `src/pages/` does not pass through
+ * Starlight at all: it writes its own `<head>`, so it has to declare the tag itself. Both
+ * read these attributes rather than carrying a copy of the website id, so the day the
+ * instance moves or the id changes, one line changes.
  *
- * A showcase layout spreads them onto an inline script -- `is:inline` because Astro
+ * The front page's layout spreads them onto an inline script -- `is:inline` because Astro
  * otherwise bundles and re-processes a `<script>`, which would drop `src` and the
  * `data-*` attributes:
  *

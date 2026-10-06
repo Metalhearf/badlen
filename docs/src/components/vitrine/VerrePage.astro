@@ -1,20 +1,23 @@
 ---
 /**
- * Everything of dressing D that is not its first screen.
+ * The whole front page: the first screen it renders, and everything under it.
  *
- * The maintainer picked D's scrolling, its night ground, its one light, its hung panes, its
- * words and their order, and asked for other first screens against it. So the page was
- * cut in one place and one place only: what a reader sees before scrolling is the slot,
- * and everything after it lives here, shared by `verre.astro` and by the three headers
- * written against it. A variation that had to copy the walk, the aside, the limits and
- * the footer would be four copies drifting apart by the second edit; there is one.
+ * The scrolling, the night ground, the one light, the hung panes, the words and their
+ * order were settled before the first screen was, and the page was cut along that line:
+ * `Hero.astro` is what a reader sees before scrolling, and everything after it is here.
+ * The cut was made so several first screens could be argued over one body rather than four
+ * bodies drifting apart by the second edit. One of them was picked and the rest are gone,
+ * and the cut stays -- it is still the line between the page's one claim and the evidence
+ * for it.
  *
- * It owns the shell too -- the document, the typeface, the colour mode, the switch and
- * the scroll appearances -- because those are not the first screen either. A page built
- * on it writes its own `<header>` and its own styles for it, and nothing else.
+ * It owns the shell too -- the document, the typeface, the colour mode, the two controls
+ * and the scroll appearances -- and the two pages that use it, `src/pages/index.astro` and
+ * `src/pages/fr/index.astro`, write nothing but which language they are.
  *
- * The slot sits where D's header sat, after the switch and before the walk, so the order
- * a reader meets things in and the order the keyboard walks them in are both unchanged.
+ * Not a sentence on this page is written in this file. `copy.ts` holds every one of them in
+ * both languages behind one interface, so a French string that is missing is a type error
+ * rather than an English sentence a French reader meets. Here there is markup, and the
+ * markup is the same for both halves by construction: there is one of it.
  *
  * The section on how the figures get in sits immediately before the limits, and the
  * adjacency is the whole point of it. The page used to announce "No bank connection" with
@@ -35,20 +38,23 @@
  * CSV, OFX or QIF parser and no upload screen, `start-here/limitations.md` says so, and
  * the limits under this section say so again.
  *
- * No count is printed here, for the reason the three facts in `verre-split.astro` carry no
- * count either: nothing in the toolchain reads prose inside an `.astro` file, so a figure
- * written here is a figure that will be wrong in silence. The eight tools are the obvious
- * temptation and the obvious trap -- they are held by a test against the README of
- * `packages/mcp`, and by nothing at all against this page.
+ * No count is printed here, for the reason the three facts on the first screen carry no
+ * count either: nothing in the toolchain reads prose, so a figure written in `copy.ts` is a
+ * figure that will be wrong in silence. The eight tools are the obvious temptation and the
+ * obvious trap -- they are held by a test against the README of `packages/mcp`, and by
+ * nothing at all against this page.
  *
  * See `src/styles/verre.css` for the colour, the type scale and what each means in the
- * other mode; `src/components/vitrine/` for the frame, the appearances and the switch.
+ * other mode; `src/components/vitrine/` for the frame, the appearances and the controls.
  */
-import Mockup from '../../layouts/Mockup.astro';
+import Site from '../../layouts/Site.astro';
 import Boot from './Boot.astro';
+import Hero from './Hero.astro';
 import Reveal from './Reveal.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import LangToggle from './LangToggle.astro';
 import GlassFrame from './GlassFrame.astro';
+import { copy, type Lang, type Piece } from './copy';
 import type { ImageMetadata } from 'astro';
 import '../../styles/verre.css';
 
@@ -56,8 +62,8 @@ import '../../styles/verre.css';
 // with the sidebar and the top bar outside the picture -- because a 1440-wide window drawn
 // 760 wide is halved, and that is where the figures in these shots stopped being readable.
 // A whole window is still right where a reader has to be told where they would be, which
-// is each page's own first screen and the phone. `tools/showcase.mjs` says what each frame
-// is of; these are the seven it writes.
+// is the first screen and the phone. `tools/showcase.mjs` says what each frame is of;
+// these are the ones it writes.
 import chapters from '../../../showcase/fr/apprendre-chapitres.webp';
 import mobile from '../../../showcase/fr/mobile-dashboard.webp';
 import netWorth from '../../../showcase/fr/dashboard-valeur.webp';
@@ -68,15 +74,22 @@ import budget from '../../../showcase/fr/budget-flux.webp';
 import outils from '../../../showcase/fr/outils-interets.webp';
 
 interface Props {
-  /** The browser-tab title. Each header sells its own first screen. */
-  title: string;
-  /** The meta description, same reason. */
-  description: string;
-  /** Which switcher entry to mark as the page being read. */
-  current: 'verre' | 'verre-bleed' | 'verre-split' | 'verre-ledger';
+  /** Which half of the site this is. It picks the words and nothing else. */
+  lang: Lang;
 }
 
-const { title, description, current } = Astro.props;
+const { lang } = Astro.props;
+const c = copy[lang];
+
+/**
+ * The screenshots, in the order of the walk, beside the words that belong to each.
+ *
+ * They are here and not in `copy.ts` because an image is not a sentence: the same six
+ * files are shown to both halves, and only their captions change. `copy.ts` holds the
+ * captions in the same order, and this zips the two.
+ */
+const shots = [netWorth, categories, performance, projections, budget, outils];
+const tour = c.tour.stops.map((stop, i) => ({ ...stop, shot: shots[i]! }));
 
 /**
  * Each image's own shape, read from the file rather than written down.
@@ -88,116 +101,39 @@ const { title, description, current } = Astro.props;
  */
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
-/*
-  The screens are named, not addressed. Each title below is the word the application's own
-  interface puts on that screen -- `nav.dashboard`, `accounts.title`, `performance.title`,
-  `projections.title`, `budget.title`, `hub.title` and `learn.json`'s `title`, which
-  `docs/TRANSLATION.md` tabulates -- and nothing here invents one. The slug each screen
-  answers at used to be drawn beside it: a reader of a front page has never seen it, cannot
-  use it, and reads `/outils` as a filename rather than as a product.
-
-  Careful with `Overview`: the application gives that word to three different screens. This
-  one is the menu entry at `/`, whose own heading is `Dashboard` and whose tab of the same
-  name inside Wealth is a third thing.
-*/
-const tour = [
-  {
-    screen: 'Overview',
-    shot: netWorth,
-    shows: 'the net-worth card: the figure, its curve by category and the ten windows',
-    says:
-      'Net worth over time, the split across categories and the recent movement. The curve is ' +
-      'read over ten windows, from the last 24 hours to everything you hold history for.',
-  },
-  {
-    screen: 'Wealth',
-    shot: categories,
-    shows: 'four of the category cards, each with its total, its accounts and its share',
-    says:
-      'A category per family of holdings, each opening a tab of accounts and a tab of ' +
-      'movements. Each account then opens a sheet of its own.',
-  },
-  {
-    screen: 'Performance',
-    shot: performance,
-    shows: 'the two readings side by side: the portfolio in percent, the estate in euros',
-    says:
-      'Two readings that answer different questions: the whole estate in euros, and the ' +
-      'invested portfolio as a percentage.',
-  },
-  {
-    screen: 'Projections',
-    shot: projections,
-    shows: 'the projection curve, with the milestones drawn as dotted lines across it',
-    says:
-      'What you hold, compounded against milestones you set, with a financial-independence ' +
-      'figure stated at the end.',
-  },
-  {
-    screen: 'Budget',
-    shot: budget,
-    shows: 'the month drawn as a flow, from what came in to each thing it went to',
-    says:
-      'The month read against 1, 3, 6 or 12-month windows, over a perimeter of accounts you ' +
-      'choose.',
-  },
-  {
-    screen: 'Simulators',
-    shot: outils,
-    shows: 'the eight calculators, with compound interest open',
-    says:
-      'Eight calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
-      'monthly budget drawn as an editable Sankey.',
-  },
-];
-
-const limits = [
-  {
-    head: 'No bank connection.',
-    rest:
-      'No aggregator, no scraper, no open banking. One exception: a crypto wallet declared by ' +
-      'its public address is read from the chain.',
-  },
-  {
-    head: 'Balances are what you type.',
-    rest:
-      'A savings book, a contract, a property or a loan is a figure you state on a date. ' +
-      'Securities are the part that resolves itself: an ISIN and a quantity, quoted from an ' +
-      'outside source.',
-  },
-  {
-    head: 'One currency.',
-    rest:
-      'Every total is in euros and nothing converts. A security quoted elsewhere is named, ' +
-      'counted among the unpriced holdings, and left out of totals.',
-  },
-  {
-    head: 'No statement import from the interface.',
-    rest: 'Operations are typed one at a time, or written in batches through the',
-    code: '/api/v1',
-    tail: 'surface.',
-  },
-  {
-    head: 'No mail server.',
-    rest:
-      'A password reset writes its link to the application log, where an administrator reads ' +
-      'it.',
-  },
-];
+/**
+ * A sentence made of plain words, code spans and emphasised words, drawn in that order.
+ *
+ * It exists because the two languages do not put the same punctuation in the same places
+ * around the same code span: English writes "the /api/v1 surface." and French writes "la
+ * surface /api/v1.", and a template that glued the parts together with a space of its own
+ * could spell one or the other, never both. So each piece carries the spaces it needs and
+ * this adds none. See `Piece` in `copy.ts`.
+ */
+const isCode = (p: Piece): p is { code: string } => typeof p !== 'string' && 'code' in p;
+const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' && 'strong' in p;
 ---
 
-<Mockup title={title} description={description} current={current}>
+<Site title={c.meta.title} description={c.meta.description} lang={lang} home={c.home}>
   <Boot slot="head" fonts={['--font-inter']} />
 
-  <ThemeToggle class="switch" />
+  <!--
+    The two controls, in one fixed box so they are one thing in the corner rather than two
+    things that have to agree about where they are. Order is not decoration: the language
+    switch is a link and leaves the page, the theme switch is a button and does not, so the
+    one that costs less sits last and nearest the thumb.
+  -->
+  <div class="controls">
+    <LangToggle lang={lang} class="control" />
+    <ThemeToggle class="control" />
+  </div>
 
-  <!-- ---- The first screen, and it is the only thing a page writes ------------- -->
-  <slot />
+  <Hero lang={lang} />
 
   <!-- ---- The walk ------------------------------------------------------------- -->
   <section class="mx-auto max-w-[82rem] px-6 py-24 sm:py-32" aria-labelledby="tour-title">
     <h2 id="tour-title" class="text-h2 font-semibold text-balance" data-reveal>
-      Screen by screen
+      {c.tour.title}
     </h2>
 
     <ol class="mt-16 flex flex-col gap-24 sm:mt-20 sm:gap-32">
@@ -207,7 +143,7 @@ const limits = [
             <div class="shot">
               <GlassFrame
                 src={t.shot}
-                alt={`The ${t.screen} screen: ${t.shows}.`}
+                alt={c.tour.alt(t)}
                 ratio={shapeOf(t.shot)}
                 width={760}
                 turn={i % 2 === 0 ? 3 : -3}
@@ -232,33 +168,34 @@ const limits = [
     aria-labelledby="aside-title"
   >
     <div data-reveal>
-      <h2 id="aside-title" class="text-h2 font-semibold text-balance">
-        And a course beside the figures
-      </h2>
-      <p class="mt-7 text-base text-ink-soft">
-        <strong class="font-semibold text-ink">Learn</strong> is a finance course in eight
-        chapters with quizzes, a glossary of concepts and a wealth pyramid. It is part of the
-        product rather than a manual, and three screens read their thresholds from it. A ring at
-        the top of the sidebar counts twenty-four small things to do, in four tiers, each naming
-        what the application can tell you once it is done.
-      </p>
-      <p class="mt-6 text-base text-ink-soft">
-        One button, <strong class="font-semibold text-ink">Hide amounts</strong>, blanks every
-        figure in the whole application. It is the privacy switch of the product, and this is its
-        only switch.
-      </p>
+      <h2 id="aside-title" class="text-h2 font-semibold text-balance">{c.aside.title}</h2>
+      {
+        c.aside.body.map((line, i) => (
+          <p class:list={[i === 0 ? 'mt-7' : 'mt-6', 'text-base text-ink-soft']}>
+            {line.map((piece) =>
+              isStrong(piece) ? (
+                <strong class="font-semibold text-ink">{piece.strong}</strong>
+              ) : isCode(piece) ? (
+                <code class="font-mono text-sm text-ink">{piece.code}</code>
+              ) : (
+                piece
+              ),
+            )}
+          </p>
+        ))
+      }
     </div>
     <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6" data-reveal>
       <GlassFrame
         src={chapters}
-        alt="Four chapters of the Learn course, each with its summary and its progress."
+        alt={c.aside.altChapters}
         ratio={shapeOf(chapters)}
         width={420}
         turn={2}
       />
       <GlassFrame
         src={mobile}
-        alt="The overview on a phone."
+        alt={c.aside.altMobile}
         ratio={shapeOf(mobile)}
         width={180}
         turn={-4}
@@ -270,81 +207,38 @@ const limits = [
   <!-- ---- How a figure arrives ------------------------------------------------- -->
   <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="ways-title">
     <h2 id="ways-title" class="text-h2 font-semibold text-balance" data-reveal>
-      How the figures get in
+      {c.ways.title}
     </h2>
-    <p class="mt-7 max-w-[44rem] text-base text-ink-soft" data-reveal>
-      Nothing here signs in to a bank, and the section under this one opens on exactly
-      that. It does not follow that everything is typed.
-    </p>
+    <p class="mt-7 max-w-[44rem] text-base text-ink-soft" data-reveal>{c.ways.lead}</p>
 
     <ul class="mt-16 grid gap-x-14 gap-y-12 sm:grid-cols-2">
-      <li data-reveal>
-        <span class="block font-mono text-micro uppercase text-green">Your assistant</span>
-        <h3 class="mt-4 text-h3 font-semibold">Ask, instead of typing</h3>
-        <p class="mt-4 text-base text-ink-soft">
-          Badlen ships an MCP server for Claude Code and Claude Desktop. Point your own
-          Claude at the statement your bank gave you and ask for it to go in: it reads the
-          file where it already sits, pulls the operations out, shows you what is new
-          against what the account already holds, then writes the batch. A statement sent
-          twice lands once.
-        </p>
-        <p class="mt-4 text-base text-ink-soft">
-          Badlen calls no model and stores no model key. The reading happens on your
-          machine, on your own subscription, and nothing of the file reaches the database
-          except the operations.
-        </p>
-      </li>
-
-      <li data-reveal style="--reveal-delay:0.05s">
-        <span class="block font-mono text-micro uppercase text-green">A key you issue</span>
-        <h3 class="mt-4 text-h3 font-semibold">Or drive it yourself</h3>
-        <p class="mt-4 text-base text-ink-soft">
-          <strong class="font-semibold text-ink">Settings &rarr; Access</strong> issues
-          scoped keys, and <code class="font-mono text-sm text-ink">/api/v1</code> is what
-          they open: accounts, balances, holdings and batches of operations, with a dry run
-          that writes nothing and tells you what the real one would do.
-        </p>
-        <p class="mt-4 text-base text-ink-soft">
-          The MCP server is one client of that surface. A script of your own is another,
-          and it is the same route and the same key.
-        </p>
-      </li>
-
-      <li data-reveal style="--reveal-delay:0.1s">
-        <span class="block font-mono text-micro uppercase text-green">By hand</span>
-        <h3 class="mt-4 text-h3 font-semibold">One figure, one date</h3>
-        <p class="mt-4 text-base text-ink-soft">
-          An account, a balance on the day it moved, an operation in its register. It needs
-          nothing installed and no key issued.
-        </p>
-        <p class="mt-4 text-base text-ink-soft">
-          For a savings book, a life insurance contract or a flat this is not a fallback: no
-          quote and no chain values those, so the figure you state is the only one there is.
-        </p>
-      </li>
-
-      <li data-reveal style="--reveal-delay:0.15s">
-        <span class="block font-mono text-micro uppercase text-green">Without you</span>
-        <h3 class="mt-4 text-h3 font-semibold">The part that fills itself</h3>
-        <p class="mt-4 text-base text-ink-soft">
-          A security entered by its ISIN is quoted from outside sources, and a nightly run
-          refreshes every quote and records the day's net worth. The value of a portfolio is
-          not a figure anybody has to restate each month.
-        </p>
-        <p class="mt-4 text-base text-ink-soft">
-          A crypto wallet declared by its public address asks the chain what it holds. It
-          asks you for no credential, because a public address is not one.
-        </p>
-      </li>
+      {
+        c.ways.items.map((w, i) => (
+          <li data-reveal style={i === 0 ? undefined : `--reveal-delay:${i * 50}ms`}>
+            <span class="block font-mono text-micro uppercase text-green">{w.kicker}</span>
+            <h3 class="mt-4 text-h3 font-semibold">{w.head}</h3>
+            {w.body.map((line) => (
+              <p class="mt-4 text-base text-ink-soft">
+                {line.map((piece) =>
+                  isStrong(piece) ? (
+                    <strong class="font-semibold text-ink">{piece.strong}</strong>
+                  ) : isCode(piece) ? (
+                    <code class="font-mono text-sm text-ink">{piece.code}</code>
+                  ) : (
+                    piece
+                  ),
+                )}
+              </p>
+            ))}
+          </li>
+        ))
+      }
     </ul>
 
-    <p class="mt-14 max-w-[44rem] text-base text-ink-soft" data-reveal>
-      And a Badlen export goes back in whole, which is how an instance moves to another
-      machine.
-    </p>
+    <p class="mt-14 max-w-[44rem] text-base text-ink-soft" data-reveal>{c.ways.tail}</p>
     <p class="mt-10 text-label font-semibold" data-reveal>
-      <a class="text-green hover:underline" href="/docs/automation/mcp-server/">
-        How a statement comes in &rarr;
+      <a class="text-green hover:underline" href={c.ways.jump.href}>
+        {c.ways.jump.label} &rarr;
       </a>
     </p>
   </section>
@@ -353,31 +247,33 @@ const limits = [
   <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="limits-title">
     <div class="rounded-2xl bg-ground-2 px-6 py-14 ring-1 ring-edge sm:px-12 sm:py-20">
       <h2 id="limits-title" class="text-h2 font-semibold text-balance" data-reveal>
-        Now the five things it does not do
+        {c.limits.title}
       </h2>
       <ul class="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {
-          limits.map((l, i) => (
+          c.limits.items.map((l, i) => (
             <li
               class="border-t border-line pt-6 text-base text-ink-soft"
               data-reveal
               style={`--reveal-delay:${Math.min(i, 3) * 0.05}s`}
             >
               <strong class="font-semibold text-ink">{l.head}</strong>{' '}
-              {l.code ? (
-                <>
-                  {l.rest} <code class="font-mono text-sm text-ink">{l.code}</code> {l.tail}
-                </>
-              ) : (
-                l.rest
+              {l.rest.map((piece) =>
+                isCode(piece) ? (
+                  <code class="font-mono text-sm text-ink">{piece.code}</code>
+                ) : isStrong(piece) ? (
+                  <strong class="font-semibold text-ink">{piece.strong}</strong>
+                ) : (
+                  piece
+                ),
               )}
             </li>
           ))
         }
       </ul>
       <p class="mt-12 text-label font-semibold" data-reveal>
-        <a class="text-green hover:underline" href="/docs/start-here/limitations/">
-          Read the limits in full →
+        <a class="text-green hover:underline" href={c.limits.jump.href}>
+          {c.limits.jump.label} &rarr;
         </a>
       </p>
     </div>
@@ -387,38 +283,61 @@ const limits = [
     <div class="border-t border-line pt-10">
       <p class="max-w-[46rem]">
         <a class="text-green hover:underline" href="https://github.com/Metalhearf/badlen/blob/main/LICENSE"
-          >AGPL-3.0</a
-        >, maintained by one person in their spare time. Nothing has been released yet:{' '}
-        <code class="font-mono text-ink">VERSION</code> reads{' '}
-        <code class="font-mono text-ink">0.1.0-dev</code>, the repository carries no tag, and you
-        install it by building the sources.
+          >{c.footer.licence}</a
+        >{
+          c.footer.body.map((piece) =>
+            isCode(piece) ? (
+              <code class="font-mono text-ink">{piece.code}</code>
+            ) : isStrong(piece) ? (
+              <strong class="font-semibold text-ink">{piece.strong}</strong>
+            ) : (
+              piece
+            ),
+          )
+        }
       </p>
       <p class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-label font-semibold">
-        <a class="text-green hover:underline" href="/docs/install/requirements/">Install guide</a>
-        <a class="text-green hover:underline" href="/docs/">Documentation</a>
-        <a class="text-green hover:underline" href="https://github.com/Metalhearf/badlen"
-          >Source on GitHub</a
-        >
+        {
+          c.footer.links.map((l) => (
+            <a class="text-green hover:underline" href={l.href}>
+              {l.label}
+            </a>
+          ))
+        }
       </p>
     </div>
   </footer>
 
   <Reveal />
-</Mockup>
+</Site>
 
 <style>
-  /* The switch floats clear of the page rather than sitting in it: D has no header bar to
-     put it in, and a control in the flow of a centred hero would read as a third action
-     beside the two real ones.
+  /* The controls float clear of the page rather than sitting in it: this page has no header
+     bar to put them in, and a control in the flow of the first screen would read as a third
+     action beside the two real ones.
 
-     Bottom right rather than top right, and that is not a preference: the review bar above
-     wraps to three lines at phone width, and anything pinned under its resting height
-     disappears behind it exactly where the page is hardest to read. */
-  .switch {
+     Bottom right rather than top right, and that is not a preference: the top right of the
+     first screen is where the deck is, and a control pinned over a lit pane is a third
+     thing in the picture. The bottom corner is empty in both drawings and at every width.
+
+     One fixed box holding both, rather than two boxes each told where it is: the pair has
+     to stay a pair, and a second `right` offset written by hand is the one that is wrong
+     the day either changes size. */
+  .controls {
     position: fixed;
     bottom: 1.1rem;
     right: 1.1rem;
     z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  /* One shape for both, because they are the same kind of thing: a small round control the
+     page can carry without being about it. The language one is a link and the colour one a
+     button, which is what each does, and nothing in the drawing says so -- a reader meets
+     two switches in a corner and that is what they are. */
+  .control {
     display: grid;
     place-items: center;
     width: 2.25rem;
@@ -430,9 +349,17 @@ const limits = [
     cursor: pointer;
     box-shadow: inset 0 0 0 1px var(--edge);
     backdrop-filter: blur(8px);
+    /* The language one carries two letters where the other carries a glyph. Set at the
+       page's smallest size and tracked like the labels above it, so it reads as a code
+       rather than as a word that got small. */
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
   }
 
-  .switch:hover {
+  .control:hover {
     color: var(--green);
   }
 
