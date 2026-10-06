@@ -1,0 +1,75 @@
+---
+title: Contributing
+description: Getting a Badlen checkout running, the five commands the quality gate is, and the conventions a pull request is read against.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The full guide is
+[.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md),
+and it is the one kept current. This page is the shape of the cycle, so you know what you
+are walking into before you clone. Code, comments and documentation are written in
+**English**; the interface ships in French and English, French being the source language.
+
+## Get it running
+
+You need Node 22.12 or newer, pnpm 12.5.1, and Docker for the local PostgreSQL.
+
+<Steps>
+
+1. `pnpm install`, then `docker compose -f docker-compose.dev.yml up -d` for the database.
+   That stack runs under its own compose project, so it sits beside a self-hosted instance.
+
+2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in its secrets, or the next step
+   stops on an empty database URL.
+
+3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
+   that package through its compiled output.
+
+4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev` — the
+   API on `:3001`, the web app on `:5173`.
+
+</Steps>
+
+The workspace is four packages: `apps/api` (NestJS, Prisma), `apps/web` (React, Vite,
+Tailwind), `packages/shared` (domain types, the import schema, Decimal money) and
+`packages/mcp`; `tools/` beside them holds the sweeps run against a live instance.
+
+## The gate
+
+The same checks CI runs, from the repository root:
+
+```bash
+pnpm format:check
+pnpm -r lint
+pnpm -r typecheck
+pnpm -r test
+pnpm -r build
+```
+
+The suites needing a real PostgreSQL skip themselves out of that run, and CI asserts none
+of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm live`.
+
+<Aside type="caution" title="Two files are generated, not written">
+  `docs/api-v1.md` comes from the controller, and a test re-runs the generator and fails on any
+  difference, so a route or a scope you change reddens the API suite until `pnpm api:reference`
+  rewrites it. The Prisma client is generated too, so after editing `schema.prisma` re-run it with
+  `pnpm --filter @badlen/api prisma:generate`.
+</Aside>
+
+## Opening a pull request
+
+A schema change ships its generated migration under `apps/api/prisma/migrations`, a new
+user-facing string exists in both `locales/fr` and `locales/en` with the same keys, and no
+real figures, account numbers or secrets go in the diff. Commit subjects are concise and
+imperative — _Add cost basis to positions view_. Keep prose in English, keep dashes out of
+it, and add no co-author trailer.
+
+Contributions are licensed under
+[AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE), and the
+[code of conduct](https://github.com/Metalhearf/badlen/blob/main/.github/CODE_OF_CONDUCT.md)
+applies. A security problem goes through
+[SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md), never a
+public pull request.

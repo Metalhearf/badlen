@@ -424,10 +424,10 @@ describe('the import surface, against the prose that describes it', () => {
       // reader rather than to a contributor: the first thing somebody looks for is the
       // file drop, and the page has to say in its own words that there is none.
       'docs/src/content/docs/automation/import-statements.md',
-      // The documentation site's copy of that same page, carried word for word.
-      // It stops being a second entry when the original goes and the site holds
-      // the only copy.
-      'docs/src/content/docs/contributing/architecture.md',
+      // The site's FAQ, where "Where do I upload my CSV?" is the first question a
+      // reader arrives with. It is the denial in the shortest form there is, and it
+      // belongs in the inventory for the same reason the page it links to does.
+      'docs/src/content/docs/help/faq.md',
       // The site's Limitations page, which denies the parser to a reader deciding
       // whether to install: no CSV upload in the interface, the /v1 surface instead.
       'docs/src/content/docs/start-here/limitations.md',
