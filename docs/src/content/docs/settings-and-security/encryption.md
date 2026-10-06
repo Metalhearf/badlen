@@ -18,23 +18,23 @@ It seals exactly two things:
 
 - **Your two-factor secret**, written when you enrol an authenticator app and opened again on
   every code check.
-- **Your provider API keys** — today the Moralis key, used to find the tokens held at a wallet
+- **Your provider API keys**, today the Moralis key, used to find the tokens held at a wallet
   address.
 
 That list is the whole of it, and it is also the answer to what a leaked key would expose.
 
 Everything else is stored in the clear: your accounts, balances, operations, holdings, lots,
 prices, daily net worth points, categories, rules, preferences and achievements. So are your
-**wallet addresses**, which ride on the account they belong to — an address is public by
+**wallet addresses**, which ride on the account they belong to: an address is public by
 construction and the wallet sync reads it on every run. Your password is neither in the clear
 nor encrypted: it is hashed with argon2id, which is one way and has no key.
 
 ## The export passphrase
 
 The passphrase you type when exporting seals the downloaded file itself, and is used for nothing
-else. The key is derived from it with argon2id — 64 MiB of memory, three passes, a fresh salt
-per file — and the salt and parameters travel inside the file, so it opens on any Badlen
-without you writing anything down.
+else. The key is derived from it with argon2id, over 64 MiB of memory, three passes and a
+fresh salt per file. The salt and those parameters travel inside the file, so it opens on any
+Badlen without you writing anything down.
 
 It never touches `SECRET_ENCRYPTION_KEY`. That is the point: a backup whose readability depended
 on a key in a `.env` would stop opening the day that key was regenerated. A sealed export opens
@@ -53,7 +53,7 @@ your password manager the moment you type it.
 ## Restoring under a different key
 
 A `pg_dump` carries the ciphertext of those two columns and none of the key, so a restore into
-an instance holding a different one gives every figure back and neither sealed thing —
+an instance holding a different one gives every figure back and neither sealed thing.
 [Restoring under another key](/administration/encryption-key/) is the whole of that case and
 the way out of it. It is why `SECRET_ENCRYPTION_KEY` belongs beside the dump, in a different
 place, and why a passphrase-sealed JSON export has none of the problem.

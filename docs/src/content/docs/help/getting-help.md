@@ -31,7 +31,7 @@ act on it:
 
 - **What happened**, and what you expected instead.
 - **Steps to reproduce**, numbered from a screen you can name.
-- **Area** — the interface, accessibility, the API, import and restore, prices and
+- **Area**: the interface, accessibility, the API, import and restore, prices and
   integrations, auth and sessions, deployment, or not sure.
 - **Version**, as **Settings → About** reports it. A `-dev` suffix means a build made from
   `main` rather than from a release, which is worth saying as it stands.
@@ -41,7 +41,7 @@ A logs box takes `docker compose logs app` or the browser console where either i
 
 :::caution[Scrub the figures first]
 Badlen holds your financial data, and an issue is public and permanent. Take the amounts,
-the account numbers and the names out of anything you paste — a log excerpt and a screenshot
+the account numbers and the names out of anything you paste, a log excerpt and a screenshot
 included.
 :::
 
@@ -58,7 +58,7 @@ cannot be taken whatever its merits.
 ## A question that is not a report
 
 The repository takes blank issues, so a question that fits neither template still has a
-place. Say which page of this site you read and what it left open — that is also how a page
+place. Say which page of this site you read and what it left open. That is also how a page
 here gets fixed.
 
 Changing something yourself is [Contributing](/contributing/).

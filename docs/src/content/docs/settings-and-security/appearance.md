@@ -46,4 +46,4 @@ notation you type and echoes back the day it understood.
 
 The window the dashboard and an account's performance view open on, among ten: 24 hours,
 7 days, 1 month, 3 months, year to date, 1 year, 2 years, 3 years, 5 years, and everything. It
-is a starting point only — changing the window on a page does not change this preference.
+is a starting point only, and changing the window on a page does not change this preference.

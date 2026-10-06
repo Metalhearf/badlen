@@ -28,8 +28,8 @@ You need Node 22.12 or newer, pnpm 12.5.1, and Docker for the local PostgreSQL.
 3. `pnpm --filter @badlen/shared build`, **before** anything else typechecks: the API reads
    that package through its compiled output.
 
-4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev` — the
-   API on `:3001`, the web app on `:5173`.
+4. `pnpm --filter @badlen/api exec prisma migrate dev` for the schema, then `pnpm dev`,
+   which serves the API on `:3001` and the web app on `:5173`.
 
 </Steps>
 
@@ -64,7 +64,7 @@ of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm 
 A schema change ships its generated migration under `apps/api/prisma/migrations`, a new
 user-facing string exists in both `locales/fr` and `locales/en` with the same keys, and no
 real figures, account numbers or secrets go in the diff. Commit subjects are concise and
-imperative — _Add cost basis to positions view_. Keep prose in English, keep dashes out of
+imperative, as in _Add cost basis to positions view_. Keep prose in English, keep dashes out of
 it, and add no co-author trailer.
 
 Contributions are licensed under

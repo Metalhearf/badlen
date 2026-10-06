@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: What goes wrong once the application is running — refusals, prices that will not move, and a session that will not hold — and where each one is settled.
+description: 'What goes wrong once the application is running: refusals, prices that will not move and a session that will not hold, with where each one is settled.'
 sidebar:
   order: 2
 ---
@@ -12,7 +12,7 @@ account for most first starts.
 
 | What you see                                                  | What it is                                                                            |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `Too many attempts. Try again in …`                           | The rate limit on the routes that check a secret — ten a minute, per address          |
+| `Too many attempts. Try again in …`                           | The rate limit on the routes that check a secret: ten a minute, per address           |
 | `Just refreshed: try again in n seconds`                      | The two-minute cooldown on a hand-made price refresh                                  |
 | `… is unreachable right now. No value was made up`            | An outside price source did not answer; nothing was invented in its place             |
 | `The stored key is unreadable`                                | A provider key sealed under a `SECRET_ENCRYPTION_KEY` this instance no longer runs on |
@@ -26,7 +26,7 @@ The sign-in answers, the application opens, and the first navigation lands on th
 page again with nothing anywhere saying why. That is `COOKIE_SECURE=true` meeting a
 cleartext address: the browser accepts the cookie on an HTTPS origin and throws it away on
 a plain one, `localhost` excepted. Go through the proxy, or set it to `false` while there
-is no HTTPS in front — [Behind a proxy](/install/behind-a-proxy/).
+is no HTTPS in front, as [Behind a proxy](/install/behind-a-proxy/) explains.
 
 ## One person's mistyping locks out the house
 
@@ -56,7 +56,7 @@ two-factor secret it cannot read, and every figure beside them comes back.
 ## A restore that stopped halfway
 
 A restore is not atomic: it writes table after table, so an interrupted one leaves some
-tables back and some not, with no error page. **Import the same file again** — every row is
+tables back and some not, with no error page. **Import the same file again**: every row is
 matched on a natural key, so what landed is skipped and what did not is written.
 [Restoring an export](/administration/restore/).
 

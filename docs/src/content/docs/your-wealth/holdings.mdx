@@ -8,8 +8,8 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 
 A **line** is one security or one coin held inside an account: an ETF, a fund, a share, a
-token. Four account types hold lines — PEA, securities account, life insurance and crypto
-wallet — and their value is the sum of their lines rather than a balance you typed.
+token. Four account types hold lines (PEA, securities account, life insurance and crypto
+wallet), and their value is the sum of their lines rather than a balance you typed.
 
 ## Two places to read them
 
@@ -22,7 +22,7 @@ The **Lines** tab of one account lists that account's own, with the account's br
 and its ongoing charges above the table.
 
 Clicking a line opens a panel with two readings and nothing to type: what the line has
-been worth over time, with its orders marked on the curve, and what it is made of —
+been worth over time, with its orders marked on the curve, and what it is made of in
 sectors and top holdings. Both are answers no other screen gives.
 
 ## The cash pocket
@@ -31,7 +31,7 @@ A PEA, a securities account and a crypto wallet carry a **Cash** pocket beside t
 securities. It appears in the lines table as a row of its own, with no gain: it is money,
 not a holding that grew.
 
-**State a cash balance** records it, and each figure is dated — the pencil corrects one,
+**State a cash balance** records it, and each figure is dated: the pencil corrects one,
 the bin removes it. An empty pocket says so: *this envelope's cash account is empty*.
 
 A life insurance contract has no cash pocket. It carries a hand-stated balance instead,
@@ -45,7 +45,7 @@ from such a day. Two controls answer:
 
 - **Refresh this price**, on the line itself, next to the date that says the price is old.
   It is rate-limited: refreshing twice in a row answers *Just refreshed: try again in n
-  seconds*. A quote that comes back in another currency is stored but not converted — no
+  seconds*. A quote that comes back in another currency is stored but not converted, and no
   total reads it.
 - **Rebuild the missing history**, where history points were recorded while a line had no
   price. Those points are drawn dashed and hollow, and they understate the total.
@@ -62,7 +62,7 @@ the form says so. Correct the order itself from the account's **Movements** tab;
 typed by hand becomes the truth again the day every lot is deleted.
 </Aside>
 
-A line that is worth nothing — a delisted share, a wound-up fund, a dead token — is
+A line that is worth nothing, a delisted share, a wound-up fund or a dead token, is
 declared so here: it values at zero and the loss keeps counting.
 
 {/* Held by apps/web/src/lib/accounts.ts and packages/shared/src/domain.ts. */}

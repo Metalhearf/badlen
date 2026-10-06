@@ -39,7 +39,7 @@ the API reads it, and a quantity loses its last digits on the way in. A body tha
 is refused.
 
 The schema also accepts `type`, `counterparty` and `category`, but the import does not
-write them onto the line. A batch's categories are only counted — the dry run below reports
+write them onto the line. A batch's categories are only counted: the dry run below reports
 how many lines arrived without one, so you can press **Recategorize** on
 **Settings → Categories** afterwards.
 
@@ -49,8 +49,8 @@ Each line gets a fingerprint built from its date, its amount and its label folde
 case. A line whose fingerprint the account already holds is skipped, which is what makes
 re-sending the same statement safe.
 
-Two identical operations on one day — two card payments of the same amount to the same
-merchant — are not a duplicate of each other. They are ranked apart within the batch, so
+Two identical operations on one day (two card payments of the same amount to the same
+merchant) are not a duplicate of each other. They are ranked apart within the batch, so
 both land. That ranking is the batch's alone, which has one consequence worth knowing:
 
 :::caution[Send a statement as one batch]
@@ -66,8 +66,8 @@ written back.
 ## The dry run
 
 `POST /api/v1/import/reconcile` takes exactly the same body and writes nothing. It answers
-with the split of the batch — how many lines are new, how many are already there, how many
-are buried — plus its date range, the inflow and outflow totals, how many operations the
+with the split of the batch (how many lines are new, how many are already there, how many
+are buried), plus its date range, the inflow and outflow totals, how many operations the
 account already holds and up to what date, and the lines that match an existing date and
 amount under a different label. It also returns the questions worth putting to you before
 committing.

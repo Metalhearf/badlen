@@ -54,7 +54,7 @@ rather than fatal when the database is not up yet, and runs again at the next st
 
 :::caution
 A _second_ administrator is not something this screen can make, and is made by hand against
-the database — [First start](/install/first-start/) carries the command with the rest of
+the database. [First start](/install/first-start/) carries the command with the rest of
 where the role comes from.
 :::
 

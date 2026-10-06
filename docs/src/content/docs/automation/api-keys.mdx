@@ -59,7 +59,7 @@ every route is in the [REST API reference](https://github.com/Metalhearf/badlen/
 
 Nothing on that list deletes, which is a decision of the project rather than an omission:
 what a leaked key can do to your data is additive, and additive damage stays visible. It is
-not the same as nothing being overwritten — a balance replaces the one already set for that
+not the same as nothing being overwritten: a balance replaces the one already set for that
 day, and adding a holding sets the fund's expense ratio, which every line of that fund then
 reads.
 
@@ -68,7 +68,7 @@ reads.
 A key reaching a route its permissions do not cover is answered `403`, so a key issued one
 tick short works everywhere but in the one place it is missing. The key list shows each
 key's first eleven characters, its permissions, the date it was last used and the date it
-expires — enough to tell a key still in service from one nobody calls any more.
+expires. That is enough to tell a key still in service from one nobody calls any more.
 
 **Revoke** takes effect at once and cannot be undone. A revoked key answers `401` on every
 route from that moment.

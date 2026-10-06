@@ -10,6 +10,11 @@ export default defineConfig({
     starlight({
       title: 'Badlen',
       description: 'Self-hosted open-source personal wealth manager',
+      // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
+      // imported from it: the site builds on its own, and a reader meets the same square
+      // here and in the application. It sits beside the title in the header, and the
+      // English and French home pages draw it again in their hero.
+      logo: { src: './src/assets/logo.svg', alt: 'Badlen' },
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

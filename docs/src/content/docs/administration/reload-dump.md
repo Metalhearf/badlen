@@ -40,7 +40,7 @@ restore that failed halfway looks like one that worked.
 The count is to the restore what the completion marker is to the dump, and it comes before the app
 rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation that
 does not exist, mean nothing was restored. Bring the app up on an empty database and it applies the
-migrations and serves a sign-up page, which looks exactly like a first install — the one thing a
+migrations and serves a sign-up page, which looks exactly like a first install, the one thing a
 restore is not supposed to look like.
 
 :::caution

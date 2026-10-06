@@ -44,5 +44,5 @@ on an account that is not an administrator redirects to the landing tab rather t
 page with no way out. Those two together are why "I cannot find the setting" and "I am not an
 administrator on this instance" look identical from the browser.
 
-The role itself comes from whoever created the instance's first account —
-[First start](/install/first-start/).
+The role itself comes from whoever created the instance's first account, which
+[First start](/install/first-start/) covers.

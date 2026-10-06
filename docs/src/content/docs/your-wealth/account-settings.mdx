@@ -8,7 +8,7 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Not the application's settings">
-**Settings** on an account — the last tab of `/<category>/compte/<id>` — is the account's
+**Settings** on an account, the last tab of `/<category>/compte/<id>`, is the account's
 own. The application's settings live under `/reglages` and have nothing to do with it.
 Archiving and deleting an account are here, and nowhere else.
 </Aside>
@@ -23,7 +23,7 @@ all.
 
 **Account details** reads the bank, the currency, the type and the IBAN and BIC. **Edit**
 unfolds three of them in place: bank, IBAN and BIC. The currency and the type are not
-editable — changing the type would move the account to another category and change where
+editable: changing the type would move the account to another category and change where
 its value comes from, which is a different account, not a field. An IBAN is checked
 against its own check digits before it is stored.
 
@@ -34,11 +34,11 @@ is no button.
 
 **Manage this account**, at the foot, is the danger zone:
 
-- **Archive** — the account stays listed and counted, greyed out, but is no longer written
+- **Archive**: the account stays listed and counted, greyed out, but is no longer written
   to. **Reactivate** undoes it.
-- **Delete** — asks for confirmation, then erases the account and everything in it. This
+- **Delete**: asks for confirmation, then erases the account and everything in it. This
   cannot be undone.
-- **Sync** — drawn on a crypto wallet and nowhere else: it asks the chain what the address
+- **Sync**, drawn on a crypto wallet and nowhere else: it asks the chain what the address
   holds now. A source that is down says so rather than spinning in silence.
 
 ## Drawn where they apply
@@ -56,7 +56,7 @@ record is its own button, **Remove the date**, so you cannot reach the empty sta
 half-typing.
 
 <Aside type="note" title="An account cannot be renamed here">
-No card on this tab renames an account, and no other screen does either — the name is the
+No card on this tab renames an account, and no other screen does either. The name is the
 one you gave at creation. The exception is a property: its card on `/immobilier` has an
 **Edit** button that rewrites the name along with the rest of the sheet.
 </Aside>
