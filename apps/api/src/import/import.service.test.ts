@@ -423,7 +423,7 @@ describe('the import surface, against the prose that describes it', () => {
       // The documentation site's copy of that same page, carried word for word.
       // It stops being a second entry when the original goes and the site holds
       // the only copy.
-      'docs/src/content/docs/reference/architecture.md',
+      'docs/src/content/docs/contributing/architecture.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });

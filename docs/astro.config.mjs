@@ -22,17 +22,31 @@ export default defineConfig({
           href: 'https://github.com/Metalhearf/badlen',
         },
       ],
+      // The ten sections of the navigation study, in the reader's order: a newcomer
+      // decides, installs, takes the first steps, then uses the product, then operates
+      // it. The order is this array's order; `autogenerate` only orders pages inside a
+      // section, and the directory names are never sorted against each other.
+      //
+      // Each section is a directory the writing batches fill on their own. A batch drops
+      // its files in and they appear; nothing here has to be edited again, which is what
+      // keeps eight parallel branches off this one file.
       sidebar: [
+        { label: 'Start here', items: [{ autogenerate: { directory: 'start-here' } }] },
+        { label: 'Install', items: [{ autogenerate: { directory: 'install' } }] },
+        { label: 'First steps', items: [{ autogenerate: { directory: 'first-steps' } }] },
+        { label: 'Your wealth', items: [{ autogenerate: { directory: 'your-wealth' } }] },
+        { label: 'Planning', items: [{ autogenerate: { directory: 'planning' } }] },
         {
-          label: 'Guides',
-          translations: { fr: 'Guides' },
-          items: [{ autogenerate: { directory: 'guides' } }],
+          label: 'Settings and security',
+          items: [{ autogenerate: { directory: 'settings-and-security' } }],
         },
+        { label: 'Automation', items: [{ autogenerate: { directory: 'automation' } }] },
         {
-          label: 'Reference',
-          translations: { fr: 'Référence' },
-          items: [{ autogenerate: { directory: 'reference' } }],
+          label: 'Administration',
+          items: [{ autogenerate: { directory: 'administration' } }],
         },
+        { label: 'Help', items: [{ autogenerate: { directory: 'help' } }] },
+        { label: 'Contributing', items: [{ autogenerate: { directory: 'contributing' } }] },
       ],
     }),
   ],
