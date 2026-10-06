@@ -420,6 +420,10 @@ describe('the import surface, against the prose that describes it', () => {
       'apps/web/src/i18n/locales/en/wealth.json', // the hub note: through MCP, not the web
       'apps/web/src/i18n/locales/fr/wealth.json',
       'docs/architecture.md', // the import section, and the tables that stood behind it
+      // The documentation site's copy of that same page, carried word for word.
+      // It stops being a second entry when the original goes and the site holds
+      // the only copy.
+      'docs/src/content/docs/reference/architecture.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });
