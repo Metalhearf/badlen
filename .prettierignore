@@ -5,3 +5,6 @@ coverage
 pnpm-lock.yaml
 apps/web/dev-dist
 apps/api/src/generated
+
+# Astro writes its generated types into the docs package on every build.
+docs/.astro

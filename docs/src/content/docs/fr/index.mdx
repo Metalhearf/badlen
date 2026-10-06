@@ -1,0 +1,36 @@
+---
+title: Badlen
+description: Gestionnaire de patrimoine personnel, open source et auto-hébergé.
+template: splash
+hero:
+  tagline: Un gestionnaire de patrimoine personnel auto-hébergé. Vos comptes, vos positions, votre historique — sur votre propre machine.
+  actions:
+    - text: Héberger votre instance
+      link: /fr/guides/self-hosting/
+      icon: right-arrow
+    - text: Le code sur GitHub
+      link: https://github.com/Metalhearf/badlen
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Auto-hébergement" icon="rocket">
+    Le premier démarrage, les variables qui comptent, et quoi lire quand la pile ne monte
+    pas. [Lire le guide](/fr/guides/self-hosting/)
+  </Card>
+  <Card title="Sauvegardes" icon="approve-check">
+    Deux façons de sortir ses données d'une instance, et pourquoi elles ne sont pas
+    interchangeables. [Lire le guide](/fr/guides/backup/)
+  </Card>
+  <Card title="Architecture" icon="setting">
+    Comment l'API, l'application web et le paquet partagé s'articulent.
+    [Lire la référence](/fr/reference/architecture/)
+  </Card>
+  <Card title="La surface `/api/v1`" icon="open-book">
+    Les routes qu'atteint une clé d'API, générées depuis le code lui-même.
+    [Lire la référence](/fr/reference/api-v1/)
+  </Card>
+</CardGrid>
