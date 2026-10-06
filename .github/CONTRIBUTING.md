@@ -484,4 +484,7 @@ says what it starts and why.
 ## License
 
 By contributing you agree that your contributions are licensed under the project's
-[AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE) license.
+[AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE) license. You keep the copyright
+on what you write, and you also grant the maintainer a non-exclusive right to distribute your
+contribution under other license terms, including commercial ones, so that a hosted offering
+remains possible. Badlen itself will continue to be available under a free software license.
