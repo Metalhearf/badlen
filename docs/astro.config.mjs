@@ -40,9 +40,14 @@ export default defineConfig({
         { label: 'Install', items: [{ autogenerate: { directory: 'install' } }] },
         { label: 'First steps', items: [{ autogenerate: { directory: 'first-steps' } }] },
         { label: 'Your wealth', items: [{ autogenerate: { directory: 'your-wealth' } }] },
-        { label: 'Planning', items: [{ autogenerate: { directory: 'planning' } }] },
+        {
+          label: 'Planning',
+          translations: { fr: 'Planification' },
+          items: [{ autogenerate: { directory: 'planning' } }],
+        },
         {
           label: 'Settings and security',
+          translations: { fr: 'Réglages et sécurité' },
           items: [{ autogenerate: { directory: 'settings-and-security' } }],
         },
         {

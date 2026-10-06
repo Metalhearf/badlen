@@ -1,0 +1,66 @@
+---
+title: Frais
+description: "Ce que votre portefeuille coûte vraiment : les frais déjà payés, les frais courants des fonds et les tarifs de plateforme que vous saisissez vous-même, enregistrés sans aucun bouton."
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`/frais` additionne le coût de détention de votre portefeuille : les frais déjà
+enregistrés sur vos lignes et vos opérations, les frais courants que vos fonds prélèvent
+chaque année, et ce que votre banque ou votre courtier facture par-dessus. Le chiffre de
+tête est une projection sur vingt ans aux frais courants moyens de ce que vous détenez.
+
+<Aside type="danger" title="Cet écran n'a aucun bouton Enregistrer">
+Chaque champ de cette page s'enregistre quand vous **le quittez** : cliquez ailleurs,
+appuyez sur Tab, ou appuyez sur Entrée. Rien ne le confirme : pas de bouton, pas de
+notification, pas de surbrillance. Un lecteur qui tape un chiffre puis cherche
+*Enregistrer* ne trouvera rien et croira sa saisie perdue. Elle ne l'est pas.
+
+Vider un champ efface le chiffre, ce qui ramène la ligne à ne rien déclarer.
+</Aside>
+
+## Ce qui se compte sans vous
+
+**Frais payés** est l'ensemble des frais déjà enregistrés : les montants saisis sur une
+ligne, plus le courtage et les taxes que portent vos opérations. Le **% du portefeuille
+investi** à côté rapporte ce total à votre valeur investie d'aujourd'hui. C'est un cumul
+rapporté à la valeur d'un seul jour, pas un taux annuel.
+
+**Frais payés par an** ne trace que les frais datés. Un frais saisi sur une ligne est un
+cumul sans date : il compte dans le total et dans aucune barre ; quand les deux
+divergent, la carte dit pourquoi en dessous.
+
+## Les deux tableaux à remplir
+
+**Frais courants des fonds** porte un champ modifiable par ligne de fonds : son taux
+annuel, en pourcentage entre 0 et 100. Il est récupéré à la synchronisation quand la
+source le publie, et saisi à la main sinon. Un ETF large tourne autour de 0,20 %. Le
+**Coût annuel** à côté est ce taux appliqué à la valeur de la ligne. Le même chiffre est
+atteignable depuis la ligne elle-même, sous **Corriger**, comme le décrit
+[Lignes](/fr/your-wealth/holdings/).
+
+**Frais de la plateforme** porte deux champs par compte, **Par an** et **Par opération**,
+pour tous les comptes que vous détenez, comptes clôturés compris. Le texte indicatif est
+un tiret, et les champs restent vides jusqu'à ce que vous tapiez ce que dit votre relevé :
+Badlen ne livre aucun barème et n'en devine aucun. La virgule fait office de séparateur
+décimal. Les deux mêmes montants figurent sur l'[onglet
+Réglages](/fr/your-wealth/account-settings/) de chaque compte ; ce tableau est l'endroit
+où les remplir tous d'un coup.
+
+Seul le montant par an entre dans la projection sur vingt ans. Celui par opération est
+multiplié par les opérations enregistrées et affiché sous **À ce jour**, et il n'entre
+délibérément ni dans la projection ni dans *Frais payés*, parce que vos ordres portent
+déjà leur propre courtage.
+
+## Pourquoi tous les comptes sont listés
+
+Un compte sans rien de saisi affiche **Non renseigné** à côté de son nom, et le pied de
+page les dénombre : « 11 comptes ouverts sur 13 sans frais renseignés : ces totaux sont un
+plancher. » Un compte auquel personne n'a répondu a des frais inconnus, pas des frais
+nuls. Deux champs vides et un tiret se liraient sinon comme un compte qui ne coûte rien.
+
+Si un chiffre revient refusé, le message dit quelle forme est attendue : « Montant
+attendu : un nombre positif, avec deux décimales au plus. » Un frais courant hors
+intervalle n'est simplement pas enregistré, et le champ garde ce que vous avez tapé.

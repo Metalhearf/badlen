@@ -1,0 +1,68 @@
+---
+title: Supprimer votre compte
+description: Effacer vos données financières ou le compte entier, ce que chacun garde, et le seul cas que l'instance refuse tout net.
+sidebar:
+  order: 6
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+**Réglages → Données → Zone de danger.** Quatre destructions, de la plus légère à la plus
+lourde, et aucune n'agit sur un seul clic. Chaque carte dit ce qu'elle emporte, ce qu'elle
+laisse, et ce qu'elle vous demandera avant de s'exécuter.
+
+Les deux légères remettent un compteur à zéro : **Réinitialiser les succès** et
+**Réinitialiser le cours**. Ni l'une ni l'autre ne demande de mot de passe, et aucune ne
+touche à un chiffre.
+
+## Effacer les données, garder le compte
+
+**Effacer mes données financières** supprime les comptes, les lignes, les soldes, les
+opérations, les lots, les catégories, les règles, les points d'historique, l'historique
+des cours, vos clés de fournisseur chiffrées et votre questionnaire investisseur. Elle
+garde le compte lui-même : votre email, votre mot de passe, la double authentification,
+vos sessions, vos clés d'API, vos préférences et vos succès. Vous restez connecté.
+
+L'historique des cours meurt avec les titres, soit des années de cotations à
+retélécharger. La carte le dit, et propose la sauvegarde à l'intérieur de sa propre
+confirmation.
+
+## Supprimer le compte
+
+**Supprimer mon compte** emporte tout ce qui précède et le compte avec. Il ne reste rien,
+et vous êtes déconnecté sur-le-champ.
+
+<Steps>
+
+1. Appuyez sur **Télécharger mes données (sauvegarde)** si vous en voulez une. Elle est
+   proposée à l'intérieur de la confirmation, qui est l'endroit où on la veut vraiment.
+
+2. Saisissez votre **mot de passe**, puis tapez votre **nom d'utilisateur** exactement
+   comme il s'écrit.
+
+3. Si le compte porte la double authentification, saisissez un **code à usage unique**, ou
+   un code de récupération. Le mot de passe est vérifié en premier, de sorte qu'un mot de
+   passe faux ne consomme jamais un code de récupération.
+
+</Steps>
+
+La suppression se propage à toutes les tables qui vous appartenaient. Il n'y a ni délai de
+grâce ni restauration côté serveur ; la sauvegarde prise à l'étape 1 est la seule copie.
+
+## Le refus que vous pouvez rencontrer
+
+<Aside type="caution" title="Dernier administrateur">
+Un administrateur dont l'instance porte encore d'autres comptes réels **ne peut pas** se
+supprimer lui-même. La carte remplace le bouton par la raison : promouvez d'abord
+quelqu'un d'autre administrateur, depuis [Gérer les
+utilisateurs](/fr/administration/users/), et le refus se lève.
+</Aside>
+
+Le refus est lu avant que vous ne tapiez quoi que ce soit, et non après. Il ne s'applique
+que si les deux conditions sont vraies : vous êtes le dernier compte à porter le rôle
+d'administrateur, et au moins une autre personne réelle a un compte ici. Le compte de
+démonstration n'en fait pas partie.
+
+Quand le vôtre est le **seul** compte réel de l'instance, la suppression passe et la carte
+vous avertit qu'elle laisse l'instance vide. C'est un avertissement et non un refus, parce
+que la seule personne à qui cela coûte quelque chose est celle qui décide.

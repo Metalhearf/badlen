@@ -1,0 +1,64 @@
+---
+title: Projections
+description: Votre patrimoine net capitalisé à un taux de croissance que vous fixez, et l'échelle des jalons de patrimoine qu'il date.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`/projections` répond à une seule question : à un taux de croissance que vous choisissez,
+où arrive le patrimoine net d'aujourd'hui, et quand franchit-il les montants qui valent
+d'être franchis. Elle capitalise le dernier relevé et rien d'autre : aucun nouvel apport
+n'est supposé nulle part sur cette page.
+
+Avec un patrimoine net nul ou négatif, il n'y a rien à capitaliser, et la page le dit
+plutôt que de dessiner une liste de tirets.
+
+## Le taux, et ce qu'il déplace
+
+Un seul champ numérique, **Croissance %/an**, en haut à droite de la carte de projection.
+Il s'ouvre à **5 %** et se règle par pas d'un demi-point.
+
+Il déplace deux choses : la courbe en dessous, et la date de chaque jalon que vous n'avez
+pas encore atteint. Le champ le dit là où vous le réglez : « Ce taux date aussi vos jalons
+non atteints, plus bas. »
+
+Le graphique trace trois lignes : **Central** à votre taux, et une bande **Prudent /
+Optimiste** à deux points de part et d'autre. Chaque point est l'anniversaire de votre
+dernier relevé, et non le 1er janvier de l'année écrite en dessous. Des pointillés
+horizontaux marquent les jalons.
+
+## L'échelle des jalons
+
+Dix barreaux. Neuf d'entre eux sont les déciles de patrimoine net des ménages français
+relevés par l'Insee dans son enquête *Histoire de vie et Patrimoine*, début 2024, France
+hors Mayotte : 4 600 €, 13 200 €, 34 100 €, 77 900 €, 148 100 €, 224 200 €, 317 400 €,
+457 900 €, 750 400 €. Le dixième est le million, qui ne porte aucune part et se trouve là
+parce que c'est un nombre que les gens ont en tête.
+
+Chaque barreau affiche soit le mois où vous l'avez franchi, soit celui que ce taux
+annonce. Une ligne au-dessus de l'échelle vous situe, « Votre patrimoine net vous place
+devant 60 % des ménages français », et nomme la portion de chemin déjà parcourue vers le
+barreau suivant.
+
+<Aside type="caution" title="Deux échelles qui ne se comparent pas terme à terme">
+Les déciles sont par **ménage**, là où votre patrimoine net est celui d'un lecteur, et le
+patrimoine d'un ménage français tient surtout à sa résidence principale. Si vous êtes
+locataire, ou si votre logement n'est pas suivi ici, vous n'êtes pas en retard : vous
+n'êtes pas composé pareil. Le bloc **Patrimoine brut des ménages par âge** au pied de la
+carte est brut, résidence principale comprise et dettes non déduites, et porte son propre
+avertissement pour la même raison.
+</Aside>
+
+## Votre jalon
+
+**Ajouter votre jalon** pose un onzième barreau sur l'échelle : n'importe quel montant
+au-dessus de zéro et sous les mille milliards. Il est conservé avec vos préférences, donc
+il suit votre compte plutôt que ce navigateur, et l'échelle le date comme n'importe quel
+autre barreau. Fixez-en un que vous avez déjà dépassé et le formulaire le dit, puisqu'un
+jalon derrière vous n'est pas un cap.
+
+Les jalons que vous n'avez pas atteints sont projetés à croissance constante et sans
+nouvel apport. La note sous l'échelle le répète, parce que c'est l'hypothèse sur laquelle
+toute la page repose.
