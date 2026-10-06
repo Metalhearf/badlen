@@ -246,43 +246,6 @@ migrations before it serves. Take a backup before it, whichever of the two [back
 describes you keep: an update brings the migrations it needs, a migration rewrites your tables, and
 there is no undoing one.
 
-### One update, once, asks for a command first
-
-An installation running a version from before 17 August 2026 needs one line before the update above,
-and never again. The schema used to be built by 38 migrations replayed in order; it is now built by a
-single one called `0_init`, which produces exactly the same tables. Your database has already run the
-38, so `0_init` has nothing to do on it, and it has to be told so:
-
-```bash
-docker compose run --rm --entrypoint node_modules/.bin/prisma app migrate resolve --applied 0_init
-```
-
-Run it against the database you already have, with the new sources checked out and before
-`docker compose up`. It writes one row into the table Prisma keeps its own bookkeeping in, touches no
-table of yours, and takes about a second. `docker compose run` is what lets it happen at all: the
-image's own command applies the migrations and then serves, and this replaces that command for one
-throwaway container.
-
-Update without it and nothing is lost either, but the instance does not come back up. The application
-finds `0_init` waiting, tries to create tables that are already there, stops on
-`ERROR: relation "Account" already exists`, and takes the container down rather than serve against a
-schema it does not trust; `docker compose logs app` names that line. The whole migration runs in one
-transaction, so not one statement of it reached your tables. Two commands put it right, in this
-order:
-
-```bash
-docker compose run --rm --entrypoint node_modules/.bin/prisma app migrate resolve --rolled-back 0_init
-docker compose run --rm --entrypoint node_modules/.bin/prisma app migrate resolve --applied 0_init
-```
-
-Then `docker compose up -d` as usual. One case is not covered, and it is worth knowing it exists: a
-database that stopped part-way through those 38, which is to say one whose last update failed on a
-migration and was left there. It fails on `0_init` with that same sentence, so the error cannot tell
-it apart from an up-to-date database, and answering it with `--applied` records a schema it does not
-have. If your last update did not finish, say so in an issue rather than run the command above: that
-database has to be brought up to date on the older sources first, which is a checkout away and not
-something this page can turn into one line.
-
 One update empties a field you may have been reading. Until this release, the address shown against
 each session under Settings then Security was taken from the `X-Forwarded-For` a request carried,
 which is a header and so is written by whoever sends it: anybody signing in chose the address that

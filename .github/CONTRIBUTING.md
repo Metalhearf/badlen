@@ -341,9 +341,6 @@ there, and stops on `ERROR: relation "Account" already exists`. Nothing is lost 
 the migration runs in one transaction, so no statement of it survives, and the recovery is
 `prisma migrate resolve --rolled-back 0_init` followed by the `--applied` line above. Only the
 container is down until then, since it starts the server only if the migration exits zero.
-[docs/self-hosting.md](https://github.com/Metalhearf/badlen/blob/main/docs/self-hosting.md) carries the same command for an installation that is
-updated rather than developed on, and [docs/backup.md](https://github.com/Metalhearf/badlen/blob/main/docs/backup.md) for a dump taken before the
-flatten and restored after it.
 
 A database stopped part-way through those 38 cannot be baselined, and this is the one case the
 flatten does not cover. `migrate deploy` fails on it exactly as it does on an up-to-date one, so the

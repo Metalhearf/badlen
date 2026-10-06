@@ -234,27 +234,6 @@ exactly like a first install, the one thing a restore is not supposed to look li
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and seen
 your figures.
 
-### A dump taken before 17 August 2026
-
-A dump carries Prisma's own bookkeeping table along with your tables, so a file taken before that
-date puts back a database that says it has run the 38 migrations the schema used to be built from.
-The schema is now built by a single migration called `0_init`, which produces exactly the same
-tables, and a restored database has to be told it is already there before the last line of the block
-above:
-
-```bash
-docker compose run --rm --entrypoint node_modules/.bin/prisma app migrate resolve --applied 0_init
-```
-
-Skip it and `docker compose up -d app` brings back a container that stops on
-`ERROR: relation "Account" already exists` instead of serving. Nothing is lost when that happens: the
-migration runs in one transaction and no statement of it reaches your tables. The recovery is
-`migrate resolve --rolled-back 0_init`, in the same shape as the line above, then that line, then the
-`up` again. [self-hosting.md](self-hosting.md), under Updating, says the same thing for an
-installation that is updated rather than restored.
-
-A dump taken after that date needs none of this: it already carries the row.
-
 ### Restoring under a different `SECRET_ENCRYPTION_KEY`
 
 The dump holds the ciphertext of the two encrypted columns and none of the key: the key is in your
