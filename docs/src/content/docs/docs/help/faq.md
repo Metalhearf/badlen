@@ -16,7 +16,8 @@ shows how.
 
 **Does Badlen connect to my bank?** No aggregator, no screen-scraper, no open banking. The one
 thing it reads alone is a crypto wallet, from its public address.
-[Limitations](/docs/start-here/limitations/) draws the whole line.
+[Why there is no bank connection](/docs/start-here/why-no-bank-connection/) explains what the law
+asks and what every comparable project does about it.
 
 **Can I hold an account in dollars?** No. Nothing here converts money, so such an account is
 refused at creation and a foreign quote enters no total. [Limitations](/docs/start-here/limitations/)

@@ -16,8 +16,9 @@ derrière le lien, et c'est cette page qu'il faut lire.
 
 **Est-ce que Badlen se connecte à ma banque ?** Aucun agrégateur, aucun robot de collecte
 d'écran, aucun open banking. La seule chose qu'il lit tout seul est un portefeuille
-crypto, depuis son adresse publique. [Limites](/fr/docs/start-here/limitations/) trace toute la
-frontière.
+crypto, depuis son adresse publique.
+[Pourquoi aucune connexion bancaire](/fr/docs/start-here/why-no-bank-connection/) explique ce que
+le droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.

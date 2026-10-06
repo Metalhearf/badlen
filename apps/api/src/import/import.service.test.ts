@@ -431,13 +431,20 @@ describe('the import surface, against the prose that describes it', () => {
       // The site's Limitations page, which denies the parser to a reader deciding
       // whether to install: no CSV upload in the interface, the /v1 surface instead.
       'docs/src/content/docs/docs/start-here/limitations.md',
-      // The French half of the three English pages above. The denial is the first thing
+      // The page behind that one, on why nothing here signs in to a bank. It names the
+      // file formats as the route that stays open to everybody when a connector cannot
+      // be, and has to say in the same breath that this build reads none of them: a
+      // reader who takes "files are the way" for an offer would go looking for the drop
+      // zone the three pages above deny.
+      'docs/src/content/docs/docs/start-here/why-no-bank-connection.md',
+      // The French half of the four English pages above. The denial is the first thing
       // a francophone reader looks for too, so it is carried in both languages rather
       // than left to the English page: a translation that dropped it would leave the
       // reader of /fr/docs/ looking for a file drop this inventory says does not exist.
       'docs/src/content/docs/fr/docs/automation/import-statements.md',
       'docs/src/content/docs/fr/docs/help/faq.md',
       'docs/src/content/docs/fr/docs/start-here/limitations.md',
+      'docs/src/content/docs/fr/docs/start-here/why-no-bank-connection.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });
