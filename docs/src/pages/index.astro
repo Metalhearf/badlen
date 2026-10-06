@@ -10,6 +10,7 @@
  * When one of the three is picked, this file is what that page replaces.
  */
 import Mockup from '../layouts/Mockup.astro';
+import AnalyticsNote from '../components/AnalyticsNote.astro';
 
 const mockups = [
   {
@@ -125,6 +126,7 @@ const description =
         bet; the page that carries it gets the real screenshots, a French half, and the
         polish. The other two go.
       </p>
+      <AnalyticsNote />
     </footer>
   </main>
 </Mockup>
@@ -313,6 +315,8 @@ const description =
   }
 
   .foot {
+    --note-ink: var(--ink-faint);
+
     max-width: 44rem;
     margin-top: 3rem;
     padding-top: 2rem;
@@ -320,6 +324,10 @@ const description =
     color: var(--ink-faint);
     font-size: 0.92rem;
     line-height: 1.7;
+  }
+
+  .foot :global(.analytics-note) {
+    margin-top: 1.25rem;
   }
 
   @media (max-width: 62rem) {

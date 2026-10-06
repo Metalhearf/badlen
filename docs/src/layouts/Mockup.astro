@@ -13,6 +13,13 @@
  * back button three times per round. It is review furniture rather than part of any
  * proposal, which is why it says so, draws itself in the user agent's own fonts, and
  * takes its colours from nothing on the page.
+ *
+ * It also carries the audience-measurement tag, because it owns the `<head>` these pages
+ * have and `src/umami.ts` says why it has to: the showcase does not pass through
+ * Starlight, so the tag Starlight injects into the documentation reaches nothing here.
+ * Saying so is not the shell's job -- that line belongs in each page's own footer, where
+ * it survives the day one mockup becomes the front page and this shell goes; the
+ * `AnalyticsNote` component draws it.
  */
 interface Props {
   /** The browser-tab title. Each mockup writes its own: they are selling differently. */
@@ -22,6 +29,8 @@ interface Props {
   /** Which switcher entry to mark as the page being read. `null` on the index. */
   current: 'product' | 'problem' | 'facts' | null;
 }
+
+import { umamiAttrs } from '../umami';
 
 const { title, description, current } = Astro.props;
 
@@ -42,6 +51,12 @@ const mockups = [
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- These are drafts. Nothing here should answer a search engine. -->
     <meta name="robots" content="noindex" />
+    <!--
+      `is:inline` because Astro otherwise bundles the script and drops `src` and the
+      `data-*` attributes with it. `data-domains` keeps it silent anywhere but badlen.fr,
+      so reading these drafts on localhost measures and sends nothing.
+    -->
+    <script is:inline defer {...umamiAttrs}></script>
   </head>
   <body>
     <nav class="switcher" aria-label="Showcase mockups">

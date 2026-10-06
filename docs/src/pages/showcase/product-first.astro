@@ -17,6 +17,7 @@
  */
 import Mockup from '../../layouts/Mockup.astro';
 import ScreenshotSlot from '../../components/ScreenshotSlot.astro';
+import AnalyticsNote from '../../components/AnalyticsNote.astro';
 import logo from '../../assets/logo.svg?raw';
 
 const tour = [
@@ -191,6 +192,7 @@ const description =
       <a href="/docs/">Documentation</a>
       <a href="https://github.com/Metalhearf/badlen">Source on GitHub</a>
     </p>
+    <AnalyticsNote />
   </footer>
 </Mockup>
 
@@ -507,6 +509,14 @@ const description =
 
   .foot__links a:hover {
     text-decoration: underline;
+  }
+
+  .foot {
+    --note-ink: #7d7869;
+  }
+
+  .foot :global(.analytics-note) {
+    margin-top: 1.5rem;
   }
 
   /* One breakpoint, where the two-column walk stops having room for a screenshot and a

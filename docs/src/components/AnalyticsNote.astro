@@ -1,0 +1,34 @@
+---
+/**
+ * The sentence that says this site is measured.
+ *
+ * `src/components/Footer.astro` draws it under every documentation page, for a reason
+ * that holds harder here than there: the product promises a reader's wealth never leaves
+ * their machine, and the showcase is where that promise is made. Measuring the audience
+ * of the page making it, without saying so, would be the worst place on the site to stay
+ * quiet.
+ *
+ * The words come from `src/content/i18n/en.json`, the same file Starlight reads through
+ * `Astro.locals.t`, imported directly because these pages do not pass through Starlight
+ * and have no `t`. One file, so the day the sentence changes it changes on both halves
+ * of the site. English only, like the rest of the showcase; `fr.json` is beside it for
+ * the French half, whenever one of these mockups earns one.
+ *
+ * It paints nothing: the ground, the ink and the size come from the page, through
+ * `--note-ink` and the ordinary cascade. A line that looked the same on three pages that
+ * look nothing alike would be one of them borrowing from another.
+ */
+import en from '../content/i18n/en.json';
+---
+
+<p class="analytics-note">{en['badlen.analytics']}</p>
+
+<style>
+  .analytics-note {
+    margin: 0;
+    color: var(--note-ink, currentColor);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+</style>

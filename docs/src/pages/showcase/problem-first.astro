@@ -21,6 +21,7 @@
  */
 import Mockup from '../../layouts/Mockup.astro';
 import ScreenshotSlot from '../../components/ScreenshotSlot.astro';
+import AnalyticsNote from '../../components/AnalyticsNote.astro';
 
 const questions = [
   'What is all of it worth, today?',
@@ -176,6 +177,7 @@ const description =
         <a class="link-quiet" href="/docs/start-here/what-it-does/">Read the tour</a>
         <a class="link-quiet" href="https://github.com/Metalhearf/badlen">Source on GitHub</a>
       </p>
+      <AnalyticsNote />
     </section>
   </article>
 </Mockup>
@@ -438,5 +440,13 @@ const description =
   .link-quiet:hover {
     color: var(--ink);
     text-decoration: underline;
+  }
+
+  .close {
+    --note-ink: var(--ink-faint);
+  }
+
+  .close :global(.analytics-note) {
+    margin-top: 2.5rem;
   }
 </style>
