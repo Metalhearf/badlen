@@ -3,7 +3,7 @@ title: Sauvegarder
 description: Les deux copies qu'une instance Badlen sait produire, comment prendre celle de pg_dump, et à quelle fréquence chacune vaut d'être prise.
 ---
 
-Deux façons de sortir d'une instance Badlen, et elles ne sont pas interchangeables.
+Deux façons de sortir ses données d'une instance Badlen, et elles ne sont pas interchangeables.
 
 |                         | Export JSON                                                             | `pg_dump`                                                  |
 | ----------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
