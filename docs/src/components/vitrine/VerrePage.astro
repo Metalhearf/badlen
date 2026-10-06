@@ -63,10 +63,21 @@ const { title, description, current } = Astro.props;
  */
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
+/*
+  The screens are named, not addressed. Each title below is the word the application's own
+  interface puts on that screen -- `nav.dashboard`, `accounts.title`, `performance.title`,
+  `projections.title`, `budget.title`, `hub.title` and `learn.json`'s `title`, which
+  `docs/TRANSLATION.md` tabulates -- and nothing here invents one. The slug each screen
+  answers at used to be drawn beside it: a reader of a front page has never seen it, cannot
+  use it, and reads `/outils` as a filename rather than as a product.
+
+  Careful with `Overview`: the application gives that word to three different screens. This
+  one is the menu entry at `/`, whose own heading is `Dashboard` and whose tab of the same
+  name inside Wealth is a third thing.
+*/
 const tour = [
   {
     screen: 'Overview',
-    at: '/',
     shot: netWorth,
     shows: 'the net-worth card: the figure, its curve by category and the ten windows',
     says:
@@ -75,7 +86,6 @@ const tour = [
   },
   {
     screen: 'Wealth',
-    at: '/patrimoine',
     shot: categories,
     shows: 'four of the category cards, each with its total, its accounts and its share',
     says:
@@ -84,7 +94,6 @@ const tour = [
   },
   {
     screen: 'Performance',
-    at: '/performance',
     shot: performance,
     shows: 'the two readings side by side: the portfolio in percent, the estate in euros',
     says:
@@ -93,7 +102,6 @@ const tour = [
   },
   {
     screen: 'Projections',
-    at: '/projections',
     shot: projections,
     shows: 'the projection curve, with the milestones drawn as dotted lines across it',
     says:
@@ -102,7 +110,6 @@ const tour = [
   },
   {
     screen: 'Budget',
-    at: '/budget',
     shot: budget,
     shows: 'the month drawn as a flow, from what came in to each thing it went to',
     says:
@@ -111,7 +118,6 @@ const tour = [
   },
   {
     screen: 'Simulators',
-    at: '/outils',
     shot: outils,
     shows: 'the eight calculators, with compound interest open',
     says:
@@ -186,10 +192,7 @@ const limits = [
               <span class="block font-mono text-micro uppercase text-green">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <h3 class="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-h3 font-semibold">
-                {t.screen}
-                <code class="font-mono text-sm font-normal text-ink-faint">{t.at}</code>
-              </h3>
+              <h3 class="mt-4 text-h3 font-semibold">{t.screen}</h3>
               <p class="mt-4 text-base text-ink-soft">{t.says}</p>
             </div>
           </li>

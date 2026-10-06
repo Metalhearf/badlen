@@ -35,10 +35,21 @@ import mobile from '../../../showcase/fr/mobile-dashboard.webp';
 const WIDE = 2880 / 1920;
 const PHONE = 828 / 1792;
 
+/*
+  The screens are named, not addressed. Each title below is the word the application's own
+  interface puts on that screen -- `nav.dashboard`, `accounts.title`, `performance.title`,
+  `projections.title`, `budget.title`, `hub.title` and `learn.json`'s `title`, which
+  `docs/TRANSLATION.md` tabulates -- and nothing here invents one. The slug each screen
+  answers at used to be drawn beside it: a reader of a front page has never seen it, cannot
+  use it, and reads `/outils` as a filename rather than as a product.
+
+  Careful with `Overview`: the application gives that word to three different screens. This
+  one is the menu entry at `/`, whose own heading is `Dashboard` and whose tab of the same
+  name inside Wealth is a third thing.
+*/
 const tour = [
   {
     screen: 'Overview',
-    at: '/',
     shot: dashboard,
     says:
       'Net worth over time, the split across categories and the recent movement. The curve is ' +
@@ -46,7 +57,6 @@ const tour = [
   },
   {
     screen: 'Wealth',
-    at: '/patrimoine',
     shot: patrimoine,
     says:
       'A category per family of holdings, each opening a tab of accounts and a tab of ' +
@@ -54,7 +64,6 @@ const tour = [
   },
   {
     screen: 'Performance',
-    at: '/performance',
     shot: performance,
     says:
       'Two readings that answer different questions: the whole estate in euros, and the ' +
@@ -62,7 +71,6 @@ const tour = [
   },
   {
     screen: 'Projections',
-    at: '/projections',
     shot: projections,
     says:
       'What you hold, compounded against milestones you set, with a financial-independence ' +
@@ -70,7 +78,6 @@ const tour = [
   },
   {
     screen: 'Budget',
-    at: '/budget',
     shot: budget,
     says:
       'The month read against 1, 3, 6 or 12-month windows, over a perimeter of accounts you ' +
@@ -78,7 +85,6 @@ const tour = [
   },
   {
     screen: 'Simulators',
-    at: '/outils',
     shot: outils,
     says:
       'Eight calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
@@ -133,9 +139,7 @@ const description =
             </div>
             <div class="tour__words">
               <span class="tour__index">{String(i + 1).padStart(2, '0')}</span>
-              <h3>
-                {t.screen} <code>{t.at}</code>
-              </h3>
+              <h3>{t.screen}</h3>
               <p>{t.says}</p>
             </div>
           </li>

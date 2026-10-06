@@ -32,77 +32,75 @@ const counts = [
   { n: '0', of: 'bank connections', sub: 'no aggregator, ever' },
 ];
 
+/*
+  Named, not addressed. Every name is the application's own word for that screen -- the
+  table in `docs/TRANSLATION.md` says which key each was read from -- and the column that
+  carried the slug beside it is gone: a reader meeting this page has never seen `/frais`
+  and has no use for it, and a table of twelve of them reads as a sitemap.
+
+  Careful with `Overview`: the application gives that word to three screens. This is the
+  menu entry at the root.
+*/
 const screens = [
   {
     name: 'Overview',
-    at: '/',
     answers:
       'Net worth over time, the split across categories, the recent movement. Ten ' +
       'windows, from the last 24 hours to everything you hold history for.',
   },
   {
     name: 'Advice',
-    at: '/conseils',
     answers:
       'Rules read over your portfolio, returned as cards, filtered by warning, remark ' +
       'or confirmation.',
   },
   {
     name: 'Wealth',
-    at: '/patrimoine',
     answers:
       'A category per family, each with a tab of accounts and a tab of movements; each ' +
       'account opens a sheet with two to four tabs.',
   },
-  { name: 'Evolution', at: '/evolution', answers: 'Allocation drift and portfolio change.' },
+  { name: 'Evolution', answers: 'Allocation drift and portfolio change.' },
   {
     name: 'Performance',
-    at: '/performance',
     answers:
       'Two readings: the whole estate in euros, and the invested portfolio as a percentage.',
   },
   {
     name: 'Fees',
-    at: '/frais',
     answers: 'What each platform and each product costs you, in editable tables.',
   },
   {
     name: 'Projections',
-    at: '/projections',
     answers:
       'What you hold, compounded against milestones you set, with a ' +
       'financial-independence figure.',
   },
   {
     name: 'Goals',
-    at: '/objectifs',
     answers:
       'The safety cushion first — a month of cost and a number of months — then goals ' +
       'funded by linked accounts.',
   },
   {
     name: 'Budget',
-    at: '/budget',
     answers:
       'The month against 1, 3, 6 or 12-month windows, over a perimeter of accounts you choose.',
   },
   {
     name: 'Operations',
-    at: '/operations',
     answers:
       'The register: search, filters by account, category, direction and period, and a ' +
       'one-click pass that files what the rules can place.',
   },
   {
     name: 'Simulators',
-    at: '/outils',
     answers:
       'Eight calculators, including a Monte-Carlo run, a mortgage and a monthly budget ' +
       'drawn as an editable Sankey.',
   },
   {
     name: 'Learn',
-    at: '/apprendre',
     answers:
       'A finance course in eight chapters with quizzes, a glossary and a wealth pyramid. ' +
       'Three screens read their thresholds from it.',
@@ -209,12 +207,12 @@ const description =
       <div class="screens__words">
         <h2 id="screens-title">Twelve screens, and the question each one settles</h2>
         <p class="screens__note">
-          The interface reads in French or English. The addresses stay French in both:{' '}
-          <code>/patrimoine</code> is the wealth screen whichever language you read it in.
+          The interface reads in French or English, and the names below are the ones it
+          puts on these screens.
         </p>
         <Screen
           src={dashboard}
-          alt="The overview screen, at /: net worth over time and the split across categories."
+          alt="The overview screen: net worth over time and the split across categories."
           ratio={2880 / 1920}
           width={336}
         />
@@ -223,7 +221,6 @@ const description =
         <thead>
           <tr>
             <th scope="col">Screen</th>
-            <th scope="col">Address</th>
             <th scope="col">Answers</th>
           </tr>
         </thead>
@@ -232,9 +229,6 @@ const description =
             screens.map((s) => (
               <tr>
                 <th scope="row">{s.name}</th>
-                <td>
-                  <code>{s.at}</code>
-                </td>
                 <td>{s.answers}</td>
               </tr>
             ))

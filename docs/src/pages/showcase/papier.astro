@@ -56,6 +56,18 @@ import mobile from '../../../showcase/fr/mobile-dashboard.webp';
  */
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
+/*
+  The headings name the screens with the application's own words -- `nav.dashboard`,
+  `accounts.title`, `performance.title`, `projections.title`, `budget.title` and
+  `hub.title`, which `docs/TRANSLATION.md` tabulates -- and no longer print the slug beside
+  them: a reader of a front page has never seen it and cannot use it.
+
+  `at` stays, because it is not a title here. E draws each screen inside a window, and the
+  one thing a window's bar holds is an address; a window bar carrying the word `Budget`
+  would be a drawing of something that does not exist. Careful with `Overview`: the
+  application gives that word to three different screens, and this is the menu entry at the
+  root, whose own heading is `Dashboard`.
+*/
 const tour = [
   {
     screen: 'Overview',
@@ -226,7 +238,7 @@ const description =
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h3 class="mt-4 font-display text-h3 font-normal">
-                {t.screen} <code class="font-mono text-sm text-ink-faint">{t.at}</code>
+                {t.screen}
               </h3>
               <p class="mt-5 text-sm text-ink-soft">{t.says}</p>
             </div>

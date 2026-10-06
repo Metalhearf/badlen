@@ -40,15 +40,22 @@ import VerrePage from '../../components/vitrine/VerrePage.astro';
 import GlassFrame from '../../components/vitrine/GlassFrame.astro';
 import logo from '../../assets/logo.svg?raw';
 
-import dashboard from '../../../showcase/fr/dashboard.webp';
-import patrimoine from '../../../showcase/fr/patrimoine.webp';
-import performance from '../../../showcase/fr/performance.webp';
-import projections from '../../../showcase/fr/projections.webp';
-import budget from '../../../showcase/fr/budget.webp';
-import outils from '../../../showcase/fr/outils.webp';
+/*
+  Frames rather than windows, and the rail is the strongest case for them on the site: a
+  card here is 22rem wide, so a whole 1440-wide window drawn in one is shrunk to under a
+  third and nothing in it can be read at all. Each card carries one nameable thing
+  instead -- a total under a curve, four accounts, a row of figures.
+*/
+import netWorth from '../../../showcase/fr/dashboard-valeur.webp';
+import categories from '../../../showcase/fr/patrimoine-categories.webp';
+import performance from '../../../showcase/fr/performance-investissements.webp';
+import projections from '../../../showcase/fr/projections-courbe.webp';
+import budget from '../../../showcase/fr/budget-flux.webp';
+import outils from '../../../showcase/fr/outils-interets.webp';
+import type { ImageMetadata } from 'astro';
 
-/** The set is 2880x1920 for a screen. */
-const WIDE = 2880 / 1920;
+/** Each image's own shape: a frame is as tall as what it is of. See `VerrePage.astro`. */
+const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
 /**
  * The six figures mockup C opens on, unchanged, and sourced the same way:
@@ -64,14 +71,29 @@ const counts = [
   { n: '0', of: 'bank connections', lit: true },
 ];
 
-/** The walk below, at index size and in the same order. */
+/**
+ * The walk below, at index size and in the same order, named rather than addressed: see
+ * the note above `tour` in `VerrePage.astro`.
+ */
 const rail = [
-  { screen: 'Overview', at: '/', shot: dashboard },
-  { screen: 'Wealth', at: '/patrimoine', shot: patrimoine },
-  { screen: 'Performance', at: '/performance', shot: performance },
-  { screen: 'Projections', at: '/projections', shot: projections },
-  { screen: 'Budget', at: '/budget', shot: budget },
-  { screen: 'Simulators', at: '/outils', shot: outils },
+  { screen: 'Overview', shot: netWorth, shows: 'net worth, its curve and its ten windows' },
+  { screen: 'Wealth', shot: categories, shows: 'four categories and their totals' },
+  {
+    screen: 'Performance',
+    shot: performance,
+    shows: 'the portfolio in percent and the estate in euros',
+  },
+  {
+    screen: 'Projections',
+    shot: projections,
+    shows: 'the projection curve and the milestones on it',
+  },
+  { screen: 'Budget', shot: budget, shows: 'the month drawn as a flow' },
+  {
+    screen: 'Simulators',
+    shot: outils,
+    shows: 'the eight calculators, compound interest open',
+  },
 ];
 
 const description =
@@ -137,14 +159,11 @@ const description =
       {
         rail.map((r, i) => (
           <figure class="rail__item">
-            <figcaption class="mb-3 flex flex-wrap items-baseline gap-x-3 text-label font-semibold">
-              {r.screen}
-              <code class="font-mono text-micro font-normal text-ink-faint">{r.at}</code>
-            </figcaption>
+            <figcaption class="mb-3 text-label font-semibold">{r.screen}</figcaption>
             <GlassFrame
               src={r.shot}
-              alt={`The ${r.screen} screen.`}
-              ratio={WIDE}
+              alt={`The ${r.screen} screen: ${r.shows}.`}
+              ratio={shapeOf(r.shot)}
               width={420}
               eager={i === 0}
               glow={i === 0}
