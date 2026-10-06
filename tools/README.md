@@ -4,17 +4,19 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Eight of the twelve are in use, and those are the eight documented below.
+Nine of the thirteen are in use, and those are the nine documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
-and [`ghost-fixtures.mjs`](#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
-are the four to read first, because none of them is a measurement: the first is the half
+[`ghost-fixtures.mjs`](#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
+and [`translation-status.mjs`](#translation-statusmjs--which-french-pages-have-fallen-behind)
+are the five to read first, because none of them is a measurement: the first is the half
 of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
 reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
 has drifted, the third asks the npm registry one question on a schedule and is silent
-until the answer changes, and the fourth rewrites six files this repository ships, which
-is why it raises the instance it reads rather than trusting whichever one is up. Then
+until the answer changes, the fourth rewrites six files this repository ships, which
+is why it raises the instance it reads rather than trusting whichever one is up, and the
+fifth reads git rather than the product. Then
 come the four sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
@@ -115,6 +117,33 @@ same DTOs, holding the file against both. That second reading is the point: an A
 can miss something the framework cannot, so a route or a field the reference does not
 carry fails there. `mcp-surface.test.ts` beside it holds `packages/mcp` to the same
 routes -- the calls it makes, the tools its README lists, and the scope set a key needs.
+
+## `translation-status.mjs` — which French pages have fallen behind
+
+```sh
+pnpm translations          # the report
+pnpm translations:check    # exit 1 if anything is late
+```
+
+English is the master of the documentation site and French derives from it, so a French
+page is late by default: it is caught up after the English one moves, never with it. The
+gap is invisible to everything else, because a stale translation is a valid page. It
+builds, it links, it reads well, and it is only wrong about the product.
+
+This compares the date of the last commit that touched each English page with the date of
+the last commit that touched its French counterpart, read from one `git log` pass, and
+sorts every page into caught up, late, not yet translated, or orphaned -- a French page
+whose English original was renamed or deleted, served and about nothing.
+
+A report and not a test, deliberately. A test would go red on the commit that improves an
+English page, which is the commit that did nothing wrong, and stay red until somebody
+translates; a gate that fires on the correct act is one people learn to skip. The commit
+date is a proxy and the file says so: a reformat marks a translation late for nothing, and
+a commit touching both sides at once marks nothing at all. Both are cheap. What it cannot
+miss is the expensive case, an English page corrected weeks ago that nobody came back to.
+
+The vocabulary those translations have to follow, and the writing rules, are in
+[docs/TRANSLATION.md](../docs/TRANSLATION.md).
 
 ## `check-ts7-blockers.mjs` — is the TypeScript alias free to go yet?
 
