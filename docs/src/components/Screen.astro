@@ -1,0 +1,75 @@
+---
+/**
+ * One of the product's own screens, drawn at the size the page gives it.
+ *
+ * It replaces the placeholder these mockups were written against. The screenshots were
+ * from 21 September and showed screens that had moved, so the drafts reserved the space
+ * instead; `tools/showcase.mjs` landed and retook the set, and `docs/showcase/<language>/`
+ * now holds nineteen screens photographed on the demonstration account. The hole was
+ * never the point -- a layout is judged on what fills it.
+ *
+ * The set is French only, because `UI_LANG` defaults to `fr` and only that run has been
+ * made. These pages are English. One command settles it the day a mockup is picked:
+ * `BASE=… UI_LANG=en pnpm showcase`, which writes `docs/showcase/en/`, and then only the
+ * import path in each page changes.
+ *
+ * `crop` is the one thing this does that an `<img>` would not: a page that wants a band
+ * rather than a whole screen passes a wider `ratio` than the file's 1.5 and gets the top
+ * of the screen filling it, which is where the curve and the figures are. Without it the
+ * hero would letterbox.
+ *
+ * The frame, the rounding and the shadow belong to the page, through the element's own
+ * class -- `.slot__frame` is gone with the placeholder and nothing here paints.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  /** The imported image. Imported by the page, so Astro can read its real size. */
+  src: ImageMetadata;
+  /** What the screen is, for a reader who cannot see it. */
+  alt: string;
+  /** The box's width / height. Pass the file's own ratio to show the whole screen. */
+  ratio: number;
+  /** True when the box is narrower than the file and the top is what matters. */
+  crop?: boolean;
+  /** The widest this will ever be drawn, in CSS pixels, so Astro encodes no further. */
+  width: number;
+  /** The first image on a page is not lazy: it is what the first screenful is for. */
+  eager?: boolean;
+}
+
+const { src, alt, ratio, crop = false, width, eager = false } = Astro.props;
+---
+
+<figure class="screen" style={`--screen-ratio:${ratio}`} data-crop={crop ? '' : undefined}>
+  <Image
+    src={src}
+    alt={alt}
+    widths={[Math.round(width / 2), width, width * 2]}
+    sizes={`(max-width: ${width}px) 100vw, ${width}px`}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding={eager ? 'sync' : 'async'}
+  />
+</figure>
+
+<style>
+  .screen {
+    margin: 0;
+  }
+
+  .screen img {
+    display: block;
+    aspect-ratio: var(--screen-ratio);
+    width: 100%;
+    height: auto;
+    border-radius: var(--screen-radius, 0.5rem);
+    object-fit: contain;
+  }
+
+  /* A box narrower than the file: fill it from the top rather than letterbox. */
+  .screen[data-crop] img {
+    object-fit: cover;
+    object-position: top center;
+  }
+</style>

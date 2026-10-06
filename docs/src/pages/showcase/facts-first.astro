@@ -15,9 +15,12 @@
  *
  * Facts from `start-here/what-it-does.md`, `start-here/limitations.md`,
  * `start-here/try-the-demo.mdx`, the documentation home, and the repository's `VERSION`.
+ * The screen is the one `tools/showcase.mjs` takes on the demonstration account, from
+ * `docs/showcase/fr/`; see Screen.astro.
  */
 import Mockup from '../../layouts/Mockup.astro';
-import ScreenshotSlot from '../../components/ScreenshotSlot.astro';
+import Screen from '../../components/Screen.astro';
+import dashboard from '../../../showcase/fr/dashboard.webp';
 import AnalyticsNote from '../../components/AnalyticsNote.astro';
 import logo from '../../assets/logo.svg?raw';
 
@@ -210,11 +213,11 @@ const description =
           The interface reads in French or English. The addresses stay French in both:{' '}
           <code>/patrimoine</code> is the wealth screen whichever language you read it in.
         </p>
-        <ScreenshotSlot
-          label="Overview"
-          file="dashboard.png"
-          ratio={1.561}
-          note="The landing screen, at /."
+        <Screen
+          src={dashboard}
+          alt="The overview screen, at /: net worth over time and the split across categories."
+          ratio={2880 / 1920}
+          width={336}
         />
       </div>
       <table class="screens__table">
@@ -295,10 +298,7 @@ const description =
     --mono:
       ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-    --slot-line: var(--rule-strong);
-    --slot-ink: var(--ink-faint);
-    --slot-ground: var(--ground-2);
-    --slot-radius: 0.25rem;
+    --screen-radius: 0.25rem;
   }
 
   :global(body) {

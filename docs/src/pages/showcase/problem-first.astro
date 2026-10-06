@@ -17,10 +17,12 @@
  * rather than as argument.
  *
  * Facts from `start-here/what-it-does.md`, `start-here/limitations.md` and the
- * documentation home. No claim here is new.
+ * documentation home. No claim here is new. The screen is the one `tools/showcase.mjs`
+ * takes on the demonstration account, from `docs/showcase/fr/`; see Screen.astro.
  */
 import Mockup from '../../layouts/Mockup.astro';
-import ScreenshotSlot from '../../components/ScreenshotSlot.astro';
+import Screen from '../../components/Screen.astro';
+import dashboard from '../../../showcase/fr/dashboard.webp';
 import AnalyticsNote from '../../components/AnalyticsNote.astro';
 
 const questions = [
@@ -150,11 +152,11 @@ const description =
 
     <section class="proof" aria-labelledby="proof-title">
       <h2 id="proof-title">This is what the four questions look like answered</h2>
-      <ScreenshotSlot
-        label="Overview, the landing screen"
-        file="dashboard.png"
-        ratio={1.561}
-        note="Net worth over time, the split across categories, the recent movement."
+      <Screen
+        src={dashboard}
+        alt="The overview screen: net worth over time, and the split across categories."
+        ratio={2880 / 1920}
+        width={560}
       />
       <p class="proof__hide">
         One button on that screen, <strong>Hide amounts</strong>, blanks every figure in the
@@ -195,10 +197,7 @@ const description =
     --green: #6fbf9b;
     --rule: #2b2d29;
 
-    --slot-line: #3a3d38;
-    --slot-ink: #8b8d84;
-    --slot-ground: #161815;
-    --slot-radius: 0.4rem;
+    --screen-radius: 0.4rem;
   }
 
   :global(body) {

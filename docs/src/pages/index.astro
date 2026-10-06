@@ -25,8 +25,8 @@ const mockups = [
       'end, on a dark band, where a reader lands already knowing what the thing looks like.',
     tone: 'Daylight, paper white, the product’s own green. Loud pictures, quiet type.',
     risk:
-      'It is the mockup that depends most on the screenshots being good, and today they are ' +
-      'placeholders.',
+      'It is the mockup that leans hardest on the screenshots: eight of them, and the page ' +
+      'is only as good as they are.',
   },
   {
     letter: 'B',
@@ -84,11 +84,11 @@ const description =
         does not do.
       </p>
       <p class="intro__note">
-        The screenshots are not there yet. The ones in the repository are from 21 September
-        and show screens that have moved; the tool that reshoots them is being written. So
-        each mockup reserves the space instead, at the size and the aspect ratio the real
-        shot will have, and names the file it is waiting for. What you are judging is the
-        layout around a hole of the right shape.
+        The screens are real and current: <code>tools/showcase.mjs</code> retook the whole
+        set on the demonstration account, and these pages draw it from
+        <code>docs/showcase/fr/</code>. They are French and these pages are English, which
+        is the one thing to look past while comparing — the run that writes the English set
+        is <code>UI_LANG=en pnpm showcase</code>, and only an import path changes after it.
       </p>
     </header>
 
@@ -206,6 +206,15 @@ const description =
     color: var(--ink-soft);
     font-size: 1.02rem;
     line-height: 1.7;
+  }
+
+  .intro__note code {
+    font:
+      0.86em ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    color: var(--ink-soft);
   }
 
   .intro__note {
