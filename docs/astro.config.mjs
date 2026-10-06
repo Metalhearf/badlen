@@ -287,5 +287,36 @@ export default defineConfig({
   // and six of them photographed whole at three widths are pixel for pixel identical too.
   vite: {
     plugins: [tailwindcss()],
+
+    build: {
+      rollupOptions: {
+        // The one warning this build has nothing to do about, dropped where it is raised
+        // rather than by turning the log down.
+        //
+        // Astro gives every content file that carries an asset -- an image, a component,
+        // a stylesheet -- a companion module at `<file>?astroPropagatedAssets`, and
+        // writes `"use astro:head-inject"` at the top of it
+        // (`astro/dist/content/vite-plugin-content-assets.js`). That string is a marker
+        // Astro reads itself, in its own plugin, before anything is bundled; the bundler
+        // sees an unknown module level directive and says, once per file, that its
+        // semantics may not survive bundling. Nothing is asked of the writer and nothing
+        // can be done in the page: the directive is not in any file of this repository.
+        // It fired 68 times -- one per `.mdx` -- and buried the one warning that did say
+        // something.
+        //
+        // Narrow on purpose: the bundler's code, Astro's own virtual module, and that
+        // exact directive, all three. A `"use client"` or a `"use server"` left in a real
+        // source file still reaches the log, and so does every other warning the build
+        // raises -- `defaultHandler` is what prints them.
+        onwarn(warning, defaultHandler) {
+          const astroHeadInject =
+            warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
+            warning.id?.endsWith('?astroPropagatedAssets') &&
+            warning.message.includes('"use astro:head-inject"');
+          if (astroHeadInject) return;
+          defaultHandler(warning);
+        },
+      },
+    },
   },
 });
