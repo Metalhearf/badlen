@@ -1,0 +1,95 @@
+---
+/**
+ * How dressing E hangs a screen: as a window, drawn.
+ *
+ * Same brief as D's `GlassFrame.astro` and the opposite answer. E does not light its
+ * pictures, it mounts them: a hairline rule all the way round, a bar above with the three
+ * marks every window has had for thirty years and the address of the screen being looked
+ * at, and a shadow that falls long and low rather than wide -- the shadow of a sheet on a
+ * table, not of a pane in the dark.
+ *
+ * The address is the one in the caption beside it, and it is a path rather than a host
+ * because that is the honest thing to draw: the product runs on the reader's own machine
+ * and its screens have no address on this site.
+ *
+ * `turn` is a degree and a half at most. E is a page about paper and a page about paper
+ * does not fly its pictures; what the turn buys is the edge of the depth, which is enough.
+ * It goes at phone width for the reason D's does.
+ */
+import Screen from '../Screen.astro';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  ratio: number;
+  width: number;
+  /** The product address this screen answers at, drawn in the window's bar. */
+  at: string;
+  crop?: boolean;
+  eager?: boolean;
+  /** Degrees around the vertical. */
+  turn?: number;
+}
+
+const { src, alt, ratio, width, at, crop = false, eager = false, turn = 0 } = Astro.props;
+---
+
+<div class="win" style={`--win-turn:${turn}deg`}>
+  <div class="win__body overflow-hidden rounded-lg bg-ground-2 ring-1 ring-edge">
+    <div class="win__bar flex items-center gap-2 px-3">
+      <span class="win__dots" aria-hidden="true"></span>
+      <span class="win__address text-ink-faint">{at}</span>
+    </div>
+    <Screen src={src} alt={alt} ratio={ratio} width={width} crop={crop} eager={eager} />
+  </div>
+</div>
+
+<style>
+  .win {
+    position: relative;
+    perspective: 2400px;
+    --screen-radius: 0;
+  }
+
+  .win__body {
+    position: relative;
+    transform: rotateY(var(--win-turn));
+    transform-origin: center;
+    box-shadow:
+      0 1px 2px var(--shade-near),
+      0 14px 24px -14px var(--shade-far),
+      0 44px 64px -40px var(--shade-far);
+  }
+
+  .win__bar {
+    height: 2rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--ground-3);
+  }
+
+  /* Three marks in one element: a box-shadow draws the other two, so the bar carries one
+     node rather than four. */
+  .win__dots {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow:
+      0.8rem 0 0 var(--dot),
+      1.6rem 0 0 var(--dot);
+    margin-right: 1.3rem;
+  }
+
+  .win__address {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+
+  @media (max-width: 60rem) {
+    .win__body {
+      transform: none;
+    }
+  }
+</style>

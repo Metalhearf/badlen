@@ -1,0 +1,70 @@
+---
+/**
+ * The scroll appearances, for both dressings. It draws nothing and goes at the end of the
+ * body; what it animates is every element the page marked `data-reveal`.
+ *
+ * Three rules, and they are the brief rather than taste:
+ *
+ *  - a reader who asked their system for less motion sees none. That is settled in CSS,
+ *    not here: the stylesheets only hide a `[data-reveal]` inside
+ *    `@media (prefers-reduced-motion: no-preference)`, so under `reduce` nothing is ever
+ *    hidden and nothing has anything to move from. This file still checks the same query,
+ *    because watching elements that were never hidden is work for nothing;
+ *  - nothing moves twice. An element leaves the pending list the moment it has arrived, and
+ *    once the list is empty the listeners are taken off;
+ *  - nothing makes the reader wait. The first screenful carries no mark at all, and an
+ *    element counts as arrived while its top is still below nine tenths of the viewport, so
+ *    by the time it is in front of the reader's eyes it has finished moving.
+ *
+ * A scroll listener and not an IntersectionObserver, which is what this was written with
+ * first and what it had to stop using. An observer only calls back when an element crosses
+ * a threshold it sampled, and a reader who flicks past a section fast enough that it is
+ * never sampled inside the viewport gets no callback at all: it was below, then it was
+ * above, the ratio read zero both times. Measured on page D at a scroll of 720 pixels
+ * every 90 milliseconds, three of seventeen sections stayed at `opacity: 0` for the rest
+ * of the visit -- two screens of the walk and the heading over the limits. A test of the
+ * position is immune to it by construction: an element above the line is past, whether or
+ * not anything watched it cross.
+ *
+ * The cost is one `getBoundingClientRect` per pending element per animation frame while
+ * the page is actually scrolling, over seventeen elements that only ever shrink to none.
+ *
+ * `is:inline` for the reason `Boot.astro` gives: this script is what un-hides the page, so
+ * it cannot be a file that might not arrive.
+ */
+---
+
+<script is:inline>
+  (() => {
+    const pending = [...document.querySelectorAll('[data-reveal]')];
+    if (!pending.length) return;
+
+    // Under `reduce` the stylesheets never hid any of them; there is nothing to reveal.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let scheduled = false;
+
+    const pass = () => {
+      scheduled = false;
+      const line = window.innerHeight * 0.9;
+      for (let i = pending.length - 1; i >= 0; i -= 1) {
+        if (pending[i].getBoundingClientRect().top >= line) continue;
+        pending[i].classList.add('is-in');
+        pending.splice(i, 1);
+      }
+      if (pending.length) return;
+      window.removeEventListener('scroll', ask);
+      window.removeEventListener('resize', ask);
+    };
+
+    const ask = () => {
+      if (scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(pass);
+    };
+
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask, { passive: true });
+    pass();
+  })();
+</script>

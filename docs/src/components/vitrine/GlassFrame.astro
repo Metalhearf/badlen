@@ -1,0 +1,103 @@
+---
+/**
+ * How dressing D hangs a screen: as a pane of glass lit from behind.
+ *
+ * The brief for both dressings was the same -- a raw picture on a flat ground reads as a
+ * screenshot, the same picture framed, shadowed and turned a few degrees reads as a
+ * product -- and this is D's answer to it. A hairline edge the colour of the light rather
+ * than of a border, a shadow deep enough to put the pane in front of the ground instead of
+ * on it, and a wash of the product's green behind, blurred past recognition, so the pane
+ * looks lit rather than pasted.
+ *
+ * `turn` is the perspective, in degrees around the vertical. Three is the whole budget:
+ * past that the far edge of a 2880-pixel screenshot starts losing its own content, and a
+ * screenshot that cannot be read is a decoration. Below 60rem it is dropped entirely --
+ * a turned pane spends width it no longer has, and the phone is where this page is read
+ * sitting down.
+ *
+ * It paints the frame and nothing inside it: `Screen.astro` still owns the picture, its
+ * sizes and its laziness.
+ */
+import Screen from '../Screen.astro';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  ratio: number;
+  /** The widest this is ever drawn, in CSS pixels. Passed straight through. */
+  width: number;
+  crop?: boolean;
+  eager?: boolean;
+  /** Degrees around the vertical. Positive turns the right edge away. */
+  turn?: number;
+  /** False on the small pair, where three glows in one band would be a light show. */
+  glow?: boolean;
+}
+
+const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = true } = Astro.props;
+---
+
+<div class="pane" style={`--pane-turn:${turn}deg`}>
+  {
+    glow && (
+      <div
+        class="pane__glow pointer-events-none absolute -z-10 rounded-[3rem] bg-glow blur-[72px]"
+        aria-hidden="true"
+      />
+    )
+  }
+  <div class="pane__glass overflow-hidden rounded-xl bg-ground-2 ring-1 ring-edge">
+    <Screen src={src} alt={alt} ratio={ratio} width={width} crop={crop} eager={eager} />
+  </div>
+</div>
+
+<style>
+  .pane {
+    position: relative;
+    perspective: 2000px;
+    --screen-radius: 0;
+    /* How far the light spills past the pane. Nothing below the breakpoint: the pane is
+       already the full width of the page there, and a light that spilled would be
+       48 pixels of horizontal scroll on a phone for no gain. */
+    --glow-spread: 0px;
+  }
+
+  .pane__glow {
+    inset: calc(var(--glow-spread) * -0.65) calc(var(--glow-spread) * -1);
+  }
+
+  @media (width >= 60rem) {
+    .pane {
+      --glow-spread: 3rem;
+    }
+  }
+
+  .pane__glass {
+    position: relative;
+    transform: rotateY(var(--pane-turn)) rotateX(0.8deg);
+    transform-origin: center;
+    box-shadow:
+      0 2px 4px var(--shade-near),
+      0 24px 60px -16px var(--shade-far),
+      0 60px 140px -40px var(--shade-far);
+  }
+
+  /* The top edge, a single pixel of the light the pane is lit by. It is drawn rather than
+     bordered because a border would take the turn with the box and go soft on the far
+     side, where this stays a line. */
+  .pane__glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to bottom, var(--sheen), transparent 38%);
+    pointer-events: none;
+  }
+
+  @media (max-width: 60rem) {
+    .pane__glass {
+      transform: none;
+    }
+  }
+</style>

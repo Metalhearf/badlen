@@ -1,7 +1,9 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { umamiAttrs } from './src/umami';
+
+import tailwindcss from '@tailwindcss/vite';
 
 // English is served under /docs/ and French under /fr/docs/, which is what `root` as
 // the default locale buys for the language half: the repository stays English-only, and
@@ -32,6 +34,7 @@ export default defineConfig({
   //    thing joining the two halves of the site was the language `<select>` in the body,
   //    which no crawler reads.
   site: 'https://badlen.fr',
+
   // `/` is answered by the showcase in `src/pages/`, so the one address left without a
   // page is the French locale root: a reader who trims `/fr/docs/something/` back to
   // `/fr/` would be served the 404 page, in English, for having stayed in French. The
@@ -41,9 +44,57 @@ export default defineConfig({
   // kept pointing elsewhere: two routes cannot claim one address, and a reader who types
   // `badlen.fr` now meets the product rather than the documentation. The day the showcase
   // writes a French half, this line goes the same way.
+  // The two new showcase dressings choose their type rather than inheriting the user
+  // agent's. Astro's own fonts API is what serves it: it downloads each family at build
+  // time and writes the files into `_astro/fonts/`, so a reader fetches them from
+  // badlen.fr and from nowhere else. That is not a detail of taste here -- the product's
+  // first promise is that nothing leaves the machine it runs on, and a front page that
+  // asks a font service for a file would break that promise on the way to making it.
+  //
+  // Variable families, one file each, so a dressing can use six weights for the price of
+  // one request. The `latin` subset only: these pages are English, and French accents and
+  // the OE ligature are inside it.
+  //
+  // Nothing here reaches the documentation. A family is only loaded by the page that
+  // draws `<Font>` in its head, and the 114 Starlight pages draw none.
+  fonts: [
+    // `Verre` sets the whole page in it -- display, prose and labels.
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: ['100 900'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+    },
+    // `Papier` headings. The optical-size axis is the reason for this family rather than
+    // another: a 56px title and a 15px label want different letterforms, and Fraunces
+    // draws both from one file.
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Fraunces',
+      cssVariable: '--font-fraunces',
+      weights: ['400 700'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['Georgia', 'serif'],
+    },
+    // `Papier` prose, beside the serif.
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Source Sans 3',
+      cssVariable: '--font-source-sans',
+      weights: ['300 700'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+    },
+  ],
   redirects: {
     '/fr': '/fr/docs/',
   },
+
   integrations: [
     starlight({
       // The site title is also the suffix Starlight appends to every page title
@@ -217,4 +268,24 @@ export default defineConfig({
       ],
     }),
   ],
+
+  // Tailwind, as `astro add tailwind` wires it: version 4 is a Vite plugin and no longer
+  // an Astro integration, and `@astrojs/tailwind` is the version 3 path the documentation
+  // tells you not to take.
+  //
+  // The plugin being global is not the same as Tailwind being global, and the difference
+  // is the whole reason the 114 Starlight pages are untouched. The plugin only compiles
+  // the stylesheets that ask for it, a stylesheet only reaches the pages that import it,
+  // and the two that ask -- `src/styles/verre.css` and `src/styles/papier.css` -- are
+  // imported by one showcase page each. Starlight's own pages import neither, so neither
+  // Tailwind's preflight nor one utility lands on them. That is also what Starlight's
+  // own guidance says to do when Tailwind is wanted beside it rather than inside it, and
+  // it is why `@astrojs/starlight-tailwind`, the package for the other case, is not here.
+  //
+  // Held to, rather than asserted: the 114 documentation pages and Starlight's
+  // `common.css` build byte for byte identical to the build before this plugin existed,
+  // and six of them photographed whole at three widths are pixel for pixel identical too.
+  vite: {
+    plugins: [tailwindcss()],
+  },
 });

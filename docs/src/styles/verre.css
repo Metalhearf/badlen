@@ -1,0 +1,173 @@
+/*
+ * Dressing D -- "Verre".
+ *
+ * What it tries: to look like software rather than like a brochure about software. Night
+ * ground, one light in the room and it is the product's own green, screens hung as panes
+ * of glass turned a few degrees out of the plane. Type is one grotesque at six weights,
+ * set tight and large, with the addresses and the counters in a monospace so the page
+ * reads as something built rather than something written.
+ *
+ * What it refuses: paper, serifs, illustration, and any colour that is not the green or a
+ * grey. No drawn icon, no gradient anyone could name a second colour in, no decoration
+ * that is not a shadow or a rule.
+ *
+ * Night is what it is drawn for, so the night values sit on `:root` and a reader with no
+ * scripting gets them. Day is a second drawing rather than an inversion: the glow becomes
+ * a wash, every shadow turns from black to the ink's own colour at a tenth of the opacity,
+ * the green goes four steps darker to carry text on white, and the pane's lit top edge
+ * becomes the highlight of a sheet in daylight.
+ *
+ * Tailwind is read against two files and no more -- `source(none)` plus the two `@source`
+ * lines -- so this stylesheet carries the utilities page D uses and nothing from the 114
+ * documentation pages, which it never reaches in any case: a page only gets this file if
+ * it imports it, and only page D does.
+ */
+@import 'tailwindcss' source(none);
+@source '../pages/showcase/verre.astro';
+@source '../components/vitrine/GlassFrame.astro';
+
+/* Starlight has its own dark mode and this is not it. The showcase does not pass through
+   Starlight, so `dark:` here means only what `Boot.astro` wrote on the document. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---- Night, the drawing this page was made for ---------------------------------- */
+:root {
+  --ground: #07090a;
+  --ground-2: #0d1012;
+  --ground-3: #141719;
+  --ink: #e9efec;
+  --ink-soft: #99a7a2;
+  --ink-faint: #717f7b;
+  --green: #3fd99a;
+  --green-ink: #04231a;
+  --edge: rgb(255 255 255 / 9%);
+  --line: rgb(255 255 255 / 8%);
+
+  --glow-a: color-mix(in oklab, var(--green) 44%, transparent);
+  --sheen: rgb(255 255 255 / 13%);
+  --shade-near: rgb(0 0 0 / 55%);
+  --shade-far: rgb(0 0 0 / 72%);
+}
+
+/* ---- Day, drawn rather than inverted -------------------------------------------- */
+[data-theme='light'] {
+  --ground: #eef1f0;
+  --ground-2: #ffffff;
+  --ground-3: #f7f9f8;
+  --ink: #0e1513;
+  --ink-soft: #4b5a55;
+  --ink-faint: #63706b;
+  --green: #0f7250;
+  --green-ink: #ffffff;
+  --edge: rgb(14 21 19 / 11%);
+  --line: rgb(14 21 19 / 9%);
+
+  --glow-a: color-mix(in oklab, var(--green) 13%, transparent);
+  --sheen: rgb(255 255 255 / 85%);
+  --shade-near: rgb(14 21 19 / 7%);
+  --shade-far: rgb(14 21 19 / 15%);
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-ground-2: var(--ground-2);
+  --color-ground-3: var(--ground-3);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-green: var(--green);
+  --color-green-ink: var(--green-ink);
+  --color-edge: var(--edge);
+  --color-line: var(--line);
+}
+
+@theme {
+  --font-sans: var(--font-inter);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /*
+   * One scale, a fifth apart at the small end and widening at the top, and every step
+   * carries its own line height rather than inheriting one: a 4rem title at 1.7 would be
+   * a paragraph with large letters, and a 1rem paragraph at 1.05 would be unreadable.
+   * The three largest steps also carry the tracking, because a grotesque set at display
+   * size needs the letters pulled together and set at label size needs them pushed apart.
+   */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.1;
+  --text-micro--letter-spacing: 0.16em;
+
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.45;
+
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.65;
+
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.7;
+
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.6;
+
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: -0.018em;
+
+  --text-h2: clamp(1.875rem, 3.4vw, 2.625rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.026em;
+
+  --text-display: clamp(2.5rem, 6.2vw, 4.5rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.038em;
+}
+
+/* The light behind a pane. It is a background image rather than a colour, so it cannot be
+   a `--color-*` token; `@utility` is Tailwind's own way of adding the one class that
+   needs it. */
+@utility bg-glow {
+  background-image: radial-gradient(58% 64% at 50% 42%, var(--glow-a), transparent 72%);
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--green);
+    color: var(--green-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/*
+ * The scroll appearances. Hidden only when the reader has not asked for less motion and
+ * only when `Boot.astro` has confirmed there is scripting to reveal them again -- a page
+ * read without either leaves every section where it is, visible, from the first paint.
+ *
+ * One movement each: a sixth of a screen's travel and a third of a second. `Reveal.astro`
+ * stops watching an element once it has arrived, so nothing here ever plays twice.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-js] [data-reveal] {
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition:
+      opacity 0.34s ease-out,
+      transform 0.42s cubic-bezier(0.22, 0.7, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0s);
+  }
+
+  [data-js] [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+}

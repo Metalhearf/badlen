@@ -1,0 +1,78 @@
+---
+/**
+ * The one control on either dressing: night or day.
+ *
+ * It exists because both dressings are drawn twice rather than once and inverted, and a
+ * reader -- or someone comparing the two -- cannot see the second drawing without changing
+ * their operating system otherwise. `Boot.astro` has already decided which mode the page
+ * opened in; this only moves it and remembers the move.
+ *
+ * It paints nothing. The page passes the classes, because a button that looked the same on
+ * two pages meant to look nothing alike would be one of them borrowing from the other. The
+ * two glyphs are inline SVG and the dead one is hidden from assistive technology, so the
+ * button is read out once rather than as "sun moon".
+ */
+interface Props {
+  /** The page's own classes for the button. */
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class={className}
+  data-theme-toggle
+  aria-label="Switch between the day and night drawing of this page"
+>
+  <svg class="is-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="4.4" fill="currentColor"></circle>
+    <g stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"></path>
+      <path d="M5.2 5.2 7 7M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"></path>
+    </g>
+  </svg>
+  <svg class="is-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"
+      fill="currentColor"></path>
+  </svg>
+</button>
+
+<script is:inline>
+  (() => {
+    const button = document.querySelector('[data-theme-toggle]');
+    if (!button) return;
+
+    button.addEventListener('click', () => {
+      const root = document.documentElement;
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      root.style.colorScheme = next;
+      try {
+        localStorage.setItem('badlen-vitrine-theme', next);
+      } catch {
+        // Blocked site data. The page still turns; only the memory of it is lost.
+      }
+    });
+  })();
+</script>
+
+<style>
+  /* The only thing that is not the page's business: which of the two glyphs is drawn. */
+  [data-theme-toggle] svg {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  [data-theme-toggle] .is-moon,
+  :global([data-theme='dark']) [data-theme-toggle] .is-sun {
+    display: none;
+  }
+
+  :global([data-theme='dark']) [data-theme-toggle] .is-moon {
+    display: block;
+  }
+</style>

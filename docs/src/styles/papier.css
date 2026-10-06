@@ -1,0 +1,194 @@
+/*
+ * Dressing E -- "Papier".
+ *
+ * What it tries: to look like a printed review that happens to be about software. Warm
+ * paper, margins wide enough to be the first thing noticed, a full-width hairline rule
+ * between sections, and headings in a variable serif whose optical-size axis draws a 72px
+ * title and a 13px label as two different letterforms out of one file. Screens are mounted
+ * as drawn windows -- a rule all the way round, a bar above with the address -- and the
+ * shadow falls long and low, the shadow of a sheet on a table.
+ *
+ * What it refuses: night as the default, glass, glow, gradient, and the second filled
+ * button. One solid action on the whole page; everything else is a rule or a word.
+ *
+ * Day is what it is drawn for and sits on `:root`. Night is a second drawing: the paper
+ * becomes a warm ink rather than a cold one, the rules keep their warmth instead of going
+ * grey, the green is lifted four steps so it still carries text, and the shadows stop
+ * being the paper's own colour and become black, because a sheet in the dark has no
+ * daylight to tint its shadow with.
+ */
+@import 'tailwindcss' source(none);
+@source '../pages/showcase/papier.astro';
+@source '../components/vitrine/PaperFrame.astro';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---- Day, the drawing this page was made for ------------------------------------ */
+:root {
+  --ground: #fbf8f2;
+  --ground-2: #ffffff;
+  --ground-3: #f3efe6;
+  --ink: #1a1711;
+  --ink-soft: #575145;
+  --ink-faint: #736b60;
+  --green: #1f6f53;
+  --green-deep: #17543f;
+  --green-ink: #fbf8f2;
+  --line: #e4ded0;
+  --edge: #e4ded0;
+  --dot: #d8d0bf;
+
+  --shade-near: rgb(42 34 20 / 6%);
+  --shade-far: rgb(42 34 20 / 13%);
+
+  /* The band the limits are printed on. In daylight it is the one black page of a
+     magazine: the ink of the page, used as a ground. */
+  --band: #1a1711;
+  --band-ink: #b9b2a4;
+  --band-strong: #fbf8f2;
+  --band-line: rgb(251 248 242 / 16%);
+  --band-accent: #74c7a0;
+}
+
+/* ---- Night, drawn rather than inverted ------------------------------------------ */
+[data-theme='dark'] {
+  --ground: #141109;
+  --ground-2: #1c1813;
+  --ground-3: #241f18;
+  --ink: #f0eadf;
+  --ink-soft: #a9a192;
+  --ink-faint: #8e877a;
+  --green: #74c7a0;
+  --green-deep: #93d7b7;
+  --green-ink: #0d2119;
+  --line: #322b21;
+  --edge: #322b21;
+  --dot: #3d3529;
+
+  --shade-near: rgb(0 0 0 / 45%);
+  --shade-far: rgb(0 0 0 / 60%);
+
+  /* At night the band cannot be the darker page -- the page is already the ink. So it
+     turns around and becomes the lit block: one step up from the ground, with the rule
+     above it carrying the green. Printing it white instead would have been the inversion
+     this dressing says it refuses. */
+  --band: #221d16;
+  --band-ink: #aba394;
+  --band-strong: #f3ede2;
+  --band-line: rgb(243 237 226 / 12%);
+  --band-accent: #74c7a0;
+}
+
+/*
+ * `--ink-faint` in both modes is a measured value rather than a chosen one. It is the
+ * faintest ink on either page -- the counters, the addresses in the window bars, the
+ * measurement line -- and it has to clear 4.5:1 on the lightest ground it ever sits on,
+ * which is the window bar and not the page. Nudging it toward the ground for taste puts
+ * a line of the page below the floor; `tools/contrast.mjs` is the shape of the check,
+ * and the same walk run over these two pages is what set these four digits.
+ */
+@theme inline {
+  --color-ground: var(--ground);
+  --color-ground-2: var(--ground-2);
+  --color-ground-3: var(--ground-3);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-green: var(--green);
+  --color-green-deep: var(--green-deep);
+  --color-green-ink: var(--green-ink);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-band: var(--band);
+  --color-band-ink: var(--band-ink);
+  --color-band-strong: var(--band-strong);
+  --color-band-line: var(--band-line);
+  --color-band-accent: var(--band-accent);
+}
+
+@theme {
+  /* The pairing is the whole typographic argument: a serif with an optical-size axis for
+     everything that is read in one glance, and its sans companion for everything that is
+     read line by line. One file each, both variable. */
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-source-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Looser than D's at every step. A page that is about having room says so first in the
+     leading, and the serif asks for more of it than a grotesque does. */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.1;
+  --text-micro--letter-spacing: 0.2em;
+
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.5;
+  --text-label--letter-spacing: 0.02em;
+
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.72;
+
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.78;
+
+  --text-lead: 1.3125rem;
+  --text-lead--line-height: 1.66;
+
+  --text-h3: 1.625rem;
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.012em;
+
+  --text-h2: clamp(2rem, 4.2vw, 3rem);
+  --text-h2--line-height: 1.08;
+  --text-h2--letter-spacing: -0.018em;
+
+  --text-display: clamp(2.75rem, 7vw, 5.25rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.022em;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* The axis this family was chosen for. Left to the browser, it reads the size the text
+     is actually drawn at and asks the file for the letterform made for it. */
+  h1,
+  h2,
+  h3 {
+    font-optical-sizing: auto;
+  }
+
+  ::selection {
+    background: var(--green);
+    color: var(--green-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* See the same block in `verre.css`: hidden only under scripting and only when the reader
+   has not asked for less motion. E travels less far and takes slightly longer over it,
+   which is the difference between a page that snaps and a page that settles. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-js] [data-reveal] {
+    opacity: 0;
+    transform: translateY(0.875rem);
+    transition:
+      opacity 0.42s ease-out,
+      transform 0.5s cubic-bezier(0.2, 0.6, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0s);
+  }
+
+  [data-js] [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+}

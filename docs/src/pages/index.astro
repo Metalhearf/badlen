@@ -1,13 +1,22 @@
 ---
 /**
- * The root, for as long as the showcase is three drafts rather than one front page.
+ * The root, for as long as the showcase is drafts rather than one front page.
  *
- * It is not a fourth proposal and does not try to look like one: it is the comparison
+ * It is not a proposal of its own and does not try to look like one: it is the comparison
  * table, naming each mockup's bet in one sentence so that what is being chosen between is
  * the argument rather than the colour scheme. Each card opens its page; the bar at the top
  * of every page leads back here.
  *
- * When one of the three is picked, this file is what that page replaces.
+ * Two lists rather than one, because two different questions are being asked. A, B and C
+ * differ in what they lead with, and choosing between them chooses an argument. D and E
+ * are both A -- its sentences, its facts, its order, its captions -- and choosing between
+ * them chooses a drawing. Keeping them in one list would invite a reader to compare a
+ * stance against a typeface.
+ *
+ * A, B and C stay where they are now that A is picked: the point of D and E is the
+ * distance from A, and that is only measurable with A still open in the next tab.
+ *
+ * When one of them is picked, this file is what that page replaces.
  */
 import Mockup from '../layouts/Mockup.astro';
 import AnalyticsNote from '../components/AnalyticsNote.astro';
@@ -61,27 +70,69 @@ const mockups = [
   },
 ];
 
+/**
+ * D and E are not a fourth and a fifth bet. They are A, dressed twice.
+ *
+ * A was picked -- show it before explaining it -- and what was questioned was the
+ * execution rather than the argument. So these two carry A's content word for word, in A's
+ * order, down to the captions, and differ from it and from each other only in the drawing.
+ * They are listed apart for that reason: a reader comparing A, B and C is choosing what to
+ * lead with, and a reader comparing D and E is choosing how it should look.
+ */
+const dressings = [
+  {
+    letter: 'D',
+    name: 'Verre',
+    href: '/showcase/verre/',
+    bet: 'Make it look like software.',
+    body:
+      'Night ground, one light in the room and it is the product’s own green. The screens ' +
+      'hang as panes of glass turned three degrees out of the plane and lit from behind, ' +
+      'and the sections are separated by emptiness rather than by rules. One grotesque, set ' +
+      'large and tight, with the addresses and the counters in a monospace.',
+    tone: 'Night by default, day drawn separately rather than inverted. Inter, self-hosted.',
+    risk:
+      'Every product page of the last five years looks like this. It is modern at the cost ' +
+      'of being recognisable.',
+  },
+  {
+    letter: 'E',
+    name: 'Papier',
+    href: '/showcase/papier/',
+    bet: 'Make it look like print.',
+    body:
+      'Warm paper, a title set flush left in a variable serif at a size a screen rarely ' +
+      'allows, and a hairline rule running the full width between sections. The walk does ' +
+      'not alternate: the caption is in the left margin every time and the window in the ' +
+      'wide column every time. The limits are printed on the black page.',
+    tone: 'Day by default, night drawn separately. Fraunces and Source Sans 3, self-hosted.',
+    risk:
+      'A serif on a product page reads as a magazine, and a reader looking for software may ' +
+      'read it as an article about one.',
+  },
+];
+
 const description =
-  'Three product front pages for badlen.fr, each answering differently the question of how to ' +
-  'convince someone in ten seconds.';
+  'Five product front pages for badlen.fr: three answering differently the question of how to ' +
+  'convince someone in ten seconds, and two drawings of the one that was picked.';
 ---
 
 <Mockup
-  title="Badlen showcase — three drafts to compare"
+  title="Badlen showcase — the drafts to compare"
   description={description}
   current={null}
 >
   <main class="page">
     <header class="intro">
       <p class="intro__kicker">badlen.fr · front page · drafts</p>
-      <h1>Three front pages, three bets.</h1>
+      <h1>Three bets, then two drawings of the one that won.</h1>
       <p class="intro__line">
         The documentation lives at <a href="/docs/">/docs/</a> and keeps its own home. This
-        is the root, and these are three answers to one question: how do you convince
-        somebody in ten seconds. They differ in what they lead with, not in how they are
-        painted. Every fact on all three comes from the documentation — the tour, the
-        limits, the demo page and the home — and none of them promises anything the product
-        does not do.
+        is the root, and the three below are three answers to one question: how do you
+        convince somebody in ten seconds. They differ in what they lead with, not in how
+        they are painted. The two after them differ in nothing but how they are painted.
+        Every fact on all five comes from the documentation — the tour, the limits, the demo
+        page and the home — and none of them promises anything the product does not do.
       </p>
       <p class="intro__note">
         The screens are real and current: <code>tools/showcase.mjs</code> retook the whole
@@ -120,11 +171,53 @@ const description =
       }
     </ol>
 
+    <section class="dressings">
+      <h2 class="dressings__title">And the same bet, dressed twice.</h2>
+      <p class="dressings__line">
+        <strong>A was picked.</strong> What was questioned was not the argument but the
+        execution: the three above are written in hand CSS with seven classes between them,
+        no type of their own, no motion and no treatment of the screenshots. These two are
+        A — its sentences, its facts, its order, its captions, unchanged — rebuilt with
+        Tailwind, a typeface served from this site, scroll appearances that stop at the
+        system’s reduced-motion setting, framed and shadowed screenshots, and a second
+        colour mode drawn rather than inverted. They differ from each other by a stance, not
+        by a tint.
+      </p>
+
+      <ol class="cards cards--pair">
+        {
+          dressings.map((m) => (
+            <li class="card">
+              <a class="card__link" href={m.href}>
+                <span class="card__letter">{m.letter}</span>
+                <h3 class="card__name">{m.name}</h3>
+                <p class="card__bet">{m.bet}</p>
+              </a>
+              <p class="card__body">{m.body}</p>
+              <dl class="card__meta">
+                <div>
+                  <dt>Looks like</dt>
+                  <dd>{m.tone}</dd>
+                </div>
+                <div>
+                  <dt>What it risks</dt>
+                  <dd>{m.risk}</dd>
+                </div>
+              </dl>
+              <p class="card__open">
+                <a href={m.href}>Open {m.name} →</a>
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
     <footer class="foot">
       <p>
-        None of the three is finished and none is meant to be kept as it stands. Pick the
-        bet; the page that carries it gets the real screenshots, a French half, and the
-        polish. The other two go.
+        None of the five is finished and none is meant to be kept as it stands. The bet is
+        picked; what is left to pick is the drawing. Whichever of D and E it is, that page
+        gets a French half and the last of the polish, and the other four go.
       </p>
       <AnalyticsNote />
     </footer>
@@ -159,6 +252,7 @@ const description =
 
   h1,
   h2,
+  h3,
   p,
   dl,
   dd,
@@ -323,6 +417,35 @@ const description =
     text-decoration: underline;
   }
 
+  .dressings {
+    margin-top: 4.5rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .dressings__title {
+    max-width: 44rem;
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    letter-spacing: -0.02em;
+  }
+
+  .dressings__line {
+    max-width: 44rem;
+    margin-top: 1.25rem;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.7;
+  }
+
+  .dressings__line strong {
+    color: var(--ink);
+  }
+
+  .cards--pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 2.5rem;
+  }
+
   .foot {
     --note-ink: var(--ink-faint);
 
@@ -340,7 +463,8 @@ const description =
   }
 
   @media (max-width: 62rem) {
-    .cards {
+    .cards,
+    .cards--pair {
       grid-template-columns: minmax(0, 1fr);
     }
 
