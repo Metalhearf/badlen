@@ -27,7 +27,6 @@ import Boot from '../../components/vitrine/Boot.astro';
 import Reveal from '../../components/vitrine/Reveal.astro';
 import ThemeToggle from '../../components/vitrine/ThemeToggle.astro';
 import PaperFrame from '../../components/vitrine/PaperFrame.astro';
-import AnalyticsNote from '../../components/AnalyticsNote.astro';
 import logo from '../../assets/logo.svg?raw';
 import '../../styles/papier.css';
 
@@ -322,9 +321,6 @@ const description =
       <a class="link text-ink" href="/docs/">Documentation</a>
       <a class="link text-ink" href="https://github.com/Metalhearf/badlen">Source on GitHub</a>
     </p>
-    <div class="mt-9 max-w-[46rem]">
-      <AnalyticsNote />
-    </div>
   </footer>
 
   <Reveal />
@@ -369,9 +365,5 @@ const description =
 
   .switch:hover {
     color: var(--ink);
-  }
-
-  footer {
-    --note-ink: var(--ink-faint);
   }
 </style>

@@ -23,9 +23,6 @@
  * It also carries the audience-measurement tag, because it owns the `<head>` these pages
  * have and `src/umami.ts` says why it has to: the showcase does not pass through
  * Starlight, so the tag Starlight injects into the documentation reaches nothing here.
- * Saying so is not the shell's job -- that line belongs in each page's own footer, where
- * it survives the day one mockup becomes the front page and this shell goes; the
- * `AnalyticsNote` component draws it.
  */
 interface Props {
   /** The browser-tab title. Each mockup writes its own: they are selling differently. */
@@ -33,7 +30,16 @@ interface Props {
   /** The meta description, same reason. */
   description: string;
   /** Which switcher entry to mark as the page being read. `null` on the index. */
-  current: 'product' | 'problem' | 'facts' | 'verre' | 'papier' | null;
+  current:
+    | 'product'
+    | 'problem'
+    | 'facts'
+    | 'verre'
+    | 'verre-bleed'
+    | 'verre-split'
+    | 'verre-ledger'
+    | 'papier'
+    | null;
 }
 
 import { umamiAttrs } from '../umami';
@@ -46,6 +52,12 @@ const mockups = [
   { key: 'facts', href: '/showcase/facts-first/', label: 'C · Facts first' },
   { key: 'verre', href: '/showcase/verre/', label: 'D · Verre' },
   { key: 'papier', href: '/showcase/papier/', label: 'E · Papier' },
+  // D's page under three other first screens. They are listed after E rather than beside
+  // D because they are not a sixth and seventh proposal: everything below the fold on all
+  // four is the same page, and what is being compared is the header alone.
+  { key: 'verre-bleed', href: '/showcase/verre-bleed/', label: 'D1 · Bleed' },
+  { key: 'verre-split', href: '/showcase/verre-split/', label: 'D2 · Split' },
+  { key: 'verre-ledger', href: '/showcase/verre-ledger/', label: 'D3 · Ledger' },
 ] as const;
 ---
 
@@ -84,14 +96,37 @@ const mockups = [
       }
       <a href="/docs/" class="switcher__link switcher__link--end">Docs</a>
     </nav>
+    <!--
+      The switcher is sticky furniture above the page, so a page opening on a full-height
+      first screen subtracts it. `--switcher-height` is that number, and the number is only
+      2.25rem while the bar fits on one line: at phone width eight entries wrap to three and
+      the bar is nearer 5rem, which is how a hero built on the declared value ends up that
+      much taller than the window. So the bar measures itself and writes what it measured.
+
+      `is:inline` because this has to be right before the first paint of a hero that is sized
+      from it, and a bundled file is one that can arrive late or not at all. The 2.25rem on
+      `:root` stays as the value a page gets without scripting, where it is also the value a
+      one-line bar actually has.
+    -->
+    <script is:inline>
+      (() => {
+        const bar = document.querySelector('.switcher');
+        if (!bar || typeof ResizeObserver === 'undefined') return;
+        const write = () =>
+          document.documentElement.style.setProperty('--switcher-height', `${bar.offsetHeight}px`);
+        new ResizeObserver(write).observe(bar);
+        write();
+      })();
+    </script>
     <slot />
   </body>
 </html>
 
 <style is:global>
-  /* The one rule the shell imposes on its pages: the switcher is 2.25rem tall and
-     sticks, so a page that opens with a full-height hero should subtract it. Pages do
-     that through this variable rather than by repeating the number. */
+  /* The one rule the shell imposes on its pages: the switcher sticks, so a page that
+     opens with a full-height hero should subtract it. Pages do that through this variable
+     rather than by repeating the number, and the script above keeps it true when the bar
+     wraps. */
   :root {
     --switcher-height: 2.25rem;
   }

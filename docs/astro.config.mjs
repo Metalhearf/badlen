@@ -130,9 +130,6 @@ export default defineConfig({
       // The attributes live in `src/umami.ts`, which says why: the showcase planned for
       // `src/pages/` writes its own head and has to declare the same tag.
       head: [{ tag: 'script', attrs: { ...umamiAttrs, defer: true } }],
-      // The one override: the default footer, plus the line that says the site is
-      // measured. See src/components/Footer.astro.
-      components: { Footer: './src/components/Footer.astro' },
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
       // imported from it: the site builds on its own, and a reader meets the same square
       // here and in the application. It sits beside the title in the header, and the

@@ -21,7 +21,6 @@
 import Mockup from '../../layouts/Mockup.astro';
 import Screen from '../../components/Screen.astro';
 import dashboard from '../../../showcase/fr/dashboard.webp';
-import AnalyticsNote from '../../components/AnalyticsNote.astro';
 import logo from '../../assets/logo.svg?raw';
 
 const counts = [
@@ -274,7 +273,6 @@ const description =
         <a href="/docs/">Documentation</a>
         <a href="https://github.com/Metalhearf/badlen">Source on GitHub</a>
       </nav>
-      <AnalyticsNote />
     </footer>
   </main>
 </Mockup>
@@ -631,15 +629,6 @@ const description =
   .foot__links a:hover {
     color: var(--ink);
     text-decoration: underline;
-  }
-
-  .foot {
-    --note-ink: var(--ink-faint);
-  }
-
-  /* The footer is a baseline-aligned row; the note takes the whole width under it. */
-  .foot :global(.analytics-note) {
-    flex-basis: 100%;
   }
 
   /* Six number cells and a two-column table of twelve rows both stop working well before

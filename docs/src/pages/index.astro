@@ -7,19 +7,20 @@
  * the argument rather than the colour scheme. Each card opens its page; the bar at the top
  * of every page leads back here.
  *
- * Two lists rather than one, because two different questions are being asked. A, B and C
- * differ in what they lead with, and choosing between them chooses an argument. D and E
- * are both A -- its sentences, its facts, its order, its captions -- and choosing between
- * them chooses a drawing. Keeping them in one list would invite a reader to compare a
- * stance against a typeface.
+ * Three lists rather than one, because three different questions are being asked. A, B
+ * and C differ in what they lead with, and choosing between them chooses an argument. D
+ * and E are both A -- its sentences, its facts, its order, its captions -- and choosing
+ * between them chooses a drawing. D1, D2 and D3 are all D below the fold, to the pixel,
+ * and choosing between them chooses a first screen. Keeping them in one list would invite
+ * a reader to compare a stance against a typeface against a header.
  *
- * A, B and C stay where they are now that A is picked: the point of D and E is the
- * distance from A, and that is only measurable with A still open in the next tab.
+ * Nothing already decided is taken down. A, B and C stay because the point of D and E is
+ * the distance from A; D stays beside D1, D2 and D3 because it is the header they argue
+ * with, and because it may still be the right one.
  *
  * When one of them is picked, this file is what that page replaces.
  */
 import Mockup from '../layouts/Mockup.astro';
-import AnalyticsNote from '../components/AnalyticsNote.astro';
 
 const mockups = [
   {
@@ -112,9 +113,70 @@ const dressings = [
   },
 ];
 
+/**
+ * D's page, under three other first screens.
+ *
+ * D was picked for its scrolling, its night ground and its hung panes, and what was
+ * questioned was its header. So these three are not an eighth, ninth and tenth proposal:
+ * everything below the fold on all four is one shared file, word for word and pixel for
+ * pixel, and what is being compared is the first screen alone.
+ *
+ * Three answers to one question -- what do the first two seconds show, and what makes a
+ * reader scroll -- and not three tints of one answer. One gives the screen to the
+ * product, one splits it between a claim and the evidence, one spends it on figures.
+ */
+const headers = [
+  {
+    letter: 'D1',
+    name: 'Bleed',
+    href: '/showcase/verre-bleed/',
+    bet: 'The application is the first screen.',
+    body:
+      'No mark, no card, no frame: the overview fills the window edge to edge at a size ' +
+      'where the total and the curve are legible, and the words sit under it on the ' +
+      'ground the picture fades into. The screen is cut off by the bottom of the window ' +
+      'rather than fitted inside something, which is the whole reason to scroll.',
+    tone: 'The screen is the light; D’s green wash is gone, there being nothing left to light.',
+    risk:
+      'It leans on one screenshot harder than any page here, and on a short laptop window ' +
+      'the band of words gets tight.',
+  },
+  {
+    letter: 'D2',
+    name: 'Split',
+    href: '/showcase/verre-split/',
+    bet: 'The claim on the left, the evidence beside it.',
+    body:
+      'The sentence keeps the left edge, where a reader’s eye returns without being asked, ' +
+      'and three screens sit beside it overlapped like a hand of cards half fanned out and ' +
+      'running off the right edge of the page. One screenshot says “here is a dashboard”; ' +
+      'three say “there are more of these”, before a reader has scrolled at all.',
+    tone: 'The light is behind the deck and level with it, rather than a wash across the sky.',
+    risk:
+      'Between 64rem and 80rem the measure and the deck are both as narrow as they can ' +
+      'usefully be. Below that it stops splitting, and what is left is close to D.',
+  },
+  {
+    letter: 'D3',
+    name: 'Ledger',
+    href: '/showcase/verre-ledger/',
+    bet: 'Count it before showing it.',
+    body:
+      'Eleven account types, ten categories, eight simulators, two containers, one ' +
+      'currency, zero bank connections — the last of those is the offer and the only ' +
+      'figure the light is on. Then all six screens of the walk at once, named above each ' +
+      'picture, in a row that runs off the right edge and is dragged rather than animated.',
+    tone: 'Monospace figures on a ruled row, the light low and behind the shelf of screens.',
+    risk:
+      'The coldest of the three. Six numbers convince a reader who was already ' +
+      'half-convinced, which is the risk C was written to take, taken again at the top of D.',
+  },
+];
+
 const description =
-  'Five product front pages for badlen.fr: three answering differently the question of how to ' +
-  'convince someone in ten seconds, and two drawings of the one that was picked.';
+  'Product front pages for badlen.fr: three answering differently the question of how to ' +
+  'convince someone in ten seconds, two drawings of the one that was picked, and three ' +
+  'first screens for the drawing that was picked.';
 ---
 
 <Mockup
@@ -125,14 +187,15 @@ const description =
   <main class="page">
     <header class="intro">
       <p class="intro__kicker">badlen.fr · front page · drafts</p>
-      <h1>Three bets, then two drawings of the one that won.</h1>
+      <h1>Three bets, two drawings of the one that won, three ways into the drawing.</h1>
       <p class="intro__line">
         The documentation lives at <a href="/docs/">/docs/</a> and keeps its own home. This
         is the root, and the three below are three answers to one question: how do you
         convince somebody in ten seconds. They differ in what they lead with, not in how
-        they are painted. The two after them differ in nothing but how they are painted.
-        Every fact on all five comes from the documentation — the tour, the limits, the demo
-        page and the home — and none of them promises anything the product does not do.
+        they are painted. The two after them differ in nothing but how they are painted, and
+        the three after those in nothing but their first screen. Every fact on all of them
+        comes from the documentation — the tour, the limits, the demo page and the home — and
+        none of them promises anything the product does not do.
       </p>
       <p class="intro__note">
         The screens are real and current: <code>tools/showcase.mjs</code> retook the whole
@@ -213,13 +276,54 @@ const description =
       </ol>
     </section>
 
+    <section class="dressings">
+      <h2 class="dressings__title">And the picked drawing, opened three other ways.</h2>
+      <p class="dressings__line">
+        <strong>D was picked, and its header was not.</strong> What the maintainer kept is the
+        scrolling, the night ground, the one light and the hung panes; what he sent back is
+        the first screen. So these three share one file for everything below the fold — the
+        walk, the aside, the limits, the footer, word for word and pixel for pixel with D —
+        and each answers the header question differently: what do the first two seconds
+        show, and what makes a reader scroll. Open D in the next tab and compare the first
+        screenful only; everything under it is the same page four times.
+      </p>
+
+      <ol class="cards cards--trio">
+        {
+          headers.map((m) => (
+            <li class="card">
+              <a class="card__link" href={m.href}>
+                <span class="card__letter">{m.letter}</span>
+                <h3 class="card__name">{m.name}</h3>
+                <p class="card__bet">{m.bet}</p>
+              </a>
+              <p class="card__body">{m.body}</p>
+              <dl class="card__meta">
+                <div>
+                  <dt>The light</dt>
+                  <dd>{m.tone}</dd>
+                </div>
+                <div>
+                  <dt>What it risks</dt>
+                  <dd>{m.risk}</dd>
+                </div>
+              </dl>
+              <p class="card__open">
+                <a href={m.href}>Open {m.name} →</a>
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
     <footer class="foot">
       <p>
-        None of the five is finished and none is meant to be kept as it stands. The bet is
-        picked; what is left to pick is the drawing. Whichever of D and E it is, that page
-        gets a French half and the last of the polish, and the other four go.
+        None of these is finished and none is meant to be kept as it stands. The bet is
+        picked and so is the drawing; what is left to pick is the first screen. Whichever of
+        D, D1, D2 and D3 it is, that page gets a French half and the last of the polish, and
+        the rest go.
       </p>
-      <AnalyticsNote />
     </footer>
   </main>
 </Mockup>
@@ -446,9 +550,11 @@ const description =
     margin-top: 2.5rem;
   }
 
-  .foot {
-    --note-ink: var(--ink-faint);
+  .cards--trio {
+    margin-top: 2.5rem;
+  }
 
+  .foot {
     max-width: 44rem;
     margin-top: 3rem;
     padding-top: 2rem;
@@ -458,13 +564,10 @@ const description =
     line-height: 1.7;
   }
 
-  .foot :global(.analytics-note) {
-    margin-top: 1.25rem;
-  }
-
   @media (max-width: 62rem) {
     .cards,
-    .cards--pair {
+    .cards--pair,
+    .cards--trio {
       grid-template-columns: minmax(0, 1fr);
     }
 

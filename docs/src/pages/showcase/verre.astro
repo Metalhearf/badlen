@@ -1,6 +1,6 @@
 ---
 /**
- * Dressing D -- "Verre".
+ * Dressing D -- "Verre", and its original first screen.
  *
  * Not a fourth bet. The bet is A's and it does not move: show the product before
  * explaining it, one sentence per screen, the limits in full at the bottom where a reader
@@ -17,130 +17,33 @@
  * the limits -- the whole page is already dark, so the limits are set apart by being the
  * one block that is lit from inside rather than from behind.
  *
- * See `src/styles/verre.css` for the colour, the type scale and what each means in the
- * other mode; `src/components/vitrine/` for the frame, the appearances and the switch.
+ * Everything below the first screen lives in `VerrePage.astro` now, unchanged, because
+ * three other first screens are written against it: the walk, the aside, the limits, the
+ * footer and the shell are shared rather than copied. This file is what it always was
+ * minus that -- the header a reader meets before scrolling, and the two rules a utility
+ * class cannot say about it.
+ *
+ * This one centres: a mark, one sentence set as large as the page allows, the line under
+ * it, two actions, and then the product in a wide band. It is the arrangement every
+ * product page of the last five years opens with, and that is both why it reads as
+ * software immediately and what the three alternatives argue with.
  */
-import Mockup from '../../layouts/Mockup.astro';
-import Boot from '../../components/vitrine/Boot.astro';
-import Reveal from '../../components/vitrine/Reveal.astro';
-import ThemeToggle from '../../components/vitrine/ThemeToggle.astro';
+import VerrePage from '../../components/vitrine/VerrePage.astro';
 import GlassFrame from '../../components/vitrine/GlassFrame.astro';
-import AnalyticsNote from '../../components/AnalyticsNote.astro';
 import logo from '../../assets/logo.svg?raw';
-import '../../styles/verre.css';
 
 import dashboard from '../../../showcase/fr/dashboard.webp';
-import patrimoine from '../../../showcase/fr/patrimoine.webp';
-import performance from '../../../showcase/fr/performance.webp';
-import projections from '../../../showcase/fr/projections.webp';
-import budget from '../../../showcase/fr/budget.webp';
-import outils from '../../../showcase/fr/outils.webp';
-import apprendre from '../../../showcase/fr/apprendre.webp';
-import mobile from '../../../showcase/fr/mobile-dashboard.webp';
-
-/** The set is 2880x1920 for a screen and 828x1792 for the phone. */
-const WIDE = 2880 / 1920;
-const PHONE = 828 / 1792;
-
-const tour = [
-  {
-    screen: 'Overview',
-    at: '/',
-    shot: dashboard,
-    says:
-      'Net worth over time, the split across categories and the recent movement. The curve is ' +
-      'read over ten windows, from the last 24 hours to everything you hold history for.',
-  },
-  {
-    screen: 'Wealth',
-    at: '/patrimoine',
-    shot: patrimoine,
-    says:
-      'A category per family of holdings, each opening a tab of accounts and a tab of ' +
-      'movements. Each account then opens a sheet of its own.',
-  },
-  {
-    screen: 'Performance',
-    at: '/performance',
-    shot: performance,
-    says:
-      'Two readings that answer different questions: the whole estate in euros, and the ' +
-      'invested portfolio as a percentage.',
-  },
-  {
-    screen: 'Projections',
-    at: '/projections',
-    shot: projections,
-    says:
-      'What you hold, compounded against milestones you set, with a financial-independence ' +
-      'figure stated at the end.',
-  },
-  {
-    screen: 'Budget',
-    at: '/budget',
-    shot: budget,
-    says:
-      'The month read against 1, 3, 6 or 12-month windows, over a perimeter of accounts you ' +
-      'choose.',
-  },
-  {
-    screen: 'Simulators',
-    at: '/outils',
-    shot: outils,
-    says:
-      'Eight calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
-      'monthly budget drawn as an editable Sankey.',
-  },
-];
-
-const limits = [
-  {
-    head: 'No bank connection.',
-    rest:
-      'No aggregator, no scraper, no open banking. One exception: a crypto wallet declared by ' +
-      'its public address is read from the chain.',
-  },
-  {
-    head: 'Balances are what you type.',
-    rest:
-      'A savings book, a contract, a property or a loan is a figure you state on a date. ' +
-      'Securities are the part that resolves itself: an ISIN and a quantity, quoted from an ' +
-      'outside source.',
-  },
-  {
-    head: 'One currency.',
-    rest:
-      'Every total is in euros and nothing converts. A security quoted elsewhere is named, ' +
-      'counted among the unpriced holdings, and left out of totals.',
-  },
-  {
-    head: 'No statement import from the interface.',
-    rest: 'Operations are typed one at a time, or written in batches through the',
-    code: '/api/v1',
-    tail: 'surface.',
-  },
-  {
-    head: 'No mail server.',
-    rest:
-      'A password reset writes its link to the application log, where an administrator reads ' +
-      'it.',
-  },
-];
 
 const description =
   'A self-hosted personal wealth manager. Accounts, holdings, history, performance and ' +
   'projections, from two containers on one machine.';
 ---
 
-<Mockup
+<VerrePage
   title="Badlen — your whole estate on your own machine"
   description={description}
   current="verre"
 >
-  <Boot slot="head" fonts={['--font-inter']} />
-
-  <ThemeToggle class="switch" />
-
   <!-- ---- The product, before a word about it ---------------------------------- -->
   <header class="hero relative mx-auto max-w-[82rem] px-6 pt-14 pb-16 sm:pt-20 lg:pt-24">
     <div class="halo pointer-events-none absolute inset-x-0 top-0 -z-10" aria-hidden="true"></div>
@@ -178,139 +81,10 @@ const description =
       />
     </div>
   </header>
-
-  <!-- ---- The walk ------------------------------------------------------------- -->
-  <section class="mx-auto max-w-[82rem] px-6 py-24 sm:py-32" aria-labelledby="tour-title">
-    <h2 id="tour-title" class="text-h2 font-semibold text-balance" data-reveal>
-      Screen by screen
-    </h2>
-
-    <ol class="mt-16 flex flex-col gap-24 sm:mt-20 sm:gap-32">
-      {
-        tour.map((t, i) => (
-          <li class="row grid items-center gap-10 lg:gap-16" data-reveal>
-            <div class="shot">
-              <GlassFrame
-                src={t.shot}
-                alt={`The ${t.screen} screen.`}
-                ratio={WIDE}
-                width={760}
-                turn={i % 2 === 0 ? 3 : -3}
-              />
-            </div>
-            <div>
-              <span class="block font-mono text-micro uppercase text-green">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h3 class="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-h3 font-semibold">
-                {t.screen}
-                <code class="font-mono text-sm font-normal text-ink-faint">{t.at}</code>
-              </h3>
-              <p class="mt-4 text-base text-ink-soft">{t.says}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <!-- ---- The course beside the figures ---------------------------------------- -->
-  <section
-    class="mx-auto grid max-w-[82rem] items-center gap-12 px-6 pb-24 sm:pb-32 lg:grid-cols-2 lg:gap-20"
-    aria-labelledby="aside-title"
-  >
-    <div data-reveal>
-      <h2 id="aside-title" class="text-h2 font-semibold text-balance">
-        And a course beside the figures
-      </h2>
-      <p class="mt-7 text-base text-ink-soft">
-        <strong class="font-semibold text-ink">Learn</strong> is a finance course in eight
-        chapters with quizzes, a glossary of concepts and a wealth pyramid. It is part of the
-        product rather than a manual, and three screens read their thresholds from it. A ring at
-        the top of the sidebar counts twenty-four small things to do, in four tiers, each naming
-        what the application can tell you once it is done.
-      </p>
-      <p class="mt-6 text-base text-ink-soft">
-        One button, <strong class="font-semibold text-ink">Hide amounts</strong>, blanks every
-        figure in the whole application. It is the privacy switch of the product, and this is its
-        only switch.
-      </p>
-    </div>
-    <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6" data-reveal>
-      <GlassFrame src={apprendre} alt="The Learn screen." ratio={WIDE} width={420} turn={2} />
-      <GlassFrame
-        src={mobile}
-        alt="The overview on a phone."
-        ratio={PHONE}
-        width={180}
-        turn={-4}
-        glow={false}
-      />
-    </div>
-  </section>
-
-  <!-- ---- And now what it does not do ------------------------------------------ -->
-  <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="limits-title">
-    <div class="rounded-2xl bg-ground-2 px-6 py-14 ring-1 ring-edge sm:px-12 sm:py-20">
-      <h2 id="limits-title" class="text-h2 font-semibold text-balance" data-reveal>
-        Now the five things it does not do
-      </h2>
-      <ul class="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          limits.map((l, i) => (
-            <li
-              class="border-t border-line pt-6 text-base text-ink-soft"
-              data-reveal
-              style={`--reveal-delay:${Math.min(i, 3) * 0.05}s`}
-            >
-              <strong class="font-semibold text-ink">{l.head}</strong>{' '}
-              {l.code ? (
-                <>
-                  {l.rest} <code class="font-mono text-sm text-ink">{l.code}</code> {l.tail}
-                </>
-              ) : (
-                l.rest
-              )}
-            </li>
-          ))
-        }
-      </ul>
-      <p class="mt-12 text-label font-semibold" data-reveal>
-        <a class="text-green hover:underline" href="/docs/start-here/limitations/">
-          Read the limits in full →
-        </a>
-      </p>
-    </div>
-  </section>
-
-  <footer class="mx-auto max-w-[82rem] px-6 pb-24 text-sm text-ink-soft" data-reveal>
-    <div class="border-t border-line pt-10">
-      <p class="max-w-[46rem]">
-        <a class="text-green hover:underline" href="https://github.com/Metalhearf/badlen/blob/main/LICENSE"
-          >AGPL-3.0</a
-        >, maintained by one person in their spare time. Nothing has been released yet:{' '}
-        <code class="font-mono text-ink">VERSION</code> reads{' '}
-        <code class="font-mono text-ink">0.1.0-dev</code>, the repository carries no tag, and you
-        install it by building the sources.
-      </p>
-      <p class="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-label font-semibold">
-        <a class="text-green hover:underline" href="/docs/install/requirements/">Install guide</a>
-        <a class="text-green hover:underline" href="/docs/">Documentation</a>
-        <a class="text-green hover:underline" href="https://github.com/Metalhearf/badlen"
-          >Source on GitHub</a
-        >
-      </p>
-      <div class="mt-8 max-w-[46rem]">
-        <AnalyticsNote />
-      </div>
-    </div>
-  </footer>
-
-  <Reveal />
-</Mockup>
+</VerrePage>
 
 <style>
-  /* The three things a utility class cannot say here. */
+  /* The two things a utility class cannot say here. */
 
   /* The mark is an inline SVG rather than an image, so its box has to be asked for. */
   .mark :global(svg) {
@@ -324,60 +98,5 @@ const description =
   .halo {
     height: 38rem;
     background: radial-gradient(52% 58% at 50% 0%, var(--glow-a), transparent 70%);
-  }
-
-  /* The switch floats clear of the page rather than sitting in it: D has no header bar to
-     put it in, and a control in the flow of a centred hero would read as a third action
-     beside the two real ones.
-
-     Bottom right rather than top right, and that is not a preference: the review bar above
-     wraps to three lines at phone width, and anything pinned under its resting height
-     disappears behind it exactly where the page is hardest to read. */
-  .switch {
-    position: fixed;
-    bottom: 1.1rem;
-    right: 1.1rem;
-    z-index: 90;
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ground-2) 82%, transparent);
-    color: var(--ink-soft);
-    cursor: pointer;
-    box-shadow: inset 0 0 0 1px var(--edge);
-    backdrop-filter: blur(8px);
-  }
-
-  .switch:hover {
-    color: var(--green);
-  }
-
-  /*
-     The walk alternates sides, because six identical rows read as a list and this is meant
-     to read as a walk. The columns swap with the order rather than the pane doing it alone:
-     a bare `order` would hand every second pane the narrow column and make the walk look
-     like it was shrinking. Below the breakpoint there is no room for a pane and a paragraph
-     side by side, and the grid is one column again.
-  */
-  @media (width >= 64rem) {
-    .row {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    }
-
-    .row:nth-child(even) {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-
-    .row:nth-child(even) .shot {
-      order: 2;
-    }
-  }
-
-  /* `AnalyticsNote` takes its ink from the page through this variable. */
-  footer {
-    --note-ink: var(--ink-faint);
   }
 </style>
