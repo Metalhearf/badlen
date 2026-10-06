@@ -1,0 +1,334 @@
+---
+/**
+ * The root, for as long as the showcase is three drafts rather than one front page.
+ *
+ * It is not a fourth proposal and does not try to look like one: it is the comparison
+ * table, naming each mockup's bet in one sentence so that what is being chosen between is
+ * the argument rather than the colour scheme. Each card opens its page; the bar at the top
+ * of every page leads back here.
+ *
+ * When one of the three is picked, this file is what that page replaces.
+ */
+import Mockup from '../layouts/Mockup.astro';
+
+const mockups = [
+  {
+    letter: 'A',
+    name: 'Product first',
+    href: '/showcase/product-first/',
+    bet: 'Show it before explaining it.',
+    body:
+      'One wide capture of the overview fills the first screenful; the words around it get one ' +
+      'sentence each. Below, a walk through six screens, alternating left and right, each ' +
+      'caption answering what that screen settles. The five limits are stated in full, at the ' +
+      'end, on a dark band, where a reader lands already knowing what the thing looks like.',
+    tone: 'Daylight, paper white, the product’s own green. Loud pictures, quiet type.',
+    risk:
+      'It is the mockup that depends most on the screenshots being good, and today they are ' +
+      'placeholders.',
+  },
+  {
+    letter: 'B',
+    name: 'Problem first',
+    href: '/showcase/problem-first/',
+    bet: 'Make them recognise the problem before offering anything.',
+    body:
+      'It opens on four questions about your own money and the fact that no institution answers ' +
+      'them. Then the usual fix — hand an aggregator every password you own — and the ' +
+      'refusal ' +
+      'of it. The limits are not small print here: they are the turn of the argument, because ' +
+      '"nothing signs in to a bank" is the offer. The product is named well below the fold.',
+    tone: 'Night, a serif, one narrow column. Asks to be read rather than scanned.',
+    risk:
+      'It costs the reader thirty seconds before it says what the thing is. A reader who wanted ' +
+      'a product page may leave inside the first ten.',
+  },
+  {
+    letter: 'C',
+    name: 'Facts first',
+    href: '/showcase/facts-first/',
+    bet: 'Be checkable. Six numbers, then a does / does-not table.',
+    body:
+      'Eleven account types, ten category screens, eight simulators, two containers, one ' +
+      'currency, zero bank connections — then what it does and what it refuses, side by ' +
+      'side in ' +
+      'the same table rather than one below the other. Every screen is listed with its address ' +
+      'and the question it settles. The single screenshot is small: here a row is the evidence, ' +
+      'not a picture.',
+    tone: 'A document. Hairline rules, monospace numbers, density as the argument.',
+    risk: 'Nothing on it is emotional. It convinces the reader who was already half-convinced.',
+  },
+];
+
+const description =
+  'Three product front pages for badlen.fr, each answering differently the question of how to ' +
+  'convince someone in ten seconds.';
+---
+
+<Mockup
+  title="Badlen showcase — three drafts to compare"
+  description={description}
+  current={null}
+>
+  <main class="page">
+    <header class="intro">
+      <p class="intro__kicker">badlen.fr · front page · drafts</p>
+      <h1>Three front pages, three bets.</h1>
+      <p class="intro__line">
+        The documentation lives at <a href="/docs/">/docs/</a> and keeps its own home. This
+        is the root, and these are three answers to one question: how do you convince
+        somebody in ten seconds. They differ in what they lead with, not in how they are
+        painted. Every fact on all three comes from the documentation — the tour, the
+        limits, the demo page and the home — and none of them promises anything the product
+        does not do.
+      </p>
+      <p class="intro__note">
+        The screenshots are not there yet. The ones in the repository are from 21 September
+        and show screens that have moved; the tool that reshoots them is being written. So
+        each mockup reserves the space instead, at the size and the aspect ratio the real
+        shot will have, and names the file it is waiting for. What you are judging is the
+        layout around a hole of the right shape.
+      </p>
+    </header>
+
+    <ol class="cards">
+      {
+        mockups.map((m) => (
+          <li class="card">
+            <a class="card__link" href={m.href}>
+              <span class="card__letter">{m.letter}</span>
+              <h2 class="card__name">{m.name}</h2>
+              <p class="card__bet">{m.bet}</p>
+            </a>
+            <p class="card__body">{m.body}</p>
+            <dl class="card__meta">
+              <div>
+                <dt>Looks like</dt>
+                <dd>{m.tone}</dd>
+              </div>
+              <div>
+                <dt>What it risks</dt>
+                <dd>{m.risk}</dd>
+              </div>
+            </dl>
+            <p class="card__open">
+              <a href={m.href}>Open {m.name} →</a>
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <footer class="foot">
+      <p>
+        None of the three is finished and none is meant to be kept as it stands. Pick the
+        bet; the page that carries it gets the real screenshots, a French half, and the
+        polish. The other two go.
+      </p>
+    </footer>
+  </main>
+</Mockup>
+
+<style>
+  /* Deliberately plain. This page is a worktable, and anything decorative on it would be
+     read as a fourth proposal. */
+  :root {
+    --ground: #15161a;
+    --ground-2: #1d1f24;
+    --ink: #eceef0;
+    --ink-soft: #a3a8ae;
+    --ink-faint: #7b8089;
+    --green: #6fbf9b;
+    --rule: #2a2d33;
+  }
+
+  :global(body) {
+    background: var(--ground);
+    color: var(--ink);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  p,
+  dl,
+  dd,
+  ol {
+    margin: 0;
+  }
+
+  a {
+    color: var(--green);
+    text-underline-offset: 0.16em;
+  }
+
+  .page {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 5rem;
+  }
+
+  .intro {
+    max-width: 44rem;
+    padding-bottom: 3rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .intro__kicker {
+    color: var(--ink-faint);
+    font:
+      0.72rem/1 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .intro h1 {
+    margin-top: 1.25rem;
+    font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .intro__line {
+    margin-top: 1.25rem;
+    color: var(--ink-soft);
+    font-size: 1.02rem;
+    line-height: 1.7;
+  }
+
+  .intro__note {
+    margin-top: 1.5rem;
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--rule);
+    color: var(--ink-faint);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-top: 3rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    background: var(--ground-2);
+  }
+
+  .card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .card__letter {
+    display: block;
+    color: var(--green);
+    font:
+      0.78rem/1 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    letter-spacing: 0.14em;
+  }
+
+  .card__name {
+    margin-top: 0.7rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+  }
+
+  .card__link:hover .card__name {
+    text-decoration: underline;
+  }
+
+  .card__bet {
+    margin-top: 0.5rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .card__body {
+    margin-top: 1rem;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .card__meta {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .card__meta > div + div {
+    margin-top: 1rem;
+  }
+
+  .card__meta dt {
+    color: var(--ink-faint);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .card__meta dd {
+    margin-top: 0.3rem;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .card__open {
+    margin-top: auto;
+    padding-top: 1.75rem;
+    font-weight: 600;
+  }
+
+  .card__open a {
+    text-decoration: none;
+  }
+
+  .card__open a:hover {
+    text-decoration: underline;
+  }
+
+  .foot {
+    max-width: 44rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-faint);
+    font-size: 0.92rem;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 62rem) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .card__open {
+      margin-top: 1rem;
+    }
+  }
+</style>

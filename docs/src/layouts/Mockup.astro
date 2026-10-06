@@ -1,0 +1,131 @@
+---
+/**
+ * The shell every showcase mockup sits in, and deliberately the thinnest one that can
+ * hold three pages meant to look nothing alike.
+ *
+ * It owns the document -- doctype, charset, viewport, title, favicon -- and the switcher
+ * bar, and it owns no colour, no type and no layout. Everything a reader will judge is
+ * written by the page itself, so two mockups that disagree about what a front page is
+ * can both be right here.
+ *
+ * The switcher exists because these pages are made to be compared: a reader opens one,
+ * then the next, then the first again. Without it that walk goes through the browser's
+ * back button three times per round. It is review furniture rather than part of any
+ * proposal, which is why it says so, draws itself in the user agent's own fonts, and
+ * takes its colours from nothing on the page.
+ */
+interface Props {
+  /** The browser-tab title. Each mockup writes its own: they are selling differently. */
+  title: string;
+  /** The meta description, same reason. */
+  description: string;
+  /** Which switcher entry to mark as the page being read. `null` on the index. */
+  current: 'product' | 'problem' | 'facts' | null;
+}
+
+const { title, description, current } = Astro.props;
+
+const mockups = [
+  { key: 'product', href: '/showcase/product-first/', label: 'A · Product first' },
+  { key: 'problem', href: '/showcase/problem-first/', label: 'B · Problem first' },
+  { key: 'facts', href: '/showcase/facts-first/', label: 'C · Facts first' },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- These are drafts. Nothing here should answer a search engine. -->
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <nav class="switcher" aria-label="Showcase mockups">
+      <span class="switcher__tag">Mockup</span>
+      <a href="/" class="switcher__link">Compare</a>
+      {
+        mockups.map((m) => (
+          <a
+            href={m.href}
+            class="switcher__link"
+            aria-current={m.key === current ? 'page' : undefined}
+          >
+            {m.label}
+          </a>
+        ))
+      }
+      <a href="/docs/" class="switcher__link switcher__link--end">Docs</a>
+    </nav>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  /* The one rule the shell imposes on its pages: the switcher is 2.25rem tall and
+     sticks, so a page that opens with a full-height hero should subtract it. Pages do
+     that through this variable rather than by repeating the number. */
+  :root {
+    --switcher-height: 2.25rem;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  .switcher {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--switcher-height);
+    padding: 0 0.75rem;
+    background: #17181a;
+    color: #9aa0a6;
+    font:
+      0.75rem/1 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    letter-spacing: 0.02em;
+  }
+
+  .switcher__tag {
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.2rem;
+    background: #2e3034;
+    color: #d6d9dd;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .switcher__link {
+    padding: 0.35rem 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .switcher__link:hover,
+  .switcher__link:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+  }
+
+  .switcher__link[aria-current='page'] {
+    color: #fff;
+  }
+
+  .switcher__link--end {
+    margin-left: auto;
+  }
+</style>
