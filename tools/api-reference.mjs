@@ -67,14 +67,65 @@ function globalPrefix() {
   return found[0][1];
 }
 
+/**
+ * The program every shape below is read out of.
+ *
+ * Module-level, and the only state here that is. What needs it is `unresolved`, which
+ * runs at the bottom of a recursion six frames deep, and carrying a program through
+ * `wire`, `union` and `propertyShape` would put a parameter in every signature for the
+ * sake of the one place that ever reads it.
+ */
+let program;
+
 function build() {
   const config = ts.readConfigFile(join(API, 'tsconfig.json'), ts.sys.readFile);
   if (config.error) fail('cannot read apps/api/tsconfig.json');
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, API);
-  const program = ts.createProgram([CONTROLLER], parsed.options);
+  program = ts.createProgram([CONTROLLER], parsed.options);
   const source = program.getSourceFile(CONTROLLER);
   if (!source) fail(`cannot load ${CONTROLLER}`);
   return { checker: program.getTypeChecker(), source };
+}
+
+/**
+ * Stops the run on the type the checker hands back where it resolved none.
+ *
+ * It arrives as `any`, so without this the branch below prints it as `unknown` and the
+ * run finishes successfully on a reference that states a shape no caller can send. What
+ * `--check` then reports is that docs/api-v1.md "no longer matches the code", under an
+ * instruction to run `pnpm api:reference` -- and following that instruction writes the
+ * hole into the file and makes the gate green over it. One unresolved name is enough:
+ * `savingsProduct?: "livret_a" | ... | "autre"` became `savingsProduct?: unknown`, and
+ * the field read as its author's mistake while the compiler was the one with something
+ * to say.
+ *
+ * So the compiler is asked, and says it. The diagnostics are fetched here rather than
+ * after `createProgram` because on the ordinary run there is nothing to fetch: checking
+ * the whole program costs about as much as building it, and the error type is both the
+ * exact signal and a free one.
+ *
+ * The commonest thing it has to say here is that a name is missing from `@badlen/shared`.
+ * apps/api reads that package through its built `.d.ts`, so a `packages/shared/dist`
+ * older than `packages/shared/src` -- one rebase, one branch switch -- hides from the
+ * checker every export written since. `pnpm --filter @badlen/shared build` is the answer
+ * to that one, and the sentences below are what distinguish it from a real defect.
+ */
+function unresolved(type, checker) {
+  const said = program.getSemanticDiagnostics().map((d) => {
+    const message = ts.flattenDiagnosticMessageText(d.messageText, ' ');
+    if (!d.file || d.start === undefined) return `  ${message}`;
+    const { line } = d.file.getLineAndCharacterOfPosition(d.start);
+    return `  ${d.file.fileName.replace(`${REPO}/`, '')}:${line + 1} ${message}`;
+  });
+  fail(
+    [
+      `the checker resolved no type for ${checker.typeToString(type)}, so the reference`,
+      'it would write is not the one the code describes. The compiler says:',
+      ...(said.length > 0 ? said : ['  (nothing, which is itself worth a look)']),
+      'If a name above is missing from @badlen/shared, its build is behind its source:',
+      'run `pnpm --filter @badlen/shared build`.',
+    ].join('\n'),
+  );
 }
 
 /** `Scopes('a', 'b')` -> `{ name: 'Scopes', args: ["'a'", "'b'"] }`, as written. */
@@ -111,6 +162,11 @@ function wire(type, checker, depth, seen) {
   if (name === 'Date') return 'string (ISO 8601)';
 
   const f = ts.TypeFlags;
+  // Before `any` is printed, which of the two it is. `error` is the intrinsic name the
+  // checker gives the `any` it falls back to where it failed to resolve a type, and it
+  // is the only way to tell that apart from an `any` somebody wrote: both carry the Any
+  // flag and both print as `any`. See `unresolved`.
+  if (type.intrinsicName === 'error') unresolved(type, checker);
   if (type.flags & (f.Any | f.Unknown)) return 'unknown';
   if (type.flags & f.Void) return 'nothing';
   if (type.flags & (f.String | f.Number | f.Boolean | f.Null | f.Undefined | f.Never)) {

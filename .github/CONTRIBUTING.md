@@ -115,8 +115,16 @@ A few ordering notes that mirror CI:
 
 - `pnpm -r lint` walks the workspace packages, and `tools/` is not one of them. Use `pnpm lint` from
   the root after touching a file there: it runs the same recursive lint and then `eslint tools`.
-- Build `packages/shared` first (`pnpm --filter @badlen/shared build`), because the API and the web
-  app depend on its compiled output.
+- `packages/shared` builds itself at the head of its own `typecheck` and `test`, and `-r` runs it
+  before the two packages that depend on it, so the two commands above refresh its `dist` on their
+  own. It is a build artifact and nothing else keeps it honest: a rebase or a branch switch moves
+  `packages/shared/src` and leaves yesterday's `dist` behind it, and the API then reads the package
+  through a `.d.ts` missing every export written since. What that looks like is not a stale build.
+  It is a typecheck denying a name that is plainly in `domain.ts`, a suite throwing
+  `is not a function` out of a helper that exists, and `pnpm api:reference:check` reporting that
+  `docs/api-v1.md` drifted from a field it describes correctly. Run
+  `pnpm --filter @badlen/shared build` yourself before anything that is not one of those two
+  commands -- `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
 - The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
   API's `postinstall` writes it, so `pnpm install` is enough on a fresh clone. After editing
   `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
