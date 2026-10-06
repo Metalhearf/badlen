@@ -1,0 +1,73 @@
+---
+title: Opérations
+description: Le registre unique des entrées et sorties d'argent, ses six filtres, et ce que le bouton Catégoriser automatiquement touche et ne touche pas.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Vos opérations** (`/operations`), sur la barre d'onglets de l'écran du patrimoine, est un
+registre unique pour chaque entrée et sortie d'argent, tous comptes confondus. Une opération
+se pose toujours sur un compte : le premier doit donc exister avant le registre.
+
+## En enregistrer une
+
+**Nouvelle opération** ouvre un formulaire : le compte, la date, le montant, le libellé, une
+nature et une catégorie, puis en option des frais, un impôt et une note. **Le signe est le
+sens** : un montant négatif est une sortie d'argent, comme le dit le texte d'aide du champ.
+Rien ne remplit le formulaire pour vous : Badlen ne se connecte à aucune banque, et la seule
+autre voie est la [route d'import](/fr/automation/import-statements/), pilotée depuis
+l'extérieur du navigateur.
+
+## Lire la liste
+
+Les opérations se chargent **200 à la fois**, les plus récentes d'abord, et **Charger les
+suivantes** récupère la suite. L'en-tête compte ce qui est chargé face au total : une page
+qui affiche 200 opérations sur 5 304 le dit.
+
+Six filtres la resserrent :
+
+| Filtre | Ce qu'il prend |
+| --- | --- |
+| **Rechercher une opération** | Un libellé de la banque ou une note : *plombier*, *facture 2026-114* |
+| **Compte** | Un compte, ou tous |
+| **Catégorie** | Une catégorie ; une catégorie parente rapporte aussi ce qui est classé dans ses sous-catégories |
+| **Sans catégorie** | Seulement ce qui n'est classé nulle part |
+| **Du / Au** | Une période. Une fin avant son début est refusée, avec un bouton pour l'effacer |
+| **Sens** | Entrées, ou sorties |
+
+Chaque filtre actif devient une puce au-dessus du tableau, retirable une par une, avec
+**Tout effacer** à côté. Une recherche qui ne trouve rien le dit et propose d'effacer les
+filtres, ce qui n'est pas le même écran que de n'avoir aucune opération du tout.
+
+Chaque rangée porte une liste déroulante de catégorie, une note, **Modifier** et
+**Supprimer**.
+
+## Catégoriser automatiquement
+
+<Aside type="caution" title="Il n'écrase jamais une catégorie posée">
+**Catégoriser automatiquement** lit le libellé de chaque opération qui n'a **aucune
+catégorie** et la classe par enseigne et par mots-clés. Une opération déjà classée est
+laissée exactement telle quelle, quoi que les règles en diraient aujourd'hui.
+
+{/* Tenu par apps/api/src/transactions/transactions.service.ts. */}
+</Aside>
+
+Il tourne en deux couches : vos propres règles d'abord, par ordre de priorité, puis le jeu
+de mots-clés intégré. La couche intégrée refuse de classer une sortie d'argent sous une
+catégorie de revenus ; vos propres règles s'appliquent telles qu'écrites, puisque vous les
+avez choisies. Une fois fini, il dit combien d'opérations il a classées, ou qu'il n'y avait
+rien à classer.
+
+Les règles s'écrivent sur l'onglet Catégories, que couvre
+[Catégories et règles](/fr/your-wealth/categories-and-rules/).
+
+## Un mouvement n'est pas une opération
+
+L'onglet **Mouvements** d'un compte liste trois choses différentes : des opérations comme
+celles-ci, des ordres d'achat et de vente datés sur une ligne, et la variation entre deux
+soldes que vous avez saisis. La troisième n'est pas une opération et Badlen ne peut pas
+savoir ce que c'était, alors il demande : un livret passé de 7 500 à 8 000 a peut-être
+rapporté 500 ou reçu un virement. Un clic sur **Intérêts** ou **Versement** tranche, et
+recliquer le mot pris revient en arrière.

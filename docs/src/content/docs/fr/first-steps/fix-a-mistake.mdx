@@ -1,0 +1,61 @@
+---
+title: Corriger une erreur
+description: Tout ce que vous saisissez se change ensuite, mais la commande vit sur un onglet différent et porte un mot différent selon ce que vous avez raté.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Rien de ce que vous déclarez n'est définitif. Ce qui est pénible, c'est de trouver la
+commande : c'est toujours le même petit crayon sur une rangée, il est toujours sur l'onglet
+qui porte la chose, et l'application nomme le geste d'un mot différent à chaque fois.
+
+## Le trouver par l'erreur
+
+| Ce qui est faux | Ouvrir | Le crayon survolé dit | Le panneau est intitulé |
+| --- | --- | --- | --- |
+| Une ligne détenue : quantité, montant investi, frais, TER ou date d'entrée | l'onglet **Lignes** du compte | **Corriger** | *Corriger cette ligne* |
+| Un ordre d'achat ou de vente daté | l'onglet **Mouvements** du compte | **Corriger** | *Corriger ce lot* |
+| Une opération : son libellé, son montant ou sa date | l'onglet **Mouvements** du compte | **Modifier** | *Modifier l'opération* |
+| Un solde que vous avez saisi | l'onglet **Détails** du compte | **Corriger** | *Historique des soldes* |
+
+<Aside type="note" title="Deux mots, un seul geste">
+Corriger, Corriger, Modifier, Corriger. Quatre crayons, deux mots : ils veulent dire la même
+chose et seul l'écran change. Le mot est l'infobulle du crayon, c'est donc aussi ce
+qu'annonce un lecteur d'écran. Attendez-vous à l'irrégularité plutôt que d'y chercher un
+sens.
+</Aside>
+
+## Où est chaque onglet
+
+Ouvrez un compte depuis l'écran du patrimoine, `/patrimoine`, et la barre au-dessus porte
+ses onglets. Lesquels sont dessinés dépend du compte :
+
+- un PEA, un compte-titres, une assurance-vie ou un portefeuille crypto s'ouvre sur
+  **Lignes** ;
+- tout autre compte s'ouvre sur **Détails** ;
+- les deux portent ensuite **Mouvements** et **Réglages**, et **Fiscalité** seulement là où
+  il y a une plus-value latente à estimer.
+
+Toutes les lignes que vous détenez, toutes enveloppes confondues, sont aussi listées
+ensemble à `/lignes`, et le crayon y ouvre le même panneau.
+
+## Les espèces d'une enveloppe
+
+Les espèces d'une enveloppe ne sont pas sur l'onglet Détails, puisque ces comptes n'en ont
+pas. C'est une rangée nommée **Espèces** au bas du tableau des **Lignes**, et son crayon
+ouvre l'historique des espèces : *« Chaque solde espèces saisi, avec sa date. Le crayon
+corrige, la corbeille retire. »*
+
+## Ce que corriger ne touche pas
+
+- Supprimer une ligne conserve son historique de cours et ses lots datés.
+- Un solde est enregistré par jour. En saisir un pour un nouveau jour ajoute une rangée et laisse
+  les anciennes lisibles ; en saisir un pour un jour qui porte déjà un solde remplace celui
+  de ce jour-là.
+- Une quantité déduite d'ordres datés ne se réécrit pas à la main. Le panneau le dit et vous
+  envoie sur l'onglet Mouvements, qui est là où ce nombre se fait.
+
+Archiver ou supprimer le compte entier est un autre geste, et il vit sur l'onglet
+**Réglages** du compte lui-même, pas dans les réglages de l'application.

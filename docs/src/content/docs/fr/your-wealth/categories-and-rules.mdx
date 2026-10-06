@@ -1,0 +1,71 @@
+---
+title: Catégories et règles
+description: L'arbre des dix-neuf familles où se rangent vos opérations, les règles par mot-clé qui les rangent pour vous, et ce que fait vraiment le bouton Recatégoriser.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Réglages → Catégories** (`/reglages/categories`) porte l'arbre où se rangent vos
+opérations, et les règles qui les rangent. Il est aussi accessible à `/categories`, qui
+redirige ici.
+
+## L'arbre de départ
+
+Un nouveau compte reçoit au départ **19 familles de premier niveau et 87 sous-catégories** :
+quatorze familles de dépenses, trois de revenus (*Revenus*, *Revenus du patrimoine*,
+*Remboursements*) et deux qui ne sont ni l'un ni l'autre, *Épargne et placements* et
+*Mouvements internes*.
+
+Chèques, retraits et virements se rangent dans *Mouvements internes* parce que ce sont des
+moyens de paiement et non des natures de dépense, et mettre de l'argent sur un livret est un
+mouvement lui aussi, pas une dépense. Ni les uns ni les autres ne comptent dans vos
+dépenses.
+
+<Aside type="note" title="Les catégories sont françaises, en toute langue">
+Les noms posés au départ sont des littéraux français et le restent quelle que soit la langue
+dans laquelle vous lisez Badlen : une catégorie est votre donnée, pas la formulation du
+produit, et elle s'affiche dans la langue où elle a été créée. Renommez-les librement : les
+règles suivent la catégorie, jamais son nom.
+</Aside>
+
+Il n'y a **aucune catégorie fourre-tout**. Une opération classée nulle part est déjà le
+fourre-tout, et la répartition comme le budget nomment ce tas.
+
+## Organisation
+
+La première carte liste l'arbre. Dépliez une famille pour voir ses sous-catégories, la
+**renommer**, ou lui **ajouter une sous-catégorie**. La case de recherche au-dessus filtre
+par nom et compte les correspondances face au total.
+
+## Règles de catégorisation
+
+La seconde carte porte vos propres règles, appliquées avant les mots-clés intégrés. Une
+règle est trois choses : un **mot-clé**, la **catégorie** où elle classe, et une
+**priorité**. Une règle correspond quand le libellé de l'opération contient le mot-clé,
+accents et casse ignorés ; la priorité la plus haute gagne, et deux règles de même priorité
+sont essayées de la plus ancienne à la plus récente.
+
+Vous pouvez aussi en créer une sans venir ici : modifier une opération propose **Retenir ce
+commerçant**, qui garde le motif que vous confirmez et vous dit combien d'autres opérations
+sans catégorie il attraperait.
+
+## Recatégoriser
+
+<Aside type="caution" title="Le bouton fait moins que son nom">
+**Recatégoriser** ne réécrit rien. Il fait exactement la même passe que *Catégoriser
+automatiquement* sur la page des opérations : il lit les opérations qui n'ont **aucune
+catégorie** et classe ce qu'il reconnaît. Une opération qui porte déjà une catégorie n'est
+jamais touchée, même par une règle que vous venez d'écrire.
+</Aside>
+
+Une règle ajoutée aujourd'hui s'applique donc à ce qui n'est pas encore classé, et à tout ce
+qui arrivera ensuite, pas rétroactivement à ce que vous avez déjà trié. Pour reclasser
+quelque chose de déjà catégorisé, changez-le sur sa propre rangée dans le registre.
+
+Supprimer une catégorie laisse les opérations qui y étaient classées, qui passent sans
+catégorie plutôt que de disparaître, mais elle emporte bien ses propres règles.
+
+{/* Tenu par apps/api/src/categories/default-taxonomy.ts,
+    apps/web/src/pages/settings/CategoriesTab.tsx et apps/api/prisma/schema.prisma. */}

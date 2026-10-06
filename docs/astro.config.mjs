@@ -38,8 +38,16 @@ export default defineConfig({
       sidebar: [
         { label: 'Start here', items: [{ autogenerate: { directory: 'start-here' } }] },
         { label: 'Install', items: [{ autogenerate: { directory: 'install' } }] },
-        { label: 'First steps', items: [{ autogenerate: { directory: 'first-steps' } }] },
-        { label: 'Your wealth', items: [{ autogenerate: { directory: 'your-wealth' } }] },
+        {
+          label: 'First steps',
+          translations: { fr: 'Premiers pas' },
+          items: [{ autogenerate: { directory: 'first-steps' } }],
+        },
+        {
+          label: 'Your wealth',
+          translations: { fr: 'Votre patrimoine' },
+          items: [{ autogenerate: { directory: 'your-wealth' } }],
+        },
         {
           label: 'Planning',
           translations: { fr: 'Planification' },

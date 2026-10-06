@@ -1,0 +1,66 @@
+---
+title: Votre matelas de sécurité
+description: Deux chiffres saisis une fois en haut de l'écran Objectifs, puis lus par le tableau de bord et par chaque conseil.
+sidebar:
+  order: 4
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Le matelas de sécurité est l'argent que vous gardez disponible pour absorber un imprévu,
+avant tout placement. Il prend deux chiffres, et le reste de l'application les lit.
+
+## Où il se trouve
+
+À `/objectifs`, au-dessus de vos projets, sous le titre **Votre socle**. Rien sur la page
+d'un compte n'y mène, et rien ne vous le demande : la carte est le seul endroit où la
+question est posée.
+
+Sans matelas saisi, la carte propose **Renseigner mon matelas de sécurité**, et dit ce qu'il
+lui faut : *« Deux chiffres suffisent : ce que vous coûte un mois, et combien de mois vous
+voulez couvrir. »*
+
+## Le renseigner
+
+<Steps>
+
+1. **Dépenses mensuelles** : ce que vous coûte un mois complet, loyer et courses compris.
+
+2. **Mois couverts** : un curseur de 0 à 12. La boîte de dialogue affiche le montant cible à
+   mesure que vous le déplacez.
+
+3. **Compte qui le finance** : un seul compte, et seulement un compte courant ou un livret :
+   *« Un seul compte, sans risque sur le capital et disponible tout de suite. »*
+   Un PEA ne peut pas financer un matelas.
+
+4. **Enregistrer**.
+
+</Steps>
+
+<Aside type="caution" title="Un compte, un objectif">
+Lier un compte ici le retire de l'objectif qui le portait : *« Un compte ne finance qu'un
+objectif à la fois. »* L'application vous dit lequel il quitte avant que vous confirmiez.
+</Aside>
+
+## Comment le chiffre se relit
+
+Une fois saisi, la carte affiche *« Matelas de sécurité, N mois sur M couverts »* et juge la
+couverture selon trois tranches, qui viennent du cours livré avec le produit, à
+`/apprendre` :
+
+| Mois couverts | Ce qu'elle dit |
+| --- | --- |
+| Moins de 3 | **Vous êtes exposé** : la première chose à construire, avant tout placement |
+| De 3 à 9 | **Vous êtes couvert** |
+| Plus de 9 | **C'est beaucoup** : une partie de cette épargne dort |
+
+Ne liez aucun compte et la carte ne peut rien dire : *« Aucun compte lié : liez un compte
+pour savoir combien de mois vous couvrez vraiment. »* Les mois viennent du solde du compte
+lié, pas de votre patrimoine net.
+
+## Qui d'autre s'en sert
+
+Deux endroits lisent ces deux chiffres : la tuile **Matelas de sécurité** du tableau de bord,
+et les conseils à `/conseils`, d'où vient la recommandation de le compléter ou d'arrêter de
+l'alimenter. Tant que le matelas n'est pas saisi, les deux ne peuvent que vous inviter à le
+saisir.
