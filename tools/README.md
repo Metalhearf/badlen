@@ -662,7 +662,8 @@ Walks each route from the top of the document to the end of it, one real `Tab` p
 time, and reports six things about the stops: the ones where taking focus changes nothing
 on screen, the ones drawn nowhere a visitor can see, the ones behind something else, the
 walks that cannot get out of where they went, the stops the walk reaches before the page
-reads them, and the elements the DOM offers to a tab that no tab ever reached.
+reads them, and the elements the DOM offers to a tab that no tab ever reached. Then one
+thing that is about no stop at all: the controls a mouse can press and no `Tab` can reach.
 
 The other sweeps measure a page at rest, which is why none of them can answer any of
 those. This one is also the only one where the _browser_ decides the order: sequential
@@ -682,6 +683,13 @@ docker run --rm --network host \
   mcr.microsoft.com/playwright:v1.62.0-noble \
   node tools/keyboard.mjs
 ```
+
+One thing no run of any sweep sees: a control the demo account draws behind its read-only
+veil. That veil is `[inert]`, which is the right answer and is skipped everywhere here, and
+`signInOnce` clicks the demo button whenever the instance offers one. So a control only a
+real account reaches, and the import control above is one, is measured only by a run against
+an instance started without `DEMO_SEED_ENABLED`, signed in through `BADLEN_USER` and
+`BADLEN_PASSWORD`. A demo-seeded run is silent about it however broken it is.
 
 Without Docker, `BASE=http://localhost:5173 pnpm keyboard`. `BASE`, `ROUTES`, `WIDTH`,
 `HEIGHT`, `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and
@@ -748,6 +756,28 @@ exactly, and prints every positive `tabindex` beside it.
 **`FOCUSABLE IN THE DOM, NEVER REACHED BY A TAB`** is the other half of a trap: what a
 mouse can click and a keyboard cannot get to. Only elements still drawn at the end of the
 walk are counted, so a row that React unmounted mid-walk is not a finding.
+
+**`CONTROLS A MOUSE CAN PRESS AND A TAB CANNOT REACH`** is the only section not read from
+the walk, and the reason is the blind spot it closes: every line above is about something
+that took focus, so a control that takes none appears nowhere and the report reads clean.
+The import control of `/reglages/donnees` was that: a `<label>` around an
+`<input type="file">` in Tailwind's `hidden`, which is `display: none`. Sixty tab presses
+never found it; this sweep had nothing to find.
+
+Two shapes are read from the DOM instead. A **`<label>` whose control no `Tab` reaches**,
+since clicking a label activates its control whatever it wraps: `sr-only` rather than
+`hidden` is the whole difference, one leaving the input a pixel wide and reachable and the
+other taking it out of the page. And a **click handler on an element with neither a role
+nor a tabindex** that draws a pointer cursor, which is a button only a mouse knows about.
+Nothing `[inert]`, disabled or undrawn is asked, the cursor is what separates this app's
+markup from its charts (every recharts wrapper carries an onClick of the library's own and
+draws an arrow), and a `tabindex="-1"` is read as a decision somebody wrote down:
+without that last line the question answers 148 elements over 62 routes, every one of them
+a roving tabindex doing its job (eight `role="tab"` lists, the `+`/`-` of the number
+spinners, a password reveal). The handler is read from React's own `__reactProps$<random>`
+on the host node, because React dispatches every click from the root container and the
+element carries no `onclick`; the count of nodes carrying React props is printed beside the
+section so that a reading of zero cannot pass for a clean page.
 
 ### What a click opens: `OVERLAYS=1`
 

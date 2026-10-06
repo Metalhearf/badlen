@@ -405,6 +405,30 @@ describe('the export button takes the whole backup', () => {
     }
   });
 
+  /**
+   * The same argument as the radio above, on the control that restores a backup.
+   *
+   * It was `hidden`, which Tailwind writes as `display: none`, so the input was in no tab
+   * order and in no accessible tree: sixty tab presses never reached it, and a reader
+   * without a mouse could not restore a backup at all. The words stayed on screen, so
+   * nothing looked wrong.
+   *
+   * The class is what is asserted here because jsdom computes no Tailwind: whether the
+   * tab lands on it, whether Enter opens the file chooser and whether the ring is drawn
+   * are checked in Chromium by `tools/keyboard.mjs`, whose own section for this shape of
+   * defect was written with it.
+   */
+  it('keeps the import input reachable rather than taking it out of the page', () => {
+    card();
+    const fichier = screen.getByLabelText(i18n.t('settings:data.import'), {
+      selector: 'input[type=file]',
+    });
+    expect(fichier.className).toContain('sr-only');
+    expect(fichier.className.split(/\s+/)).not.toContain('hidden');
+    // The ring the one-pixel input cannot draw itself, worn by the label that wraps it.
+    expect(fichier.closest('label')?.className).toContain('has-[:focus-visible]:outline-2');
+  });
+
   it('reveals the field inside the sealed option, and not under both', async () => {
     card();
     await turnEncryptionOn();

@@ -56,6 +56,8 @@
  *    document, which is the shape a positive `tabindex` and a portal both have.
  *  - **Focusable in the DOM, never reached**: an element the DOM says a tab can land on,
  *    still drawn at the end of the walk, that no `Tab` ever reached.
+ *  - **A control a mouse can press and a tab cannot reach**: the one question above that is
+ *    not about a stop, because it is about what never becomes one. See `mouseOnly()`.
  *
  * ## What a click opens: `OVERLAYS=1`
  *
@@ -89,6 +91,12 @@
  * An indicator drawn more than twelve pixels away from the stop and from whatever label
  * activates it: the photograph is framed on the control, so a ring drawn at the other end
  * of the page is outside it.
+ *
+ * A control the demo account draws behind its read-only veil. The veil is `[inert]`, which
+ * is the right answer and is skipped everywhere in this file, so a control that only a real
+ * account reaches is measured only by a run signed in as one (`BADLEN_USER`, on an instance
+ * started without `DEMO_SEED_ENABLED`). The import control that `mouseOnly()` was written
+ * for is exactly that, and a demo-seeded run is silent about it however broken it is.
  *
  * The blinking caret of a focused text field, which is suppressed for the photographs so
  * that they compare the indicator the app draws rather than the phase of a 500 ms blink.
@@ -443,6 +451,128 @@ function neverReached() {
   return out;
 }
 
+/**
+ * Controls a mouse can press and no `Tab` can reach.
+ *
+ * Everything else in this file reads what takes focus, and that is a blind spot by
+ * construction: a control that takes no focus produces no stop, so it appears in no
+ * section, and the cleanest report in the world says nothing about it. The import control
+ * of `/reglages/donnees` sat there: a `<label>` around an `<input type="file">` in
+ * Tailwind's `hidden`, which is `display: none`. Sixty tab presses never found it, this
+ * sweep had nothing to find, and the accessible tree held the words « Importer un fichier »
+ * as plain text with no control under them. Restoring a backup, which is what a reader
+ * does on the day something went wrong, had no keyboard path at all.
+ *
+ * So this one question is asked of the DOM rather than of the walk, and it is asked of the
+ * two shapes that carry it:
+ *
+ *  - **A `<label>` whose control no `Tab` reaches.** Clicking a label activates its
+ *    control, so a label is an activation point whatever it wraps; when the control itself
+ *    is out of the tab order, the pointer has a way in and the keyboard has none. This is
+ *    the shape of the defect above, and `sr-only` rather than `hidden` is the whole fix:
+ *    one takes the input out of the page, the other leaves it a pixel wide and reachable.
+ *  - **A click handler on an element with neither a role nor a tabindex.** A `<div>` that
+ *    answers a click and says nothing about itself is a button only a mouse knows about.
+ *
+ * Both are asked only of what is drawn, not inside an `[inert]` subtree and not disabled:
+ * a control behind the read-only veil of the demo account is unreachable on purpose, and
+ * so is a disabled button.
+ *
+ * ## Why neither a role nor a tabindex, rather than no tab stop
+ *
+ * Because a `tabindex="-1"` is a decision somebody wrote down, and this section is for the
+ * ones nobody did. Without that line the question answers 148 elements over 62 routes, and
+ * every one of them is a roving tabindex doing its job: the `role="tab"` of eight tab
+ * lists, where only the selected tab is a stop and the arrows move between them, the `+`
+ * and `-` of the number spinners, which duplicate the arrow keys of the field beside them,
+ * and the reveal button of a password field. A radio group is the same pattern and is
+ * handled where `prepareWalk` collapses it: a label wrapping a radio its group makes
+ * reachable is not a finding here either.
+ *
+ * ## Why the handler is read from React and not from the element
+ *
+ * React attaches one listener per event type on the root container and dispatches from
+ * there, so the element itself carries no `onclick` and `DOMDebugger.getEventListeners`
+ * answers for the root. The handler lives on the host node under `__reactProps$<random>`,
+ * which is written in production builds as well as development ones. A handler attached by
+ * hand with `addEventListener` is therefore invisible to this reading; this app has none,
+ * and a count of the nodes carrying React props is printed with the section so that a
+ * reading of zero cannot pass for a page with nothing wrong.
+ */
+function mouseOnly() {
+  const NATIVE =
+    'a[href], area[href], button, input, select, textarea, summary, audio[controls], video[controls], [contenteditable=""], [contenteditable="true"]';
+
+  // The marks `prepareWalk` has just written, which are the browser's own answer to what a
+  // `Tab` can land on. Re-deriving that list here would be a second, slightly different
+  // answer to a question already asked once in this file.
+  const reaches = (el) => {
+    if (!el) return false;
+    if (el.hasAttribute('data-kb-known')) return true;
+    // The one radio of a group that is a tab stop stands for all of them: the others are
+    // reached with the arrow keys, and `prepareWalk` leaves them unmarked for that reason.
+    if (el instanceof HTMLInputElement && el.type === 'radio' && el.name) {
+      const same = `input[type="radio"][name="${CSS.escape(el.name)}"][data-kb-known]`;
+      return Boolean(document.querySelector(same));
+    }
+    return false;
+  };
+
+  const out = [];
+  let withProps = 0;
+  for (const el of document.querySelectorAll('*')) {
+    const propsKey = Object.keys(el).find((k) => k.startsWith('__reactProps$'));
+    if (propsKey) withProps += 1;
+
+    if (el.closest('[inert]')) continue;
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    if (getComputedStyle(el).visibility === 'hidden') continue;
+
+    let why = null;
+    if (el instanceof HTMLLabelElement && el.control) {
+      why = 'a label, and a click on it activates its control';
+    } else if (
+      propsKey &&
+      typeof el[propsKey].onClick === 'function' &&
+      !el.matches(NATIVE) &&
+      !el.hasAttribute('role') &&
+      !el.hasAttribute('tabindex') &&
+      // What tells a mouse that something can be pressed, and the line that separates this
+      // app's markup from its charts: every recharts wrapper carries an onClick of the
+      // library's own and draws `cursor: default`, which is ten findings a run and none of
+      // them Badlen's. The cost is named rather than hidden: a handler on an element that
+      // draws an arrow is missed here, and it is a control the mouse does not have either.
+      getComputedStyle(el).cursor === 'pointer'
+    ) {
+      why = 'a click handler, with neither a role nor a tabindex';
+    }
+    if (!why) continue;
+
+    // Reachable through itself, through what it wraps, or through what wraps it: a span
+    // with an onClick inside a button is the button's business, and a card that answers a
+    // click but holds a link has a keyboard path through the link.
+    if (el.hasAttribute('data-kb-known')) continue;
+    if (el.closest('[data-kb-known]')) continue;
+    if (el.querySelector('[data-kb-known]')) continue;
+    if (el instanceof HTMLLabelElement && reaches(el.control)) continue;
+
+    const cls = typeof el.className === 'string' ? el.className : (el.className?.baseVal ?? '');
+    out.push({
+      why,
+      signature: `${el.tagName.toLowerCase()}${cls ? '.' + cls.split(/\s+/).slice(0, 2).join('.') : ''}`,
+      text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      box: { w: Math.round(box.width), h: Math.round(box.height) },
+      sample: (el.outerHTML || '')
+        .replace(/\s*data-kb-known="\d+"/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 160),
+    });
+  }
+  return { rows: out, withProps };
+}
+
 /* -------------------------------------------------------------- the measure, */
 
 /**
@@ -562,6 +692,9 @@ async function measureRoute(page, client, route) {
   await waitForStillness(page);
 
   const { focusable, positive } = await page.evaluate(prepareWalk, false);
+  // Asked of the page at rest, before a single `Tab`: what follows measures stops, and the
+  // whole point of this question is the controls that are not stops at all.
+  const { rows: mouse, withProps } = await page.evaluate(mouseOnly);
 
   const stops = [];
   const shot = new Map();
@@ -621,6 +754,8 @@ async function measureRoute(page, client, route) {
     truncated,
     trap,
     missed,
+    mouse,
+    withProps,
     invisible: stops.filter((s) => s.invisibleFocus),
     offScreen: stops.filter((s) => !s.onScreen),
     covered: stops.filter((s) => s.coveredBy),
@@ -841,7 +976,9 @@ try {
           `${result.truncated ? ` (TRUNCATED at ${MAX_STOPS})` : ''}, ` +
           `${result.invisible.length} invisible, ${result.offScreen.length} off screen, ` +
           `${result.covered.length} behind something, ${result.backwards.length} backwards, ` +
-          `${result.missed.length} never reached${result.trap ? ', TRAPPED' : ''} ` +
+          `${result.missed.length} never reached` +
+          `${result.mouse?.length ? `, ${result.mouse.length} MOUSE ONLY` : ''}` +
+          `${result.trap ? ', TRAPPED' : ''} ` +
           `[${result.photographed} photograph(s) of ${result.signatures} component(s)]`,
       );
     }
@@ -1024,6 +1161,41 @@ for (const g of missed) {
   console.log(`      « ${g.sample} »`);
 }
 if (!missed.length) console.log('  every element the DOM offers to a tab was landed on.');
+
+// The other half of that question, and the one the walk above cannot ask: `missed` is an
+// element a `Tab` could have landed on and did not, this is one it could never land on at
+// all. A sweep that reads what takes focus is silent about a control that takes none, so
+// this section is read from the DOM instead of from the walk.
+if (!OVERLAYS) {
+  const mouse = group(
+    measured.flatMap((r) => withRoute(r, r.mouse)),
+    (x) => x.sample,
+  );
+  const props = measured.reduce((n, r) => Math.max(n, r.withProps ?? 0), 0);
+  console.log(
+    `\nCONTROLS A MOUSE CAN PRESS AND A TAB CANNOT REACH: ${mouse.length} component(s), ` +
+      `${mouse.reduce((n, g) => n + g.n, 0)} element(s)\n`,
+  );
+  for (const g of mouse) {
+    console.log(`  ${g.signature}: ${g.why}, ${g.box.w} x ${g.box.h} px, ${g.n} element(s)`);
+    console.log(where(g));
+    if (g.text) console.log(`      reads « ${g.text} »`);
+    console.log(`      « ${g.sample} »`);
+  }
+  if (!mouse.length) {
+    console.log(
+      '  every label activates a control a tab reaches, and every click handler sits on ' +
+        'something that is a tab stop, wraps one or is wrapped by one.',
+    );
+  }
+  // A reading of zero means nothing if the handlers were never found: React keeps them on
+  // the host node under a key whose suffix it makes up at runtime, and a build that stopped
+  // doing so would leave this section permanently, silently clean.
+  console.log(
+    `  (read from ${props} element(s) carrying React props on the busiest route; a count ` +
+      `of 0 there would mean this question was never asked.)`,
+  );
+}
 
 if (OVERLAYS) {
   const panels = measured.flatMap((r) =>

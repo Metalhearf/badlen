@@ -404,14 +404,22 @@ export function DataCard() {
 
   /** Written once, drawn in the action row or inside the veil under it. */
   const importControl = (
-    <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft">
-      {/* The label is the target here, the file input being hidden, and an inline
-          label's box is its line: 20px, whatever the padded span inside it draws.
-          `inline-flex` gives it the span's box, and the floor goes on the span. */}
+    // `sr-only` and not `hidden`, for the reason the radio above gives: `display: none`
+    // takes the input out of the tab order and out of the accessible tree, leaving a
+    // label a mouse can press and nothing a keyboard can reach. The words stayed on
+    // screen and in the tree, so the page read as complete while restoring a backup --
+    // the thing a reader does on the day something went wrong -- had no keyboard path
+    // at all. Shrunk to a pixel instead, the input is a tab stop, Enter and Space open
+    // the file chooser, and the label names it.
+    //
+    // An inline label's box is its line: 20px, whatever the padded span inside it draws.
+    // `inline-flex` gives it the span's box, which is what makes it the right place for
+    // the ring the one-pixel input cannot draw, and the floor goes on the span.
+    <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
       <span className="inline-flex items-center rounded-[var(--radius-sm)] border px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
         {importMut.isPending ? t('data.importing') : t('data.import')}
       </span>
-      <input type="file" accept=".json" onChange={onFile} className="hidden" />
+      <input type="file" accept=".json" onChange={onFile} className="sr-only" />
     </label>
   );
 
