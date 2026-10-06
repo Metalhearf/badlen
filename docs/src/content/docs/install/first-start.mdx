@@ -29,10 +29,9 @@ real person who signs up.
 2. You are signed in, and you are the administrator. **Settings → Administration** is now
    drawn in your settings, and only in yours.
 
-3. Close sign-ups there, unless the instance is meant to take more people. The toggle is
-   stored in the database and, from the first time it is used, it wins over
-   `REGISTRATION_ENABLED` in `.env`: setting that variable to `false` afterwards leaves
-   sign-ups open.
+3. Close sign-ups there, unless the instance is meant to take more people. The switch is
+   not the `.env` variable, and [Open registration](/administration/registration/) says
+   which of the two wins.
 
 4. Decide about the [demonstration account](/start-here/try-the-demo/) on the same
    screen. It is off unless `DEMO_SEED_ENABLED=true` was set before the first start.
@@ -42,11 +41,10 @@ real person who signs up.
 ## If you registered second
 
 An ordinary user cannot promote themselves, and the Administration tab is not drawn for
-them. There is one way back, and it is not a command: when an instance starts with no
-administrator at all — which happens once the only one has deleted their account — the
-oldest remaining real account is promoted on that start, and the log says whose it was.
-Short of that, the role is given once, at the first registration, and nothing reassigns
-it.
+them. Nothing in the interface grants the role: it is given once, at the first
+registration, and the only thing that ever hands it out again is an instance starting
+with no administrator at all. [Managing users](/administration/users/) has that case, and
+what making a second administrator really takes.
 
 ## Forgotten password, with no mail server
 

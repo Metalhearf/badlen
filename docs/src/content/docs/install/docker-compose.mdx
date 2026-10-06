@@ -45,16 +45,11 @@ docker compose ps
 docker compose logs app | tail -30
 ```
 
-<Aside type="caution" title="A restarting container still reports Up">
-  The application takes itself down rather than answer against a schema or a configuration it does
-  not match, and Docker restarts it. A misconfigured stack therefore goes on reporting the app as
-  `Up` with its health check `starting`, because the container never lives long enough to fail one.
-  Read the log.
+<Aside type="caution" title="Read the log, not the status">
+  A stack that will not start still reports the app as `Up`. [Startup
+  failures](/administration/startup-failures/) says why, which two failures never reach that log at
+  all, and the five lines that account for most first starts.
 </Aside>
-
-A stack whose `.env` still has an empty secret never reaches that log at all: compose
-refuses to interpolate the file and prints the missing variable and the command that
-fills it, for every empty one in the same pass.
 
 ## Stopping and restarting
 
@@ -62,12 +57,8 @@ fills it, for every empty one in the same pass.
 docker compose stop       # containers stopped, nothing removed
 docker compose down       # containers and network removed; the volume is untouched
 docker compose up -d      # back up, without rebuilding the image
+docker compose down -v    # the volume too: everything the database holds, gone
 ```
-
-<Aside type="danger">
-  Only `docker compose down -v` deletes the volume, and with it everything the database holds.
-  Nothing else in this page removes data.
-</Aside>
 
 Next: [First start](/install/first-start/), where the first account is created and takes
 ownership of the instance.

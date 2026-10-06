@@ -39,9 +39,9 @@ openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
 <Aside type="danger" title="SECRET_ENCRYPTION_KEY is generated once and never again">
   It is the AES-256-GCM key the database columns holding your 2FA secret and your provider API keys
   are encrypted with, and the application keeps no second copy. Changing it does not re-encrypt
-  those columns: it leaves them encrypted under a key that no longer exists, so 2FA stops accepting
-  your codes and the stored provider keys are unreadable. There is no recovery other than clearing
-  2FA and typing the keys in again. Back the value up wherever you keep the database backup.
+  those columns, it leaves them sealed under a key that no longer exists. Back the value up wherever
+  you keep the database backup: [Restoring under another key](/administration/encryption-key/) is
+  what a restore gives back without it.
 </Aside>
 
 A passphrase-sealed JSON export is deliberately not tied to that key: the file carries

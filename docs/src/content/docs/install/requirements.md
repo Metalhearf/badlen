@@ -25,9 +25,8 @@ The first `docker compose up -d --build` builds the image from the sources, whic
 small home machine is minutes rather than seconds, most of it the interface being
 compiled. Every start after that answers in about fifteen seconds.
 
-The built image is close to 800 MB. Each later update leaves the image it replaced on the
-machine, untagged and just as large, so a machine that updates often wants
-`docker image prune` from time to time.
+The built image is close to 800 MB, and every later update builds another one beside it.
+[Updating](/administration/updating/) says what becomes of the one it replaced.
 
 ## Getting the sources
 
