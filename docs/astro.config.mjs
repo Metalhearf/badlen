@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { umamiAttrs } from './src/umami';
 
 // English is served under /docs/ and French under /fr/docs/, which is what `root` as
 // the default locale buys for the language half: the repository stays English-only, and
@@ -39,6 +40,21 @@ export default defineConfig({
       // offers it: see src/routeData.ts.
       routeMiddleware: './src/routeData.ts',
       description: 'Self-hosted open-source personal wealth manager',
+      // Audience measurement for the documentation site, and for the documentation site
+      // only: the application in `apps/web` carries no tracker and is not to get one --
+      // a reader looking at their own wealth is not an audience to measure.
+      //
+      // `head` is Starlight's own place for this and its reference documents an
+      // analytics tag of exactly this shape as the example. Entries become HTML elements
+      // verbatim, without passing through Astro's script processing, so the tag lands in
+      // the built `<head>` of all 108 pages with its attributes intact.
+      //
+      // The attributes live in `src/umami.ts`, which says why: the showcase planned for
+      // `src/pages/` writes its own head and has to declare the same tag.
+      head: [{ tag: 'script', attrs: { ...umamiAttrs, defer: true } }],
+      // The one override: the default footer, plus the line that says the site is
+      // measured. See src/components/Footer.astro.
+      components: { Footer: './src/components/Footer.astro' },
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
       // imported from it: the site builds on its own, and a reader meets the same square
       // here and in the application. It sits beside the title in the header, and the

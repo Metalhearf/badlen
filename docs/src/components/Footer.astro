@@ -1,0 +1,35 @@
+---
+/**
+ * Starlight's own footer, with one line added under it.
+ *
+ * The product promises that a reader's wealth never leaves their machine, and this site
+ * is measured by `src/umami.ts`. Measuring the audience of the documentation without
+ * saying so would read badly next to that promise, so the sentence is drawn where a
+ * reader looks for it, under the page.
+ *
+ * A component override is what Starlight offers for this: the footer has no slot of its
+ * own, and the documented way to add to a part rather than replace it is to render the
+ * default component and write around it. Everything Starlight draws there -- the edit
+ * link, the last-updated date, the previous and next pages -- keeps working because the
+ * default is what renders it.
+ *
+ * The sentence itself lives in the i18n dictionaries (`src/content/i18n/`) rather than
+ * here, so that both languages have one and the build fails if one is missing.
+ */
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<Default><slot /></Default>
+<p class="badlen-analytics">{Astro.locals.t('badlen.analytics')}</p>
+
+<style>
+  /* Starlight's own footer metadata, read off its Footer.astro: the same size, the same
+     muted grey, so the line sits as a note under the page rather than as content. */
+  .badlen-analytics {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    text-align: center;
+    text-wrap: balance;
+  }
+</style>
