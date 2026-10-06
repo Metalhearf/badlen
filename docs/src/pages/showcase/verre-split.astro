@@ -31,6 +31,35 @@
  * does. They are drawings of an interface rather than the interface, and this dressing
  * refuses invented things.
  *
+ * The three facts under the buttons are not the three they were. Those were read off
+ * `start-here/limitations.md` -- two containers, one currency, zero bank connections --
+ * and a page of limitations is the wrong quarry for a line whose whole job is to make a
+ * reader want this. A count of containers is a deployment detail, and says nothing to
+ * somebody deciding whether to install; a single currency is a limit wearing the costume
+ * of a figure; and no bank connection is a constraint every piece of free software is
+ * under rather than a merit, since a bank's API answers an eIDAS certificate carrying a
+ * registration number and nothing else. The three that replaced them are read out of the
+ * product and each one is a reason to want it: the whole of it runs on the reader's own
+ * machine, it files eleven kinds of account (`ACCOUNT_TYPES` in
+ * `packages/shared/src/domain.ts`), and it ships eight simulators
+ * (`apps/web/src/components/tools/registry.tsx`).
+ *
+ * The name is on the page now, and as a name rather than as a word in a sentence. It was
+ * in the tab title and in the middle of the paragraph, which is everywhere except where a
+ * reader looks for it; it stands beside the mark at the top of the measure instead, in the
+ * one colour this page lights anything with.
+ *
+ * Two buttons still, and the second one leads somewhere else. "See every screen" pointed
+ * at the documentation, which is a page for a reader who has already decided; the screens
+ * it promises are six sections further down this same page, so that is where it points
+ * now, and the reader who follows it is still being sold to rather than being read a
+ * manual. Each button carries a Lucide icon, the set `apps/web` already draws, as two SVG
+ * files inlined at build time rather than through an icon integration: `astro-icon` plus
+ * `@iconify-json/lucide` would be two dependencies and a resolver for two glyphs, and
+ * Starlight's own set, which this project already has, is not the product's. The terminal
+ * says what installing one of these is; the arrow says the screens are below rather than
+ * elsewhere.
+ *
  * The limits of the drawing: between about 64rem and 80rem the measure and the deck are
  * both as narrow as they can usefully be, and that is the width where this header is at
  * its worst. Below 64rem it stops splitting and stacks, the two back panels go, and what
@@ -39,6 +68,8 @@
 import VerrePage from '../../components/vitrine/VerrePage.astro';
 import GlassFrame from '../../components/vitrine/GlassFrame.astro';
 import logo from '../../assets/logo.svg?raw';
+import terminal from '../../assets/icons/terminal.svg?raw';
+import arrowDown from '../../assets/icons/arrow-down.svg?raw';
 
 import dashboard from '../../../showcase/fr/dashboard.webp';
 import patrimoine from '../../../showcase/fr/patrimoine.webp';
@@ -47,8 +78,15 @@ import performance from '../../../showcase/fr/performance.webp';
 /** The set is 2880x1920 for a screen: this header shows whole ones. */
 const WIDE = 2880 / 1920;
 
-/** Three facts, each one a sentence of `start-here/limitations.md` with the words taken out. */
-const facts = ['Two containers', 'One currency', 'Zero bank connections'];
+/**
+ * Three figures that sell, each one read in the product rather than in a page about what
+ * it refuses. See the header of this file for what they replaced and why.
+ *
+ * Written as numerals and not as words, which the rest of the site spells out: this is a
+ * line of evidence set in a monospace at eleven pixels, and the thing a reader is meant to
+ * catch there is the figure itself.
+ */
+const facts = ['100% on your machine', '11 account types', '8 simulators'];
 
 const description =
   'A self-hosted personal wealth manager. Accounts, holdings, history, performance and ' +
@@ -56,7 +94,7 @@ const description =
 ---
 
 <VerrePage
-  title="Badlen — your whole estate on your own machine"
+  title="Badlen keeps your whole estate on your own machine"
   description={description}
   current="verre-split"
 >
@@ -66,9 +104,16 @@ const description =
 
     <div class="split__grid mx-auto max-w-[82rem] px-6">
       <div class="split__say">
-        <p class="flex items-center gap-3 font-mono text-micro uppercase text-ink-faint">
-          <span class="mark block w-5 text-green" set:html={logo} />
-          Self-hosted · AGPL-3.0
+        <!--
+          The mark, the name, then the labels, in that order and in three sizes: a reader
+          meets the product by its name before they meet a claim about it. The name is the
+          only word of the header set in the green, which is the page's one light and so
+          the one thing that reads as the product's own colour rather than as type.
+        -->
+        <p class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+          <span class="mark block w-7" set:html={logo} />
+          <span class="wordmark">Badlen</span>
+          <span class="font-mono text-micro uppercase text-ink-faint">Self-hosted · AGPL-3.0</span>
         </p>
 
         <h1 class="mt-7 text-split font-semibold text-balance">
@@ -78,19 +123,32 @@ const description =
         <p class="mt-6 max-w-[34rem] text-base text-ink-soft">
           Current and savings accounts, equity plans and securities accounts, life
           insurance, crypto, crowdlending, property and the loans against it. Badlen values
-          what it can, keeps the history of the whole, and runs from two containers on your
-          own machine.
+          what it can, keeps the history of the whole, and runs from two containers, with
+          nothing else to install.
         </p>
 
+        <!--
+          One icon each, and each one on the side it means something from: the terminal
+          qualifies the action, so it comes before the words; the arrow is a direction, so
+          it comes after them, where the reader's eye already is when the sentence ends.
+          Both are hidden from assistive technology -- each one restates the label beside
+          it, and a second reading of the same thing is noise in a screen reader.
+        -->
         <div class="mt-9 flex flex-wrap items-center gap-3">
           <a
-            class="rounded-lg bg-green px-6 py-3.5 text-label font-semibold tracking-wide text-green-ink transition-transform duration-150 hover:-translate-y-px"
-            href="/docs/install/requirements/">Run your own instance</a
+            class="inline-flex items-center gap-2.5 rounded-lg bg-green px-6 py-3.5 text-label font-semibold tracking-wide text-green-ink transition-transform duration-150 hover:-translate-y-px"
+            href="/docs/install/requirements/"
           >
+            <span class="ico" aria-hidden="true" set:html={terminal} />
+            Run your own instance
+          </a>
           <a
-            class="rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
-            href="/docs/start-here/what-it-does/">See every screen</a
+            class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
+            href="#tour-title"
           >
+            See it screen by screen
+            <span class="ico" aria-hidden="true" set:html={arrowDown} />
+          </a>
         </div>
 
         <!--
@@ -186,11 +244,58 @@ const description =
     }
   }
 
-  /* The mark sits inline with the kicker, so its box has to be asked for in both axes. */
+  /* The mark sits inline with the name, so its box has to be asked for in both axes. */
   .mark :global(svg) {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  /*
+     The name, and the only word on this screen set in the green. Big enough to be read as
+     a name beside the mark, and a long way under the title above it: a wordmark competing
+     with the claim would be a second display line, and the claim is what has to be read
+     first. Not uppercase, unlike the labels that follow it -- the product is written
+     "Badlen" everywhere it is written, and a wordmark is not the place to start setting it
+     another way.
+  */
+  .wordmark {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--green);
+  }
+
+  /*
+     Where the second button lands. Two reasons for it, and the first one is not taste: an
+     element waiting to be revealed is still translated 20px down (`verre.css`), so a jump
+     aimed at it arrives 20px past where it will settle, and the heading ends up clipped by
+     the top edge once it has moved. The margin absorbs that and leaves the heading some air
+     besides, which is what a reader who has just travelled a screen's length needs to see
+     they have landed somewhere.
+
+     Written through `:global()` because the heading belongs to `VerrePage`, which the other
+     three headers share: scoped to this page, it changes nothing for them.
+  */
+  :global(#tour-title) {
+    scroll-margin-top: 4rem;
+  }
+
+  /*
+     The two button glyphs. They are drawn on a 24-unit grid against a label set at 13px,
+     so the size is given here rather than taken from the file: 16px is a glyph that reads
+     as a sign beside the words instead of as a third thing in the button. `flex: none` so
+     a label that wraps inside its button never takes the width out of the glyph.
+  */
+  .ico {
+    flex: none;
+  }
+
+  .ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
   }
 
   /* One step below D's display size: the title shares the width with the deck now. */
