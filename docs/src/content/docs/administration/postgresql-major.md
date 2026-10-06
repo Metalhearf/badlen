@@ -1,8 +1,6 @@
 ---
 title: PostgreSQL major upgrade
 description: Dumping and reloading the database when the postgres image changes major version, from a stack still running the old one.
-sidebar:
-  order: 9
 ---
 
 When the `postgres` image changes major version, [an ordinary update](/administration/updating/) is

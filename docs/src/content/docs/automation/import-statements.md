@@ -17,7 +17,7 @@ same route and the same key.
 :::note
 **Settings → Data** also says _Import_, and it is a different thing: that one restores a
 JSON export of your whole account over `POST /api/data/import`. See
-[Backups](/administration/backup/).
+[Taking backups](/administration/backups/).
 :::
 
 ## What a line has to be

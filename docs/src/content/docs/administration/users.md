@@ -1,8 +1,6 @@
 ---
 title: Managing users
 description: The administration tab lists every account on the instance, what each one holds, and the two deletions it refuses.
-sidebar:
-  order: 1
 ---
 
 **Settings -> Administration.** The tab is drawn only for an account whose role is `admin`;
@@ -13,16 +11,16 @@ tab may not be there at all.
 
 One row per account on the instance, oldest first:
 
-| Column        | What it holds                                                              |
-| ------------- | -------------------------------------------------------------------------- |
-| User          | the username, the full name and the email, with `(you)` on your own row     |
-| Role          | `Admin`, `User`, or `Demo` for the read-only demonstration account          |
-| Security      | `2FA on` or `2FA off`, as a checked or a struck-through shield              |
-| Created       | the day the account was opened                                             |
-| Last sign-in  | the newest session's date, and how many sessions are still live            |
-| API keys      | how many of its keys have not been revoked                                 |
-| Accounts      | how many wealth accounts it owns                                           |
-| Transactions  | how many operations across those accounts                                  |
+| Column       | What it holds                                                           |
+| ------------ | ----------------------------------------------------------------------- |
+| User         | the username, the full name and the email, with `(you)` on your own row |
+| Role         | `Admin`, `User`, or `Demo` for the read-only demonstration account      |
+| Security     | `2FA on` or `2FA off`, as a checked or a struck-through shield          |
+| Created      | the day the account was opened                                          |
+| Last sign-in | the newest session's date, and how many sessions are still live         |
+| API keys     | how many of its keys have not been revoked                              |
+| Accounts     | how many wealth accounts it owns                                        |
+| Transactions | how many operations across those accounts                               |
 
 A session counts while its refresh token is neither revoked nor expired, so that figure is live
 sessions rather than sign-ins ever made. An account that has never signed in reads `Never`.
@@ -55,17 +53,17 @@ That is how a single-reader install older than this screen ends up with one. The
 rather than fatal when the database is not up yet, and runs again at the next start.
 
 :::caution
-A *second* administrator is not something this screen can make. Promoting one means writing
+A _second_ administrator is not something this screen can make. Promoting one means writing
 `role = 'admin'` on that row against the database by hand.
 :::
 
 ## The routes behind it
 
-| Route                         | What it does                                 |
-| ----------------------------- | -------------------------------------------- |
-| `GET /api/admin/users`        | the table above                              |
-| `DELETE /api/admin/users/:id` | one deletion, with the two refusals          |
-| `GET /api/admin/settings`     | the two switches on this tab                 |
-| `PUT /api/admin/settings`     | moves whichever switch was sent              |
+| Route                         | What it does                        |
+| ----------------------------- | ----------------------------------- |
+| `GET /api/admin/users`        | the table above                     |
+| `DELETE /api/admin/users/:id` | one deletion, with the two refusals |
+| `GET /api/admin/settings`     | the two switches on this tab        |
+| `PUT /api/admin/settings`     | moves whichever switch was sent     |
 
 All four answer `403 Administrators only` to anyone else, whatever the session carries.

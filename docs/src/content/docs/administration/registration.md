@@ -1,8 +1,6 @@
 ---
 title: Open registration
 description: The switch that decides whether a visitor can open an account on your instance, where it is stored, and why the tab holding it may not be there.
-sidebar:
-  order: 2
 ---
 
 **Settings -> Administration -> Open registration.** While it is on, any visitor reaching the

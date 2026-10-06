@@ -1,8 +1,6 @@
 ---
 title: Recovering the old server
 description: Dumping the database when the major upgrade ran before you did, by bringing the old PostgreSQL back beside the stack.
-sidebar:
-  order: 10
 ---
 
 Running [an ordinary update](/administration/updating/) on a major change is not a mistake you pay

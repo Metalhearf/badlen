@@ -1,8 +1,6 @@
 ---
 title: Updating an instance
 description: The two commands an ordinary update takes, how long the rebuild really is, and why an open tab is one visit behind afterwards.
-sidebar:
-  order: 8
 ---
 
 An ordinary update is two commands:
@@ -20,8 +18,7 @@ keep. An update brings the migrations it needs, a migration rewrites your tables
 undoing one.
 :::
 
-This is the page [Self-hosting Badlen](/install/self-hosting/) hands you off to once the instance is
-up: installing is done once, and this is the part that repeats.
+Installing happens once, at [First start](/install/first-start/). This is the part that repeats.
 
 ## What the second command costs
 

@@ -1,8 +1,6 @@
 ---
 title: Reloading a dump
 description: Putting a pg_dump back into an empty volume, and the two flags that stand between a restore and one that only looks like it worked.
-sidebar:
-  order: 5
 ---
 
 This is the copy that puts a machine back: the whole database, every reader, into an empty volume.

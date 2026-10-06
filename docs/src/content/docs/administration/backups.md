@@ -1,8 +1,6 @@
 ---
 title: Taking backups
 description: The two copies a Badlen instance can produce, how to take the pg_dump one, and how often each is worth taking.
-sidebar:
-  order: 3
 ---
 
 Two ways out of a Badlen instance, and they are not interchangeable.

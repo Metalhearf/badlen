@@ -49,6 +49,16 @@ rather than an oversight.
 
 A restore names all of these every time, so this is not something to remember.
 
+## Scope and format
+
+A script can ask for less: `GET /api/data/export?scope=personal` leaves out those same three
+tables and nothing else. A request naming no scope gets everything, and any other word is
+refused with a `400` naming the two. The sealed file goes through `POST /api/data/export`
+instead, because a passphrase in a query string is a passphrase in your access log.
+
+The file states its format in `schemaVersion`: this build writes 4 and reads 1 to 4, turning
+anything else away whole rather than half-reading it.
+
 ## The import control is not a button
 
 Restoring goes through **Import a file**, beside the export button. It is a file picker wearing

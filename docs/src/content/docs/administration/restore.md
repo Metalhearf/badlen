@@ -1,8 +1,6 @@
 ---
 title: Restoring an export
 description: Putting a JSON export back into an account, and picking up a restore that was interrupted halfway.
-sidebar:
-  order: 4
 ---
 
 **Settings -> Data -> Your data -> Import a file.** The restore merges into the account you are

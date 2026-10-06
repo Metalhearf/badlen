@@ -57,7 +57,7 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   count each reader instead of counting the proxy for all of them, and so each session is listed at
   the address it was opened from rather than all of them at the proxy's. Set it only while nothing can
   reach the app around the proxy: a positive value trusts the `X-Forwarded-For` the proxy writes, and
-  a request that arrives directly writes that header itself. `docs/self-hosting.md` has the rest;
+  a request that arrives directly writes that header itself. `docs/src/content/docs/install/behind-a-proxy.mdx` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;
 - the application container publishes its port on every interface (`BIND_ADDRESS=0.0.0.0`), because
   self-hosting usually means reaching the instance from another device on the network. Set

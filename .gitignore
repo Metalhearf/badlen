@@ -18,7 +18,8 @@ apps/api/prisma/*.db
 # postinstall. Derived from a tracked file, so it is not tracked itself.
 apps/api/src/generated/
 
-# The pg_dump copy docs/backup.md takes. Its commands read .env, so they are run from
+# The pg_dump copy docs/src/content/docs/administration/backups.md takes. Its commands
+# read .env, so they are run from
 # this directory and the dump lands here: the whole database, password hashes and
 # encrypted secrets included, one `git add .` away from a commit. Anchored to the root,
 # so the migrations' own .sql files stay tracked.

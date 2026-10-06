@@ -349,10 +349,9 @@ eighteen for a held quantity, four for a rate -- and they live in
 
 ## Where the rest of this is written
 
-This file is the map, and stops at the code. Three documents carry on from it, each in one
-direction. [self-hosting.md](self-hosting.md) runs what is described here: the compose file, the
-environment it reads, and updating an instance without losing the volume.
-[backup.md](backup.md) is the same data model on its way out and back in -- the JSON export, the
-`pg_dump` copy, and what neither of them carries.
+This file is the map, and stops at the code. Two directions carry on from it. The documentation
+site under [src/content/docs](src/content/docs) runs what is described here: `Install` is the
+compose file and the environment it reads, `Administration` is updating an instance without losing
+the volume, the JSON export, the `pg_dump` copy and what neither of them carries.
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) is for changing it: the local setup, the quality gate,
 and the migration rules that keep the schema above from drifting from the database.

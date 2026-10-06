@@ -10,7 +10,7 @@
 # No service pins a `container_name`. That name is global to the Docker daemon rather than
 # scoped to the project, so one pinned here caps the machine at a single stack under it
 # whatever `-p` says. On the stack's own network the services answer to `db` and `app`, which
-# is what the proxy and dump recipes in docs/self-hosting.md use.
+# is what the proxy and dump recipes under docs/src/content/docs/ use.
 name: badlen
 
 services:
@@ -24,8 +24,8 @@ services:
     # The mount is the whole data home, not `data` inside it: since 18 the official
     # image puts the cluster in a per-major subdirectory (18/docker) of this path.
     # An existing volume written by an earlier major is refused rather than ignored,
-    # so moving one across takes the dump and restore docs/self-hosting.md spells out,
-    # under "Moving the database to a new PostgreSQL major".
+    # so moving one across takes the dump and restore spelled out in
+    # docs/src/content/docs/administration/postgresql-major.md.
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:

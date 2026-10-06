@@ -1,8 +1,6 @@
 ---
 title: Restoring under another key
 description: What a dump restored into an instance carrying a different SECRET_ENCRYPTION_KEY gives back, what it does not, and how to sign in anyway.
-sidebar:
-  order: 6
 ---
 
 A `pg_dump` holds the ciphertext of the two encrypted columns and none of the key: the key is in
