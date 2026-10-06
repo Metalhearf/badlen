@@ -52,6 +52,7 @@ export default defineConfig({
           // drift the day a route changes, with no test watching the copy. So the section
           // links out to the generated file instead of holding one.
           label: 'Automation',
+          translations: { fr: 'Automatisation' },
           items: [
             { autogenerate: { directory: 'automation' } },
             {
@@ -75,6 +76,7 @@ export default defineConfig({
           // frontmatter would now be read by nobody: the order below is the order, and the
           // pages carry none.
           label: 'Administration',
+          translations: { fr: 'Administration' },
           items: [
             'administration/users',
             'administration/registration',
@@ -84,6 +86,7 @@ export default defineConfig({
             'administration/startup-failures',
             {
               label: 'Advanced procedures',
+              translations: { fr: 'Procédures avancées' },
               collapsed: true,
               items: [
                 'administration/reload-dump',
