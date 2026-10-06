@@ -126,9 +126,9 @@ Self-hosted by design: your data lives in your PostgreSQL, and the only thing th
 anywhere is the price and on-chain lookups you trigger. It has no key for a language model and never
 talks to one: when you ask Claude to read your statements, your own client reads them and pushes the
 result back through the MCP tools, so what leaves your machine is what you handed your client.
-Everything is scoped per user, exportable and importable as
-JSON ([Export your data](docs/src/content/docs/settings-and-security/export-your-data.mdx)). A
-privacy toggle masks all amounts on screen.
+Everything is scoped per user, exportable and importable as JSON
+([Export your data](docs/src/content/docs/docs/settings-and-security/export-your-data.mdx)).
+A privacy toggle masks all amounts on screen.
 
 The outside world it reaches, and what each one is for:
 
@@ -235,9 +235,10 @@ Then open **`http://localhost:8080`** and create your account: the first one cre
 administrator.
 
 The documentation site has the rest of it.
-[Install](docs/src/content/docs/install) is what the other variables do and running behind a reverse
-proxy; [Administration](docs/src/content/docs/administration) is reading the log when the stack does
-not come up, backups and restores, and moving the database to a new PostgreSQL major.
+[Install](docs/src/content/docs/docs/install) is what the other variables do and running
+behind a reverse proxy; [Administration](docs/src/content/docs/docs/administration) is
+reading the log when the stack does not come up, backups and restores, and moving the
+database to a new PostgreSQL major.
 
 ## Tech stack
 

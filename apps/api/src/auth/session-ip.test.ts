@@ -186,7 +186,7 @@ describe('behind one declared proxy', () => {
     // Stated rather than hidden, and the same cost the rate limiter's suite names: a
     // positive TRUSTED_PROXY_HOPS asserts both that a proxy is in front and that this
     // process cannot be reached around it. Reached directly, one forged hop is read as
-    // the proxy's. docs/src/content/docs/install/behind-a-proxy.mdx carries that condition
+    // the proxy's. docs/src/content/docs/docs/install/behind-a-proxy.mdx carries that condition
     // beside the variable,
     // which is why BIND_ADDRESS=127.0.0.1 belongs with it.
     await signIn(stack, proxyAppends(OWNERS_LAPTOP));

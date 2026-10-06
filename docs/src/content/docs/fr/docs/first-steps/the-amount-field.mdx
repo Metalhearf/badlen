@@ -1,0 +1,58 @@
+---
+title: La case du montant
+description: La troisième case du formulaire de compte change de nom selon le type, et sur un PEA elle demande les espèces plutôt que la valeur du portefeuille.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Le formulaire de compte demande un montant, et cette case est renommée selon le type que
+vous avez choisi. Le libellé est toute la consigne. Lisez-le avant de saisir.
+
+| Tuile cliquée | Ce que la case affiche | Ce qu'elle attend |
+| --- | --- | --- |
+| Comptes courants, Comptes d'épargne, Crowdlending | **Solde (€)** | Ce que vaut le compte aujourd'hui |
+| PEA, Compte-titres | **Solde espèces (€)** | Seulement les espèces qui dorment dans l'enveloppe |
+| Assurance-vie | **Solde (€)** | Seulement ce que les lignes que vous ajouterez ne couvriront pas déjà |
+| Emprunts | **Capital restant dû (€)** | Ce qu'il reste à rembourser |
+
+<Aside type="danger" title="On ne demande pas sa valeur à un PEA">
+Sur un PEA qui vaut 20 000 € dont 1 500 € d'espèces, saisissez **1500**.
+
+Saisir 20000 compte le portefeuille deux fois le jour où vous ajoutez les lignes qu'il
+contient : la valeur d'un compte, c'est ce montant **plus** chaque ligne placée dedans.
+</Aside>
+
+## Pourquoi une enveloppe diffère
+
+Un PEA et un compte-titres portent un compte espèces à côté de leurs titres, et
+l'application le dit sous la case : *« Une enveloppe de ce type porte un compte espèces à
+côté de ses titres. Laissez vide si vous n'en avez pas : cela se saisit à tout moment depuis
+le compte. »*
+
+Il y a donc deux bonnes réponses pour un PEA tout neuf : les espèces que vous n'avez pas
+encore investies, ou rien du tout si chaque euro est déjà en fonds. Une case vide est ici
+une vraie réponse, pas une case oubliée.
+
+Un contrat d'assurance-vie n'a pas cette note, mais il s'additionne de la même façon.
+Saisissez son solde puis ajoutez-y des lignes et les deux comptent ; l'onglet du compte le
+dit : *« Ce compte porte aussi un solde saisi à la main, ajouté à ses lignes ci-dessus. »*
+
+## Le cas de l'emprunt
+
+L'emprunt est le seul type dont le montant est soustrait au lieu d'être ajouté. Le
+formulaire le dit sous le champ : *« Un prêt est un passif : ce montant est soustrait de
+votre patrimoine net. »* Saisissez ce que vous devez encore, en nombre positif, et Badlen se
+charge du signe.
+
+## Rien n'est définitif
+
+Un montant saisi est une ligne datée, pas un réglage. Vous pouvez le ressaisir, le corriger
+ou le supprimer depuis le compte lui-même à tout moment : un chiffre faux le premier jour ne
+coûte qu'une visite. Voir [Corriger une erreur](/fr/docs/first-steps/fix-a-mistake/).
+
+Ce que la case ne fait jamais, c'est se remplir toute seule : Badlen ne se connecte à aucune
+banque. Chaque solde ici est un solde que vous avez déclaré, et il reste à la valeur que vous
+lui avez donnée jusqu'à ce que vous en disiez autrement. Le second terme de la somme est le
+sujet de la page suivante, [votre première ligne](/fr/docs/first-steps/your-first-holding/).

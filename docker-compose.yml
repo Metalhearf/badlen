@@ -25,7 +25,7 @@ services:
     # image puts the cluster in a per-major subdirectory (18/docker) of this path.
     # An existing volume written by an earlier major is refused rather than ignored,
     # so moving one across takes the dump and restore spelled out in
-    # docs/src/content/docs/administration/postgresql-major.md.
+    # docs/src/content/docs/docs/administration/postgresql-major.md.
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:

@@ -423,7 +423,7 @@ describe('the address the count is charged to', () => {
     // The cost of the declaration, stated rather than hidden: a positive
     // TRUSTED_PROXY_HOPS says a proxy is in front AND that this process cannot be
     // reached around it. Reached directly, a request writes this value itself.
-    // docs/src/content/docs/install/behind-a-proxy.mdx carries that condition next to the
+    // docs/src/content/docs/docs/install/behind-a-proxy.mdx carries that condition next to the
     // variable, which is why
     // BIND_ADDRESS=127.0.0.1 belongs with it.
     expect(trustedForwardedIp('9.9.9.9', 1)).toBe('9.9.9.9');

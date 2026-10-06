@@ -301,7 +301,8 @@ choisie. Seule `Custom` est traduite, en **Perso** (`pages.json` `budget.window.
 **Les adresses de l'application.** `/patrimoine`, `/operations`, `/lignes` : les adresses
 que sert l'application web sont françaises dans les deux langues. Ne les confondez pas avec
 les adresses du site de documentation, qui restent anglaises. Une page qui cite les deux
-cite donc `/your-wealth/holdings/` pour elle-même et `/lignes` pour l'écran dont elle parle.
+cite donc `/docs/your-wealth/holdings/` pour elle-même et `/lignes` pour l'écran dont
+elle parle.
 
 ## Termes sans équivalent dans le produit
 
@@ -311,7 +312,7 @@ la proposition.
 
 | Terme du site | Proposition        | Pourquoi                                                                                                                                                                                                         |
 | ------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| self-hosted   | auto-hébergé       | Déjà employé par la page d'accueil française (`docs/src/content/docs/fr/index.mdx`), donc décidé de fait.                                                                                                        |
+| self-hosted   | auto-hébergé       | Déjà employé par la page d'accueil française (`docs/src/content/docs/fr/docs/index.mdx`), donc décidé de fait.                                                                                                   |
 | instance      | instance           | Le mot apparaît une fois dans l'interface, en français, dans `settings.json` `admin.usersDescription`. Déjà décidé.                                                                                              |
 | backup        | sauvegarde         | Le produit ne nomme jamais ses sauvegardes : elles sont une procédure d'exploitation, pas une fonctionnalité.                                                                                                    |
 | dump          | dump               | C'est la sortie de `pg_dump`, nommée par l'outil. Le traduire ferait perdre le lien avec la commande.                                                                                                            |
@@ -333,11 +334,12 @@ la proposition.
 
 ## Les règles de rédaction française
 
-**Les adresses restent anglaises.** `/fr/your-wealth/holdings/` est l'adresse française de
-la page des lignes. Le segment `/fr/` est le seul ajout. C'est la structure du site, elle
-ne se traduit pas, et une adresse traduite casserait les liens entre les deux langues ainsi
-que les renvois écrits dans le code. Les noms de fichiers sous `docs/src/content/docs/fr/`
-reprennent exactement ceux de leur original anglais : `holdings.mdx` reste `holdings.mdx`.
+**Les adresses restent anglaises.** `/fr/docs/your-wealth/holdings/` est l'adresse
+française de la page des lignes. Le segment `/fr/` est le seul ajout. C'est la structure
+du site, elle ne se traduit pas, et une adresse traduite casserait les liens entre les deux
+langues ainsi que les renvois écrits dans le code. Les noms de fichiers sous
+`docs/src/content/docs/fr/docs/` reprennent exactement ceux de leur original anglais :
+`holdings.mdx` reste `holdings.mdx`.
 
 **La typographie française s'applique.** Espace insécable avant `:`, `;`, `?` et `!`, et
 à l'intérieur des guillemets français « … ». L'espace insécable s'écrit tel quel dans le

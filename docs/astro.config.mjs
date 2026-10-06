@@ -2,35 +2,42 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// English is served at the root and French under /fr/, which is what `root` as the
-// default locale buys: the repository stays English-only, and the bilingual half of
-// the product lives here.
+// English is served under /docs/ and French under /fr/docs/, which is what `root` as
+// the default locale buys for the language half: the repository stays English-only, and
+// the bilingual half of the product lives here.
+//
+// The /docs/ half comes from the directory the pages sit in. Starlight injects its route
+// at `[...slug]` from the site root and carries no base of its own, so the documented way
+// to serve it from a sub-path is to nest the collection one level deeper -- every page
+// under `src/content/docs/docs/` answers at `/docs/...`, and the French ones under
+// `src/content/docs/fr/docs/` at `/fr/docs/...`, the locale segment first.
+// (withastro/starlight discussion #966; a `base` option is proposed there, not shipped.)
+// Astro's own `base` was the other candidate and is the wrong tool: it prefixes the whole
+// deployment, which would take the product showcase planned in `src/pages/` down to
+// /docs/ with the documentation instead of leaving the root to it.
 export default defineConfig({
   integrations: [
     starlight({
       // The site title is also the suffix Starlight appends to every page title
       // (`${page} ${titleDelimiter} ${site}`, `utils/head.js`), so a reader who meets
-      // `Requirements` alone in a bookmark or a search result learns from it what the
-      // product is. One per language: Starlight indexes this object by `lang`, and
-      // without the `fr` key the French half of the site would carry English words.
+      // `Requirements` alone in a bookmark or a search result learns from it which site
+      // the page belongs to.
       //
-      // It says what Badlen is and never what kind of page this is. A suffix reading
-      // `Documentation` would fit the 108 pages below and jar on the product showcase
-      // planned beside them in `src/pages/`; a page there that borrows Starlight's shell
-      // through `<StarlightPage>` inherits this very string, and `Badlen, wealth manager`
-      // is as true of a landing page as of an install guide. The same string is drawn
-      // next to the logo in the header, which is the other reason it stays short.
+      // It names the documentation rather than the product, which is what the move under
+      // `/docs/` makes possible: the product showcase planned at the root lives in
+      // `src/pages/` and writes its own titles, so nothing outside this directory
+      // inherits the word. `Docs` over `Documentation` for the two reasons the string is
+      // read: it is drawn next to the logo in the header, where short is the whole job,
+      // and it is glued to a page title, where `Restaurer sous une autre clé | Badlen
+      // Docs` is already the longest title the site can produce -- 28 characters, plus
+      // ` | ` and 11, which is 42 of the sixty a search engine shows.
       //
-      // Short also keeps the whole title under the sixty characters a search engine
-      // shows: the longest page title on the site is 28 characters, and 28 + ` | ` + 24
-      // leaves room to spare. French says `gestion de patrimoine` for `wealth manager`,
-      // which would spend 29 of those characters and push the longest French pages to the
-      // very edge, so the French title uses the product's own words instead -- the menu
-      // section is `Patrimoine` and the French home page addresses the reader directly.
-      title: {
-        en: 'Badlen, wealth manager',
-        fr: 'Badlen, votre patrimoine',
-      },
+      // One string and not one per language, because `Docs` is the same word in French:
+      // the French half of the site carries no English for it.
+      title: 'Badlen Docs',
+      // The one route datum the nesting above leaves wrong, corrected where Starlight
+      // offers it: see src/routeData.ts.
+      routeMiddleware: './src/routeData.ts',
       description: 'Self-hosted open-source personal wealth manager',
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
       // imported from it: the site builds on its own, and a reader meets the same square
@@ -61,32 +68,32 @@ export default defineConfig({
         {
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: [{ autogenerate: { directory: 'start-here' } }],
+          items: [{ autogenerate: { directory: 'docs/start-here' } }],
         },
         {
           label: 'Install',
           translations: { fr: 'Installer' },
-          items: [{ autogenerate: { directory: 'install' } }],
+          items: [{ autogenerate: { directory: 'docs/install' } }],
         },
         {
           label: 'First steps',
           translations: { fr: 'Premiers pas' },
-          items: [{ autogenerate: { directory: 'first-steps' } }],
+          items: [{ autogenerate: { directory: 'docs/first-steps' } }],
         },
         {
           label: 'Your wealth',
           translations: { fr: 'Votre patrimoine' },
-          items: [{ autogenerate: { directory: 'your-wealth' } }],
+          items: [{ autogenerate: { directory: 'docs/your-wealth' } }],
         },
         {
           label: 'Planning',
           translations: { fr: 'Planification' },
-          items: [{ autogenerate: { directory: 'planning' } }],
+          items: [{ autogenerate: { directory: 'docs/planning' } }],
         },
         {
           label: 'Settings and security',
           translations: { fr: 'Réglages et sécurité' },
-          items: [{ autogenerate: { directory: 'settings-and-security' } }],
+          items: [{ autogenerate: { directory: 'docs/settings-and-security' } }],
         },
         {
           // The one section with an entry that is not a page of this site. The /api/v1
@@ -97,7 +104,7 @@ export default defineConfig({
           label: 'Automation',
           translations: { fr: 'Automatisation' },
           items: [
-            { autogenerate: { directory: 'automation' } },
+            { autogenerate: { directory: 'docs/automation' } },
             {
               label: 'REST API',
               translations: { fr: 'API REST' },
@@ -122,22 +129,22 @@ export default defineConfig({
           label: 'Administration',
           translations: { fr: 'Administration' },
           items: [
-            'administration/users',
-            'administration/registration',
-            'administration/backups',
-            'administration/restore',
-            'administration/updating',
-            'administration/startup-failures',
+            'docs/administration/users',
+            'docs/administration/registration',
+            'docs/administration/backups',
+            'docs/administration/restore',
+            'docs/administration/updating',
+            'docs/administration/startup-failures',
             {
               label: 'Advanced procedures',
               translations: { fr: 'Procédures avancées' },
               collapsed: true,
               items: [
-                'administration/reload-dump',
-                'administration/encryption-key',
-                'administration/backup-drill',
-                'administration/postgresql-major',
-                'administration/old-server',
+                'docs/administration/reload-dump',
+                'docs/administration/encryption-key',
+                'docs/administration/backup-drill',
+                'docs/administration/postgresql-major',
+                'docs/administration/old-server',
               ],
             },
           ],
@@ -145,7 +152,7 @@ export default defineConfig({
         {
           label: 'Help',
           translations: { fr: 'Aide' },
-          items: [{ autogenerate: { directory: 'help' } }],
+          items: [{ autogenerate: { directory: 'docs/help' } }],
         },
         {
           // The same arrangement as Automation above, for the same reason. The
@@ -155,7 +162,7 @@ export default defineConfig({
           label: 'Contributing',
           translations: { fr: 'Contribuer' },
           items: [
-            { autogenerate: { directory: 'contributing' } },
+            { autogenerate: { directory: 'docs/contributing' } },
             {
               label: 'Architecture',
               translations: { fr: 'Architecture' },

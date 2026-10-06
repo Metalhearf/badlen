@@ -1,0 +1,59 @@
+---
+title: Indépendance financière
+description: "La carte FIRE au pied de Projections : le capital qui couvrirait une année de vos dépenses, et à quelle distance il se trouve."
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+La dernière carte de `/projections` répond à une autre question que le reste de la page :
+non pas où va votre patrimoine, mais quelle part en suffirait pour vivre. C'est l'idée
+FIRE, vivre des revenus de son patrimoine et cesser de travailler plus tôt, appliquée à
+vos propres chiffres.
+
+## Quatre tuiles
+
+| Tuile | Ce que c'est |
+| --- | --- |
+| **Revenu passif** | Ce que votre patrimoine net pourrait verser par an à un taux de retrait de 4 %, et le même chiffre par mois. |
+| **Nombre FIRE** | Le capital à atteindre : vos dépenses annuelles divisées par ces mêmes 4 %, soit 25× une année de dépenses. |
+| **Progression** | Votre patrimoine net rapporté à ce nombre, plafonné à 100 %. |
+| **Indépendance dans** | Les années qu'il faut pour y arriver, en capitalisant votre patrimoine net au taux fixé en haut de la page et en y ajoutant votre épargne annuelle. |
+
+Une barre de progression en dessous reprend la troisième tuile.
+
+## D'où viennent les dépenses
+
+De vos comptes courants, sur les **douze derniers mois**, lus comme l'écran
+[Budget](/fr/docs/planning/budget/) les lit. Rien n'est saisi à la main ici.
+
+<Aside type="caution" title="La carte est absente tant qu'elle n'a pas de dépense">
+Sans aucune dépense enregistrée sur un compte courant au cours des douze derniers mois,
+il n'y a pas de dépense annuelle à inverser, et la carte n'est pas dessinée du tout : pas
+de titre, pas d'état vide. Si `/projections` s'arrête à l'échelle chez vous, c'est pour
+cela.
+</Aside>
+
+Un historique court se lit comme une année moins chère, et une année moins chère réduit
+le nombre FIRE et flatte la progression. Trois mois de relevés importés vous donneront une
+cible qui vaut environ le quart de la bonne.
+
+## Ce qu'elle compte, et ce que ça coûte
+
+Le revenu passif applique le taux de retrait à votre [patrimoine net
+entier](/fr/docs/your-wealth/dashboard/), résidence principale comprise. La part réellement
+mobilisable est plus petite : une maison ne verse aucun revenu, et la vendre pour en vivre
+est un autre plan que celui décrit par cette tuile. Lisez ce chiffre comme un plafond.
+
+**Indépendance dans** cherche soixante ans en avant et renonce au-delà : un horizon plus
+long qu'une vie de travail n'est pas une réponse, et un tiret à cet endroit signifie que
+le taux et l'épargne ne vous mènent pas au nombre depuis ici. Relevez le taux de
+croissance, ou regardez ce que l'épargne devrait être.
+
+## Aller plus loin
+
+**Aller plus loin**, au pied de la carte, ouvre le simulateur
+[Monte-Carlo](/fr/docs/planning/simulators/), qui est la réponse à la faiblesse de cette carte :
+tout ce qui précède capitalise un taux moyen, et les marchés ne délivrent pas la moyenne
+chaque année.
