@@ -8,7 +8,29 @@ import starlight from '@astrojs/starlight';
 export default defineConfig({
   integrations: [
     starlight({
-      title: 'Badlen',
+      // The site title is also the suffix Starlight appends to every page title
+      // (`${page} ${titleDelimiter} ${site}`, `utils/head.js`), so a reader who meets
+      // `Requirements` alone in a bookmark or a search result learns from it what the
+      // product is. One per language: Starlight indexes this object by `lang`, and
+      // without the `fr` key the French half of the site would carry English words.
+      //
+      // It says what Badlen is and never what kind of page this is. A suffix reading
+      // `Documentation` would fit the 108 pages below and jar on the product showcase
+      // planned beside them in `src/pages/`; a page there that borrows Starlight's shell
+      // through `<StarlightPage>` inherits this very string, and `Badlen, wealth manager`
+      // is as true of a landing page as of an install guide. The same string is drawn
+      // next to the logo in the header, which is the other reason it stays short.
+      //
+      // Short also keeps the whole title under the sixty characters a search engine
+      // shows: the longest page title on the site is 28 characters, and 28 + ` | ` + 24
+      // leaves room to spare. French says `gestion de patrimoine` for `wealth manager`,
+      // which would spend 29 of those characters and push the longest French pages to the
+      // very edge, so the French title uses the product's own words instead -- the menu
+      // section is `Patrimoine` and the French home page addresses the reader directly.
+      title: {
+        en: 'Badlen, wealth manager',
+        fr: 'Badlen, votre patrimoine',
+      },
       description: 'Self-hosted open-source personal wealth manager',
       // The product's own mark, copied from `apps/web/public/favicon.svg` rather than
       // imported from it: the site builds on its own, and a reader meets the same square

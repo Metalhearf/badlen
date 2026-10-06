@@ -3,8 +3,12 @@ title: Badlen
 description: Self-hosted personal wealth manager. What it does, what it will not do, and how to run your own instance.
 template: splash
 head:
+  # The one page that writes its own title tag, because it is the one page
+  # Starlight cannot compose a good one for: it would read `Badlen | Badlen, wealth
+  # manager`. This is the page a search for the bare word `badlen` returns, so it
+  # says what the product is, in the words of the hero tagline below.
   - tag: title
-    content: Badlen
+    content: Badlen, a self-hosted personal wealth manager
 hero:
   tagline: A self-hosted personal wealth manager. Your accounts, your holdings and your history, on your own machine.
   image:
