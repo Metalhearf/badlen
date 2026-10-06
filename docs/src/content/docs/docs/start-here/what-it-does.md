@@ -1,8 +1,6 @@
 ---
 title: What it does
 description: A tour of every screen in Badlen, what each one answers, and the course and simulators that ship beside the figures.
-sidebar:
-  order: 1
 ---
 
 Badlen records what a household owns, values what it can, and keeps the history. Eleven

@@ -1,14 +1,13 @@
 ---
-title: Why there is no bank connection
-description: What European law asks of whoever calls a bank's API, what that asks of software you install yourself, what the other open-source finance projects do about it, and why Badlen chose the way it did.
-sidebar:
-  order: 3
+title: Why no bank sync
+description: "Why nothing here synchronises with a bank: what European law asks of whoever calls a bank's API, what that asks of software you install yourself, what the other open-source finance projects do about it, and why Badlen chose the way it did."
 ---
 
-Nothing in Badlen signs in to a bank. Whether it does is the first question most readers
-arrive with, and the answer is not that nobody got round to writing the connector. It is a
-question about how access to a bank account works in Europe, and the shape of the answer
-decides what any self-hosted project can and cannot offer.
+Nothing in Badlen synchronises with a bank, because nothing in it signs in to one.
+Whether it does is the first question most readers arrive with, and the answer is not that
+nobody got round to writing the connector. It is a question about how access to a bank
+account works in Europe, and the shape of the answer decides what any self-hosted project
+can and cannot offer.
 
 Four facts carry this page, and they are worth having before the detail:
 

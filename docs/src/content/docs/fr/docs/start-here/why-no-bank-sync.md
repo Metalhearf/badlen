@@ -1,15 +1,13 @@
 ---
-title: Pourquoi aucune connexion bancaire
-description: Ce que le droit européen exige de quiconque appelle l'interface d'une banque, ce que cela implique pour un logiciel qu'on installe chez soi, ce que font les autres logiciels libres, et pourquoi Badlen a choisi autrement.
-sidebar:
-  order: 3
+title: Pourquoi aucune synchronisation
+description: "Pourquoi rien ici ne se synchronise avec une banque : ce que le droit européen exige de quiconque appelle l'interface d'une banque, ce que cela implique pour un logiciel qu'on installe chez soi, ce que font les autres logiciels libres, et pourquoi Badlen a choisi autrement."
 ---
 
-Rien dans Badlen ne se connecte à une banque. Savoir s'il le fait est la première question
-que posent la plupart des lecteurs, et la réponse n'est pas que personne n'a pris le temps
-d'écrire le connecteur. C'est une question sur la façon dont l'accès à un compte bancaire
-fonctionne en Europe, et la forme de cette réponse décide de ce qu'un logiciel
-auto-hébergé peut offrir ou non.
+Rien dans Badlen ne se synchronise avec une banque, parce que rien en lui ne s'y connecte.
+Savoir s'il le fait est la première question que posent la plupart des lecteurs, et la
+réponse n'est pas que personne n'a pris le temps d'écrire le connecteur. C'est une
+question sur la façon dont l'accès à un compte bancaire fonctionne en Europe, et la forme
+de cette réponse décide de ce qu'un logiciel auto-hébergé peut offrir ou non.
 
 Quatre faits portent cette page, et ils méritent d'être connus avant le détail :
 

@@ -1,8 +1,6 @@
 ---
 title: Ce qu'il fait
 description: Une visite de chaque écran de Badlen, ce à quoi chacun répond, et le cours et les simulateurs livrés à côté des chiffres.
-sidebar:
-  order: 1
 ---
 
 Badlen enregistre ce que possède un foyer, valorise ce qu'il peut, et garde l'historique.

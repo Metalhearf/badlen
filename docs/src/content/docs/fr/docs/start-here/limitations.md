@@ -1,8 +1,6 @@
 ---
 title: Limites
-description: "Les deux limites de structure dont Badlen ne sortira pas (aucune connexion bancaire, et des soldes que vous saisissez), et les trois choses qu'il n'a simplement pas encore : une seule devise, aucun import de relevé depuis l'interface, et aucun serveur de mail."
-sidebar:
-  order: 2
+description: "Les deux limites de structure dont Badlen ne sortira pas (aucune synchronisation bancaire, et des soldes que vous saisissez), et les trois choses qu'il n'a simplement pas encore : une seule devise, aucun import de relevé depuis l'interface, et aucun serveur de mail."
 ---
 
 Cinq choses que Badlen ne fait pas. Elles ne sont pas de la même nature, et les trier est
@@ -21,11 +19,12 @@ un manque nommé ici est un chantier possible, pas un chantier programmé.
 La seconde découle de la première, et c'est pourquoi elles vont ensemble : un programme
 qui ne peut pas lire une banque est un programme dont quelqu'un doit énoncer les soldes.
 
-### Aucune connexion bancaire
+### Aucune synchronisation bancaire
 
-Rien dans Badlen ne se connecte à une banque. Il n'y a ni agrégateur, ni robot de collecte
-d'écran, ni connecteur open banking, donc aucun solde et aucune opération n'arrive jamais
-tout seul depuis un compte que vous tenez ailleurs.
+Rien dans Badlen ne se synchronise avec une banque, parce que rien en lui ne s'y connecte.
+Il n'y a ni agrégateur, ni robot de collecte d'écran, ni connecteur open banking, donc
+aucun solde et aucune opération n'arrive jamais tout seul depuis un compte que vous tenez
+ailleurs.
 
 Ce n'est pas un manque, et ce n'est pas propre à ce produit. Une banque européenne ne
 répond qu'à un appelant porteur d'un certificat qualifié portant le numéro
@@ -36,8 +35,8 @@ de devenir d'abord le client d'un agrégateur. Et par-dessus cela, vous demander
 remettre l'accès à vos comptes entre les mains d'un tiers, et une copie de ces comptes sur
 ses serveurs, est la chose qu'un produit bâti sur l'idée que vos données restent les
 vôtres ne devrait pas faire.
-[Pourquoi aucune connexion bancaire](/fr/docs/start-here/why-no-bank-connection/) expose le
-droit, les autres logiciels et le choix, avec les sources.
+[Pourquoi aucune synchronisation](/fr/docs/start-here/why-no-bank-sync/) expose le droit,
+les autres logiciels et le choix, avec les sources.
 
 Une exception, une seule : un portefeuille crypto se déclare par sa chaîne et son adresse
 publique, et le bouton **Synchroniser** de l'onglet Réglages de ce compte lit la chaîne

@@ -1,8 +1,6 @@
 ---
 title: Limitations
-description: 'The two structural limits Badlen will not grow out of (no bank connection, and balances you type), and the three things it simply does not have yet: one currency, no statement import from the interface, and no mail server.'
-sidebar:
-  order: 2
+description: 'The two structural limits Badlen will not grow out of (no bank sync, and balances you type), and the three things it simply does not have yet: one currency, no statement import from the interface, and no mail server.'
 ---
 
 Five things Badlen does not do. They are not of the same kind, and sorting them is the
@@ -21,11 +19,11 @@ named here is a piece of work that is possible, not one that is scheduled.
 The second follows from the first, which is why they are together: a program that cannot
 read a bank is a program whose balances someone has to state.
 
-### No bank connection
+### No bank sync
 
-Nothing in Badlen signs in to a bank. There is no aggregator, no screen-scraper and no
-open-banking connector, so no balance and no operation ever arrives on its own from an
-account you hold elsewhere.
+Nothing in Badlen synchronises with a bank, because nothing in it signs in to one. There
+is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
+operation ever arrives on its own from an account you hold elsewhere.
 
 This is not a gap, and it is not particular to this product. A European bank only answers
 a caller holding a qualified certificate that carries the registration number of a
@@ -35,8 +33,8 @@ the ones that appear to synchronise ask you to become an aggregator's customer f
 top of which, asking you to put your bank access in a third party's hands, and a copy of
 your accounts on their servers, is the one thing a product built on your data staying
 yours should not do.
-[Why there is no bank connection](/docs/start-here/why-no-bank-connection/) sets out the
-law, the other projects and the choice, with sources.
+[Why no bank sync](/docs/start-here/why-no-bank-sync/) sets out the law, the other
+projects and the choice, with sources.
 
 One exception, and only one: a crypto wallet is declared by its chain and its public
 address, and the **Synchronise** button on that account's settings tab reads the chain

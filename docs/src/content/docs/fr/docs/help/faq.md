@@ -14,11 +14,11 @@ derrière le lien, et c'est cette page qu'il faut lire.
 écran de dépôt. Les opérations se saisissent une à une, ou se poussent par paquets.
 [Importer des relevés](/fr/docs/automation/import-statements/) montre comment.
 
-**Est-ce que Badlen se connecte à ma banque ?** Aucun agrégateur, aucun robot de collecte
-d'écran, aucun open banking. La seule chose qu'il lit tout seul est un portefeuille
-crypto, depuis son adresse publique.
-[Pourquoi aucune connexion bancaire](/fr/docs/start-here/why-no-bank-connection/) explique ce que
-le droit exige et ce que fait chaque logiciel comparable.
+**Est-ce que Badlen se synchronise avec ma banque ?** Aucun agrégateur, aucun robot de
+collecte d'écran, aucun open banking. La seule chose qu'il lit tout seul est un
+portefeuille crypto, depuis son adresse publique.
+[Pourquoi aucune synchronisation](/fr/docs/start-here/why-no-bank-sync/) explique ce que le
+droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.

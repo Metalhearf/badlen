@@ -436,7 +436,7 @@ describe('the import surface, against the prose that describes it', () => {
       // be, and has to say in the same breath that this build reads none of them: a
       // reader who takes "files are the way" for an offer would go looking for the drop
       // zone the three pages above deny.
-      'docs/src/content/docs/docs/start-here/why-no-bank-connection.md',
+      'docs/src/content/docs/docs/start-here/why-no-bank-sync.md',
       // The French half of the four English pages above. The denial is the first thing
       // a francophone reader looks for too, so it is carried in both languages rather
       // than left to the English page: a translation that dropped it would leave the
@@ -444,7 +444,7 @@ describe('the import surface, against the prose that describes it', () => {
       'docs/src/content/docs/fr/docs/automation/import-statements.md',
       'docs/src/content/docs/fr/docs/help/faq.md',
       'docs/src/content/docs/fr/docs/start-here/limitations.md',
-      'docs/src/content/docs/fr/docs/start-here/why-no-bank-connection.md',
+      'docs/src/content/docs/fr/docs/start-here/why-no-bank-sync.md',
       'packages/shared/src/canonical.ts', // whose job the normalising is
     ]);
   });
