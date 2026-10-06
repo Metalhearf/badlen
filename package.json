@@ -31,6 +31,7 @@
     "keyboard": "node tools/keyboard.mjs",
     "keyboard:overlays": "OVERLAYS=1 node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
+    "showcase": "node tools/showcase.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
     "ghost-fixtures": "node tools/ghost-fixtures.mjs",

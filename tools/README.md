@@ -22,7 +22,11 @@ come the four sweeps —
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
 [`touch`](#touchmjs--how-big-every-target-is-under-a-finger) and
 [`keyboard`](#keyboardmjs--every-page-walked-with-tab-and-nothing-else) — re-run at every
-visual change to prove that a fix broke nothing.
+visual change to prove that a fix broke nothing. And last
+[`showcase.mjs`](#showcasemjs--the-products-own-screens-photographed), which measures
+nothing and is the only one here that writes something the project ships: the images it
+shows the world, retaken by a command rather than by hand so that no screen is ever shown
+as it was six months ago.
 
 The gate these eight sit beside, and what it does and does not cover, is in
 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) under "Quality gate".
@@ -899,3 +903,116 @@ which is the second measurement bug below.
   radio, or the first when none is, and the arrow keys move within the group. Listing them
   all as focusable turns a correctly built group into a "never reached by a tab" finding,
   which is what the sealed-backup radio of `/reglages/donnees` would be.
+
+## `showcase.mjs` — the product's own screens, photographed
+
+```sh
+BASE=http://localhost:3047 pnpm showcase              # the whole set
+BASE=http://localhost:3047 pnpm showcase dashboard    # one or more screens by name
+```
+
+Walks a list of screens named in the script, on a running instance signed in as the
+**demonstration** account, and writes one image per screen into `docs/showcase/<language>/`.
+Nineteen screens, about six minutes.
+
+It is the only tool in this directory that writes something the project ships, and the
+reason it exists is that the alternative does not keep: images taken by hand go stale the
+day a screen changes, and nothing fails when they do. An image that promises a product
+which no longer exists does more harm than no image at all, so retaking the set is a
+command.
+
+### Why the demonstration account
+
+Its data is synthetic, so no real holding and no real balance reaches an image that ends up
+on a public page. It covers sixteen years of history, which is what fills the curves these
+screens exist to draw. And it is steady: `apps/api/src/demo/demo-model.ts` derives every
+figure from the _age_ of a day rather than from the calendar, and the instance re-anchors
+the account to today once a day, so the same screen taken a week later carries the same
+amounts and the same shapes — only the dates written along the axes have moved.
+
+That is the honest extent of "reproducible" here. What the tool itself holds still is the
+framing (one viewport, one pixel density, one palette, one language, one set of stored
+preferences, `reducedMotion`, a stated time zone) and the moment: nothing is photographed
+until the page has stopped drawing. Preferences are seeded in `localStorage` and then
+_asserted_ on the page, never written to the account — the demonstration refuses every
+write, its own preferences included.
+
+### A blank image cannot be written
+
+A screen that fails to load does not fail loudly: React draws an error boundary, or
+nothing, and the capture succeeds all the same. Two guards stand against that, one before
+the shutter and one after.
+
+Before, `waitForContent` (shared with the four sweeps) refuses a page still showing
+skeletons, still announcing itself busy, showing the route's error boundary, or whose text
+has not settled. After, the image is decoded in the browser that took it and measured: one
+holding fewer than `MIN_COLOURS` distinct colours, or in which one colour covers more than
+`MAX_DOMINANCE` of the sampled pixels, is a photograph of nothing. Both numbers are printed
+for every screen, so the margin each one passes by is visible rather than assumed; an
+ordinary page of this app comes in around 500 colours with its ground covering half of it.
+
+A refused screen writes no file **and deletes the file a previous run left under its name**,
+because a set that silently keeps yesterday's image for the one screen that broke today
+reads exactly like a set that was taken whole. The run then ends on a non-zero status
+naming every screen it refused.
+
+The fonts are proved the same way, and for the same reason: the app self-hosts IBM Plex
+Sans and JetBrains Mono, and a `@font-face` whose file never arrives is not replaced by a
+same-named local font — the page falls through to `system-ui` and to whatever fontconfig
+calls `monospace`, which looks plausible and is wrong. So every capture asks the browser,
+through CDP, which face actually drew the glyphs on screen, and a substitution fails the
+screen instead of being written to disk.
+
+### Weight, and the format
+
+WebP by default, encoded by the browser that took the capture. A screenshot of this
+interface is flat areas and thin text, which is what WebP is good at: the nineteen images
+weigh about 3.1 MB in all at 2880x1920, where the raw PNGs would be three times that, and
+it needs neither `pngquant` nor `oxipng` — neither of which is installed on this machine or
+in the Playwright image. `FORMAT=png` writes the raw PNG instead. Every image's weight and
+the total are printed at the end of the run.
+
+### Where the images go
+
+`docs/showcase/<language>/`, beside `docs/screenshots/` and never inside it: that directory
+is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English, in one
+appearance, with the composites a README needs and a public page does not. Which of the two
+sets survives is a decision rather than a side effect of a tool run.
+
+### Running it in the image
+
+The host has no browser libraries, so the run goes through the pinned Playwright image, the
+way the sweeps do:
+
+```sh
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:3047 \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1243/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.63.0-noble \
+  node tools/showcase.mjs
+```
+
+`--user` is what makes the images land owned by you rather than by root.
+
+| Variable                         | Default                   | What it is                                                                    |
+| -------------------------------- | ------------------------- | ----------------------------------------------------------------------------- |
+| `BASE`                           | `http://localhost:5173`   | The instance to photograph. Any address; there is none in the file.           |
+| `UI_LANG`                        | `fr`                      | The language of the interface. Not `LANG`, which the shell already sets.      |
+| `THEME`, `SKIN`                  | `dark`, `badlen`          | Appearance and palette, as `ThemeProvider` stores them.                       |
+| `WIDTH`, `HEIGHT`                | `1440`, `960`             | The desktop frame. Under 910 high the sidebar is cut across a word.           |
+| `SCALE`                          | `2`                       | Pixels per CSS pixel. One halves the weight and the definition.               |
+| `FORMAT`, `QUALITY`              | `webp`, `0.9`             | `png` writes the raw capture instead, and ignores the quality.                |
+| `OUT_DIR`                        | `docs/showcase/<UI_LANG>` | Where the images land.                                                        |
+| `MIN_COLOURS`, `MAX_DOMINANCE`   | `64`, `0.97`              | What tells an image of a screen from an image of nothing.                     |
+| `CONTENT_TIMEOUT`                | `20000`                   | How long a screen gets to show real content before it is refused.             |
+| `CHROMIUM_PATH`                  | Playwright's own browser  | A browser binary, when you need a specific one.                               |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`            | Only used on an instance whose sign-in screen offers no demonstration button. |
+
+### What it cannot do
+
+It photographs screens at rest. A dialog nobody opened, a menu nobody pressed and a tooltip
+nobody hovered are in no image, and adding one means adding a `prepare` to its entry in
+`SHOTS` — which is the same shape of thing the README recipe does for the account sheet it
+reaches by clicking a row, since the account ids are minted by the seed and hold on one
+database only.
