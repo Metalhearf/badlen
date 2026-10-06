@@ -2,6 +2,9 @@
 title: Badlen
 description: Self-hosted open-source personal wealth manager.
 template: splash
+head:
+  - tag: title
+    content: Badlen
 hero:
   tagline: A self-hosted personal wealth manager. Your accounts, your positions, your history — on your own machine.
   actions:
@@ -29,7 +32,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     How the API, the web app and the shared package fit together.
     [Read the reference](/reference/architecture/)
   </Card>
-  <Card title="The `/api/v1` surface" icon="open-book">
+  <Card title="The /api/v1 surface" icon="open-book">
     The routes an API key reaches, generated from the code itself.
     [Read the reference](/reference/api-v1/)
   </Card>

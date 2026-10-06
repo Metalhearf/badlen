@@ -1,5 +1,5 @@
 ---
-title: 'The `/api/v1` surface'
+title: 'The /api/v1 surface'
 sidebar:
   order: 2
 ---

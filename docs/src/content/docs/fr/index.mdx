@@ -2,6 +2,9 @@
 title: Badlen
 description: Gestionnaire de patrimoine personnel, open source et auto-hébergé.
 template: splash
+head:
+  - tag: title
+    content: Badlen
 hero:
   tagline: Un gestionnaire de patrimoine personnel auto-hébergé. Vos comptes, vos positions, votre historique — sur votre propre machine.
   actions:
@@ -29,7 +32,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     Comment l'API, l'application web et le paquet partagé s'articulent.
     [Lire la référence](/fr/reference/architecture/)
   </Card>
-  <Card title="La surface `/api/v1`" icon="open-book">
+  <Card title="La surface /api/v1" icon="open-book">
     Les routes qu'atteint une clé d'API, générées depuis le code lui-même.
     [Lire la référence](/fr/reference/api-v1/)
   </Card>
