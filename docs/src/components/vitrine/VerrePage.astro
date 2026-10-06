@@ -16,6 +16,31 @@
  * The slot sits where D's header sat, after the switch and before the walk, so the order
  * a reader meets things in and the order the keyboard walks them in are both unchanged.
  *
+ * The section on how the figures get in sits immediately before the limits, and the
+ * adjacency is the whole point of it. The page used to announce "No bank connection" with
+ * nothing anywhere near it saying how a figure arrives instead, which a reader completes
+ * for themselves as "then all of it is typed, by hand, for ever". That is false, and it is
+ * the most expensive false thing the page could leave a reader with. Before rather than
+ * after, because the limits block closes the argument -- it ends on the link out to the
+ * limitations page and then the footer -- and because a reader who meets "no bank
+ * connection" already holding four answers reads it as a choice rather than as a hole.
+ *
+ * Nothing in it is a route invented for the page. The assistant is `packages/mcp`, whose
+ * eight tools `apps/api/src/api-keys/mcp-surface.test.ts` holds against the controller;
+ * the key is `/api/v1`, written down in `docs/api-v1.md`, which is generated from that
+ * same controller; the quotes are `apps/api/src/integrations/price.service.ts` refreshed
+ * by the two o'clock run in `apps/api/src/accounts/snapshots.service.ts`; the chain is
+ * `eth.service.ts` and `btc.service.ts` beside it; the export that goes back in whole is
+ * `apps/api/src/data-io/`. What is deliberately absent is a statement reader: there is no
+ * CSV, OFX or QIF parser and no upload screen, `start-here/limitations.md` says so, and
+ * the limits under this section say so again.
+ *
+ * No count is printed here, for the reason the three facts in `verre-split.astro` carry no
+ * count either: nothing in the toolchain reads prose inside an `.astro` file, so a figure
+ * written here is a figure that will be wrong in silence. The eight tools are the obvious
+ * temptation and the obvious trap -- they are held by a test against the README of
+ * `packages/mcp`, and by nothing at all against this page.
+ *
  * See `src/styles/verre.css` for the colour, the type scale and what each means in the
  * other mode; `src/components/vitrine/` for the frame, the appearances and the switch.
  */
@@ -240,6 +265,88 @@ const limits = [
         glow={false}
       />
     </div>
+  </section>
+
+  <!-- ---- How a figure arrives ------------------------------------------------- -->
+  <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="ways-title">
+    <h2 id="ways-title" class="text-h2 font-semibold text-balance" data-reveal>
+      How the figures get in
+    </h2>
+    <p class="mt-7 max-w-[44rem] text-base text-ink-soft" data-reveal>
+      Nothing here signs in to a bank, and the section under this one opens on exactly
+      that. It does not follow that everything is typed.
+    </p>
+
+    <ul class="mt-16 grid gap-x-14 gap-y-12 sm:grid-cols-2">
+      <li data-reveal>
+        <span class="block font-mono text-micro uppercase text-green">Your assistant</span>
+        <h3 class="mt-4 text-h3 font-semibold">Ask, instead of typing</h3>
+        <p class="mt-4 text-base text-ink-soft">
+          Badlen ships an MCP server for Claude Code and Claude Desktop. Point your own
+          Claude at the statement your bank gave you and ask for it to go in: it reads the
+          file where it already sits, pulls the operations out, shows you what is new
+          against what the account already holds, then writes the batch. A statement sent
+          twice lands once.
+        </p>
+        <p class="mt-4 text-base text-ink-soft">
+          Badlen calls no model and stores no model key. The reading happens on your
+          machine, on your own subscription, and nothing of the file reaches the database
+          except the operations.
+        </p>
+      </li>
+
+      <li data-reveal style="--reveal-delay:0.05s">
+        <span class="block font-mono text-micro uppercase text-green">A key you issue</span>
+        <h3 class="mt-4 text-h3 font-semibold">Or drive it yourself</h3>
+        <p class="mt-4 text-base text-ink-soft">
+          <strong class="font-semibold text-ink">Settings &rarr; Access</strong> issues
+          scoped keys, and <code class="font-mono text-sm text-ink">/api/v1</code> is what
+          they open: accounts, balances, holdings and batches of operations, with a dry run
+          that writes nothing and tells you what the real one would do.
+        </p>
+        <p class="mt-4 text-base text-ink-soft">
+          The MCP server is one client of that surface. A script of your own is another,
+          and it is the same route and the same key.
+        </p>
+      </li>
+
+      <li data-reveal style="--reveal-delay:0.1s">
+        <span class="block font-mono text-micro uppercase text-green">By hand</span>
+        <h3 class="mt-4 text-h3 font-semibold">One figure, one date</h3>
+        <p class="mt-4 text-base text-ink-soft">
+          An account, a balance on the day it moved, an operation in its register. It needs
+          nothing installed and no key issued.
+        </p>
+        <p class="mt-4 text-base text-ink-soft">
+          For a savings book, a life insurance contract or a flat this is not a fallback: no
+          quote and no chain values those, so the figure you state is the only one there is.
+        </p>
+      </li>
+
+      <li data-reveal style="--reveal-delay:0.15s">
+        <span class="block font-mono text-micro uppercase text-green">Without you</span>
+        <h3 class="mt-4 text-h3 font-semibold">The part that fills itself</h3>
+        <p class="mt-4 text-base text-ink-soft">
+          A security entered by its ISIN is quoted from outside sources, and a nightly run
+          refreshes every quote and records the day's net worth. The value of a portfolio is
+          not a figure anybody has to restate each month.
+        </p>
+        <p class="mt-4 text-base text-ink-soft">
+          A crypto wallet declared by its public address asks the chain what it holds. It
+          asks you for no credential, because a public address is not one.
+        </p>
+      </li>
+    </ul>
+
+    <p class="mt-14 max-w-[44rem] text-base text-ink-soft" data-reveal>
+      And a Badlen export goes back in whole, which is how an instance moves to another
+      machine.
+    </p>
+    <p class="mt-10 text-label font-semibold" data-reveal>
+      <a class="text-green hover:underline" href="/docs/automation/mcp-server/">
+        How a statement comes in &rarr;
+      </a>
+    </p>
   </section>
 
   <!-- ---- And now what it does not do ------------------------------------------ -->

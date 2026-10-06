@@ -31,34 +31,46 @@
  * does. They are drawings of an interface rather than the interface, and this dressing
  * refuses invented things.
  *
- * The three facts under the buttons are not the three they were. Those were read off
+ * The three facts under the buttons have been rewritten twice, and the second time fixed
+ * something the first one introduced. They began as three limits read off
  * `start-here/limitations.md` -- two containers, one currency, zero bank connections --
- * and a page of limitations is the wrong quarry for a line whose whole job is to make a
- * reader want this. A count of containers is a deployment detail, and says nothing to
- * somebody deciding whether to install; a single currency is a limit wearing the costume
- * of a figure; and no bank connection is a constraint every piece of free software is
- * under rather than a merit, since a bank's API answers an eIDAS certificate carrying a
- * registration number and nothing else. The three that replaced them are read out of the
- * product and each one is a reason to want it: the whole of it runs on the reader's own
- * machine, it files eleven kinds of account (`ACCOUNT_TYPES` in
- * `packages/shared/src/domain.ts`), and it ships eight simulators
- * (`apps/web/src/components/tools/registry.tsx`).
+ * which is the wrong quarry for a line whose whole job is to make a reader want this.
+ * What replaced them were three merits, and two of them were counts: eleven kinds of
+ * account and eight simulators. A count is right on the day it is written and wrong on
+ * the day the product grows, and nothing in the toolchain reads a sentence inside an
+ * `.astro` file, so it is wrong silently. Worse, a count sells the wrong thing: a reader
+ * adding up features is being told this is a bigger list than the next one, which is an
+ * argument the next release can win back.
+ *
+ * So the rule here is that no figure on this screen may move when a feature is added. The
+ * three that stand are properties rather than tallies: where the data lives, what it
+ * costs to keep, and whether it can leave. The first is the one the product is built
+ * around; the second answers the question a reader of any finance product asks second;
+ * the third is the one nobody advertises because it only matters on the day you want out,
+ * and it is true here -- `apps/api/src/data-io/` writes the whole account as one file,
+ * sealed or plain, and reads it back.
  *
  * The name is on the page now, and as a name rather than as a word in a sentence. It was
  * in the tab title and in the middle of the paragraph, which is everywhere except where a
  * reader looks for it; it stands beside the mark at the top of the measure instead, in the
  * one colour this page lights anything with.
  *
- * Two buttons still, and the second one leads somewhere else. "See every screen" pointed
- * at the documentation, which is a page for a reader who has already decided; the screens
- * it promises are six sections further down this same page, so that is where it points
- * now, and the reader who follows it is still being sold to rather than being read a
- * manual. Each button carries a Lucide icon, the set `apps/web` already draws, as two SVG
- * files inlined at build time rather than through an icon integration: `astro-icon` plus
- * `@iconify-json/lucide` would be two dependencies and a resolver for two glyphs, and
- * Starlight's own set, which this project already has, is not the product's. The terminal
- * says what installing one of these is; the arrow says the screens are below rather than
- * elsewhere.
+ * Two buttons still, and the second one has stopped offering what the page already does.
+ * It pointed at the documentation first, which is a page for a reader who has already
+ * decided, then at the walk six sections below -- and an invitation to scroll is an
+ * invitation to do the thing the reader's hand is already doing. It goes to the
+ * repository now. For free software that mark is the one button a reader recognises
+ * without reading it, and it answers the question the labels above raise: a product that
+ * claims to run entirely on your machine should be a product you can read.
+ *
+ * Both glyphs are inlined at build time as SVG files rather than resolved through an icon
+ * integration: `astro-icon` plus `@iconify-json/lucide` would be two dependencies and a
+ * resolver for two glyphs. `terminal` is Lucide's, the set `apps/web` draws; the mark is
+ * not, because Lucide carries no brand icons at all -- there is no `github` module under
+ * `lucide-react/dist/esm/icons/`, and no `twitter` or `figma` either. It is Starlight's,
+ * which this site is built on, and `src/assets/icons/LICENSE.txt` says where each one was
+ * copied from. Both sit before their label: the terminal qualifies the action, the mark
+ * names the destination, and neither is a direction the way the arrow it replaces was.
  *
  * The limits of the drawing: between about 64rem and 80rem the measure and the deck are
  * both as narrow as they can usefully be, and that is the width where this header is at
@@ -70,7 +82,7 @@ import GlassFrame from '../../components/vitrine/GlassFrame.astro';
 import type { ImageMetadata } from 'astro';
 import logo from '../../assets/logo.svg?raw';
 import terminal from '../../assets/icons/terminal.svg?raw';
-import arrowDown from '../../assets/icons/arrow-down.svg?raw';
+import github from '../../assets/icons/github.svg?raw';
 
 /*
   Three frames and not three windows, and the deck is the reason rather than an exception
@@ -91,14 +103,20 @@ import performance from '../../../showcase/fr/performance-investissements.webp';
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
 /**
- * Three figures that sell, each one read in the product rather than in a page about what
- * it refuses. See the header of this file for what they replaced and why.
+ * Three claims that sell, and not one of them is a count. See the header of this file for
+ * the two sets they replaced and for the rule they are held to: nothing here may move
+ * when an account type or a simulator is added, because nothing reads this line.
  *
- * Written as numerals and not as words, which the rest of the site spells out: this is a
- * line of evidence set in a monospace at eleven pixels, and the thing a reader is meant to
- * catch there is the figure itself.
+ * Each is read in the product. The first is the thing `why-no-bank-sync.md` argues
+ * the whole product is shaped around. The second is what self-hosting under AGPL-3.0 means
+ * for a reader who has not thought about it yet: there is no hosted plan, so there is no
+ * plan to be on. It says "No subscription" and not "No account", which was the first
+ * wording and was ambiguous in the wrong direction -- a reader does create an account, on
+ * their own instance, and no line on this page may be read as saying otherwise. The third
+ * is `POST /api/data/export`, which writes every account, holding, operation and snapshot
+ * as one file, the same file `POST /api/data/import` reads back.
  */
-const facts = ['100% on your machine', '11 account types', '8 simulators'];
+const facts = ['100% on your machine', 'No subscription', 'Your data exports whole'];
 
 const description =
   'A self-hosted personal wealth manager. Accounts, holdings, history, performance and ' +
@@ -140,11 +158,10 @@ const description =
         </p>
 
         <!--
-          One icon each, and each one on the side it means something from: the terminal
-          qualifies the action, so it comes before the words; the arrow is a direction, so
-          it comes after them, where the reader's eye already is when the sentence ends.
-          Both are hidden from assistive technology -- each one restates the label beside
-          it, and a second reading of the same thing is noise in a screen reader.
+          One icon each, both before their words: the terminal qualifies the action, the
+          mark names where the second one lands, and neither is a direction. Both are
+          hidden from assistive technology -- each one restates the label beside it, and a
+          second reading of the same thing is noise in a screen reader.
         -->
         <div class="mt-9 flex flex-wrap items-center gap-3">
           <a
@@ -156,10 +173,10 @@ const description =
           </a>
           <a
             class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
-            href="#tour-title"
+            href="https://github.com/Metalhearf/badlen"
           >
-            See it screen by screen
-            <span class="ico" aria-hidden="true" set:html={arrowDown} />
+            <span class="ico" aria-hidden="true" set:html={github} />
+            GitHub
           </a>
         </div>
 
@@ -302,21 +319,6 @@ const description =
     line-height: 1;
     letter-spacing: -0.015em;
     color: var(--green);
-  }
-
-  /*
-     Where the second button lands. Two reasons for it, and the first one is not taste: an
-     element waiting to be revealed is still translated 20px down (`verre.css`), so a jump
-     aimed at it arrives 20px past where it will settle, and the heading ends up clipped by
-     the top edge once it has moved. The margin absorbs that and leaves the heading some air
-     besides, which is what a reader who has just travelled a screen's length needs to see
-     they have landed somewhere.
-
-     Written through `:global()` because the heading belongs to `VerrePage`, which the other
-     three headers share: scoped to this page, it changes nothing for them.
-  */
-  :global(#tour-title) {
-    scroll-margin-top: 4rem;
   }
 
   /*
