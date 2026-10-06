@@ -5,8 +5,8 @@ covers how to set up the project locally, the repository layout, the quality gat
 conventions we follow. The interface ships in French and English; all code, comments and
 documentation are written in English, and French is the source language for the interface strings.
 
-Please also read the [code of conduct](./CODE_OF_CONDUCT.md). A security problem goes through
-[SECURITY.md](./SECURITY.md) rather than a public issue.
+Please also read the [code of conduct](https://github.com/Metalhearf/badlen/blob/main/.github/CODE_OF_CONDUCT.md). A security problem goes through
+[SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/.github/SECURITY.md) rather than a public issue.
 
 ## Prerequisites
 
@@ -63,7 +63,7 @@ This is a pnpm workspace with four packages.
   and by the web app through a Vite alias to its `src` (for hot reload). Because the API imports the
   compiled output, `shared` must be built before the API or web typechecks or builds.
 - **`packages/mcp`**: a standalone MCP server bridging a Claude client to the scoped `/api/v1`
-  surface. It is not part of the app runtime; see its own [README](../packages/mcp/README.md).
+  surface. It is not part of the app runtime; see its own [README](https://github.com/Metalhearf/badlen/blob/main/packages/mcp/README.md).
 
 `tools/` sits beside those four and is not a package: it holds things you run against a live
 instance when you want to know something. They need a server that is up and take minutes, so none
@@ -90,7 +90,7 @@ of them is part of `pnpm test`, and each has a script at the root:
 `dialogs` exists; those same four take `OVERLAYS=1` (`pnpm a11y:overlays` and its siblings) to ask
 their own questions inside what a click opens. Each states facts and never a verdict, and nothing
 there fails a build.
-[tools/README.md](../tools/README.md) has what each one measures, its variables, how to read its
+[tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md) has what each one measures, its variables, how to read its
 report, and the measurement errors each has already paid for. They drive a browser, which on a
 machine without the Chromium system libraries means the Playwright image; that file carries the
 `docker run` line.
@@ -98,7 +98,7 @@ machine without the Chromium system libraries means the Playwright image; that f
 Only those four sweeps are in regular use. The rest of the list above answered one question each,
 during the work that wrote them, and is run again only when that question comes back: those keep
 their script and their recipe, one line each in a table in that README and the full recipe in
-[tools/ARCHIVE.md](../tools/ARCHIVE.md).
+[tools/ARCHIVE.md](https://github.com/Metalhearf/badlen/blob/main/tools/ARCHIVE.md).
 
 ## Quality gate
 
@@ -136,7 +136,7 @@ Run them yourself before pushing anything that touches the API, with a free port
 PG_PORT=55613 pnpm live
 ```
 
-That is [`tools/live-suites.mjs`](../tools/README.md#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
+That is [`tools/live-suites.mjs`](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 and it is the `Against a real database` job step for step: a
 postgres container of its own, one server and three databases, the file list found on disk, and the
 roundtrip file invoked twice because its two phases cannot share a database. It removes the
@@ -155,7 +155,7 @@ pnpm api:reference:check    # what the suite does, on its own
 ```
 
 It needs no server and no database; it builds the TypeScript program of `apps/api` and reads it.
-[tools/README.md](../tools/README.md#api-referencemjs--the-reference-for-the-surface-a-key-opens)
+[tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#api-referencemjs--the-reference-for-the-surface-a-key-opens)
 says where each half of that file comes from, and what makes the generator stop rather than guess.
 
 Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
@@ -341,8 +341,8 @@ there, and stops on `ERROR: relation "Account" already exists`. Nothing is lost 
 the migration runs in one transaction, so no statement of it survives, and the recovery is
 `prisma migrate resolve --rolled-back 0_init` followed by the `--applied` line above. Only the
 container is down until then, since it starts the server only if the migration exits zero.
-[docs/self-hosting.md](../docs/self-hosting.md) carries the same command for an installation that is
-updated rather than developed on, and [docs/backup.md](../docs/backup.md) for a dump taken before the
+[docs/self-hosting.md](https://github.com/Metalhearf/badlen/blob/main/docs/self-hosting.md) carries the same command for an installation that is
+updated rather than developed on, and [docs/backup.md](https://github.com/Metalhearf/badlen/blob/main/docs/backup.md) for a dump taken before the
 flatten and restored after it.
 
 A database stopped part-way through those 38 cannot be baselined, and this is the one case the
@@ -467,7 +467,7 @@ ink taken away (`apps/web/src/components/ghost/GhostPage.tsx`), so what is recor
 answers rather than a layout: six files under `apps/web/src/components/ghost/fixtures/`, one per
 page, written by `pnpm ghost-fixtures`. They ship inside the route chunk of the page they belong
 to, so each stays under 8 kB gzip and the script prints both sizes. It needs docker and about
-twenty seconds; [tools/README.md](../tools/README.md#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
+twenty seconds; [tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from)
 says what it starts and why.
 
 ## Commit conventions
@@ -480,4 +480,4 @@ says what it starts and why.
 ## License
 
 By contributing you agree that your contributions are licensed under the project's
-[AGPL-3.0](../LICENSE) license.
+[AGPL-3.0](https://github.com/Metalhearf/badlen/blob/main/LICENSE) license.
