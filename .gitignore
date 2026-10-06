@@ -42,6 +42,12 @@ coverage/
 apps/web/dev-dist/
 the project notes
 
+# cloudflare
+# wrangler's own working directory, written beside docs/wrangler.jsonc the first time the
+# site is deployed or previewed from there: a local copy of the deployment configuration
+# and the caches `wrangler dev` keeps. Derived, machine-local, and never read by a build.
+.wrangler/
+
 # playwright e2e
 apps/web/test-results/
 apps/web/playwright-report/
