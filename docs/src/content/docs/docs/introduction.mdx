@@ -1,7 +1,9 @@
 ---
-title: What it does
-description: A tour of every screen in Badlen, what each one answers, and the course and simulators that ship beside the figures.
+title: Introduction
+description: 'What Badlen is and what it holds: eleven account types, the screens that read them, and the course and simulators that ship beside the figures.'
 ---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
 Badlen records what a household owns, values what it can, and keeps the history. Eleven
 account types cover the ordinary shapes: current and savings accounts, securities
@@ -67,3 +69,25 @@ each naming what the application can tell you once it is done. They are listed u
 Settings hold the profile and the investor questionnaire, the appearance, the categories
 and rules, security and two-factor authentication, API keys and the MCP server, the data
 export and import, plus users and sign-up for an administrator only.
+
+## Where to go from here
+
+<CardGrid>
+  <Card title="Limitations" icon="warning">
+    No bank sync, one currency, and balances you type yourself. The page to read before
+    you decide. [Read the limits](/docs/start-here/limits/)
+  </Card>
+  <Card title="The demo account" icon="laptop">
+    Sixteen years of sample data in an account that refuses every write, for walking the
+    screens above without holding anything.
+    [Read how it works](/docs/start-here/try-the-demo/)
+  </Card>
+  <Card title="Install" icon="rocket">
+    Docker, three secrets and one compose command, on a machine of your own.
+    [Read the guide](/docs/install/requirements/)
+  </Card>
+  <Card title="Your first account" icon="add-document">
+    What to open first once the instance is up, and which box expects which figure.
+    [Take the first steps](/docs/first-steps/your-first-account/)
+  </Card>
+</CardGrid>

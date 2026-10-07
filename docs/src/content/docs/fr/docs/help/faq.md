@@ -17,12 +17,12 @@ derrière le lien, et c'est cette page qu'il faut lire.
 **Est-ce que Badlen se synchronise avec ma banque ?** Aucun agrégateur, aucun robot de
 collecte d'écran, aucun open banking. La seule chose qu'il lit tout seul est un
 portefeuille crypto, depuis son adresse publique.
-[Pourquoi aucune synchronisation](/fr/docs/start-here/why-no-bank-sync/) explique ce que le
+[Limites](/fr/docs/start-here/limits/#aucune-synchronisation-bancaire) explique ce que le
 droit exige et ce que fait chaque logiciel comparable.
 
 **Puis-je tenir un compte en dollars ?** Non. Rien ici ne convertit d'argent, donc un tel
 compte est refusé à la création et un cours étranger n'entre dans aucun total.
-[Limites](/fr/docs/start-here/limitations/) détaille ce que cela laisse dehors.
+[Limites](/fr/docs/start-here/limits/) détaille ce que cela laisse dehors.
 
 **Il n'y a pas d'entrée Ajouter dans le menu.** Il y a trois portes vers l'écran d'ajout à
 la place, et deux d'entre elles sont temporaires.

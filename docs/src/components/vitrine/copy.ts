@@ -122,9 +122,9 @@ export interface Copy {
    *
    * It listed five for a while, in two kinds, with a lead over each kind: a page that
    * sells a product was spending its last section cataloguing what the product is not.
-   * The five are still written, in `start-here/limitations.md` and in the page the link
-   * below points at, which is where a reader who wants the argument goes and where it can
-   * carry its citations. Here there is the one a reader arrives with.
+   * The five are still written, in `start-here/limits.md`, which the link below points
+   * at: that is where a reader who wants the argument goes and where it can carry its
+   * citations. Here there is the one a reader arrives with.
    */
   limits: {
     title: string;
@@ -151,7 +151,7 @@ const en: Copy = {
   bar: {
     home: 'Badlen, home',
     nav: 'Site links',
-    docs: { label: 'Documentation', href: '/docs/' },
+    docs: { label: 'Documentation', href: '/docs/introduction/' },
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Switch between the day and night drawing of this page',
@@ -325,7 +325,7 @@ const en: Copy = {
         'free program you install on your own machine holds one. The figures get in the four ' +
         'ways above instead.',
     ],
-    jump: { label: 'Why no bank sync', href: '/docs/start-here/why-no-bank-sync/' },
+    jump: { label: 'Why no bank sync', href: '/docs/start-here/limits/#no-bank-sync' },
   },
   footer: {
     licence: 'AGPL-3.0',
@@ -335,7 +335,7 @@ const en: Copy = {
     ],
     links: [
       { label: 'Install guide', href: '/docs/install/requirements/' },
-      { label: 'Documentation', href: '/docs/' },
+      { label: 'Documentation', href: '/docs/introduction/' },
       { label: 'Source on GitHub', href: 'https://github.com/Metalhearf/badlen' },
     ],
   },
@@ -354,7 +354,7 @@ const fr: Copy = {
   bar: {
     home: 'Badlen, accueil',
     nav: 'Liens du site',
-    docs: { label: 'Documentation', href: '/fr/docs/' },
+    docs: { label: 'Documentation', href: '/fr/docs/introduction/' },
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
@@ -539,7 +539,7 @@ const fr: Copy = {
     ],
     jump: {
       label: 'Pourquoi aucune synchronisation',
-      href: '/fr/docs/start-here/why-no-bank-sync/',
+      href: '/fr/docs/start-here/limits/#aucune-synchronisation-bancaire',
     },
   },
   footer: {
@@ -551,7 +551,7 @@ const fr: Copy = {
     ],
     links: [
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
-      { label: 'Documentation', href: '/fr/docs/' },
+      { label: 'Documentation', href: '/fr/docs/introduction/' },
       { label: 'Le code sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
     ],
   },

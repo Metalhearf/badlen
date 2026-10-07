@@ -78,8 +78,9 @@ const PREFERS = process.env.PREFERS === 'light' ? 'light' : 'dark';
  *
  * A documentation site is 110 pages of the same six shapes, and measuring all of them
  * would be the same twelve findings a hundred times over. What is named here is one page
- * of each shape the brief asks for -- a home, a page that is mostly code, a page with a
- * table, a page of asides, a French page, and the page a wrong address lands on -- plus
+ * of each shape the brief asks for -- the page it opens on, a page that is mostly code, a
+ * page with a table, a page of asides, a French page, and the page a wrong address lands
+ * on -- plus
  * the two sides of the site that are not a content page at all.
  *
  * `ROUTES` replaces the list. Paths are written whole, leading slash included, because
@@ -89,8 +90,9 @@ const PREFERS = process.env.PREFERS === 'light' ? 'light' : 'dark';
 const PAGES = process.env.ROUTES
   ? process.env.ROUTES.split(',').map((p) => p.trim())
   : [
-      // The documentation home: cards, a card grid and the two pickers in the header.
-      '/docs/',
+      // The page the documentation opens on: prose, a card grid and the two pickers in
+      // the header.
+      '/docs/introduction/',
       // The page that is mostly code: five frames, one of them a long compose file.
       '/docs/install/docker-compose/',
       // Tables, and the tabbed blocks around them.

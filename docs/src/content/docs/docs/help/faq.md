@@ -16,11 +16,11 @@ shows how.
 
 **Does Badlen sync with my bank?** No aggregator, no screen-scraper, no open banking. The one
 thing it reads alone is a crypto wallet, from its public address.
-[Why no bank sync](/docs/start-here/why-no-bank-sync/) explains what the law asks and what every
-comparable project does about it.
+[Limitations](/docs/start-here/limits/#no-bank-sync) explains what the law asks and what
+every comparable project does about it.
 
 **Can I hold an account in dollars?** No. Nothing here converts money, so such an account is
-refused at creation and a foreign quote enters no total. [Limitations](/docs/start-here/limitations/)
+refused at creation and a foreign quote enters no total. [Limitations](/docs/start-here/limits/)
 spells out what that leaves out.
 
 **There is no Add entry in the menu.** There are three doors to the add screen instead, and two of

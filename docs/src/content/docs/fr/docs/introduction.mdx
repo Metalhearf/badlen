@@ -1,7 +1,9 @@
 ---
-title: Ce qu'il fait
-description: Une visite de chaque écran de Badlen, ce à quoi chacun répond, et le cours et les simulateurs livrés à côté des chiffres.
+title: Introduction
+description: "Ce qu'est Badlen et ce qu'il contient : onze types de comptes, les écrans qui les lisent, et le cours et les simulateurs livrés à côté des chiffres."
 ---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
 Badlen enregistre ce que possède un foyer, valorise ce qu'il peut, et garde l'historique.
 Onze types de comptes couvrent les formes ordinaires : comptes courants et comptes
@@ -71,3 +73,26 @@ Les Réglages tiennent le profil et le questionnaire investisseur, l'apparence, 
 catégories et les règles, la sécurité et la double authentification, les clés API et le
 serveur MCP, l'export et l'import des données, plus les utilisateurs et les inscriptions
 pour un administrateur seulement.
+
+## Où aller ensuite
+
+<CardGrid>
+  <Card title="Limites" icon="warning">
+    Aucune synchronisation bancaire, une seule devise, et des soldes que vous saisissez
+    vous-même. La page à lire avant de décider.
+    [Lire les limites](/fr/docs/start-here/limits/)
+  </Card>
+  <Card title="Le compte de démonstration" icon="laptop">
+    Seize ans de données d'exemple dans un compte qui refuse toute écriture, pour
+    parcourir les écrans ci-dessus sans rien détenir.
+    [Lire son fonctionnement](/fr/docs/start-here/try-the-demo/)
+  </Card>
+  <Card title="Installer" icon="rocket">
+    Docker, trois secrets et une commande compose, sur une machine à vous.
+    [Lire le guide](/fr/docs/install/requirements/)
+  </Card>
+  <Card title="Votre premier compte" icon="add-document">
+    Ce qu'il faut ouvrir en premier une fois l'instance debout, et quelle case attend quel
+    chiffre. [Faire les premiers pas](/fr/docs/first-steps/your-first-account/)
+  </Card>
+</CardGrid>

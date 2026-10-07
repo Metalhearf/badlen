@@ -1,15 +1,31 @@
 ---
-title: Why no bank sync
-description: "Why nothing here synchronises with a bank: what European law asks of whoever calls a bank's API, what that asks of software you install yourself, what the other open-source finance projects do about it, and why Badlen chose the way it did."
+title: Limitations
+description: 'The two structural limits Badlen will not grow out of (no bank sync, with the law behind it, and balances you type), and the three things it simply does not have yet: one currency, no statement import from the interface, and no mail server.'
 ---
 
-Nothing in Badlen synchronises with a bank, because nothing in it signs in to one.
-Whether it does is the first question most readers arrive with, and the answer is not that
-nobody got round to writing the connector. It is a question about how access to a bank
-account works in Europe, and the shape of the answer decides what any self-hosted project
-can and cannot offer.
+Five things Badlen does not do. They are not of the same kind, and sorting them is the
+point of this page.
 
-Four facts carry this page, and they are worth having before the detail:
+**Two are structural.** They follow from what a self-hosted program is allowed to do, not
+from how much of it has been written, and no amount of work on this codebase removes them.
+Knowing them before you install is what matters most here.
+
+**Three are gaps.** Nothing in the design stands in the way of any of them; they are
+simply not built. No version has been promised and no date is announced anywhere: a gap
+named here is a piece of work that is possible, not one that is scheduled.
+
+## Two structural limits
+
+The second follows from the first, which is why they are together: a program that cannot
+read a bank is a program whose balances someone has to state.
+
+### No bank sync
+
+Nothing in Badlen synchronises with a bank, because nothing in it signs in to one. There
+is no aggregator, no screen-scraper and no open-banking connector, so no balance and no
+operation ever arrives on its own from an account you hold elsewhere.
+
+This is not a gap, and it is not particular to this product. Four facts carry the answer:
 
 - the gate on a European bank's interface is **not a price, it is an identity**. A
   registered entity reaches an account, never a piece of software;
@@ -20,7 +36,15 @@ Four facts carry this page, and they are worth having before the detail:
   in the hands of a company you have never heard of: your credentials with some
   providers, and in every case a copy of your accounts on their servers.
 
-## What the law asks
+One exception, and only one: a crypto wallet is declared by its chain and its public
+address, and the **Synchronise** button on that account's settings tab reads the chain
+for what the address holds. It needs no credential of yours, because a public address is
+not one.
+
+<details>
+<summary>The law, the other projects and the choice, with sources</summary>
+
+#### What the law asks
 
 Reading somebody's payment accounts for them is a regulated activity in the European
 Union. Directive (EU) [2015/2366](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366),
@@ -72,7 +96,7 @@ that free software may not read an account. It organises access around a named,
 registered, insured entity, and the technical standards turn that registration into a
 cryptographic object the bank verifies on every single call.
 
-## What that asks of software you install yourself
+#### What that asks of software you install yourself
 
 A certificate belongs to somebody. It names an entity, that entity is registered, insured
 and supervised continuously, and it answers to its supervisor for every access made
@@ -91,7 +115,7 @@ registration, seeing the accesses, carrying the liability. That is a centralised
 with a self-hosted front end, and it is the opposite of what installing the software on
 your own machine was for.
 
-## What the other open-source projects do
+#### What the other open-source projects do
 
 The useful check is not what Badlen does. It is what everybody comparable does, and the
 answer is unanimous: **no self-hosted open-source finance project holds an account
@@ -122,7 +146,7 @@ Kreditwirtschaft and processed in ten to fifteen working days
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). It registers
 the client software, not a provider status. One country, one protocol.
 
-### And the bring-your-own-key route has narrowed
+##### And the bring-your-own-key route has narrowed
 
 Firefly III and Actual both leaned on GoCardless Bank Account Data, the one European
 aggregator with a free tier a private individual could sign up to. It stopped taking
@@ -143,7 +167,7 @@ prototype rather than for a product thousands of people install.
 So the route is not merely inconvenient today. For the reader Badlen is written for, a
 household rather than a business, it is closed.
 
-## Why Badlen chose differently
+#### Why Badlen chose differently
 
 Everything above would still leave one option: ship the fields, let whoever can sign up
 with an aggregator paste their credentials in. Firefly III and Actual Budget do exactly
@@ -161,24 +185,7 @@ waiting for a free afternoon. It is the one thing this product would have to sto
 itself to ship. If that ever changes, it will change in a legal text, and this page will
 say so.
 
-## What gets data in instead
-
-Files are the one route that works everywhere, for everyone, with no third party, and
-they are also the route most open-source finance tools treat as the main one. Today Badlen
-reads none: there is no CSV, OFX or QIF reader and no upload screen. Operations arrive
-typed one at a time, or written in batches through the public API, which is the path the
-[MCP server](/docs/automation/mcp-server/) takes. [Import statements](/docs/automation/import-statements/)
-describes that route, and [Limitations](/docs/start-here/limitations/) says where a file
-reader stands among the things this product does not have yet.
-
-One thing does read itself: a crypto wallet declared by its chain and its public address.
-Its **Synchronise** button reads the chain directly, and it asks for no credential of
-yours, because a public address is not one.
-
-Everything else is a figure you state, on a date. [Limitations](/docs/start-here/limitations/)
-says what that costs you each month.
-
-## Sources
+#### Sources
 
 Every claim above was read in the source named beside it. The primary texts:
 
@@ -198,3 +205,95 @@ The projects and the providers, each in its own documentation:
 [GoCardless](https://bankaccountdata.gocardless.com/new-signups-disabled),
 [Enable Banking](https://enablebanking.com/docs/faq),
 [OP Financial Group](https://op-developer.fi/p/psd2-tpp-setup).
+
+</details>
+
+### Balances are what you type
+
+The value of a current account, a savings book, a life-insurance contract, a property or
+a loan is a figure you state, on a date, and correct later if it was wrong. Badlen keeps
+every stated balance and builds the history from them; it never guesses one.
+
+What it does resolve by itself is the price of a security. A holding is declared by its
+ISIN and a quantity, and the quote comes from an outside source without you typing it. So
+the arithmetic is automatic and the input is declarative. A portfolio left untouched for
+six months therefore reports six-month-old balances, honestly labelled as such.
+
+Three sources answer, and none of them is an account you open:
+[OpenFIGI](https://www.openfigi.com/) turns an ISIN into a listing's ticker,
+[Yahoo Finance](https://finance.yahoo.com/) quotes that listing, and
+[CoinGecko](https://www.coingecko.com/) quotes crypto in euros, with
+[Binance](https://www.binance.com/) filling in the long history it has and CoinGecko does
+not. A free CoinGecko Demo key and an OpenFIGI key raise the rate limits and are both
+optional, and [Configuration](/docs/install/configuration/) lists them. A crypto wallet declared
+by its public address is read from the chain itself instead.
+
+So what Badlen quotes is what those three can name: ETFs, shares and funds that have an
+ISIN and a listing, and the coins CoinGecko carries. What they do not quote is everything
+else you hold: a euro fund, an SCPI, a life-insurance contract, a property, a savings
+book, a loan. Those have no listing anywhere, so their value is the figure you state.
+
+## Three things it does not have yet
+
+### One currency, and no conversion
+
+Every total in Badlen is expressed in euros, and nothing anywhere converts money: there
+is no exchange-rate source. A quote arriving in another currency is stored with the
+currency it came in and kept out of every figure, because summing a dollar close into a
+euro total is a wrong figure rather than a missing one.
+
+The consequence is the part to weigh. A security quoted outside the euro is a line no
+total can value. It is counted among the unpriced holdings and the currency is named next
+to it, on each account and on each position row. An account declared in another currency
+is refused at creation rather than added one for one.
+
+What is missing is a rate source and the reading that would go with it, not a redesign.
+Every table that carries money already carries its own currency beside it, and the test
+suite makes each file touching a price state what it does about that currency, forbidding
+anyone to quietly filter on a hard-coded one. The door was left open on purpose. Walking
+through it is still real work (every converted figure in the history would have to say
+which rate it rests on), and it is not started.
+
+### No statement import from the interface
+
+There is no CSV upload, no bank-statement parser and no import screen in the web
+application. Operations get into Badlen one of two ways: typed one at a time from the
+operations register, or written in batches through the `/api/v1` surface, which is the
+path the [MCP server](/docs/automation/mcp-server/) uses with an API key carrying the
+`transactions:write` scope.
+
+The route that writes a batch already exists, and
+[Import statements](/docs/automation/import-statements/) documents it. What is missing is
+the half in front of it: something that reads a CSV, OFX or QIF file your bank hands you,
+and a screen to drop it on. That is the one way of getting data in that works for
+everybody, everywhere, with no third party, which is why most open-source finance tools
+treat it as the main road.
+
+### No mail server
+
+Badlen sends no email. The one place that would need to, a forgotten password, writes
+its reset link to the application log instead, where an administrator with server access
+reads it:
+
+```bash
+docker compose logs app | grep "reset link"
+```
+
+That is a self-hosting consequence rather than a design one, and it is the reason a
+single-reader instance should keep its password somewhere it can be found. One mail
+client wired into that one place would settle it; nothing else in the product waits on
+an email.
+
+## What it asks of you each month
+
+The part that moves on its own needs nothing: a nightly run refreshes every quote and
+records the day's net worth, and a wallet's **Synchronise** button reads the chain. The
+part that does not is the hand: one balance per account whose value you state, entered
+when it moves, and the operations, typed one at a time from the register or written in
+batches through `/api/v1`.
+
+How long that takes is not a figure this project has measured, and it follows what you
+hold: an instance of three savings books and an ETF is a few balances a quarter, one that
+tracks every operation on a current account is the register, every week. Nothing is due
+on a schedule and nothing breaks if you skip a month. The history holds the last figure
+you stated, labelled with the day you stated it.

@@ -35,7 +35,7 @@
  * by the two o'clock run in `apps/api/src/accounts/snapshots.service.ts`; the chain is
  * `eth.service.ts` and `btc.service.ts` beside it; the export that goes back in whole is
  * `apps/api/src/data-io/`. What is deliberately absent is a statement reader: there is no
- * CSV, OFX or QIF parser and no upload screen, and `start-here/limitations.md` says so.
+ * CSV, OFX or QIF parser and no upload screen, and `start-here/limits.md` says so.
  *
  * No count is printed here, for the reason the three facts on the first screen carry no
  * count either: nothing in the toolchain reads prose, so a figure written in `copy.ts` is a
@@ -248,9 +248,9 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
   <!-- ---- And now what it does not do ------------------------------------------ -->
   <!--
     One paragraph and one link, where five limits in two kinds stood. The five are written
-    down in `start-here/limitations.md` and argued, with their citations, on the page this
-    links to; a front page that spends its last section cataloguing what the product is not
-    is a front page arguing against itself. What stays is the one objection a reader
+    down in `start-here/limits.md`, which is also where this one is argued with its
+    citations and is the page this links to; a front page that spends its last section
+    cataloguing what the product is not is a front page arguing against itself. What stays is the one objection a reader
     arrives holding -- no bank connection -- because leaving it unsaid reads as hiding it.
 
     It keeps the card it had -- the ground and the ring are what make this an aside rather

@@ -35,14 +35,40 @@ export default defineConfig({
   //    which no crawler reads.
   site: 'https://badlen.fr',
 
-  // Both locale roots are pages now and neither redirects. `/` is the English front page
-  // and `/fr/` the French one, in `src/pages/` and `src/pages/fr/`.
+  // Both locale roots are pages and neither redirects. `/` is the English front page and
+  // `/fr/` the French one, in `src/pages/` and `src/pages/fr/`.
   //
   // Each had a redirect here once, to `/docs/` and to `/fr/docs/`, for as long as there was
   // nothing at the root to serve. They went one at a time as each half of the front page
   // landed, and for the same reason both times: two routes cannot claim one address, and a
   // reader who trims an address back to the root of their language should meet the product
   // rather than be bounced into the documentation.
+
+  // Addresses that still have to lead somewhere, and the pages behind them that no longer
+  // exist. Two kinds:
+  //
+  //  - the documentation's own front door. `/docs/` and `/fr/docs/` were a splash page
+  //    whose job was to orient a reader; the front page at the root does that job now, so
+  //    the splash was one screen and one click between a reader arriving from it and the
+  //    page they came for. It is gone, and the address it held lands on the introduction;
+  //  - three pages that were renamed or merged, whose addresses are in bookmarks, in
+  //    search results and in whatever has linked to them.
+  //
+  // In a static build with no adapter Astro writes each of these as an HTML file carrying
+  // a zero-delay `<meta http-equiv="refresh">`, a `noindex` and a canonical link to the
+  // target. A file is what this deployment needs: Cloudflare serves `dist/` as assets with
+  // no Worker behind it, so an address with no file answers 404 whatever is configured
+  // here. (docs.astro.build, configuration reference, `redirects`.)
+  redirects: {
+    '/docs': '/docs/introduction/',
+    '/fr/docs': '/fr/docs/introduction/',
+    '/docs/start-here/what-it-does': '/docs/introduction/',
+    '/fr/docs/start-here/what-it-does': '/fr/docs/introduction/',
+    '/docs/start-here/limitations': '/docs/start-here/limits/',
+    '/fr/docs/start-here/limitations': '/fr/docs/start-here/limits/',
+    '/docs/start-here/why-no-bank-sync': '/docs/start-here/limits/',
+    '/fr/docs/start-here/why-no-bank-sync': '/fr/docs/start-here/limits/',
+  },
   // The front page chooses its type rather than inheriting the user agent's. Astro's own
   // fonts API is what serves it: it downloads the family at build time and writes the
   // files into `_astro/fonts/`, so a reader fetches them from badlen.fr and from nowhere
@@ -112,15 +138,17 @@ export default defineConfig({
       // choice in it, and which cascade layer it sits in and why; read it before changing
       // a colour here.
       customCss: ['./src/styles/starlight.css'],
-      // Two of Starlight's components replaced, and only two. Both are on its own list of
-      // overridable components (https://starlight.astro.build/reference/overrides/), and
-      // each file says at its head what it changes and what it leaves upstream's:
+      // Three of Starlight's components replaced, and only three. All are on its own list
+      // of overridable components (https://starlight.astro.build/reference/overrides/),
+      // and each file says at its head what it changes and what it leaves upstream's:
       //
       //  - `Head` renders Starlight's own and adds the `<Font>` declaration for the family
       //    above, which no documentation page had;
       //  - `ThemeProvider` reads the colour mode from the key the front page stores it
       //    under, so a reader who turns one half to daylight does not walk into the other
-      //    half still at night.
+      //    half still at night;
+      //  - `SocialIcons` renders Starlight's own and adds the link back to the front page
+      //    beside it, which is the documentation's only way out.
       //
       // Nothing else is overridden. The search, the sidebar, the language picker, the
       // colour-mode picker, the asides, the tabs and the code frames are Starlight's and
@@ -128,6 +156,7 @@ export default defineConfig({
       components: {
         Head: './src/components/docs/Head.astro',
         ThemeProvider: './src/components/docs/ThemeProvider.astro',
+        SocialIcons: './src/components/docs/SocialIcons.astro',
       },
       description: 'Self-hosted open-source personal wealth manager',
       // The `Edit page` link at the foot of every documentation page, and the trailing
@@ -137,9 +166,9 @@ export default defineConfig({
       // (`getEditUrl`, `utils/routing/data.js`), and `filePath` is Astro's: relative to
       // the root of the Astro project. Not to the root of the collection -- so the
       // nesting that serves this documentation under `/docs/` is already inside it, and
-      // an English page reads `src/content/docs/docs/start-here/what-it-does.md` while
-      // its French twin reads `src/content/docs/fr/docs/start-here/what-it-does.md`,
-      // each naming its own file and neither borrowing the other's.
+      // an English page reads `src/content/docs/docs/start-here/limits.md` while its
+      // French twin reads `src/content/docs/fr/docs/start-here/limits.md`, each naming
+      // its own file and neither borrowing the other's.
       //
       // And not to the root of the repository, which is the one level that has to be
       // added here: the Astro project is the `docs/` directory of a repository that also
@@ -192,36 +221,21 @@ export default defineConfig({
       // its files in and they appear; nothing here has to be edited again, which is what
       // keeps eight parallel branches off this one file.
       sidebar: [
+        // The page a reader meets first, and the only entry that is not a group. It sits
+        // above every section rather than inside `Start here` because it is where both
+        // `/docs/` and `/fr/docs/` land (see `redirects` below): the first thing in the
+        // list should be the page the reader is already on.
+        'docs/introduction',
         {
-          // Written out rather than autogenerated, for the group inside it. The two
-          // pages on what Badlen does not do belong together: Limitations names the
-          // five, and the page behind it answers the one every reader arrives with --
-          // whether this thing syncs with a bank. Grouped, the question is visible from
-          // the section itself, rather than found by opening Limitations and following a
-          // link. Limitations first and the explanation second: the announcement before
-          // the argument.
+          // Written out rather than autogenerated, so the order is the reader's rather
+          // than the file names': the limits before the demonstration instance, because
+          // what the product will not do decides whether the rest is worth reading.
           //
-          // A directory holding the two was the other way, and it is the wrong one here:
-          // a group autogenerated from a directory takes its label from the directory
-          // name, which Starlight offers no way to translate, and the French half of this
-          // site would read the English directory name. Nesting them would also move
-          // `/docs/start-here/limitations/` and its French twin, which six pages across
-          // the two halves point at, to pay for a grouping that costs nothing here.
-          //
-          // Grouping only. Every page keeps the address it had, and `sidebar.order` is
-          // gone from the four frontmatters: the order below is the order, and a number
-          // left in a page would be read by nobody.
+          // `sidebar.order` is gone from the frontmatters it stood in: the order below is
+          // the order, and a number left in a page would be read by nobody.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: [
-            'docs/start-here/what-it-does',
-            {
-              label: 'Limits and sync',
-              translations: { fr: 'Limites et synchronisation' },
-              items: ['docs/start-here/limitations', 'docs/start-here/why-no-bank-sync'],
-            },
-            'docs/start-here/try-the-demo',
-          ],
+          items: ['docs/start-here/limits', 'docs/start-here/try-the-demo'],
         },
         {
           label: 'Install',

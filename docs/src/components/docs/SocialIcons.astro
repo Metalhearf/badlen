@@ -1,0 +1,51 @@
+---
+/**
+ * The documentation's way back to the product's front page, drawn beside the social
+ * links Starlight already puts there.
+ *
+ * The documentation has no other way out. `SiteTitle` takes a reader to the front of the
+ * documentation (see src/routeData.ts), the sidebar holds pages of this section only, and
+ * the footer carries none. So a reader who arrived from the front page and wants it again
+ * has the browser's back button and nothing else -- and a reader who landed on a page from
+ * a search result never had one.
+ *
+ * It is an override rather than a component of this site's own, because the one place a
+ * link of this kind belongs is the row of icons in the header, and that row is Starlight's
+ * `SocialIcons`. The default is rendered below rather than reproduced: everything it draws
+ * -- the icons, their order, their markup -- stays Starlight's and keeps following it.
+ *
+ * `window` is the icon: a browser frame, which is what the link leads to. `external` would
+ * promise a different site and the front page is this one; `laptop` and `desktop` draw the
+ * machine rather than the page. Starlight's set carries no globe.
+ */
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { Icon } from '@astrojs/starlight/components';
+
+// The front page of the language being read: `/` in English, `/fr/` in French. `locale`
+// is undefined on the English half, which is the root locale.
+const { locale } = Astro.locals.starlightRoute;
+const home = locale ? `/${locale}/` : '/';
+const label = locale === 'fr' ? 'Accueil du site' : 'Site home';
+---
+
+<a href={home} class="sl-flex">
+  <span class="sr-only">{label}</span>
+  <Icon name="window" />
+</a>
+<Default />
+
+<style>
+  /* The default component styles its own links and a scoped style reaches none of them,
+     so the one link added here repeats the three declarations rather than inheriting
+     them. Any more than that would be this link drawn differently from its neighbours. */
+  @layer starlight.core {
+    a {
+      color: var(--sl-color-text-accent);
+      padding: 0.5em;
+      margin: -0.5em;
+    }
+    a:hover {
+      color: var(--sl-color-white);
+    }
+  }
+</style>
