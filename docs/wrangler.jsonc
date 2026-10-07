@@ -1,6 +1,6 @@
 {
   // What Cloudflare needs to publish this site, and nothing more. The site is entirely
-  // pre-rendered -- `astro build` writes 116 HTML pages into `dist/` and `astro.config.mjs`
+  // pre-rendered -- `astro build` writes 122 HTML pages into `dist/` and `astro.config.mjs`
   // carries no adapter -- so there is no Worker code to run and this file declares no
   // `main`. Cloudflare serves the files and answers anything matching none of them itself:
   // "If no Worker script is present, a 404 Not Found response is returned."

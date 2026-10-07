@@ -114,7 +114,12 @@ const isCode = (p: Piece): p is { code: string } => typeof p !== 'string' && 'co
 const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' && 'strong' in p;
 ---
 
-<Site title={c.meta.title} description={c.meta.description} lang={lang} home={c.home}>
+<Site
+  title={c.meta.title}
+  description={c.meta.description}
+  lang={lang}
+  paths={{ en: copy.en.home, fr: copy.fr.home }}
+>
   <Boot slot="head" fonts={['--font-inter']} />
 
   <TopBar lang={lang} />

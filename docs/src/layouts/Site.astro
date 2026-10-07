@@ -18,15 +18,15 @@
  * site is for. In its place go the canonical address and the `hreflang` set, which
  * Starlight emits on every documentation page and nothing was emitting here.
  *
- * Those two tags carry the one subtlety of serving one page twice. English at `/` and
- * French at `/fr/` are the same page in two languages rather than two pages, and a search
+ * Those two tags carry the one subtlety of serving one page twice. The English half and
+ * the French one are the same page in two languages rather than two pages, and a search
  * engine told otherwise either picks one and drops the other or counts them as duplicates.
  * So each half declares the address it is served at -- never the one the reader typed, so
  * a query string or a campaign parameter cannot fork it into a second page -- then names
  * both halves as alternates and the English one as `x-default`, which is what to serve a
  * reader whose language matches neither.
  *
- * A reader meets the same pair as the two-letter switch in the corner. Nothing detects a
+ * A reader meets the same pair as the two-letter switch in the bar. Nothing detects a
  * language and nothing redirects: arriving in English and staying there is a choice rather
  * than an accident, and the maintainer settled it that way.
  *
@@ -51,7 +51,15 @@ interface Props {
   /** The language this half is written in, for the document and for its `hreflang`. */
   lang: 'en' | 'fr';
   /**
-   * Where this half is served, which is also what it declares as its own alternate.
+   * Where each half of THIS page is served. This one's is its canonical address, and the
+   * pair is what the `hreflang` tags name.
+   *
+   * It is one prop and not this half's address alone, because the three tags are one
+   * statement: a page that named its own address without naming its twin would declare
+   * itself canonical and leave the other half looking like a duplicate of it. It was that
+   * address alone, with `/` and `/fr/` written into the alternates below, for as long as
+   * the front page was the only thing served twice. The privacy page is the second, and
+   * a page that pointed a crawler at the front page would be telling it something false.
    *
    * A page with no address of its own leaves it out, and the error document is the one
    * such page: it is served at every address the site does not have, so there is no
@@ -61,12 +69,12 @@ interface Props {
    * gets instead is `noindex`, which is what it would deserve even if the host were not
    * already answering 404 for it.
    */
-  home?: string;
+  paths?: Record<'en' | 'fr', string>;
 }
 
 import { umamiAttrs } from '../umami';
 
-const { title, description, lang, home } = Astro.props;
+const { title, description, lang, paths } = Astro.props;
 
 /**
  * The two halves and the fallback, absolute as the specification wants them.
@@ -75,10 +83,10 @@ const { title, description, lang, home } = Astro.props;
  * should serve a reader whose language matches neither, which is the half the maintainer
  * settled a visitor lands on.
  */
-const alternates = [
-  { hreflang: 'en', href: new URL('/', Astro.site) },
-  { hreflang: 'fr', href: new URL('/fr/', Astro.site) },
-  { hreflang: 'x-default', href: new URL('/', Astro.site) },
+const alternates = paths && [
+  { hreflang: 'en', href: new URL(paths.en, Astro.site) },
+  { hreflang: 'fr', href: new URL(paths.fr, Astro.site) },
+  { hreflang: 'x-default', href: new URL(paths.en, Astro.site) },
 ];
 ---
 
@@ -90,9 +98,9 @@ const alternates = [
     <title>{title}</title>
     <meta name="description" content={description} />
     {
-      home ? (
+      paths && alternates ? (
         <Fragment>
-          <link rel="canonical" href={new URL(home, Astro.site)} />
+          <link rel="canonical" href={new URL(paths[lang], Astro.site)} />
           {alternates.map((a) => (
             <link rel="alternate" hreflang={a.hreflang} href={a.href} />
           ))}

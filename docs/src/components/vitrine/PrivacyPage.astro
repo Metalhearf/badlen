@@ -1,0 +1,152 @@
+---
+/**
+ * The privacy page, drawn once and served in both languages.
+ *
+ * It belongs to the showcase and not to the documentation, and the line is the subject:
+ * the documentation says how to run Badlen on your own machine, and this says what
+ * badlen.fr -- the served site, the one thing of the two that a reader does not host --
+ * does with a visit. A reader who has installed the product has no use for it, which is
+ * exactly the test.
+ *
+ * It is the third page to use `Site.astro`, and it is what made that layout stop
+ * hard-coding `/` and `/fr/` as the pair of addresses it declares: a page that named the
+ * front page as its own canonical address would tell a crawler something false about
+ * itself. The pair is a prop now, `privacy.ts` holds this page's, and the same pair goes
+ * to the bar so the language switch keeps a reader on this page instead of sending them
+ * home. The error document, which has no address of its own, still passes none.
+ *
+ * Not a sentence is written here, for the reason the front page writes none either:
+ * `privacy.ts` holds both languages behind one interface, so a missing French string is a
+ * type error rather than an English sentence a French reader meets. What that file says
+ * about its own contents is worth reading before editing either -- every fact in it was
+ * measured on the published site rather than read out of this repository, because the two
+ * facts that matter most (the bot-detection script and the cookie it leaves) are in no
+ * file here at all.
+ *
+ * One column of prose and no frames, no reveals, no first screen. The page is read rather
+ * than walked through, and a scroll appearance on a page about what a site hides would be
+ * a page hiding the thing it is meant to be forthcoming about. The bar, the typeface, the
+ * colour and the night ground are the front page's, because a reader who followed a link
+ * from the footer has not left the site.
+ *
+ * The bar is not `lifted`: this page scrolls, so it takes its ground and its rule the way
+ * the front page's does, the moment there is prose underneath it to need one.
+ */
+import Site from '../../layouts/Site.astro';
+import Boot from './Boot.astro';
+import TopBar from './TopBar.astro';
+import { type Lang, type Piece } from './copy';
+import { privacy, privacyPaths } from './privacy';
+import '../../styles/verre.css';
+
+interface Props {
+  /** Which half of the site this is. It picks the words and nothing else. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = privacy[lang];
+const other: Lang = lang === 'en' ? 'fr' : 'en';
+
+// The same three-way sentence the front page draws, and for the same reason: the two
+// languages do not put their punctuation in the same places around the same code span, so
+// each piece carries the spaces it needs and nothing is glued on here. See `Piece` in
+// `copy.ts`.
+const isCode = (p: Piece): p is { code: string } => typeof p !== 'string' && 'code' in p;
+const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' && 'strong' in p;
+---
+
+<Site title={c.meta.title} description={c.meta.description} lang={lang} paths={privacyPaths}>
+  <Boot slot="head" fonts={['--font-inter']} />
+
+  <TopBar lang={lang} otherHref={privacyPaths[other]} />
+
+  <main class="page mx-auto max-w-[46rem] px-6">
+    <h1 class="text-h2 font-semibold text-balance">{c.title}</h1>
+    <p class="mt-7 text-lead text-ink-soft">{c.lead}</p>
+    <p class="mt-5 font-mono text-micro uppercase text-ink-faint">{c.measured}</p>
+
+    {
+      c.sections.map((s) => (
+        <section class="mt-16 border-t border-line pt-10">
+          <h2 class="text-h3 font-semibold text-balance">{s.title}</h2>
+
+          {s.body.map((line, i) => (
+            <p class:list={[i === 0 ? 'mt-6' : 'mt-5', 'text-base text-ink-soft']}>
+              {line.map((piece) =>
+                isStrong(piece) ? (
+                  <strong class="font-semibold text-ink">{piece.strong}</strong>
+                ) : isCode(piece) ? (
+                  <code class="font-mono text-sm text-ink">{piece.code}</code>
+                ) : (
+                  piece
+                ),
+              )}
+            </p>
+          ))}
+
+          {/*
+            The five things a visit leaves behind, as a description list because that is
+            what it is: a name, and what is known about it. A table was the other way and
+            it is the wrong one at a phone's width -- three columns of prose either scroll
+            sideways or shrink the one column that carries the sentences. Here the name
+            and its lifetime sit on one line and the sentence runs under them, which is
+            one shape at every width.
+          */}
+          {s.items && (
+            <dl class="mt-9">
+              {s.items.map((item) => (
+                <div class="mt-6 first:mt-0">
+                  <dt class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <code class="font-mono text-sm font-semibold text-ink">{item.key}</code>
+                    <span class="font-mono text-micro uppercase text-green">{item.life}</span>
+                  </dt>
+                  <dd class="mt-2 ms-0 text-base text-ink-soft">{item.what}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          {s.tail && (
+            <p class="mt-9 text-base text-ink-soft">
+              {s.tail.map((piece) =>
+                isStrong(piece) ? (
+                  <strong class="font-semibold text-ink">{piece.strong}</strong>
+                ) : isCode(piece) ? (
+                  <code class="font-mono text-sm text-ink">{piece.code}</code>
+                ) : (
+                  piece
+                ),
+              )}
+            </p>
+          )}
+
+          {s.bullets && (
+            <ul class="mt-6">
+              {s.bullets.map((line) => (
+                <li class="mt-4 border-s border-line ps-5 text-base text-ink-soft">{line}</li>
+              ))}
+            </ul>
+          )}
+
+          {s.link && (
+            <p class="mt-8 text-label font-semibold">
+              <a class="text-green hover:underline" href={s.link.href}>
+                {s.link.label} &rarr;
+              </a>
+            </p>
+          )}
+        </section>
+      ))
+    }
+  </main>
+</Site>
+
+<style>
+  /* Clear of the fixed bar rather than under it. `--bar-h` is declared in `verre.css`
+     because every page that carries the bar has to subtract the same number, and a second
+     height written by hand here is the one that is wrong the day the bar changes. */
+  .page {
+    padding-block: calc(var(--bar-h) + clamp(3rem, 7vh, 5rem)) clamp(4rem, 12vh, 8rem);
+  }
+</style>

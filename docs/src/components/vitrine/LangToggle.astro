@@ -27,19 +27,30 @@
 import { copy, type Lang } from './copy';
 
 interface Props {
-  /** The page this switch sits on. The other half is read out of the table. */
+  /** The page this switch sits on. The language it leads to is the other one. */
   lang: Lang;
+  /**
+   * Where the other half of THIS page is, when the page has one of its own.
+   *
+   * The table below knows where the two halves of the site are, which is the right answer
+   * for the front page and for the error document -- a reader who switches language on a
+   * wrong address wants the other half of the site, not the other half of a 404. It is
+   * the wrong answer for any page that exists twice at an address of its own: the privacy
+   * page would send a reader home rather than across. So the table is the default and a
+   * page that has a twin names it.
+   */
+  href?: string;
   /** The page's own classes for the control. */
   class?: string;
 }
 
-const { lang, class: className } = Astro.props;
+const { lang, href, class: className } = Astro.props;
 const other = copy[lang].other;
 ---
 
 <a
   class={className}
-  href={other.href}
+  href={href ?? other.href}
   lang={other.lang}
   hreflang={other.lang}
   aria-label={other.label}

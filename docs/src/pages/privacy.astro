@@ -1,0 +1,17 @@
+---
+/**
+ * The privacy page, in English, at `/privacy/`.
+ *
+ * It is one line for the reason its neighbour `index.astro` is: `PrivacyPage.astro` draws
+ * it and `src/components/vitrine/privacy.ts` holds every sentence of it in both
+ * languages. Its French twin at `src/pages/fr/privacy.astro` is the same line with the
+ * other language.
+ *
+ * `privacy` and not a translated word, because addresses on this site stay English --
+ * `docs/TRANSLATION.md` says so, and the 110 documentation pages already follow it. The
+ * locale segment is the whole difference between the two halves of this page.
+ */
+import PrivacyPage from '../components/vitrine/PrivacyPage.astro';
+---
+
+<PrivacyPage lang="en" />

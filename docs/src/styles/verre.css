@@ -18,17 +18,22 @@
  * background image, the scroll appearances.
  *
  * Tailwind is read against the files the `@source` lines name and no more -- that is what
- * `source(none)` buys -- so this stylesheet carries the utilities the front page uses and
+ * `source(none)` buys -- so this stylesheet carries the utilities the showcase uses and
  * nothing from the 110 documentation pages, which it never reaches in any case: a page
- * only gets this file if it imports it, and the only thing that imports it is
- * `VerrePage.astro`. The documentation gets the colour without the rest of it, which is
- * the whole reason the palette was cut out into a file of its own.
+ * only gets this file if it imports it, and the three that do are `VerrePage.astro`,
+ * `NotFound.astro` and `PrivacyPage.astro`. The documentation gets the colour without the
+ * rest of it, which is the whole reason the palette was cut out into a file of its own.
  *
- * Every file drawing a class against it has to be named here, the shared body and the
+ * Every file drawing a class against it has to be named below, the shared body and the
  * first screen alike: a file that is in no `@source` line builds with its markup and
- * without its utilities, which is a page laid out by nobody. The two pages under
- * `src/pages/` are not named and do not need to be -- they draw no class of their own, they
- * name a language.
+ * without its utilities, which is a page laid out by nobody. That is not a warning in the
+ * abstract -- the privacy page was written, built and served before anyone noticed its
+ * five-entry list had no gap in it, because a missing utility leaves no error anywhere:
+ * the class is in the markup, the rule is in no stylesheet, and the page renders.
+ *
+ * The pages under `src/pages/` are not named and do not need to be -- they draw no class
+ * of their own, they name a language. Neither is `TopBar.astro`, which says above its own
+ * styles that it draws none.
  */
 @import 'tailwindcss' source(none);
 @import './tokens.css';
@@ -36,6 +41,7 @@
 @source '../components/vitrine/Hero.astro';
 @source '../components/vitrine/GlassFrame.astro';
 @source '../components/vitrine/NotFound.astro';
+@source '../components/vitrine/PrivacyPage.astro';
 
 /* Starlight has its own dark mode and this is not it. The showcase does not pass through
    Starlight, so `dark:` here means only what `Boot.astro` wrote on the document. */

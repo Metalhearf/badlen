@@ -375,6 +375,7 @@ const en: Copy = {
       { label: 'Install guide', href: '/docs/install/requirements/' },
       { label: 'Documentation', href: '/docs/introduction/' },
       { label: 'Source on GitHub', href: 'https://github.com/Metalhearf/badlen' },
+      { label: 'Privacy', href: '/privacy/' },
     ],
   },
 };
@@ -606,6 +607,7 @@ const fr: Copy = {
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
       { label: 'Documentation', href: '/fr/docs/introduction/' },
       { label: 'Le code sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
+      { label: 'Confidentialité', href: '/fr/privacy/' },
     ],
   },
 };

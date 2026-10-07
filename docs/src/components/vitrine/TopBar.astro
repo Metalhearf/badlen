@@ -85,9 +85,20 @@ interface Props {
    * the whole of the difference and it decides it.
    */
   lifted?: boolean;
+  /**
+   * Where the other half of the page this bar sits on is, when that page has a twin at an
+   * address of its own.
+   *
+   * It goes straight to the language switch, and `LangToggle.astro` says what it is for:
+   * left out, the switch leads to the other half of the SITE, which is what the front
+   * page and the error document both want. The privacy page exists twice at an address of
+   * its own and names it, so a reader who switches language stays on the page they were
+   * reading.
+   */
+  otherHref?: string;
 }
 
-const { lang, lifted = false } = Astro.props;
+const { lang, lifted = false, otherHref } = Astro.props;
 const c = copy[lang];
 const b = c.bar;
 ---
@@ -133,7 +144,7 @@ const b = c.bar;
     <span class="bar__rule" aria-hidden="true"></span>
 
     <div class="bar__ctls">
-      <LangToggle lang={lang} class="bar__ctl" />
+      <LangToggle lang={lang} href={otherHref} class="bar__ctl" />
       <ThemeToggle class="bar__ctl" label={b.theme} />
     </div>
   </div>
