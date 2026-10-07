@@ -98,6 +98,23 @@ function NavList({
       data-scroll-fade={fade}
       className={clsx(
         'scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto',
+        // The scroller runs the full width of the panel and gives the width back as
+        // padding, so its bar lands in the panel's own gutter instead of on the list.
+        //
+        // Where a browser draws its scrollbars as an overlay -- no gutter reserved, a
+        // hairline at rest that thickens under the pointer -- the bar is painted on top
+        // of whatever stands at the scroller's inline end. Measured here at 1280px: the
+        // bar takes the last 10px of the list, and the fold handle is a 20px box sitting
+        // flush against that edge, so half of it stops answering a click and the caret
+        // inside it is half covered. Reserving the gutter is not an option: an overlay
+        // bar consumes no space, which is exactly what `scrollbar-gutter` reserves.
+        //
+        // The number is the panel's own inline padding, which is what the scroller borrows
+        // to reach the edge; the margin and the padding being equal is what gives it back,
+        // so the content box is the one it has always been, in both kinds of browser and
+        // in both states of the bar. Nothing moves sideways when the bar appears; only the
+        // bar does, outwards, onto the panel's edge where a panel's scrollbar belongs.
+        collapsed ? '-mr-2 pr-2' : '-mr-4 pr-4',
         collapsed ? 'mt-6 gap-2' : 'gap-4',
       )}
     >
