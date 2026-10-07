@@ -271,11 +271,10 @@ déclaré dans une autre devise est refusé à la création plutôt qu'ajouté �
 unité pour une.
 
 Ce qui manque est une source de taux et la lecture qui irait avec, pas une refonte. Chaque
-table qui porte de l'argent porte déjà sa devise à côté, et la suite de tests oblige chaque
-fichier qui touche un cours à dire ce qu'il fait de cette devise, en interdisant à
-quiconque de filtrer en douce sur une devise écrite en dur. La porte a été laissée ouverte
-exprès. La franchir reste un vrai chantier (chaque chiffre converti de l'historique
-devrait dire sur quel taux il repose), et il n'est pas commencé.
+table qui porte de l'argent porte déjà sa devise à côté, il n'y a donc rien à défaire
+d'abord. La porte a été laissée ouverte exprès. La franchir reste un vrai chantier (chaque
+chiffre converti de l'historique devrait dire sur quel taux il repose), et il n'est pas
+commencé.
 
 ### Aucun import de relevé depuis l'interface
 

@@ -57,8 +57,12 @@ carries a `-dev` suffix, meaning a build made from `main` rather than from a tag
 That suffix is also the limit of the offer above. The number moves when a release is cut, so two
 rebuilds from `main` between two releases carry the same version and an open tab has nothing to
 compare: it will not offer the reload, and a page load will still be answered out of the browser's
-cache for that first visit. Following the tags is what makes an update announce itself; following
-`main` means reloading the tab yourself after an update, as before.
+cache for that first visit.
+
+Today that is every update. The repository carries no tag and nothing has been released yet, so
+building from `main` is the only way to update there is, and reloading the tab yourself after one
+comes with it. The offer above starts working at the first released version, which is also the day
+following the tags becomes a choice.
 
 ## The image it replaced
 

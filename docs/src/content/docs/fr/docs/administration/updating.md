@@ -64,8 +64,12 @@ Ce suffixe est aussi la limite de la proposition ci-dessus. Le numéro bouge qua
 publiée, si bien que deux reconstructions depuis `main` entre deux publications portent la même
 version et qu'un onglet ouvert n'a rien à comparer : il ne proposera pas le rechargement, et un
 chargement de page sera encore répondu depuis le cache du navigateur lors de cette première visite.
-Suivre les étiquettes est ce qui fait qu'une mise à jour s'annonce ; suivre `main` veut dire
-recharger l'onglet vous-même après une mise à jour, comme avant.
+
+Aujourd'hui c'est le cas de chaque mise à jour. Le dépôt ne porte aucune étiquette et rien n'a
+encore été publié, si bien que construire depuis `main` est la seule façon de se mettre à jour qui
+existe, et que recharger l'onglet vous-même ensuite va avec. La proposition ci-dessus se mettra à
+marcher à la première version publiée, qui est aussi le jour où suivre les étiquettes deviendra un
+choix.
 
 ## L'image qu'elle a remplacée
 

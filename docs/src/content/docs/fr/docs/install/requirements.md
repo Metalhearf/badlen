@@ -62,17 +62,5 @@ Une archive des sources téléchargée sans l'historique git fonctionne aussi :
 que l'instance annonce vient du fichier `VERSION` commité dans le dépôt, que l'image
 emporte, et non d'une étiquette.
 
-## À côté d'une copie de développement
-
-Faire tourner la pile auto-hébergée à côté d'une copie de développement du même dépôt est
-sans danger. Les deux fichiers compose déclarent un service nommé `db`, mais chacun fixe
-son propre nom de projet (`badlen` pour la pile auto-hébergée, `badlen-dev` pour celle de
-développement), si bien que compose distingue les deux par projet plus service et
-qu'aucune ne remplace les conteneurs ni le volume de l'autre.
-
-Aucun service ne fixe de `container_name`, et c'est délibéré : ce nom est global au démon
-Docker plutôt que limité à un projet, si bien qu'un nom fixé ici plafonnerait la machine à
-une seule pile quoi que dise `-p`.
-
 Ensuite : [Configuration](/fr/docs/install/configuration/), les trois secrets qu'il faut poser
 avant le premier démarrage.

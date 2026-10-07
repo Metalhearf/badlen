@@ -56,17 +56,5 @@ A source archive downloaded without git history works too: the version the insta
 reports comes from the `VERSION` file committed in the repository, which the image
 carries, rather than from a tag.
 
-## Beside a development checkout
-
-Running the self-hosted stack next to a development checkout of the same repository is
-safe. Both compose files declare a service called `db`, but each one pins its own project
-name (`badlen` for the self-hosted stack, `badlen-dev` for the development one), so
-compose tells the two apart by project plus service and neither replaces the other's
-containers or volume.
-
-No service pins a `container_name`, which is deliberate: that name is global to the
-Docker daemon rather than scoped to a project, so one pinned here would cap the machine
-at a single stack whatever `-p` said.
-
 Next: [Configuration](/docs/install/configuration/), the three secrets that have to be set
 before the first start.

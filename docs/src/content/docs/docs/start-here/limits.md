@@ -250,11 +250,10 @@ each account and in the table of your lines. An account declared in another curr
 is refused at creation rather than added one for one.
 
 What is missing is a rate source and the reading that would go with it, not a redesign.
-Every table that carries money already carries its own currency beside it, and the test
-suite makes each file touching a price state what it does about that currency, forbidding
-anyone to quietly filter on a hard-coded one. The door was left open on purpose. Walking
-through it is still real work (every converted figure in the history would have to say
-which rate it rests on), and it is not started.
+Every table that carries money already carries its own currency beside it, so there is
+nothing to undo first. The door was left open on purpose. Walking through it is still real
+work (every converted figure in the history would have to say which rate it rests on), and
+it is not started.
 
 ### No statement import from the interface
 

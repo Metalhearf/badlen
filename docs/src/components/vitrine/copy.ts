@@ -234,7 +234,7 @@ const en: Copy = {
       'install.',
     install: { label: 'Get started', href: '/docs/install/requirements/' },
     screens: { label: 'See the screens', href: '#tour' },
-    facts: ['100% on your machine', 'No subscription', 'Assets and debts'],
+    facts: ['100% on your machine', 'Open source, no subscription', 'Assets and debts'],
     alt:
       'The overview screen: net worth over time, its curve by category, and the ten ' +
       'windows it is read over.',
@@ -431,8 +431,9 @@ const en: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', and actively maintained. The licence keeps the code readable: you can read what ' +
-        'the software does with your figures, and so can anyone who receives a modified version.',
+      ', a free software licence, and actively maintained. It keeps the code readable: you ' +
+        'can read what the software does with your figures, and so can anyone who receives a ' +
+        'modified version.',
     ],
     links: [
       { label: 'Install guide', href: '/docs/install/requirements/' },
@@ -486,7 +487,7 @@ const fr: Copy = {
       'd’autre à installer.',
     install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
-    facts: ['100 % sur votre machine', 'Aucun abonnement', 'Actifs et dettes'],
+    facts: ['100 % sur votre machine', 'Logiciel libre, aucun abonnement', 'Actifs et dettes'],
     alt:
       'L’écran Synthèse : le patrimoine net dans le temps, sa courbe par catégorie, et les ' +
       'dix fenêtres sur lesquelles il se lit.',
@@ -698,9 +699,9 @@ const fr: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', et activement maintenu. Cette licence garde le code lisible : vous pouvez ' +
-        'lire ce que le logiciel fait de vos chiffres, et toute personne qui reçoit une ' +
-        'version modifiée le peut aussi.',
+      ', une licence de logiciel libre, et activement maintenu. Elle garde le code ' +
+        'lisible : vous pouvez lire ce que le logiciel fait de vos chiffres, et toute ' +
+        'personne qui reçoit une version modifiée le peut aussi.',
     ],
     links: [
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },

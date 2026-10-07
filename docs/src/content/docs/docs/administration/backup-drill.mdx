@@ -67,9 +67,3 @@ one that wrote it.
 
 Compare against the real instance: the net worth, the number of operations on your busiest account,
 and one line's cost basis. Those three catch a restore that came back short.
-
-The repository does the same thing under assertion rather than by eye:
-`apps/api/src/data-io/roundtrip.live.test.ts` fills an account, exports it, has its volume deleted,
-restores into an empty database and compares the two column by column. Its header carries the exact
-commands. It needs a database it may destroy, so it runs only when `LIVE_DB_URL` names one; without
-that variable it skips.

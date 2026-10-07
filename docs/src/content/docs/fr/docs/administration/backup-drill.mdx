@@ -68,9 +68,3 @@ vu la clé de celle qui l'a écrit.
 
 Comparez avec l'instance réelle : le patrimoine net, le nombre d'opérations de votre compte le plus
 chargé, et le PRU d'une ligne. Ces trois-là attrapent une restauration revenue incomplète.
-
-Le dépôt fait la même chose sous assertion plutôt qu'à l'œil :
-`apps/api/src/data-io/roundtrip.live.test.ts` remplit un compte, l'exporte, fait supprimer son
-volume, restaure dans une base vide et compare les deux colonne par colonne. Son en-tête porte les
-commandes exactes. Il lui faut une base qu'il puisse détruire, il ne tourne donc que lorsque
-`LIVE_DB_URL` en nomme une ; sans cette variable il est sauté.
