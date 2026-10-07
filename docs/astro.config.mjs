@@ -1,4 +1,6 @@
 // @ts-check
+import { readdirSync, readFileSync } from 'node:fs';
+
 import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap';
@@ -20,6 +22,49 @@ import tailwindcss from '@tailwindcss/vite';
 // Astro's own `base` was the other candidate and is the wrong tool: it prefixes the whole
 // deployment, which would take the product's front page in `src/pages/` down to /docs/
 // with the documentation instead of leaving the root to it.
+// Every section of the sidebar is drawn with a mark of its own, and
+// `src/styles/sidebar-sections.css` says how. It recognises a section by the address its
+// pages answer at -- `/docs/<directory>/` -- because that is the one thing about a
+// section that is the same in both languages and that no rename of a label, no section
+// added and no section moved up the column can take away.
+//
+// A directory rename can, and silently: the rule would simply stop matching and the mark
+// would be gone from a sidebar nobody is looking at. So the two files are held against
+// each other here, in both directions, and the build fails rather than ships a section
+// with no mark or a rule that draws for nobody. This is the whole price of the stylesheet
+// knowing an address; it is paid once, at build time.
+const SECTION_STYLESHEET = './src/styles/sidebar-sections.css';
+
+const sectionDirectories = readdirSync(new URL('./src/content/docs/docs', import.meta.url), {
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+const illustrated = new Set(
+  [
+    ...readFileSync(new URL(SECTION_STYLESHEET, import.meta.url), 'utf8').matchAll(
+      /href\*='\/docs\/([^/']+)\//g
+    ),
+  ].map((match) => match[1])
+);
+
+const unmarked = sectionDirectories.filter((directory) => !illustrated.has(directory));
+if (unmarked.length > 0) {
+  throw new Error(
+    `${SECTION_STYLESHEET} draws no mark for the sidebar section(s): ${unmarked.join(', ')}. ` +
+      'Add a rule there, or the section ships as the only one without one.'
+  );
+}
+
+const orphaned = [...illustrated].filter((directory) => !sectionDirectories.includes(directory));
+if (orphaned.length > 0) {
+  throw new Error(
+    `${SECTION_STYLESHEET} draws a mark for ${orphaned.join(', ')}, which is no longer a ` +
+      'directory of src/content/docs/docs/. Point the rule at the new address or drop it.'
+  );
+}
+
 export default defineConfig({
   // The origin the site is published under. Nothing in the pages depends on it, and the
   // development server does not need it, but three things a published site owes a reader
@@ -172,7 +217,9 @@ export default defineConfig({
       // page reads too, so one palette dresses both halves of the site. It explains every
       // choice in it, and which cascade layer it sits in and why; read it before changing
       // a colour here.
-      customCss: ['./src/styles/starlight.css'],
+      // The second file is the sidebar's section marks, and it comes after the first
+      // because the first is what declares the order of the cascade layers both sit in.
+      customCss: ['./src/styles/starlight.css', SECTION_STYLESHEET],
       // Three of Starlight's components replaced, and only three. All are on its own list
       // of overridable components (https://starlight.astro.build/reference/overrides/),
       // and each file says at its head what it changes and what it leaves upstream's:
