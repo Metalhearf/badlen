@@ -50,8 +50,18 @@ interface Props {
   description: string;
   /** The language this half is written in, for the document and for its `hreflang`. */
   lang: 'en' | 'fr';
-  /** Where this half is served, which is also what it declares as its own alternate. */
-  home: string;
+  /**
+   * Where this half is served, which is also what it declares as its own alternate.
+   *
+   * A page with no address of its own leaves it out, and the error document is the one
+   * such page: it is served at every address the site does not have, so there is no
+   * address for it to call canonical and no twin for it to be the alternate of. Naming
+   * the front page there would be the easy lie and the expensive one -- it would tell a
+   * search engine that a wrong address and the front page are the same document. What it
+   * gets instead is `noindex`, which is what it would deserve even if the host were not
+   * already answering 404 for it.
+   */
+  home?: string;
 }
 
 import { umamiAttrs } from '../umami';
@@ -79,8 +89,18 @@ const alternates = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(home, Astro.site)} />
-    {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+    {
+      home ? (
+        <Fragment>
+          <link rel="canonical" href={new URL(home, Astro.site)} />
+          {alternates.map((a) => (
+            <link rel="alternate" hreflang={a.hreflang} href={a.href} />
+          ))}
+        </Fragment>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!--
       `is:inline` because Astro otherwise bundles the script and drops `src` and the

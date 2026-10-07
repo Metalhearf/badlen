@@ -1,27 +1,20 @@
 ---
 /**
- * The French twin of `../404.astro`, which says why both pages sit in `src/pages/`.
+ * La page d'erreur de la vitrine, en français.
  *
- * This one answers at `/fr/404/`, the address the error page's language picker offers.
- * It is not what a host serves on a miss -- a static site has one `404.html`, and it is
- * the English one.
+ * Elle sert `/fr/nexiste-pas` et tout ce qui manque sous `/fr/`, sauf la documentation,
+ * qui a la sienne. C'est la proximité qui choisit : Cloudflare remonte l'arborescence
+ * depuis l'adresse manquée et sert le premier `404.html` qu'il rencontre.
+ *
+ * Astro n'écrit ce nom de fichier que pour `/404`, et cette page est à `/fr/404` : elle
+ * sort de la construction comme `fr/404/index.html`, un répertoire, que Cloudflare ne
+ * regarde pas. `src/errorPages.ts` la remet à `fr/404.html` après la construction, et dit
+ * pourquoi aucun réglage d'Astro ne peut le faire à sa place.
+ *
+ * C'est le défaut qu'elle corrige : une page d'erreur française existait déjà, sous ce
+ * nom-là, et n'a donc jamais été servie à personne.
  */
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-
-// Out of the frontmatter object below only because the sentence does not fit beside it.
-const tagline =
-  "Cette adresse n'existe pas. L'accueil de la documentation est un bon endroit pour reprendre.";
+import NotFound from '../../components/vitrine/NotFound.astro';
 ---
 
-<StarlightPage
-  frontmatter={{
-    title: 'Page introuvable',
-    description: "Cette adresse n'existe pas sur le site de documentation de Badlen.",
-    template: 'splash',
-    pagefind: false,
-    hero: {
-      tagline,
-      actions: [{ text: 'Documentation Badlen', link: '/fr/docs/introduction/', icon: 'right-arrow' }],
-    },
-  }}
-/>
+<NotFound lang="fr" />

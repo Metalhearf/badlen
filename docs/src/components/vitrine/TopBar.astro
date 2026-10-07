@@ -70,14 +70,29 @@ import github from '../../assets/icons/github.svg?raw';
 interface Props {
   /** Which half of the site this is. It picks the words and the two addresses. */
   lang: Lang;
+  /**
+   * Draw the bar in its lifted state from the first paint, and ask nothing of the scroll.
+   *
+   * The two states below exist because the front page has a first screen for the bar to
+   * float over: over the deck and the one light, a ground and a rule would be a bar laid
+   * on the picture. A page that does not scroll has no such screen and cannot reach the
+   * threshold either, so it would keep the state meant for a picture underneath for ever.
+   *
+   * The error page is that page -- one window tall, its light overhead rather than behind
+   * a deck. Unlifted, the glow climbs past the bar to the top of the window and the name,
+   * the two links and the two switches sit in it rather than on anything. The rule at the
+   * bar's foot is what cuts the light and makes it a bar; photographed both ways, that is
+   * the whole of the difference and it decides it.
+   */
+  lifted?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, lifted = false } = Astro.props;
 const c = copy[lang];
 const b = c.bar;
 ---
 
-<header class="bar" data-bar>
+<header class="bar" data-bar={lifted ? undefined : true} data-lifted={lifted ? true : undefined}>
   <div class="bar__in">
     <!--
       The mark and the name, as one link home. The name is a word and not a picture, so the
@@ -124,6 +139,11 @@ const b = c.bar;
   </div>
 </header>
 
+<!--
+  Only for a bar that has a first screen to float over. A lifted one carries no `data-bar`,
+  so this finds nothing and returns: the state is the markup's, and no listener is attached
+  to a page that cannot scroll.
+-->
 <script is:inline>
   (() => {
     const bar = document.querySelector('[data-bar]');

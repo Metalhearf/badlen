@@ -1,60 +1,27 @@
 ---
 /**
- * The page a reader meets at an address this site does not have, and the reason it lives
- * here rather than in the documentation collection.
+ * The error page of the showcase, in English, written as `dist/404.html`.
  *
- * Starlight injects a `404` route of its own and fills it from `getEntry('docs', '404')`
- * (`utils/routing/data.ts`), which is why this page used to be `src/content/docs/404.md`.
- * But a file in that directory is read twice: once by that `getEntry`, and once by the
- * `getCollection` behind the `[...slug]` route, which then claims `/404` as an ordinary
- * page. Two routes for one address, and the build said so on every run:
+ * The file name is not a detail: Cloudflare serves the `404.html` nearest the address a
+ * reader missed, and it looks for a file by that name rather than a directory holding an
+ * `index.html`. Astro writes it that way for `/404` and for `/404` alone -- every other
+ * route becomes a directory -- so this page lands correctly on its own and its three
+ * siblings are put in place afterwards by `src/errorPages.ts`.
  *
- *   [WARN] [build] Could not render `/404` from route `/[...slug]` as it conflicts with
- *   higher priority route `/404`.
+ * This one is the last resort as well as the English one: an address under no locale and
+ * no section -- `/nexiste-pas` -- finds nothing nearer, and so does anything Cloudflare
+ * cannot match at all.
  *
- * Astro picked the right one on its own -- `/404` beats `/[...slug]` -- so nothing was
- * ever wrong with the site it built. What was wrong is that the duplicate could only be
- * announced and never resolved from inside the collection: Starlight offers no way to
- * keep an entry out of `[...slug]`, and the one lever that exists, `draft: true`, is read
- * by `getEntry` too and would have drawn `This content is a draft` across the error page.
+ * It was the documentation's error page until the showcase took the root over, and that
+ * page is `docs/404.astro` beside it now, in the section it apologises for. A reader who
+ * mistypes an address on the front page meets the front page's dressing rather than the
+ * documentation's, which is the whole of the change.
  *
- * So the page leaves the collection instead. `disable404Route` in `astro.config.mjs`
- * hands the `404` route back to this directory, nothing is left under
- * `src/content/docs/` for `[...slug]` to claim, and one address has one route again.
- * The route that had to win is this one: it is what writes `dist/404.html`, the single
- * file a static host serves for every miss (`wrangler.jsonc`, `not_found_handling`).
- * The other would have written `dist/404/index.html`, which no host asks for.
- *
- * `StarlightPage` is what keeps the page Starlight's: the same splash template, header,
- * language picker and head tags as every other page of the site. Held to, rather than
- * asserted -- the `404.html` this builds is byte for byte the one the content file built.
- *
- * A static host serves this one page, the default locale's, for every miss. A French
- * reader who mistypes an address under `/fr/docs/` therefore meets English wording; the
- * link below takes them to the English documentation home, whose own picker carries them
- * back into French. Serving a French 404 for a French path is the host's job, not the
- * build's -- and `fr/404.astro` beside this file is the page that picker offers in the
- * other direction, at `/fr/404/`.
- *
- * Its own English entry points at `/404/`, which is the one address this site answers
- * with no file of its own: the page is written at `/404.html`, and the host's fallback
- * serves it for `/404/` too. That is the right destination, so nothing is built there.
+ * It is one line for the reason `index.astro` beside it is one line: there is one page,
+ * `NotFound.astro` draws it, `copy.ts` holds both languages of it, and this file names a
+ * language.
  */
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import NotFound from '../components/vitrine/NotFound.astro';
 ---
 
-<StarlightPage
-  frontmatter={{
-    title: 'Page not found',
-    description: 'This address does not exist on the Badlen documentation site.',
-    template: 'splash',
-    // A page nobody searches for, and one the reader lands on by accident: keeping it out
-    // of the index is what Starlight's own 404 does too.
-    pagefind: false,
-    hero: {
-      tagline:
-        'This address does not exist. The documentation home is a good place to start again.',
-      actions: [{ text: 'Badlen documentation', link: '/docs/introduction/', icon: 'right-arrow' }],
-    },
-  }}
-/>
+<NotFound lang="en" />

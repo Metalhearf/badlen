@@ -35,6 +35,7 @@
 @source '../components/vitrine/VerrePage.astro';
 @source '../components/vitrine/Hero.astro';
 @source '../components/vitrine/GlassFrame.astro';
+@source '../components/vitrine/NotFound.astro';
 
 /* Starlight has its own dark mode and this is not it. The showcase does not pass through
    Starlight, so `dark:` here means only what `Boot.astro` wrote on the document. */

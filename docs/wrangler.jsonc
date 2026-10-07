@@ -1,6 +1,6 @@
 {
   // What Cloudflare needs to publish this site, and nothing more. The site is entirely
-  // pre-rendered -- `astro build` writes 114 HTML pages into `dist/` and `astro.config.mjs`
+  // pre-rendered -- `astro build` writes 116 HTML pages into `dist/` and `astro.config.mjs`
   // carries no adapter -- so there is no Worker code to run and this file declares no
   // `main`. Cloudflare serves the files and answers anything matching none of them itself:
   // "If no Worker script is present, a 404 Not Found response is returned."
@@ -30,10 +30,19 @@
     // of the whole monorepo.
     "directory": "./dist",
 
-    // Astro writes a `404.html`; the default for this option is to serve none, and a reader
-    // who mistypes an address would meet Cloudflare's bare 404 instead of the site's own.
-    // The French half has no `404.html` of its own -- Astro writes `fr/404/index.html` --
-    // so a wrong French address falls back to the English page.
+    // The one setting the whole arrangement of error pages hangs on, and the reason it is
+    // four pages rather than one. With `404-page`, Cloudflare answers a miss with the
+    // NEAREST `404.html`: it rewrites the address to `../404.html`, serves that file if it
+    // exists, and otherwise climbs a directory and tries again, up to the root. So
+    // `dist/docs/404.html` answers everything missing under `/docs/`, `dist/fr/404.html`
+    // everything under `/fr/`, `dist/fr/docs/404.html` the French documentation, and the
+    // one at the root the rest -- each in the furniture and the language of the half it
+    // belongs to: the documentation's two keep Starlight's search, sidebar and pickers,
+    // the showcase's two keep its bar. `docs/src/errorPages.ts` is what puts the four
+    // files at those names, which is not what Astro builds on its own.
+    //
+    // The default for this option is to serve no page at all, and a reader who mistypes an
+    // address would meet Cloudflare's bare 404 instead of the site's own.
     "not_found_handling": "404-page"
 
     // `html_handling` is left out: its default, `auto-trailing-slash`, is already what

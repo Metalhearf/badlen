@@ -88,6 +88,29 @@ export interface Copy {
     /** The accessible name of the day/night switch. It carries a glyph and no word. */
     theme: string;
   };
+  /**
+   * The error page of this half, which is a page rather than a sentence on one.
+   *
+   * It carries a title of its own because it is served at every address this half does
+   * not have, and the browser tab is the one place a reader can tell the showcase's
+   * error page from the documentation's: both are `Page not found`, and only one of them
+   * ends in `Badlen Docs`.
+   *
+   * `ways` is a pair and not a list: a reader who has landed nowhere is given the front
+   * page of their language and its documentation, drawn as the two buttons of the first
+   * screen are, and a third way out would be a menu.
+   *
+   * The second one names the introduction and not `/docs/`, which is a redirect to it.
+   * That is the rule the bar and the footer already follow: a reader sent to a redirect
+   * from a page that is already an error waits on two responses to reach one page.
+   */
+  notFound: {
+    meta: { title: string; description: string };
+    badge: string;
+    title: string;
+    lead: string;
+    ways: [Jump, Jump];
+  };
   hero: {
     badge: string;
     title: string;
@@ -155,6 +178,21 @@ const en: Copy = {
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Switch between the day and night drawing of this page',
+  },
+  notFound: {
+    meta: {
+      title: 'Page not found | Badlen',
+      description: 'This address does not exist on badlen.fr.',
+    },
+    badge: 'Error 404',
+    title: 'This address does not exist.',
+    lead:
+      'Nothing is served here. The page may have moved, or the address may have been ' +
+      'mistyped. Two places are worth starting again from.',
+    ways: [
+      { label: 'Back to Badlen', href: '/' },
+      { label: 'Documentation', href: '/docs/introduction/' },
+    ],
   },
   hero: {
     badge: 'Self-hosted · AGPL-3.0',
@@ -358,6 +396,21 @@ const fr: Copy = {
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
+  },
+  notFound: {
+    meta: {
+      title: 'Page introuvable | Badlen',
+      description: 'Cette adresse n’existe pas sur badlen.fr.',
+    },
+    badge: 'Erreur 404',
+    title: 'Cette adresse n’existe pas.',
+    lead:
+      'Rien n’est servi ici. La page a pu changer d’adresse, ou l’adresse a pu être mal ' +
+      'saisie. Deux endroits valent la peine d’y reprendre.',
+    ways: [
+      { label: 'Retour à Badlen', href: '/fr/' },
+      { label: 'Documentation', href: '/fr/docs/introduction/' },
+    ],
   },
   hero: {
     badge: 'Auto-hébergé · AGPL-3.0',

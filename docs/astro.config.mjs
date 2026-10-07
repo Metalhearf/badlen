@@ -1,7 +1,9 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import sitemap from '@astrojs/sitemap';
 import { umamiAttrs } from './src/umami';
+import { errorPages } from './src/errorPages';
 
 import tailwindcss from '@tailwindcss/vite';
 
@@ -102,6 +104,32 @@ export default defineConfig({
     },
   ],
   integrations: [
+    // Declared here rather than left to Starlight, for the one option Starlight gives no
+    // way to pass: `filter`.
+    //
+    // Starlight wires `@astrojs/sitemap` itself unless it finds it already declared
+    // (`src/index.ts`), and what it passes is the `i18n` block repeated below -- the two
+    // locale keys of this site against the languages they are written in. That block is
+    // not decoration: the sitemap emits an `<xhtml:link>` alternate per page from it, and
+    // it is also what keeps an error page out of the file, since the integration drops
+    // `404` and `500` at the root and under every locale it is told about.
+    //
+    // Under every locale, and nowhere else. Two of this site's four error pages are
+    // `/docs/404/` and `/fr/docs/404/`, which no locale prefix matches, so they were
+    // declared as ordinary pages of the site -- and `src/errorPages.ts` then renames what
+    // they build into files Cloudflare can find, which leaves those two addresses
+    // answering nothing at all. A sitemap naming an address that 404s is the one thing a
+    // sitemap must not do, so the filter drops them.
+    //
+    // Held to rather than asserted: the file this builds is byte for byte the one
+    // Starlight's own wiring built before the four error pages existed.
+    sitemap({
+      i18n: {
+        defaultLocale: 'root',
+        locales: { root: 'en', fr: 'fr' },
+      },
+      filter: (page) => !page.endsWith('/404/'),
+    }),
     starlight({
       // The site title is also the suffix Starlight appends to every page title
       // (`${page} ${titleDelimiter} ${site}`, `utils/head.js`), so a reader who meets
@@ -120,12 +148,19 @@ export default defineConfig({
       // One string and not one per language, because `Docs` is the same word in French:
       // the French half of the site carries no English for it.
       title: 'Badlen Docs',
-      // The error page is written in `src/pages/404.astro` instead of being injected from
-      // here, and that file says why: an entry at `src/content/docs/404.md` is read both
-      // by the injected route and by `[...slug]`, so two routes claimed `/404` and the
-      // build warned about it on every run. Turning the injected route off leaves the
-      // address to `src/pages/`, where the page renders through `StarlightPage` and comes
-      // out byte for byte the same.
+      // Starlight's `404` route is off for two reasons that arrived one after the other.
+      //
+      // The first: an entry at `src/content/docs/404.md` is read both by that route, which
+      // fills itself from `getEntry('docs', '404')`, and by the `getCollection` behind
+      // `[...slug]`. Two routes claimed `/404`, and the build warned about it on every run.
+      //
+      // The second: the route writes `dist/404.html`, which is the site root's error page,
+      // and the site root is not Starlight's -- the showcase lives there. So `/404` belongs
+      // to `src/pages/404.astro` now, and the documentation's own error pages are ordinary
+      // pages one level in, at `src/pages/docs/404.astro` and its French twin, rendered
+      // through `StarlightPage` so they come out exactly as Starlight would have drawn
+      // them. That is also where Cloudflare has to find them to serve them by proximity:
+      // see `src/errorPages.ts`.
       disable404Route: true,
       // The one route datum the nesting above leaves wrong, corrected where Starlight
       // offers it: see src/routeData.ts.
@@ -341,6 +376,10 @@ export default defineConfig({
         },
       ],
     }),
+    // Last, because it reads what the build wrote: it runs after Starlight's own
+    // integrations, which Starlight splices in immediately after itself, so the search
+    // index and the sitemap are both finished before a file moves.
+    errorPages(),
   ],
 
   // Tailwind, as `astro add tailwind` wires it: version 4 is a Vite plugin and no longer

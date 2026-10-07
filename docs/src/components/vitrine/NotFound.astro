@@ -1,0 +1,175 @@
+---
+/**
+ * The showcase's error page, in whichever language the half it belongs to is written in.
+ *
+ * Four error pages are served and this file draws two of them. The other two are
+ * Starlight's, at `src/pages/docs/404.astro` and its French twin, and the split is the
+ * whole point: a reader who mistypes an address under `/docs/` is reading the
+ * documentation and stays in it, and a reader who mistypes one anywhere else meets this.
+ * Cloudflare picks between them by proximity -- see `src/errorPages.ts`, which puts each
+ * file where that rule can find it.
+ *
+ * What tells the two apart is no longer the colour. Both halves of the site are drawn in
+ * Verre now -- `styles/tokens.css` holds the palette and `styles/starlight.css` hands it
+ * to the documentation -- so an error page cannot be recognised by its ground the way it
+ * could when `/docs/` was grey and indigo. What it is recognised by is the furniture: a
+ * reader lost under `/docs/` still has the search box, the sidebar's two pickers and
+ * `Badlen Docs` beside the mark, and a reader lost anywhere else has this page's bar and
+ * its two buttons. That is the right line to draw it on, and it is the one the reader
+ * was already using.
+ *
+ * It is one component and not two, for the reason the front page is one component: the
+ * two halves differ by their language and by nothing else, and `copy.ts` holds both. Two
+ * `.astro` files would be two drawings drifting apart on the first edit that touched only
+ * one of them.
+ *
+ * What it reuses from the front page is its furniture, not its argument: the night ground
+ * and the day drawing beside it, one light and it is the product's green, the typeface,
+ * and `TopBar.astro` itself -- the same bar, the same two links, the same two switches.
+ * What it does not reuse is everything the front page is made of -- no deck of screens, no
+ * walk, no limits, no footer. A reader who has landed nowhere is not an audience for the
+ * argument; they are somebody who needs to recognise where they are and leave.
+ *
+ * So the page says it plainly and then gives two doors: the front page of their language,
+ * and its documentation. They are the bar's own two addresses, drawn again as the buttons
+ * of the first screen are drawn, and that repetition is the point rather than an
+ * oversight -- the bar is furniture a reader has to notice, and a button under the
+ * sentence that just told them they are lost is the answer in the place they are already
+ * looking.
+ *
+ * The bar is passed `lifted`, which it is not on the front page: this page is one window
+ * tall and never scrolls, so the state the bar would otherwise reach by scrolling is the
+ * state it has to start in -- otherwise the light overhead climbs past it and its words
+ * sit in the glow rather than on a bar. `TopBar.astro` says what that costs and why.
+ *
+ * The light is overhead here and not off to one side. On the front page it is behind the
+ * deck because there is something for it to light; here there is nothing in the
+ * right-hand half of the screen, and a glow off to the side would be a green patch
+ * lighting nobody.
+ *
+ * It declares no canonical address and no alternate: see `src/layouts/Site.astro`, which
+ * says why a document served at every address the site does not have cannot claim one.
+ */
+import Site from '../../layouts/Site.astro';
+import Boot from './Boot.astro';
+import TopBar from './TopBar.astro';
+import { copy, type Lang } from './copy';
+import house from '../../assets/icons/house.svg?raw';
+import bookOpen from '../../assets/icons/book-open.svg?raw';
+import '../../styles/verre.css';
+
+interface Props {
+  /** Which half of the site this is. It picks the words and nothing else. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = copy[lang].notFound;
+const [back, docs] = c.ways;
+---
+
+<Site title={c.meta.title} description={c.meta.description} lang={lang}>
+  <Boot slot="head" fonts={['--font-inter']} />
+
+  <TopBar lang={lang} lifted />
+
+  <main class="screen">
+    <div class="screen__halo" aria-hidden="true"></div>
+
+    <div class="screen__in mx-auto w-full max-w-[82rem] px-6">
+      <p class="font-mono text-micro uppercase text-ink-faint">{c.badge}</p>
+
+      <h1 class="mt-5 max-w-[32rem] text-h2 font-semibold text-balance">{c.title}</h1>
+
+      <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
+
+      <!--
+        The two doors, drawn exactly as the first screen draws its two buttons: the one a
+        reader most likely wants is filled in the green, the other carries a hairline, and
+        each takes one glyph before its words. The same gesture on both pages is the
+        point -- a reader who has met the front page meets its buttons again here.
+
+        The glyphs name the destinations rather than qualifying an action, which is the
+        one difference from the first screen, where the terminal qualifies `Run your own
+        instance`. Both are hidden from assistive technology: each restates the label
+        beside it, and a second reading of the same thing is noise in a screen reader.
+
+        Neither is a glyph the front page already uses. It draws `terminal` and GitHub's
+        mark, so `house` and `book-open` add nothing a reader has to tell apart from
+        something else.
+      -->
+      <div class="mt-9 flex flex-wrap items-center gap-3">
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg bg-green px-6 py-3.5 text-label font-semibold tracking-wide text-green-ink transition-transform duration-150 hover:-translate-y-px"
+          href={back.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={house} />
+          {back.label}
+        </a>
+        <a
+          class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
+          href={docs.href}
+        >
+          <span class="ico" aria-hidden="true" set:html={bookOpen} />
+          {docs.label}
+        </a>
+      </div>
+    </div>
+  </main>
+</Site>
+
+<style>
+  /* A whole window, with the message centred in it rather than in the page. `svh` and not
+     `vh` for the reason the first screen uses it: a phone's address bar must not push a
+     centred message below the fold. The top padding clears the fixed bar, the same way the
+     first screen clears it. */
+  .screen {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+    padding-block: calc(var(--bar-h) + clamp(2rem, 10vh, 6rem)) clamp(2rem, 10vh, 6rem);
+    overflow: clip;
+  }
+
+  /*
+     Overhead, because there is nothing off to one side for it to light: the first screen
+     puts its glow behind the deck of panes, and a page whose whole content is a paragraph
+     on the left has no right-hand half worth lighting.
+
+     Its size is in `rem` and not in percentages, which is the difference between a light
+     and a green blob. A radius given as a share of the box is a share of a 390-pixel phone
+     too, so the same gradient that washes a desktop draws a disc smaller than the screen
+     on a phone -- a thing in the picture rather than a light on it. Sixty rem across is
+     wider than any phone and still a broad wash at 1280, and the centre sits above the top
+     edge so what a reader sees is the bottom of it rather than a circle.
+  */
+  .screen__halo {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60rem 30rem at 50% -4rem, var(--glow-a), transparent 72%);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .screen__in {
+    position: relative;
+  }
+
+  /*
+     The button glyphs, sized here rather than taken from the file, exactly as
+     `Hero.astro` sizes the same pair: they are drawn on a 24-unit grid against a label set
+     at 13px, so 16px is a glyph that reads as a sign beside the words instead of as a
+     third thing in the button. `flex: none` so a label that wraps inside its button never
+     takes the width out of the glyph.
+  */
+  .ico {
+    flex: none;
+  }
+
+  .ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+</style>
