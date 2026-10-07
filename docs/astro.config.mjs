@@ -266,6 +266,23 @@ export default defineConfig({
       // `Edit page` in English, `Modifier cette page` in French -- so the French half of
       // the site reads French for it, like the rest of its chrome.
       editLink: { baseUrl: 'https://github.com/Metalhearf/badlen/edit/main/docs/' },
+      expressiveCode: {
+        defaultProps: {
+          wrap: true,
+          hangingIndent: 2,
+          overridesByLang: {
+            // A fence opened with no language at all, which is all six of them today.
+            // The empty key is the one that matches: `rehype-expressive-code` reads the
+            // language off the `language-*` class and passes the empty string on when
+            // there is none, and the word `plaintext` is only put back at the very end,
+            // on the rendered `data-language` attribute. Matching on `plaintext` here
+            // silently matches nothing, which is how this was first written.
+            '': { wrap: false },
+            // The same blocks, for the day one is given its language in so many words.
+            'plaintext,text,txt,ansi,log': { wrap: false },
+          },
+        },
+      },
       // Audience measurement for the documentation site, and for the documentation site
       // only: the application in `apps/web` carries no tracker and is not to get one --
       // a reader looking at their own wealth is not an audience to measure.

@@ -98,6 +98,18 @@
    second thing to think about the day `verre.css` imports it beside Tailwind. */
 @import './tokens.css';
 
+/*
+ * The width of the fade marking a table with a column off the side of the screen; the
+ * rule that animates it is in the layer below and says why. Declared out here because a
+ * registered property belongs to the document rather than to a layer, and `0px` as its
+ * initial value is what makes a table that fits draw no fade at all.
+ */
+@property --verre-table-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 @layer verre {
 
   /* ---- Night ---------------------------------------------------------------------
@@ -351,6 +363,86 @@
 
   :focus-visible {
     outline: 2px solid var(--green);
+  }
+
+  /*
+   * Tell the reader when a table has a column hidden off the side of the screen.
+   *
+   * Measured at 360 px: 13 of the 48 tables are wider than the column holding them, 5 of
+   * them still at 414 px, none at 768 px. The content is never lost -- Starlight draws a
+   * table as `display: block; overflow: auto`, so the table itself scrolls and the page
+   * does not move with it -- but nothing on screen said so. The worst is the configuration
+   * table of `install/configuration`, 525 px inside 328 px, and the column that falls off
+   * the edge is the last one: the one saying what each environment variable is for. A
+   * reader had to guess it could be dragged.
+   *
+   * The mark is a fade along the right edge, drawn over the text rather than behind it --
+   * a mask and not a background, because a table's cells carry their own text right up to
+   * that edge and anything painted underneath would be hidden by it.
+   *
+   * It has to tell the truth or it is worse than nothing, which is what the scroll
+   * timeline buys. `scroll(self inline)` is inactive on an element with no horizontal
+   * scroll range, and an inactive timeline applies none of its animation, so a table that
+   * fits keeps `--verre-table-fade` at its initial `0px` and is drawn untouched. A table
+   * that overflows runs the animation across its own scroll range: the fade stands while
+   * anything is left to the right and is gone once the reader reaches the end. No width is
+   * special-cased -- the question asked is whether this table, at this window size, in
+   * this language, really has something hidden. Measured in the page on the configuration
+   * table: 40 px of fade at rest at 360 px, 0 px once scrolled to the end, and 0 px at
+   * 768 px where it no longer overflows.
+   *
+   * Where scroll-driven animations are not implemented the `@supports` test fails, no
+   * animation is declared, the property stays at `0px`, and the tables are drawn as they
+   * were. A missing mark is the thing this replaces; a mark that lies would be a new
+   * defect.
+   */
+  @supports (animation-timeline: scroll(self inline)) {
+    @keyframes verre-table-fade {
+      /*
+       * Held at full width for the first 92 % of the scroll and closed over the last 8 %,
+       * rather than thinned out all the way across. The mark answers one question -- is
+       * there more to the right -- and that answer is yes until nearly the end, so a fade
+       * shrinking steadily would read as a progress bar instead.
+       */
+      0%,
+      92% {
+        --verre-table-fade: 2.5rem;
+      }
+      100% {
+        --verre-table-fade: 0px;
+      }
+    }
+
+    /*
+     * `:not(:where(.not-content *))` is Starlight's own guard, repeated so this follows
+     * the same rule as the table styling it corrects: content written by an author is
+     * dressed, markup a component drew for itself is left alone.
+     */
+    .sl-markdown-content table:not(:where(.not-content *)) {
+      /*
+       * Both stops in `px` and neither inside a `calc()`: one unit is the shape every
+       * engine interpolates the same way. At `0px` the two stops meet and nothing is
+       * masked.
+       */
+      mask-image: linear-gradient(to left, transparent 0px, black var(--verre-table-fade));
+      /*
+       * Written one property at a time, and never as the `animation` shorthand, which is a
+       * correctness matter rather than taste. `animation-timeline` is not part of that
+       * shorthand: the minifier folds the two together into
+       * `animation: linear both verre-table-fade scroll(self inline)`, which the browser
+       * rejects whole, leaving `animation-name: none` and no mark at all. Measured that
+       * way once -- the mask applied, the `@supports` test passing, every table reporting
+       * the same `0px` a table that fits reports, and nothing looking wrong.
+       *
+       * `animation-duration` is deliberately absent. Its initial value is `auto`, which is
+       * what maps an animation onto the full scroll range; the shorthand would default it
+       * to `0s` and pin the animation at its last keyframe -- the fade closed, everywhere.
+       */
+      animation-name: verre-table-fade;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: scroll(self inline);
+    }
   }
 
   /*
