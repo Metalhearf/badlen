@@ -8,7 +8,7 @@ import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePrivacyFormat } from '../../lib/privacy';
 import { ChartFrame } from '../../components/ChartFrame';
 import { ChartTooltip } from '../../components/ChartTooltip';
-import { formatThreshold, type Milestone } from './milestone';
+import { formatThreshold, PROJECTION_HORIZON_YEARS, type Milestone } from './milestone';
 
 /** One year of the forward curve: the central line and the two dashed ones around it. */
 export interface ProjectedYear {
@@ -44,7 +44,12 @@ export function projectionCurve(latestNet: number, rate: number, target: number)
   const gHigh = factor(rate + 2);
   let horizon = 30;
   if (rate > 0 && target > latestNet) {
-    horizon = Math.min(40, Math.ceil(Math.log(target / latestNet) / Math.log(g)) + 2);
+    // The same horizon the ladder below refuses to date past: one number, so the chart
+    // and the rungs under it cannot disagree about how far ahead this page looks.
+    horizon = Math.min(
+      PROJECTION_HORIZON_YEARS,
+      Math.ceil(Math.log(target / latestNet) / Math.log(g)) + 2,
+    );
   }
   return Array.from({ length: horizon + 1 }, (_, y) => ({
     year: startYear + y,

@@ -157,7 +157,8 @@
       "deleteConfirm": "Delete"
     },
     "total": {
-      "label": "Gathered across all your goals"
+      "withCushion": "Gathered across your projects and your cushion",
+      "projects": "Gathered across your projects"
     }
   },
   "picker": {

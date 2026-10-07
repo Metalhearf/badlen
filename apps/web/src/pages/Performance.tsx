@@ -21,18 +21,32 @@ import { PerformanceInvestmentsCard } from './performance/InvestmentsCard';
 import { MonthlyHeatmapCard } from './performance/MonthlyHeatmapCard';
 
 /**
- * Whether this page has literally nothing to draw. Every card below rests on a month-end
- * series, and on a book that owns nothing there is none: three empty frames and a metric
- * grid of dashes is not an answer to "what is this page", so one card answers it instead.
+ * Whether this page has anything to measure, which is not whether the answer carries rows.
+ *
+ * Every figure here describes the invested portfolio, so what makes the page mute is an
+ * empty invested book and nothing else. The question it used to ask was whether the whole
+ * answer was empty, and a current account is enough to fill it: one snapshot gives
+ * `annual` a line and `monthly` a row of twelve nulls, so the five series were no longer
+ * all empty while there was still not one invested euro to measure. The reader who had
+ * just done what the welcome card asked of them, add a first account, lost the sentence
+ * that says what this page is for and got the metric grid of dashes this very guard
+ * exists to spare them.
+ *
+ * `linesWithoutPrice` counts with the rest: a line nothing quotes is left out of every
+ * figure, but the reader owns it, and the page then has a reserve to state rather than an
+ * invitation to add an account they already have.
+ *
+ * The history is the second half of the question, and it is what keeps a book sold since
+ * from going mute: no invested line today, but months that really returned something, and
+ * the heatmap, the annual table and the drawdown all still have an answer.
  */
 function hasNothingToShow(perf: PerformanceData): boolean {
-  return (
-    perf.annual.length === 0 &&
-    perf.monthly.length === 0 &&
-    perf.monthlyNet.length === 0 &&
-    perf.drawdownPerf.series.length === 0 &&
-    !perf.summary.investedValue
-  );
+  // Each count read on its own rather than added: a server that does not send
+  // `linesWithoutPrice` would turn the sum into a `NaN`, and a `NaN` is not greater than
+  // zero, so one missing field would send a reader with a full book to the empty state.
+  const { investedLines, linesWithoutPrice } = perf.lotCoverage;
+  if (investedLines > 0 || linesWithoutPrice > 0) return false;
+  return !perf.monthly.some((row) => row.values.some((value) => value !== null));
 }
 
 export function Performance() {
@@ -92,7 +106,14 @@ export function Performance() {
           help={t('performance.empty.help')}
           action={
             <Link to="/ajouter">
-              <Button>{t('performance.empty.cta')}</Button>
+              {/* The way in depends on what the reader already owns. "Ajouter un compte"
+                  under a book that holds a current account and a passbook asks for the
+                  one thing already done; what is missing there is an invested line. */}
+              <Button>
+                {t(
+                  perf.summary.totalValue ? 'performance.empty.ctaInvest' : 'performance.empty.cta',
+                )}
+              </Button>
             </Link>
           }
           footnote={t('performance.empty.footnote')}

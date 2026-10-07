@@ -50,6 +50,8 @@
   "date.month": "MM",
   "date.year": "AAAA",
   "date.readAs": "Lu comme le {{date}}",
+  "date.notADay": "Ce jour n'existe pas au calendrier.",
+  "date.incomplete": "Saisissez une date complète, avec l'année en quatre chiffres.",
   "sort.by": "Trier par",
   "sort.ascending": "Ordre croissant",
   "sort.descending": "Ordre décroissant",

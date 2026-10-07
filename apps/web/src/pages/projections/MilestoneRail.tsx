@@ -1,5 +1,12 @@
 import { Fragment, type CSSProperties } from 'react';
-import { formatMonth, formatThreshold, type Milestone } from './milestone';
+import { useTranslation } from 'react-i18next';
+import {
+  beyondHorizon,
+  formatMonth,
+  formatThreshold,
+  PROJECTION_HORIZON_YEARS,
+  type Milestone,
+} from './milestone';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -65,8 +72,16 @@ function legFill(share: number, vertical: boolean): CSSProperties {
   };
 }
 
-/** The month a rung was crossed, or the month it is dated for, or neither. */
+/**
+ * The month a rung was crossed, or the month it is dated for, or why it carries no date.
+ *
+ * A date past the horizon the card draws is replaced by the distance itself: "au-delà de
+ * 40 ans" is what the model really says there, where "avr. 2149" dressed the same
+ * statement as a forecast. A rung with no date at all keeps the dash: the rate is zero or
+ * negative, or the net worth is, and there is no distance to state either.
+ */
 function RungDate({ milestone, isNext }: { milestone: Milestone; isNext: boolean }) {
+  const { t } = useTranslation('analytics');
   if (milestone.reached) {
     return (
       <span className="inline-flex items-center gap-1 tnum text-positive">
@@ -75,10 +90,17 @@ function RungDate({ milestone, isNext }: { milestone: Milestone; isNext: boolean
       </span>
     );
   }
-  if (milestone.projected) {
+  if (milestone.projected && !beyondHorizon(milestone.projected)) {
     return (
       <span className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}>
         {formatMonth(milestone.projected)}
+      </span>
+    );
+  }
+  if (milestone.projected) {
+    return (
+      <span className="text-ink-faint">
+        {t('projections.scale.beyond', { years: PROJECTION_HORIZON_YEARS })}
       </span>
     );
   }

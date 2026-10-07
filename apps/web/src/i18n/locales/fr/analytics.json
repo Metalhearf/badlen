@@ -92,7 +92,8 @@
       "title": "Pas encore d'historique",
       "help": "Votre patrimoine dans le temps : sa valeur, sa plus forte baisse, sa répartition.",
       "cta": "Ajouter un compte",
-      "footnote": "Le premier point apparaît dès demain ; la courbe se lit après quelques mois."
+      "footnote": "Le premier point apparaît dès demain ; la courbe se lit après quelques mois.",
+      "waiting": "Votre premier point est enregistré ; le deuxième arrive demain, et la courbe se lit après quelques mois."
     }
   },
   "projections": {
@@ -119,7 +120,8 @@
       "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
       "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
       "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, début 2024, France hors Mayotte.",
-      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, vous n'êtes pas en retard : vous n'êtes pas composé pareil."
+      "caveat": "Un patrimoine de ménage couvre une ou plusieurs personnes et tient surtout à la résidence principale. Locataire, ou logement non suivi ici, vous n'êtes pas en retard : vous n'êtes pas composé pareil.",
+      "beyond": "au-delà de {{years}} ans"
     },
     "own": {
       "title": "Votre jalon",
@@ -193,6 +195,7 @@
       "title": "Pas encore de performance à mesurer",
       "help": "Votre portefeuille investi face à un indice : TRI, volatilité, pire baisse, mois par mois.",
       "cta": "Ajouter un compte",
+      "ctaInvest": "Ajouter un investissement",
       "footnote": "TRI, volatilité et comparaison demandent en plus des lots datés, saisis ligne par ligne."
     }
   },

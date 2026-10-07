@@ -266,3 +266,81 @@ describe('a date that reads two ways', () => {
     expect(field().getAttribute('aria-describedby')).toBe(spelled()!.id);
   });
 });
+
+/**
+ * A date the box could not read used to leave no trace at all: the text stood, the field
+ * carried no mark, no sentence appeared, and the only thing that moved was a Save button
+ * going grey somewhere else in the form. `31/02/2026` is the case that matters, because
+ * it is a finished date and a day the calendar does not have.
+ */
+describe('a date the box could not read', () => {
+  const refusal = () =>
+    screen.queryByText(/calendrier|calendar|date complète|complete date/) as HTMLElement | null;
+
+  afterEach(async () => {
+    cleanup();
+    await reader('locale', 'fr');
+  });
+
+  it('says a day the calendar does not have, as soon as it is typed', async () => {
+    await reader('dmy');
+    const seen: string[] = [];
+    render(<Controlled initial="" seen={seen} />);
+    fireEvent.change(field(), { target: { value: '31/02/2026' } });
+
+    // The form is handed the empty day, which is exactly why the box has to speak.
+    expect(seen.at(-1)).toBe('');
+    expect(refusal()?.textContent).toBe("Ce jour n'existe pas au calendrier.");
+    expect(field().getAttribute('aria-invalid')).toBe('true');
+    expect(field().getAttribute('aria-describedby')).toBe(refusal()!.id);
+  });
+
+  it('waits for the way out before calling a half-typed date incomplete', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '15/01' } });
+    // Still being typed: scolding here would scold every reader halfway through a date.
+    expect(refusal()).toBeNull();
+    expect(field().getAttribute('aria-invalid')).toBeNull();
+
+    fireEvent.blur(field());
+    expect(refusal()?.textContent).toBe(
+      "Saisissez une date complète, avec l'année en quatre chiffres.",
+    );
+  });
+
+  it('takes it back as soon as the box reads a day again', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '31/02/2026' } });
+    expect(refusal()).toBeTruthy();
+
+    fireEvent.change(field(), { target: { value: '07/10/2026' } });
+    expect(refusal()).toBeNull();
+    expect(field().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('says nothing about an empty box, which is a day being taken away', async () => {
+    await reader('dmy');
+    render(<Controlled initial="2026-04-03" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '' } });
+    fireEvent.blur(field());
+    expect(refusal()).toBeNull();
+  });
+
+  it('says nothing about a date it did read', async () => {
+    await reader('dmy');
+    render(<Controlled initial="" seen={[]} />);
+    for (const typed of ['25/12/2026', '2026-09-03', '3 septembre 2026']) {
+      fireEvent.change(field(), { target: { value: typed } });
+      expect(refusal(), typed).toBeNull();
+    }
+  });
+
+  it('speaks English to an English reader', async () => {
+    await reader('dmy', 'en');
+    render(<Controlled initial="" seen={[]} />);
+    fireEvent.change(field(), { target: { value: '31/02/2026' } });
+    expect(refusal()?.textContent).toBe('That day is not on the calendar.');
+  });
+});

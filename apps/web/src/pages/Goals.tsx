@@ -144,9 +144,16 @@ export function Goals() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg tracking-tight">{t('goal.section')}</h2>
+                {/* The figure counts every euro claimed by every goal on this page, the
+                    cushion above included, and it is printed under "Vos projets": a
+                    reader added the two projects under it, read 6 000 and was shown
+                    18 000. The sum is right, so what had to change is the sentence,
+                    which now names the cushion while there is one to name. */}
                 <p className="mt-0.5 text-sm text-ink-soft">
                   <MoneyText>
-                    {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
+                    {`${t(cushion ? 'goal.total.withCushion' : 'goal.total.projects')} : ${formatEur(
+                      sumFunded(everyGoal, rows),
+                    )}`}
                   </MoneyText>
                 </p>
               </div>

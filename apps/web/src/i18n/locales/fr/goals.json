@@ -157,7 +157,8 @@
       "deleteConfirm": "Supprimer"
     },
     "total": {
-      "label": "Réuni sur l'ensemble de vos objectifs"
+      "withCushion": "Réuni sur vos projets et votre matelas",
+      "projects": "Réuni sur vos projets"
     }
   },
   "picker": {

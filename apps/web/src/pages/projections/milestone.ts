@@ -29,6 +29,26 @@ export function formatThreshold(v: number): string {
   return formatEur(v, { decimals: Number.isInteger(v) ? 0 : 2 });
 }
 
+/**
+ * How far ahead this page is willing to date anything.
+ *
+ * It is the horizon the curve above the ladder is drawn to, and that is the whole of the
+ * argument: a rung dated under a chart that stops in forty years is a date the page
+ * itself does not draw. The server keeps dating further, up to its own thousand-year
+ * ceiling, which is there so a rate a hair above zero cannot overflow a `Date`; read as a
+ * reading horizon it put "avr. 2149" under the million for a reader holding a current
+ * account, a figure that is arithmetically true and tells nobody anything.
+ */
+export const PROJECTION_HORIZON_YEARS = 40;
+
+/** Whether a dated rung falls past that horizon, counted in whole months from this one. */
+export function beyondHorizon(ym: string, now = new Date()): boolean {
+  const [y, m] = ym.split('-').map(Number);
+  if (!y || !m) return false;
+  const months = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
+  return months > PROJECTION_HORIZON_YEARS * 12;
+}
+
 // "2021-04" -> "avr. 2021" (or "Apr 2021" in English).
 export function formatMonth(ym: string): string {
   const [y, m] = ym.split('-').map(Number);

@@ -50,6 +50,8 @@
   "date.month": "MM",
   "date.year": "YYYY",
   "date.readAs": "Read as {{date}}",
+  "date.notADay": "That day is not on the calendar.",
+  "date.incomplete": "Enter a complete date, with a four-digit year.",
   "sort.by": "Sort by",
   "sort.ascending": "Ascending order",
   "sort.descending": "Descending order",

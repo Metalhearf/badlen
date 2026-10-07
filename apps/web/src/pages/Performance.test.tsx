@@ -1,6 +1,7 @@
 import { beforeEach, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { GHOST_DELAY_MS } from '../components/ghost/GhostPage';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -139,10 +140,14 @@ function blockOrder(): string[] {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Inside a router, because the one branch this page owns outright, the empty state,
+  // offers a way out and a `Link` with no router above it takes the whole render down.
   return render(
-    <QueryClientProvider client={client}>
-      <Performance />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <Performance />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -585,5 +590,91 @@ describe('Performance', () => {
     const row = screen.getByText('Baisse depuis le sommet').closest('div.grid')!;
     expect(row.className).not.toContain('grid-cols-2');
     expect(row.children).toHaveLength(1);
+  });
+});
+
+/**
+ * What this page says to a reader who owns something and has invested none of it.
+ *
+ * The question it asks is what *it* measures, and it measures an invested portfolio: a
+ * current account produces a value, a snapshot and therefore a year in the annual table
+ * while there is still nothing to measure. The door used to be "is every series empty",
+ * and that reader, who had just done the one thing the welcome card asked of them, lost
+ * the sentence saying what the page is for and got a grid of dashes in its place.
+ */
+describe('a book with nothing invested in it', () => {
+  /** A current account and a passbook: value, one month of history, no invested line. */
+  const CASH_ONLY = {
+    ...COVERED,
+    summary: {
+      ...COVERED.summary,
+      totalValue: 10740.33,
+      investedValue: 0,
+      contributionsNet: null,
+      contributionsSource: null,
+      unrealizedGain: null,
+      unrealizedGainPct: null,
+      tri: null,
+      ttwr: null,
+      volatility: null,
+      sharpe: null,
+      feesTotal: 0,
+    },
+    lotCoverage: { investedLines: 0, linesWithLots: 0, linesWithoutLots: 0, linesWithoutPrice: 0 },
+    monthly: [{ year: 2026, values: Array<number | null>(12).fill(null), annual: null }],
+    annual: [
+      { year: 2026, start: 10740.33, end: 10740.33, perfPct: null, gainEur: null, apports: null },
+    ],
+    drawdownPerf: { current: 0, max: 0, series: [{ date: '2026-10-07', dd: 0 }] },
+  };
+
+  it('says what the page is for rather than drawing a grid of dashes', async () => {
+    get.mockResolvedValue(CASH_ONLY);
+    renderPage();
+
+    expect(await screen.findByText('Pas encore de performance à mesurer')).toBeTruthy();
+    expect(screen.queryByText('Performance des investissements')).toBeNull();
+    expect(screen.queryByText('Bilan annuel')).toBeNull();
+  });
+
+  it('asks for the thing that is missing, which is not an account', async () => {
+    get.mockResolvedValue(CASH_ONLY);
+    renderPage();
+    await screen.findByText('Pas encore de performance à mesurer');
+
+    // Two accounts already, so "Ajouter un compte" names the one step already taken.
+    expect(screen.getByRole('link', { name: 'Ajouter un investissement' })).toBeTruthy();
+  });
+
+  it('still asks for an account from a reader who owns nothing at all', async () => {
+    get.mockResolvedValue({ ...CASH_ONLY, summary: { ...CASH_ONLY.summary, totalValue: 0 } });
+    renderPage();
+    await screen.findByText('Pas encore de performance à mesurer');
+
+    expect(screen.getByRole('link', { name: 'Ajouter un compte' })).toBeTruthy();
+  });
+
+  it('keeps its figures for a book whose invested lines are all unquoted', async () => {
+    // Nothing quotes them, so every euro figure is a dash; the reader owns those lines
+    // all the same, and the page owes them the reserve rather than an invitation.
+    get.mockResolvedValue({
+      ...CASH_ONLY,
+      lotCoverage: { ...CASH_ONLY.lotCoverage, linesWithoutPrice: 2 },
+    });
+    renderPage();
+
+    expect(await screen.findByText('Performance des investissements')).toBeTruthy();
+    expect(screen.queryByText('Pas encore de performance à mesurer')).toBeNull();
+  });
+
+  it('keeps its figures for a book sold since, which still has months to show', async () => {
+    get.mockResolvedValue({
+      ...CASH_ONLY,
+      monthly: [{ year: 2024, values: [1.2, null, -0.4, ...Array(9).fill(null)], annual: 0.8 }],
+    });
+    renderPage();
+
+    expect(await screen.findByText('Performance des investissements')).toBeTruthy();
+    expect(screen.queryByText('Pas encore de performance à mesurer')).toBeNull();
   });
 });

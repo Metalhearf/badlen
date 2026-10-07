@@ -92,7 +92,8 @@
       "title": "No history yet",
       "help": "Your net worth over time: its value, its worst drawdown, its split.",
       "cta": "Add an account",
-      "footnote": "The first point appears tomorrow; the curve reads after a few months."
+      "footnote": "The first point appears tomorrow; the curve reads after a few months.",
+      "waiting": "Your first point is recorded; the second lands tomorrow, and the curve reads after a few months."
     }
   },
   "projections": {
@@ -119,7 +120,8 @@
       "standing": "Your net worth puts you ahead of {{share}} % of French households.",
       "standingHalf": "Your net worth puts you ahead of half of all French households.",
       "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, early 2024, France excluding Mayotte.",
-      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, you are not behind: you are made up differently."
+      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or your home is not tracked here, you are not behind: you are made up differently.",
+      "beyond": "beyond {{years}} years"
     },
     "own": {
       "title": "Your milestone",
@@ -193,6 +195,7 @@
       "title": "No performance to measure yet",
       "help": "Your invested portfolio against an index: IRR, volatility, worst drawdown, month by month.",
       "cta": "Add an account",
+      "ctaInvest": "Add an investment",
       "footnote": "IRR, volatility and the comparison additionally need dated lots, entered line by line."
     }
   },

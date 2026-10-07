@@ -679,3 +679,36 @@ describe('Projections: the independence card, relegated and named', () => {
     expect(link.getAttribute('href')).toBe('/outils/monte-carlo');
   });
 });
+
+/**
+ * The ladder dated the million at "avr. 2149" for a reader holding one current account.
+ *
+ * Arithmetically true at a constant rate, and a forecast nobody can read: the curve right
+ * above the rungs stops forty years out, so the page was dating something it does not
+ * draw. Past that horizon the rung says the distance instead, which is the only part of
+ * the statement that survives.
+ */
+describe('Projections: a rung nothing reaches in a lifetime', () => {
+  const FAR: Rung[] = [
+    decile(4600, 10, '2026-10'),
+    { threshold: 13200, share: 20, reached: null, projected: '2031-01', custom: false },
+    { threshold: 1000000, share: null, reached: null, projected: '2149-04', custom: false },
+  ];
+
+  it('says how far out it is rather than dating it', async () => {
+    answer(payload(FAR, 2540));
+    renderPage();
+    await settle();
+
+    expect(screen.queryByText('avr. 2149')).toBeNull();
+    expect(screen.getAllByText('au-delà de 40 ans').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the date of a rung the curve of this page reaches', async () => {
+    answer(payload(FAR, 2540));
+    renderPage();
+    await settle();
+
+    expect(screen.getAllByText('janv. 2031').length).toBeGreaterThan(0);
+  });
+});

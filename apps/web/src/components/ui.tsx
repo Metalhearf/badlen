@@ -13,7 +13,13 @@ import {
 } from 'react';
 import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
-import { dateInputPattern, readDateInput, renderDateInput, spellDate } from '../lib/date';
+import {
+  dateInputPattern,
+  dateRefusal,
+  readDateInput,
+  renderDateInput,
+  spellDate,
+} from '../lib/date';
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
@@ -603,6 +609,14 @@ function useDatePattern(fmt: DateFormat): string {
  * read the wrong way raises nothing, it just saves the wrong day. The line is dropped once
  * the box itself names the month, which is the same sentence said twice, and it waits for
  * the reader to type: a day the screen filled in is nobody's mistake to catch.
+ *
+ * **What it could not read is said out loud too.** `31/02/2026` reached `onChange` as the
+ * empty day and nothing else happened: no mark on the box, no sentence, and a Save button
+ * going grey across the form with no cause a reader could see. The absence of the line
+ * above is no signal either, since it only ever speaks about an ambiguous date. So the
+ * box says it itself, in the two cases `dateRefusal` tells apart: a day the calendar does
+ * not have is answered at once, and a date still being typed waits for the way out of the
+ * box, because `15/01` is halfway to a day and not a mistake.
  */
 export function DateField({
   id,
@@ -627,8 +641,12 @@ export function DateField({
   const pattern = useDatePattern(fmt);
   const auto = useId();
   const readId = `${id ?? auto}-read`;
+  const refusalId = `${id ?? auto}-refusal`;
   const [text, setText] = useState(() => renderDateInput(value, fmt));
   const [edited, setEdited] = useState(false);
+  // Whether the reader has left the box since their last keystroke, which is when a date
+  // that is merely unfinished becomes a date they are done with.
+  const [left, setLeft] = useState(false);
   useEffect(() => {
     setText((shown) =>
       value === (readDateInput(shown, fmt)?.iso ?? '') ? shown : renderDateInput(value, fmt),
@@ -640,6 +658,9 @@ export function DateField({
   const read = readDateInput(text, fmt);
   const understood =
     edited && read?.ambiguous && !/\p{L}/u.test(text) ? spellDate(read.iso) : undefined;
+  // Why nothing was read, and whether it is time to say so: see the note above.
+  const refusal = edited && !read && text.trim() !== '' ? dateRefusal(text, fmt) : undefined;
+  const refused = refusal === 'noSuchDay' || (refusal && left) ? refusal : undefined;
   return (
     <div>
       <TextField
@@ -649,14 +670,17 @@ export function DateField({
         // Digits are all the box ever needs, whatever notation it writes back in.
         inputMode="numeric"
         placeholder={placeholder ?? pattern}
-        aria-describedby={understood ? readId : undefined}
+        aria-invalid={refused ? true : undefined}
+        aria-describedby={refused ? refusalId : understood ? readId : undefined}
         value={text}
         onChange={(e) => {
           setEdited(true);
+          setLeft(false);
           setText(e.target.value);
           onChange(readDateInput(e.target.value, fmt)?.iso ?? '', e.target.value);
         }}
         onBlur={() => {
+          setLeft(true);
           setText((shown) => {
             const day = readDateInput(shown, fmt);
             return day ? renderDateInput(day.iso, fmt) : shown;
@@ -664,7 +688,12 @@ export function DateField({
           onBlur?.();
         }}
       />
-      {understood && (
+      {refused && (
+        <span id={refusalId} aria-live="polite" className="mt-1.5 block text-xs text-negative">
+          {t(refused === 'noSuchDay' ? 'date.notADay' : 'date.incomplete')}
+        </span>
+      )}
+      {understood && !refused && (
         <span id={readId} aria-live="polite" className="mt-1.5 block text-xs text-ink-faint">
           {t('date.readAs', { date: understood })}
         </span>

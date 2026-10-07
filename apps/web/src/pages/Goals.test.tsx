@@ -755,3 +755,31 @@ describe('Goals: one screen', () => {
     expect(screen.getByText('50 %')).toBeTruthy();
   });
 });
+
+/**
+ * "Réuni sur l'ensemble de vos objectifs : 18 000,00 €" sat under the heading "Vos
+ * projets", over two projects holding 0 and 6 000: the reader adds what is in front of
+ * them and reads 18 000. The figure was right, the cushion above is a goal and its
+ * account is counted, so the sentence is what had to name it.
+ */
+describe('Goals: what the total over the projects counts', () => {
+  const total = () => screen.getByText(/Réuni sur/).textContent?.replace(/\s/g, ' ') ?? '';
+
+  it('names the cushion while there is one in the figure', async () => {
+    mount({
+      cushion: cushion({ accountIds: ['acc-livret'] }),
+      goals: [project({ accountIds: [] }), project({ id: 'goal-2', accountIds: ['acc-courant'] })],
+    });
+    await settled();
+
+    // 20 000 on the cushion's passbook plus 2 300 on the project's current account.
+    expect(total()).toBe('Réuni sur vos projets et votre matelas : 22 300,00 €');
+  });
+
+  it('speaks of the projects alone when no cushion is set', async () => {
+    mount({ cushion: null, goals: [project({ accountIds: ['acc-courant'] })] });
+    await settled();
+
+    expect(total()).toBe('Réuni sur vos projets : 2 300,00 €');
+  });
+});

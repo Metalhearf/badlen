@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { stubElementRect } from '../test/rect';
 
@@ -106,10 +107,14 @@ function serve(analytics: unknown, dashboard: unknown = wealth()) {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // Inside a router: the empty state offers a way out, and a `Link` with no router above
+  // it takes the whole render down.
   return render(
-    <QueryClientProvider client={client}>
-      <Evolution />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <Evolution />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -257,5 +262,86 @@ describe('Evolution', () => {
       await screen.findByText('Portfolio evolution');
       expect(screen.getByText(/Dashed line and hollow point/)).toBeTruthy();
     });
+  });
+});
+
+/**
+ * One point is not a history.
+ *
+ * A reader who added their first account was handed "variation sur la période 0,00 € /
+ * 0,00 %", a largest drawdown of 0,00 % and a curve of a single dot: four figures all
+ * saying the same nothing, in place of the sentence that says what the page will show and
+ * when. What is waited for there is a day, not a decision, so the way out goes with it.
+ */
+describe('a history of one point', () => {
+  const ONE_POINT = {
+    rate: 5,
+    categories: [{ key: 'courant', label: 'Comptes courants' }],
+    series: [
+      {
+        date: '2026-10-07',
+        total: 10740.33,
+        titres: 0,
+        liquidites: 10740.33,
+        dettes: 0,
+        incomplete: false,
+      },
+    ],
+    drift: [{ date: '2026-10-07', byCat: { courant: 100 } }],
+    drawdown: { current: 0, max: 0, series: [{ date: '2026-10-07', dd: 0 }] },
+    milestones: [],
+    seriesGap: null,
+    seriesAssumption: null,
+  };
+
+  beforeEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('says so instead of drawing a curve of one dot', async () => {
+    renderWith(ONE_POINT);
+    expect(await screen.findByText("Pas encore d'historique")).toBeTruthy();
+    expect(screen.queryByText('Évolution du portefeuille')).toBeNull();
+    expect(screen.queryByText('Variation sur la période')).toBeNull();
+  });
+
+  it('waits for the second point rather than asking for an account again', async () => {
+    renderWith(ONE_POINT);
+    await screen.findByText("Pas encore d'historique");
+
+    expect(screen.queryByRole('link', { name: 'Ajouter un compte' })).toBeNull();
+    expect(screen.getByText(/le deuxième arrive demain/)).toBeTruthy();
+  });
+
+  it('still asks for an account when nothing has been recorded at all', async () => {
+    renderWith({
+      ...ONE_POINT,
+      series: [],
+      drift: [],
+      drawdown: { current: 0, max: 0, series: [] },
+    });
+    await screen.findByText("Pas encore d'historique");
+
+    expect(screen.getByRole('link', { name: 'Ajouter un compte' })).toBeTruthy();
+    expect(screen.getByText(/Le premier point apparaît dès demain/)).toBeTruthy();
+  });
+
+  it('draws the page as soon as there are two points to join', async () => {
+    renderWith({
+      ...ONE_POINT,
+      series: [
+        ...ONE_POINT.series,
+        {
+          date: '2026-10-08',
+          total: 10750,
+          titres: 0,
+          liquidites: 10750,
+          dettes: 0,
+          incomplete: false,
+        },
+      ],
+    });
+    expect(await screen.findByText('Évolution du portefeuille')).toBeTruthy();
+    expect(screen.queryByText("Pas encore d'historique")).toBeNull();
   });
 });

@@ -136,7 +136,16 @@ export function Evolution() {
       </GhostPage>
     );
 
-  const hasData = data.series.length > 0;
+  /* What this page draws is a movement, and one point is not one: a reader who added
+     their first account yesterday was handed "variation sur la période 0,00 € / 0,00 %",
+     a largest drawdown of 0,00 % and a curve of a single dot, which is four figures all
+     saying the same nothing. Two points is the first history there is anything to read
+     in. */
+  const hasHistory = data.series.length > 1;
+  // Which of the two silences this is: nothing recorded at all, or the first point
+  // recorded and the second not yet due. The second reader owns an account already, so
+  // the way out is not to add one, and the wait is a day rather than a decision.
+  const waitingForSecond = data.series.length === 1;
 
   return (
     <div className="flex flex-col gap-6">
@@ -145,21 +154,25 @@ export function Evolution() {
         <p className="mt-1 text-sm text-ink-soft">{t('evolution.subtitle')}</p>
       </div>
 
-      {!hasData ? (
+      {!hasHistory ? (
         /* The line it replaces said the points arrive "au fil des snapshots mensuels",
            which names the mechanism and not the condition: a snapshot of nothing is
            still nothing, so what a reader with no account has to do first is add one.
            The mechanism keeps its place, as the footnote, because it is the honest
-           answer to "and then how long". */
+           answer to "and then how long". With one point already recorded there is
+           nothing left to do, so the button goes and the footnote says what is being
+           waited for. */
         <EmptyState
           title={t('evolution.blank.title')}
           help={t('evolution.blank.help')}
           action={
-            <Link to="/ajouter">
-              <Button>{t('evolution.blank.cta')}</Button>
-            </Link>
+            waitingForSecond ? undefined : (
+              <Link to="/ajouter">
+                <Button>{t('evolution.blank.cta')}</Button>
+              </Link>
+            )
           }
-          footnote={t('evolution.blank.footnote')}
+          footnote={t(waitingForSecond ? 'evolution.blank.waiting' : 'evolution.blank.footnote')}
         />
       ) : (
         <>
