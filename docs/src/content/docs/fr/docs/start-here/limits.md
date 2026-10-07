@@ -232,8 +232,9 @@ d'un prêt est un chiffre que vous énoncez, à une date, et que vous corrigez p
 était faux. Badlen garde chaque solde énoncé et en construit l'historique ; il n'en devine
 jamais un.
 
-Ce qu'il résout seul, c'est le cours d'un titre. Une ligne se déclare par son ISIN et une
-quantité, et le cours vient d'une source extérieure sans que vous le saisissiez. Le calcul
+Ce qu'il résout seul, c'est le cours d'un titre. Un titre détenu dans un compte est ce que
+Badlen appelle **une ligne** : elle se déclare par son ISIN et une quantité, et le cours
+vient d'une source extérieure sans que vous le saisissiez. Le calcul
 est donc automatique et la saisie déclarative. Un portefeuille laissé intact pendant six
 mois rapporte donc des soldes vieux de six mois, honnêtement étiquetés comme tels.
 
@@ -263,9 +264,9 @@ enregistré avec la devise dans laquelle il est venu et tenu hors de chaque chif
 qu'additionner une clôture en dollars dans un total en euros donne un chiffre faux plutôt
 qu'un chiffre manquant.
 
-La conséquence est la partie à peser. Un titre coté hors euro est une ligne qu'aucun total
-ne peut valoriser. Elle est comptée parmi les lignes sans cours et la devise est nommée à
-côté d'elle, sur chaque compte et sur chaque rangée du tableau des lignes. Un compte
+La conséquence est la partie à peser. Une ligne cotée hors euro est une ligne qu'aucun
+total ne peut valoriser. Elle est comptée parmi les lignes sans cours et la devise est
+nommée à côté d'elle, sur chaque compte et sur chaque rangée du tableau des lignes. Un compte
 déclaré dans une autre devise est refusé à la création plutôt qu'ajouté à raison d'une
 unité pour une.
 

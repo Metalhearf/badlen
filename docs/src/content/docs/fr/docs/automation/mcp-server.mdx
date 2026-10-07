@@ -96,8 +96,8 @@ les autres continuent de fonctionner. Cochez les cinq.
 | `create_account` | Créer un compte où importer |
 | `set_balance` | Poser le solde d'un compte manuel sur un jour donné |
 | `add_holding` | Ajouter une ligne de fonds ou d'ETF par son ISIN, cours résolu automatiquement |
-| `reconcile_transactions` | Simulation : comparer un lot au compte sans rien écrire |
-| `import_transactions` | Écrire le lot, dédoublonné |
+| `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire |
+| `import_transactions` | Écrire l'envoi, dédoublonné |
 
 Aucun d'eux ne supprime quoi que ce soit.
 
@@ -106,8 +106,8 @@ Aucun d'eux ne supprime quoi que ce soit.
 Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les importer dans
 Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
 poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
-même relevé est sans danger : les doublons sont écartés. Ce que ce second appel fait du lot est sur
-la [page de l'import](/fr/docs/automation/import-statements/).
+même relevé est sans danger : les doublons sont écartés. Ce que ce second appel fait de l'envoi
+est sur la [page de l'import](/fr/docs/automation/import-statements/).
 
 ## Quand un appel échoue
 

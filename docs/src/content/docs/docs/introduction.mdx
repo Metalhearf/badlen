@@ -3,16 +3,30 @@ title: Introduction
 description: 'What Badlen is and what it holds: eleven account types, the screens that read them, and the course and simulators that ship beside the figures.'
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 Badlen records what a household owns, values what it can, and keeps the history. All of
 it runs on one machine of your own, from two containers, and nothing leaves it. Eleven
 account types cover the ordinary shapes: current and savings accounts, securities
-accounts, equity savings plans, life insurance, crypto wallets, crowdlending, property,
-loans, physical objects, and a catch-all. They are filed under ten categories, each with
-its own screen. A household here is one account: a second person on the same instance
-keeps an estate of their own that neither of you sees from the other, as [Managing
-users](/docs/administration/users/) describes.
+accounts (CTO), equity savings plans (PEA), life insurance, crypto wallets, crowdlending,
+property, loans, physical objects, and a catch-all. They are filed under ten categories,
+each with its own screen. A household here is one account: a second person on the same
+instance keeps an estate of their own that neither of you sees from the other, as
+[Managing users](/docs/administration/users/) describes.
+
+<Aside type="note" title="Three French names, kept as they are">
+Badlen is a French product, and the rest of this site uses the short French names: an
+English one would name a different thing.
+
+- A **PEA** (*plan d'épargne en actions*) is an equity savings plan: a share and fund
+  account with a ceiling on what you pay into it, whose gains leave income tax behind
+  once it is five years old.
+- A **CTO** (*compte-titres ordinaire*) is a plain securities account: no ceiling, no
+  waiting period, and every gain taxed the year you take it.
+- **Life insurance** (*assurance-vie*) is not a death-benefit policy. It is a savings
+  contract holding funds and shares of its own, beside a capital-guaranteed pocket called
+  a **euro fund**, and it has a tax break of its own after eight years.
+</Aside>
 
 The interface itself reads in French or English, picked in Settings and switched whenever
 you like. The addresses stay French in both: `/patrimoine` is the wealth screen whichever

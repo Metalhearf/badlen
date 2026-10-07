@@ -214,9 +214,10 @@ The value of a current account, a savings book, a life-insurance contract, a pro
 a loan is a figure you state, on a date, and correct later if it was wrong. Badlen keeps
 every stated balance and builds the history from them; it never guesses one.
 
-What it does resolve by itself is the price of a security. A holding is declared by its
-ISIN and a quantity, and the quote comes from an outside source without you typing it. So
-the arithmetic is automatic and the input is declarative. A portfolio left untouched for
+What it does resolve by itself is the price of a security. One security held inside an
+account is what Badlen calls **a line**: you declare it by its ISIN and a quantity, and
+the quote comes from an outside source without you typing it. So the arithmetic is
+automatic and the input is declarative. A portfolio left untouched for
 six months therefore reports six-month-old balances, honestly labelled as such.
 
 Three sources answer, and none of them is an account you open:
@@ -230,7 +231,8 @@ by its public address is read from the chain itself instead.
 
 So what Badlen quotes is what those three can name: ETFs, shares and funds that have an
 ISIN and a listing, and the coins CoinGecko carries. What they do not quote is everything
-else you hold: a euro fund, an SCPI, a life-insurance contract, a property, a savings
+else you hold: a euro fund, an SCPI (the French unlisted property fund, shares in a
+landlord rather than in a building), a life-insurance contract, a property, a savings
 book, a loan. Those have no listing anywhere, so their value is the figure you state.
 
 ## Three things it does not have yet
@@ -242,9 +244,9 @@ is no exchange-rate source. A quote arriving in another currency is stored with 
 currency it came in and kept out of every figure, because summing a dollar close into a
 euro total is a wrong figure rather than a missing one.
 
-The consequence is the part to weigh. A security quoted outside the euro is a line no
-total can value. It is counted among the unpriced holdings and the currency is named next
-to it, on each account and on each position row. An account declared in another currency
+The consequence is the part to weigh. A line quoted outside the euro is one no total can
+value. It is counted among the unpriced lines and the currency is named next to it, on
+each account and in the table of your lines. An account declared in another currency
 is refused at creation rather than added one for one.
 
 What is missing is a rate source and the reading that would go with it, not a redesign.

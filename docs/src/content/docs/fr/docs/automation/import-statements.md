@@ -1,6 +1,6 @@
 ---
 title: Importer des relevés
-description: La route unique par laquelle arrive un lot d'opérations, la forme qu'il doit avoir, et comment Badlen décide qu'une ligne est déjà là.
+description: La route unique par laquelle arrive un envoi d'opérations, la forme qu'il doit avoir, et comment Badlen décide qu'une ligne est déjà là.
 sidebar:
   order: 3
 ---
@@ -39,9 +39,9 @@ le temps que l'API le lise, et une quantité perd ses derniers chiffres en chemi
 envoie un est refusé.
 
 Le schéma accepte aussi `type`, `counterparty` et `category`, mais l'import ne les écrit pas sur la
-ligne. Les catégories d'un lot sont seulement comptées : la simulation ci-dessous rapporte combien
-de lignes sont arrivées sans catégorie, pour que vous pressiez ensuite **Recatégoriser** sur
-**Réglages → Catégories**.
+ligne. Les catégories d'un envoi sont seulement comptées : la simulation ci-dessous rapporte
+combien de lignes sont arrivées sans catégorie, pour que vous pressiez ensuite **Recatégoriser**
+sur **Réglages → Catégories**.
 
 ## Les doublons
 
@@ -50,14 +50,14 @@ minuscules. Une ligne dont le compte porte déjà l'empreinte est écartée, et 
 danger le renvoi du même relevé.
 
 Deux opérations identiques le même jour (deux paiements par carte du même montant chez le même
-commerçant) ne sont pas doublons l'une de l'autre. Elles sont rangées séparément au sein du lot, si
-bien que les deux atterrissent. Ce rang n'appartient qu'au lot, ce qui a une conséquence qu'il vaut
-mieux connaître :
+commerçant) ne sont pas doublons l'une de l'autre. Elles sont rangées séparément au sein de
+l'envoi, si bien que les deux atterrissent. Ce rang n'appartient qu'à l'envoi, ce qui a une
+conséquence qu'il vaut mieux connaître :
 
-:::caution[Envoyez un relevé en un seul lot]
-Le rang dépend du lot et jamais de ce qui est stocké. Deux lignes identiques envoyées en deux lots
-d'une ligne ressemblent à deux fois la même opération, et une seule est écrite. Envoyées ensemble,
-les deux le sont.
+:::caution[Un relevé, un seul envoi]
+Le rang dépend de l'envoi et jamais de ce qui est stocké. Deux lignes identiques réparties sur deux
+envois d'une ligne ressemblent à deux fois la même opération, et une seule est écrite. Envoyées
+ensemble, les deux le sont.
 :::
 
 Une opération que vous avez supprimée après un import antérieur reste connue. Badlen garde une
@@ -67,10 +67,11 @@ n'est pas réécrite.
 ## La simulation
 
 `POST /api/v1/import/reconcile` prend exactement le même corps et n'écrit rien. Elle répond avec la
-répartition du lot (combien de lignes sont nouvelles, combien sont déjà là, combien sont enterrées),
-plus sa plage de dates, les totaux entrants et sortants, combien d'opérations le compte porte déjà
-et jusqu'à quelle date, et les lignes qui correspondent à une date et à un montant existants sous un
-libellé différent. Elle renvoie aussi les questions qui valent d'être posées avant de valider.
+répartition de l'envoi (combien de lignes sont nouvelles, combien sont déjà là, combien sont
+enterrées), plus sa plage de dates, les totaux entrants et sortants, combien d'opérations le
+compte porte déjà et jusqu'à quelle date, et les lignes qui correspondent à une date et à un
+montant existants sous un libellé différent. Elle renvoie aussi les questions qui valent d'être
+posées avant de valider.
 
 Les deux appels comptent par la même fonction et l'import répond avec les mêmes chiffres, si bien
 que ce que la simulation annonce est ce que l'écriture fait.
