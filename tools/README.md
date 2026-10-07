@@ -96,13 +96,19 @@ ports and its two database containers are refused in the script rather than in a
 ## `api-reference.mjs` — the reference for the surface a key opens
 
 ```sh
-pnpm api:reference          # write docs/api-v1.md
-pnpm api:reference:check    # fail if it no longer matches the code
+pnpm api:reference          # write the reference page, in both languages
+pnpm api:reference:check    # fail if either no longer matches the code
 ```
 
-Writes `docs/api-v1.md`: every route an API key reaches, each with the scope it requires,
-the body it accepts and the shape it answers (the file counts them, so this does not). Needs no server and no database;
-it builds the TypeScript program of `apps/api` and reads it.
+Writes the documentation site's REST API reference -- every route an API key reaches, each with the
+scope it requires, the body it accepts and the shape it answers (the page counts them, so this does
+not). Two files, `docs/src/content/docs/docs/automation/api-reference.md` and its French twin under
+`docs/src/content/docs/fr/`: the body is the same English the controller is written in and is not
+translatable, so the French page is generated too, carrying a Starlight header and a note of its own
+saying why the rest is in English. Left to Starlight, `/fr/docs/automation/api-reference/` would
+serve the English page whole under `<html lang="fr">`, with the English title in the French sidebar
+and no notice of any kind -- measured on the built site rather than assumed. Needs no server and no
+database; it builds the TypeScript program of `apps/api` and reads it.
 
 Where each half comes from, because that is what keeps it honest. The verb, the path and
 the scope come from the decorator nodes of `PublicApiController` -- not from a regex over

@@ -60,11 +60,12 @@ pnpm -r build
 The suites needing a real PostgreSQL skip themselves out of that run, and CI asserts none
 of them did. Replay them as CI does, on a port of your own: `PG_PORT=55613 pnpm live`.
 
-<Aside type="caution" title="Two files are generated, not written">
-  `docs/api-v1.md` comes from the controller, and a test re-runs the generator and fails on any
-  difference, so a route or a scope you change reddens the API suite until `pnpm api:reference`
-  rewrites it. The Prisma client is generated too, so after editing `schema.prisma` re-run it with
-  `pnpm --filter @badlen/api prisma:generate`.
+<Aside type="caution" title="Two things are generated, not written">
+  The [REST API reference](/docs/automation/api-reference/) comes from the controller, both
+  language versions of it, and a test re-runs the generator and fails on any difference, so a
+  route or a scope you change reddens the API suite until `pnpm api:reference` rewrites them. The
+  Prisma client is generated too, so after editing `schema.prisma` re-run it with `pnpm --filter
+  @badlen/api prisma:generate`.
 </Aside>
 
 ## Opening a pull request

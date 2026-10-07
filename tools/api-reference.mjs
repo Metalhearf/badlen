@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes `docs/api-v1.md`: the reference for the surface a scoped API key exposes.
+ * Writes the documentation site's page for the surface a scoped API key exposes.
  *
  * The reference is generated from the TypeScript program of `apps/api`, never typed by
  * hand, because a hand-written one rots the day a route moves and rots silently: a path
@@ -21,21 +21,99 @@
  * metadata of the same class (`Reflect.getMetadata`) and holds this file's output against
  * it: two independent readings of one truth, agreeing.
  *
- * Deliberately a file in the repository and not a page the app serves. A reference route
- * would be a second surface to authenticate, and the app has no business shipping a
- * convenience endpoint nobody asked for.
+ * Deliberately a page of the documentation site and not a route the app serves. A
+ * reference route would be a second surface to authenticate, and the app has no business
+ * shipping a convenience endpoint nobody asked for. The site, on the other hand, is where
+ * a reader lands: the page next to this one says how to issue a key, and until this file
+ * wrote into `src/content/docs/`, what that key opened was only readable in the
+ * repository.
+ *
+ * Which is why the Starlight frontmatter below is written here rather than kept by hand at
+ * the top of the generated file: a header typed into the page would be gone at the first
+ * regeneration, and the build would then refuse a page with no title.
  */
 import ts from 'typescript';
 import prettier from 'prettier';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = join(REPO, 'apps', 'api');
 const CONTROLLER = join(API, 'src', 'api-keys', 'public-api.controller.ts');
 const MAIN = join(API, 'src', 'main.ts');
-const OUT = join(REPO, 'docs', 'api-v1.md');
+const SITE = join(REPO, 'docs', 'src', 'content', 'docs');
+/**
+ * The French half of the site puts one of these before a colon, as `docs/TRANSLATION.md`
+ * requires. Spelled as an escape and not as the character itself: a no-break space inside
+ * a source file is what `no-irregular-whitespace` exists to refuse, and nothing in the
+ * editor tells it apart from an ordinary one.
+ */
+const NBSP = '\u00a0';
+/**
+ * The page, in each language the site is written in.
+ *
+ * Two files and not one, carrying the same English body. The site is bilingual and this
+ * body is not translatable: it is the controller's own paths, scopes and field names, and
+ * a hand-translated copy would be overwritten by the next run anyway.
+ *
+ * Leaving the French side to Starlight was the other way, and it was measured before it
+ * was refused. With the page present in the default locale only, `/fr/docs/...` is still
+ * built and still answers: it serves the English page whole, with the English title in
+ * the French sidebar and the English heading on the page, under `<html lang="fr">`, and
+ * says nothing at all about why -- no banner, no note, not a word. (Starlight 0.42: the
+ * notice its documentation describes for untranslated content is not rendered here.) So a
+ * French reader meets an English page with no explanation, announced in the column by a
+ * label in a language the rest of the column is not in, and read aloud in French by a
+ * screen reader because the document claims to be French.
+ *
+ * The French page is therefore generated too: it carries a title, a description, a
+ * sidebar label and one note of its own saying why the rest is in English. Everything
+ * under that note is the same generated matter as the English page, so there is nothing
+ * to keep up to date -- one run writes both, and the two files are always touched by the
+ * same commit, which is also what keeps `tools/translation-status.mjs` quiet.
+ *
+ * `prose` is what each of them says before the generated matter starts. Everything below
+ * it comes from the code and is the same in both.
+ */
+const PAGES = [
+  {
+    out: join(SITE, 'docs', 'automation', 'api-reference.md'),
+    label: 'REST API',
+    title: 'REST API reference',
+    description:
+      'Every route a scoped API key reaches, each with the scope it requires, the body it accepts and the answer it sends back.',
+    prose: (prefix, count) =>
+      `The \`/${prefix}/v1\` surface: the ${count} routes an API key reaches, and nothing else. The
+application's own routes are not here, because a key does not open them. Generated from
+\`apps/api/src/api-keys/public-api.controller.ts\` -- its decorators for the verb, the path and
+the scope, its DTO classes for the body, the compiler's own return type for the answer.
+[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.`,
+    note: '',
+  },
+  {
+    out: join(SITE, 'fr', 'docs', 'automation', 'api-reference.md'),
+    label: 'API REST',
+    title: "Référence de l'API REST",
+    description:
+      "Toutes les routes qu'une clé d'API atteint, avec la portée qu'elle exige, le corps qu'elle accepte et la réponse qu'elle renvoie.",
+    prose: (prefix, count) =>
+      `La surface \`/${prefix}/v1\`${NBSP}: les ${count} routes qu'une clé d'API atteint, et rien d'autre.
+Les routes propres à l'application ne sont pas ici, parce qu'une clé ne les ouvre pas. Engendré
+depuis \`apps/api/src/api-keys/public-api.controller.ts\` -- ses décorateurs pour le verbe, le
+chemin et la portée, ses classes DTO pour le corps, le type de retour du compilateur lui-même
+pour la réponse. [Clés API](/fr/docs/automation/api-keys/) est la page qui dit comment une clé
+est émise.`,
+    // The one sentence on this page that is addressed to a French reader rather than
+    // describing the API. It is here and not on the English page because it answers a
+    // question only a French reader asks.
+    note: `:::note
+Cette page est en anglais${NBSP}: elle est engendrée depuis le code, dont les chemins, les portées
+et les noms de champs sont en anglais. Les traduire donnerait une référence qui ne
+correspondrait à rien de ce que le serveur accepte.
+:::`,
+  },
+];
 const CLASS = 'PublicApiController';
 
 const VERBS = ['Get', 'Post', 'Put', 'Patch', 'Delete'];
@@ -92,7 +170,7 @@ function build() {
  *
  * It arrives as `any`, so without this the branch below prints it as `unknown` and the
  * run finishes successfully on a reference that states a shape no caller can send. What
- * `--check` then reports is that docs/api-v1.md "no longer matches the code", under an
+ * `--check` then reports is that the page "no longer matches the code", under an
  * instruction to run `pnpm api:reference` -- and following that instruction writes the
  * hole into the file and makes the gate green over it. One unresolved name is enough:
  * `savingsProduct?: "livret_a" | ... | "autre"` became `savingsProduct?: unknown`, and
@@ -476,16 +554,34 @@ function table(headers, rows) {
   ].join('\n');
 }
 
-function preamble(prefix, count) {
-  return `<!-- Generated from the code by \`pnpm api:reference\`. Do not edit by hand:
+/**
+ * The Starlight header, written by the generator because the page it sits on is.
+ *
+ * `title` is what the page announces and what its tab says; `sidebar.label` is the
+ * shorter word the column has room for, and `sidebar.order` puts the reference after the
+ * three pages that explain things, which is the order a reader needs them in. No heading
+ * of level one is written into the body below: Starlight draws one from `title`, and a
+ * second would be a page with two titles.
+ */
+function frontmatter(page) {
+  return [
+    '---',
+    `title: ${page.title}`,
+    `description: ${page.description}`,
+    'sidebar:',
+    `  label: ${page.label}`,
+    '  order: 4',
+    '---',
+  ].join('\n');
+}
+
+function preamble(page, prefix, count) {
+  return `${frontmatter(page)}
+
+<!-- Generated from the code by \`pnpm api:reference\`. Do not edit by hand:
      \`public-api-reference.test.ts\` regenerates it and fails on any difference. -->
 
-# The \`/${prefix}/v1\` surface
-
-The ${count} routes an API key reaches, and nothing else: the application's own routes are
-not here, because a key does not open them. Generated from
-\`apps/api/src/api-keys/public-api.controller.ts\` -- its decorators for the verb, the path
-and the scope, its DTO classes for the body, the compiler's own return type for the answer.
+${page.note ? `${page.note}\n\n` : ''}${page.prose(prefix, count)}
 
 Every route is authenticated by a bearer key and by nothing else. No cookie is consulted,
 so a signed-in browser session reaches none of this without one:
@@ -600,12 +696,14 @@ function reindent(line) {
     .join('\n');
 }
 
-function render() {
-  const built = build();
-  const prefix = globalPrefix();
-  const found = routes(built);
+/**
+ * One page, header included. The controller is read once for all of them: `build` is the
+ * expensive half of this script, and what it finds does not depend on which language the
+ * header is written in.
+ */
+function render(page, built, prefix, found) {
   return [
-    preamble(prefix, found.length),
+    preamble(page, prefix, found.length),
     scopeSection(prefix, found),
     summary(prefix, found),
     '## The routes one by one',
@@ -613,32 +711,51 @@ function render() {
   ].join('\n\n');
 }
 
-const formatted = await prettier.format(render(), {
-  ...(await prettier.resolveConfig(OUT)),
-  filepath: OUT,
-});
+/** The path a message names a page by: relative to the repository, as a reader types it. */
+const shown = (page) => relative(REPO, page.out);
 
-if (process.argv.includes('--check')) {
-  const current = (() => {
-    try {
-      return readFileSync(OUT, 'utf8');
-    } catch {
-      return '';
-    }
-  })();
-  if (current === formatted) {
-    console.log(`api-reference: docs/api-v1.md matches the code`);
-    process.exit(0);
-  }
-  console.error(
-    'api-reference: docs/api-v1.md no longer matches the code. Run `pnpm api:reference`.',
-  );
-  console.error(firstDifference(current, formatted));
-  process.exit(1);
+const built = build();
+const prefix = globalPrefix();
+const found = routes(built);
+
+const written = [];
+for (const page of PAGES) {
+  written.push({
+    page,
+    formatted: await prettier.format(render(page, built, prefix, found), {
+      ...(await prettier.resolveConfig(page.out)),
+      filepath: page.out,
+    }),
+  });
 }
 
-writeFileSync(OUT, formatted);
-console.log(`api-reference: wrote docs/api-v1.md`);
+if (process.argv.includes('--check')) {
+  // Every page is compared, and the first one that parted company stops the run: a
+  // language left behind is exactly the drift this mode exists to catch.
+  for (const { page, formatted } of written) {
+    const current = (() => {
+      try {
+        return readFileSync(page.out, 'utf8');
+      } catch {
+        return '';
+      }
+    })();
+    if (current === formatted) continue;
+    console.error(
+      `api-reference: ${shown(page)} no longer matches the code. Run \`pnpm api:reference\`.`,
+    );
+    console.error(firstDifference(current, formatted));
+    process.exit(1);
+  }
+  // One line per page, each ending on the words `public-api-reference.test.ts` looks for.
+  for (const { page } of written) console.log(`api-reference: ${shown(page)} matches the code`);
+  process.exit(0);
+}
+
+for (const { page, formatted } of written) {
+  writeFileSync(page.out, formatted);
+  console.log(`api-reference: wrote ${shown(page)}`);
+}
 
 /** Where the file on disk and the code part company, in the words of both. */
 function firstDifference(current, wanted) {

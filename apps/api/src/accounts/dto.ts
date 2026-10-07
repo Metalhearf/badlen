@@ -264,8 +264,8 @@ export class AddBalanceDto {
    * it: the caller's offset is the one thing the body does not carry.
    *
    * So an instant is a 400 that says what shape to send. This is the /v1 surface as well
-   * as the app's, and `docs/api-v1.md` prints the constraint for a key holder outside
-   * this repository.
+   * as the app's, and the documentation site's REST API reference prints the constraint
+   * for a key holder outside this repository.
    */
   @IsOptional()
   @Matches(ISO_DAY, says('balance.dateFormat'))

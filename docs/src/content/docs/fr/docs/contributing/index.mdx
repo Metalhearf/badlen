@@ -63,10 +63,11 @@ Les suites qui demandent un vrai PostgreSQL s'excluent elles-mêmes de ce passag
 vérifie qu'aucune ne l'a fait. Rejouez-les comme le fait la CI, sur un port à vous :
 `PG_PORT=55613 pnpm live`.
 
-<Aside type="caution" title="Deux fichiers sont générés, pas écrits">
-  `docs/api-v1.md` vient du contrôleur, et un test relance le générateur et échoue à la moindre
+<Aside type="caution" title="Deux choses sont générées, pas écrites">
+  La [référence de l'API REST](/fr/docs/automation/api-reference/) vient du contrôleur, ses deux
+  versions de langue comprises, et un test relance le générateur et échoue à la moindre
   différence, si bien qu'une route ou une portée que vous changez fait rougir la suite de l'API
-  jusqu'à ce que `pnpm api:reference` la réécrive. Le client Prisma est généré lui aussi : après
+  jusqu'à ce que `pnpm api:reference` les réécrive. Le client Prisma est généré lui aussi : après
   avoir modifié `schema.prisma`, relancez-le avec `pnpm --filter @badlen/api prisma:generate`.
 </Aside>
 

@@ -42,9 +42,9 @@ export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
 
 /**
  * The same line as a caller writes it: `currency` carries a default, so it is optional on
- * the way in and always present on the way out. `V1ImportDto` and `docs/api-v1.md` use
- * this one, since a body documented from the output type would demand a field the schema
- * fills in.
+ * the way in and always present on the way out. `V1ImportDto` and the generated REST API
+ * reference use this one, since a body documented from the output type would demand a
+ * field the schema fills in.
  */
 export type CanonicalTransactionInput = z.input<typeof canonicalTransactionSchema>;
 

@@ -42,9 +42,9 @@ export class V1ImportDto {
    * carried while nothing read the declaration. `@IsArray` is the whole of what
    * class-validator checks here on purpose, the lines themselves are parsed by
    * `canonicalTransactionSchema` in the import service, which answers 400 on a bad one,
-   * and the type says which schema that is. `docs/api-v1.md` prints the field from it, so
-   * a column added to the canonical line reaches the reference in the same edit instead of
-   * leaving it saying `unknown`.
+   * and the type says which schema that is. The generated REST API reference prints the
+   * field from it, so a column added to the canonical line reaches the reference in the
+   * same edit instead of leaving it saying `unknown`.
    */
   @IsArray(says('import.transactionsNotArray'))
   transactions!: CanonicalTransactionInput[];

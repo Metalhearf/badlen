@@ -125,8 +125,8 @@ A few ordering notes that mirror CI:
   `packages/shared/src` and leaves yesterday's `dist` behind it, and the API then reads the package
   through a `.d.ts` missing every export written since. What that looks like is not a stale build.
   It is a typecheck denying a name that is plainly in `domain.ts`, a suite throwing
-  `is not a function` out of a helper that exists, and `pnpm api:reference:check` reporting that
-  `docs/api-v1.md` drifted from a field it describes correctly. Run
+  `is not a function` out of a helper that exists, and `pnpm api:reference:check` reporting that the
+  REST API reference drifted from a field it describes correctly. Run
   `pnpm --filter @badlen/shared build` yourself before anything that is not one of those two
   commands -- `pnpm api:reference`, `pnpm knip`, a single `vitest` invocation inside a package.
 - The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
@@ -155,14 +155,15 @@ roundtrip file invoked twice because its two phases cannot share a database. It 
 container when it is done. About a minute, against a push and a wait. Each suite's own header also
 names a container and a command for running that one file alone.
 
-One more thing the four commands do cover, and that is worth knowing before it fails on you:
-`docs/api-v1.md` is generated, not written. `apps/api/src/api-keys/public-api-reference.test.ts`
-re-runs the generator on every `pnpm test` and fails on any difference, so a route added to
-`PublicApiController` -- or a DTO field, a validator, a scope -- reddens the API suite until the file
-is rewritten:
+One more thing the four commands do cover, and that is worth knowing before it fails on you: the
+documentation site's REST API reference is generated, not written. Both language versions of it are
+pages of the site -- `docs/src/content/docs/docs/automation/api-reference.md` and its French twin --
+and `apps/api/src/api-keys/public-api-reference.test.ts` re-runs the generator on every `pnpm test`
+and fails on any difference, so a route added to `PublicApiController` -- or a DTO field, a
+validator, a scope -- reddens the API suite until they are rewritten:
 
 ```sh
-pnpm api:reference          # write docs/api-v1.md
+pnpm api:reference          # write the reference page, in both languages
 pnpm api:reference:check    # what the suite does, on its own
 ```
 

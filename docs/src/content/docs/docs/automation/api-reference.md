@@ -1,12 +1,19 @@
+---
+title: REST API reference
+description: Every route a scoped API key reaches, each with the scope it requires, the body it accepts and the answer it sends back.
+sidebar:
+  label: REST API
+  order: 4
+---
+
 <!-- Generated from the code by `pnpm api:reference`. Do not edit by hand:
      `public-api-reference.test.ts` regenerates it and fails on any difference. -->
 
-# The `/api/v1` surface
-
-The 13 routes an API key reaches, and nothing else: the application's own routes are
-not here, because a key does not open them. Generated from
-`apps/api/src/api-keys/public-api.controller.ts` -- its decorators for the verb, the path
-and the scope, its DTO classes for the body, the compiler's own return type for the answer.
+The `/api/v1` surface: the 13 routes an API key reaches, and nothing else. The
+application's own routes are not here, because a key does not open them. Generated from
+`apps/api/src/api-keys/public-api.controller.ts` -- its decorators for the verb, the path and
+the scope, its DTO classes for the body, the compiler's own return type for the answer.
+[API keys](/docs/automation/api-keys/) is the page that says how a key is issued.
 
 Every route is authenticated by a bearer key and by nothing else. No cookie is consulted,
 so a signed-in browser session reaches none of this without one:

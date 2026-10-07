@@ -15,7 +15,8 @@ Your statements ──▶ Claude Code / Desktop (your subscription) ──▶ MC
 The server is a thin stdio bridge over the scoped-API-key surface (`/api/v1`). It holds
 no model; it just forwards calls to your running Badlen instance.
 
-Every route it forwards to is written down in [docs/api-v1.md](../../docs/api-v1.md),
+Every route it forwards to is written down in the documentation site's
+[REST API reference](https://badlen.fr/docs/automation/api-reference/),
 generated from the controller rather than typed by hand, so a tool that stops working
 can be checked against what the route actually accepts today.
 
