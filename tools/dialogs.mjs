@@ -20,6 +20,13 @@
  *  - **Does focus come back?** Closing an overlay destroys the element focus was on. If
  *    nothing catches it, focus falls to `<body>` and the next `Tab` restarts at the top of
  *    the document, three hundred stops from the row the visitor was on (2.4.3).
+ *  - **Can a mouse reach everything in it?** The four above are a keyboard visitor's, and
+ *    an overlay can pass all four while a mouse cannot finish the form: a panel taller
+ *    than the window with nothing to scroll has its last controls outside the window and
+ *    no gesture that brings them in (2.1.1 is about the keyboard, this one is the plain
+ *    fact that a button nobody can click is a button that is not there). Asked twice, at
+ *    the run's own window and at `REACH_HEIGHT`, because a tall panel fits a tall window
+ *    and the sweep's 900px default is taller than most laptops ever are.
  *
  * ## Why the openers are discovered and not written down
  *
@@ -69,6 +76,17 @@ const HEIGHT = Number(process.env.HEIGHT ?? 900);
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** `Tab` presses inside one overlay before the walk is called a lap. */
 const MAX_TABS = Number(process.env.MAX_TABS ?? 40);
+/**
+ * The short window every open overlay is also measured in.
+ *
+ * 660, which is about what a 1366x768 laptop leaves once the browser's own chrome is off
+ * it, and the width of the band where the entry dialog's Save button was unreachable. A
+ * run at `HEIGHT` alone answers for the window it ran in and for no other, which is how a
+ * dialog nobody could finish passed this sweep four times. Only the height changes: this
+ * app's layout branches on width, and a sweep that narrowed the window would be measuring
+ * a different set of components under the same names.
+ */
+const REACH_HEIGHT = Number(process.env.REACH_HEIGHT ?? 660);
 /** Controls pressed on one route, at most. A route that hits it is printed as truncated. */
 const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
 /**
@@ -89,7 +107,32 @@ const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
  * In this order because each one leaves the page where the next one has to start: the walk
  * begins wherever opening left focus, and the close has to happen with focus inside.
  */
+/**
+ * The fifth question, asked before the other four touch anything.
+ *
+ * Before, because the keyboard walk starts wherever opening left the focus and ends with
+ * the overlay closed, and there would be nothing left to measure after it.
+ *
+ * Twice, because reach is a fact about a panel AND a window: the same dialog is fine at
+ * 900 and unusable at 660. The short pass shrinks the height alone and puts it back; an
+ * overlay that did not survive the resize is reported as not asked rather than as clean.
+ */
+async function measureReach(page, overlay) {
+  const here = await page.evaluate(() => window.__dlg.reach());
+  if (HEIGHT <= REACH_HEIGHT) return { here, short: here, resized: false };
+
+  await page.setViewportSize({ width: WIDTH, height: REACH_HEIGHT });
+  // A resize re-runs the layout and, on this app, the width-driven branches of it. Given
+  // a moment rather than raced, since what is being measured is where boxes landed.
+  await page.waitForTimeout(150);
+  const short = await page.evaluate(() => window.__dlg.reach()).catch(() => null);
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT });
+  await page.waitForTimeout(150);
+  return { here, short, resized: true, overlay: overlay.signature };
+}
+
 async function measureOverlay(page, overlay) {
+  const reach = await measureReach(page, overlay);
   const walk = [];
   let leaked = null;
   let closedByTab = false;
@@ -134,6 +177,7 @@ async function measureOverlay(page, overlay) {
 
   return {
     ...overlay,
+    reach,
     tabs: walk.length,
     inside: walk.filter((w) => w === 'inside').length,
     leaked,
@@ -287,9 +331,13 @@ try {
           !o.closedBy ||
           (!o.closedByTab && o.focusAfterClose === 'body'),
       ).length;
+      const stranded = (result.found ?? []).filter(
+        (o) => o.reach?.short?.unreachable.length || o.reach?.here?.unreachable.length,
+      ).length;
       console.log(
         `: ${result.clicks} control(s) pressed, ${result.found.length} overlay(s), ` +
           `${bad} with a keyboard defect` +
+          `${stranded ? `, ${stranded} with a control out of reach` : ''}` +
           `${result.skipped?.length ? `, ${result.skipped.length} left alone` : ''}` +
           `${result.vanished?.length ? `, ${result.vanished.length} vanished` : ''}` +
           `${result.truncated ? `, TRUNCATED at ${MAX_CANDIDATES}` : ''}`,
@@ -423,6 +471,66 @@ for (const g of dropped) {
   console.log(`      « ${g.sample} »`);
 }
 if (!dropped.length) console.log('  every overlay opened handed focus back when it closed.');
+
+/* The fifth question's own section. Two lists, because the difference between them is
+   the whole point: a control below the fold that scrolling brings back is an ordinary
+   tall dialog, and a control nothing can bring back is a form that cannot be finished. */
+const stranded = group(
+  overlays.filter((o) => o.reach?.short?.unreachable.length || o.reach?.here?.unreachable.length),
+  (o) => o.signature,
+);
+console.log(
+  `\nOVERLAYS WITH A CONTROL NOTHING CAN BRING INTO THE WINDOW: ${stranded.length} ` +
+    `component(s), ${stranded.reduce((n, g) => n + g.n, 0)} opening(s)\n`,
+);
+for (const g of stranded) {
+  const at = g.reach.here.unreachable.length ? g.reach.here : g.reach.short;
+  const height = g.reach.here.unreachable.length ? HEIGHT : REACH_HEIGHT;
+  console.log(
+    `  ${title(g)} — ${at.unreachable.length} of its ${at.controls} control(s) stay outside ` +
+      `a ${WIDTH}x${height} window after everything that can scroll has, the panel being ` +
+      `${at.panel.height}px tall, ${g.n} opening(s)`,
+  );
+  console.log(where(g));
+  for (const c of at.unreachable.slice(0, 4)) {
+    console.log(`      ${c.control} at ${c.top}..${c.bottom}: « ${c.sample} »`);
+  }
+}
+if (!stranded.length) {
+  console.log(
+    `  every control of every overlay opened could be brought into a ${WIDTH}x${REACH_HEIGHT} window.`,
+  );
+}
+
+const belowTheFold = group(
+  overlays.filter(
+    (o) =>
+      !o.reach?.short?.unreachable.length &&
+      !o.reach?.here?.unreachable.length &&
+      o.reach?.short?.outside.length,
+  ),
+  (o) => o.signature,
+);
+console.log(
+  `\nOVERLAYS TALLER THAN A ${REACH_HEIGHT}px WINDOW, which is not a defect and is where ` +
+    `one would appear: ${belowTheFold.length} component(s)\n`,
+);
+for (const g of belowTheFold) {
+  console.log(
+    `  ${title(g)} — ${g.reach.short.panel.height}px tall, ` +
+      `${g.reach.short.outside.length} control(s) below the fold, all of them reachable by scrolling`,
+  );
+  console.log(where(g));
+}
+if (!belowTheFold.length) console.log(`  none: every overlay opened fits.`);
+
+const notAsked = overlays.filter((o) => !o.reach?.short);
+if (notAsked.length) {
+  console.log(
+    `\n  ${notAsked.length} opening(s) were not asked the short-window question: the overlay ` +
+      `was gone by the time the window had been resized. Their silence above means nothing.`,
+  );
+}
 
 const roleless = group(
   overlays.filter((o) => !o.declared),

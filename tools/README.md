@@ -48,7 +48,7 @@ back, there is nothing to write again.
 | [`roundtrip.mjs`][roundtrip]   | `pnpm roundtrip --db … --api …`     | Does a reader's own backup, restored into a reader who never existed, come back row for row?                             | 2026-09-26 |
 | [`edge-fixtures.mjs`][edge]    | `pnpm edge-fixtures --db … --api …` | Plants nineteen hostile rows — widest money, dates from 1900 to 2999, emoji, right-to-left — for the roundtrip to carry. | 2026-09-26 |
 | [`responsive.mjs`][responsive] | `pnpm responsive`                   | At several screen widths: what overflows, what is drawn outside its card, what text is clipped.                          | 2026-09-26 |
-| [`dialogs.mjs`][dialogs]       | `pnpm dialogs`                      | Opens every dialog, drawer and menu: does focus go in, stay in, leave by a key, and come back?                           | 2026-09-26 |
+| [`dialogs.mjs`][dialogs]       | `pnpm dialogs`                      | Opens every dialog, drawer and menu: does focus go in, stay in, leave by a key, come back, and can a mouse reach it all? | 2026-09-26 |
 
 [roundtrip]: ./ARCHIVE.md#roundtripmjs--the-readers-own-backup-taken-and-given-back
 [edge]: ./ARCHIVE.md#edge-fixturesmjs--a-database-built-to-hurt

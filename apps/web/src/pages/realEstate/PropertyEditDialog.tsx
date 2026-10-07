@@ -6,7 +6,7 @@ import { ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { dateRefusal, type DateRefusal } from '../../lib/date';
 import { openingDateProblem } from '../../lib/openingDate';
-import { Button, DateField, Select, TextField } from '../../components/ui';
+import { Button, DateField, DialogShell, Select, TextField } from '../../components/ui';
 import { type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { buildPropertyDetails, PropertySheet, readPropertySheet } from './propertySheet';
 import { saveProperty, stateOpeningBalance, type UnstatedOpeningBalance } from './saveProperty';
@@ -286,9 +286,11 @@ export function PropertyEditDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        // No `max-h` and no `overflow` of its own any more: the shell scrolls, and a panel
+        // that scrolled its own contents clipped the dropdown lists opening inside it.
+        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-4 font-display text-lg tracking-tight">
@@ -296,7 +298,7 @@ export function PropertyEditDialog({
         </h2>
         {body}
       </div>
-    </div>
+    </DialogShell>
   );
 }
 

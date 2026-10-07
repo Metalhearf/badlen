@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import { useEscapeLayer } from '../../lib/useDialogFocus';
 import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
 
 /**
@@ -52,14 +53,13 @@ export function IconPicker({
     const radios = panel?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
     const target = radios && (Array.from(radios).find((r) => r.checked) ?? radios[0]);
     target?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+
+  // `Escape` closes the panel and leaves the goal dialog around it alone. Through the
+  // dialogs' own stack, because a listener of this component's own was never reached:
+  // `useDialogFocus` answers on the document in the capture phase, and that answer was
+  // closing the whole dialog, with everything typed into it.
+  useEscapeLayer(open, close);
 
   // Narrowed by lookup rather than by cast, so a mark this build no longer offers falls
   // back to the empty square instead of asking for a glyph that is not there.

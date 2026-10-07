@@ -486,9 +486,13 @@ describe('Goals: the projects', () => {
     // Nothing chosen yet, so the walk starts at the first mark rather than nowhere.
     expect(document.activeElement).toBe(screen.getByLabelText('Maison'));
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    // Sent from the focused mark, the way a browser sends it: the picker and the dialog
+    // around it answer the same key through one stack, and `window` is behind both.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(document.activeElement).toBe(trigger);
+    // And the dialog the picker sits in is still open: one `Escape` dismisses one layer.
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('closes the grid on a mouse choice, and leaves it open under the arrows', async () => {

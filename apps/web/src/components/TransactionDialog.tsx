@@ -5,7 +5,7 @@ import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { categoryOptions } from '../lib/categoryTree';
-import { Button, DateField, Select, Switch, TextField } from './ui';
+import { Button, Chip, DateField, DialogShell, Select, Switch, TextField } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 import type { TxRow } from '../lib/movements';
 
@@ -133,9 +133,36 @@ export function TransactionDialog({
     offerable && remember && !alreadyFiled && offeredPattern.trim() !== '' && !!suggestion?.pattern;
   const otherMatches = suggestion?.otherUncategorized ?? 0;
 
+  /* ---- Which way the money goes ---------------------------------------------
+   *
+   * The sign of the amount, said out loud. An amount typed with no sign is a receipt,
+   * which is right for a salary and wrong for the twenty groceries of a month, and
+   * nothing on this form used to say so: the whole statement was a placeholder in the
+   * box, gone as soon as a digit was typed.
+   *
+   * Read off the amount rather than held beside it. One question has one answer, and a
+   * second piece of state for the direction would be a second answer to disagree with the
+   * first; the two buttons state the sign and set it. They are the two the filter bar
+   * directly above the list already has, because a form and the filter it feeds should
+   * ask the same question the same way.
+   *
+   * Zero is neither way, and so is an amount that is not an amount yet: neither button is
+   * on, and the form says nothing it does not know.
+   */
+  const signedAmount = toDecimal(amount, true);
+  const direction =
+    signedAmount === null || !/[1-9]/.test(signedAmount)
+      ? ''
+      : signedAmount.startsWith('-')
+        ? 'out'
+        : 'in';
+  const faceAmount = (way: 'in' | 'out') => {
+    const unsigned = amount.trim().replace(/^[+-]/, '');
+    setAmount(way === 'out' ? `-${unsigned}` : unsigned);
+  };
+
   const save = useMutation({
     mutationFn: async () => {
-      const signedAmount = toDecimal(amount, true);
       if (!signedAmount) throw new ApiError(400, t('transactions.form.amountInvalid'));
       const feeValue = fee.trim() === '' ? null : toDecimal(fee, false);
       const taxValue = tax.trim() === '' ? null : toDecimal(tax, false);
@@ -203,7 +230,7 @@ export function TransactionDialog({
   const complete = date !== '' && amount.trim() !== '' && label.trim() !== '' && accountId !== '';
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -248,6 +275,33 @@ export function TransactionDialog({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-medium tracking-wider text-ink-faint uppercase">
+              {t('transactions.form.direction')}
+            </span>
+            <div
+              role="group"
+              aria-label={t('transactions.form.direction')}
+              className="inline-flex gap-1 rounded-[var(--radius-sm)] border bg-surface p-0.5"
+            >
+              <Chip
+                type="button"
+                active={direction === 'in'}
+                aria-pressed={direction === 'in'}
+                onClick={() => faceAmount('in')}
+              >
+                {t('transactions.form.directionIn')}
+              </Chip>
+              <Chip
+                type="button"
+                active={direction === 'out'}
+                aria-pressed={direction === 'out'}
+                onClick={() => faceAmount('out')}
+              >
+                {t('transactions.form.directionOut')}
+              </Chip>
+            </div>
+          </div>
           <TextField
             id="tx-label"
             label={t('transactions.form.label')}
@@ -346,7 +400,7 @@ export function TransactionDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 

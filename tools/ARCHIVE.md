@@ -241,7 +241,7 @@ The four sweeps of [README.md](./README.md) measure a page nobody has touched, a
 `keyboard.mjs` names what
 that leaves out in its own header: "a dialog that is not open and a menu that is closed,
 and therefore the two questions those ask". This one presses controls until something
-opens on top of the page, and then asks four questions of it, all four facts:
+opens on top of the page, and then asks five questions of it, all five facts:
 
 - **Does focus go in?** A modal that opens with focus still on the button behind the
   backdrop means the next `Tab` lands behind the overlay (WCAG 2.4.3).
@@ -252,6 +252,12 @@ opens on top of the page, and then asks four questions of it, all four facts:
   backdrop is a keyboard trap (2.1.2).
 - **Does focus come back?** Closing an overlay destroys the element focus was on. Nothing
   catching it means `<body>`, and the next `Tab` restarts at the top of the document.
+- **Can a mouse reach everything in it?** The four above are a keyboard visitor's, and an
+  overlay passes all four while a mouse cannot finish the form in it: a panel taller than
+  the window, on a backdrop that does not scroll, has its last controls outside the window
+  and no gesture that brings them in. Each control that starts out of view is asked to
+  scroll itself in and measured again, so the finding is "nothing can bring this in" and
+  never "this is below the fold".
 
 ### Running it
 
@@ -268,10 +274,17 @@ docker run --rm --network host \
 Without Docker, `BASE=http://localhost:5173 pnpm dialogs`. `BASE`, `ROUTES`, `WIDTH`,
 `HEIGHT`, `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and
 `BADLEN_PASSWORD` mean what they mean in the four sweeps of
-[README.md](./README.md). Three are its own: `OPEN_WAIT`
+[README.md](./README.md). Four are its own: `OPEN_WAIT`
 (350 ms, how long an overlay is given to appear), `MAX_TABS` (40, presses inside one
-overlay) and `MAX_CANDIDATES` (80, controls pressed per route). Twenty-five minutes for the
+overlay), `MAX_CANDIDATES` (80, controls pressed per route) and `REACH_HEIGHT` (660, the
+short window the fifth question is asked in as well). Twenty-five minutes for the
 54 routes.
+
+`HEIGHT` is 900 and most laptops never are: a 1366x768 screen leaves about 660px of window
+once the browser's own chrome is off it. So every open overlay is measured twice, at
+`HEIGHT` and at `REACH_HEIGHT`, the height alone changing between the two — this app's
+layout branches on width, and a narrower window would be a different set of components
+measured under the same names.
 
 ### Why nothing is written down
 
@@ -298,7 +311,9 @@ route name.
 ### Reading the report
 
 **`PAGES NEVER OPENED`** and **`ROUTES WHOSE CONTROLS WERE NOT ALL PRESSED`** first: the two
-sections that say what the run does not know. Then the four defect sections above, then
+sections that say what the run does not know. Then the five defect sections above —
+**`OVERLAYS WITH A CONTROL NOTHING CAN BRING INTO THE WINDOW`** being the fifth, followed
+by the tall-but-reachable panels it is deliberately not about — then
 **`OVERLAYS THAT DO NOT SAY WHAT THEY ARE`** (it covers the page and holds controls, and
 carries no `dialog`, `menu` or `listbox` role, so it was found by its shape), and last
 **`EVERY OVERLAY THIS RUN OPENED`**, which is how a reader sees what it never reached.
@@ -310,7 +325,7 @@ dated order opens from a row of the lot table, which is itself inside the panel 
 already opened, and no single press reaches it. Anything the demo account is not shown, which includes the erase-my-figures dialog of
 `/reglages/donnees`. And any overlay that needs a value typed before it will open.
 
-### The four things it had to learn
+### The five things it had to learn
 
 - **`el.click()` moves focus nowhere.** Pressing a trigger without focusing it first leaves
   the sequential navigation start point at the top of the document, so the first `Tab`
@@ -332,6 +347,12 @@ already opened, and no single press reaches it. Anything the demo account is not
   anything. Only a close by a key, with focus inside, is asked "where did focus go". The
   "1 an" list of `/reglages/apparence`, whose trigger is the thirty-fifth and last stop of
   that page, is the shape of it.
+- **A window the sweep chose is not a window a reader has.** Four clean runs said nothing
+  about the entry dialog, 784px tall with its Save button at 775px: in the 900px window of
+  the run it fitted, and the four questions it was asked were all a keyboard's, which that
+  dialog answered perfectly while a mouse could not finish it. A sweep that measures one
+  window answers for that window and for no other, which is why the fifth question carries
+  its own short height.
 
 ### The page that proves it
 

@@ -124,7 +124,13 @@ describe('choosing the mark a goal wears', () => {
   it('closes on Escape without changing the mark, and hands the focus back', () => {
     render(<Harness initial="Plane" />);
     fireEvent.click(trigger());
-    fireEvent.keyDown(window, { key: 'Escape' });
+    // On the focused element and not on `window`, which is where this used to be sent:
+    // a key the browser emits starts at the focused node and reaches `window` last,
+    // through `document`, where the dialogs' own listener answers first. A test that
+    // skipped straight to `window` was the only reader this panel's own listener ever
+    // had, and that is how `Escape` in an open picker came to close the goal dialog
+    // around it with everything typed into it.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
     expect(trigger().getAttribute('aria-label')).toBe('Icône : Avion');

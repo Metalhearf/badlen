@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { invalidateLots } from '../lib/invalidate';
-import { Button, DateField, Select, TextField } from './ui';
+import { Button, DateField, DialogShell, Select, TextField } from './ui';
 import { InfoDot } from './HoverCard';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
@@ -219,7 +219,7 @@ export function LotDialog({
 
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -291,6 +291,6 @@ export function LotDialog({
           )}
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }

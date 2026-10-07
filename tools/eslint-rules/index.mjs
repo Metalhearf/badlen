@@ -1,5 +1,6 @@
 import { announceOutcomes } from './announce-outcomes.mjs';
 import { dialogKeyboard } from './dialog-keyboard.mjs';
+import { dialogShell } from './dialog-shell.mjs';
 import { focusRing } from './focus-ring.mjs';
 import { touchFloor } from './touch-floor.mjs';
 
@@ -17,6 +18,7 @@ export default {
   rules: {
     'announce-outcomes': announceOutcomes,
     'dialog-keyboard': dialogKeyboard,
+    'dialog-shell': dialogShell,
     'focus-ring': focusRing,
     'touch-floor': touchFloor,
   },

@@ -22,9 +22,52 @@ import {
 } from '../lib/date';
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
+import { useEscapeLayer } from '../lib/useDialogFocus';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
+
+/**
+ * The ground every modal dialog stands on: the dimmed backdrop, the centring, and a
+ * window that gives way when the panel is taller than it.
+ *
+ * That last one is why this exists as a component instead of a class the ten dialogs each
+ * repeated. All ten were `fixed inset-0 grid place-items-center`, none of them scrolled,
+ * and `position: fixed` leaves the page behind nothing to scroll either: a panel taller
+ * than the window simply had its ends outside it, with no gesture of any kind to bring
+ * them back. The entry form is the tallest of them at 784px, so under about 775px of
+ * window its Save button was unreachable to a mouse -- which is what a 1366x768 laptop
+ * has once the browser's own chrome is taken off.
+ *
+ * The scroll is on the backdrop and the centring on an inner box of `min-h-full`, rather
+ * than `place-items-center` plus `overflow`: centring an item taller than its container
+ * overflows it equally at both ends, and the end above the window is one no scrollbar
+ * ever reaches. Growing a `min-h-full` box instead puts the whole panel below the top of
+ * the scrolled area, however tall it is.
+ *
+ * The panel stays the caller's: its width, its padding and its `role="dialog"` differ
+ * from one dialog to the next, and `useDialogFocus` wants the ref on that node.
+ */
+export function DialogShell({
+  onClose,
+  overADialog = false,
+  children,
+}: {
+  /** What a click on the backdrop does. The panel stops its own clicks from reaching it. */
+  onClose: () => void;
+  /** For the confirmation a dialog opens on top of itself, which has to paint over it. */
+  overADialog?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={clsx('fixed inset-0 overflow-y-auto bg-ink/40', overADialog ? 'z-[60]' : 'z-50')}
+      onClick={onClose}
+    >
+      <div className="flex min-h-full items-center justify-center p-4">{children}</div>
+    </div>
+  );
+}
 
 /**
  * `size` is a prop rather than a padding class passed through `className`, because the
@@ -930,17 +973,17 @@ export function Select<T extends string>({
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
   };
+  // `Escape` closes the list and nothing else. Through the dialogs' own stack, because a
+  // handler on this control is never reached: `useDialogFocus` listens on the document in
+  // the capture phase, and an `Escape` meant for this list was closing the whole dialog
+  // around it, form and all, before anything here ran.
+  useEscapeLayer(open, () => close(true));
   return (
     // `min-w-0` here and on the label below: the button already truncates, but a
     // flex item's automatic minimum is its content, so the truncation never got a
     // chance and the control simply overflowed whatever held it.
     <div
       className={clsx('relative min-w-0', fullWidth ? 'block w-full' : 'inline-block')}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return;
-        e.stopPropagation();
-        close(true);
-      }}
       // A list left open behind a visitor who tabbed away is an overlay nobody can see
       // the point of and nothing can close but a mouse. `relatedTarget` is where focus
       // is going: inside this control, nothing happens.
@@ -1084,15 +1127,14 @@ export function MultiSelect<T extends string>({
   const picked = options.filter((o) => value.includes(o.value));
   const toggle = (v: T) =>
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  // The same stack, for the same reason as `Select` above.
+  useEscapeLayer(open, () => {
+    setOpen(false);
+    trigger.current?.focus();
+  });
   return (
     <div
       className="relative inline-block min-w-0"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || !open) return;
-        e.stopPropagation();
-        setOpen(false);
-        trigger.current?.focus();
-      }}
       onBlur={(e) => {
         if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}

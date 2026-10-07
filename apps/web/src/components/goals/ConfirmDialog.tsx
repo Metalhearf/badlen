@@ -1,4 +1,4 @@
-import { Button } from '../ui';
+import { Button, DialogShell } from '../ui';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
@@ -29,7 +29,7 @@ export function ConfirmDialog({
   const titleId = 'goal-confirm-title';
   const panel = useDialogFocus<HTMLDivElement>(onCancel);
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
+    <DialogShell onClose={onCancel} overADialog>
       <div
         ref={panel}
         role="dialog"
@@ -56,6 +56,6 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }

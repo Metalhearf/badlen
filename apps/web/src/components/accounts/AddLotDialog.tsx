@@ -7,7 +7,7 @@ import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { formatQty, type PositionRow } from '../../lib/positions';
-import { Button, Select } from '../ui';
+import { Button, DialogShell, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { EMPTY_LOT, LotFields, lotBody, type LotDraft } from '../lotEditing';
 import { invalidateLots } from '../../lib/invalidate';
@@ -104,7 +104,7 @@ export function AddLotDialog({
 
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -230,7 +230,7 @@ export function AddLotDialog({
           </>
         )}
       </div>
-    </div>
+    </DialogShell>
   );
 }
 

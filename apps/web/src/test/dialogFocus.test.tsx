@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useDialogFocus } from '../lib/useDialogFocus';
+import { Select } from '../components/ui';
 
 /**
  * What a modal dialog owes a visitor with no mouse, held here so it stays owed.
@@ -29,6 +30,29 @@ function Fixture({ withCloser = true }: { withCloser?: boolean }) {
           {withCloser && <button onClick={() => setOpen(false)}>Annuler</button>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A dialog with a dropdown list in it, which is every form dialog of this app. */
+function WithAList() {
+  const [open, setOpen] = useState(true);
+  const [typed, setTyped] = useState('');
+  const [picked, setPicked] = useState('a');
+  const panel = useDialogFocus<HTMLDivElement>(() => setOpen(false));
+  if (!open) return <button>Ouvrir</button>;
+  return (
+    <div ref={panel} role="dialog" aria-modal="true" aria-label="La fenêtre">
+      <input aria-label="Un champ" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <Select
+        value={picked}
+        onChange={setPicked}
+        ariaLabel="Catégorie"
+        options={[
+          { value: 'a', label: 'Alimentation' },
+          { value: 'b', label: 'Bricolage' },
+        ]}
+      />
     </div>
   );
 }
@@ -112,5 +136,59 @@ describe('a modal dialog and the keyboard', () => {
     expect(document.activeElement).toBe(field);
     fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
     expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  /**
+   * `Escape` dismisses one layer, and a list open inside a dialog is a layer.
+   *
+   * It used to take both. The hook listens on the document in the capture phase, which is
+   * ahead of anything a dropdown could do about its own key, so pressing `Escape` to put
+   * away a list of a hundred and ten categories closed the whole form with everything
+   * typed into it and no confirmation. `useEscapeLayer` puts the list in the same stack
+   * the dialogs queue in, where the top one answers and the ones under it do not.
+   */
+  describe('Escape, when something is open inside the dialog', () => {
+    const openTheList = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Catégorie' }));
+      expect(screen.getByRole('listbox')).toBeTruthy();
+    };
+
+    it('closes the list, keeps the dialog and everything typed in it', () => {
+      render(<WithAList />);
+      fireEvent.change(screen.getByLabelText('Un champ'), { target: { value: '-99,99' } });
+      openTheList();
+
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      expect(screen.getByLabelText('Un champ')).toHaveProperty('value', '-99,99');
+      // And the focus is back on what opened the list, not on the body.
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Catégorie' }));
+    });
+
+    it('closes the dialog on the next Escape, the list being gone', () => {
+      render(<WithAList />);
+      openTheList();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('still closes the dialog when no list is open', () => {
+      render(<WithAList />);
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('leaves Tab to the dialog while the list is open', () => {
+      render(<WithAList />);
+      openTheList();
+      // The list is above the dialog in the stack, but the focus cycle is the dialog's:
+      // a Tab from outside comes back in rather than walking into the page behind.
+      document.body.focus();
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+    });
   });
 });

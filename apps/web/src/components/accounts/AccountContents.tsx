@@ -13,7 +13,7 @@ import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/preferences';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
-import { Button, Card, DateField, Loading, SectionTitle, TextField } from '../ui';
+import { Button, Card, DateField, DialogShell, Loading, SectionTitle, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
@@ -387,7 +387,7 @@ function CashRowDialog({
   const empty = account.balanceAsOf === null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       {/* Named by the form's own heading rather than by a second copy of it: the card
           this dialog replaces already draws that title, and two of them are one thing
           announced twice. */}
@@ -420,7 +420,7 @@ function CashRowDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }
 

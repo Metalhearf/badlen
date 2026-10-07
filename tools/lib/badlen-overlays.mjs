@@ -265,6 +265,66 @@ function installOverlayProbe() {
     },
 
     /**
+     * Whether every control of the open overlay can be put in front of the reader.
+     *
+     * The other four questions are a keyboard visitor's. This one is the mouse's, and
+     * nothing asked it until a dialog 784px tall was found holding its Save button at
+     * 775px with no way to scroll: on a 1366x768 laptop the one gesture the whole app
+     * rests on could not be finished, and a sweep running in a 900px window had reported
+     * that dialog clean four times over.
+     *
+     * A control outside the window is not the finding. A control outside the window that
+     * nothing can bring in is. So each one that starts out of view is asked to scroll
+     * itself in and measured again: what answers no is reachable by nothing, because
+     * `scrollIntoView` drives every scrollable ancestor there is, which is exactly what a
+     * wheel, a scrollbar, a trackpad and a touch drag have between them.
+     *
+     * Every scroll position in the document is put back afterwards, the overlay's own
+     * included: the keyboard walk that follows starts where opening left the page, and a
+     * measurement that moved it would be measuring its own leftovers.
+     */
+    reach() {
+      const overlay = api.overlay;
+      if (gone(overlay)) return null;
+      const inWindow = (b) =>
+        b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth;
+
+      const scrollers = [document.scrollingElement, ...document.querySelectorAll('*')]
+        .filter((el) => el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth))
+        .map((el) => [el, el.scrollTop, el.scrollLeft]);
+
+      const controls = [...overlay.querySelectorAll(FOCUSABLE)].filter(shown);
+      const outside = [];
+      for (const el of controls) {
+        if (inWindow(el.getBoundingClientRect())) continue;
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const after = el.getBoundingClientRect();
+        outside.push({
+          control: named(el),
+          sample: quote(el),
+          reachable: inWindow(after),
+          // Where it sits once everything that could scroll has: a figure a reader can
+          // compare with the window height in the report's heading.
+          top: Math.round(after.top),
+          bottom: Math.round(after.bottom),
+        });
+      }
+      for (const [el, top, left] of scrollers) {
+        el.scrollTop = top;
+        el.scrollLeft = left;
+      }
+
+      const box = overlay.getBoundingClientRect();
+      return {
+        window: { width: innerWidth, height: innerHeight },
+        panel: { height: Math.round(box.height) },
+        controls: controls.length,
+        outside,
+        unreachable: outside.filter((c) => !c.reachable),
+      };
+    },
+
+    /**
      * What the open overlay holds, as one string, for a caller waiting for it to settle.
      *
      * A panel that fills from a query keeps its shape while the answer is in flight, so

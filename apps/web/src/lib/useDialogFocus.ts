@@ -1,6 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
+ * Every layer `Escape` dismisses, oldest first. Dialogs and the lists that open inside
+ * them share it: the dismissing goes top down whatever a layer is, while the focus cycle
+ * is a dialog's alone, so each entry says which it is.
+ */
+type EscapeLayer = { kind: 'dialog' | 'overlay' };
+const stack: EscapeLayer[] = [];
+
+/**
+ * A layer that `Escape` dismisses without disturbing what is under it: a dropdown list,
+ * a picker panel, anything that opens over a dialog or over the page.
+ *
+ * It listens the way the dialogs do -- on the document, in the capture phase -- because
+ * that listener is what it has to be heard before. A handler on the control itself never
+ * runs: capture reaches the document first, and the dialog it is inside closes on the
+ * same key.
+ */
+export function useEscapeLayer(open: boolean, onEscape: () => void) {
+  // The same reason `useDialogFocus` keeps its own callback in a ref: every caller passes
+  // a fresh arrow function and the effect has to run on open and on nothing else.
+  const dismiss = useRef(onEscape);
+  dismiss.current = onEscape;
+
+  useEffect(() => {
+    if (!open) return;
+    const mine: EscapeLayer = { kind: 'overlay' };
+    stack.push(mine);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || stack[stack.length - 1] !== mine) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss.current();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      const index = stack.indexOf(mine);
+      if (index >= 0) stack.splice(index, 1);
+    };
+  }, [open]);
+}
+
+/**
  * The four things a modal dialog owes a visitor who has no mouse.
  *
  * Put the returned ref on the panel that carries `role="dialog"`, mount that panel only
@@ -22,15 +64,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * is elsewhere would never see the `Tab` that has to be brought back in. Capture also puts
  * it ahead of the field-level handlers that answer `Escape` in a few places.
  *
- * Only the topmost open dialog answers: two can be mounted at once, a confirmation opened
- * from inside a form dialog, and without the stack below one `Escape` would close both.
+ * Only the topmost open layer answers `Escape`: two dialogs can be mounted at once, a
+ * confirmation opened from inside a form dialog, and without the stack below one `Escape`
+ * would close both. A dropdown list opened inside a dialog is a layer of that stack too
+ * (`useEscapeLayer`), which is what keeps `Escape` in an open list from taking the whole
+ * form down with it. `Tab` is a different question and asks a different top: the panel a
+ * list belongs to still owns the focus cycle while that list is open.
  *
  * What comes back is a ref *callback* over a piece of state and not a plain ref, for the
  * reason `useNarrowerThan` gives: the work has to happen when the node arrives, and
  * assigning a ref re-runs nothing.
  */
-const stack: symbol[] = [];
-
 export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onClose?: () => void) {
   const [panel, setPanel] = useState<T | null>(null);
   const ref = useCallback((el: T | null) => setPanel(el), []);
@@ -42,7 +86,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onClose?:
 
   useEffect(() => {
     if (!panel) return;
-    const mine = Symbol('dialog');
+    const mine: EscapeLayer = { kind: 'dialog' };
     stack.push(mine);
 
     // Where focus was, so it can be given back. Read before anything is focused here.
@@ -66,15 +110,19 @@ export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(onClose?:
       ].filter((el) => el.checkVisibility?.() ?? true);
 
     const onKey = (event: KeyboardEvent) => {
-      if (stack[stack.length - 1] !== mine) return;
       if (event.key === 'Escape') {
-        if (!close.current) return;
+        if (stack[stack.length - 1] !== mine || !close.current) return;
         event.preventDefault();
         event.stopPropagation();
         close.current();
         return;
       }
       if (event.key !== 'Tab') return;
+      // The innermost dialog and not the topmost layer: a list open inside this panel is
+      // above it in the stack and owns `Escape`, but the cycle it would otherwise suspend
+      // is what keeps `Tab` from walking out of the dialog into the page behind.
+      const dialogs = stack.filter((layer) => layer.kind === 'dialog');
+      if (dialogs[dialogs.length - 1] !== mine) return;
       const list = stops();
       if (!list.length) {
         event.preventDefault();

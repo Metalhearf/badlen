@@ -63,6 +63,7 @@ export default tseslint.config(
         },
       ],
       'badlen/dialog-keyboard': 'error',
+      'badlen/dialog-shell': 'error',
       'badlen/focus-ring': 'error',
       'badlen/touch-floor': 'error',
     },

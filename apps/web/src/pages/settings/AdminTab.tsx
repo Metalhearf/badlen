@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/preferences';
-import { Button, Card, Switch } from '../../components/ui';
+import { Button, Card, DialogShell, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 
 interface AdminUser {
@@ -282,10 +282,7 @@ export function AdminTab() {
       </Card>
 
       {toDelete && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
-          onClick={() => setToDelete(null)}
-        >
+        <DialogShell onClose={() => setToDelete(null)}>
           <div
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
@@ -314,7 +311,7 @@ export function AdminTab() {
               </button>
             </div>
           </div>
-        </div>
+        </DialogShell>
       )}
     </div>
   );

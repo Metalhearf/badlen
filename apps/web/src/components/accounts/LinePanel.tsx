@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { qk } from '../../lib/queryKeys';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import type { PositionDetail } from '../../lib/positions';
+import { DialogShell } from '../ui';
 import { LoadError } from '../LoadError';
 import { IconClose } from '../icons';
 import { LineComposition } from './LineComposition';
@@ -50,7 +51,7 @@ export function LinePanel({
 
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -87,6 +88,6 @@ export function LinePanel({
         )}
         <LineComposition holdingId={holdingId} />
       </div>
-    </div>
+    </DialogShell>
   );
 }

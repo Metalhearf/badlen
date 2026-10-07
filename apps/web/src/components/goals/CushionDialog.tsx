@@ -9,7 +9,7 @@ import { formatEur } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
 import { deriveProfile, targetWhy, type ProfileData } from '../../lib/profile';
 import { BAND_COLOR, CUSHION_MAX_MONTHS, CUSHION_MIN_MONTHS, type Goal } from '../../lib/goals';
-import { Button, TextField } from '../ui';
+import { Button, DialogShell, TextField } from '../ui';
 import { CUSHION_INFLATION } from '../learn/crossRefs';
 import { LearnLink } from './LearnLink';
 import { AccountPicker } from './AccountPicker';
@@ -84,7 +84,7 @@ export function CushionDialog({
   const titleId = 'cushion-dialog-title';
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -226,6 +226,6 @@ export function CushionDialog({
           </div>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }

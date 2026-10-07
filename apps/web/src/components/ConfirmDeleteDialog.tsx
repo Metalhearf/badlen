@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from './ui';
+import { Button, DialogShell } from './ui';
 import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
@@ -47,7 +47,7 @@ export function ConfirmDeleteDialog({
   const titleId = useId();
   const panel = useDialogFocus<HTMLDivElement>(onCancel);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
+    <DialogShell onClose={onCancel}>
       <div
         ref={panel}
         role="dialog"
@@ -83,6 +83,6 @@ export function ConfirmDeleteDialog({
           </button>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }

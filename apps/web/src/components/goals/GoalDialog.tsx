@@ -14,7 +14,7 @@ import {
   type Goal,
 } from '../../lib/goals';
 import { formatMonthYear, formatYear } from '../../lib/goalDates';
-import { Button, Select, TextField } from '../ui';
+import { Button, DialogShell, Select, TextField } from '../ui';
 import { AccountPicker } from './AccountPicker';
 import { IconPicker } from './IconPicker';
 import type { GoalIcon } from './goalIcons';
@@ -106,7 +106,7 @@ export function GoalDialog({
   const titleId = 'goal-dialog-title';
   const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+    <DialogShell onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
@@ -241,6 +241,6 @@ export function GoalDialog({
           </div>
         </div>
       </div>
-    </div>
+    </DialogShell>
   );
 }
