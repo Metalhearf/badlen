@@ -102,7 +102,7 @@ installe un logiciel sur sa propre machine.
 La vérification utile n'est pas ce que fait Badlen. C'est ce que font tous les logiciels
 comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
 d'enregistrement de prestataire d'information sur les comptes.** Ils se répartissent en
-quatre cas.
+trois cas.
 
 **Ils ne se connectent pas du tout.**
 [Ghostfolio](https://github.com/ghostfolio/ghostfolio) n'annonce aucune synchronisation
@@ -133,10 +133,6 @@ enregistrement est accordé gratuitement par la Deutsche Kreditwirtschaft et tra
 à quinze jours ouvrés
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). Il porte sur
 le logiciel client, pas sur un statut de prestataire. Un pays, un protocole.
-
-**Ils s'arrêtent.** [Maybe](https://github.com/maybe-finance/maybe), auto-hébergeable,
-sous AGPLv3 et le plus proche de ce produit par l'ambition, écrit dans son propre README
-que « _This repository is no longer actively maintained_ ».
 
 ### Et la voie « apportez votre clé » s'est rétrécie
 
@@ -215,7 +211,6 @@ Les projets et les fournisseurs, chacun dans sa propre documentation :
 [Firefly III](https://docs.firefly-iii.org/how-to/data-importer/import/gocardless/),
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/),
 [GnuCash](https://lists.gnucash.org/docs/C/gnucash-manual/tools-on-line-banking.html),
-[Maybe](https://github.com/maybe-finance/maybe),
 [FinTS](https://www.fints.org/de/hersteller/faq-produktregistrierung),
 [GoCardless](https://bankaccountdata.gocardless.com/new-signups-disabled),
 [Enable Banking](https://enablebanking.com/docs/faq),

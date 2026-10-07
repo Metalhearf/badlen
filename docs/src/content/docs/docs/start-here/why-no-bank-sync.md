@@ -95,7 +95,7 @@ your own machine was for.
 
 The useful check is not what Badlen does. It is what everybody comparable does, and the
 answer is unanimous: **no self-hosted open-source finance project holds an account
-information registration.** They fall into four cases.
+information registration.** They fall into three cases.
 
 **They do not connect at all.** [Ghostfolio](https://github.com/ghostfolio/ghostfolio)
 lists no bank synchronisation; its data comes in by import and export, and its outside
@@ -121,10 +121,6 @@ registered _product_, that registration is granted free of charge by the Deutsch
 Kreditwirtschaft and processed in ten to fifteen working days
 ([fints.org](https://www.fints.org/de/hersteller/faq-produktregistrierung)). It registers
 the client software, not a provider status. One country, one protocol.
-
-**They stop.** [Maybe](https://github.com/maybe-finance/maybe), self-hostable, AGPLv3 and
-the closest in ambition to this product, says in its own README that "This repository is
-no longer actively maintained".
 
 ### And the bring-your-own-key route has narrowed
 
@@ -198,7 +194,6 @@ The projects and the providers, each in its own documentation:
 [Firefly III](https://docs.firefly-iii.org/how-to/data-importer/import/gocardless/),
 [Actual Budget](https://actualbudget.org/docs/advanced/bank-sync/),
 [GnuCash](https://lists.gnucash.org/docs/C/gnucash-manual/tools-on-line-banking.html),
-[Maybe](https://github.com/maybe-finance/maybe),
 [FinTS](https://www.fints.org/de/hersteller/faq-produktregistrierung),
 [GoCardless](https://bankaccountdata.gocardless.com/new-signups-disabled),
 [Enable Banking](https://enablebanking.com/docs/faq),
