@@ -15,9 +15,9 @@
  * `docs/TRANSLATION.md` governs the French the way it governs the 54 documentation pages.
  * Every screen name below is the word the application's own French interface puts on that
  * screen -- `Synthese` for the menu entry at `/`, `Patrimoine`, `Performance`,
- * `Projections`, `Budget`, `Simulateurs`, `Apprendre`, `Reglages`, `Acces`,
- * `Masquer les montants` -- read from `apps/web/src/i18n/locales/fr/` and not invented
- * here. French typography applies: the no-break space before `:` and `%` is the character
+ * `Projections`, `Budget`, `Simulateurs`, `Apprendre`, `Conseils`, `Objectifs`,
+ * `Evolution`, `Frais`, `Reglages`, `Acces`, `Masquer les montants` -- read from
+ * `apps/web/src/i18n/locales/fr/` and not invented here. French typography applies: the no-break space before `:` and `%` is the character
  * U+00A0, written into the string, and it looks like an ordinary space in an editor.
  *
  * Addresses do not translate, and the documentation links carry the `/fr/` segment that is
@@ -131,11 +131,24 @@ export interface Copy {
     facts: string[];
     alt: string;
   };
+  /**
+   * The walk, and the screens it stops short of.
+   *
+   * The application's menu carries about twice as many screens as there are frames here,
+   * and the second button of the first screen used to promise all of them. Photographing
+   * every one would make the longest section of the page twice as long, and a walk that
+   * long stops being a walk and becomes a catalogue; so the button promises the screens it
+   * shows, and `tail` names the four the frames leave out -- the four a reader would most
+   * want to have seen -- and leads to the introduction, which goes through every screen in
+   * words. A name and a sentence cost a line; a frame costs a row.
+   */
   tour: {
     title: string;
     /** The alternative text of a frame in the walk, spelled by the language. */
     alt: (stop: Stop) => string;
     stops: Stop[];
+    /** What the frames leave out, named rather than drawn. */
+    tail: Piece[];
   };
   aside: {
     title: string;
@@ -151,17 +164,24 @@ export interface Copy {
     jump: Jump;
   };
   /**
-   * The one thing it does not do, said once and sourced elsewhere.
+   * The one thing it does not do, said once, and the way to the other four.
    *
    * It listed five for a while, in two kinds, with a lead over each kind: a page that
    * sells a product was spending its last section cataloguing what the product is not.
-   * The five are still written, in `start-here/limits.md`, which the link below points
-   * at: that is where a reader who wants the argument goes and where it can carry its
-   * citations. Here there is the one a reader arrives with.
+   * The five are still written, in `start-here/limits.md`: that is where a reader who
+   * wants the argument goes and where it can carry its citations. Here there is the one a
+   * reader arrives with, and the one that follows from it -- balances are stated, which
+   * the limits page argues as a property of the product rather than as a shortfall.
+   *
+   * `jump` leads to that page whole and not to an anchor inside it. An anchor answers the
+   * paragraph above it and closes the subject; a reader deciding whether to install needs
+   * the page that also tells them about the one currency and the statement nobody imports,
+   * and those are decisions about their every month. The bank reason keeps its anchor, in
+   * the flow of the sentence that names it.
    */
   limits: {
     title: string;
-    body: Piece[];
+    body: Piece[][];
     jump: Jump;
   };
   footer: {
@@ -213,7 +233,7 @@ const en: Copy = {
       'keeps the history of the whole, and runs from two containers, with nothing else to ' +
       'install.',
     install: { label: 'Get started', href: '/docs/install/requirements/' },
-    screens: { label: 'See every screen', href: '#tour' },
+    screens: { label: 'See the screens', href: '#tour' },
     facts: ['100% on your machine', 'No subscription', 'Assets and debts'],
     alt:
       'The overview screen: net worth over time, its curve by category, and the ten ' +
@@ -266,6 +286,19 @@ const en: Copy = {
           'monthly budget drawn as an editable Sankey.',
       },
     ],
+    tail: [
+      'The rest of the menu reads those same figures its own way: ',
+      { strong: 'Advice' },
+      ' turns them into cards to act on, ',
+      { strong: 'Goals' },
+      ' measures them against the safety cushion and the goals you set, ',
+      { strong: 'Evolution' },
+      ' draws allocation drift and portfolio change, and ',
+      { strong: 'Fees' },
+      ' collects what each platform and each product costs you. ',
+      { link: 'The introduction', href: '/docs/introduction/' },
+      ' goes through every screen.',
+    ],
   },
   aside: {
     title: 'And a course beside the figures',
@@ -309,6 +342,11 @@ const en: Copy = {
             'Badlen calls no model and stores no model key. The reading happens on your machine, ' +
               'on your own subscription, and nothing of the file reaches the database except the ' +
               'operations.',
+          ],
+          [
+            'It is the one way here that asks for more than the two containers: the server is a ' +
+              'Node script your client starts outside Docker, so the machine your Claude runs on ' +
+              'wants Node, pnpm and a clone of the repository.',
           ],
         ],
       },
@@ -367,13 +405,28 @@ const en: Copy = {
   limits: {
     title: 'And now what it does not do',
     body: [
-      'Badlen connects to no bank, and that is the law rather than a corner left unfinished. ' +
-        'Reading a payment account in the European Union is reserved to registered entities, ' +
-        'identified to the bank by a certificate carrying their registration number, and no ' +
-        'free program you install on your own machine holds one. The figures get in the four ' +
-        'ways above instead.',
+      [
+        'Badlen connects to no bank, and ',
+        {
+          link: 'that is the law',
+          href: '/docs/start-here/limits/#no-bank-sync',
+          name: 'That is the law, on the page that says why there is no bank sync',
+        },
+        ' rather than a corner left unfinished. Reading a payment account in the European ' +
+          'Union is reserved to registered entities, identified to the bank by a certificate ' +
+          'carrying their registration number, and no free program you install on your own ' +
+          'machine holds one. The figures get in the four ways above instead.',
+      ],
+      [
+        'What follows from it is that ',
+        { strong: 'balances are what you type' },
+        '. That is the product and not a hole in it: the estate Badlen reads is the one its ' +
+          'owner states, which is why it holds no bank credential of yours and why nothing of ' +
+          'it has to leave the machine. Where that ends is written out limit by limit, each ' +
+          'one with its reason.',
+      ],
     ],
-    jump: { label: 'Why no bank sync', href: '/docs/start-here/limits/#no-bank-sync' },
+    jump: { label: 'Read the limits in full', href: '/docs/start-here/limits/' },
   },
   footer: {
     licence: 'AGPL-3.0',
@@ -432,7 +485,7 @@ const fr: Copy = {
       'peut, garde l’historique de l’ensemble, et tourne dans deux conteneurs, sans rien ' +
       'd’autre à installer.',
     install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
-    screens: { label: 'Voir tous les écrans', href: '#tour' },
+    screens: { label: 'Voir les écrans', href: '#tour' },
     facts: ['100 % sur votre machine', 'Aucun abonnement', 'Actifs et dettes'],
     alt:
       'L’écran Synthèse : le patrimoine net dans le temps, sa courbe par catégorie, et les ' +
@@ -491,6 +544,19 @@ const fr: Copy = {
           'immobilier et à un budget mensuel dessiné en Sankey modifiable.',
       },
     ],
+    tail: [
+      'Le reste du menu lit ces mêmes chiffres à sa façon : ',
+      { strong: 'Conseils' },
+      ' les transforme en cartes à suivre, ',
+      { strong: 'Objectifs' },
+      ' les mesure face au matelas de sécurité et aux objectifs que vous fixez, ',
+      { strong: 'Évolution' },
+      ' dessine la dérive d’allocation et l’évolution du portefeuille, et ',
+      { strong: 'Frais' },
+      ' rassemble ce que chaque plateforme et chaque produit vous coûtent. ',
+      { link: 'L’introduction', href: '/fr/docs/introduction/' },
+      ' passe par chaque écran.',
+    ],
   },
   aside: {
     title: 'Et un cours à côté des chiffres',
@@ -534,6 +600,11 @@ const fr: Copy = {
             'Badlen n’appelle aucun modèle et ne stocke aucune clé de modèle. La lecture se ' +
               'fait sur votre machine, sur votre propre abonnement, et rien du fichier ' +
               'n’atteint la base de données en dehors des opérations.',
+          ],
+          [
+            'C’est la seule voie d’ici qui demande plus que les deux conteneurs : le serveur ' +
+              'est un script Node que votre client démarre hors de Docker, si bien que la ' +
+              'machine où tourne votre Claude veut Node, pnpm et un clone du dépôt.',
           ],
         ],
       },
@@ -595,15 +666,33 @@ const fr: Copy = {
   limits: {
     title: 'Et maintenant ce qu’il ne fait pas',
     body: [
-      'Badlen ne se connecte à aucune banque, et c’est le droit qui le dit, pas un coin ' +
-        'laissé inachevé. Lire un compte de paiement dans l’Union européenne est réservé ' +
-        'aux entités enregistrées, identifiées auprès de la banque par un certificat qui ' +
-        'porte leur numéro d’enregistrement, et aucun programme libre que vous installez ' +
-        'chez vous n’en détient. Les chiffres entrent par les quatre voies ci-dessus.',
+      [
+        'Badlen ne se connecte à aucune banque, et ',
+        {
+          link: 'c’est le droit qui le dit',
+          href: '/fr/docs/start-here/limits/#aucune-synchronisation-bancaire',
+          name:
+            'C’est le droit qui le dit, sur la page qui explique l’absence de ' +
+            'synchronisation bancaire',
+        },
+        ', pas un coin laissé inachevé. Lire un compte de paiement dans l’Union ' +
+          'européenne est réservé aux entités enregistrées, identifiées auprès de la banque ' +
+          'par un certificat qui porte leur numéro d’enregistrement, et aucun programme ' +
+          'libre que vous installez chez vous n’en détient. Les chiffres entrent par les ' +
+          'quatre voies ci-dessus.',
+      ],
+      [
+        'Il en découle que ',
+        { strong: 'les soldes se saisissent' },
+        '. C’est le produit, et non un trou dedans : le patrimoine que Badlen lit est celui ' +
+          'que son propriétaire énonce, et c’est pourquoi il ne détient aucun de vos ' +
+          'identifiants bancaires et pourquoi rien n’a besoin de quitter la machine. Où cela ' +
+          's’arrête est écrit limite par limite, chacune avec sa raison.',
+      ],
     ],
     jump: {
-      label: 'Pourquoi aucune synchronisation',
-      href: '/fr/docs/start-here/limits/#aucune-synchronisation-bancaire',
+      label: 'Lire les limites en entier',
+      href: '/fr/docs/start-here/limits/',
     },
   },
   footer: {

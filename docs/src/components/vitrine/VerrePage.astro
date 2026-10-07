@@ -187,6 +187,28 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
         ))
       }
     </ol>
+
+    {/*
+      The screens the frames leave out, named rather than drawn. `copy.ts` says under
+      `tour` why they are a sentence and not four more rows.
+    */}
+    <p class="mt-16 max-w-[44rem] text-base text-ink-soft sm:mt-20" data-reveal>
+      {
+        c.tour.tail.map((piece) =>
+          isStrong(piece) ? (
+            <strong class="font-semibold text-ink">{piece.strong}</strong>
+          ) : isCode(piece) ? (
+            <code class="font-mono text-sm text-ink">{piece.code}</code>
+          ) : isLink(piece) ? (
+            <a class="text-green underline" href={piece.href} aria-label={piece.name}>
+              {piece.link}
+            </a>
+          ) : (
+            piece
+          ),
+        )
+      }
+    </p>
   </section>
 
   {/* ---- The course beside the figures ---------------------------------------- */}
@@ -280,11 +302,20 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
 
   {/* ---- And now what it does not do ------------------------------------------ */}
   {/*
-    One paragraph and one link, where five limits in two kinds stood. The five are written
-    down in `start-here/limits.md`, which is also where this one is argued with its
-    citations and is the page this links to; a front page that spends its last section
-    cataloguing what the product is not is a front page arguing against itself. What stays is the one objection a reader
-    arrives holding -- no bank connection -- because leaving it unsaid reads as hiding it.
+    Two paragraphs and one link, where five limits in two kinds stood. The five are written
+    down in `start-here/limits.md`, which is also where each is argued with its citations
+    and is the page this links to; a front page that spends its last section cataloguing
+    what the product is not is a front page arguing against itself. What stays is the one
+    objection a reader arrives holding -- no bank connection -- because leaving it unsaid
+    reads as hiding it, and the one thing that follows from it, which is that a balance is
+    stated. That second one is here because it decides a reader's every month and because
+    the paragraph above makes it inevitable: it is a property of a self-hosted program, not
+    an admission, and the page linked under it argues it that way too.
+
+    The link goes to that page whole and not to the bank anchor inside it. An anchor is an
+    answer to the paragraph above it, and a reader deciding whether to install needs the
+    page that also carries the one currency and the statement nobody imports. The bank
+    reason keeps its anchor, inside the sentence that names it.
 
     It keeps the card it had -- the ground and the ring are what make this an aside rather
     than a seventh claim -- and the card stops being a column. Stacked, five limits filled
@@ -300,23 +331,28 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
         {c.limits.title}
       </h2>
       <div>
-        <p class="max-w-[42rem] text-base text-ink-soft" data-reveal>
-          {
-            c.limits.body.map((piece) =>
-              isCode(piece) ? (
-                <code class="font-mono text-sm text-ink">{piece.code}</code>
-              ) : isStrong(piece) ? (
-                <strong class="font-semibold text-ink">{piece.strong}</strong>
-              ) : isLink(piece) ? (
-                <a class="text-green underline" href={piece.href} aria-label={piece.name}>
-                  {piece.link}
-                </a>
-              ) : (
-                piece
-              ),
-            )
-          }
-        </p>
+        {
+          c.limits.body.map((line, i) => (
+            <p
+              class:list={[i === 0 ? undefined : 'mt-6', 'max-w-[42rem] text-base text-ink-soft']}
+              data-reveal
+            >
+              {line.map((piece) =>
+                isCode(piece) ? (
+                  <code class="font-mono text-sm text-ink">{piece.code}</code>
+                ) : isStrong(piece) ? (
+                  <strong class="font-semibold text-ink">{piece.strong}</strong>
+                ) : isLink(piece) ? (
+                  <a class="text-green underline" href={piece.href} aria-label={piece.name}>
+                    {piece.link}
+                  </a>
+                ) : (
+                  piece
+                ),
+              )}
+            </p>
+          ))
+        }
         <p class="mt-8 text-label font-semibold" data-reveal>
           <a class="text-green hover:underline" href={c.limits.jump.href}>
             {c.limits.jump.label} &rarr;
