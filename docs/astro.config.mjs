@@ -58,8 +58,11 @@ export default defineConfig({
   // page that was not picked. They are gone with it rather than left declared: a family
   // nothing draws is still downloaded at build time and still written into the site.
   //
-  // Nothing here reaches the documentation. A family is only loaded by the page that
-  // draws `<Font>` in its head, and the 114 Starlight pages draw none.
+  // It reaches the documentation too, since the two halves are set in one family: a
+  // family is only loaded by the page that draws `<Font>` in its head, and the Starlight
+  // pages draw it through `src/components/docs/Head.astro`. Both halves ask for the same
+  // files at the same addresses, so a reader who arrives through the front page already
+  // holds them.
   fonts: [
     // The front page sets everything in it -- display, prose and labels.
     {
@@ -101,6 +104,31 @@ export default defineConfig({
       // The one route datum the nesting above leaves wrong, corrected where Starlight
       // offers it: see src/routeData.ts.
       routeMiddleware: './src/routeData.ts',
+      // The documentation wears the front page's drawing, and this is the documented way
+      // to say so: "Add the path to your CSS file to Starlight's `customCss` array"
+      // (https://starlight.astro.build/guides/css-and-tailwind/). The file sets Starlight's
+      // own custom properties from the tokens in `src/styles/tokens.css`, which the front
+      // page reads too, so one palette dresses both halves of the site. It explains every
+      // choice in it, and which cascade layer it sits in and why; read it before changing
+      // a colour here.
+      customCss: ['./src/styles/starlight.css'],
+      // Two of Starlight's components replaced, and only two. Both are on its own list of
+      // overridable components (https://starlight.astro.build/reference/overrides/), and
+      // each file says at its head what it changes and what it leaves upstream's:
+      //
+      //  - `Head` renders Starlight's own and adds the `<Font>` declaration for the family
+      //    above, which no documentation page had;
+      //  - `ThemeProvider` reads the colour mode from the key the front page stores it
+      //    under, so a reader who turns one half to daylight does not walk into the other
+      //    half still at night.
+      //
+      // Nothing else is overridden. The search, the sidebar, the language picker, the
+      // colour-mode picker, the asides, the tabs and the code frames are Starlight's and
+      // are only recoloured, by the stylesheet above.
+      components: {
+        Head: './src/components/docs/Head.astro',
+        ThemeProvider: './src/components/docs/ThemeProvider.astro',
+      },
       description: 'Self-hosted open-source personal wealth manager',
       // The `Edit page` link at the foot of every documentation page, and the trailing
       // `docs/` in the base is the whole of the care it needs.
@@ -305,7 +333,7 @@ export default defineConfig({
   // tells you not to take.
   //
   // The plugin being global is not the same as Tailwind being global, and the difference
-  // is the whole reason the 114 Starlight pages are untouched. The plugin only compiles
+  // is the whole reason the Starlight pages carry none of it. The plugin only compiles
   // the stylesheets that ask for it, a stylesheet only reaches the pages that import it,
   // and the one that asks -- `src/styles/verre.css` -- is imported by the front page
   // alone. Starlight's own pages import it nowhere, so neither Tailwind's preflight nor
@@ -313,9 +341,11 @@ export default defineConfig({
   // own guidance says to do when Tailwind is wanted beside it rather than inside it, and
   // it is why `@astrojs/starlight-tailwind`, the package for the other case, is not here.
   //
-  // Held to, rather than asserted: the 114 documentation pages and Starlight's
-  // `common.css` build byte for byte identical to the build before this plugin existed,
-  // and six of them photographed whole at three widths are pixel for pixel identical too.
+  // The two halves now share a palette and that did not change: `src/styles/tokens.css`
+  // holds the colour and asks for no Tailwind at all, `verre.css` imports it alongside
+  // Tailwind for the front page, and `starlight.css` imports it on its own for the
+  // documentation. Which is why the palette was cut out of `verre.css` rather than the
+  // documentation being pointed at `verre.css`.
   vite: {
     plugins: [tailwindcss()],
 

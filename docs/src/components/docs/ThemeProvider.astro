@@ -1,0 +1,124 @@
+---
+/**
+ * One colour mode for one site, across the two halves that each have a switch for it.
+ *
+ * The front page and the documentation are served by one program and now drawn in one
+ * palette, but each remembers the reader's choice in its own way: `vitrine/Boot.astro`
+ * reads `badlen-vitrine-theme`, Starlight's `ThemeSelect` reads `starlight-theme`. Two
+ * keys, so a reader who turned the front page to daylight walked into a documentation
+ * still at night, and back.
+ *
+ * This is the documented fix: Starlight names `ThemeProvider` in its list of overridable
+ * components (https://starlight.astro.build/guides/overriding-components/ and
+ * https://starlight.astro.build/reference/overrides/), `astro.config.mjs` points the
+ * `components.ThemeProvider` entry here, and what is below is upstream's own component
+ * with the key it reads swapped for the front page's. The front page is untouched: it
+ * keeps its key, and the documentation comes to it.
+ *
+ * ## Why this file, and not a script that copies one key into the other
+ *
+ * Because `updatePickers` is the join. Starlight's `ThemeSelect` owns the writing -- it
+ * stores its own key and then calls `StarlightThemeProvider.updatePickers(theme)` to
+ * redraw every picker on the page -- and that function is declared here. So overriding
+ * this one component is enough to read the shared key before the first paint AND to be
+ * told, by Starlight itself, every time a reader changes the mode. Nothing has to watch
+ * a `<select>`, and `ThemeSelect` stays upstream's, whole.
+ *
+ * ## The three values, and how two keys hold them
+ *
+ * Starlight offers `dark`, `light` and `auto`; the front page offers two, and treats
+ * anything that is neither as "ask the system". The two agree without a mapping: `auto`
+ * is the absence of a stored value, which is exactly what the front page falls back from.
+ * So `auto` removes the shared key rather than storing a word for it.
+ *
+ * `starlight-theme` is still written, from the shared key, before `ThemeSelect`'s own
+ * script reads it. That is not a second source of truth -- nothing ever reads it to decide
+ * the mode -- it is how the picker opens showing the option the reader is actually on.
+ *
+ * `is:inline`, as upstream: a bundled script is a file to fetch, and a file that arrives
+ * after the first paint is a white flash for a reader who chose night.
+ */
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<script is:inline>
+  window.StarlightThemeProvider = (() => {
+    /** The front page's key, which is now the site's. See `vitrine/Boot.astro`. */
+    const KEY = 'badlen-vitrine-theme';
+    const root = document.documentElement;
+
+    const read = (key) => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        // A private window with site data blocked throws on read. The system preference
+        // below is a perfectly good answer, so there is nothing to do about it.
+        return null;
+      }
+    };
+
+    const write = (key, value) => {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {
+        // Blocked site data. The page still turns; only the memory of it is lost.
+      }
+    };
+
+    /**
+     * What the system asks for when nothing is stored.
+     *
+     * Upstream asks `(prefers-color-scheme: light)` and falls back to dark; the front page
+     * asks `(prefers-color-scheme: dark)` and falls back to light. The two disagree for
+     * exactly one reader -- the one whose browser answers neither -- and that reader would
+     * cross between the halves and watch the site change mode. The front page's question
+     * is the one asked here, so both halves answer the same.
+     */
+    const fromSystem = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+    const stored = read(KEY);
+    const chosen = stored === 'light' || stored === 'dark' ? stored : null;
+    const theme = chosen ?? fromSystem();
+
+    root.dataset.theme = theme;
+    // So the scrollbar, the form controls and the browser's own chrome agree with the
+    // page rather than contradicting it. The front page does the same.
+    root.style.colorScheme = theme;
+    // What `ThemeSelect` reads a moment from now to decide which option is current.
+    // Empty is how upstream spells `auto`.
+    write('starlight-theme', chosen ?? '');
+
+    return {
+      updatePickers(theme = chosen ?? 'auto') {
+        // The one line that is not upstream's: a change made here is remembered where the
+        // front page will look for it.
+        const picked = theme === 'light' || theme === 'dark' ? theme : null;
+        write(KEY, picked);
+        // Computed from what was just chosen, never read back off the document:
+        // `ThemeSelect` calls this BEFORE it writes `data-theme`, so the document still
+        // holds the mode the reader has just left.
+        root.style.colorScheme = picked ?? fromSystem();
+
+        document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+          const select = picker.querySelector('select');
+          if (select) select.value = theme;
+          const tmpl = document.querySelector('#theme-icons');
+          const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+          if (newIcon) {
+            const oldIcon = picker.querySelector('svg.label-icon');
+            if (oldIcon) {
+              oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+            }
+          }
+        });
+      },
+    };
+  })();
+</script>
+
+<template id="theme-icons">
+  <Icon name="sun" class="light" />
+  <Icon name="moon" class="dark" />
+  <Icon name="laptop" class="auto" />
+</template>

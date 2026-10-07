@@ -1,0 +1,372 @@
+/* The order: everything Starlight draws, then this. `@layer` statements are allowed
+   ahead of `@import`, which is the one place this can be written. */
+@layer starlight, verre;
+
+/*
+ * The documentation, dressed in "Verre".
+ *
+ * The front page and the 110 documentation pages are one site on one domain, and until
+ * this file they were two drawings: night, one green light and a grotesque at the root;
+ * Starlight's own blue-and-indigo default under `/docs/`. A reader who followed a link
+ * from one to the other changed product on the way.
+ *
+ * ## What this is, and what it is not
+ *
+ * It is not a second palette. Every colour below resolves to a token of `tokens.css`,
+ * which is the front page's own palette and is imported here rather than copied: change
+ * `--green` once and both halves of the site change with it. Nothing here writes a hex
+ * value, and a new one would be the defect this file exists to prevent.
+ *
+ * It is also not a replacement for Starlight's styles. The search, the sidebar, the
+ * language picker, the colour-mode picker, the asides, the tabs, the steps, the code
+ * frames and their syntax colouring are Starlight's, and they stay Starlight's: what
+ * changes is the value of the custom properties they are drawn from.
+ *
+ * ## The mechanism, and where it is documented
+ *
+ * Starlight's own guide, "CSS & Styling"
+ * (https://starlight.astro.build/guides/css-and-tailwind/), documents exactly two things
+ * and this file uses both:
+ *
+ *  - a stylesheet named in the `customCss` array of the Starlight options is loaded on
+ *    every documentation page. `astro.config.mjs` names this one;
+ *  - "If you are using cascade layers, you can use `@layer` in your custom CSS to define
+ *    the order of precedence for different layers relative to styles from the `starlight`
+ *    layer", with `@layer my-reset, starlight, my-overrides;` as the example. The layer
+ *    below is that `my-overrides`, named `verre`, and being last is what makes every
+ *    declaration here win over Starlight's own without one `!important` and without one
+ *    selector written more specific than it needs to be.
+ *
+ * The guide also offers the shorter road -- "Any custom unlayered CSS will override the
+ * default Starlight styles" -- and this file took it for an afternoon and had to come
+ * back. Unlayered CSS beats every layer, and Starlight has exactly one stylesheet that is
+ * not in a layer either: `print.css`, whose whole job is to force the light palette onto
+ * paper. Unlayered, this file loaded after it and won, and a reader printing a page in
+ * night mode got a sheet of `#07090a`. In a layer, print wins back, which is the correct
+ * answer and upstream's own.
+ *
+ * The property names are the ones that guide points at: "You can see all the CSS custom
+ * properties used by Starlight that you can set to customize your site in the `props.css`
+ * file on GitHub" -- `packages/starlight/src/style/props.css`, which is installed here as
+ * `node_modules/@astrojs/starlight/dist/style/props.css` and was read at version 0.42.5.
+ * Every `--sl-*` set below is declared there, which is what keeps this from being a
+ * guess: a property that disappears upstream disappears from that file first, and a
+ * declaration here for a property that no longer exists is dead rather than broken.
+ *
+ * The other documented route -- `@astrojs/starlight-tailwind` and a `@theme` block of
+ * `--color-accent-*` and `--color-gray-*` -- is deliberately not taken. It exists to let
+ * a Tailwind theme drive Starlight, and this site's source of colour is not a Tailwind
+ * theme: it is ten custom properties that the front page reads through Tailwind and the
+ * documentation reads directly. Taking that route would put Tailwind's preflight on 110
+ * pages that currently carry none (see the note on the Vite plugin in `astro.config.mjs`)
+ * to buy an indirection this file does not need.
+ *
+ * ## How the greys were assigned
+ *
+ * Starlight's palette is an ordered ramp: `--sl-color-white` is the strongest ink,
+ * `--sl-color-black` the page itself, and `gray-1` to `gray-7` the steps between. "Verre"
+ * is not a ramp -- it is three grounds and three inks, each with a job -- so the two are
+ * matched job by job rather than step by step, and the steps the drawing has no token for
+ * are mixed from the tokens it does have. A `color-mix` of two tokens is still those two
+ * tokens: move `--ink` and every border below moves with it.
+ *
+ * The three grounds keep their order in both modes, reversed as the mode is. At night the
+ * page is the deepest (`--ground`), the header and the sidebar sit one step up
+ * (`--ground-2`) and a code block one step above that (`--ground-3`). In daylight the page
+ * is the lightest (`--ground-2`, white), the header and the sidebar one step down
+ * (`--ground-3`) and a code block the grey the front page uses for its own ground
+ * (`--ground`). Long documentation is read for minutes rather than seconds, which is why
+ * the day page is white here and grey on the front page: the front page's grey exists to
+ * let white panes float on it, and the documentation hangs no panes.
+ *
+ * ## What is NOT taken from the front page
+ *
+ * The type scale. `verre.css` sets a display face at `clamp(2.5rem, 6.2vw, 4.5rem)` with
+ * the letters pulled together, which is right above the fold of a page a reader meets for
+ * ten seconds and wrong on a page of procedure. Starlight's scale is kept whole; only the
+ * family changes, and the headings take the drawing's tracking.
+ *
+ * The glow. On the front page it is a radial light behind the panes. Behind a paragraph it
+ * would be a colour under text that no measurement composites -- a background image has no
+ * single colour -- so the one light in this half is in the chrome: a green sheen across the
+ * header, and the green itself on every link, every current item and the selection.
+ */
+
+/* The palette itself, shared with the front page. Left outside the layer on purpose:
+   it declares the `--ground`/`--ink`/`--green` family and nothing else declares those,
+   so there is nothing for it to win against -- and inside the layer it would be a
+   second thing to think about the day `verre.css` imports it beside Tailwind. */
+@import './tokens.css';
+
+@layer verre {
+
+  /* ---- Night ---------------------------------------------------------------------
+   *
+   * `::backdrop` is in the selector for the same reason it is in Starlight's own: the
+   * mobile sidebar is a popover, its backdrop is rendered outside the document tree, and a
+   * custom property not declared on `::backdrop` does not reach it.
+   */
+  :root,
+  ::backdrop {
+    /* The ink, strongest first. `white` is every heading, every `<th>` and every piece of
+       strong text; `gray-2` is what `--sl-color-text` resolves to and so is the body of
+       every page; `gray-3` is the table of contents and the dimmer labels. The front page
+       sets its paragraphs in `--ink-soft` and its emphasis in `--ink`, and this is the same
+       decision applied to a longer text. */
+    --sl-color-white: var(--ink);
+    --sl-color-gray-1: var(--ink);
+    --sl-color-gray-2: var(--ink-soft);
+    --sl-color-gray-3: var(--ink-faint);
+
+    /* The two steps the drawing has no token for, mixed from the ones it has. `gray-4` is
+       the faintest thing still meant to be read as ink; `gray-5` is every rule the
+       documentation draws -- a table row, a card, a tab bar, the frame of a code block --
+       and the ground of an inline code span in Starlight's own defaults, which is why it is
+       mixed from `--ink` rather than taken from `--line`: a rule can be translucent, a
+       ground cannot sit on whatever happens to be behind it. */
+    --sl-color-gray-4: color-mix(in oklab, var(--ink-faint) 70%, var(--ground));
+    --sl-color-gray-5: color-mix(in oklab, var(--ink) 17%, var(--ground));
+
+    /* The raised ground: a code frame, the number of a step, a file tree, the panel the
+       search opens into. `gray-7` is deliberately left undeclared, exactly as upstream
+       leaves it at night -- `LinkCard` asks for it with `gray-6` as its fallback, and the
+       night drawing has no eighth step to give it. */
+    --sl-color-gray-6: var(--ground-3);
+
+    --sl-color-black: var(--ground);
+
+    /* The one light. At night Starlight draws links and current items from
+       `--sl-color-accent-high`, so that is where the product's green goes; `accent` is the
+       focus ring and `accent-low` the ground of a badge. */
+    --sl-color-accent-low: color-mix(in oklab, var(--green) 20%, var(--ground));
+    --sl-color-accent: var(--green);
+    --sl-color-accent-high: var(--green);
+
+    /* Three grounds Starlight derives from the ramp and this file states instead, because
+       the ramp has one step where the drawing has two: the header and the sidebar are the
+       first step up from the page, a code frame the second. */
+    --sl-color-bg-nav: var(--ground-2);
+    --sl-color-bg-sidebar: var(--ground-2);
+    --sl-color-bg-inline-code: var(--ground-3);
+
+    /* The hairlines, which at night are the whole drawing: a blurred shadow over a
+       near-black ground composites to nothing, so what separates two surfaces here is a
+       line and not a shade. `--edge` and `--line` are the front page's own two weights. */
+    --sl-color-hairline-light: var(--edge);
+    --sl-color-hairline: var(--line);
+    --sl-color-hairline-shade: var(--line);
+
+    --sl-color-backdrop-overlay: color-mix(in oklab, var(--ground) 72%, transparent);
+
+    /* The shadows, from the drawing's own two depths. They do little at night and that is
+       correct -- see the hairlines above -- and they do the work in daylight. */
+    --sl-shadow-sm: 0 1px 2px var(--shade-near);
+    --sl-shadow-md:
+      0 2px 6px var(--shade-near), 0 8px 24px var(--shade-far);
+    --sl-shadow-lg:
+      0 4px 12px var(--shade-near), 0 24px 56px var(--shade-far);
+  }
+
+  /* ---- Day, the same jobs in the other order --------------------------------------- */
+  :root[data-theme='light'],
+  [data-theme='light'] ::backdrop {
+    --sl-color-white: var(--ink);
+    --sl-color-gray-1: var(--ink);
+    --sl-color-gray-2: var(--ink-soft);
+    --sl-color-gray-3: var(--ink-faint);
+    --sl-color-gray-4: color-mix(in oklab, var(--ink-faint) 62%, var(--ground-2));
+    --sl-color-gray-5: color-mix(in oklab, var(--ink) 24%, var(--ground-2));
+
+    /* Reversed: the page is the lightest ground and a code frame the darkest of the three.
+       `gray-6` and `gray-7` land on the same token because Starlight asks for one in
+       daylight where it asks for the other at night -- an inline code span is `gray-6`, a
+       code frame is `gray-7` -- and here both are the grey the front page grounds itself
+       in. */
+    --sl-color-gray-6: var(--ground);
+    --sl-color-gray-7: var(--ground);
+    --sl-color-black: var(--ground-2);
+
+    /* In daylight Starlight draws links from `--sl-color-accent` rather than from
+       `accent-high`, so the green goes there; `accent-high` is the darker green the search
+       outlines a result with, and `accent-low` the pale wash under a badge. */
+    --sl-color-accent-low: color-mix(in oklab, var(--green) 14%, var(--ground-2));
+    --sl-color-accent: var(--green);
+    --sl-color-accent-high: color-mix(in oklab, var(--green) 80%, var(--ink));
+
+    --sl-color-bg-nav: var(--ground-3);
+    --sl-color-bg-sidebar: var(--ground-3);
+    --sl-color-bg-inline-code: var(--ground);
+
+    --sl-color-hairline-light: var(--edge);
+    --sl-color-hairline: var(--line);
+    --sl-color-hairline-shade: var(--line);
+
+    --sl-color-backdrop-overlay: color-mix(in oklab, var(--ink) 40%, transparent);
+
+    /* How far an aside's title is pulled towards the page's ink. See the shared block
+       below, which is where the formula it feeds is written. */
+    --aside-ink: 52%;
+  }
+
+  /* ---- What both modes share -------------------------------------------------------
+   *
+   * Everything below is written once because it is written as a mix of tokens that flip on
+   * their own: `--ink` is pale at night and near-black in daylight, `--sl-color-bg` is the
+   * page in both, so one formula gives the right answer twice. A value repeated in the two
+   * blocks above would be the beginning of the second palette this file refuses to have.
+   */
+  :root {
+    /* The text on a green ground -- the skip link, a badge, the current page in the sidebar.
+       Starlight derives it from the accent ramp, which is right when the accent is a blue
+       with ten steps and wrong here: the drawing states the ink its green carries, in both
+       modes, and that token is `--green-ink`. */
+    --sl-color-text-invert: var(--green-ink);
+    --sl-color-bg-accent: var(--sl-color-text-accent);
+
+    /*
+     * The four asides keep their hues, and only their hues.
+     *
+     * A note, a tip, a caution and a danger have to be told apart before they are read, and
+     * four shades of the product's green would be a drawing that lies. So
+     * `--sl-color-{blue,purple,orange,red}` are left exactly as Starlight ships them -- that
+     * is the signal -- and what changes is the two colours around each: upstream grounds an
+     * aside in `hsl(h, 39%, 22%)`, a solid slab that is the loudest thing on a page whose
+     * ground is `#07090a`.
+     *
+     * Here the ground is a wash of the hue over the page itself, so an aside reads as a pane
+     * of the same room with a coloured rule down its edge, and the title over that wash is
+     * the hue pulled towards the page's own ink until it carries. Both formulas are written
+     * against `--sl-color-bg` and `--sl-color-white`, which are the page and the ink in
+     * whichever mode is on, so one line covers both drawings.
+     *
+     * How far towards the ink is the one thing the two modes do not share, and
+     * `--aside-ink` holds it. Against a near-black page a hue only has to be pulled a
+     * little before it carries; against a wash on white it has to be pulled much further,
+     * and the one that proves it is the caution orange: Starlight's daylight orange is
+     * `hsl(41, 90%, 60%)`, a yellow nothing can be written in, and at the night share it
+     * measured 3.27:1 on its own wash. One token and two values, rather than ten formulas
+     * written twice.
+     */
+    --aside-ink: 30%;
+    --sl-color-blue-low: color-mix(in oklab, var(--sl-color-blue) 13%, var(--sl-color-bg));
+    --sl-color-blue-high: color-mix(in oklab, var(--sl-color-blue), var(--sl-color-white) var(--aside-ink));
+    --sl-color-purple-low: color-mix(in oklab, var(--sl-color-purple) 13%, var(--sl-color-bg));
+    --sl-color-purple-high: color-mix(in oklab, var(--sl-color-purple), var(--sl-color-white) var(--aside-ink));
+    --sl-color-orange-low: color-mix(in oklab, var(--sl-color-orange) 13%, var(--sl-color-bg));
+    --sl-color-orange-high: color-mix(in oklab, var(--sl-color-orange), var(--sl-color-white) var(--aside-ink));
+    --sl-color-red-low: color-mix(in oklab, var(--sl-color-red) 13%, var(--sl-color-bg));
+    --sl-color-red-high: color-mix(in oklab, var(--sl-color-red), var(--sl-color-white) var(--aside-ink));
+    --sl-color-green-low: color-mix(in oklab, var(--sl-color-green) 13%, var(--sl-color-bg));
+    --sl-color-green-high: color-mix(in oklab, var(--sl-color-green), var(--sl-color-white) var(--aside-ink));
+
+    /*
+     * The type.
+     *
+     * One family for both halves, and it is the front page's: Inter, downloaded at build
+     * time by Astro's fonts API and served from this site and nowhere else -- which is the
+     * promise the product is about, kept on the way to making it. A display grotesque is not
+     * always a reading face; this one is, because it was drawn for screen text first and
+     * only borrowed for the title above the fold. What the documentation does not borrow is
+     * the way the front page sets it: the sizes stay Starlight's.
+     *
+     * `--sl-font` and `--sl-font-mono` are the documented names, and each is read through a
+     * `--__sl-font*` that appends the system stack after it, so a reader whose download
+     * failed still gets type rather than a blank page. `components/docs/Head.astro` is what
+     * declares the family; this only names it.
+     */
+    --sl-font: var(--font-inter);
+    --sl-font-mono: var(--mono);
+  }
+
+  /*
+   * The header, as the front page draws its controls: the ground at a little less than
+   * opaque, blurred behind, with a hairline rather than a shade under it.
+   *
+   * `header.header` and not `.header`: `PageFrame.astro` puts the class on the `<header>`
+   * element and `Header.astro` puts the same class on the `<div>` inside it, and the pane is
+   * the outer one.
+   *
+   * The sheen is this half's one light, and it is in the chrome rather than behind the
+   * prose on purpose -- see the head of this file. Seven per cent of the green over the
+   * header's own ground moves the ink on it by less than a tenth of a ratio point, which is
+   * the whole reason it is allowed to be there.
+   */
+  header.header {
+    background-color: color-mix(in oklab, var(--sl-color-bg-nav) 88%, transparent);
+    background-image: radial-gradient(
+      70% 320% at 16% 0%,
+      color-mix(in oklab, var(--green) 7%, transparent),
+      transparent 72%
+    );
+    backdrop-filter: blur(10px);
+  }
+
+  /*
+   * The two pickers in the header are given room for the word they hold.
+   *
+   * `Select.astro` sizes them with a width written in `em` -- `6.25em` for the colour mode,
+   * `7em` for the language -- and carries a TODO above it asking the question those numbers
+   * cannot answer: "Can we give this select a width that works well for each language's
+   * strings?". The French colour-mode picker already answered it before this file existed,
+   * by drawing `Sombre` as `Somb...`.
+   *
+   * Changing the face made the second one bite. `Français` sets 53.7 px in the system stack
+   * and 56.0 px in Inter, and the box gives it 56: a tenth of a pixel of overflow, and the
+   * `text-overflow: ellipsis` upstream puts on every select turns it into `Franç...`.
+   *
+   * So the box is sized by what is in it, with upstream's number kept as the floor rather
+   * than as the answer: no language can outgrow it, and none of them collapses either. The
+   * widest option is what a `<select>` at `width: auto` measures itself against, which is
+   * the whole list and not the one on screen -- so switching to French does not resize the
+   * header.
+   */
+  starlight-theme-select select,
+  starlight-lang-select select {
+    width: auto;
+    min-width: calc(var(--sl-select-width) + var(--sl-inline-padding) * 2);
+  }
+
+  /*
+   * The headings take the drawing's tracking and nothing else of it. A grotesque set large
+   * needs the letters pulled together; Starlight's sizes are kept, so this is the one thing
+   * a page of procedure borrows from a page of display type.
+   */
+  h1,
+  .sl-markdown-content :is(h1, h2, h3):not(:where(.not-content *)) {
+    letter-spacing: -0.02em;
+  }
+
+  /*
+   * The selection and the focus ring, from the front page, because they are the two places
+   * a reader sees the product's colour without having asked for it.
+   *
+   * The ring sets no `outline-offset`: Starlight pulls the ring inside the element in the
+   * three places where an outside one would be clipped (`--sl-outline-offset-inside`), and
+   * an offset written here would be in the later layer and would win over all three.
+   */
+  ::selection {
+    background: var(--green);
+    color: var(--green-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--green);
+  }
+
+  /*
+   * On paper.
+   *
+   * `print.css` is the one Starlight stylesheet outside every layer, which is how it wins
+   * over this one and forces its own light ramp onto the page -- the right answer, and the
+   * reason the layer above exists. What it does not set, it leaves here, and one of those
+   * would be wrong on paper: `--sl-color-hairline` resolves to `--line`, which at night is
+   * white at eight per cent and draws nothing on a white sheet. Handed back to the ramp,
+   * which print has just filled with its own greys.
+   */
+  @media print {
+    :root {
+      --sl-color-hairline: var(--sl-color-gray-6);
+      --sl-color-hairline-light: var(--sl-color-gray-6);
+    }
+  }
+}

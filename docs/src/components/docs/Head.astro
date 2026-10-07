@@ -1,0 +1,30 @@
+---
+/**
+ * Starlight's `<head>`, plus the one thing the documentation now needs in it: the family
+ * the whole site is set in.
+ *
+ * `Head` is on Starlight's list of overridable components
+ * (https://starlight.astro.build/reference/overrides/), and the pattern below is the one
+ * its guide to overriding components prescribes for adding to a component rather than
+ * replacing it: render upstream's own, then add. Everything Starlight writes into the head
+ * -- the canonical address, the `hreflang` pair, the open-graph tags, the audience-
+ * measurement tag from the `head` option -- is still written by upstream, here.
+ *
+ * `<Font>` is Astro's fonts API, configured in `astro.config.mjs`. It emits the
+ * `@font-face` rules for the family and the `:root` declaration of `--font-inter` that
+ * `styles/starlight.css` hands to `--sl-font`. The files it points at are under
+ * `_astro/fonts/` on this site: the family is downloaded once at build time and served
+ * from here, and a product whose first promise is that nothing leaves your machine cannot
+ * ask a font service for a file on the way to making that promise.
+ *
+ * `preload` because this is the family every word of the page is set in, including the
+ * title a reader reads first. It is the same call `vitrine/Boot.astro` makes for the front
+ * page, and the two halves fetch the same files from the same addresses: a reader who
+ * arrives through the front page already holds them.
+ */
+import Default from '@astrojs/starlight/components/Head.astro';
+import { Font } from 'astro:assets';
+---
+
+<Default><slot /></Default>
+<Font cssVariable="--font-inter" preload />

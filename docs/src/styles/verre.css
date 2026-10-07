@@ -11,17 +11,18 @@
  * grey. No drawn icon, no gradient anyone could name a second colour in, no decoration
  * that is not a shadow or a rule.
  *
- * Night is what it is drawn for, so the night values sit on `:root` and a reader with no
- * scripting gets them. Day is a second drawing rather than an inversion: the glow becomes
- * a wash, every shadow turns from black to the ink's own colour at a tenth of the opacity,
- * the green goes four steps darker to carry text on white, and the pane's lit top edge
- * becomes the highlight of a sheet in daylight.
+ * The colour itself is not here. It is in `tokens.css`, imported below, because the
+ * documentation is dressed in it too: `starlight.css` imports the same file, and a palette
+ * written twice is a palette that disagrees with itself by the second edit. What stays
+ * here is everything the front page alone needs -- Tailwind, the type scale, the one
+ * background image, the scroll appearances.
  *
  * Tailwind is read against the files the `@source` lines name and no more -- that is what
  * `source(none)` buys -- so this stylesheet carries the utilities the front page uses and
- * nothing from the 114 documentation pages, which it never reaches in any case: a page
+ * nothing from the 110 documentation pages, which it never reaches in any case: a page
  * only gets this file if it imports it, and the only thing that imports it is
- * `VerrePage.astro`.
+ * `VerrePage.astro`. The documentation gets the colour without the rest of it, which is
+ * the whole reason the palette was cut out into a file of its own.
  *
  * Every file drawing a class against it has to be named here, the shared body and the
  * first screen alike: a file that is in no `@source` line builds with its markup and
@@ -30,6 +31,7 @@
  * name a language.
  */
 @import 'tailwindcss' source(none);
+@import './tokens.css';
 @source '../components/vitrine/VerrePage.astro';
 @source '../components/vitrine/Hero.astro';
 @source '../components/vitrine/GlassFrame.astro';
@@ -38,51 +40,14 @@
    Starlight, so `dark:` here means only what `Boot.astro` wrote on the document. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* ---- Night, the drawing this page was made for ---------------------------------- */
-:root {
-  --ground: #07090a;
-  --ground-2: #0d1012;
-  --ground-3: #141719;
-  --ink: #e9efec;
-  --ink-soft: #99a7a2;
-  --ink-faint: #717f7b;
-  --green: #3fd99a;
-  --green-ink: #04231a;
-  --edge: rgb(255 255 255 / 9%);
-  --line: rgb(255 255 255 / 8%);
-
-  --glow-a: color-mix(in oklab, var(--green) 44%, transparent);
-  --sheen: rgb(255 255 255 / 13%);
-  --shade-near: rgb(0 0 0 / 55%);
-  --shade-far: rgb(0 0 0 / 72%);
-}
-
-/* ---- Day, drawn rather than inverted -------------------------------------------- */
-[data-theme='light'] {
-  --ground: #eef1f0;
-  --ground-2: #ffffff;
-  --ground-3: #f7f9f8;
-  --ink: #0e1513;
-  --ink-soft: #4b5a55;
-  --ink-faint: #63706b;
-  --green: #0f7250;
-  --green-ink: #ffffff;
-  --edge: rgb(14 21 19 / 11%);
-  --line: rgb(14 21 19 / 9%);
-
-  --glow-a: color-mix(in oklab, var(--green) 13%, transparent);
-  --sheen: rgb(255 255 255 / 85%);
-  --shade-near: rgb(14 21 19 / 7%);
-  --shade-far: rgb(14 21 19 / 15%);
-}
-
 /* ---- The one measure two files share ------------------------------------------- */
 /*
  * The height of the bar across the top of the page. `TopBar.astro` draws itself that tall
  * and the first screen in `Hero.astro` pads itself clear of it by the same number, so the
  * two cannot disagree -- a bar that grew and a first screen that did not would put the
- * product's name under it. Outside both palettes because it is a size rather than a
- * colour, and it is the same in night and in day.
+ * product's name under it. Here rather than in `tokens.css` because it is a size rather
+ * than a colour, and because it is the front page's bar: the documentation has a header
+ * of its own, Starlight's, measured in Starlight's own `--sl-nav-height`.
  *
  * The narrow step is the one `TopBar.astro` folds at, and it is the same number there.
  */
@@ -111,7 +76,10 @@
 
 @theme {
   --font-sans: var(--font-inter);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The stack itself is `--mono` in `tokens.css`, because the documentation sets its code
+     in the same one and a font stack written twice is two stacks the day one of them
+     gains a face. Pointed at rather than copied, exactly as the family above is. */
+  --font-mono: var(--mono);
 
   /*
    * One scale, a fifth apart at the small end and widening at the top, and every step

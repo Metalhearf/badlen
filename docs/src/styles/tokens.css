@@ -1,0 +1,76 @@
+/*
+ * The colour of "Verre", night and day, and nothing else.
+ *
+ * It was the top of `verre.css` until the documentation needed the same values. Two halves
+ * of one site cannot each hold their own copy of a palette: the second one drifts at the
+ * first change, and a reader crossing from the front page to `/docs/` meets two products.
+ * So the values live here, once, and both halves point at them -- `verre.css` for the front
+ * page, `starlight.css` for the 110 documentation pages. Change a colour here and the whole
+ * site changes.
+ *
+ * It carries no `@import 'tailwindcss'`, no utility and no rule: a file a Starlight page
+ * imports must bring the colour and not a second reset on top of Starlight's own. The
+ * Tailwind side of the arrangement -- `@source`, `@theme inline`, the type scale -- stays in
+ * `verre.css`, which is the only file that asks for Tailwind.
+ *
+ * Night is what the drawing was made for, so the night values sit on `:root` and a reader
+ * with no scripting gets them. Day is a second drawing rather than an inversion: the glow
+ * becomes a wash, every shadow turns from black to the ink's own colour at a tenth of the
+ * opacity, the green goes four steps darker to carry text on white, and the pane's lit top
+ * edge becomes the highlight of a sheet in daylight.
+ *
+ * `data-theme` is written on the document before the first paint, by `vitrine/Boot.astro`
+ * on the front page and by `components/docs/ThemeProvider.astro` in the documentation. Both
+ * read the same key in `localStorage`, which is what keeps a reader's choice from being
+ * forgotten on the way between the two halves.
+ *
+ * One thing here is not a colour. `--mono` is the monospace stack, and it is shared for
+ * the same reason the colours are: the front page sets its addresses and its counters in
+ * it, the documentation sets every code span and every code block in it, and two copies
+ * of a font stack is two fonts the day one of them gains a face. The reading face is not
+ * here -- it is `--font-inter`, which Astro's fonts API declares and names, so neither
+ * half could write it down even if it wanted to.
+ */
+
+/* ---- Night, the drawing this site was made for ---------------------------------- */
+:root {
+  --ground: #07090a;
+  --ground-2: #0d1012;
+  --ground-3: #141719;
+  --ink: #e9efec;
+  --ink-soft: #99a7a2;
+  --ink-faint: #717f7b;
+  --green: #3fd99a;
+  --green-ink: #04231a;
+  --edge: rgb(255 255 255 / 9%);
+  --line: rgb(255 255 255 / 8%);
+
+  --glow-a: color-mix(in oklab, var(--green) 44%, transparent);
+  --sheen: rgb(255 255 255 / 13%);
+  --shade-near: rgb(0 0 0 / 55%);
+  --shade-far: rgb(0 0 0 / 72%);
+}
+
+/* ---- Day, drawn rather than inverted -------------------------------------------- */
+[data-theme='light'] {
+  --ground: #eef1f0;
+  --ground-2: #ffffff;
+  --ground-3: #f7f9f8;
+  --ink: #0e1513;
+  --ink-soft: #4b5a55;
+  --ink-faint: #63706b;
+  --green: #0f7250;
+  --green-ink: #ffffff;
+  --edge: rgb(14 21 19 / 11%);
+  --line: rgb(14 21 19 / 9%);
+
+  --glow-a: color-mix(in oklab, var(--green) 13%, transparent);
+  --sheen: rgb(255 255 255 / 85%);
+  --shade-near: rgb(14 21 19 / 7%);
+  --shade-far: rgb(14 21 19 / 15%);
+}
+
+/* ---- The one thing both halves set type in, and neither of them owns -------------- */
+:root {
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

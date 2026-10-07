@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Nine of the thirteen are in use, and those are the nine documented below.
+Ten of the fourteen are in use, and those are the ten documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -22,7 +22,11 @@ come the four sweeps —
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
 [`touch`](#touchmjs--how-big-every-target-is-under-a-finger) and
 [`keyboard`](#keyboardmjs--every-page-walked-with-tab-and-nothing-else) — re-run at every
-visual change to prove that a fix broke nothing. And last
+visual change to prove that a fix broke nothing, and beside them
+[`docs-contrast`](#docs-contrastmjs--the-documentation-site-in-both-of-its-modes), which
+asks the first of those four questions of the other half of the domain: the documentation
+site, which has no session, no palette picker and two colour modes, and which no sweep
+above can reach. And last
 [`showcase.mjs`](#showcasemjs--the-products-own-screens-photographed), which measures
 nothing and is the only one here that writes something the project ships: the images it
 shows the world, retaken by a command rather than by hand so that no screen is ever shown
@@ -409,6 +413,68 @@ It measures twenty-four palettes on one page load: `ThemeProvider` writes `data-
 two attributes and a recomputed cascade. The attributes are read back after each measure:
 if React had put its own values back, every palette after the first would be a copy of the
 default reported under another name.
+
+## `docs-contrast.mjs` — the documentation site, in both of its modes
+
+The same arithmetic as [`contrast.mjs`](#contrastmjs-every-page-on-all-twenty-four-palettes),
+pointed at the other half of the domain. `docs/` is an Astro and Starlight site: 110 static
+pages, no session to open, no palette to pick and two colour modes, so nothing in the sweep
+above can reach it and nothing in it needs twenty-four palettes. What the two share is
+`tools/lib/contrast-measure.mjs`, the part that has to be identical — the compositing and
+the ratio — because a contrast is the same question on both halves of a site and has to
+have the same answer.
+
+It measures one page of each shape rather than all 110: a documentation site is the same
+six layouts a hundred times over, and measuring every page would be the same finding a
+hundred times. The default list is a home, a page that is mostly code, a page of tables, a
+page of asides, a page of numbered steps, the same shape in French, and the address a
+reader mistypes. Then it presses the search control and measures what opens, which is the
+one thing on the site that is not in the document until somebody asks for it.
+
+### Running it
+
+Against a built site being served — `pnpm --filter @badlen/docs build` then
+`pnpm --filter @badlen/docs preview` — in the Playwright image:
+
+```sh
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://127.0.0.1:4321 \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1243/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.63.0-noble \
+  node tools/docs-contrast.mjs
+```
+
+On a machine with the Chromium system libraries installed, the same run without Docker is
+`BASE=http://127.0.0.1:4321 pnpm docs:contrast`. The whole list takes about a minute.
+
+| Variable          | Default                   | What it is                                                                   |
+| ----------------- | ------------------------- | ---------------------------------------------------------------------------- |
+| `BASE`            | `http://localhost:4321`   | The site to measure. Any address; there is none in the file.                 |
+| `ROUTES`          | one page of each shape    | Comma-separated paths, written whole with the leading slash.                 |
+| `MODES`           | `dark,light`              | Which colour modes to read. One name per run of the page, no reload between. |
+| `PREFERS`         | `dark`                    | What the operating system pretends to ask for. See below.                    |
+| `SEARCH`          | on                        | `0` skips the search panel.                                                  |
+| `WIDTH`, `HEIGHT` | `1280`, `900`             | The viewport. Under 50rem the sidebar folds and the table of contents moves. |
+| `OUT_DIR`         | `tools/docs-contrast-out` | Where `docs-contrast.json` goes. Git ignores the default.                    |
+| `CHROMIUM_PATH`   | Playwright's own browser  | A browser binary, when you need a specific one.                              |
+
+### Why `PREFERS` is a variable and not a constant
+
+Expressive Code states the colours of a code frame three times: once as its dark default,
+once inside `@media (prefers-color-scheme: light)`, and once under `[data-theme='light']`.
+Two of the four combinations are therefore reachable only by a reader whose system
+disagrees with their choice — a light desktop and a reader who picked night, or the
+reverse — and a run that fixes the system preference never sees either. So the variable
+exists and the honest answer is two runs, one each way. Both were clean when this was
+written: 1 836 targets a run, 3 672 in all, none under its floor.
+
+One trap, paid for once: the colours a mode change produces do not land in the same frame
+the attribute is written in. `.copy button` carries a 0.2 s transition on its background,
+and a measure taken right after the swap reads the mode the reader has just left — a light
+grey button reported on a night ground, at 2.06:1, which is a colour nobody ever sees.
+`installMeasure` kills every transition on the page before it reads anything, which is why
+the sweep is right and the hand-written probe that found that "defect" was wrong.
 
 ## `a11y.mjs` — what a screen reader announces, and what the tab lands on
 
