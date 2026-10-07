@@ -147,9 +147,8 @@ const en: PrivacyCopy = {
             'your screen.',
         ],
         [
-          { code: 'umami.metalhearf.fr' },
-          ' is a server the project runs itself, not a service this site sends its traffic ' +
-            'to. It runs ',
+          'That server is one the project runs itself, not a service this site sends its ' +
+            'traffic to. It runs ',
           {
             link: 'Umami',
             href: 'https://github.com/umami-software/umami',
@@ -371,9 +370,8 @@ const fr: PrivacyCopy = {
             'navigateur et la taille de votre écran.',
         ],
         [
-          { code: 'umami.metalhearf.fr' },
-          ' est un serveur que le projet tient lui-même, pas un service à qui ce site ' +
-            'enverrait son trafic. Il fait tourner ',
+          'Ce serveur, c’est le projet qui le tient lui-même, pas un service à qui ce ' +
+            'site enverrait son trafic. Il fait tourner ',
           {
             link: 'Umami',
             href: 'https://github.com/umami-software/umami',
