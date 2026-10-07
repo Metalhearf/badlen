@@ -58,10 +58,25 @@ interface Way {
   body: Piece[][];
 }
 
-/** One of the five things the product does not do. */
+/** One of the things the product does not do. */
 interface Limit {
   head: string;
   rest: Piece[];
+}
+
+/**
+ * One of the two kinds of thing it does not do. The limitations page sorts them
+ * -- two limits that follow from being self-hosted, three pieces of work not yet
+ * written -- and the vitrine sorts them the same way, because a gap read as a
+ * choice is a different objection from a gap read as a gap.
+ */
+interface LimitKind {
+  title: string;
+  /** What makes these two or three the same kind, in one sentence. */
+  lead: string;
+  items: Limit[];
+  /** The page that argues this kind, when one exists. */
+  jump?: Jump;
 }
 
 export interface Copy {
@@ -117,7 +132,7 @@ export interface Copy {
   };
   limits: {
     title: string;
-    items: Limit[];
+    kinds: LimitKind[];
     jump: Jump;
   };
   footer: {
@@ -305,43 +320,62 @@ const en: Copy = {
     jump: { label: 'How a statement comes in', href: '/docs/automation/mcp-server/' },
   },
   limits: {
-    title: 'Now the five things it does not do',
-    items: [
+    title: 'And now what it does not do',
+    kinds: [
       {
-        head: 'No bank connection.',
-        rest: [
-          'No aggregator, no scraper, no open banking. One exception: a crypto wallet declared ' +
-            'by its public address is read from the chain.',
+        title: 'Two structural limits',
+        lead:
+          'They follow from what a program you install yourself is allowed to do, not from ' +
+          'how much of it has been written, and no amount of work on this codebase removes ' +
+          'them.',
+        items: [
+          {
+            head: 'No bank connection.',
+            rest: [
+              'No aggregator, no scraper, no open banking. One exception: a crypto wallet ' +
+                'declared by its public address is read from the chain.',
+            ],
+          },
+          {
+            head: 'Balances are what you type.',
+            rest: [
+              'A savings book, a contract, a property or a loan is a figure you state on a ' +
+                'date. Securities are the part that resolves itself: an ISIN and a quantity, ' +
+                'quoted from an outside source.',
+            ],
+          },
         ],
+        jump: { label: 'Why no bank sync', href: '/docs/start-here/why-no-bank-sync/' },
       },
       {
-        head: 'Balances are what you type.',
-        rest: [
-          'A savings book, a contract, a property or a loan is a figure you state on a date. ' +
-            'Securities are the part that resolves itself: an ISIN and a quantity, quoted from ' +
-            'an outside source.',
-        ],
-      },
-      {
-        head: 'One currency.',
-        rest: [
-          'Every total is in euros and nothing converts. A security quoted elsewhere is named, ' +
-            'counted among the unpriced holdings, and left out of totals.',
-        ],
-      },
-      {
-        head: 'No statement import from the interface.',
-        rest: [
-          'Operations are typed one at a time, or written in batches through the ',
-          { code: '/api/v1' },
-          ' surface.',
-        ],
-      },
-      {
-        head: 'No mail server.',
-        rest: [
-          'A password reset writes its link to the application log, where an administrator ' +
-            'reads it.',
+        title: 'Three things it does not have yet',
+        lead:
+          'Nothing in the design stands in the way of any of them; they are simply not ' +
+          'written. A gap named here is a piece of work that is possible, not one that is ' +
+          'scheduled.',
+        items: [
+          {
+            head: 'One currency.',
+            rest: [
+              'Every total is in euros and nothing converts. A security quoted elsewhere is ' +
+                'named, counted among the unpriced holdings, and left out of totals.',
+            ],
+          },
+          {
+            head: 'No statement import from the interface.',
+            rest: [
+              'Operations are typed one at a time, or written in batches through the ',
+              { code: '/api/v1' },
+              ' surface.',
+            ],
+          },
+          {
+            head: 'No mail server.',
+            rest: [
+              'A password reset writes its link to the application log, where an ' +
+                'administrator reads it.',
+            ],
+          },
         ],
       },
     ],
@@ -350,11 +384,8 @@ const en: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', maintained by one person in their spare time. Nothing has been released yet: ',
-      { code: 'VERSION' },
-      ' reads ',
-      { code: '0.1.0-dev' },
-      ', the repository carries no tag, and you install it by building the sources.',
+      ', maintained by one person. The licence keeps the code readable: you can read what ' +
+        'the software does with your figures, and so can anyone who receives a modified version.',
     ],
     links: [
       { label: 'Install guide', href: '/docs/install/requirements/' },
@@ -551,44 +582,65 @@ const fr: Copy = {
     jump: { label: 'Comment un relevé entre', href: '/fr/docs/automation/mcp-server/' },
   },
   limits: {
-    title: 'Et maintenant les cinq choses qu’il ne fait pas',
-    items: [
+    title: 'Et maintenant ce qu’il ne fait pas',
+    kinds: [
       {
-        head: 'Aucune connexion bancaire.',
-        rest: [
-          'Aucun agrégateur, aucun scraper, aucun open banking. Une exception : un ' +
-            'portefeuille crypto déclaré par son adresse publique est lu depuis la chaîne.',
+        title: 'Deux limites de structure',
+        lead:
+          'Elles découlent de ce qu’un programme installé chez soi a le droit de faire, pas ' +
+          'de la quantité de travail accomplie, et aucun effort sur ce code ne les lève.',
+        items: [
+          {
+            head: 'Aucune connexion bancaire.',
+            rest: [
+              'Aucun agrégateur, aucun scraper, aucun open banking. Une exception : un ' +
+                'portefeuille crypto déclaré par son adresse publique est lu depuis la ' +
+                'chaîne.',
+            ],
+          },
+          {
+            head: 'Les soldes sont ceux que vous saisissez.',
+            rest: [
+              'Un livret, un contrat, un bien ou un prêt est un chiffre que vous énoncez à ' +
+                'une date. Les titres sont la part qui se résout seule : un ISIN et une ' +
+                'quantité, cotés depuis une source extérieure.',
+            ],
+          },
         ],
+        jump: {
+          label: 'Pourquoi aucune synchronisation',
+          href: '/fr/docs/start-here/why-no-bank-sync/',
+        },
       },
       {
-        head: 'Les soldes sont ceux que vous saisissez.',
-        rest: [
-          'Un livret, un contrat, un bien ou un prêt est un chiffre que vous énoncez à une ' +
-            'date. Les titres sont la part qui se résout seule : un ISIN et une quantité, ' +
-            'cotés depuis une source extérieure.',
-        ],
-      },
-      {
-        head: 'Une seule devise.',
-        rest: [
-          'Tous les totaux sont en euros et rien ne se convertit. Un titre coté ailleurs est ' +
-            'nommé, compté parmi les lignes sans cours, et laissé hors des totaux.',
-        ],
-      },
-      {
-        head: 'Aucun import de relevé depuis l’interface.',
-        rest: [
-          'Les opérations se saisissent une par une, ou s’écrivent par lots à travers la ' +
-            'surface ',
-          { code: '/api/v1' },
-          '.',
-        ],
-      },
-      {
-        head: 'Aucun serveur de courrier.',
-        rest: [
-          'Une réinitialisation de mot de passe écrit son lien dans le journal de ' +
-            'l’application, où un administrateur le lit.',
+        title: 'Trois choses qu’il n’a pas encore',
+        lead:
+          'Rien dans la conception ne s’y oppose ; elles ne sont simplement pas écrites. Un ' +
+          'manque nommé ici est un chantier possible, pas un chantier programmé.',
+        items: [
+          {
+            head: 'Une seule devise.',
+            rest: [
+              'Tous les totaux sont en euros et rien ne se convertit. Un titre coté ailleurs ' +
+                'est nommé, compté parmi les lignes sans cours, et laissé hors des totaux.',
+            ],
+          },
+          {
+            head: 'Aucun import de relevé depuis l’interface.',
+            rest: [
+              'Les opérations se saisissent une par une, ou s’écrivent par lots à travers ' +
+                'la surface ',
+              { code: '/api/v1' },
+              '.',
+            ],
+          },
+          {
+            head: 'Aucun serveur de courrier.',
+            rest: [
+              'Une réinitialisation de mot de passe écrit son lien dans le journal de ' +
+                'l’application, où un administrateur le lit.',
+            ],
+          },
         ],
       },
     ],
@@ -597,12 +649,9 @@ const fr: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', maintenu par une seule personne sur son temps libre. Rien n’est encore publié : ',
-      { code: 'VERSION' },
-      ' vaut ',
-      { code: '0.1.0-dev' },
-      ', le dépôt ne porte aucune étiquette, et l’installation se fait en construisant les ' +
-        'sources.',
+      ', maintenu par une seule personne. Cette licence garde le code lisible : vous pouvez ' +
+        'lire ce que le logiciel fait de vos chiffres, et toute personne qui reçoit une ' +
+        'version modifiée le peut aussi.',
     ],
     links: [
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
