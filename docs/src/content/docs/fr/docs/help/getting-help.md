@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Les signalements vont au [gestionnaire d'issues](https://github.com/Metalhearf/badlen/issues)
-du dépôt, sous l'un des deux modèles. Badlen est tenu par une seule personne sur son temps
-libre : attendez-vous à une réponse au mieux plutôt qu'à un service d'assistance.
+du dépôt, sous l'un des deux modèles. Il n'y a pas de service d'assistance derrière : une
+réponse est un effort au mieux, pas un engagement de service.
 
 :::danger[Une vulnérabilité n'est pas une issue]
 Signalez-la en privé, par

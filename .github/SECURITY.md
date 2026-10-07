@@ -1,7 +1,7 @@
 # Security policy
 
-Badlen holds financial data, so security reports are welcome and taken seriously. It is maintained
-by one person in their spare time: expect a best-effort response, not a commercial SLA.
+Badlen holds financial data, so security reports are welcome and taken seriously. Expect a
+best-effort response, not a commercial SLA.
 
 ## Supported versions
 

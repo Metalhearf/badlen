@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Reports go to the [issue tracker](https://github.com/Metalhearf/badlen/issues) of the
-repository, under one of two templates. Badlen is maintained by one person in their spare
-time, so expect a best-effort answer rather than a support desk.
+repository, under one of two templates. There is no support desk behind them: an answer is
+a best effort, not a service commitment.
 
 :::danger[A vulnerability is not an issue]
 Report it privately, through

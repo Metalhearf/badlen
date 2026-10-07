@@ -89,9 +89,9 @@ const en: PrivacyCopy = {
   meta: {
     title: 'Privacy | Badlen',
     description:
-      'What badlen.fr learns from a visit: one audience counter on the maintainer’s own ' +
-      'machine, what the host adds on the way out, and the five things a visit leaves in ' +
-      'your browser.',
+      'What badlen.fr learns from a visit: one audience counter on a server the project ' +
+      'runs itself, what the host adds on the way out, and the five things a visit leaves ' +
+      'in your browser.',
   },
   title: 'Privacy',
   lead:
@@ -105,22 +105,18 @@ const en: PrivacyCopy = {
         [
           'This page is about ',
           { strong: 'badlen.fr' },
-          ': the front page you came from and the documentation under ',
+          ': the front page and the documentation under ',
           { code: '/docs/' },
           '. It is not about Badlen, the software.',
         ],
         [
           'Badlen runs on your machine, in your containers, against your database. An ' +
-            'installed instance contacts no server of the maintainer’s, sends no ' +
-            'measurement anywhere, and there is no access through which anyone here could ' +
+            'installed instance contacts no server of this project’s, sends no ' +
+            'measurement anywhere, and there is no access through which this project could ' +
             'read what it holds. Your accounts, your amounts and your history have never ' +
             'passed through this site and will not. There is no public instance of Badlen ' +
             'to visit either: the demonstration account the documentation describes is one ' +
             'your own instance carries.',
-        ],
-        [
-          'That is also why this page is short. A site that shows a product has a surface ' +
-            'worth describing; a wealth manager you host yourself has none.',
         ],
       ],
     },
@@ -128,12 +124,14 @@ const en: PrivacyCopy = {
       title: 'Who runs this site',
       body: [
         [
-          'Badlen is maintained by one person in their spare time, and the same person runs ' +
-            'this site. The pages are served by Cloudflare on a free plan, and the audience ' +
-            'measurement runs on a machine of the maintainer’s own. There is no company ' +
-            'behind it, no subcontractor, and nobody else for anything to be handed to.',
+          'badlen.fr is published by the Badlen project, which also maintains the software. ' +
+            'The pages are served by Cloudflare on a free plan, and the audience measurement ' +
+            'runs on a server the project runs itself. There is no company behind it, no ' +
+            'subcontractor, and none of it is handed to a third party.',
         ],
+        ['The project answers for these pages, and its repository is how to reach it.'],
       ],
+      link: { label: 'The project on GitHub', href: 'https://github.com/Metalhearf/badlen' },
     },
     {
       title: 'What is measured of a visit',
@@ -150,8 +148,9 @@ const en: PrivacyCopy = {
         ],
         [
           { code: 'umami.metalhearf.fr' },
-          ' is the maintainer’s own machine, not a service this site sends its traffic to. ' +
-            'Those lines reach no provider, are sold to nobody and are crossed with nothing, ' +
+          ' is a server the project runs itself, not a service this site sends its traffic ' +
+            'to. It runs Umami, an open-source audience counter whose code is public. Those ' +
+            'lines reach no provider, are sold to nobody and are crossed with nothing, ' +
             'because there is no ad network at the other end of them.',
         ],
         [
@@ -169,6 +168,7 @@ const en: PrivacyCopy = {
           ' in this site’s local storage, which the script reads before sending anything.',
         ],
       ],
+      link: { label: 'Umami on GitHub', href: 'https://github.com/umami-software/umami' },
     },
     {
       title: 'What Cloudflare sees, and what it adds',
@@ -182,7 +182,7 @@ const en: PrivacyCopy = {
         ],
         [
           'Two things are added to every page without passing through this repository’s ' +
-            'code. You will find both in the page if you look.',
+            'code. Both are in the source of any page served here.',
         ],
         [
           'Cloudflare injects a bot-detection script into an invisible one-pixel frame on ' +
@@ -250,7 +250,7 @@ const en: PrivacyCopy = {
             'advertising. Nothing here falls under that. The cookie is placed by the host to ' +
             'tell a reader from a robot, the four other keys carry nothing but a display ' +
             'setting (a theme, a folded menu, a chosen tab), and the audience measurement ' +
-            'stores nothing at all. Asking you to click “I accept” would be a rite with ' +
+            'stores nothing at all. A banner asking for “I accept” would be a rite with ' +
             'no object.',
         ],
       ],
@@ -260,14 +260,14 @@ const en: PrivacyCopy = {
       body: [
         [
           'Cloudflare’s cookie expires a year after it is placed. You can clear it with this ' +
-            'site’s data whenever you like, and it will be placed again on your next visit. ' +
+            'site’s data at any time, and it will be placed again on your next visit. ' +
             'The four settings last until you clear that same data, except the menu state, ' +
             'which goes when the tab closes.',
         ],
         [
           'The measurement lines do not expire on their own. The tool purges nothing, so ' +
-            'they stay in its database until the maintainer deletes them. No retention ' +
-            'period is written here, because nothing would enforce one.',
+            'they stay in its database until they are deleted by hand. No retention period ' +
+            'is written here, because nothing would enforce one.',
         ],
       ],
     },
@@ -283,7 +283,7 @@ const en: PrivacyCopy = {
             'find.',
         ],
         [
-          'If you think otherwise, or simply want to ask, the channel is the project’s ' +
+          'If you think otherwise, or want to ask all the same, the channel is the project’s ' +
             'repository. It is public, and it is the only channel this project has.',
         ],
       ],
@@ -307,9 +307,9 @@ const fr: PrivacyCopy = {
   meta: {
     title: 'Confidentialité | Badlen',
     description:
-      'Ce que badlen.fr apprend d’une visite : un compteur d’audience sur la machine du ' +
-      'mainteneur, ce que l’hébergeur ajoute au passage, et les cinq traces qu’une visite ' +
-      'laisse dans votre navigateur.',
+      'Ce que badlen.fr apprend d’une visite : un compteur d’audience sur un serveur que ' +
+      'le projet tient lui-même, ce que l’hébergeur ajoute au passage, et les cinq traces ' +
+      'qu’une visite laisse dans votre navigateur.',
   },
   title: 'Confidentialité',
   lead:
@@ -323,24 +323,19 @@ const fr: PrivacyCopy = {
         [
           'Cette page parle de ',
           { strong: 'badlen.fr' },
-          ' : la page d’accueil d’où vous venez et la documentation sous ',
+          ' : la page d’accueil et la documentation sous ',
           { code: '/docs/' },
           '. Elle ne parle pas de Badlen, le logiciel.',
         ],
         [
           'Badlen tourne sur votre machine, dans vos conteneurs, contre votre base de ' +
-            'données. Une instance installée ne contacte aucun serveur du mainteneur, ' +
-            'n’envoie de mesure nulle part, et il n’existe aucun accès par lequel ' +
-            'quiconque ici pourrait lire ce qu’elle contient. Vos comptes, vos montants et ' +
+            'données. Une instance installée ne contacte aucun serveur de ce projet, ' +
+            'n’envoie de mesure nulle part, et il n’existe aucun accès par lequel ce ' +
+            'projet pourrait lire ce qu’elle contient. Vos comptes, vos montants et ' +
             'votre historique n’ont jamais traversé ce site et ne le traverseront pas. Il ' +
             'n’existe pas non plus d’instance publique de Badlen à visiter : le compte de ' +
             'démonstration que décrit la documentation est celui que porte votre propre ' +
             'instance.',
-        ],
-        [
-          'C’est aussi pourquoi cette page est courte. Un site qui présente un produit a ' +
-            'une surface à décrire ; un gestionnaire de patrimoine que vous hébergez ' +
-            'vous-même n’en a aucune.',
         ],
       ],
     },
@@ -348,13 +343,14 @@ const fr: PrivacyCopy = {
       title: 'Qui tient ce site',
       body: [
         [
-          'Badlen est maintenu par une seule personne sur son temps libre, et c’est la même ' +
-            'personne qui tient ce site. Les pages sont servies par Cloudflare, sur un plan ' +
-            'gratuit, et la mesure d’audience tourne sur une machine du mainteneur. Il n’y ' +
-            'a pas d’entreprise derrière, pas de sous-traitant, et personne d’autre à qui ' +
-            'quoi que ce soit pourrait être transmis.',
+          'badlen.fr est publié par le projet Badlen, qui maintient aussi le logiciel. Les ' +
+            'pages sont servies par Cloudflare, sur un plan gratuit, et la mesure d’audience ' +
+            'tourne sur un serveur que le projet tient lui-même. Il n’y a pas d’entreprise ' +
+            'derrière, pas de sous-traitant, et rien de tout cela n’est transmis à un tiers.',
         ],
+        ['C’est le projet qui répond de ces pages, et son dépôt est la manière de le joindre.'],
       ],
+      link: { label: 'Le projet sur GitHub', href: 'https://github.com/Metalhearf/badlen' },
     },
     {
       title: 'Ce qui est mesuré d’une visite',
@@ -371,9 +367,11 @@ const fr: PrivacyCopy = {
         ],
         [
           { code: 'umami.metalhearf.fr' },
-          ' est la machine du mainteneur, pas un service à qui ce site enverrait son ' +
-            'trafic. Ces lignes n’arrivent chez aucun prestataire, ne sont revendues à ' +
-            'personne et ne sont croisées avec rien, parce qu’il n’y a aucune régie au bout.',
+          ' est un serveur que le projet tient lui-même, pas un service à qui ce site ' +
+            'enverrait son trafic. Il fait tourner Umami, un compteur d’audience libre dont ' +
+            'le code est public. Ces lignes n’arrivent chez aucun prestataire, ne sont ' +
+            'revendues à personne et ne sont croisées avec rien, parce qu’il n’y a aucune ' +
+            'régie au bout.',
         ],
         [
           'Le script ne dépose rien dans votre navigateur et n’envoie aucun identifiant qui ' +
@@ -392,6 +390,7 @@ const fr: PrivacyCopy = {
             'ce soit.',
         ],
       ],
+      link: { label: 'Umami sur GitHub', href: 'https://github.com/umami-software/umami' },
     },
     {
       title: 'Ce que Cloudflare voit, et ce qu’il ajoute',
@@ -405,8 +404,8 @@ const fr: PrivacyCopy = {
             'pas.',
         ],
         [
-          'Deux choses s’ajoutent à chaque page sans passer par le code de ce dépôt. Vous ' +
-            'les trouverez dans la page si vous la regardez.',
+          'Deux choses s’ajoutent à chaque page sans passer par le code de ce dépôt. ' +
+            'Toutes deux sont dans la source de n’importe quelle page servie ici.',
         ],
         [
           'Cloudflare insère un script de détection de robots dans un cadre invisible d’un ' +
@@ -481,7 +480,7 @@ const fr: PrivacyCopy = {
             'est posé par l’hébergeur pour distinguer un lecteur d’un robot, les quatre ' +
             'autres clés ne portent rien d’autre qu’un réglage d’affichage (un thème, un ' +
             'menu replié, un onglet choisi), et la mesure d’audience ne dépose rien du ' +
-            'tout. Vous demander de cliquer sur « j’accepte » serait un rite sans objet.',
+            'tout. Un bandeau demandant « j’accepte » serait un rite sans objet.',
         ],
       ],
     },
@@ -490,15 +489,15 @@ const fr: PrivacyCopy = {
       body: [
         [
           'Le cookie de Cloudflare expire un an après avoir été posé. Vous pouvez l’effacer ' +
-            'avec les données du site quand vous voulez, et il sera reposé à la visite ' +
+            'avec les données du site à tout moment, et il sera reposé à la visite ' +
             'suivante. Les quatre réglages durent jusqu’à l’effacement de ces mêmes ' +
             'données, sauf l’état du menu, qui part à la fermeture de l’onglet.',
         ],
         [
           'Les lignes de mesure, elles, n’expirent pas d’elles-mêmes. L’outil ne purge ' +
-            'rien, donc elles restent dans sa base tant que le mainteneur ne les supprime ' +
-            'pas. Aucune durée de conservation n’est écrite ici, parce que rien ne la ferait ' +
-            'respecter.',
+            'rien, donc elles restent dans sa base tant qu’elles ne sont pas supprimées à ' +
+            'la main. Aucune durée de conservation n’est écrite ici, parce que rien ne la ' +
+            'ferait respecter.',
         ],
       ],
     },
@@ -514,7 +513,7 @@ const fr: PrivacyCopy = {
             'trouverait rien à vous montrer, parce qu’il n’y a rien à trouver.',
         ],
         [
-          'Si vous pensez le contraire, ou si vous voulez simplement poser la question, le ' +
+          'Si vous pensez le contraire, ou si vous voulez poser la question malgré tout, le ' +
             'canal est le dépôt du projet. Il est public, et c’est le seul canal qu’a ce ' +
             'projet.',
         ],

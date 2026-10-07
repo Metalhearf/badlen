@@ -368,7 +368,7 @@ const en: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', maintained by one person. The licence keeps the code readable: you can read what ' +
+      ', and actively maintained. The licence keeps the code readable: you can read what ' +
         'the software does with your figures, and so can anyone who receives a modified version.',
     ],
     links: [
@@ -599,7 +599,7 @@ const fr: Copy = {
   footer: {
     licence: 'AGPL-3.0',
     body: [
-      ', maintenu par une seule personne. Cette licence garde le code lisible : vous pouvez ' +
+      ', et activement maintenu. Cette licence garde le code lisible : vous pouvez ' +
         'lire ce que le logiciel fait de vos chiffres, et toute personne qui reçoit une ' +
         'version modifiée le peut aussi.',
     ],
