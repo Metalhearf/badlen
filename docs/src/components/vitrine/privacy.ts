@@ -149,9 +149,15 @@ const en: PrivacyCopy = {
         [
           { code: 'umami.metalhearf.fr' },
           ' is a server the project runs itself, not a service this site sends its traffic ' +
-            'to. It runs Umami, an open-source audience counter whose code is public. Those ' +
-            'lines reach no provider, are sold to nobody and are crossed with nothing, ' +
-            'because there is no ad network at the other end of them.',
+            'to. It runs ',
+          {
+            link: 'Umami',
+            href: 'https://github.com/umami-software/umami',
+            name: 'Umami on GitHub',
+          },
+          ', an open-source audience counter whose code is public. Those lines reach no ' +
+            'provider, are sold to nobody and are crossed with nothing, because there is no ' +
+            'ad network at the other end of them.',
         ],
         [
           'The script stores nothing in your browser and sends no identifier of your own, ' +
@@ -168,7 +174,6 @@ const en: PrivacyCopy = {
           ' in this site’s local storage, which the script reads before sending anything.',
         ],
       ],
-      link: { label: 'Umami on GitHub', href: 'https://github.com/umami-software/umami' },
     },
     {
       title: 'What Cloudflare sees, and what it adds',
@@ -368,10 +373,15 @@ const fr: PrivacyCopy = {
         [
           { code: 'umami.metalhearf.fr' },
           ' est un serveur que le projet tient lui-même, pas un service à qui ce site ' +
-            'enverrait son trafic. Il fait tourner Umami, un compteur d’audience libre dont ' +
-            'le code est public. Ces lignes n’arrivent chez aucun prestataire, ne sont ' +
-            'revendues à personne et ne sont croisées avec rien, parce qu’il n’y a aucune ' +
-            'régie au bout.',
+            'enverrait son trafic. Il fait tourner ',
+          {
+            link: 'Umami',
+            href: 'https://github.com/umami-software/umami',
+            name: 'Umami sur GitHub',
+          },
+          ', un compteur d’audience libre dont le code est public. Ces lignes n’arrivent ' +
+            'chez aucun prestataire, ne sont revendues à personne et ne sont croisées avec ' +
+            'rien, parce qu’il n’y a aucune régie au bout.',
         ],
         [
           'Le script ne dépose rien dans votre navigateur et n’envoie aucun identifiant qui ' +
@@ -390,7 +400,6 @@ const fr: PrivacyCopy = {
             'ce soit.',
         ],
       ],
-      link: { label: 'Umami sur GitHub', href: 'https://github.com/umami-software/umami' },
     },
     {
       title: 'Ce que Cloudflare voit, et ce qu’il ajoute',

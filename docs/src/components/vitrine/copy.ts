@@ -24,16 +24,26 @@
  * the whole difference between a French page and its English twin.
  *
  * `Piece` is what a sentence is made of when it carries a word the page draws differently:
- * a plain string, a `code` run, or a `strong` run. The strings carry their own spaces, so
- * a language that puts no space before its full stop can leave one out -- French writes
- * "la surface /api/v1." and English "the /api/v1 surface.", and a template that injected
- * the space between the parts could not spell both.
+ * a plain string, a `code` run, a `strong` run, or a `link` run. The strings carry their
+ * own spaces, so a language that puts no space before its full stop can leave one out --
+ * French writes "la surface /api/v1." and English "the /api/v1 surface.", and a template
+ * that injected the space between the parts could not spell both.
  */
 
 export type Lang = 'en' | 'fr';
 
-/** A run of a sentence: plain words, a code span, or an emphasised word. */
-export type Piece = string | { code: string } | { strong: string };
+/** A run of a sentence: plain words, a code span, an emphasised word, or a linked word. */
+export type Piece =
+  | string
+  | { code: string }
+  | { strong: string }
+  /**
+   * A word in the flow of a sentence that leads somewhere, rather than a `Jump` drawn as a
+   * line of its own. `name` is what a reader listing the page's links hears in place of
+   * the word, for the links whose word alone does not say where it leads; it opens with
+   * that word, so what is heard still matches what is read.
+   */
+  | { link: string; href: string; name?: string };
 
 /** A link drawn as a line of its own, with the arrow the page appends to it. */
 interface Jump {
