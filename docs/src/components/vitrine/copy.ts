@@ -594,7 +594,7 @@ const fr: Copy = {
               'propre Claude sur le relevé que votre banque vous a donné et demandez-lui de le ' +
               'faire entrer : il lit le fichier là où il se trouve déjà, en extrait les ' +
               'opérations, vous montre ce qui est nouveau par rapport à ce que le compte ' +
-              'contient déjà, puis écrit le lot. Un relevé envoyé deux fois n’entre qu’une.',
+              'contient déjà, puis écrit l’envoi. Un relevé envoyé deux fois n’entre qu’une.',
           ],
           [
             'Badlen n’appelle aucun modèle et ne stocke aucune clé de modèle. La lecture se ' +
@@ -616,7 +616,7 @@ const fr: Copy = {
             { strong: 'Réglages → Accès' },
             ' émet des clés à portée limitée, et ',
             { code: '/api/v1' },
-            ' est ce qu’elles ouvrent : comptes, soldes, lignes et lots d’opérations, avec un ' +
+            ' est ce qu’elles ouvrent : comptes, soldes, lignes et l’envoi d’opérations, avec un ' +
               'essai à blanc qui n’écrit rien et vous dit ce que le vrai ferait.',
           ],
           [
