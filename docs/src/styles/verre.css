@@ -76,6 +76,26 @@
   --shade-far: rgb(14 21 19 / 15%);
 }
 
+/* ---- The one measure two files share ------------------------------------------- */
+/*
+ * The height of the bar across the top of the page. `TopBar.astro` draws itself that tall
+ * and the first screen in `Hero.astro` pads itself clear of it by the same number, so the
+ * two cannot disagree -- a bar that grew and a first screen that did not would put the
+ * product's name under it. Outside both palettes because it is a size rather than a
+ * colour, and it is the same in night and in day.
+ *
+ * The narrow step is the one `TopBar.astro` folds at, and it is the same number there.
+ */
+:root {
+  --bar-h: 3.5rem;
+}
+
+@media (width < 34rem) {
+  :root {
+    --bar-h: 3.25rem;
+  }
+}
+
 @theme inline {
   --color-ground: var(--ground);
   --color-ground-2: var(--ground-2);
@@ -137,6 +157,13 @@
 }
 
 @layer base {
+  /* The bar is fixed, so anything the browser scrolls to on its own -- the next element a
+     Tab press reaches, an address with a fragment -- would stop with the bar over it. This
+     is the one line that tells it to stop a bar's height earlier. */
+  html {
+    scroll-padding-top: calc(var(--bar-h) + 0.5rem);
+  }
+
   body {
     background: var(--ground);
     color: var(--ink);

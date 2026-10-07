@@ -1,6 +1,6 @@
 ---
 /**
- * The one control on the page: night or day.
+ * The colour control, at the right end of the bar: night or day.
  *
  * It exists because the page is drawn twice rather than once and inverted, and a reader
  * cannot see the second drawing without changing their operating system otherwise.
@@ -8,24 +8,27 @@
  * remembers the move.
  *
  * It paints nothing: the page passes the classes, so the button is placed and coloured by
- * the drawing it sits in rather than by this file. The two glyphs are inline SVG and the
- * dead one is hidden from assistive technology, so the button is read out once rather than
- * as "sun moon".
+ * the drawing it sits in rather than by this file -- today that is `TopBar.astro`, which
+ * also says why the two switches left the corner they floated in. The two glyphs are inline
+ * SVG and the dead one is hidden from assistive technology, so the button is read out once
+ * rather than as "sun moon".
  */
 interface Props {
   /** The page's own classes for the button. */
   class?: string;
+  /**
+   * What it is called. It carries a glyph and no word, so this is the whole of what a
+   * screen reader reads out -- and it was English on both halves of the site until the
+   * button joined the bar. `copy.ts` holds it in both languages, like every other sentence
+   * of this page.
+   */
+  label: string;
 }
 
-const { class: className } = Astro.props;
+const { class: className, label } = Astro.props;
 ---
 
-<button
-  type="button"
-  class={className}
-  data-theme-toggle
-  aria-label="Switch between the day and night drawing of this page"
->
+<button type="button" class={className} data-theme-toggle aria-label={label}>
   <svg class="is-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <circle cx="12" cy="12" r="4.4" fill="currentColor"></circle>
     <g stroke="currentColor" stroke-width="1.7" stroke-linecap="round">

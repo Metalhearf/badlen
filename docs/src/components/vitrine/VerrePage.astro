@@ -10,9 +10,9 @@
  * and the cut stays -- it is still the line between the page's one claim and the evidence
  * for it.
  *
- * It owns the shell too -- the document, the typeface, the colour mode, the two controls
- * and the scroll appearances -- and the two pages that use it, `src/pages/index.astro` and
- * `src/pages/fr/index.astro`, write nothing but which language they are.
+ * It owns the shell too -- the document, the typeface, the colour mode, the bar across the
+ * top and the scroll appearances -- and the two pages that use it, `src/pages/index.astro`
+ * and `src/pages/fr/index.astro`, write nothing but which language they are.
  *
  * Not a sentence on this page is written in this file. `copy.ts` holds every one of them in
  * both languages behind one interface, so a French string that is missing is a type error
@@ -45,14 +45,15 @@
  * nothing at all against this page.
  *
  * See `src/styles/verre.css` for the colour, the type scale and what each means in the
- * other mode; `src/components/vitrine/` for the frame, the appearances and the controls.
+ * other mode; `src/components/vitrine/` for the bar, the frame and the appearances. The
+ * day/night switch and the language switch are no longer anywhere on this page: they are
+ * `TopBar.astro`'s, and that file says why they moved out of the corner.
  */
 import Site from '../../layouts/Site.astro';
 import Boot from './Boot.astro';
+import TopBar from './TopBar.astro';
 import Hero from './Hero.astro';
 import Reveal from './Reveal.astro';
-import ThemeToggle from './ThemeToggle.astro';
-import LangToggle from './LangToggle.astro';
 import GlassFrame from './GlassFrame.astro';
 import { copy, type Lang, type Piece } from './copy';
 import type { ImageMetadata } from 'astro';
@@ -117,16 +118,7 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
 <Site title={c.meta.title} description={c.meta.description} lang={lang} home={c.home}>
   <Boot slot="head" fonts={['--font-inter']} />
 
-  <!--
-    The two controls, in one fixed box so they are one thing in the corner rather than two
-    things that have to agree about where they are. Order is not decoration: the language
-    switch is a link and leaves the page, the theme switch is a button and does not, so the
-    one that costs less sits last and nearest the thumb.
-  -->
-  <div class="controls">
-    <LangToggle lang={lang} class="control" />
-    <ThemeToggle class="control" />
-  </div>
+  <TopBar lang={lang} />
 
   <Hero lang={lang} />
 
@@ -312,57 +304,6 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
 </Site>
 
 <style>
-  /* The controls float clear of the page rather than sitting in it: this page has no header
-     bar to put them in, and a control in the flow of the first screen would read as a third
-     action beside the two real ones.
-
-     Bottom right rather than top right, and that is not a preference: the top right of the
-     first screen is where the deck is, and a control pinned over a lit pane is a third
-     thing in the picture. The bottom corner is empty in both drawings and at every width.
-
-     One fixed box holding both, rather than two boxes each told where it is: the pair has
-     to stay a pair, and a second `right` offset written by hand is the one that is wrong
-     the day either changes size. */
-  .controls {
-    position: fixed;
-    bottom: 1.1rem;
-    right: 1.1rem;
-    z-index: 90;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  /* One shape for both, because they are the same kind of thing: a small round control the
-     page can carry without being about it. The language one is a link and the colour one a
-     button, which is what each does, and nothing in the drawing says so -- a reader meets
-     two switches in a corner and that is what they are. */
-  .control {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 0;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ground-2) 82%, transparent);
-    color: var(--ink-soft);
-    cursor: pointer;
-    box-shadow: inset 0 0 0 1px var(--edge);
-    backdrop-filter: blur(8px);
-    /* The language one carries two letters where the other carries a glyph. Set at the
-       page's smallest size and tracked like the labels above it, so it reads as a code
-       rather than as a word that got small. */
-    font-family: var(--font-mono);
-    font-size: var(--text-micro);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-  }
-
-  .control:hover {
-    color: var(--green);
-  }
-
   /*
      The walk alternates sides, because six identical rows read as a list and this is meant
      to read as a walk. The columns swap with the order rather than the pane doing it alone:

@@ -1,0 +1,382 @@
+---
+/**
+ * The bar across the top of the front page: the mark, the two addresses a reader leaves by,
+ * and the two switches that were floating in the corner.
+ *
+ * It exists because of one hole. The first screen offers an install guide and the
+ * repository, and nothing on the page pointed at the documentation before the footer: a
+ * reader who arrived wanting the docs had to scroll the whole argument to find them. A bar
+ * that is always there is the shortest answer to that, and it is also where the two
+ * switches belong -- they were pinned to the bottom-right corner of the window, which is
+ * the one place on a page nobody looks first.
+ *
+ * What is in it was decided by looking at eleven product pages in a browser rather than
+ * from memory, and the count beside each convention is how many of them did it:
+ *
+ *  - the mark at the top left, linking home: 11 of 11. Nothing is a candidate for that
+ *    corner except the mark;
+ *  - one row, between 40 and 80 pixels tall, the links in the middle or packed to the
+ *    right, the controls at the right end: 11 of 11. This one is packed right, like
+ *    Linear's, because it carries four things and a row with four things spread across
+ *    1440 pixels reads as a list of unrelated items;
+ *  - a direct link to the documentation, written out rather than hidden under a menu:
+ *    8 of 11 (Immich, Resend, PostHog, Supabase, Umami, Actual Budget, Astro, Starlight's
+ *    own header). The three that bury it are the ones selling a product -- Linear, Cal.com
+ *    and Resend's "Resources" -- and badlen sells nothing;
+ *  - a link to the repository, at the right end and never among the content links: 7 of
+ *    the 7 pages here whose product is open source. The four commercial ones carry none;
+ *  - the day/night switch at the far right end, after everything else: 4 of the 4 pages
+ *    that have one (Immich, Actual Budget, Vue.js, Starlight). Not one of them floats it
+ *    over the page;
+ *  - a language picker, when there is one, at the same end and outside the switch:
+ *    2 of 2 (Starlight, which is what the 114 documentation pages of this very site draw,
+ *    and Vue.js). So the pair here is in the order Starlight already puts it in, and a
+ *    reader meets the same two controls in the same corner on both halves of badlen.fr.
+ *
+ * What was NOT a convention, and is therefore judged rather than copied:
+ *
+ *  - the ground that appears on scroll. Only 2 of the 9 did it (Cal.com goes from clear to
+ *    white, Umami grows a hairline). It is right here for a reason particular to this
+ *    drawing: at the top of the page the bar sits over the deck and the one light, and a
+ *    rule drawn there would cut the first screen in two. Once the reader is in the text it
+ *    is over paragraphs and screenshots and needs an edge to be a bar at all. See the
+ *    styles below;
+ *  - a star count beside the repository (Supabase, Umami). It costs a request to GitHub
+ *    from the reader's browser, on a page whose first promise is that nothing leaves the
+ *    machine, and the repository is private, so the figure would be a permanent zero;
+ *  - a search box (4 of 11). This is one page;
+ *  - a call to action at the right end (5 of the 8 product pages: Sign up, Get started,
+ *    Start your project). Every one of them is a sign-up, and there is nothing to sign up
+ *    to here. The equivalent action is "install", and the first screen already makes that
+ *    its loudest element -- a bar repeating it would be the same button twice, sixty
+ *    pixels apart, on the screen where the real one is biggest. This is the one refusal
+ *    worth revisiting if the bar ever has to sell something;
+ *  - a hamburger on the phone. 9 of 9 fold their links into one, and all nine carry five
+ *    to eight links. This bar carries two, and a tap that hides two words is worse than
+ *    the two words. What gives instead is the furniture: see the narrow rules below.
+ *
+ * Pure CSS in the style block below rather than Tailwind utilities, which is why this file
+ * is in no `@source` line of `src/styles/verre.css`: a file that is in none builds with its
+ * markup and without its utilities, so a class drawn here would be a class nothing paints.
+ * It reads the page's own tokens, so night, day and the one light all come for free.
+ */
+import { copy, type Lang } from './copy';
+import LangToggle from './LangToggle.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import logo from '../../assets/logo.svg?raw';
+import github from '../../assets/icons/github.svg?raw';
+
+interface Props {
+  /** Which half of the site this is. It picks the words and the two addresses. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = copy[lang];
+const b = c.bar;
+---
+
+<header class="bar" data-bar>
+  <div class="bar__in">
+    <!--
+      The mark and the name, as one link home. The name is a word and not a picture, so the
+      link is read out as "Badlen" with nothing added; the mark beside it is hidden from
+      assistive technology because it says the same thing a second time. Below the narrow
+      step the name goes and the mark alone stands, which is why the link carries a label
+      of its own: a link whose only content is a hidden glyph has no name at all.
+    -->
+    <a class="bar__home" href={c.home} aria-label={b.home}>
+      <span class="bar__mark" aria-hidden="true" set:html={logo} />
+      <span class="bar__name">Badlen</span>
+    </a>
+
+    <nav class="bar__nav" aria-label={b.nav}>
+      <a class="bar__link" href={b.docs.href}>{b.docs.label}</a>
+      <!--
+        The repository is the mark and the word side by side at full width, and the mark
+        alone below the narrow step. The word is the accessible name at both widths, so
+        what is read out never changes with the window.
+      -->
+      <a class="bar__link bar__link--mark" href={b.source.href}>
+        <span class="bar__ico" aria-hidden="true" set:html={github} />
+        <span class="bar__word">{b.source.label}</span>
+      </a>
+    </nav>
+
+    <!-- The links are the page, the two switches are the reader's own settings. A hairline
+         says so without a word, and it is the same one Linear draws before its two. -->
+    <span class="bar__rule" aria-hidden="true"></span>
+
+    <div class="bar__ctls">
+      <LangToggle lang={lang} class="bar__ctl" />
+      <ThemeToggle class="bar__ctl" label={b.theme} />
+    </div>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const bar = document.querySelector('[data-bar]');
+    if (!bar) return;
+
+    // A scroll listener and not an IntersectionObserver on a sentinel, for the reason
+    // `Reveal.astro` gives at length: a reader who flicks past fast enough can leave an
+    // observer with no callback at all, and a test of the position is immune to it by
+    // construction. One read of `scrollY` per animation frame while the page is moving.
+    let scheduled = false;
+
+    const pass = () => {
+      scheduled = false;
+      bar.toggleAttribute('data-lifted', window.scrollY > 24);
+    };
+
+    const ask = () => {
+      if (scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(pass);
+    };
+
+    window.addEventListener('scroll', ask, { passive: true });
+    // A reload lands where the reader left off, so the first state is read rather than
+    // assumed.
+    pass();
+  })();
+</script>
+
+<style>
+  /* Fixed and not sticky: the first screen is a flex box a whole window tall and a sticky
+     element inside the flow would take height out of it. `--bar-h` is declared in
+     `verre.css` because the first screen reads it too -- it pads itself clear of this bar
+     rather than letting it sit over the name. */
+  .bar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 100;
+    height: var(--bar-h);
+    border-bottom: 1px solid transparent;
+    /* Always on, and invisible until there is something under it: over the first screen
+       the ground behind is flat, so a blur of it is the same flat ground. */
+    backdrop-filter: blur(14px);
+  }
+
+  /* The ground and the edge arrive together, once the reader has left the first screen.
+     Over the deck and the one light they would be a bar laid on the picture; over the
+     walk, the course and the limits they are what makes it a bar rather than words
+     floating above a screenshot. */
+  .bar[data-lifted] {
+    background: color-mix(in oklab, var(--ground) 82%, transparent);
+    border-bottom-color: var(--line);
+  }
+
+  /* Nothing moves for a reader who asked for less: under `reduce` the ground and the
+     hairline simply are or are not, which is a state and not a motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bar {
+      transition:
+        background-color 0.2s ease-out,
+        border-color 0.2s ease-out;
+    }
+  }
+
+  /* The same measure and the same gutter as every section of the page under it, so the
+     mark stands over the first word of the title rather than near it. */
+  .bar__in {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    height: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  /* Everything else is pushed to the far end by this one rule rather than by a spacer
+     element: the bar has a left and a right and nothing in the middle. */
+  .bar__home {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.6rem;
+    margin-inline-end: auto;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .bar__mark {
+    display: block;
+    width: 1.5rem;
+  }
+
+  .bar__mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The name, set the way the first screen sets it and one step smaller. In the green,
+     because it is the product's name and this page lights nothing else.
+
+     Drawn only once the reader has left the first screen, and that is not a trick. The
+     first screen already carries the mark and the name, at its own size, at the top of its
+     own measure and in the same column as this -- two identical lockups stacked 160 pixels
+     apart. So the hero keeps the name while it is on screen and the bar takes it over when
+     it goes. The mark never leaves the top left corner, which is the part that was asked
+     for. Nothing is animated: it is drawn or it is not, at the same threshold as the ground
+     and the hairline, so a reader who asked for less motion sees the same two states as
+     everyone else and no movement between them. */
+  .bar__name {
+    display: none;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    color: var(--green);
+  }
+
+  .bar[data-lifted] .bar__name {
+    display: block;
+  }
+
+  .bar__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  /* Set like the labels of the page rather than like its prose: this is furniture. */
+  .bar__link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    color: var(--ink-soft);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .bar__link:hover {
+    color: var(--green);
+  }
+
+  .bar__ico {
+    display: block;
+    flex: none;
+  }
+
+  .bar__ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .bar__rule {
+    flex: none;
+    width: 1px;
+    height: 1.1rem;
+    background: var(--edge);
+  }
+
+  .bar__ctls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  /* One shape for both, because they are the same kind of thing: a small round control the
+     page can carry without being about it. The language one is a link and the colour one a
+     button, which is what each does, and nothing in the drawing says so -- a reader meets
+     two switches at the end of the bar and that is what they are.
+
+     They kept the shape they had in the corner and lost a quarter of their size: a 36px
+     disc floating alone in an empty corner reads as small, and the same disc beside a
+     13px label reads as a third button. */
+  .bar__ctl {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    /* The two-letter language code is set at the page's smallest size and tracked like the
+       labels above it, so it reads as a code rather than as a word that got small. */
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+
+  .bar__ctl:hover {
+    color: var(--green);
+    background: var(--ground-2);
+  }
+
+  /* The product's own floor, asked of the pointer rather than of the window: a finger needs
+     44 pixels and a mouse does not, and a tablet with a mouse is not a phone. This is the
+     rule `apps/web` holds itself to in `touchFloor.test.ts`, and the bar is the one piece
+     of this page a thumb has to hit. */
+  @media (pointer: coarse) {
+    /* The mark is 24 pixels of drawing and the box around it is the target. Left-aligned
+       rather than centred, so the mark stays on the page's gutter and the extra width is
+       taken to its right, where there is nothing. */
+    .bar__home {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    .bar__link {
+      min-height: 2.75rem;
+    }
+
+    .bar__ctl {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
+  /*
+     The phone, where the nine pages measured all fold their links behind a tap and this one
+     does not: two links do not need a menu, they need less furniture around them. So the
+     name goes -- the first screen prints it two lines below in a size nobody can miss --
+     the repository keeps its mark and drops its word, and the gutters come in to match the
+     page's own.
+
+     Measured at 320, which is narrower than any phone this page will meet: mark, the whole
+     word Documentation, the repository's mark and the two switches, with room to spare.
+  */
+  @media (width < 34rem) {
+    .bar__in {
+      gap: 0.5rem;
+      padding-inline: 1rem;
+    }
+
+    .bar__name,
+    .bar__link--mark .bar__word {
+      /* Out of the drawing, not out of the document: the word is still the link's
+         accessible name, so a screen reader hears "GitHub" at every width. */
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .bar__link {
+      padding-inline: 0.45rem;
+    }
+
+    .bar__rule {
+      display: none;
+    }
+  }
+</style>

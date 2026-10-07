@@ -72,6 +72,21 @@ export interface Copy {
   meta: { title: string; description: string };
   /** The other half: where it is, and what it calls itself on the switch. */
   other: { lang: Lang; href: string; code: string; label: string };
+  /**
+   * The bar across the top of the page. Two links and two switches, and the two names
+   * that are read out rather than drawn: the mark loses its word below the narrow step
+   * and the group of links has no heading over it to be named by.
+   */
+  bar: {
+    /** The accessible name of the link on the mark. */
+    home: string;
+    /** What the pair of links is called, for a reader listing the page's navigations. */
+    nav: string;
+    docs: Jump;
+    source: Jump;
+    /** The accessible name of the day/night switch. It carries a glyph and no word. */
+    theme: string;
+  };
   hero: {
     badge: string;
     title: string;
@@ -122,6 +137,13 @@ const en: Copy = {
       'projections, from two containers on one machine.',
   },
   other: { lang: 'fr', href: '/fr/', code: 'FR', label: 'Français' },
+  bar: {
+    home: 'Badlen, home',
+    nav: 'Site links',
+    docs: { label: 'Documentation', href: '/docs/' },
+    source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+    theme: 'Switch between the day and night drawing of this page',
+  },
   hero: {
     badge: 'Self-hosted · AGPL-3.0',
     title: 'Everything your household owns, on one screen you host yourself.',
@@ -352,6 +374,13 @@ const fr: Copy = {
       'performance et projections, dans deux conteneurs sur une seule machine.',
   },
   other: { lang: 'en', href: '/', code: 'EN', label: 'English' },
+  bar: {
+    home: 'Badlen, accueil',
+    nav: 'Liens du site',
+    docs: { label: 'Documentation', href: '/fr/docs/' },
+    source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
+    theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
+  },
   hero: {
     badge: 'Auto-hébergé · AGPL-3.0',
     title: 'Tout ce que votre foyer possède, sur un écran que vous hébergez.',

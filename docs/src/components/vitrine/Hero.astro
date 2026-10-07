@@ -117,7 +117,14 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
 ---
 
 <!-- ---- The claim, and the evidence beside it -------------------------------- -->
-<header class="split">
+<!--
+  A section and not a `<header>`, since `TopBar.astro` arrived. A `<header>` that is a
+  child of the body is the document's `banner` landmark, and a page with two banners is a
+  page where a reader listing the landmarks is asked which of them is the top of the page.
+  The bar is the banner -- it is what every one of the eleven pages measured puts there --
+  and this is the first screen of the content.
+-->
+<section class="split">
   <div class="split__halo" aria-hidden="true"></div>
 
   <div class="split__grid mx-auto max-w-[82rem] px-6">
@@ -205,14 +212,28 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
       </div>
     </div>
   </div>
-</header>
+</section>
 <style>
   .split {
     position: relative;
     display: flex;
     align-items: center;
     min-height: 100svh;
-    padding-block: clamp(1.5rem, 5vh, 6rem);
+    /* A whole window tall still, and its content inset below the bar rather than under it.
+       The bar is fixed, so it takes no height out of the flow and nothing here would clear
+       it on its own: at phone width the measure is tall enough that the centred column
+       reaches the top of the window, and the mark and the name would be drawn behind it.
+       `--bar-h` is declared once in `verre.css` and read by both files.
+
+       `max` and not a sum, and the difference is the whole first screen on a phone. The
+       padding that stood here is breathing room between the content and the top of the
+       window; the bar is already that, so adding one to the other spends it twice. Summed,
+       the front pane of the deck lost 52 of the 220 pixels it shows under the fold at
+       390x844; this way it loses 22, and the content still clears the bar by three
+       quarters of a line. Above the phone the column is shorter than the window and
+       centred, so this only moves where the centring happens. */
+    padding-block: max(clamp(1.5rem, 5vh, 6rem), calc(var(--bar-h) + 0.75rem))
+      clamp(1.5rem, 5vh, 6rem);
     /* `clip` and not `hidden`, so the deck can leave the page without the page gaining a
        scroll container. */
     overflow: clip;
