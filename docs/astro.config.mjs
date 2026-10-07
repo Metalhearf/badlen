@@ -102,6 +102,30 @@ export default defineConfig({
       // offers it: see src/routeData.ts.
       routeMiddleware: './src/routeData.ts',
       description: 'Self-hosted open-source personal wealth manager',
+      // The `Edit page` link at the foot of every documentation page, and the trailing
+      // `docs/` in the base is the whole of the care it needs.
+      //
+      // Starlight builds the address as `editLink.baseUrl` + `entry.filePath`
+      // (`getEditUrl`, `utils/routing/data.js`), and `filePath` is Astro's: relative to
+      // the root of the Astro project. Not to the root of the collection -- so the
+      // nesting that serves this documentation under `/docs/` is already inside it, and
+      // an English page reads `src/content/docs/docs/start-here/what-it-does.md` while
+      // its French twin reads `src/content/docs/fr/docs/start-here/what-it-does.md`,
+      // each naming its own file and neither borrowing the other's.
+      //
+      // And not to the root of the repository, which is the one level that has to be
+      // added here: the Astro project is the `docs/` directory of a repository that also
+      // holds the application. Written without it, every link on the site would miss its
+      // file by that level and name a path that exists nowhere in the tree.
+      //
+      // The repository is private, so a reader without access meets GitHub's 404 rather
+      // than an editor. That is the same bargain as the GitHub link in the header above,
+      // and it is taken knowingly: the link is there for the people who can use it.
+      //
+      // No string to add here. The label is Starlight's own and comes translated --
+      // `Edit page` in English, `Modifier cette page` in French -- so the French half of
+      // the site reads French for it, like the rest of its chrome.
+      editLink: { baseUrl: 'https://github.com/Metalhearf/badlen/edit/main/docs/' },
       // Audience measurement for the documentation site, and for the documentation site
       // only: the application in `apps/web` carries no tracker and is not to get one --
       // a reader looking at their own wealth is not an audience to measure.
