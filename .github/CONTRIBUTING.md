@@ -306,26 +306,33 @@ Commit the generated migration folder under `apps/api/prisma/migrations`. The da
 `src/prisma/prisma.service.ts` instead.
 
 In production the application applies its own migrations: the runtime image's `CMD` runs
-`prisma migrate deploy` and starts the server only if it exits zero (`Dockerfile.api`). A migration
+`node dist/migrate.js` and starts the server only if it exits zero (`Dockerfile.api`). A migration
 that fails therefore takes the container down rather than answering requests against a schema it does
-not match; Docker restarts it, it fails the same way, and the published port never serves. Replaying
-an up-to-date database is a no-op costing about three seconds, so an ordinary `up` pays little for it.
+not match; Docker restarts it, it fails the same way, and the published port never serves. Finding an
+up-to-date database costs one connection and one query, so an ordinary `up` pays nothing for it.
 
-That makes the Prisma CLI a runtime dependency, so `prisma` is a `dependency` of `apps/api` and no
-longer a devDependency. Since Prisma 7 the CLI is heavy: Prisma Studio, `@prisma/dev` and a driver
-for every database Prisma supports. It ships whole, and that takes the runtime image from 324 MB to
-534 MB. `--no-optional` on the `pnpm deploy` trims the edges, dropping the optional dependencies
-nothing here loads, but the CLI itself stays intact.
+### Why the image migrates without the CLI
 
-Pruning it further was considered and deliberately not done. Every way of doing it comes down to
-deleting parts of a third-party package from the inside, which means owning the question of what
-Prisma 7 loads at start and re-answering it at every upgrade. This project would rather carry the
-megabytes.
+`src/prisma/migrator.ts` does what `prisma migrate deploy` does, and the image carries it instead of
+the CLI. That is the one place this repository reimplements a tool it depends on, so the reason is on
+the record: the CLI cannot be carried alone. Its entry point requires Prisma Studio's data layer on
+the first line it runs, and Studio brings a charting stack, a WebAssembly database for local
+development and a functional-programming runtime. Deploying the API with `prisma` as a `dependency`
+put all of it in the image -- 245 MB of packages, for a command that reads one table, runs five files
+of SQL and writes five rows. Pruning the CLI's own subtree was tried before this and does not work:
+delete Studio and the CLI stops starting.
 
-The image ships `prisma.config.ts` too, since that is where the CLI reads the datasource URL. Which
-is why that file imports nothing but `prisma/config` and `node:fs`: everything it touches has to
-resolve from the pruned production closure. It loads `.env` through Node's own `process.loadEnvFile`
-when the file exists, so it does not need `dotenv` either.
+So `prisma` is a devDependency, where `migrate dev` and `migrate status` still use it, and nothing in
+the runtime image loads it. Everything the migrator does is an agreement with that absent tool --
+the bookkeeping table and its columns, the SHA-256 checksum of each `migration.sql`, the advisory
+lock `72707369`, the refusals before it writes -- and none of it is asserted from a constant.
+`src/prisma/migrator.live.test.ts` runs the real CLI into one empty database and the migrator into
+another, compares every column of every table and every bookkeeping row, and then asks the CLI to
+read a database only the migrator has touched. A release that changes any of that format reddens that
+suite, which is the only reason to trust this arrangement a year from now.
+
+`prisma.config.ts` is where the CLI reads the datasource URL, which no longer matters to the image
+and still matters to every `migrate` command run from a checkout.
 
 ### The baseline migration
 

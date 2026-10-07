@@ -35,6 +35,7 @@
     "showcase": "node tools/showcase.mjs",
     "roundtrip": "node tools/roundtrip.mjs",
     "edge-fixtures": "node tools/edge-fixtures.mjs",
+    "prune-runtime-image": "node tools/prune-runtime-image.mjs",
     "ghost-fixtures": "node tools/ghost-fixtures.mjs",
     "ts7:check": "node tools/check-ts7-blockers.mjs",
     "api:reference": "node tools/api-reference.mjs",

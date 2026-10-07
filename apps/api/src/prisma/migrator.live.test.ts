@@ -1,0 +1,196 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { Client } from 'pg';
+import { applyMigrations, carriedMigrations } from './migrator';
+
+/**
+ * The guard the runtime image rests on: that bringing a database up to date without the
+ * Prisma CLI leaves exactly what the CLI would have left.
+ *
+ * The image used to carry that CLI for one command and paid over half its size for it
+ * (Dockerfile.api says what that bought and what it cost). migrator.ts does the command's
+ * work instead, and everything it does is an agreement with a tool it no longer ships
+ * with: the name of the bookkeeping table, its columns, the checksum written into it,
+ * the advisory lock taken around it. An agreement of that shape cannot be asserted from
+ * a constant in the same file -- the constant would simply be wrong together with the
+ * code. So it is measured: the real CLI migrates one empty database, migrator.ts
+ * migrates another, and the two are compared column by column and row by row. The day a
+ * release moves any of it, this file is what says so, months before a reader's
+ * production database says it instead.
+ *
+ * The last test closes the loop the other way, and it is the net under the whole change:
+ * the CLI is pointed at a database only migrator.ts has ever touched and has to read it,
+ * agree with every checksum in it, and find nothing to do. That is the rollback -- put
+ * the old image back, or run `migrate dev` from a checkout, and the CLI picks the
+ * instance up where this left it. If migrator.ts ever has a fault nobody sees, nothing
+ * has to be rebuilt to get away from it.
+ *
+ * Three databases of its own, created on the server LIVE_DB_URL names rather than in it:
+ * every other live suite gets a database `prisma migrate deploy` has already prepared,
+ * and this one needs them empty.
+ *
+ * Ignored until `LIVE_DB_URL` is set. From the repository root, with a free port and a
+ * container of your own so the running instance is never touched:
+ *
+ *   docker run -d --name badlen-db-migrator -e POSTGRES_USER=mg -e POSTGRES_PASSWORD=mg \
+ *     -e POSTGRES_DB=mg -p 55487:5432 postgres:18-alpine
+ *   export LIVE_DB_URL='postgresql://mg:mg@127.0.0.1:55487/mg?schema=public'
+ *   cd apps/api
+ *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/prisma/migrator.live.test.ts
+ *
+ *   docker rm -fv badlen-db-migrator
+ */
+
+const LIVE_DB_URL = process.env.LIVE_DB_URL;
+const API_DIR = join(__dirname, '..', '..');
+
+/** A name no other run of this file can collide with. */
+const stamp = `migrator_${process.pid}_${Date.now()}`;
+const BY_CLI = `${stamp}_cli`;
+const BY_US = `${stamp}_own`;
+const FOR_STATUS = `${stamp}_status`;
+const made: string[] = [];
+
+/** The same server, another database. */
+function urlFor(database: string): string {
+  const url = new URL(LIVE_DB_URL as string);
+  url.pathname = `/${database}`;
+  return url.toString();
+}
+
+async function withClient<T>(url: string, fn: (client: Client) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+/** `prisma migrate deploy`, the way CI and a developer run it. */
+function cliDeploy(url: string): { status: number | null; output: string } {
+  const res = spawnSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+    cwd: API_DIR,
+    env: { ...process.env, DATABASE_URL: url },
+    encoding: 'utf8',
+  });
+  return { status: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}` };
+}
+
+function cliStatus(url: string): { status: number | null; output: string } {
+  const res = spawnSync('pnpm', ['exec', 'prisma', 'migrate', 'status'], {
+    cwd: API_DIR,
+    env: { ...process.env, DATABASE_URL: url },
+    encoding: 'utf8',
+  });
+  return { status: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}` };
+}
+
+/** Every column of every table, as the catalogue describes them. */
+async function shape(url: string): Promise<string[]> {
+  return withClient(url, async (client) => {
+    const { rows } = await client.query<{ line: string }>(
+      `SELECT table_name || '.' || column_name || ' ' || data_type ||
+              coalesce('(' || character_maximum_length || ')', '') || ' ' ||
+              is_nullable || ' ' || coalesce(column_default, '-') AS line
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+        ORDER BY table_name, column_name`,
+    );
+    return rows.map((row) => row.line);
+  });
+}
+
+/** The bookkeeping rows, with the values that are a clock or a random id left out. */
+async function bookkeeping(url: string): Promise<unknown[]> {
+  return withClient(url, async (client) => {
+    const { rows } = await client.query(
+      `SELECT migration_name, checksum, applied_steps_count, logs, rolled_back_at,
+              finished_at IS NOT NULL AS finished
+         FROM "_prisma_migrations"
+        ORDER BY started_at, migration_name`,
+    );
+    return rows;
+  });
+}
+
+beforeAll(async () => {
+  if (!LIVE_DB_URL) return;
+  await withClient(LIVE_DB_URL, async (client) => {
+    for (const database of [BY_CLI, BY_US, FOR_STATUS]) {
+      await client.query(`CREATE DATABASE "${database}"`);
+      made.push(database);
+    }
+  });
+}, 60_000);
+
+afterAll(async () => {
+  if (!LIVE_DB_URL || made.length === 0) return;
+  await withClient(LIVE_DB_URL, async (client) => {
+    for (const database of made) {
+      await client.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+    }
+  });
+}, 60_000);
+
+describe.skipIf(!LIVE_DB_URL)('migrating without the CLI', () => {
+  it('leaves the same schema and the same bookkeeping as `prisma migrate deploy`', async () => {
+    const cli = cliDeploy(urlFor(BY_CLI));
+    expect(cli.output).toContain('migration');
+    expect(cli.status).toBe(0);
+
+    const applied = await applyMigrations(urlFor(BY_US));
+    expect(applied).toBe(carriedMigrations().length);
+    expect(applied).toBeGreaterThan(0);
+
+    // The schema itself first: every table, column, type, nullability and default. This
+    // is what says the whole file ran rather than its first statement.
+    expect(await shape(urlFor(BY_US))).toEqual(await shape(urlFor(BY_CLI)));
+
+    // Then the history, which is the half a schema comparison cannot see: the same
+    // migrations, in the same order, with the same checksums, each counted as one
+    // applied step and none carrying a log or a rollback.
+    const theirs = await bookkeeping(urlFor(BY_CLI));
+    expect(await bookkeeping(urlFor(BY_US))).toEqual(theirs);
+    expect(theirs).toHaveLength(carriedMigrations().length);
+  }, 180_000);
+
+  it('applies nothing to a database the CLI has already migrated', async () => {
+    expect(await applyMigrations(urlFor(BY_CLI))).toBe(0);
+    expect(await bookkeeping(urlFor(BY_CLI))).toHaveLength(carriedMigrations().length);
+  }, 60_000);
+
+  it('applies nothing the second time it runs', async () => {
+    expect(await applyMigrations(urlFor(BY_US))).toBe(0);
+  }, 60_000);
+
+  it('leaves a database the CLI reads, accepts and would migrate further', async () => {
+    expect(await applyMigrations(urlFor(FOR_STATUS))).toBe(carriedMigrations().length);
+
+    // Reads it: every row of the bookkeeping, every checksum in it.
+    const status = cliStatus(urlFor(FOR_STATUS));
+    expect(status.output).toContain('Database schema is up to date');
+    expect(status.status).toBe(0);
+
+    // And would carry on from it. This is the rollback itself: the command the older
+    // image ran at start, against a database this one built, which must find nothing
+    // pending rather than a history it cannot read.
+    const deploy = cliDeploy(urlFor(FOR_STATUS));
+    expect(deploy.output).toContain('No pending migrations');
+    expect(deploy.status).toBe(0);
+  }, 180_000);
+
+  it('builds the bookkeeping table the CLI builds, column for column', async () => {
+    const ours = (await shape(urlFor(BY_US))).filter((line) =>
+      line.startsWith('_prisma_migrations.'),
+    );
+    // Named rather than left to the comparison above, because this one table is what
+    // both tools write and what every other guarantee here rests on.
+    expect(ours).toEqual(
+      (await shape(urlFor(BY_CLI))).filter((line) => line.startsWith('_prisma_migrations.')),
+    );
+    expect(ours).toHaveLength(8);
+  }, 60_000);
+});

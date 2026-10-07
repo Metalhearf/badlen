@@ -5,9 +5,9 @@ import { existsSync } from 'node:fs';
 import { defineConfig } from 'prisma/config';
 
 // Prisma 7 no longer auto-loads .env. Node's own loader does the job, so this
-// file needs no dependency beyond the CLI it configures: the runtime image
-// ships it to apply migrations at start, and every import it makes has to be
-// resolvable from the pruned production closure.
+// file needs no dependency beyond the CLI it configures. Read only from a
+// checkout: the runtime image migrates through src/prisma/migrator.ts and
+// carries no CLI to read it.
 if (existsSync('.env')) {
   process.loadEnvFile();
 }

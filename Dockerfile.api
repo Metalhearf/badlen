@@ -31,11 +31,11 @@ RUN pnpm --filter @badlen/shared build
 FROM deps AS apibuild
 COPY apps/api apps/api
 # Three things about the steps below:
-#   - the runtime closure carries the Prisma CLI whole, because the container applies its
-#     own migrations before it serves (see the runtime stage's CMD). That CLI brings
-#     Prisma Studio and a driver for every database Prisma supports, which is most of the
-#     image's size. It is the price of not running a second container just to migrate:
-#     pruning the CLI means deleting parts of somebody else's package.
+#   - the Prisma CLI is a development dependency, so the production closure leaves it and
+#     its subtree behind. It was carried here once, to apply the migrations at start, and
+#     it brought Prisma Studio, a WebAssembly database and a charting stack with it:
+#     half the image for one command. apps/api/src/prisma/migrator.ts does that command's
+#     work instead, and migrator.live.test.ts proves the two leave the same database.
 #   - `--no-optional` drops the optional dependencies nothing here loads.
 #   - one generate is enough, and it has to come before the compile: the generator writes
 #     TypeScript into apps/api/src/generated/prisma, so `nest build` compiles it along
@@ -45,6 +45,14 @@ COPY apps/api apps/api
 RUN pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app
+# Two bites `pnpm deploy` leaves in the closure: the packages an optional peer dragged
+# into the store with nothing linking to them, and the query compilers for the database
+# engines this application does not talk to. Both derive what they keep from the build's
+# own output rather than from a list written here, and both exit non-zero rather than
+# save nothing in silence. Copied as a single file so editing it rebuilds this layer
+# alone. See tools/prune-runtime-image.mjs.
+COPY tools/prune-runtime-image.mjs tools/
+RUN node tools/prune-runtime-image.mjs /app
 
 FROM deps AS webbuild
 COPY apps/web apps/web
@@ -76,10 +84,10 @@ EXPOSE 3001
 # an exit code of zero and on nothing else, so a migration that fails takes the
 # container down with it instead of answering requests against a schema it does not
 # match. Docker restarts it, it fails the same way, and the port never serves.
-# Replaying the migrations on an up-to-date database is a no-op costing about three
-# seconds.
+# Replaying the migrations on an up-to-date database costs one connection and one
+# query.
 #
 # The check comes first because the migration reads `DATABASE_URL` too, and reads it
-# with a worse vocabulary: a malformed one gets Prisma's `P1013` here and the
-# sentence naming `POSTGRES_PASSWORD` in `.env` never ran. See dist/preflight.js.
-CMD ["sh", "-c", "node dist/preflight.js && node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
+# with a worse vocabulary: a malformed one gets a driver's connection error here and
+# the sentence naming `POSTGRES_PASSWORD` in `.env` never ran. See dist/preflight.js.
+CMD ["sh", "-c", "node dist/preflight.js && node dist/migrate.js && exec node dist/main.js"]

@@ -4,7 +4,7 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Ten of the fourteen are in use, and those are the ten documented below.
+Eleven of the fifteen are in use, and those are the eleven documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
@@ -54,6 +54,26 @@ back, there is nothing to write again.
 [edge]: ./ARCHIVE.md#edge-fixturesmjs--a-database-built-to-hurt
 [responsive]: ./ARCHIVE.md#responsivemjs--the-responsive-sweep
 [dialogs]: ./ARCHIVE.md#dialogsmjs--every-dialog-drawer-and-menu-opened-and-keys-pressed-at-it
+
+## `prune-runtime-image.mjs` — the one nobody runs by hand
+
+```sh
+pnpm prune-runtime-image <deployed root>
+```
+
+The odd one out: it answers no question and it is not run from a terminal.
+`Dockerfile.api` calls it on the closure `pnpm deploy --prod` has just written, and it
+takes two bites out of it — the packages an optional peer dragged into the store with
+nothing linking to them, and the query compilers for the database engines this
+application does not talk to. Together those two were 300 MB of an 814 MB image.
+
+Why a script rather than two `rm -rf` lines in the Dockerfile: both bites delete files
+out of a third-party package, and a list of names typed into a Dockerfile keeps matching
+nothing the day the names move — the image grows back and nobody is told. So neither step
+has a name typed into it. Each derives what it keeps from something the build itself
+produced, the symlink graph for the first and the compilers `dist` names for the second,
+and each exits non-zero when that derivation comes up empty. A pruning step that cannot
+fail loudly is a pruning step nobody can believe a year later.
 
 ## `live-suites.mjs` — the live suites, the way CI runs them
 
