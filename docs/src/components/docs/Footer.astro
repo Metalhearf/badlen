@@ -1,0 +1,59 @@
+---
+/**
+ * The documentation's way to the privacy page, under the footer Starlight already draws.
+ *
+ * The link is in the showcase's own footer, at the end of the three it carries. That
+ * reaches a reader who came through the front page and nobody else. Every documentation
+ * page is served from the same domain, loads the same measurement script and carries
+ * the same cookie, and a reader who landed on one of them from a search result had no
+ * path to the page saying so -- which is most of them, since that is what a search
+ * result is. A privacy page the pages it describes do not link to is a page written for
+ * one footer out of the whole site.
+ *
+ * It is an override rather than a component of this site's own, for the reason
+ * `SocialIcons.astro` gives beside it: the one place a link of this kind belongs is the
+ * foot of the page, and the foot of the page is Starlight's `Footer`. The default is
+ * rendered above rather than reproduced, so the edit link, the pagination and whatever
+ * Starlight puts there next stay Starlight's and keep following it.
+ *
+ * The address carries the locale segment and the word does not: `docs/TRANSLATION.md`
+ * keeps addresses English, and `locale` is undefined on the English half because that is
+ * the root locale. Two languages, two words, written here rather than in
+ * `src/content/i18n/`, which is what the override next door does with the same kind of
+ * string -- see `src/content.config.ts` for why those two dictionaries are empty.
+ */
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const { locale } = Astro.locals.starlightRoute;
+const href = locale ? `/${locale}/privacy/` : '/privacy/';
+const label = locale === 'fr' ? 'Confidentialité' : 'Privacy';
+---
+
+<Default />
+
+<p class="privacy">
+  <a href={href}>{label}</a>
+</p>
+
+<style>
+  /* Set like the credit line Starlight puts in the same place and drawn in the same grey:
+     this is the quietest thing on the page, and a reader looks for it rather than meets
+     it. `starlight.core` is the layer the default footer styles itself in, so these land
+     beside its own rules rather than over them. */
+  @layer starlight.core {
+    .privacy {
+      margin: 1.5rem 0 0;
+      text-align: center;
+      font-size: var(--sl-text-xs);
+    }
+
+    .privacy a {
+      color: var(--sl-color-gray-3);
+      text-decoration: none;
+    }
+
+    .privacy a:hover {
+      color: var(--sl-color-white);
+    }
+  }
+</style>

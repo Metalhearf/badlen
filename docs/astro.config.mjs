@@ -192,6 +192,7 @@ export default defineConfig({
         Head: './src/components/docs/Head.astro',
         ThemeProvider: './src/components/docs/ThemeProvider.astro',
         SocialIcons: './src/components/docs/SocialIcons.astro',
+        Footer: './src/components/docs/Footer.astro',
       },
       description: 'Self-hosted open-source personal wealth manager',
       // The `Edit page` link at the foot of every documentation page, and the trailing

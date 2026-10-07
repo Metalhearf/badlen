@@ -15,9 +15,9 @@
  * French entry that is missing or misspelled is a type error rather than an English
  * sentence a French reader meets.
  *
- * `docs/TRANSLATION.md` governs the French the way it governs the 110 documentation
- * pages: the no-break space before `:` is U+00A0 written into the string, and the
- * apostrophe is U+2019. Addresses do not translate, which is why both halves of this page
+ * `docs/TRANSLATION.md` governs the French here the way it governs the documentation:
+ * the no-break space before `:` is U+00A0 written into the string, and the apostrophe
+ * is U+2019. Addresses do not translate, which is why both halves of this page
  * answer at `privacy` and only the locale segment differs.
  *
  * WHAT IS WRITTEN HERE WAS MEASURED, not described from the sources. The sources say what
@@ -215,13 +215,17 @@ const en: PrivacyCopy = {
           life: 'One year',
         },
         {
-          key: 'starlight-theme',
-          what: 'Local storage. Light or dark on the documentation pages.',
+          key: 'badlen-vitrine-theme',
+          what:
+            'Local storage. Light or dark, for the whole site. Nothing is written until ' +
+            'you touch the switch.',
           life: 'Until you clear this site’s data',
         },
         {
-          key: 'badlen-vitrine-theme',
-          what: 'Local storage. The same on the front page, and written only if you touch the switch.',
+          key: 'starlight-theme',
+          what:
+            'Local storage. The same choice again, under the name the documentation’s ' +
+            'engine looks for. It is written as soon as you open a documentation page.',
           life: 'Until you clear this site’s data',
         },
         {
@@ -231,7 +235,9 @@ const en: PrivacyCopy = {
         },
         {
           key: 'starlight-synced-tabs__…',
-          what: 'Local storage. Which tab you picked in a block that has several.',
+          what:
+            'Local storage. Which tab you picked in a tabbed block that remembers your ' +
+            'choice.',
           life: 'Until you clear this site’s data',
         },
       ],
@@ -250,9 +256,10 @@ const en: PrivacyCopy = {
           'A banner is owed when a site stores or reads something it does not need in order ' +
             'to deliver what you asked for — typically to follow you around, or to show you ' +
             'advertising. Nothing here falls under that. The cookie is placed by the host to ' +
-            'tell a reader from a robot, the four other keys remember a setting you chose ' +
-            'yourself, and the audience measurement stores nothing at all. Asking you to ' +
-            'click “I accept” would be a rite with no object.',
+            'tell a reader from a robot, the four other keys carry nothing but a display ' +
+            'setting — a theme, a folded menu, a chosen tab — and the audience measurement ' +
+            'stores nothing at all. Asking you to click “I accept” would be a rite with ' +
+            'no object.',
         ],
       ],
     },
@@ -442,15 +449,18 @@ const fr: PrivacyCopy = {
           life: 'Un an',
         },
         {
-          key: 'starlight-theme',
-          what: 'Stockage local. Clair ou sombre, sur les pages de documentation.',
+          key: 'badlen-vitrine-theme',
+          what:
+            'Stockage local. Clair ou sombre, pour tout le site. Rien n’est écrit tant que ' +
+            'vous ne touchez pas l’interrupteur.',
           life: 'Jusqu’à l’effacement des données du site',
         },
         {
-          key: 'badlen-vitrine-theme',
+          key: 'starlight-theme',
           what:
-            'Stockage local. La même chose sur la page d’accueil, et écrit seulement si ' +
-            'vous touchez l’interrupteur.',
+            'Stockage local. Le même choix une seconde fois, sous le nom que cherche le ' +
+            'moteur de la documentation. Il s’écrit dès que vous ouvrez une page de ' +
+            'documentation.',
           life: 'Jusqu’à l’effacement des données du site',
         },
         {
@@ -460,7 +470,9 @@ const fr: PrivacyCopy = {
         },
         {
           key: 'starlight-synced-tabs__…',
-          what: 'Stockage local. L’onglet que vous avez choisi dans un bloc qui en a plusieurs.',
+          what:
+            'Stockage local. L’onglet que vous avez choisi dans un bloc à onglets qui se ' +
+            'souvient de votre choix.',
           life: 'Jusqu’à l’effacement des données du site',
         },
       ],
@@ -481,8 +493,9 @@ const fr: PrivacyCopy = {
             'il n’a pas besoin pour rendre le service demandé — typiquement pour vous ' +
             'suivre, ou pour vous afficher de la publicité. Rien ici n’entre dans ce cas : ' +
             'le cookie est posé par l’hébergeur pour distinguer un lecteur d’un robot, les ' +
-            'quatre autres clés se souviennent d’un réglage que vous avez choisi vous-même, ' +
-            'et la mesure d’audience ne dépose rien du tout. Vous demander de cliquer sur ' +
+            'quatre autres clés ne portent rien d’autre qu’un réglage d’affichage — un ' +
+            'thème, un menu replié, un onglet choisi — et la mesure d’audience ne dépose ' +
+            'rien du tout. Vous demander de cliquer sur ' +
             '« j’accepte » serait un rite sans objet.',
         ],
       ],
