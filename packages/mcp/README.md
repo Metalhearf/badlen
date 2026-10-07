@@ -22,7 +22,10 @@ can be checked against what the route actually accepts today.
 
 ## Prerequisites
 
-1. A running Badlen instance (default `http://localhost:3001`).
+1. A running Badlen instance, and the address you reach it on. A stack installed from the
+   repository's `docker-compose.yml` publishes the app on `WEB_PORT`, `8080` by default, which
+   is where this server looks when `BADLEN_URL` is unset. A development checkout started with
+   `pnpm dev` serves the API on `3001` instead, so that one needs `BADLEN_URL` set.
 2. A Badlen API key from **Settings > Access**, with the scopes the eight tools below need:
    `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write`, `transactions:write`.
    A key short of one of them does not fail at registration: the tool that needs it answers `403`
@@ -33,14 +36,14 @@ can be checked against what the route actually accepts today.
 
 | Var              | Default                 | Meaning                    |
 | ---------------- | ----------------------- | -------------------------- |
-| `BADLEN_URL`     | `http://localhost:3001` | Base URL of the Badlen API |
+| `BADLEN_URL`     | `http://localhost:8080` | Base URL of the Badlen API |
 | `BADLEN_API_KEY` | (required)              | The scoped API key         |
 
 ## Register with Claude Code
 
 ```bash
 claude mcp add badlen \
-  -e BADLEN_URL=http://localhost:3001 \
+  -e BADLEN_URL=http://localhost:8080 \
   -e BADLEN_API_KEY=sk_your_key \
   -- node /absolute/path/to/packages/mcp/src/server.mjs
 ```
@@ -56,7 +59,7 @@ Add to `claude_desktop_config.json`:
       "command": "node",
       "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
       "env": {
-        "BADLEN_URL": "http://localhost:3001",
+        "BADLEN_URL": "http://localhost:8080",
         "BADLEN_API_KEY": "sk_your_key"
       }
     }

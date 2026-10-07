@@ -30,7 +30,12 @@ depuis le journal d'un compte.
 
 <Steps>
 
-1. Ayez une instance Badlen en marche. Le serveur vise `http://localhost:3001` par défaut.
+1. Ayez une instance Badlen en marche, et sachez à quelle adresse vous la joignez. Une instance
+   installée depuis [Docker Compose](/fr/docs/install/docker-compose/) répond sur
+   `http://localhost:8080` : ce numéro est le `WEB_PORT` de votre `.env`, et le changer là change
+   cette adresse. Derrière un proxy inverse, indiquez l'adresse que sert le proxy. Les exemples
+   ci-dessous portent la valeur par défaut, qui est aussi celle que le serveur prend quand
+   `BADLEN_URL` n'est pas renseignée.
 
 2. Ayez Node et pnpm sur la machine où tourne le client. Le serveur est un script Node que votre
    client Claude démarre directement, hors de Docker, si bien qu'une machine qui n'a suivi que
@@ -50,7 +55,7 @@ depuis le journal d'un compte.
    <TabItem label="Claude Code">
    ```bash
    claude mcp add badlen \
-     -e BADLEN_URL=http://localhost:3001 \
+     -e BADLEN_URL=http://localhost:8080 \
      -e BADLEN_API_KEY=sk_your_key \
      -- node /absolute/path/to/packages/mcp/src/server.mjs
    ```
@@ -63,7 +68,7 @@ depuis le journal d'un compte.
          "command": "node",
          "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
          "env": {
-           "BADLEN_URL": "http://localhost:3001",
+           "BADLEN_URL": "http://localhost:8080",
            "BADLEN_API_KEY": "sk_your_key"
          }
        }

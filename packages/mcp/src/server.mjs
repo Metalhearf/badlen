@@ -9,7 +9,11 @@
  * these tools; Badlen only receives the extracted, canonical data.
  *
  * Env:
- *   BADLEN_URL      base URL of the API (default http://localhost:3001)
+ *   BADLEN_URL      base URL of the API (default http://localhost:8080). The default is the
+ *                    address a self-hosted stack answers on: docker-compose.yml publishes the
+ *                    container's 3001 on WEB_PORT, which .env.example sets to 8080. A reader
+ *                    who moved WEB_PORT, put the stack behind a proxy, or runs the API from a
+ *                    development checkout on 3001 sets this.
  *   BADLEN_API_KEY  a Badlen API key (Settings > Access & keys) carrying every scope the
  *                    tools below reach for: `accounts:read`, `dashboard:read`,
  *                    `positions:read`, `accounts:write` and `transactions:write`. A key
@@ -25,7 +29,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const BASE = (process.env.BADLEN_URL || 'http://localhost:3001').replace(/\/$/, '');
+const BASE = (process.env.BADLEN_URL || 'http://localhost:8080').replace(/\/$/, '');
 const API_KEY = process.env.BADLEN_API_KEY;
 
 async function call(method, path, body) {

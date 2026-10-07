@@ -30,7 +30,12 @@ from the ledger of an account.
 
 <Steps>
 
-1. Have a running Badlen instance. The server defaults to `http://localhost:3001`.
+1. Have a running Badlen instance, and know the address you reach it on. An instance
+   installed from [Docker Compose](/docs/install/docker-compose/) answers at
+   `http://localhost:8080`: that number is `WEB_PORT` in your `.env`, and changing it there
+   changes this address. Behind a reverse proxy, use the address the proxy serves. The
+   examples below carry the default, which is also what the server falls back to when
+   `BADLEN_URL` is unset.
 
 2. Have Node and pnpm on the machine the client runs on. The server is a Node script
    your Claude client starts directly, outside Docker, so a machine that only followed
@@ -50,7 +55,7 @@ from the ledger of an account.
    <TabItem label="Claude Code">
    ```bash
    claude mcp add badlen \
-     -e BADLEN_URL=http://localhost:3001 \
+     -e BADLEN_URL=http://localhost:8080 \
      -e BADLEN_API_KEY=sk_your_key \
      -- node /absolute/path/to/packages/mcp/src/server.mjs
    ```
@@ -63,7 +68,7 @@ from the ledger of an account.
          "command": "node",
          "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
          "env": {
-           "BADLEN_URL": "http://localhost:3001",
+           "BADLEN_URL": "http://localhost:8080",
            "BADLEN_API_KEY": "sk_your_key"
          }
        }
