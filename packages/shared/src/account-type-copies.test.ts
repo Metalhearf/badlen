@@ -13,11 +13,14 @@ import { ACCOUNT_TYPES } from './domain.js';
  * POST /v1/accounts by hand goes through, since that route validates against
  * ACCOUNT_TYPES itself.
  *
- * Nothing else can catch these. Prisma and prettier accept any comment, a markdown list
- * has no type, and packages/mcp has no test suite of its own. So the three copies are
- * held here, next to the list they claim to be copies of, and each case fails in both
- * directions: a value added to ACCOUNT_TYPES and not to a copy, and a copy that keeps a
- * value the list has dropped.
+ * Nothing else can catch the first two: Prisma and prettier accept any comment, and a
+ * markdown list has no type. So the three copies are held here, next to the list they
+ * claim to be copies of, and each case fails in both directions: a value added to
+ * ACCOUNT_TYPES and not to a copy, and a copy that keeps a value the list has dropped.
+ *
+ * The MCP copy is now held twice. This file reads it as text; packages/mcp's own suite
+ * starts the server and reads the enum off the schema it publishes, which is the form a
+ * client actually meets.
  */
 
 const REPO = join(import.meta.dirname, '..', '..', '..');

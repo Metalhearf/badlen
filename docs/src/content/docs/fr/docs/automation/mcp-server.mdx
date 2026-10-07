@@ -99,15 +99,33 @@ les autres continuent de fonctionner. Cochez les cinq.
 | `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire |
 | `import_transactions` | Écrire l'envoi, dédoublonné |
 
-Aucun d'eux ne supprime quoi que ce soit.
+Aucun d'eux ne supprime quoi que ce soit. Deux d'entre eux écrivent sans aucune protection
+contre la répétition, ce qu'il vaut mieux savoir avant de laisser un client réessayer :
+
+- `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
+  même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
+  ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
+  années en avant est refusée plutôt qu'enregistrée.
+- `add_holding` **ne fusionne jamais**. Appelé deux fois pour le même ISIN sur le même
+  compte, il crée deux lignes, et le portefeuille compte les deux. Rien dans l'appel ne
+  distingue un second achat d'un appel refait après une coupure réseau : la ligne est donc
+  écrite, et la réponse porte un avertissement nommant les lignes déjà présentes. Lisez-le,
+  et supprimez celle en trop si c'était un réessai.
 
 ## Importer un relevé
 
 Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les importer dans
 Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
 poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
-même relevé est sans danger : les doublons sont écartés. Ce que ce second appel fait de l'envoi
-est sur la [page de l'import](/fr/docs/automation/import-statements/).
+même relevé est sans danger : les doublons sont écartés. Cela ne vaut que pour les opérations —
+une ligne de titres ajoutée deux fois l'est bel et bien deux fois, comme ci-dessus. Ce que ce second
+appel fait de l'envoi est sur la [page de l'import](/fr/docs/automation/import-statements/).
+
+**Un relevé, un envoi.** Le dédoublonnage ne franchit pas la frontière d'un envoi : deux opérations
+identiques le même jour — deux paiements par carte chez le même commerçant, du même montant — se
+distinguent par leur rang dans l'envoi. Un relevé découpé en plusieurs appels perd donc une
+opération sur deux identiques, et la réponse annonce un doublon écarté, ce qui ressemble à la
+protection qui fonctionne. Envoyez un relevé d'un seul tenant.
 
 ## Quand un appel échoue
 
@@ -116,7 +134,9 @@ est sur la [page de l'import](/fr/docs/automation/import-statements/).
 | `401` sur tous les outils | La clé est absente, inconnue, révoquée ou expirée |
 | `403` sur un seul outil | La clé a été émise sans le droit dont cet outil a besoin |
 | `400` sur un montant | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net |
-| `400` sur une date | Une date fait dix caractères, `YYYY-MM-DD`, et non un horodatage |
+| `400` sur une date | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain |
+| `400` nommant une ligne | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi |
+| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond — c'est la première panne que rencontrent la plupart des lecteurs |
 
 Toutes les routes qu'atteignent ces outils sont écrites dans la
 [référence de l'API REST](/fr/docs/automation/api-reference/),

@@ -57,7 +57,7 @@ function calls(): string[] {
 }
 
 /** The tools the server registers, in the order it registers them. */
-const tools = () => [...SERVER.matchAll(/server\.tool\(\s*'([a-z_]+)'/g)].map((m) => m[1]!);
+const tools = () => [...SERVER.matchAll(/server\.registerTool\(\s*'([a-z_]+)'/g)].map((m) => m[1]!);
 
 /** Scope names spelled out inside backticks in a piece of prose. */
 const scopesIn = (text: string) =>

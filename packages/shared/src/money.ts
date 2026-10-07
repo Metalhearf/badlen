@@ -375,3 +375,38 @@ export function maskAmountsIn(text: string, locale: Locale = DEFAULT_LOCALE): st
   const { pattern, mask } = eurShape(locale);
   return text.replace(pattern, mask);
 }
+
+/**
+ * The widest figure a money column holds, and at what precision: `Decimal(38, 2)` in
+ * schema.prisma, so thirty-six digits before the point and two after.
+ *
+ * Here rather than beside the DTO decorators because two surfaces write those columns
+ * and only one of them used to know the bound: `AddBalanceDto` refused an outsized
+ * amount with a sentence while the canonical import schema let the same figure through
+ * to PostgreSQL, which answered a numeric overflow — a 500 for what is plainly a bad
+ * request. One constant, read by both, is what keeps them from drifting apart again.
+ */
+export const MONEY_COLUMN = { integerDigits: 36, decimals: 2 } as const;
+
+/**
+ * That widest figure as a value.
+ *
+ * Written out rather than computed: decimal.js rounds every operation to `precision`
+ * significant digits, twenty by default, so `1e36 - 0.01` comes back as 1e36 and the
+ * ceiling would be one cent above what the column takes.
+ */
+export const MONEY_CEILING = new Decimal(
+  `${'9'.repeat(MONEY_COLUMN.integerDigits)}.${'9'.repeat(MONEY_COLUMN.decimals)}`,
+);
+
+/**
+ * Does a figure fit a money column?
+ *
+ * Rounded to the column's own precision first, because that is what the write does: a
+ * value a thousandth above the ceiling lands on the ceiling and is in range, and one a
+ * thousandth below the next cent up is not.
+ */
+export function fitsMoneyColumn(value: Decimal.Value): boolean {
+  const d = new Decimal(value);
+  return d.isFinite() && d.toDecimalPlaces(MONEY_COLUMN.decimals).abs().lte(MONEY_CEILING);
+}

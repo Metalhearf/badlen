@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  isStatableDay,
+  latestStatableDay,
   categoryRecordsDatedFlows,
   recordsDatedFlows,
   accountAssetClass,
@@ -538,5 +540,46 @@ describe('emergencyFundStatus', () => {
     expect(emergencyFundStatus(6, 12)).toBe('low');
     // A target met to the month stays met.
     expect(emergencyFundStatus(3, 3)).toBe('good');
+  });
+});
+
+/**
+ * The window a figure may be stated for, which the shape of a day never said anything
+ * about. Its two halves cost the two worst silent writes the import surface had: a
+ * `2026-02-31` rolling forward to the 3rd of March without a word, and a balance dated in
+ * the year 2999 staying the newest the account held for ever.
+ */
+describe('the days a figure may be stated for', () => {
+  const noon = new Date('2026-06-15T12:00:00.000Z');
+
+  it('takes today, yesterday and tomorrow', () => {
+    for (const day of ['2026-06-15', '2026-06-14', '2026-06-16', '1900-01-01']) {
+      expect(isStatableDay(day, noon), day).toBe(true);
+    }
+  });
+
+  it('refuses a day the calendar has not', () => {
+    for (const day of ['2026-02-31', '2026-13-45', '2025-02-29', 'hier', '']) {
+      expect(isStatableDay(day, noon), day).toBe(false);
+    }
+  });
+
+  it('refuses a day beyond tomorrow, and one before the floor', () => {
+    for (const day of ['2026-06-17', '2999-01-01', '1899-12-31', '1066-10-14']) {
+      expect(isStatableDay(day, noon), day).toBe(false);
+    }
+  });
+
+  /**
+   * ONE DAY OF TOLERANCE, and it is the whole point of the ceiling. Local offsets run
+   * from UTC-12 to UTC+14, so a reader's own day is at most one ahead of the UTC day:
+   * accepting up to tomorrow cannot refuse a day somebody is living in.
+   */
+  it('names tomorrow in UTC, whatever hour of the day it is asked', () => {
+    expect(latestStatableDay(new Date('2026-06-15T00:00:00.000Z'))).toBe('2026-06-16');
+    expect(latestStatableDay(new Date('2026-06-15T23:59:59.999Z'))).toBe('2026-06-16');
+    // Across a month end, and a leap day, where adding a day is not adding one to a number.
+    expect(latestStatableDay(new Date('2026-12-31T22:00:00.000Z'))).toBe('2027-01-01');
+    expect(latestStatableDay(new Date('2024-02-28T10:00:00.000Z'))).toBe('2024-02-29');
   });
 });

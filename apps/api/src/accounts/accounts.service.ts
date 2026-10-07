@@ -429,11 +429,25 @@ export class AccountsService {
     return this.refreshHoldingPrices(id);
   }
 
-  /** Add an ETF/stock line to an investment account, resolving its price by ISIN. */
+  /**
+   * Add an ETF/stock line to an investment account, resolving its price by ISIN.
+   *
+   * Nothing stops a second line of the same security on the same account, and that is on
+   * purpose: two dated lots of one fund are an ordinary portfolio, and nothing in the
+   * call distinguishes a second purchase from a client repeating itself after a dropped
+   * connection. What the answer carries instead is `alreadyHeld`, naming the lines that
+   * were there before this one — so a caller relaying this to a reader can tell them what
+   * they are now holding, and the decision stays theirs. It warns; it never refuses.
+   */
   async addHolding(userId: string, id: string, dto: AddHoldingDto) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
+    });
+    // Read before the create, or the new line counts itself among the old ones.
+    const alreadyHeld = await this.prisma.holding.findMany({
+      where: { accountId: id, assetId: asset.id },
+      select: { id: true, quantity: true, entryDate: true, createdAt: true },
     });
     // TER is a property of the fund. Use the user value when given, otherwise try
     // to fetch the ongoing charge from Yahoo (best-effort, keyless).
@@ -461,7 +475,15 @@ export class AccountsService {
       if (!(err instanceof SourceUnavailableError)) throw err;
       this.logger.warn(`Holding ${holding.id} created without a first price: ${err.message}`);
     }
-    return holding;
+    if (!alreadyHeld.length) return holding;
+    return {
+      ...holding,
+      alreadyHeld: {
+        warning: msgWith('holding.alreadyOnAccount', [String(alreadyHeld.length), dto.isin]),
+        isin: dto.isin,
+        lines: alreadyHeld,
+      },
+    };
   }
 
   /**

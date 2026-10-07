@@ -218,8 +218,17 @@ function ApiKeysCard() {
         checked={scopes.includes(s)}
         onChange={() => toggleScope(s)}
       />
-      <span>
-        <span className="block text-sm font-medium">{API_KEY_SCOPE_LABELS[s].label}</span>
+      <span className="min-w-0">
+        {/* The label a reader recognises, and the name every other page calls this
+            permission by. The documentation asks for a key carrying `dashboard:read`
+            and this form offered nine boxes marked Comptes, Synthèse, Positions and so
+            on, with the technical name written nowhere on the screen — so the one step
+            whose own warning says a missing box is only noticed later, as a 403, was
+            also the step where the reader had to guess which box was meant. */}
+        <span className="block text-sm font-medium">
+          {API_KEY_SCOPE_LABELS[s].label}{' '}
+          <code className="font-mono text-xs font-normal text-ink-faint">{s}</code>
+        </span>
         <span className="block text-xs text-ink-faint">{API_KEY_SCOPE_LABELS[s].help}</span>
       </span>
     </label>
@@ -365,7 +374,11 @@ function ApiKeysCard() {
                                 : 'bg-surface-2 text-ink-soft',
                             )}
                           >
-                            {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}
+                            {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}{' '}
+                            {/* The name itself, beside its label here too: a reader
+                                checking whether a key already carries the permission a
+                                page asked for by name has nothing else to compare. */}
+                            <span className="font-mono opacity-70">{s}</span>
                           </span>
                         ))}
                     </div>

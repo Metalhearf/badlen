@@ -8,7 +8,8 @@ import {
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import type { StagedItemDto } from './dto';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
+import { canonicalRefusal } from './canonical-refusal';
 import { compositeKey } from '../common/composite-key';
 import { ymd } from '../common/date-utc';
 
@@ -17,7 +18,6 @@ export interface PreviewItem {
   amount: string;
   currency: string;
   label: string;
-  category?: string;
   fee?: string;
   tax?: string;
   dedupHash: string;
@@ -28,6 +28,20 @@ export interface PreviewItem {
    */
   isDeleted: boolean;
 }
+
+/**
+ * How many flagged lines the dry run names before the counters take over.
+ *
+ * The report used to carry `items`: the whole batch, re-serialised, each line with its
+ * fingerprint. On a year of operations that is a megabyte of answer — of the order of
+ * three hundred thousand tokens poured into the conversation of the caller, by the tool
+ * the documentation tells it to call FIRST, and every one of those lines is a line the
+ * caller had just sent. What it cannot work out on its own is which of them this account
+ * already holds and which it holds a gravestone for, so that is what the report names
+ * now, and the counters beside it carry the rest. A full re-import would otherwise flag
+ * every line and cost exactly what it cost before.
+ */
+const NAMED_LINES = 20;
 
 /**
  * How a batch splits: what would be written, what is already there, and what was deleted
@@ -108,8 +122,11 @@ export class ImportService {
   async importCanonical(userId: string, accountId: string, transactions: unknown) {
     await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
+    // The report, not merely its verdict. See `canonicalRefusal`: a caller told only that
+    // a batch is wrong has no way to repair it, and the thing that knows which line is at
+    // fault is the object this used to drop on the floor.
     if (!parsed.success) {
-      throw new BadRequestException(msg('import.badFormat'));
+      throw new BadRequestException(canonicalRefusal(parsed.error, transactions));
     }
     const items = await this.buildItems(accountId, parsed.data);
     const res = await this.commit(userId, accountId, items);
@@ -129,8 +146,12 @@ export class ImportService {
   async reconcile(userId: string, accountId: string, transactions: unknown) {
     const account = await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
+    // The same refusal the real import answers, from the same schema: a batch the dry run
+    // takes is a batch the import takes, and a batch it turns down is turned down with
+    // the lines named. A dry run that refused less precisely than the write it stands in
+    // for would send the caller to the write to find out what is wrong.
     if (!parsed.success) {
-      throw new BadRequestException(msg('import.badFormat'));
+      throw new BadRequestException(canonicalRefusal(parsed.error, transactions));
     }
     const items = await this.buildItems(accountId, parsed.data);
 
@@ -187,35 +208,13 @@ export class ImportService {
     // `fresh` is what the commit would write, counted by the function the commit itself
     // counts through: the dry run announces the outcome rather than a guess at it.
     const { fresh, duplicates, deleted } = split(items);
-    const uncategorized = items.filter((i) => !i.category).length;
 
     const questions: string[] = [];
-    if (duplicates) {
-      questions.push(
-        `${duplicates} transaction(s) sont déjà présentes (doublons exacts) et seront ignorées à l'import. Confirmer ?`,
-      );
-    }
-    if (deleted) {
-      questions.push(
-        `${deleted} transaction(s) correspondent à des écritures que vous avez supprimées après un import précédent : elles ne seront pas réécrites.`,
-      );
-    }
-    if (fuzzy.length) {
-      questions.push(
-        `${fuzzy.length} transaction(s) ont la même date et le même montant qu'une écriture existante mais un libellé différent (doublon possible re-libellé). Importer quand même ?`,
-      );
-    }
-    if (uncategorized) {
-      questions.push(
-        `${uncategorized} transaction(s) sans catégorie. Lancer la catégorisation automatique ensuite ?`,
-      );
-    }
+    if (duplicates) questions.push(msgWith('reconcile.duplicatesAsk', String(duplicates)));
+    if (deleted) questions.push(msgWith('reconcile.deletedSkipped', String(deleted)));
+    if (fuzzy.length) questions.push(msgWith('reconcile.relabeledAsk', String(fuzzy.length)));
     if (last && from && new Date(from) <= last.date) {
-      questions.push(
-        `Le lot démarre le ${from} alors que le compte a déjà des écritures jusqu'au ${last.date
-          .toISOString()
-          .slice(0, 10)} : risque de chevauchement.`,
-      );
+      questions.push(msgWith('reconcile.overlap', [from, ymd(last.date)]));
     }
 
     return {
@@ -225,7 +224,6 @@ export class ImportService {
       new: fresh,
       duplicates,
       deleted,
-      uncategorized,
       range: { from, to },
       totals: {
         inflow: inflow.toFixed(2),
@@ -236,9 +234,22 @@ export class ImportService {
         count: existingCount,
         lastDate: last ? ymd(last.date) : null,
       },
-      fuzzy,
+      relabeled: fuzzy.length,
+      fuzzy: fuzzy.slice(0, NAMED_LINES),
       questions,
-      items,
+      // Enough to point the caller at its own line, and no echo of what it sent: the
+      // currency, fee and tax of a line it wrote itself tell it nothing it did not know.
+      flagged: items
+        .filter((i) => i.isDuplicate || i.isDeleted)
+        .slice(0, NAMED_LINES)
+        .map(({ date, amount, label, dedupHash, isDuplicate, isDeleted }) => ({
+          date,
+          amount,
+          label,
+          dedupHash,
+          isDuplicate,
+          isDeleted,
+        })),
     };
   }
 
@@ -273,7 +284,6 @@ export class ImportService {
         amount: t.amount,
         currency: t.currency ?? 'EUR',
         label: t.label,
-        category: t.category,
         fee: t.fee,
         tax: t.tax,
         dedupHash,

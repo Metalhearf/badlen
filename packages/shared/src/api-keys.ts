@@ -57,9 +57,15 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, { label: string; help: st
     label: 'Import de transactions',
     help: "Écriture: importer des transactions (dédupliquées) dans un compte. Utilisé par l'import MCP.",
   },
+  // Not creation alone, and the gap mattered: this one scope also opens `set_balance`,
+  // which posts a balance and OVERWRITES whatever that account held on the same day, and
+  // `add_holding`, which creates a held line and writes the fund's ongoing charge onto
+  // the security itself — a figure every line of that fund then reads, in this account
+  // and in any other. Somebody ticking "account creation" to limit what a leaked key
+  // could do was wrong about what they had just granted.
   'accounts:write': {
-    label: 'Création de comptes',
-    help: "Écriture: créer des comptes. Utilisé par l'import MCP.",
+    label: 'Comptes et avoirs',
+    help: "Écriture: créer des comptes, poser le solde d'un compte manuel (un second solde le même jour remplace le premier) et ajouter des lignes de titres. Utilisé par l'import MCP.",
   },
 };
 

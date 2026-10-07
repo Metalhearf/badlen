@@ -25,23 +25,28 @@ JSON export of your whole account over `POST /api/data/import`. See
 The route takes no raw file. It takes an account id and an array of normalised lines, and
 turning a broker file into them is the caller's work.
 
-| Field      | Required | Shape                                        |
-| ---------- | -------- | -------------------------------------------- |
-| `date`     | yes      | `YYYY-MM-DD`                                 |
-| `amount`   | yes      | Signed decimal string; negative is money out |
-| `label`    | yes      | Non-empty text                               |
-| `currency` | no       | Three letters; `EUR` when absent             |
-| `fee`      | no       | Non-negative decimal string                  |
-| `tax`      | no       | Non-negative decimal string                  |
+| Field      | Required | Shape                                                  |
+| ---------- | -------- | ------------------------------------------------------ |
+| `date`     | yes      | `YYYY-MM-DD`, a day the calendar has, 1900 to tomorrow |
+| `amount`   | yes      | Signed decimal string; negative is money out           |
+| `label`    | yes      | Non-empty text                                         |
+| `currency` | no       | Three letters; `EUR` when absent                       |
+| `fee`      | no       | Non-negative decimal string                            |
+| `tax`      | no       | Non-negative decimal string                            |
 
 Money travels as a decimal string, never as a JSON number: a number is a double by the time
 the API reads it, and a quantity loses its last digits on the way in. A body that sends one
-is refused.
+is refused, and so is a figure past what a money column holds.
 
-The schema also accepts `type`, `counterparty` and `category`, but the import does not
-write them onto the line. A batch's categories are only counted: the dry run below reports
-how many lines arrived without one, so you can press **Recategorize** on
-**Settings → Categories** afterwards.
+A batch is taken whole or not at all. One line the schema turns down refuses the batch, and
+the refusal names the line by its rank in what you sent and says what is wrong with the
+value — nothing was written, so the lines can be corrected and the same batch sent again.
+
+The schema also accepts `type` and `counterparty`, but the import does not write them onto
+the line. It takes no category at all: how an operation is filed is the application's own
+work, over every operation however it arrived, and a field taken here and written nowhere
+told a caller it had done something it had not. Press **Recategorize** on
+**Settings → Categories** after an import.
 
 ## Duplicates
 

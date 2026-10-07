@@ -46,7 +46,8 @@ from the ledger of an account.
 
 4. Issue an [API key](/docs/automation/api-keys/) carrying exactly five permissions:
    `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write` and
-   `transactions:write`.
+   `transactions:write`. The form lists each box under its own name, so these five are
+   the ones to look for.
 
 5. Register the server with your client. The path to `server.mjs` must be absolute: the
    client does not start it from inside the repository.
@@ -99,15 +100,32 @@ working. Tick all five.
 | `reconcile_transactions` | Dry run: compare a batch against the account without writing |
 | `import_transactions` | Write the batch, deduplicated |
 
-None of them deletes anything.
+None of them deletes anything. Two of them write with no protection against a repeat,
+which is worth knowing before a client is allowed to retry:
+
+- `set_balance` keeps **one balance per account per day**, so a second call for the same
+  day replaces the first and the earlier figure is gone. The account is also valued at its
+  newest dated balance, which is why a date years ahead is refused rather than stored.
+- `add_holding` **never merges**. Called twice for the same ISIN on the same account it
+  creates two lines, and the portfolio counts both. Nothing in the call distinguishes a
+  second purchase from a call made again after a dropped connection, so the line is
+  written and the answer carries a warning naming the lines that were already there. Read
+  it, and delete the extra one if it was a retry.
 
 ## Importing a statement
 
 Point your client at the files and ask it, in plain words, to import them into Badlen. It
 normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
 its questions with you, then calls `import_transactions` once you have answered.
-Re-running the same statement is safe: duplicates are skipped. What that second call does
+Re-running the same statement is safe: duplicates are skipped. That covers operations and
+nothing else — a held line added twice is added twice, as above. What that second call does
 with the batch is on the [import page](/docs/automation/import-statements/).
+
+**One statement is one call.** Duplicate detection does not cross calls: two identical
+operations on the same day — two card payments to the same merchant, for the same amount —
+are told apart by their rank inside the batch. A statement split over several calls
+therefore loses one of each identical pair, and the answer calls it a duplicate it skipped,
+which looks like the protection working. Send a statement whole.
 
 ## When a call fails
 
@@ -116,7 +134,9 @@ with the batch is on the [import page](/docs/automation/import-statements/).
 | `401` on every tool | The key is absent, unknown, revoked or expired |
 | `403` on one tool | The key was issued without the permission that tool needs |
 | `400` on an amount | Amounts travel as decimal strings; a JSON number is refused outright |
-| `400` on a date | A date is ten characters, `YYYY-MM-DD`, not a timestamp |
+| `400` on a date | A date is ten characters, `YYYY-MM-DD`, a day the calendar has, and no later than tomorrow |
+| `400` naming a line | One line of the batch was refused. The message gives its rank in the batch and what is wrong with the value, and nothing was written: correct those lines and send the same batch again |
+| `Cannot reach Badlen at …` | Nothing answered at that address. The message quotes the one it tried and says whether it came from `BADLEN_URL` or from the default, so check the instance is running and that the port is the one it serves on — this is the first failure most readers meet |
 
 Every route the tools reach is written out in the
 [REST API reference](/docs/automation/api-reference/),

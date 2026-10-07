@@ -13,13 +13,15 @@ import { says } from '../common/dto-message';
  * the batch alone (`batchDedupKeys` in @badlen/shared), which is also what lets a
  * statement carrying the same operation twice keep both lines without either the caller
  * or the ledger inventing anything to tell them apart.
+ *
+ * No `category` either, for the reason `canonicalTransactionSchema` gives: the field was
+ * taken and never written, and filing an operation is the app's own rules' work.
  */
 export class StagedItemDto {
   @IsString(says('import.dateNotText')) date!: string;
   @IsString(says('import.amountNotText')) amount!: string;
   @IsString(says('import.labelNotText')) label!: string;
   @IsOptional() @IsString(says('import.currencyNotText')) currency?: string;
-  @IsOptional() @IsString(says('import.categoryNotText')) category?: string;
   @IsOptional() @IsString(says('import.feeNotText')) fee?: string;
   @IsOptional() @IsString(says('import.taxNotText')) tax?: string;
   // Flag the reconcile report carries, echoed back by a client passing an item through

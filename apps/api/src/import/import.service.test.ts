@@ -326,8 +326,12 @@ describe('ImportService.reconcile: the review before writing', () => {
     expect(real.imported).toBe(dryRun.new);
     expect(real.duplicates).toBe(dryRun.duplicates);
     expect(rows).toHaveLength(2);
-    // And the fingerprints announced are the ones written, not a prediction.
-    expect(dryRun.items.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
+    // And the fingerprints announced are the ones written, not a prediction: the report
+    // no longer echoes the whole batch back, so the proof is the replay — sent again, the
+    // same batch comes back flagged on the very rows the first send created.
+    const replay = await svc.reconcile('u1', 'acc-1', [hosting, hosting]);
+    expect(replay).toMatchObject({ total: 2, new: 0, duplicates: 2 });
+    expect(replay.flagged.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
   });
 
   it('serves empty totals on an empty batch, bounding no range', async () => {
@@ -335,6 +339,115 @@ describe('ImportService.reconcile: the review before writing', () => {
     const res = await svc.reconcile('u1', 'acc-1', []);
     expect(res.totals).toEqual({ inflow: '0.00', outflow: '0.00', net: '0.00' });
     expect(res.range).toEqual({ from: null, to: null });
+  });
+
+  /**
+   * The report no longer echoes the batch back. On a year of operations it carried a
+   * megabyte of answer — of the order of three hundred thousand tokens — out of the tool
+   * the documentation tells a caller to use FIRST, every line of it a line that caller
+   * had just sent. A full re-import is the case that makes it worst, and the one the
+   * product tells people to try, so that is the case held here.
+   */
+  it('names a bounded sample of the flagged lines, whatever the size of the batch', async () => {
+    const batch = Array.from({ length: 60 }, (_, i) =>
+      tx(`2026-03-${String((i % 28) + 1).padStart(2, '0')}`, `-${i + 1}.00`, `Ligne ${i + 1}`),
+    );
+    const { svc } = makeService();
+    await svc.importCanonical('u1', 'acc-1', batch);
+
+    const replay = await svc.reconcile('u1', 'acc-1', batch);
+    expect(replay).toMatchObject({ total: 60, new: 0, duplicates: 60 });
+    // The counters carry the whole truth; the list is a sample a reader can be shown.
+    expect(replay.flagged).toHaveLength(20);
+    expect(replay.flagged.every((f) => f.isDuplicate)).toBe(true);
+    // And it does not hand back what the caller sent: no currency, no fee, no tax.
+    expect(Object.keys(replay.flagged[0]!).sort()).toEqual([
+      'amount',
+      'date',
+      'dedupHash',
+      'isDeleted',
+      'isDuplicate',
+      'label',
+    ]);
+  });
+});
+
+/**
+ * What a refused batch says, which is the whole of what a caller has to work with.
+ *
+ * Whoever calls this is a model that has just read a statement for somebody. Told only
+ * that the batch is in the wrong shape, it cannot know which of three hundred lines is at
+ * fault, so it asks its reader for the document again or guesses. The report zod builds
+ * was being thrown away at the `.success` check; these hold that it reaches the caller.
+ */
+describe('ImportService: what a refused batch is told', () => {
+  const refused = async (batch: unknown) => {
+    const { svc, rows } = makeService();
+    const said = await svc.importCanonical('u1', 'acc-1', batch).then(
+      () => null,
+      (err: Error) => err.message,
+    );
+    // Atomic, and said so: a caller told nothing was written can correct and resend.
+    expect(rows).toHaveLength(0);
+    expect(said).toContain("Rien n'a été écrit");
+    return said ?? '';
+  };
+
+  it('names the line and the day that does not exist', async () => {
+    const batch = Array.from({ length: 40 }, (_, i) =>
+      tx(`2026-01-${String(i + 1).padStart(2, '0')}`, '-10.00', `Ligne ${i + 1}`),
+    );
+    batch[23] = tx('2026-02-31', '-10.00', 'Ligne 24');
+    expect(await refused(batch)).toContain(
+      "Ligne 24 : le jour « 2026-02-31 » n'existe pas au calendrier.",
+    );
+  });
+
+  it('tells a mis-shaped date from a day outside the window', async () => {
+    expect(await refused([tx('2026-01-24T10:00:00Z', '-10.00', 'Horodatage')])).toContain(
+      "Ligne 1 : la date « 2026-01-24T10:00:00Z » ne s'écrit pas AAAA-MM-JJ.",
+    );
+    expect(await refused([tx('2999-01-01', '-10.00', 'An 2999')])).toMatch(
+      /Ligne 1 : la date « 2999-01-01 » sort de la fenêtre acceptée, du 1900-01-01 au /,
+    );
+  });
+
+  /**
+   * The bound `AddBalanceDto` has always had and this schema had not: the same outsized
+   * figure was a clean 400 through one door and a numeric overflow — a 500 telling the
+   * caller to try again — through the other.
+   */
+  it('names an amount past what a money column holds', async () => {
+    expect(await refused([tx('2026-01-05', '9'.repeat(40), 'Trop grand')])).toContain(
+      'Ligne 1 : le montant « 9999999999999999999999999999999999999999 » dépasse ' +
+        "999999999999999999999999999999999999.99, le plus grand qu'une colonne monétaire retienne.",
+    );
+  });
+
+  it('counts the lines it does not name, rather than answering as long as the batch', async () => {
+    const said = await refused(
+      Array.from({ length: 30 }, (_, i) => tx('2026-02-31', '-1.00', `Ligne ${i + 1}`)),
+    );
+    expect(said).toContain('Ligne 5 :');
+    expect(said).not.toContain('Ligne 6 :');
+    expect(said).toContain('… et 25 autres lignes en cause.');
+  });
+
+  it('names an empty label, which the batch cannot be read without', async () => {
+    expect(await refused([tx('2026-01-05', '-10.00', '')])).toContain(
+      'Ligne 1 : le libellé est vide.',
+    );
+  });
+
+  /**
+   * Nothing bounds the length of a value on the way in, so a refusal that quoted it whole
+   * would be as long as whatever was sent — paid for twice, once by the caller's context
+   * and once by whoever reads it.
+   */
+  it('quotes a long value in part rather than whole', async () => {
+    const said = await refused([tx('x'.repeat(5000), '-10.00', 'Libellé')]);
+    expect(said).toContain(`« ${'x'.repeat(60)}… »`);
+    expect(said.length).toBeLessThan(400);
   });
 });
 

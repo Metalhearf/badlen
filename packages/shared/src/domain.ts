@@ -664,6 +664,46 @@ export function isRealDay(iso: string): boolean {
 }
 
 /**
+ * The oldest day a figure may be stated for.
+ *
+ * A floor exists because the shape check alone accepts `1066-10-14`, and a balance or an
+ * operation filed there is not a reader's mistake anyone will notice: it sorts first for
+ * ever and weighs on every series built from the account. Set where no personal account
+ * statement can honestly begin, so it refuses a mis-read year and nothing else.
+ */
+export const EARLIEST_STATED_DAY = '1900-01-01';
+
+/**
+ * The furthest day ahead a figure may be stated for: tomorrow, in UTC.
+ *
+ * ONE DAY OF TOLERANCE, for the reason the account opening date takes the same one:
+ * "today" is a statement about the READER's calendar and not the server's, local offsets
+ * run from UTC-12 to UTC+14, and Paris at 00h30 is already the 7th where Greenwich is
+ * still the 6th. Accepting up to `today + 1` therefore cannot refuse a day the reader
+ * calls today, and it needs no offset in the body and no client clock to trust.
+ */
+export function latestStatableDay(now: Date = new Date()): string {
+  return ymd(new Date(now.getTime() + 86_400_000));
+}
+
+/**
+ * Whether `YYYY-MM-DD` names a day a figure may be stated for: a day of the calendar, no
+ * older than `EARLIEST_STATED_DAY`, no later than `latestStatableDay`.
+ *
+ * The window is the half of this rule nothing used to carry, and its absence was the
+ * costliest thing measured on the import surface: a balance posted for the year 2999 is
+ * the newest one the account has and stays so, so the account is valued at that figure
+ * until somebody finds the row and deletes it by hand. A year mis-read off a scanned
+ * statement is all it takes.
+ *
+ * Compared as strings, which is sound for a fixed-width ISO day and keeps the comparison
+ * free of a second timezone.
+ */
+export function isStatableDay(iso: string, now: Date = new Date()): boolean {
+  return isRealDay(iso) && iso >= EARLIEST_STATED_DAY && iso <= latestStatableDay(now);
+}
+
+/**
  * What a `real_estate` account can be filed under (`Account.realEstateKind`). Stored
  * values rather than identifiers: they are the strings in the column. `''` beside them
  * means "not stated", which the API reads as an instruction to clear it.

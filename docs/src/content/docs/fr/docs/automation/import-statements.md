@@ -27,7 +27,7 @@ normalisées, et transformer un fichier de courtier en celles-ci est le travail 
 
 | Champ      | Obligatoire | Forme                                                   |
 | ---------- | ----------- | ------------------------------------------------------- |
-| `date`     | oui         | `YYYY-MM-DD`                                            |
+| `date`     | oui         | `YYYY-MM-DD`, un jour du calendrier, de 1900 à demain   |
 | `amount`   | oui         | Chaîne décimale signée ; négatif pour l'argent qui sort |
 | `label`    | oui         | Texte non vide                                          |
 | `currency` | non         | Trois lettres ; `EUR` à défaut                          |
@@ -36,12 +36,17 @@ normalisées, et transformer un fichier de courtier en celles-ci est le travail 
 
 L'argent voyage en chaîne décimale, jamais en nombre JSON : un nombre est devenu un flottant double
 le temps que l'API le lise, et une quantité perd ses derniers chiffres en chemin. Un corps qui en
-envoie un est refusé.
+envoie un est refusé, de même qu'un chiffre qui dépasse ce qu'une colonne monétaire retient.
 
-Le schéma accepte aussi `type`, `counterparty` et `category`, mais l'import ne les écrit pas sur la
-ligne. Les catégories d'un envoi sont seulement comptées : la simulation ci-dessous rapporte
-combien de lignes sont arrivées sans catégorie, pour que vous pressiez ensuite **Recatégoriser**
-sur **Réglages → Catégories**.
+Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma refuse refuse l'envoi, et
+le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui cloche dans la
+valeur — rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
+
+Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il
+ne prend aucune catégorie : la façon dont une opération est rangée est le travail de l'application
+elle-même, sur toutes les opérations quelle que soit leur provenance, et un champ pris ici et écrit
+nulle part annonçait à l'appelant un travail qui n'avait pas eu lieu. Pressez **Recatégoriser** sur
+**Réglages → Catégories** après un import.
 
 ## Les doublons
 

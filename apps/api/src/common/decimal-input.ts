@@ -1,5 +1,6 @@
 import { Matches, type ValidationArguments, type ValidationOptions } from 'class-validator';
-import { Decimal } from 'decimal.js';
+import type { Decimal } from 'decimal.js';
+import { fitsMoneyColumn, MONEY_CEILING, MONEY_COLUMN } from '@badlen/shared';
 import { msg, msgWith, type ParameterizedKey } from './errors';
 
 /**
@@ -59,7 +60,10 @@ export const LOT_DECIMAL = decimalShape('decimal.lotDecimal', {
   decimals: 8,
 });
 
-const AMOUNT_DIGITS = { integerDigits: 36, decimals: 2 } as const;
+// The money columns' own shape, from `packages/shared`: the canonical import schema is
+// held to the same figure from the other side of the wire, and a bound spelled twice is
+// a bound the two surfaces can disagree on.
+const AMOUNT_DIGITS = MONEY_COLUMN;
 
 /** An amount that may be negative (a balance, a signed operation): Decimal(38,2). */
 export const AMOUNT = decimalShape('decimal.amount', { ...AMOUNT_DIGITS, signed: true });
@@ -67,16 +71,8 @@ export const AMOUNT = decimalShape('decimal.amount', { ...AMOUNT_DIGITS, signed:
 /** An amount that never is (invested, fees paid, a loan's principal): Decimal(38,2). */
 export const POSITIVE_AMOUNT = decimalShape('decimal.positiveAmount', AMOUNT_DIGITS);
 
-/**
- * The widest figure a money column holds, at the precision it holds it.
- *
- * Written out rather than computed: decimal.js rounds every operation to `precision`
- * significant digits, twenty by default, so `1e36 - 0.01` comes back as 1e36 and the
- * ceiling would be one cent above what the column takes.
- */
-export const AMOUNT_CEILING = new Decimal(
-  `${'9'.repeat(AMOUNT_DIGITS.integerDigits)}.${'9'.repeat(AMOUNT_DIGITS.decimals)}`,
-);
+/** The widest figure a money column holds, at the precision it holds it. */
+export const AMOUNT_CEILING = MONEY_CEILING;
 
 /**
  * Does a figure nobody typed fit a money column?
@@ -90,8 +86,7 @@ export const AMOUNT_CEILING = new Decimal(
  * it is the last place it can be noticed before PostgreSQL answers a numeric overflow.
  */
 export function fitsAmountColumn(value: Decimal.Value): boolean {
-  const d = new Decimal(value);
-  return d.isFinite() && d.toDecimalPlaces(AMOUNT_DIGITS.decimals).abs().lte(AMOUNT_CEILING);
+  return fitsMoneyColumn(value);
 }
 
 /**

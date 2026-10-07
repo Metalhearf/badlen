@@ -73,9 +73,9 @@ Add to `claude_desktop_config.json`:
 - `get_net_worth`: net worth + allocation.
 - `get_positions`: holdings by security.
 - `create_account`: create an account to import into (crypto_wallet: pass chain + address).
-- `set_balance`: set a manual account balance (checking, savings, real-estate value, loan outstanding), dated.
-- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis.
-- `reconcile_transactions`: dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you.
+- `set_balance`: set a manual account balance (checking, savings, real-estate value, loan outstanding), dated. One balance per account per day: a second call for the same day replaces the first.
+- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis. It never merges: a second call for the same ISIN on the same account creates a second line, and the answer carries a warning naming the lines already there.
+- `reconcile_transactions`: dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you. It does not echo the batch back.
 - `import_transactions`: import canonical transactions into an account (deduplicated).
 
 ## Usage
@@ -83,4 +83,17 @@ Add to `claude_desktop_config.json`:
 In your Claude client: point it at your statement files and ask, for example, "import
 these bank statements into Badlen". Claude reads them, normalizes the operations,
 calls `reconcile_transactions` to preview duplicates and raise any questions with you,
-then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe.
+then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe —
+for operations; a held line added twice is added twice.
+
+Send a statement as **one call**. Duplicate detection does not cross calls: two identical
+operations on one day are told apart by their rank inside the batch, so a statement split over
+several calls loses one of each identical pair. A batch with a bad line is refused whole, and the
+refusal names the line by its rank and says what is wrong with it; nothing is written, so the lines
+can be corrected and the same batch sent again.
+
+## Tests
+
+`pnpm --filter @badlen/mcp test` starts this server over stdio against a stand-in API and reads
+what the model is told: the eight tools, their strict schemas, the headers a call carries, and the
+sentences a refusal and an unreachable address answer with.

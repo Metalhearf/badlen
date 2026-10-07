@@ -214,6 +214,37 @@ describe('What a form reads when its body is refused', () => {
     );
   });
 
+  /**
+   * The two halves of a date that the shape alone never caught, which cost the two worst
+   * silent writes on the import surface: `2026-02-31` rolled forward to the 3rd of March,
+   * and a balance dated in the year 2999 stayed the newest the account had for ever,
+   * valuing it at whatever that row said.
+   */
+  it('refuses a day the calendar has not, and one outside the window', async () => {
+    const doors: ReadonlyArray<new () => object> = [AddBalanceDto, PatchBalanceDto];
+    for (const cls of doors) {
+      expect(await fr(cls, { balance: '10.00', date: '2026-02-31' })).toEqual([
+        "Ce jour n'existe pas au calendrier.",
+      ]);
+      expect(await en(cls, { balance: '10.00', date: '2026-02-31' })).toEqual([
+        'There is no such day in the calendar.',
+      ]);
+      // Both ends of the window, and both named in the sentence: a year typed 2999
+      // instead of 2026, and a year read off something that was never a statement.
+      for (const day of ['2999-01-01', '1066-10-14']) {
+        const said = await fr(cls, { balance: '10.00', date: day });
+        expect(said).toHaveLength(1);
+        expect(said[0]).toMatch(/^Cette date sort de la fenêtre acceptée, du 1900-01-01 au /);
+      }
+      // And the shape refusal is still the shape refusal, so a caller sending an instant
+      // is told what to send rather than that the day does not exist.
+      expect(await fr(cls, { balance: '10.00', date: '2026-01-02T10:00:00Z' })).toEqual([
+        "La date du solde s'écrit au format AAAA-MM-JJ.",
+      ]);
+      expect(await fr(cls, { balance: '10.00', date: '2026-01-02' })).toEqual([]);
+    }
+  });
+
   it('leaves no class-validator English in a French answer', async () => {
     // The default renderer's own vocabulary. One of these words in a French answer is a
     // decorator that never got a message, which is what the whole translation is for.

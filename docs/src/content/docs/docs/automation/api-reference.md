@@ -160,7 +160,6 @@ Body (`V1ImportDto`):
     label: string
     currency?: string
     type?: "fee" | "buy" | "credit" | "debit" | "dividend" | "interest" | "sell" | "transfer"
-    category?: string
     counterparty?: string
     fee?: string
     tax?: string
@@ -175,17 +174,16 @@ Body (`V1ImportDto`):
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 
-| Field          | Parsed with                                    |
-| -------------- | ---------------------------------------------- |
-| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`      |
-| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/)`          |
-| `currency`     | `z.string().length(3).default('EUR')`          |
-| `label`        | `z.string().min(1)`                            |
-| `type`         | `z.enum(TRANSACTION_TYPES).optional()`         |
-| `category`     | `z.string().optional()`                        |
-| `counterparty` | `z.string().optional()`                        |
-| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).optional()` |
-| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).optional()` |
+| Field          | Parsed with                                                                     |
+| -------------- | ------------------------------------------------------------------------------- |
+| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`  |
+| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`        |
+| `currency`     | `z.string().length(3).default('EUR')`                                           |
+| `label`        | `z.string().min(1)`                                                             |
+| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                          |
+| `counterparty` | `z.string().optional()`                                                         |
+| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
+| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
 
 Response:
 
@@ -214,7 +212,6 @@ Body (`V1ImportDto`):
     label: string
     currency?: string
     type?: "fee" | "buy" | "credit" | "debit" | "dividend" | "interest" | "sell" | "transfer"
-    category?: string
     counterparty?: string
     fee?: string
     tax?: string
@@ -229,17 +226,16 @@ Body (`V1ImportDto`):
 
 Each `transactions` entry is parsed against `canonicalTransactionSchema`:
 
-| Field          | Parsed with                                    |
-| -------------- | ---------------------------------------------- |
-| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`      |
-| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/)`          |
-| `currency`     | `z.string().length(3).default('EUR')`          |
-| `label`        | `z.string().min(1)`                            |
-| `type`         | `z.enum(TRANSACTION_TYPES).optional()`         |
-| `category`     | `z.string().optional()`                        |
-| `counterparty` | `z.string().optional()`                        |
-| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).optional()` |
-| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).optional()` |
+| Field          | Parsed with                                                                     |
+| -------------- | ------------------------------------------------------------------------------- |
+| `date`         | `z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(dayExists).refine(dayInReach)`  |
+| `amount`       | `z.string().regex(/^-?\d+(\.\d+)?$/).refine(inRange(/^-?\d+(\.\d+)?$/))`        |
+| `currency`     | `z.string().length(3).default('EUR')`                                           |
+| `label`        | `z.string().min(1)`                                                             |
+| `type`         | `z.enum(TRANSACTION_TYPES).optional()`                                          |
+| `counterparty` | `z.string().optional()`                                                         |
+| `fee`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
+| `tax`          | `z.string().regex(/^\d+(\.\d+)?$/).refine(inRange(/^\d+(\.\d+)?$/)).optional()` |
 
 Response:
 
@@ -251,7 +247,6 @@ Response:
   new: number
   duplicates: number
   deleted: number
-  uncategorized: number
   range: {
     from: string
     to: string
@@ -265,6 +260,7 @@ Response:
     count: number
     lastDate: string | null
   }
+  relabeled: number
   fuzzy: {
     date: string
     amount: string
@@ -272,14 +268,10 @@ Response:
     existingLabels: string[]
   }[]
   questions: string[]
-  items: {
+  flagged: {
     date: string
     amount: string
-    currency: string
     label: string
-    category?: string
-    fee?: string
-    tax?: string
     dedupHash: string
     isDuplicate: boolean
     isDeleted: boolean
@@ -302,10 +294,10 @@ Body (`AddBalanceDto`):
 }
 ```
 
-| Field     | Checked with                 |
-| --------- | ---------------------------- |
-| `balance` | DecimalString(AMOUNT)        |
-| `date`    | IsOptional, Matches(ISO_DAY) |
+| Field     | Checked with                                  |
+| --------- | --------------------------------------------- |
+| `balance` | DecimalString(AMOUNT)                         |
+| `date`    | IsOptional, StatableDay('balance.dateFormat') |
 
 Response:
 
@@ -353,6 +345,27 @@ Response:
 
 ```
 {
+  id: string
+  costBasis: string (decimal) | null
+  createdAt: string (ISO 8601)
+  updatedAt: string (ISO 8601)
+  accountId: string
+  quantity: string (decimal)
+  feesTotal: string (decimal) | null
+  worthlessAt: string (ISO 8601) | null
+  entryDate: string (ISO 8601) | null
+  assetId: string
+} | {
+  alreadyHeld: {
+    warning: string
+    isin: string
+    lines: {
+      id: string
+      createdAt: string (ISO 8601)
+      quantity: string (decimal)
+      entryDate: string (ISO 8601) | null
+    }[]
+  }
   id: string
   costBasis: string (decimal) | null
   createdAt: string (ISO 8601)

@@ -95,6 +95,13 @@ const FR = {
 
   // Accounts, holdings and positions
   'account.notFound': 'Compte introuvable',
+  /**
+   * Said about any day a write surface takes, wherever the shape alone is not the rule.
+   * A string shaped like a day is not a day: `2026-02-31` is a real-looking date that
+   * `new Date` rolls forward to the 3rd of March without a word, so a statement whose 28
+   * was mis-read as 31 lands a month later and nothing says so.
+   */
+  'date.notADay': "Ce jour n'existe pas au calendrier.",
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
@@ -136,6 +143,16 @@ const FR = {
   // Import
   'import.noClaudeKey': 'Aucune clé Claude configurée (voir Réglages)',
   'import.badFormat': 'Transactions au mauvais format (schéma canonique attendu)',
+  /**
+   * Said at the end of every refusal of a batch, and it is the half the caller acts on.
+   *
+   * Whoever receives this is usually a model that has just read a statement for somebody:
+   * told only that the batch is wrong, it cannot know whether half of it landed, and the
+   * safe thing it then does is ask its reader to start over. The write is one
+   * transaction and a refused batch writes nothing, so saying so turns the refusal into
+   * an instruction: correct the lines named above and send the same batch again.
+   */
+  'import.nothingWritten': "Rien n'a été écrit : corrigez ces lignes et renvoyez le lot.",
 
   // Restore (POST /data/import). Reasons a restore states instead of dropping in silence.
   'restore.notAFile': "Le fichier n'est pas un export Badlen",
@@ -317,7 +334,6 @@ const FR = {
   'import.amountNotText': 'Le montant se transmet en texte.',
   'import.labelNotText': 'Le libellé se transmet en texte.',
   'import.currencyNotText': 'La devise se transmet en texte.',
-  'import.categoryNotText': 'La catégorie se transmet en texte.',
   'import.feeNotText': 'Les frais se transmettent en texte.',
   'import.taxNotText': 'La taxe se transmet en texte.',
   'import.isDuplicateNotBoolean': 'Le marqueur de doublon se transmet en booléen.',
@@ -453,6 +469,7 @@ const EN: Record<keyof typeof FR, string> = {
   'user.notFound': 'User not found',
 
   'account.notFound': 'Account not found',
+  'date.notADay': 'There is no such day in the calendar.',
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
@@ -485,6 +502,7 @@ const EN: Record<keyof typeof FR, string> = {
 
   'import.noClaudeKey': 'No Claude key configured (see Settings)',
   'import.badFormat': 'Transactions in the wrong shape (the canonical schema is expected)',
+  'import.nothingWritten': 'Nothing was written: correct these lines and send the batch again.',
 
   'restore.notAFile': 'This file is not a Badlen export',
   'restore.legacyFile':
@@ -633,7 +651,6 @@ const EN: Record<keyof typeof FR, string> = {
   'import.amountNotText': 'The amount travels as text.',
   'import.labelNotText': 'The label travels as text.',
   'import.currencyNotText': 'The currency travels as text.',
-  'import.categoryNotText': 'The category travels as text.',
   'import.feeNotText': 'The fee travels as text.',
   'import.taxNotText': 'The tax travels as text.',
   'import.isDuplicateNotBoolean': 'The duplicate marker travels as a boolean.',
@@ -1359,6 +1376,171 @@ const PARAMETERIZED = {
       `La phrase de passe fait ${frChars(min)} au minimum et ${max} au maximum.`,
     en: (min: string, max: string) =>
       `The passphrase is ${enChars(min)} at the shortest and ${max} at the longest.`,
+  },
+
+  /**
+   * A day outside the window a figure may be stated for, quoting the window.
+   *
+   * The sentence names both ends because the two mistakes it catches are different: a
+   * year typed 2999 instead of 2026, and a year read 1066 off something that was never a
+   * statement. Said by the balance routes, where the cost is the highest in the product:
+   * an account is valued at its newest dated balance, so one posted in the year 2999 is
+   * the newest one for ever and the account shows that figure until somebody finds the
+   * row and deletes it by hand.
+   */
+  'date.outOfReach': {
+    fr: (from: string, to: string) =>
+      `Cette date sort de la fenêtre acceptée, du ${from} au ${to}.`,
+    en: (from: string, to: string) => `This date is outside the accepted window, ${from} to ${to}.`,
+  },
+  /**
+   * The questions the dry run raises for the reader before a batch is written.
+   *
+   * In the reader's language like every other sentence the API puts in front of someone,
+   * and these are read further from here than most: the caller is an assistant that
+   * repeats them to its own reader word for word. They were French whatever the request
+   * asked for, so an English reader was handed French to relay — the one place where
+   * sending `Accept-Language` buys nothing unless the sentences follow it.
+   */
+  'reconcile.duplicatesAsk': {
+    fr: (n: string) =>
+      `${n} transaction(s) sont déjà présentes (doublons exacts) et seront ignorées à l'import. Confirmer ?`,
+    en: (n: string) =>
+      `${n} transaction(s) are already there (exact duplicates) and will be skipped on import. Confirm?`,
+  },
+  'reconcile.deletedSkipped': {
+    fr: (n: string) =>
+      `${n} transaction(s) correspondent à des écritures que vous avez supprimées après un import précédent : elles ne seront pas réécrites.`,
+    en: (n: string) =>
+      `${n} transaction(s) match entries you deleted after an earlier import: they will not be written again.`,
+  },
+  'reconcile.relabeledAsk': {
+    fr: (n: string) =>
+      `${n} transaction(s) ont la même date et le même montant qu'une écriture existante mais un libellé différent (doublon possible re-libellé). Importer quand même ?`,
+    en: (n: string) =>
+      `${n} transaction(s) carry the same date and amount as an existing entry under a different label (a possible relabeled duplicate). Import anyway?`,
+  },
+  'reconcile.overlap': {
+    fr: (from: string, last: string) =>
+      `Le lot démarre le ${from} alors que le compte a déjà des écritures jusqu'au ${last} : risque de chevauchement.`,
+    en: (from: string, last: string) =>
+      `The batch starts on ${from} while the account already holds entries up to ${last}: they may overlap.`,
+  },
+  /**
+   * Said about a line added to an account that already holds that security.
+   *
+   * It warns and does not refuse, and the reason is that nothing in the call can tell the
+   * two cases apart: a client retrying after a dropped connection, and a reader buying
+   * the same fund a second time, send exactly the same thing. Refusing would lose the
+   * second purchase; merging would hide the first, and two dated lots of one fund in one
+   * account are an ordinary portfolio. Only the reader knows which it is, so the line is
+   * written and the answer tells them what they are now holding.
+   */
+  'holding.alreadyOnAccount': {
+    fr: (n: string, isin: string) =>
+      `Ce compte portait déjà ${n} ligne${Number(n) > 1 ? 's' : ''} de ${isin} avant celle-ci, qui s'y ajoute sans les remplacer. Si c'est un second achat, c'est correct ; si c'est un appel refait après une coupure, supprimez la ligne en trop.`,
+    en: (n: string, isin: string) =>
+      `This account already held ${n} line${Number(n) > 1 ? 's' : ''} of ${isin} before this one, which joins them rather than replacing them. A second purchase is right; a call made again after a dropped connection is not, and the extra line should be deleted.`,
+  },
+  /**
+   * One refused line of an imported batch, named by its rank and by what is wrong with
+   * it. There is one sentence per check the canonical schema makes, because this is read
+   * by a caller that has to repeat it to somebody who never saw the batch: "line 24, the
+   * day 2026-02-31 is not on the calendar" is a correction they can make, and "wrong
+   * format" about forty lines is not.
+   *
+   * The rank is one-based and counts the batch as it was sent, which is the only
+   * numbering the caller shares with the API. The offending value is quoted, in
+   * guillemets in French, because it is the caller's own text inside a sentence and a
+   * label can end in a full stop.
+   */
+  'import.lineDateFormat': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : la date « ${value} » ne s'écrit pas AAAA-MM-JJ.`,
+    en: (line: string, value: string) => `Line ${line}: the date "${value}" is not YYYY-MM-DD.`,
+  },
+  'import.lineDateNotADay': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : le jour « ${value} » n'existe pas au calendrier.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: there is no such day as "${value}" in the calendar.`,
+  },
+  'import.lineDateOutOfReach': {
+    fr: (line: string, value: string, from: string, to: string) =>
+      `Ligne ${line} : la date « ${value} » sort de la fenêtre acceptée, du ${from} au ${to}.`,
+    en: (line: string, value: string, from: string, to: string) =>
+      `Line ${line}: the date "${value}" falls outside the accepted window, ${from} to ${to}.`,
+  },
+  'import.lineAmountFormat': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : le montant « ${value} » s'écrit en chiffres, point décimal, moins devant une sortie, sans séparateur de milliers.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: the amount "${value}" is written in digits, dot decimal, minus for money out, no thousands separator.`,
+  },
+  'import.lineAmountTooLarge': {
+    fr: (line: string, value: string, max: string) =>
+      `Ligne ${line} : le montant « ${value} » dépasse ${max}, le plus grand qu'une colonne monétaire retienne.`,
+    en: (line: string, value: string, max: string) =>
+      `Line ${line}: the amount "${value}" is past ${max}, the largest a money column holds.`,
+  },
+  'import.lineLabelEmpty': {
+    fr: (line: string) => `Ligne ${line} : le libellé est vide.`,
+    en: (line: string) => `Line ${line}: the label is empty.`,
+  },
+  'import.lineCurrencyFormat': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : la devise « ${value} » s'écrit en trois lettres, EUR par défaut.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: the currency "${value}" is three letters, EUR by default.`,
+  },
+  'import.lineFeeFormat': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : les frais « ${value} » s'écrivent en chiffres sans signe, point décimal.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: the fee "${value}" is written in unsigned digits, dot decimal.`,
+  },
+  'import.lineTaxFormat': {
+    fr: (line: string, value: string) =>
+      `Ligne ${line} : l'impôt « ${value} » s'écrit en chiffres sans signe, point décimal.`,
+    en: (line: string, value: string) =>
+      `Line ${line}: the tax "${value}" is written in unsigned digits, dot decimal.`,
+  },
+  'import.lineTypeUnknown': {
+    fr: (line: string, value: string, allowed: string) =>
+      `Ligne ${line} : le type « ${value} » n'est pas dans la liste (${allowed}).`,
+    en: (line: string, value: string, allowed: string) =>
+      `Line ${line}: the type "${value}" is not one of ${allowed}.`,
+  },
+  /**
+   * The line is wrong in a way no check above names: a field that is absent, a number
+   * where a string belongs, an object instead of a line. zod's own English sentence
+   * comes through as the reason, because a reader told WHICH line and WHICH field is at
+   * fault can act even when the last clause is not in their language.
+   */
+  'import.lineField': {
+    fr: (line: string, field: string, reason: string) =>
+      `Ligne ${line} : le champ « ${field} » est refusé (${reason}).`,
+    en: (line: string, field: string, reason: string) =>
+      `Line ${line}: the field "${field}" is refused (${reason}).`,
+  },
+  /**
+   * The whole line is wrong, not one of its fields: a number where an operation belongs,
+   * a string, nothing at all. zod's own sentence carries the reason.
+   */
+  'import.lineShape': {
+    fr: (line: string, reason: string) =>
+      `Ligne ${line} : cette ligne n'est pas une opération (${reason}).`,
+    en: (line: string, reason: string) => `Line ${line}: this is not an operation (${reason}).`,
+  },
+  /**
+   * The tail of a refusal that names only its first few lines. A batch whose every line
+   * is mis-dated would otherwise answer with a message as long as the batch, and the
+   * caller that reads it pays for every one of those words.
+   */
+  'import.andMoreLines': {
+    fr: (n: string) =>
+      `… et ${n} autre${Number(n) > 1 ? 's' : ''} ligne${Number(n) > 1 ? 's' : ''} en cause.`,
+    en: (n: string) => `… and ${n} further line${Number(n) > 1 ? 's' : ''} at fault.`,
   },
 } as const;
 

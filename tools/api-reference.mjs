@@ -436,13 +436,55 @@ function zodSchemaOf(typeNode, checker) {
   const literal = zodObjectNamed(query.exprName.text);
   if (!literal) return undefined;
 
+  const patterns = regexConstantsIn(literal.getSourceFile());
   const fields = literal.properties.filter(ts.isPropertyAssignment).map((property) => ({
     name: property.name.getText(),
     // A chain broken over several lines by the formatter reads as one call again.
-    checks: property.initializer.getText().replace(/\s+/g, ' ').replace(/ \./g, '.'),
+    checks: readable(
+      property.initializer.getText().replace(/\s+/g, ' ').replace(/ \./g, '.'),
+      patterns,
+    ),
   }));
   if (fields.length === 0) return undefined;
   return { name: query.exprName.text, fields };
+}
+
+/** Every `const NAME = /…/;` of a file, by name: the patterns a check is written with. */
+function regexConstantsIn(source) {
+  const out = new Map();
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      const { name, initializer } = declaration;
+      if (ts.isIdentifier(name) && initializer && ts.isRegularExpressionLiteral(initializer)) {
+        out.set(name.text, initializer.getText());
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The rule a check states, rather than the line that states it.
+ *
+ * The schema names its patterns and attaches a key to every refusal, so a caller outside
+ * this repository was being shown `regex(ISO_DAY_SHAPE, 'date.format')` — two identifiers
+ * that mean nothing to them, in the one table meant to tell them what the route accepts.
+ * The pattern is substituted for its name and the key dropped, which puts the cell back to
+ * what a reader can check a body against.
+ */
+function readable(checks, patterns) {
+  // On word boundaries, or `DECIMAL_STRING` would be substituted inside
+  // `POSITIVE_DECIMAL_STRING` and leave half a name glued to a pattern.
+  let out = checks;
+  for (const [name, pattern] of patterns) {
+    out = out.replace(new RegExp(`\\b${name}\\b`, 'g'), pattern);
+  }
+  // The message key, in the two forms the schema attaches one: a trailing string argument,
+  // and zod's `{ error: () => '...' }` for an enum.
+  return out
+    .replace(/, \{ error: \(\) => '[\w.]+' \}/g, '')
+    .replace(/, '[\w]+\.[\w]+'\)/g, ')');
 }
 
 /** The class a `@Body()` parameter is typed with, walked property by property. */

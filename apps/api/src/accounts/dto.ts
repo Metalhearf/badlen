@@ -31,6 +31,7 @@ import {
   QUANTITY,
 } from '../common/decimal-input';
 import { BicString, IbanString } from '../common/bank-input';
+import { StatableDay } from '../common/day-input';
 import { says, saysLimit } from '../common/dto-message';
 
 export class CreateAccountDto {
@@ -268,7 +269,7 @@ export class AddBalanceDto {
    * for a key holder outside this repository.
    */
   @IsOptional()
-  @Matches(ISO_DAY, says('balance.dateFormat'))
+  @StatableDay('balance.dateFormat')
   date?: string;
 }
 
@@ -333,8 +334,10 @@ export class PatchBalanceDto {
   @DecimalString(AMOUNT)
   balance?: string;
 
+  // The same rule as `AddBalanceDto` above, because it is the same column: a route that
+  // only corrected a day would otherwise be the door the year 2999 came back through.
   @IsOptional()
-  @Matches(ISO_DAY, says('balance.dateFormat'))
+  @StatableDay('balance.dateFormat')
   date?: string;
 
   /**
