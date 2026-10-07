@@ -58,27 +58,6 @@ interface Way {
   body: Piece[][];
 }
 
-/** One of the things the product does not do. */
-interface Limit {
-  head: string;
-  rest: Piece[];
-}
-
-/**
- * One of the two kinds of thing it does not do. The limitations page sorts them
- * -- two limits that follow from being self-hosted, three pieces of work not yet
- * written -- and the vitrine sorts them the same way, because a gap read as a
- * choice is a different objection from a gap read as a gap.
- */
-interface LimitKind {
-  title: string;
-  /** What makes these two or three the same kind, in one sentence. */
-  lead: string;
-  items: Limit[];
-  /** The page that argues this kind, when one exists. */
-  jump?: Jump;
-}
-
 export interface Copy {
   /** The `lang` attribute of the document, and the `hreflang` of this half. */
   htmlLang: Lang;
@@ -98,6 +77,13 @@ export interface Copy {
     /** What the pair of links is called, for a reader listing the page's navigations. */
     nav: string;
     docs: Jump;
+    /**
+     * The documentation link's label on the narrowest screens, where the long word costs
+     * more room than the bar has. One string for both languages, the way the site's own
+     * title is: `Docs` is the same word in French, and `astro.config.mjs` already titles
+     * the 114 documentation pages with it.
+     */
+    docsShort: string;
     source: Jump;
     /** The accessible name of the day/night switch. It carries a glyph and no word. */
     theme: string;
@@ -107,7 +93,8 @@ export interface Copy {
     title: string;
     lead: string;
     install: Jump;
-    source: string;
+    /** The second button: where the screens are, on this same page. */
+    screens: Jump;
     facts: string[];
     alt: string;
   };
@@ -130,9 +117,18 @@ export interface Copy {
     tail: string;
     jump: Jump;
   };
+  /**
+   * The one thing it does not do, said once and sourced elsewhere.
+   *
+   * It listed five for a while, in two kinds, with a lead over each kind: a page that
+   * sells a product was spending its last section cataloguing what the product is not.
+   * The five are still written, in `start-here/limitations.md` and in the page the link
+   * below points at, which is where a reader who wants the argument goes and where it can
+   * carry its citations. Here there is the one a reader arrives with.
+   */
   limits: {
     title: string;
-    kinds: LimitKind[];
+    body: Piece[];
     jump: Jump;
   };
   footer: {
@@ -156,6 +152,7 @@ const en: Copy = {
     home: 'Badlen, home',
     nav: 'Site links',
     docs: { label: 'Documentation', href: '/docs/' },
+    docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Switch between the day and night drawing of this page',
   },
@@ -167,9 +164,9 @@ const en: Copy = {
       'crypto, crowdlending, property and the loans against it. Badlen values what it can, ' +
       'keeps the history of the whole, and runs from two containers, with nothing else to ' +
       'install.',
-    install: { label: 'Run your own instance', href: '/docs/install/requirements/' },
-    source: 'GitHub',
-    facts: ['100% on your machine', 'No subscription', 'Your data exports whole'],
+    install: { label: 'Get started', href: '/docs/install/requirements/' },
+    screens: { label: 'See every screen', href: '#tour' },
+    facts: ['100% on your machine', 'No subscription', 'Assets and debts'],
     alt:
       'The overview screen: net worth over time, its curve by category, and the ten ' +
       'windows it is read over.',
@@ -229,9 +226,9 @@ const en: Copy = {
         { strong: 'Learn' },
         ' is a finance course in eight chapters with quizzes, a glossary of concepts and a ' +
           'wealth pyramid. It is part of the product rather than a manual, and three screens ' +
-          'read their thresholds from it. A ring at the top of the sidebar counts twenty-four ' +
-          'small things to do, in four tiers, each naming what the application can tell you ' +
-          'once it is done.',
+          'read their thresholds from it. A ring at the top of the sidebar tracks twenty-four ' +
+          'light achievements, in four tiers: nothing to catch you out, just a tour of the ' +
+          'application one step at a time.',
       ],
       [
         'One button, ',
@@ -321,65 +318,14 @@ const en: Copy = {
   },
   limits: {
     title: 'And now what it does not do',
-    kinds: [
-      {
-        title: 'Two structural limits',
-        lead:
-          'They follow from what a program you install yourself is allowed to do, not from ' +
-          'how much of it has been written, and no amount of work on this codebase removes ' +
-          'them.',
-        items: [
-          {
-            head: 'No bank connection.',
-            rest: [
-              'No aggregator, no scraper, no open banking. One exception: a crypto wallet ' +
-                'declared by its public address is read from the chain.',
-            ],
-          },
-          {
-            head: 'Balances are what you type.',
-            rest: [
-              'A savings book, a contract, a property or a loan is a figure you state on a ' +
-                'date. Securities are the part that resolves itself: an ISIN and a quantity, ' +
-                'quoted from an outside source.',
-            ],
-          },
-        ],
-        jump: { label: 'Why no bank sync', href: '/docs/start-here/why-no-bank-sync/' },
-      },
-      {
-        title: 'Three things it does not have yet',
-        lead:
-          'Nothing in the design stands in the way of any of them; they are simply not ' +
-          'written. A gap named here is a piece of work that is possible, not one that is ' +
-          'scheduled.',
-        items: [
-          {
-            head: 'One currency.',
-            rest: [
-              'Every total is in euros and nothing converts. A security quoted elsewhere is ' +
-                'named, counted among the unpriced holdings, and left out of totals.',
-            ],
-          },
-          {
-            head: 'No statement import from the interface.',
-            rest: [
-              'Operations are typed one at a time, or written in batches through the ',
-              { code: '/api/v1' },
-              ' surface.',
-            ],
-          },
-          {
-            head: 'No mail server.',
-            rest: [
-              'A password reset writes its link to the application log, where an ' +
-                'administrator reads it.',
-            ],
-          },
-        ],
-      },
+    body: [
+      'Badlen connects to no bank, and that is the law rather than a corner left unfinished. ' +
+        'Reading a payment account in the European Union is reserved to registered entities, ' +
+        'identified to the bank by a certificate carrying their registration number, and no ' +
+        'free program you install on your own machine holds one. The figures get in the four ' +
+        'ways above instead.',
     ],
-    jump: { label: 'Read the limits in full', href: '/docs/start-here/limitations/' },
+    jump: { label: 'Why no bank sync', href: '/docs/start-here/why-no-bank-sync/' },
   },
   footer: {
     licence: 'AGPL-3.0',
@@ -409,6 +355,7 @@ const fr: Copy = {
     home: 'Badlen, accueil',
     nav: 'Liens du site',
     docs: { label: 'Documentation', href: '/fr/docs/' },
+    docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
   },
@@ -420,9 +367,9 @@ const fr: Copy = {
       'crowdlending, immobilier et les emprunts qui le financent. Badlen valorise ce qu’il ' +
       'peut, garde l’historique de l’ensemble, et tourne dans deux conteneurs, sans rien ' +
       'd’autre à installer.',
-    install: { label: 'Installer votre instance', href: '/fr/docs/install/requirements/' },
-    source: 'GitHub',
-    facts: ['100 % sur votre machine', 'Aucun abonnement', 'Vos données s’exportent en entier'],
+    install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
+    screens: { label: 'Voir tous les écrans', href: '#tour' },
+    facts: ['100 % sur votre machine', 'Aucun abonnement', 'Actifs et dettes'],
     alt:
       'L’écran Synthèse : le patrimoine net dans le temps, sa courbe par catégorie, et les ' +
       'dix fenêtres sur lesquelles il se lit.',
@@ -489,8 +436,8 @@ const fr: Copy = {
         ' est un cours de finance en huit chapitres, avec des quiz, un glossaire de concepts ' +
           'et une pyramide du patrimoine. Il fait partie du produit plutôt qu’il n’en est le ' +
           'manuel, et trois écrans y lisent leurs seuils. Un anneau en haut de la barre ' +
-          'latérale compte vingt-quatre petites choses à faire, en quatre paliers, chacune ' +
-          'nommant ce que l’application saura vous dire une fois qu’elle est faite.',
+          'latérale suit vingt-quatre accomplissements légers, en quatre paliers : rien de ' +
+          'piégeux, juste un tour de l’application une étape à la fois.',
       ],
       [
         'Un seul bouton, ',
@@ -583,68 +530,17 @@ const fr: Copy = {
   },
   limits: {
     title: 'Et maintenant ce qu’il ne fait pas',
-    kinds: [
-      {
-        title: 'Deux limites de structure',
-        lead:
-          'Elles découlent de ce qu’un programme installé chez soi a le droit de faire, pas ' +
-          'de la quantité de travail accomplie, et aucun effort sur ce code ne les lève.',
-        items: [
-          {
-            head: 'Aucune connexion bancaire.',
-            rest: [
-              'Aucun agrégateur, aucun scraper, aucun open banking. Une exception : un ' +
-                'portefeuille crypto déclaré par son adresse publique est lu depuis la ' +
-                'chaîne.',
-            ],
-          },
-          {
-            head: 'Les soldes sont ceux que vous saisissez.',
-            rest: [
-              'Un livret, un contrat, un bien ou un prêt est un chiffre que vous énoncez à ' +
-                'une date. Les titres sont la part qui se résout seule : un ISIN et une ' +
-                'quantité, cotés depuis une source extérieure.',
-            ],
-          },
-        ],
-        jump: {
-          label: 'Pourquoi aucune synchronisation',
-          href: '/fr/docs/start-here/why-no-bank-sync/',
-        },
-      },
-      {
-        title: 'Trois choses qu’il n’a pas encore',
-        lead:
-          'Rien dans la conception ne s’y oppose ; elles ne sont simplement pas écrites. Un ' +
-          'manque nommé ici est un chantier possible, pas un chantier programmé.',
-        items: [
-          {
-            head: 'Une seule devise.',
-            rest: [
-              'Tous les totaux sont en euros et rien ne se convertit. Un titre coté ailleurs ' +
-                'est nommé, compté parmi les lignes sans cours, et laissé hors des totaux.',
-            ],
-          },
-          {
-            head: 'Aucun import de relevé depuis l’interface.',
-            rest: [
-              'Les opérations se saisissent une par une, ou s’écrivent par lots à travers ' +
-                'la surface ',
-              { code: '/api/v1' },
-              '.',
-            ],
-          },
-          {
-            head: 'Aucun serveur de courrier.',
-            rest: [
-              'Une réinitialisation de mot de passe écrit son lien dans le journal de ' +
-                'l’application, où un administrateur le lit.',
-            ],
-          },
-        ],
-      },
+    body: [
+      'Badlen ne se connecte à aucune banque, et c’est le droit qui le dit, pas un coin ' +
+        'laissé inachevé. Lire un compte de paiement dans l’Union européenne est réservé ' +
+        'aux entités enregistrées, identifiées auprès de la banque par un certificat qui ' +
+        'porte leur numéro d’enregistrement, et aucun programme libre que vous installez ' +
+        'chez vous n’en détient. Les chiffres entrent par les quatre voies ci-dessus.',
     ],
-    jump: { label: 'Lire les limites en entier', href: '/fr/docs/start-here/limitations/' },
+    jump: {
+      label: 'Pourquoi aucune synchronisation',
+      href: '/fr/docs/start-here/why-no-bank-sync/',
+    },
   },
   footer: {
     licence: 'AGPL-3.0',

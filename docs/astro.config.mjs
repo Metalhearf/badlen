@@ -272,9 +272,10 @@ export default defineConfig({
           // ordinary gestures first -- accounts, sign-ups, backing up, restoring, updating,
           // and the log to read when a stack will not come up. What is left is five
           // procedures run once or never: a database reloaded by hand, a restore drill, a
-          // major version of PostgreSQL. Paperless-ngx keeps that kind of page in a section
-          // of its own, `Advanced Topics`; here it is a group inside Administration, folded
-          // shut, because the pages belong to the same operator.
+          // major version of PostgreSQL. The established arrangement for that kind of page
+          // is a section of its own, away from the daily gestures; here it is a group
+          // inside Administration, folded shut, because the pages belong to the same
+          // operator and an operator who needs one of them is already in this section.
           //
           // Grouping only. Every page keeps the address it had, so `sidebar.order` in the
           // frontmatter would now be read by nobody: the order below is the order, and the

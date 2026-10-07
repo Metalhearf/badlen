@@ -10,47 +10,48 @@
  * switches belong -- they were pinned to the bottom-right corner of the window, which is
  * the one place on a page nobody looks first.
  *
- * What is in it was decided by looking at eleven product pages in a browser rather than
- * from memory, and the count beside each convention is how many of them did it:
+ * What is in it was decided by opening eleven product pages in a browser and counting,
+ * rather than from memory. The conventions are named here by what they are and what they
+ * buy a reader; the count beside each is how many of the eleven held to it, and the pages
+ * themselves are nobody's business but the measurement's:
  *
  *  - the mark at the top left, linking home: 11 of 11. Nothing is a candidate for that
  *    corner except the mark;
  *  - one row, between 40 and 80 pixels tall, the links in the middle or packed to the
- *    right, the controls at the right end: 11 of 11. This one is packed right, like
- *    Linear's, because it carries four things and a row with four things spread across
- *    1440 pixels reads as a list of unrelated items;
+ *    right, the controls at the right end: 11 of 11. This one is packed right because it
+ *    carries four things, and a row with four things spread across 1440 pixels reads as a
+ *    list of unrelated items rather than as one piece of furniture;
  *  - a direct link to the documentation, written out rather than hidden under a menu:
- *    8 of 11 (Immich, Resend, PostHog, Supabase, Umami, Actual Budget, Astro, Starlight's
- *    own header). The three that bury it are the ones selling a product -- Linear, Cal.com
- *    and Resend's "Resources" -- and badlen sells nothing;
+ *    8 of 11. The three that bury it are the three selling something, where the menu is
+ *    there to keep a reader on the sales path; badlen sells nothing, so the shortest
+ *    route to the documentation is the right one;
  *  - a link to the repository, at the right end and never among the content links: 7 of
- *    the 7 pages here whose product is open source. The four commercial ones carry none;
- *  - the day/night switch at the far right end, after everything else: 4 of the 4 pages
- *    that have one (Immich, Actual Budget, Vue.js, Starlight). Not one of them floats it
- *    over the page;
- *  - a language picker, when there is one, at the same end and outside the switch:
- *    2 of 2 (Starlight, which is what the 114 documentation pages of this very site draw,
- *    and Vue.js). So the pair here is in the order Starlight already puts it in, and a
- *    reader meets the same two controls in the same corner on both halves of badlen.fr.
+ *    the 7 whose product is open source. The four commercial ones carry none, which is
+ *    the whole point -- the repository is a property of the product, not a page of it;
+ *  - the day/night switch at the far right end, after everything else: 4 of the 4 that
+ *    have one. Not one of them floats it over the page, and the reason shows as soon as
+ *    you try: a control that moves with nothing is a control a reader hunts for;
+ *  - a language picker, when there is one, at the same end and outside the switch: 2 of
+ *    2. It is also where the 114 documentation pages of this very site put the same pair,
+ *    so a reader meets the two controls in the same corner on both halves of badlen.fr.
  *
- * What was NOT a convention, and is therefore judged rather than copied:
+ * What was NOT a convention, and is therefore judged rather than counted:
  *
- *  - the ground that appears on scroll. Only 2 of the 9 did it (Cal.com goes from clear to
- *    white, Umami grows a hairline). It is right here for a reason particular to this
- *    drawing: at the top of the page the bar sits over the deck and the one light, and a
- *    rule drawn there would cut the first screen in two. Once the reader is in the text it
- *    is over paragraphs and screenshots and needs an edge to be a bar at all. See the
- *    styles below;
- *  - a star count beside the repository (Supabase, Umami). It costs a request to GitHub
+ *  - the ground that appears on scroll. 2 of the 9 did it. It is right here for a reason
+ *    particular to this drawing: at the top of the page the bar sits over the deck and
+ *    the one light, and a rule drawn there would cut the first screen in two. Once the
+ *    reader is in the text it is over paragraphs and screenshots and needs an edge to be
+ *    a bar at all. See the styles below;
+ *  - a star count beside the repository (2 of 11). It costs a request to a third party
  *    from the reader's browser, on a page whose first promise is that nothing leaves the
  *    machine, and the repository is private, so the figure would be a permanent zero;
  *  - a search box (4 of 11). This is one page;
- *  - a call to action at the right end (5 of the 8 product pages: Sign up, Get started,
- *    Start your project). Every one of them is a sign-up, and there is nothing to sign up
- *    to here. The equivalent action is "install", and the first screen already makes that
- *    its loudest element -- a bar repeating it would be the same button twice, sixty
- *    pixels apart, on the screen where the real one is biggest. This is the one refusal
- *    worth revisiting if the bar ever has to sell something;
+ *  - a call to action at the right end (5 of the 8 product pages). Every one of them is a
+ *    sign-up, and there is nothing to sign up to here. The equivalent action is "install",
+ *    and the first screen already makes that its loudest element -- a bar repeating it
+ *    would be the same button twice, sixty pixels apart, on the screen where the real one
+ *    is biggest. This is the one refusal worth revisiting if the bar ever has to sell
+ *    something;
  *  - a hamburger on the phone. 9 of 9 fold their links into one, and all nine carry five
  *    to eight links. This bar carries two, and a tap that hides two words is worse than
  *    the two words. What gives instead is the furniture: see the narrow rules below.
@@ -91,7 +92,16 @@ const b = c.bar;
     </a>
 
     <nav class="bar__nav" aria-label={b.nav}>
-      <a class="bar__link" href={b.docs.href}>{b.docs.label}</a>
+      <!--
+        The long word, and a short one for the narrowest screens. Only one of the two is
+        ever drawn, and the long one is the link's accessible name at every width: it goes
+        out of the drawing rather than out of the document, and the short one is hidden
+        from assistive technology so the link is never read out twice.
+      -->
+      <a class="bar__link bar__link--docs" href={b.docs.href}>
+        <span class="bar__word">{b.docs.label}</span>
+        <span class="bar__short" aria-hidden="true">{b.docsShort}</span>
+      </a>
       <!--
         The repository is the mark and the word side by side at full width, and the mark
         alone below the narrow step. The word is the accessible name at both widths, so
@@ -104,7 +114,7 @@ const b = c.bar;
     </nav>
 
     <!-- The links are the page, the two switches are the reader's own settings. A hairline
-         says so without a word, and it is the same one Linear draws before its two. -->
+         says so without a word, which is the cheapest way to say it. -->
     <span class="bar__rule" aria-hidden="true"></span>
 
     <div class="bar__ctls">
@@ -207,6 +217,7 @@ const b = c.bar;
   .bar__mark {
     display: block;
     width: 1.5rem;
+    transform-origin: 50% 50%;
   }
 
   .bar__mark :global(svg) {
@@ -215,28 +226,66 @@ const b = c.bar;
     height: auto;
   }
 
-  /* The name, set the way the first screen sets it and one step smaller. In the green,
-     because it is the product's name and this page lights nothing else.
+  /*
+     The mark tips a few degrees when a pointer comes to rest on the name, and stands up
+     again when it leaves.
 
-     Drawn only once the reader has left the first screen, and that is not a trick. The
-     first screen already carries the mark and the name, at its own size, at the top of its
-     own measure and in the same column as this -- two identical lockups stacked 160 pixels
-     apart. So the hero keeps the name while it is on screen and the bar takes it over when
-     it goes. The mark never leaves the top left corner, which is the part that was asked
-     for. Nothing is animated: it is drawn or it is not, at the same threshold as the ground
-     and the hairline, so a reader who asked for less motion sees the same two states as
-     everyone else and no movement between them. */
+     Why this gesture and not another: every screen on this page is hung a few degrees out
+     of the plane -- `GlassFrame` turns them by three, five and seven -- so a mark that
+     answers a pointer with the same small tilt is doing what the rest of the page already
+     does. A spin would be a trick performed by the one element that is not a pane.
+
+     Eight degrees, which is inside the range the panes below use and under the angle at
+     which a rounded square starts looking knocked over. It is the box that turns and never
+     the drawing inside it: `set:html` puts a file in there, that file is going to be
+     redrawn one day, and a rotation written against its paths would have to be written
+     again with it.
+
+     `transform` and nothing else, so the browser composites the frames and lays out
+     nothing. Two curves rather than one: on the way out it carries past the angle by a
+     hair and settles back onto it, which is what reads as weight; on the way home it eases
+     flat with no overshoot, because a mark that bounces when you leave is a toy. Both are
+     a state the pointer holds -- there is no loop, no animation that keeps running, and
+     nothing scheduled per frame.
+
+     The keyboard gets the same thing, on `:focus-visible`: a reader who reaches the mark
+     by Tab has arrived at it as surely as a pointer has.
+  */
+  .bar__home:hover .bar__mark,
+  .bar__home:focus-visible .bar__mark {
+    transform: rotate(-8deg);
+  }
+
+  /* Nothing moves for a reader who asked for less: the tilt is simply there while the
+     pointer is, which is a state and not a motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bar__mark {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar__home:hover .bar__mark,
+    .bar__home:focus-visible .bar__mark {
+      transition-duration: 0.42s;
+      transition-timing-function: cubic-bezier(0.34, 1.42, 0.64, 1);
+    }
+  }
+
+  /* The name, in the green, because it is the product's name and this page lights nothing
+     else.
+
+     It is drawn at every scroll position, which is the whole point of putting it here: a
+     reader who meets this page halfway down, from a search result or a link, should not
+     have to scroll up to learn what they are reading about. It appeared on scroll for a
+     while, to keep it from standing over the same word in the first screen; the first
+     screen gave the word up instead, so the bar is the one place the name is written and
+     it is written always. */
   .bar__name {
-    display: none;
+    display: block;
     font-size: 1.0625rem;
     font-weight: 650;
     line-height: 1;
     letter-spacing: -0.015em;
     color: var(--green);
-  }
-
-  .bar[data-lifted] .bar__name {
-    display: block;
   }
 
   .bar__nav {
@@ -346,12 +395,14 @@ const b = c.bar;
   /*
      The phone, where the nine pages measured all fold their links behind a tap and this one
      does not: two links do not need a menu, they need less furniture around them. So the
-     name goes -- the first screen prints it two lines below in a size nobody can miss --
-     the repository keeps its mark and drops its word, and the gutters come in to match the
-     page's own.
+     repository keeps its mark and drops its word, the gutters come in to match the page's
+     own, and the name stays -- it is the one word on this bar that says what the page is,
+     and the first screen no longer writes it anywhere.
 
-     Measured at 320, which is narrower than any phone this page will meet: mark, the whole
-     word Documentation, the repository's mark and the two switches, with room to spare.
+     Measured with a coarse pointer at 390, the width of the phone most readers hold: mark,
+     name, the whole word Documentation, the repository's mark and the two switches come to
+     374 of the 390 pixels. That is the bottom of what this step can carry, and the step
+     after it says what gives below.
   */
   @media (width < 34rem) {
     .bar__in {
@@ -359,7 +410,10 @@ const b = c.bar;
       padding-inline: 1rem;
     }
 
-    .bar__name,
+    .bar__name {
+      font-size: 1rem;
+    }
+
     .bar__link--mark .bar__word {
       /* Out of the drawing, not out of the document: the word is still the link's
          accessible name, so a screen reader hears "GitHub" at every width. */
@@ -377,6 +431,37 @@ const b = c.bar;
 
     .bar__rule {
       display: none;
+    }
+  }
+
+  /* The short word is drawn by the step below and by nothing else. */
+  .bar__short {
+    display: none;
+  }
+
+  /*
+     The narrowest screens, where a finger is also asking for 44 pixels of each control.
+     Measured with a coarse pointer at 320, which is narrower than any phone this page will
+     meet: the mark, the name, Docs, the repository's mark and the two switches come to 293
+     of the 304 pixels between the gutters.
+
+     What gives here is the long word and not the name. `Documentation` costs 65 pixels
+     more than `Docs` and says nothing more to a reader standing in front of a bar that
+     carries two links; the name is the only word on the bar that says what the page is,
+     and the first screen no longer writes it anywhere.
+  */
+  @media (width < 23rem) {
+    .bar__link--docs .bar__word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .bar__short {
+      display: block;
     }
   }
 </style>

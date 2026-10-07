@@ -25,7 +25,7 @@
  * for themselves as "then all of it is typed, by hand, for ever". That is false, and it is
  * the most expensive false thing the page could leave a reader with. Before rather than
  * after, because the limits block closes the argument -- it ends on the link out to the
- * limitations page and then the footer -- and because a reader who meets "no bank
+ * page that argues it, and then the footer -- and because a reader who meets "no bank
  * connection" already holding four answers reads it as a choice rather than as a hole.
  *
  * Nothing in it is a route invented for the page. The assistant is `packages/mcp`, whose
@@ -35,8 +35,7 @@
  * by the two o'clock run in `apps/api/src/accounts/snapshots.service.ts`; the chain is
  * `eth.service.ts` and `btc.service.ts` beside it; the export that goes back in whole is
  * `apps/api/src/data-io/`. What is deliberately absent is a statement reader: there is no
- * CSV, OFX or QIF parser and no upload screen, `start-here/limitations.md` says so, and
- * the limits under this section say so again.
+ * CSV, OFX or QIF parser and no upload screen, and `start-here/limitations.md` says so.
  *
  * No count is printed here, for the reason the three facts on the first screen carry no
  * count either: nothing in the toolchain reads prose, so a figure written in `copy.ts` is a
@@ -123,7 +122,18 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
   <Hero lang={lang} />
 
   <!-- ---- The walk ------------------------------------------------------------- -->
-  <section class="mx-auto max-w-[82rem] px-6 py-24 sm:py-32" aria-labelledby="tour-title">
+  <!--
+    `id="tour"` is an address rather than a label: the second button of the first screen
+    jumps here, and it is the section that is wanted and not its heading. The heading keeps
+    its own id because `aria-labelledby` needs one, and the two are separate on purpose --
+    a reader who follows the button lands on the whole block, heading included, and
+    `scroll-padding-top` in `verre.css` stops it under the bar rather than behind it.
+  -->
+  <section
+    id="tour"
+    class="mx-auto max-w-[82rem] px-6 py-24 sm:py-32"
+    aria-labelledby="tour-title"
+  >
     <h2 id="tour-title" class="text-h2 font-semibold text-balance" data-reveal>
       {c.tour.title}
     </h2>
@@ -236,63 +246,46 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
   </section>
 
   <!-- ---- And now what it does not do ------------------------------------------ -->
+  <!--
+    One paragraph and one link, where five limits in two kinds stood. The five are written
+    down in `start-here/limitations.md` and argued, with their citations, on the page this
+    links to; a front page that spends its last section cataloguing what the product is not
+    is a front page arguing against itself. What stays is the one objection a reader
+    arrives holding -- no bank connection -- because leaving it unsaid reads as hiding it.
+
+    It keeps the card it had -- the ground and the ring are what make this an aside rather
+    than a seventh claim -- and the card stops being a column. Stacked, five limits filled
+    it and one paragraph left two thirds of it empty, which reads as a section that lost
+    something. The heading takes the left and the answer the right, the way the course
+    section above does, and the block is as tall as what is in it.
+  -->
   <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="limits-title">
-    <div class="rounded-2xl bg-ground-2 px-6 py-14 ring-1 ring-edge sm:px-12 sm:py-20">
+    <div
+      class="grid gap-8 rounded-2xl bg-ground-2 px-6 py-12 ring-1 ring-edge sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16"
+    >
       <h2 id="limits-title" class="text-h2 font-semibold text-balance" data-reveal>
         {c.limits.title}
       </h2>
-      {
-        c.limits.kinds.map((kind) => (
-          <div class="mt-12">
-            <h3 class="text-h3 font-semibold text-ink" data-reveal>
-              {kind.title}
-            </h3>
-            <p class="mt-3 max-w-[46rem] text-base text-ink-soft" data-reveal>
-              {kind.lead}
-            </p>
-            {/* Two items take half the card each, three take a third: a kind of two
-                in a grid of three leaves an empty column, which reads as a missing
-                limit rather than as a kind that has two. */}
-            <ul
-              class:list={[
-                'mt-8 grid gap-x-12 gap-y-8 sm:grid-cols-2',
-                kind.items.length > 2 && 'lg:grid-cols-3',
-              ]}
-            >
-              {kind.items.map((l, i) => (
-                <li
-                  class="border-t border-line pt-6 text-base text-ink-soft"
-                  data-reveal
-                  style={`--reveal-delay:${Math.min(i, 3) * 0.05}s`}
-                >
-                  <strong class="font-semibold text-ink">{l.head}</strong>{' '}
-                  {l.rest.map((piece) =>
-                    isCode(piece) ? (
-                      <code class="font-mono text-sm text-ink">{piece.code}</code>
-                    ) : isStrong(piece) ? (
-                      <strong class="font-semibold text-ink">{piece.strong}</strong>
-                    ) : (
-                      piece
-                    ),
-                  )}
-                </li>
-              ))}
-            </ul>
-            {kind.jump && (
-              <p class="mt-8 text-label font-semibold" data-reveal>
-                <a class="text-green hover:underline" href={kind.jump.href}>
-                  {kind.jump.label} &rarr;
-                </a>
-              </p>
-            )}
-          </div>
-        ))
-      }
-      <p class="mt-12 text-label font-semibold" data-reveal>
-        <a class="text-green hover:underline" href={c.limits.jump.href}>
-          {c.limits.jump.label} &rarr;
-        </a>
-      </p>
+      <div>
+        <p class="max-w-[42rem] text-base text-ink-soft" data-reveal>
+          {
+            c.limits.body.map((piece) =>
+              isCode(piece) ? (
+                <code class="font-mono text-sm text-ink">{piece.code}</code>
+              ) : isStrong(piece) ? (
+                <strong class="font-semibold text-ink">{piece.strong}</strong>
+              ) : (
+                piece
+              ),
+            )
+          }
+        </p>
+        <p class="mt-8 text-label font-semibold" data-reveal>
+          <a class="text-green hover:underline" href={c.limits.jump.href}>
+            {c.limits.jump.label} &rarr;
+          </a>
+        </p>
+      </div>
     </div>
   </section>
 

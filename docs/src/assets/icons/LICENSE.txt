@@ -1,11 +1,13 @@
-`terminal.svg` is an icon from Lucide, copied by hand from the `lucide-react` package
-this repository already depends on (apps/web), so that the site draws the same icon set
-as the product without taking a dependency of its own. Its path data is the `node` array
-of the matching module under `lucide-react/dist/esm/icons/`, wrapped in Lucide's own
-default SVG attributes (`viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`,
-`stroke-width="2"`, round caps and joins), which are the ones
-`shared/src/build/defaultAttributes.mjs` applies at runtime. It is among the Lucide icons
-derived from Feather, so both the ISC and the MIT notice below apply to it.
+`terminal.svg` and `gallery-thumbnails.svg` are icons from Lucide, copied by hand from
+the `lucide-react` package this repository already depends on (apps/web), so that the
+site draws the same icon set as the product without taking a dependency of its own. The
+path data of each is the `node` array of the matching module under
+`lucide-react/dist/esm/icons/`, wrapped in Lucide's own default SVG attributes
+(`viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="2"`, round
+caps and joins), which are the ones `shared/src/build/defaultAttributes.mjs` applies at
+runtime. `terminal` is among the Lucide icons derived from Feather, so both the ISC and
+the MIT notice below apply to it; `gallery-thumbnails` is Lucide's own, under the ISC
+notice alone.
 
 `github.svg` could not come from there: Lucide carries no brand marks at all -- there is
 no `github` module under `lucide-react/dist/esm/icons/`, and no `twitter`, `figma` or

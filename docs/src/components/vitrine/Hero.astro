@@ -29,12 +29,12 @@
  * is being shown, and it costs nothing -- `overflow: clip` on the section means the page
  * never gains a horizontal scrollbar for it.
  *
- * What it is built from: Stripe and Linear both open on a left-hand claim against a
- * right-hand surface, and Superhuman's overlapped panels are where the fanned deck comes
- * from. Left out: the floating UI fragments -- a notification, a chart, a menu pulled out
- * of the product and scattered around the hero -- that every one of those pages also does.
- * They are drawings of an interface rather than the interface, and this page refuses
- * invented things.
+ * The split and the fan are both established arrangements: a claim on the left against a
+ * surface on the right is how most software pages open, and overlapping the panels is how
+ * they say there is more than one. What was deliberately left out is the other thing
+ * nearly all of them do -- floating fragments of interface, a notification, a chart, a
+ * menu pulled out of the product and scattered around the first screen. They are drawings
+ * of an interface rather than the interface, and this page refuses invented things.
  *
  * The three facts under the buttons have been rewritten twice, and the second time fixed
  * something the first one introduced. They began as three limits read off
@@ -48,34 +48,41 @@
  * can win back.
  *
  * So the rule here is that no figure on this screen may move when a feature is added. The
- * three that stand are properties rather than tallies: where the data lives, what it costs
- * to keep, and whether it can leave. The first is the one the product is built around; the
- * second answers the question a reader of any finance product asks second; the third is the
- * one nobody advertises because it only matters on the day you want out, and it is true
- * here -- `apps/api/src/data-io/` writes the whole account as one file, sealed or plain,
- * and reads it back.
+ * three that stand are properties rather than tallies: where the data lives, what it
+ * costs to keep, and what it is about. The first is the one the product is built around;
+ * the second answers the question a reader of any finance product asks second; the third
+ * said for a while that the data exports whole, which is true and is the wrong rung of
+ * the ladder -- a reader three lines into a page has not yet decided to keep anything,
+ * and is being told how to leave. It says what the product covers instead: assets and
+ * debts, which is net worth, which is the line between this and a budgeting app. Not a
+ * list of the kinds of account, and not "every kind of account" either -- a page that
+ * claims the set is complete is a page somebody arrives to argue with, holding the one
+ * thing it does not do.
  *
- * The name is on the page as a name rather than as a word in a sentence. It was in the tab
- * title and in the middle of the paragraph, which is everywhere except where a reader looks
- * for it; it stands beside the mark at the top of the measure instead, in the one colour
- * this page lights anything with.
+ * Neither the mark nor the name is on this screen. Both were here, at the top of the
+ * measure, until the bar above took them over -- `TopBar.astro` draws them at the top
+ * left of every screen of this page, 130 pixels higher and in the same column, and the
+ * same lockup twice is a page introducing itself to a reader who has already read the
+ * introduction. What is left above the title is the two labels, which say what the thing
+ * is rather than what it is called.
  *
- * Two buttons, and the second one does not offer what the page already does. It pointed at
- * the documentation first, which is a page for a reader who has already decided, then at
- * the walk six sections below -- and an invitation to scroll is an invitation to do the
- * thing the reader's hand is already doing. It goes to the repository. For free software
- * that mark is the one button a reader recognises without reading it, and it answers the
- * question the labels above raise: a product that claims to run entirely on your machine
- * should be a product you can read.
+ * Two buttons, and the quieter one is the walk six sections below. "Get started" and the
+ * screens: the first is for the reader who has decided, the second for the reader who has
+ * not, and on a page that is six sections of evidence the second is the larger half. An
+ * invitation to scroll was the objection to it -- the reader's hand is already doing
+ * that -- and the answer is that this is a jump and not an invitation: it lands on the
+ * walk, past the argument, which is a thing scrolling does not do in one gesture. The
+ * repository was the second button and the bar carries it too, sixty pixels higher and on
+ * every screen of the page rather than only the first; a page does not need the same link
+ * twice, and the one that is always there is the one worth keeping.
  *
  * Both glyphs are inlined at build time as SVG files rather than resolved through an icon
- * integration: `astro-icon` plus `@iconify-json/lucide` would be two dependencies and a
- * resolver for two glyphs. `terminal` is Lucide's, the set `apps/web` draws; the mark is
- * not, because Lucide carries no brand icons at all -- there is no `github` module under
- * `lucide-react/dist/esm/icons/`, and no `twitter` or `figma` either. It is Starlight's,
- * which this site is built on, and `src/assets/icons/LICENSE.txt` says where each one was
- * copied from. Both sit before their label: the terminal qualifies the action, the mark
- * names the destination, and neither is a direction the way the arrow it replaces was.
+ * integration, which would be two dependencies and a resolver for two glyphs. Both are
+ * from the icon set `apps/web` draws, so the site and the product are drawn with one
+ * hand, and `src/assets/icons/LICENSE.txt` says where each one was copied from. They sit
+ * before their label: the terminal qualifies the action, the screen with its thumbnails
+ * names where the second one lands, and neither is a direction the way the arrow they
+ * replaced was.
  *
  * The limits of the drawing: between about 64rem and 80rem the measure and the deck are
  * both as narrow as they can usefully be, and that is the width where this screen is at its
@@ -85,9 +92,8 @@
 import GlassFrame from './GlassFrame.astro';
 import type { ImageMetadata } from 'astro';
 import { copy, type Lang } from './copy';
-import logo from '../../assets/logo.svg?raw';
 import terminal from '../../assets/icons/terminal.svg?raw';
-import github from '../../assets/icons/github.svg?raw';
+import screens from '../../assets/icons/gallery-thumbnails.svg?raw';
 
 /*
   Three frames and not three windows, and the deck is the reason rather than an exception
@@ -130,26 +136,25 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
   <div class="split__grid mx-auto max-w-[82rem] px-6">
     <div class="split__say">
       <!--
-        The mark, the name, then the labels, in that order and in three sizes: a reader
-        meets the product by its name before they meet a claim about it. The name is the
-        only word of the header set in the green, which is the page's one light and so the
-        one thing that reads as the product's own colour rather than as type.
+        The labels, and nothing before them. The mark and the name stood here until the
+        bar took them over: `TopBar.astro` draws both at the top left of every screen of
+        this page, 130 pixels above this line and in the same column, and the same lockup
+        twice on one screen is a page introducing itself to a reader who has already read
+        the introduction. What the first screen owes is the claim; what it is, and who
+        made it, the bar says and goes on saying.
       -->
-      <p class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
-        <span class="mark block w-7" set:html={logo} />
-        <span class="wordmark">Badlen</span>
-        <span class="font-mono text-micro uppercase text-ink-faint">{c.badge}</span>
-      </p>
+      <p class="font-mono text-micro uppercase text-ink-faint">{c.badge}</p>
 
       <h1 class="mt-7 text-split font-semibold text-balance">{c.title}</h1>
 
       <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
 
       <!--
-        One icon each, both before their words: the terminal qualifies the action, the mark
-        names where the second one lands, and neither is a direction. Both are hidden from
-        assistive technology -- each one restates the label beside it, and a second reading
-        of the same thing is noise in a screen reader.
+        One icon each, both before their words: the terminal qualifies the action, the
+        screen and its thumbnails name where the second one lands, and neither is a
+        direction. Both are hidden from assistive technology -- each one restates the
+        label beside it, and a second reading of the same thing is noise in a screen
+        reader.
       -->
       <div class="mt-9 flex flex-wrap items-center gap-3">
         <a
@@ -161,10 +166,10 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
         </a>
         <a
           class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
-          href="https://github.com/Metalhearf/badlen"
+          href={c.screens.href}
         >
-          <span class="ico" aria-hidden="true" set:html={github} />
-          {c.source}
+          <span class="ico" aria-hidden="true" set:html={screens} />
+          {c.screens.label}
         </a>
       </div>
 
@@ -285,29 +290,6 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
     .split__say > ul {
       margin-top: 1.75rem;
     }
-  }
-
-  /* The mark sits inline with the name, so its box has to be asked for in both axes. */
-  .mark :global(svg) {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  /*
-     The name, and the only word on this screen set in the green. Big enough to be read as
-     a name beside the mark, and a long way under the title above it: a wordmark competing
-     with the claim would be a second display line, and the claim is what has to be read
-     first. Not uppercase, unlike the labels that follow it -- the product is written
-     "Badlen" everywhere it is written, and a wordmark is not the place to start setting it
-     another way.
-  */
-  .wordmark {
-    font-size: 1.25rem;
-    font-weight: 650;
-    line-height: 1;
-    letter-spacing: -0.015em;
-    color: var(--green);
   }
 
   /*
