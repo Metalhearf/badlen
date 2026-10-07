@@ -87,7 +87,7 @@ export const privacyPaths: Record<Lang, string> = { en: '/privacy/', fr: '/fr/pr
 
 const en: PrivacyCopy = {
   meta: {
-    title: 'Privacy — Badlen',
+    title: 'Privacy | Badlen',
     description:
       'What badlen.fr learns from a visit: one audience counter on the maintainer’s own ' +
       'machine, what the host adds on the way out, and the five things a visit leaves in ' +
@@ -96,7 +96,7 @@ const en: PrivacyCopy = {
   title: 'Privacy',
   lead:
     'What badlen.fr learns from a visit, and what it does not. Everything below was read ' +
-    'off the published site rather than written from memory.',
+    'off the published site.',
   measured: 'Measured on 7 October 2026',
   sections: [
     {
@@ -120,7 +120,7 @@ const en: PrivacyCopy = {
         ],
         [
           'That is also why this page is short. A site that shows a product has a surface ' +
-            'worth describing; a wealth manager you host yourself does not have one at all.',
+            'worth describing; a wealth manager you host yourself has none.',
         ],
       ],
     },
@@ -143,26 +143,22 @@ const en: PrivacyCopy = {
           { code: 'stats.js' },
           ', served by ',
           { code: 'umami.metalhearf.fr' },
-          '. Each time a page opens it sends a single line, and that line holds exactly: ' +
-            'the site’s identifier, the page address, its title, the hostname, the page you ' +
-            'came from, the language your browser is set to, and the size of your screen. ' +
-            'Nothing else.',
+          '. Each time a page opens it sends a single line, and that line holds this and ' +
+            'nothing more: the site’s identifier, the page address, its title, the hostname, ' +
+            'the page you came from, the language your browser is set to, and the size of ' +
+            'your screen.',
         ],
         [
-          'The address is the part that matters. ',
           { code: 'umami.metalhearf.fr' },
-          ' is ',
-          { strong: 'the maintainer’s own machine' },
-          ', not a service this site sends its traffic to. Those lines reach no provider, ' +
-            'are sold to nobody and are crossed with nothing, because there is no ad ' +
-            'network at the other end of them.',
+          ' is the maintainer’s own machine, not a service this site sends its traffic to. ' +
+            'Those lines reach no provider, are sold to nobody and are crossed with nothing, ' +
+            'because there is no ad network at the other end of them.',
         ],
         [
           'The script stores nothing in your browser and sends no identifier of your own, ' +
-            'so nothing in what it sends can recognise you from one visit to the next or ' +
-            'follow you to another site. What it builds is a page counter, not a profile. ' +
-            'Like every server that receives a request, that one sees the IP address the ' +
-            'request comes from.',
+            'so nothing it sends can recognise you from one visit to the next or follow you ' +
+            'to another site. It builds a page counter. Like every server that receives a ' +
+            'request, that one sees the IP address the request comes from.',
         ],
         [
           'If you would rather not be counted, any content blocker stops the script and the ' +
@@ -181,33 +177,29 @@ const en: PrivacyCopy = {
           'Cloudflare serves these pages and shields them from hostile traffic. Answering a ' +
             'request means receiving it, so Cloudflare necessarily sees your IP address, ' +
             'the address you asked for, which browser asked and which country it asked ' +
-            'from. That is not a choice this site made: it is what being hosted anywhere ' +
-            'means, and a site that promises otherwise is promising something it does not ' +
-            'control.',
+            'from. No site chooses that: it is what being hosted anywhere means, and a site ' +
+            'that promises otherwise is promising something it does not control.',
         ],
         [
           'Two things are added to every page without passing through this repository’s ' +
-            'code, and they are here because you will find them in the page if you look.',
+            'code. You will find both in the page if you look.',
         ],
         [
-          { strong: 'A bot-detection script.' },
-          ' Cloudflare injects it into an invisible one-pixel frame on every page it serves, ' +
-            'it questions the browser, and it leaves the ',
+          'Cloudflare injects a bot-detection script into an invisible one-pixel frame on ' +
+            'every page it serves. The script questions the browser and leaves the ',
           { code: 'cf_clearance' },
-          ' cookie behind. ',
-          { strong: 'The free plan offers no way to turn it off' },
-          ' — it is there, it was not asked for, and there is no switch to remove it.',
+          ' cookie behind. This site did not ask for that script, and the free plan has no ' +
+            'switch that turns it off.',
         ],
         [
-          { strong: 'Prefetching rules,' },
-          ' which Cloudflare adds so that the next page arrives faster. Your browser may ' +
-            'therefore fetch a page you have not opened.',
+          'Cloudflare also adds prefetching rules, so that the next page arrives faster. ' +
+            'Your browser may therefore fetch a page you have not opened.',
         ],
       ],
     },
     {
       title: 'What a visit leaves in your browser',
-      body: [['Five things, and this is all of them.']],
+      body: [['Five things, and these are all of them.']],
       items: [
         {
           key: 'cf_clearance',
@@ -244,7 +236,7 @@ const en: PrivacyCopy = {
       tail: [
         'There is no sixth: no advertising cookie, no tracking pixel, no social button. The ' +
           'typefaces are served from badlen.fr rather than fetched from a font service. And ' +
-          'the search box in the documentation sends nothing anywhere — it downloads pieces ' +
+          'the search box in the documentation sends nothing anywhere. It downloads pieces ' +
           'of an index from this site and searches them inside your browser, so no server ' +
           'ever receives the words you type into it.',
       ],
@@ -254,10 +246,10 @@ const en: PrivacyCopy = {
       body: [
         [
           'A banner is owed when a site stores or reads something it does not need in order ' +
-            'to deliver what you asked for — typically to follow you around, or to show you ' +
+            'to deliver what you asked for, typically to follow you around or to show you ' +
             'advertising. Nothing here falls under that. The cookie is placed by the host to ' +
             'tell a reader from a robot, the four other keys carry nothing but a display ' +
-            'setting — a theme, a folded menu, a chosen tab — and the audience measurement ' +
+            'setting (a theme, a folded menu, a chosen tab), and the audience measurement ' +
             'stores nothing at all. Asking you to click “I accept” would be a rite with ' +
             'no object.',
         ],
@@ -274,8 +266,8 @@ const en: PrivacyCopy = {
         ],
         [
           'The measurement lines do not expire on their own. The tool purges nothing, so ' +
-            'they stay in its database until the maintainer deletes them. That is worth ' +
-            'writing down rather than quoting a retention period nothing would enforce.',
+            'they stay in its database until the maintainer deletes them. No retention ' +
+            'period is written here, because nothing would enforce one.',
         ],
       ],
     },
@@ -284,12 +276,11 @@ const en: PrivacyCopy = {
       body: [
         [
           'European law gives you a right of access, correction, erasure and objection, and ' +
-            'they hold here as everywhere. It is worth saying plainly what they come to: ' +
-            'exercising a right of access means someone being able to find your data, and ' +
-            'there is nothing in these counters that designates you — no account, no ' +
-            'identifier, no name, nothing you could be asked to prove you are. A request ' +
-            'would find nothing to show you, not out of bad faith but because there is ' +
-            'nothing there.',
+            'they hold here as everywhere. Exercising a right of access means someone being ' +
+            'able to find your data, and there is nothing in these counters that designates ' +
+            'you: no account, no identifier, no name, nothing you could be asked to prove ' +
+            'you are. A request would find nothing to show you, because there is nothing to ' +
+            'find.',
         ],
         [
           'If you think otherwise, or simply want to ask, the channel is the project’s ' +
@@ -314,7 +305,7 @@ const en: PrivacyCopy = {
 
 const fr: PrivacyCopy = {
   meta: {
-    title: 'Confidentialité — Badlen',
+    title: 'Confidentialité | Badlen',
     description:
       'Ce que badlen.fr apprend d’une visite : un compteur d’audience sur la machine du ' +
       'mainteneur, ce que l’hébergeur ajoute au passage, et les cinq traces qu’une visite ' +
@@ -323,7 +314,7 @@ const fr: PrivacyCopy = {
   title: 'Confidentialité',
   lead:
     'Ce que badlen.fr apprend d’une visite, et ce qu’il n’en apprend pas. Tout ce qui suit ' +
-    'a été relevé sur le site publié plutôt qu’écrit de mémoire.',
+    'a été relevé sur le site publié.',
   measured: 'Relevé le 7 octobre 2026',
   sections: [
     {
@@ -373,26 +364,23 @@ const fr: PrivacyCopy = {
           { code: 'stats.js' },
           ', servi par ',
           { code: 'umami.metalhearf.fr' },
-          '. À chaque page ouverte il envoie une seule ligne, et cette ligne contient ' +
-            'exactement ceci : l’identifiant du site, l’adresse de la page, son titre, le ' +
+          '. À chaque page ouverte il envoie une seule ligne, et cette ligne contient ceci ' +
+            'et rien de plus : l’identifiant du site, l’adresse de la page, son titre, le ' +
             'nom de domaine, la page d’où vous venez, la langue réglée dans votre ' +
-            'navigateur et la taille de votre écran. Rien d’autre.',
+            'navigateur et la taille de votre écran.',
         ],
         [
-          'L’adresse est ce qui compte. ',
           { code: 'umami.metalhearf.fr' },
-          ' est ',
-          { strong: 'la machine du mainteneur' },
-          ', pas un service à qui ce site enverrait son trafic. Ces lignes n’arrivent chez ' +
-            'aucun prestataire, ne sont revendues à personne et ne sont croisées avec rien, ' +
-            'parce qu’il n’y a aucune régie au bout.',
+          ' est la machine du mainteneur, pas un service à qui ce site enverrait son ' +
+            'trafic. Ces lignes n’arrivent chez aucun prestataire, ne sont revendues à ' +
+            'personne et ne sont croisées avec rien, parce qu’il n’y a aucune régie au bout.',
         ],
         [
           'Le script ne dépose rien dans votre navigateur et n’envoie aucun identifiant qui ' +
             'vous soit propre : rien dans ce qu’il transmet ne peut vous reconnaître d’une ' +
-            'visite à l’autre ni vous suivre vers un autre site. Ce qu’il construit est un ' +
-            'compteur de pages, pas un profil. Comme tout serveur qui reçoit une requête, ' +
-            'celui-là voit l’adresse IP d’où elle part.',
+            'visite à l’autre ni vous suivre vers un autre site. Il construit un compteur de ' +
+            'pages. Comme tout serveur qui reçoit une requête, celui-là voit l’adresse IP ' +
+            'd’où elle part.',
         ],
         [
           'Si vous préférez n’être pas compté, n’importe quel bloqueur arrête ce script et ' +
@@ -412,28 +400,26 @@ const fr: PrivacyCopy = {
           'Cloudflare sert ces pages et les protège du trafic hostile. Répondre à une ' +
             'requête suppose de la recevoir : Cloudflare voit donc nécessairement votre ' +
             'adresse IP, l’adresse demandée, quel navigateur l’a demandée et depuis quel ' +
-            'pays. Ce n’est pas un choix de ce site, c’est ce qu’implique d’être hébergé ' +
-            'quelque part, et un site qui prétend le contraire promet une chose qu’il ne ' +
-            'maîtrise pas.',
+            'pays. Aucun site ne choisit cela : c’est ce qu’implique d’être hébergé quelque ' +
+            'part, et un site qui prétend le contraire promet une chose qu’il ne maîtrise ' +
+            'pas.',
         ],
         [
-          'Deux choses s’ajoutent à chaque page sans passer par le code de ce dépôt, et ' +
-            'elles sont ici parce qu’on les trouve dans la page quand on la regarde.',
+          'Deux choses s’ajoutent à chaque page sans passer par le code de ce dépôt. Vous ' +
+            'les trouverez dans la page si vous la regardez.',
         ],
         [
-          { strong: 'Un script de détection de robots.' },
-          ' Cloudflare l’insère dans un cadre invisible d’un pixel sur chaque page servie, ' +
-            'il interroge le navigateur, et il laisse derrière lui le cookie ',
+          'Cloudflare insère un script de détection de robots dans un cadre invisible d’un ' +
+            'pixel sur chaque page servie. Le script interroge le navigateur et laisse ' +
+            'derrière lui le cookie ',
           { code: 'cf_clearance' },
-          '. ',
-          { strong: 'Le plan gratuit n’offre aucun moyen de l’éteindre' },
-          ' — il est là, il n’a pas été demandé, et il n’y a pas d’interrupteur pour ' +
-            'l’enlever.',
+          '. Ce site n’a pas demandé ce script, et le plan gratuit n’offre aucun réglage qui ' +
+            'l’éteigne.',
         ],
         [
-          { strong: 'Des règles de préchargement,' },
-          ' que Cloudflare ajoute pour que la page suivante arrive plus vite. Votre ' +
-            'navigateur peut donc demander une page que vous n’avez pas ouverte.',
+          'Cloudflare ajoute aussi des règles de préchargement, pour que la page suivante ' +
+            'arrive plus vite. Votre navigateur peut donc demander une page que vous n’avez ' +
+            'pas ouverte.',
         ],
       ],
     },
@@ -480,7 +466,7 @@ const fr: PrivacyCopy = {
         'Il n’y en a pas une sixième : pas de cookie publicitaire, pas de pixel de ' +
           'traçage, pas de bouton de réseau social. Les polices sont servies depuis ' +
           'badlen.fr au lieu d’être demandées à un service de polices. Et le champ de ' +
-          'recherche de la documentation n’envoie rien nulle part — il télécharge des ' +
+          'recherche de la documentation n’envoie rien nulle part. Il télécharge des ' +
           'morceaux d’index depuis ce site et les parcourt dans votre navigateur, si bien ' +
           'qu’aucun serveur ne reçoit jamais les mots que vous y tapez.',
       ],
@@ -490,13 +476,12 @@ const fr: PrivacyCopy = {
       body: [
         [
           'Un bandeau de consentement est dû quand un site dépose ou lit quelque chose dont ' +
-            'il n’a pas besoin pour rendre le service demandé — typiquement pour vous ' +
-            'suivre, ou pour vous afficher de la publicité. Rien ici n’entre dans ce cas : ' +
-            'le cookie est posé par l’hébergeur pour distinguer un lecteur d’un robot, les ' +
-            'quatre autres clés ne portent rien d’autre qu’un réglage d’affichage — un ' +
-            'thème, un menu replié, un onglet choisi — et la mesure d’audience ne dépose ' +
-            'rien du tout. Vous demander de cliquer sur ' +
-            '« j’accepte » serait un rite sans objet.',
+            'il n’a pas besoin pour rendre le service demandé, typiquement pour vous suivre ' +
+            'ou pour vous afficher de la publicité. Rien ici n’entre dans ce cas : le cookie ' +
+            'est posé par l’hébergeur pour distinguer un lecteur d’un robot, les quatre ' +
+            'autres clés ne portent rien d’autre qu’un réglage d’affichage (un thème, un ' +
+            'menu replié, un onglet choisi), et la mesure d’audience ne dépose rien du ' +
+            'tout. Vous demander de cliquer sur « j’accepte » serait un rite sans objet.',
         ],
       ],
     },
@@ -512,8 +497,8 @@ const fr: PrivacyCopy = {
         [
           'Les lignes de mesure, elles, n’expirent pas d’elles-mêmes. L’outil ne purge ' +
             'rien, donc elles restent dans sa base tant que le mainteneur ne les supprime ' +
-            'pas. Mieux vaut l’écrire que citer une durée de conservation que rien ne ' +
-            'ferait respecter.',
+            'pas. Aucune durée de conservation n’est écrite ici, parce que rien ne la ferait ' +
+            'respecter.',
         ],
       ],
     },
@@ -522,12 +507,11 @@ const fr: PrivacyCopy = {
       body: [
         [
           'Le droit européen vous donne un droit d’accès, de rectification, d’effacement et ' +
-            'd’opposition, et il s’applique ici comme partout. Il vaut la peine de dire ' +
-            'franchement à quoi ils reviennent : exercer un droit d’accès suppose que ' +
-            'quelqu’un puisse retrouver vos données, et il n’y a dans ces compteurs rien ' +
-            'qui vous désigne — pas de compte, pas d’identifiant, pas de nom, rien dont on ' +
-            'pourrait vous demander de prouver que c’est vous. Une demande ne trouverait ' +
-            'rien à vous montrer, non par mauvaise volonté mais parce qu’il n’y a rien.',
+            'd’opposition, et il s’applique ici comme partout. Exercer un droit d’accès ' +
+            'suppose que quelqu’un puisse retrouver vos données, et il n’y a dans ces ' +
+            'compteurs rien qui vous désigne : pas de compte, pas d’identifiant, pas de nom, ' +
+            'rien dont on pourrait vous demander de prouver que c’est vous. Une demande ne ' +
+            'trouverait rien à vous montrer, parce qu’il n’y a rien à trouver.',
         ],
         [
           'Si vous pensez le contraire, ou si vous voulez simplement poser la question, le ' +
