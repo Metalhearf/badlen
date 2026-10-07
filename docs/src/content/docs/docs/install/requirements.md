@@ -5,6 +5,9 @@ sidebar:
   order: 1
 ---
 
+Badlen is under active development: what you install from these pages is built from the
+current sources and moves as they do.
+
 Docker with Docker Compose, and a few minutes for the first build. There is no runtime to
 install, no database to set up by hand and no web server to configure; what the machine
 itself has to be is the section below.

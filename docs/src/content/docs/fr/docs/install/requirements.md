@@ -5,6 +5,9 @@ sidebar:
   order: 1
 ---
 
+Badlen est en développement actif : ce que vous installez depuis ces pages est construit
+sur les sources du moment et avance avec elles.
+
 Docker avec Docker Compose, et quelques minutes pour la première compilation. Il n'y a
 aucun environnement d'exécution à installer, aucune base de données à monter à la main et
 aucun serveur web à configurer ; ce que la machine elle-même doit être, c'est la section
