@@ -1,0 +1,114 @@
+---
+title: Apprendre
+description: "Le cours de finance que l'application embarque sur /apprendre : huit chapitres, les concepts et le vocabulaire à côté, la pyramide de l'épargne, et les chiffres français sur lesquels les trois sont écrits."
+sidebar:
+  order: 9
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
+
+`/apprendre` est un cours de finance, et il fait partie de l'application plutôt que de ce
+site : il s'installe avec elle, se lit depuis votre propre instance sans que rien ne soit
+cherché ailleurs, et trois écrans y lisent leurs seuils. Il a trois onglets — **Cours**,
+**Concepts** et **Pyramide** — et c'est l'écran à ouvrir quand un chiffre vu ailleurs pose
+une question à laquelle ce chiffre ne répond pas.
+
+<Aside type="caution" title="Ce que le cours dit de lui-même">
+Cité de l'écran, au-dessus des chapitres : *« Contenu pédagogique, pas un conseil en
+investissement. Les montants, taux et plafonds cités valent pour 2026 en France et
+évoluent. »*
+
+Rien ici, et rien nulle part dans Badlen, ne recommande un produit ni un intermédiaire.
+L'écran [Conseils](/fr/docs/your-wealth/advice/) est la même chose : des règles appliquées
+à ce que vous détenez, pas une incitation à acheter.
+</Aside>
+
+## Il est écrit pour la France
+
+C'est le fait à connaître avant de l'ouvrir. Le septième chapitre est le barème français
+de l'impôt sur le revenu — taux marginal contre taux moyen, ce que vaut une déduction
+contre une réduction et contre un crédit, et l'assiette de plus-value par nature d'actif.
+Le quatrième porte sur les contenants dans lesquels un foyer français loge un support : le
+plan d'épargne en actions et ses cinq ans, le compte-titres sans plafond ni horloge, et
+l'assurance vie, qui est ici un contrat d'épargne avec un fonds en euros dedans. Les
+régimes locatifs, les SCPI et les abattements de transmission sont là pour la même raison.
+
+Ce qui franchit la frontière, c'est la mécanique : la capitalisation et ce qui l'érode, la
+différence entre une variation de prix et une perte définitive, la façon dont les frais
+courants d'un fonds se composent contre vous, le levier sur un actif réel, la conservation
+d'un actif numérique, le taux d'épargne. Les chiffres posés à côté restent français, et le
+cours ne prétend pas le contraire.
+
+## Les huit chapitres
+
+Huit chapitres de six sections chacun, quarante-huit en tout, écrits pour être lus dans
+l'ordre ou ouverts à celui pour lequel on est venu. Chaque section se termine sur une
+question qui vérifie ce qui vient d'être lu, et chaque chapitre sur ce qu'il faut en
+retenir.
+
+| Chapitre | Ce qu'il tranche |
+| --- | --- |
+| **L'arithmétique du long terme** | Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper. |
+| **Risque, horizon et répartition du capital** | Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable. |
+| **Marchés cotés: propriété, créance et taux** | Ce qu'un titre de capital, un titre de dette et un support de trésorerie confèrent réellement, et par quel mécanisme leur prix s'établit. |
+| **Choisir un support, puis un contenant** | Deux décisions distinctes: quel support acheter, et dans quel contenant le loger. Les frais tranchent la première, cinq axes la seconde. |
+| **Immobilier et crédit: le levier appliqué à un actif réel** | Coût d'entrée, capacité d'emprunt, flux de trésorerie et régimes d'exploitation: ce qui décide du résultat d'un bien financé à crédit. |
+| **Actifs numériques, non coté et biens tangibles** | Trois familles d'actifs où la perte totale est un scénario ordinaire: mécanique, accès réel, conservation, dimensionnement. |
+| **Impôt du foyer et transmission** | Taux marginal, valeur réelle d'un avantage fiscal, assiettes de plus-value par actif et calendrier de transmission. |
+| **Flux, réserve et discipline d'exécution** | Le taux d'épargne, la réserve de précaution et les automatismes: les seules variables que l'on pilote réellement. |
+
+<Screenshot
+  name="apprendre-chapitres"
+  alt="Quatre chapitres du cours en cartes : chacune avec son numéro, son titre et la phrase qui dit ce qu'il tranche."
+/>
+
+## Les concepts, et le vocabulaire dessous
+
+Le deuxième onglet porte seize fiches courtes — les intérêts composés, le poids des frais
+dans le temps, la diversification, l'inflation et les autres — et sous elles soixante
+termes de vocabulaire, chacun expliqué en une ligne et rangé sous l'idée dont il relève.
+Un seul champ de recherche lit les deux à la fois, si bien qu'un mot croisé dans un
+chapitre se retrouve par ce qu'il veut dire plutôt que par son orthographe exacte. Un
+terme suivi d'un pointillé dans un chapitre ouvre sa définition sur place, sans quitter la
+page.
+
+## La pyramide
+
+Le troisième onglet dessine l'ordre dans lequel un patrimoine se construit, en six
+étages : le toit au-dessus de votre tête à la base, puis la réserve de précaution, les
+fonds en euros, les actions et les fonds, l'immobilier de rapport, et les actifs exotiques
+au sommet. Un étage ne tient qu'une fois celui du dessous solide, et cliquer dessus ouvre
+son risque, sa liquidité, son horizon, ce à quoi il sert, ce qu'il faut avoir avant lui et
+ce à quoi veiller. C'est la seule des trois surfaces qui soit une image plutôt qu'un
+texte, et c'est d'elle que part
+[Votre matelas de sécurité](/fr/docs/first-steps/your-safety-net/).
+
+## Ce qui est retenu de votre lecture
+
+Chaque section porte **Marquer comme lu**, et le chapitre entier aussi. La carte du haut
+compte ce que cela fait — *« N sections sur 48 marquées comme lues »* — et le bouton à côté
+dit **Commencer** ou **Reprendre** selon ce compte. Rien n'est jamais verrouillé : le
+compte est un signet et non une barrière, et un chapitre s'ouvre que le précédent ait été
+lu ou non.
+
+Six des vingt-quatre succès que compte l'anneau de la barre latérale se gagnent ici : la
+première section lue, le premier chapitre fini, quatre chapitres, le cours entier, une
+fiche de concept ouverte et la pyramide visitée. Ils sont listés sous
+[Progression et succès](/fr/docs/first-steps/progress/).
+
+## Ce que le reste de l'application y lit
+
+Le cours n'est pas un ornement à côté des chiffres : trois écrans prennent leurs seuils
+dans l'un de ses paragraphes. Le matelas de sécurité se lit contre trois bandes — exposé
+sous trois mois de dépenses, couvert de trois à neuf, et au-delà de neuf une partie de
+cette épargne dort — et ces deux bornes sont les fourchettes du cours, portées dans le code
+partagé avec
+`course.json` nommé comme leur source. **Synthèse** en teinte la vignette du matelas,
+**Objectifs** en dessine la bande sur sa carte, et **Conseils** les écrit dans la phrase
+qu'il renvoie sur vos liquidités.
+
+La circulation va dans l'autre sens aussi. Le simulateur de Monte-Carlo renvoie aux
+passages qui argumentent ce qu'il suppose, et les adresses françaises des huit
+calculatrices le restent parce que le cours y mène —
+[Simulateurs](/fr/docs/planning/simulators/) le dit là où il les liste.

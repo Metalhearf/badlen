@@ -43,6 +43,8 @@ import anneauSidebarEn from '../showcase/en/anneau-sidebar.webp';
 import anneauSidebarFr from '../showcase/fr/anneau-sidebar.webp';
 import apparencePreferencesEn from '../showcase/en/apparence-preferences.webp';
 import apparencePreferencesFr from '../showcase/fr/apparence-preferences.webp';
+import apprendreChapitresEn from '../showcase/en/apprendre-chapitres.webp';
+import apprendreChapitresFr from '../showcase/fr/apprendre-chapitres.webp';
 import budgetFluxEn from '../showcase/en/budget-flux.webp';
 import budgetFluxFr from '../showcase/fr/budget-flux.webp';
 import compteLignesEn from '../showcase/en/compte-lignes.webp';
@@ -80,7 +82,7 @@ export type ScreenLang = 'en' | 'fr';
 /**
  * Every screen a documentation page draws, under the name `tools/showcase.mjs` writes it.
  *
- * Nineteen of the forty-two that run takes. The rest are the whole windows and the
+ * Twenty of the forty-two that run takes. The rest are the whole windows and the
  * phone shots the front page is built from, and a whole window drawn at the width of a
  * column of text is unreadable, which is the reason this list is of frames.
  */
@@ -89,6 +91,7 @@ export const SCREENS = {
   'ajouter-montant': { en: ajouterMontantEn, fr: ajouterMontantFr },
   'anneau-sidebar': { en: anneauSidebarEn, fr: anneauSidebarFr },
   'apparence-preferences': { en: apparencePreferencesEn, fr: apparencePreferencesFr },
+  'apprendre-chapitres': { en: apprendreChapitresEn, fr: apprendreChapitresFr },
   'budget-flux': { en: budgetFluxEn, fr: budgetFluxFr },
   'compte-lignes': { en: compteLignesEn, fr: compteLignesFr },
   'connexion-demo': { en: connexionDemoEn, fr: connexionDemoFr },
