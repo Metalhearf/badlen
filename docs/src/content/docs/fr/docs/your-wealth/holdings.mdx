@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 Une **ligne** est un titre ou une crypto que vous détenez dans un compte : un ETF, un fonds, une
 action, un jeton. Quatre types de comptes tiennent des lignes (PEA, compte-titres,
@@ -31,6 +32,11 @@ secteurs et en principales lignes. Ce sont deux réponses qu'aucun autre écran 
 Un PEA, un compte-titres et un portefeuille crypto portent une poche **Espèces** à côté de
 leurs titres. Elle apparaît dans le tableau des lignes comme une rangée à elle, sans
 plus-value : c'est de l'argent, pas une ligne qui a monté.
+
+<Screenshot
+  name="compte-lignes"
+  alt="Le tableau des lignes d'un compte : une rangée d'en-tête, une rangée Total, une ligne de fonds avec son ticker, sa part, sa valeur et sa plus-value, et sous elle une rangée Espèces qui ne porte aucune plus-value."
+/>
 
 **Saisir un solde espèces** l'enregistre, et chaque chiffre est daté : le crayon en corrige
 un, la corbeille le retire. Une poche vide le dit : *Le compte espèces de cette enveloppe

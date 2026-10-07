@@ -4,6 +4,7 @@ description: 'The read-only demonstration account on your own instance: how to s
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 There is no public instance of Badlen to visit. The demonstration account is something
 your own instance carries: switched on, it lets anybody who reaches your login screen walk
@@ -26,6 +27,11 @@ On a fresh install the same thing is done from the environment instead, with
 `DEMO_SEED_ENABLED=true` in `.env` before the first start. That variable is only the
 default the switch starts from. [Open registration](/docs/administration/registration/)
 holds the rule the two switches on that tab share.
+
+<Screenshot
+  name="connexion-demo"
+  alt="The sign-in card: the username and password boxes over a Sign in button, then a separator and, under it, the Explore the demo button."
+/>
 
 ## What it holds
 

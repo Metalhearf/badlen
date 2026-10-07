@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 `/frais` adds up the cost of owning your portfolio: the fees already recorded on your
 lines and operations, the ongoing charges your funds take every year, and whatever your
@@ -38,6 +39,11 @@ percentage between 0 and 100. It is fetched on sync when the source publishes it
 entered by hand otherwise. A broad ETF is around 0.20 %. **Annual cost** beside it is that
 rate applied to the line's value. The same figure is reachable from the line itself, under
 **Correct**, as [Holdings](/docs/your-wealth/holdings/) describes.
+
+<Screenshot
+  name="frais-fonds"
+  alt="The fund ongoing-charge table: one row per line held, an editable percentage box on each, the annual cost it works out to beside it, and no save button on the card."
+/>
 
 **Platform fees** holds two boxes per account, **Per year** and **Per operation**, for
 every account you hold, closed ones included. The placeholder is a dash, and the fields

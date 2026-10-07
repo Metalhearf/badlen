@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 `/evolution` reads everything you own, over everything you hold history for: the two
 charts and the three figures on it all answer *how has my wealth moved, and what is it
@@ -45,6 +46,11 @@ Two things about the shares. Only a category you have held something in at some 
 drawn at all, so the chart carries no empty band. And the shares are taken on your gross
 assets: a loan or an overdraft is a negative share, which a stack cannot draw, so
 liabilities are left out of this chart and read on the next one.
+
+<Screenshot
+  name="evolution-derive"
+  alt="The allocation-drift chart: every month a full-height column split into bands, one band per wealth category, so a band's height is that category's share that month."
+/>
 
 ## Portfolio evolution
 

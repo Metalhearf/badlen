@@ -88,7 +88,7 @@
  * This is NOT part of `pnpm test`. It needs a live instance and a browser. See
  * tools/README.md.
  */
-import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -369,6 +369,12 @@ function densityFor(shot) {
  *
  * `prepare` puts the view in the state the image is of, and runs before the page is
  * photographed but after it has loaded.
+ *
+ * Three fields ask for a window of its own rather than the shared one, and each is a
+ * context rather than a setting, which is why they are named here: `height` for a frame
+ * taller than `HEIGHT` (a frame has to fit the window whole, or it is refused), `width`
+ * where the frame is of something the layout itself sizes against the window, and
+ * `signedOut` for the one screen a reader meets before there is a session.
  */
 const SHOTS = [
   { name: 'dashboard', route: '', about: 'the overview: net worth, its curve, its split' },
@@ -460,6 +466,157 @@ const SHOTS = [
       is: 758,
       pad: 6,
     },
+  },
+
+  /* --- the documentation's frames: one per page that describes a screen ------ */
+
+  {
+    name: 'ajouter-groupes',
+    route: 'ajouter',
+    about: 'the three groups of the add hub, and what each one creates',
+    // Taller than every other entry because the three groups are 957 css pixels of page
+    // and a frame has to fit the window whole.
+    height: 1100,
+    frame: {
+      find: (page) => [page.locator('section').nth(0), page.locator('section').nth(2)],
+      is: 1024,
+    },
+  },
+  {
+    name: 'ajouter-montant',
+    route: 'ajouter/pea',
+    about: 'the account form of a PEA, whose third box asks for cash rather than for a value',
+    // Photographed in a narrower window than the rest, and the frame is why: the form
+    // sizes itself against the window, so at 1440 the card is 1144 css pixels and arrives
+    // at a column of text halved, with its labels at seven pixels. The labels are the
+    // whole subject of the page beside it. At 1000 the same card is 704, which is the
+    // width it is drawn at, and every word in it is readable.
+    width: 1000,
+    frame: { find: (page) => page.locator(CARD).first(), is: 704 },
+  },
+  {
+    name: 'ligne-crayon',
+    route: 'investissement',
+    about: 'two rows of a holdings table, and the pencil that corrects each of them',
+    prepare: async (page) => {
+      await page.locator('a[href*="/compte/"]').first().click();
+      await page.waitForURL(/\/compte\//, { timeout: 30_000 });
+    },
+    // The pencil is found by its icon rather than by its label: the label is a sentence of
+    // the interface and this runs in both languages.
+    frame: {
+      find: (page) => [
+        page.locator('table tbody tr').nth(1).locator('button').first(),
+        page.locator('table tbody tr').nth(2).locator('button:has(svg.lucide-pencil)'),
+      ],
+      is: 333,
+      pad: 10,
+    },
+  },
+  {
+    name: 'compte-lignes',
+    route: 'investissement',
+    about: 'the holdings of one account, with the cash pocket as a row of its own',
+    prepare: async (page) => {
+      await page.locator('a[href*="/compte/"]').first().click();
+      await page.waitForURL(/\/compte\//, { timeout: 30_000 });
+    },
+    frame: {
+      find: (page) => [page.locator('table thead'), page.locator('table tbody tr').last()],
+      is: 1142,
+    },
+  },
+  {
+    name: 'anneau-sidebar',
+    route: '',
+    about: 'the progress ring above the menu, which is the way into the achievements',
+    // Two `aside` elements answer here, the column and the drawer the phone layout holds,
+    // so each half of the union is taken first rather than matched across both.
+    frame: {
+      find: (page) => [
+        page.locator('aside a[aria-label="Badlen"]').first(),
+        page.locator('aside nav a').first(),
+      ],
+      is: 223,
+      pad: 10,
+    },
+  },
+  {
+    name: 'dashboard-cartes',
+    route: '',
+    about: 'the wide card and the narrow one beside it, which is the whole top of the overview',
+    frame: { find: (page) => [page.locator(CARD).first(), page.locator(CARD).nth(1)], is: 1144 },
+  },
+  {
+    name: 'dashboard-vignettes',
+    route: '',
+    about: 'the grid of key figures at the foot of the overview',
+    frame: { find: (page) => [page.locator(CARD).nth(3), page.locator(CARD).nth(11)], is: 1144 },
+  },
+  {
+    name: 'operations-filtres',
+    route: 'operations',
+    about: 'the six filters of the ledger, with one of them set and reading back as a chip',
+    // A chip is only drawn for a filter that is on, and the sentence this image serves is
+    // about the chips. The search box is the one filter a reader can set without opening
+    // anything, and the demonstration refuses no `GET`.
+    prepare: async (page) => {
+      await page.locator('input[type="search"]').fill('Loyer');
+      await page.waitForTimeout(1_500);
+    },
+    frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
+  },
+  {
+    name: 'conseils-cartes',
+    route: 'conseils',
+    about: 'the health score and two advice cards, one of each severity',
+    frame: { find: (page) => [page.locator(CARD).first(), page.locator(CARD).nth(2)], is: 1144 },
+  },
+  {
+    name: 'projections-jalons',
+    route: 'projections',
+    about: 'the ladder of milestones, each read as a month crossed or a month to come',
+    frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
+  },
+  {
+    name: 'performance-mensuelle',
+    route: 'performance',
+    about: 'the month-by-month grid, and the switch between its two readings',
+    frame: { find: (page) => page.locator(CARD).nth(3), is: 1144 },
+  },
+  {
+    name: 'evolution-derive',
+    route: 'evolution',
+    about: 'allocation drift: every month as a hundred percent, split by category',
+    frame: { find: (page) => page.locator(CARD).nth(3), is: 1144 },
+  },
+  {
+    name: 'frais-fonds',
+    route: 'frais',
+    about: 'the ongoing-charge table, one editable box per line and no save button anywhere',
+    frame: { find: (page) => page.locator(CARD).nth(5), is: 1144 },
+  },
+  {
+    name: 'apparence-preferences',
+    route: 'reglages/apparence',
+    about: 'the five display preferences, and the palette preview drawn beside their list',
+    frame: { find: (page) => page.locator(CARD).first(), is: 912 },
+  },
+  {
+    name: 'donnees-export',
+    route: 'reglages/donnees',
+    about: 'the question an export opens on, and the two boxes that answer it',
+    // The choice and nothing under it. The whole card would carry the export button and
+    // the import control with it, and on the demonstration account both are drawn locked
+    // -- a true thing about that account and a false one about the product.
+    frame: { find: (page) => page.locator('[role="radiogroup"]'), is: 870 },
+  },
+  {
+    name: 'connexion-demo',
+    route: 'connexion',
+    signedOut: true,
+    about: 'the sign-in card, and the one-click way into the demonstration under it',
+    frame: { find: (page) => page.locator('form').locator('xpath=..'), is: 384, pad: 16 },
   },
 
   {
@@ -702,7 +859,12 @@ async function develop(inspector, png) {
  * like a set that was taken whole.
  */
 async function capture(page, shot, inspector) {
-  await openRoute(page, BASE, shot.route, { refusing: `photographing ${shot.name}` });
+  await openRoute(page, BASE, shot.route, {
+    refusing: `photographing ${shot.name}`,
+    // The guard exists to catch a lost session, and the one entry that is photographed
+    // signed out answers at /connexion on purpose: for it, arriving there is the shot.
+    guard: !shot.signedOut,
+  });
   let content = await waitForContent(page, CONTENT_TIMEOUT);
   if (!content.ready) return { ok: false, why: content.why };
 
@@ -784,10 +946,13 @@ let stopped = null;
  * `timezoneId` and `locale` are stated rather than inherited: both reach the figures and
  * the dates on screen, and a machine's own are not a property of the product.
  */
-function frameFor(session, phone, density) {
+function frameFor(session, phone, density, width, height, signedOut) {
   return {
-    storageState: session,
-    viewport: phone ? PHONE : { width: WIDTH, height: HEIGHT },
+    // A signed-out entry is photographed by a browser that has never signed in. Reusing
+    // the session and signing out instead would leave the account's own preferences and
+    // its last route behind, and the screen this photographs is the one a visitor meets.
+    storageState: signedOut ? undefined : session,
+    viewport: phone ? PHONE : { width, height },
     deviceScaleFactor: density,
     hasTouch: phone,
     isMobile: phone,
@@ -816,10 +981,14 @@ try {
    * each costs one page load.
    */
   const pages = new Map();
-  const pageFor = async (phone, density) => {
-    const key = `${phone ? 'phone' : 'desktop'}@${density}`;
+  const pageFor = async (phone, density, width, height, signedOut) => {
+    const key =
+      `${phone ? 'phone' : 'desktop'}@${density}@${width}x${height}` +
+      `${signedOut ? '@out' : ''}`;
     if (pages.has(key)) return pages.get(key);
-    const context = await browser.newContext(frameFor(session, phone, density));
+    const context = await browser.newContext(
+      frameFor(session, phone, density, width, height, signedOut),
+    );
     await context.addInitScript((entries) => {
       for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
     }, STORAGE);
@@ -833,7 +1002,13 @@ try {
   for (const [index, shot] of schedule.entries()) {
     const file = join(OUT_DIR, `${shot.name}.${FORMAT}`);
     process.stdout.write(`[${index + 1}/${schedule.length}] ${shot.name} `);
-    const page = await pageFor(Boolean(shot.phone), densityFor(shot));
+    const page = await pageFor(
+      Boolean(shot.phone),
+      densityFor(shot),
+      shot.width ?? WIDTH,
+      shot.height ?? HEIGHT,
+      Boolean(shot.signedOut),
+    );
     page.fontFailures.length = 0;
     const result = await capture(page, shot, inspector);
     if (!result.ok) {
@@ -879,6 +1054,30 @@ if (stopped) {
       `Everything not named above was never attempted.`,
   );
 }
+
+/**
+ * The width, in css pixels of the application, each image in this directory is of.
+ *
+ * It is written because the page that draws one has no way to work it out. A file is
+ * 2336 pixels wide; whether that is a card the app drew 1168 wide at two pixels each or
+ * one it drew 584 wide at four is not in the file, and the difference decides whether the
+ * image arrives at the size the reader would see on their own screen or at twice it.
+ *
+ * Merged rather than replaced, and the refused are taken out of it: naming screens on the
+ * command line retakes some of a set, and a manifest rewritten from that run alone would
+ * forget every image it did not touch.
+ */
+const MANIFEST = join(OUT_DIR, 'frames.json');
+const previous = await readFile(MANIFEST, 'utf8').then(JSON.parse, () => ({}));
+const manifest = { ...previous };
+for (const shot of refused) delete manifest[shot.name];
+for (const shot of written) {
+  manifest[shot.name] = Math.round(shot.clip ? shot.clip.width : shot.width / densityFor(shot));
+}
+await writeFile(
+  MANIFEST,
+  JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 2) + '\n',
+);
 
 if (written.length) {
   const total = written.reduce((n, shot) => n + shot.size, 0);

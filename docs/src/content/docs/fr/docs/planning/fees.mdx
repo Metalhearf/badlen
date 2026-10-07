@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 `/frais` additionne le coût de détention de votre portefeuille : les frais déjà
 enregistrés sur vos lignes et vos opérations, les frais courants que vos fonds prélèvent
@@ -40,6 +41,11 @@ source le publie, et saisi à la main sinon. Un ETF large tourne autour de 0,20 
 **Coût annuel** à côté est ce taux appliqué à la valeur de la ligne. Le même chiffre est
 atteignable depuis la ligne elle-même, sous **Corriger**, comme le décrit
 [Lignes](/fr/docs/your-wealth/holdings/).
+
+<Screenshot
+  name="frais-fonds"
+  alt="Le tableau des frais courants des fonds : une rangée par ligne détenue, une case de pourcentage modifiable sur chacune, le coût annuel qui en découle à côté, et aucun bouton Enregistrer sur la carte."
+/>
 
 **Frais de la plateforme** porte deux champs par compte, **Par an** et **Par opération**,
 pour tous les comptes que vous détenez, comptes clôturés compris. Le texte indicatif est

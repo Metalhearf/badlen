@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 The account form asks for one amount, and that box is renamed according to the type you
 picked. The label is the whole instruction. Read it before typing.
@@ -30,6 +31,11 @@ A PEA and a securities account carry a cash account beside their securities, and
 application says so under the box: *"An envelope of this type carries a cash account
 beside its securities. Leave it empty if you have none: it can be stated from the account
 at any time."*
+
+<Screenshot
+  name="ajouter-montant"
+  alt="The form that opens a PEA: a Name box, an Institution box, and a third one labelled Cash balance with an information mark beside it, above the Add button."
+/>
 
 So there are two correct answers for a brand-new PEA: the cash you have not invested yet,
 or nothing at all if every euro is already in funds. An empty box is a real answer here,

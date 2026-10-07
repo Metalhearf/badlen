@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 `/evolution` lit tout ce que vous détenez, sur tout l'historique dont vous disposez : les
 deux graphiques et les trois chiffres qu'elle porte répondent tous à *comment mon
@@ -49,6 +50,11 @@ chose à un moment est tracée, si bien que le graphique ne porte aucune bande v
 parts sont prises sur vos actifs bruts : un emprunt ou un découvert est une part négative,
 qu'un empilement ne sait pas tracer, alors les dettes sont laissées hors de ce graphique
 et se lisent sur le suivant.
+
+<Screenshot
+  name="evolution-derive"
+  alt="Le graphique de dérive d'allocation : chaque mois une colonne pleine hauteur découpée en bandes, une bande par catégorie de patrimoine, la hauteur d'une bande étant la part de cette catégorie ce mois-là."
+/>
 
 ## Évolution du portefeuille
 

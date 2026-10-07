@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 Nothing you declare is final. What is awkward is finding the control: it is always the
 same small pencil on a row, it always sits on the tab that owns the thing, and the
@@ -19,6 +20,11 @@ application names the act with a different word each time.
 | A dated buy or sell order | the account's **Movements** tab | **Correct** | *Correct this lot* |
 | A cash operation: its label, amount or date | the account's **Movements** tab | **Edit** | *Edit operation* |
 | A balance you stated | the account's **Details** tab | **Repair** | *Balance history* |
+
+<Screenshot
+  name="ligne-crayon"
+  alt="Two rows of an account's Lines tab, a fund and the cash pocket, each carrying the same small pencil at its right end."
+/>
 
 <Aside type="note" title="Three words, one act">
 Correct, Repair, Edit. They mean the same thing and only the screen changes. The word is

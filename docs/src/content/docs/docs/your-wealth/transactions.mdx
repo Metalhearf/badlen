@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 **Your operations** (`/operations`), on the tab bar of the wealth screen, is one ledger for
 every payment in and out, across every account. An operation always sits on an account, so
@@ -41,6 +42,11 @@ everything** beside them. A search that matches nothing says so and offers to cl
 filters, which is not the same screen as having no operations at all.
 
 Every row carries a category dropdown, a note, **Edit** and **Delete**.
+
+<Screenshot
+  name="operations-filtres"
+  alt="The filter card of the ledger: a search box, the account and category pickers, two date boxes, a direction switch and an uncategorized tick, with the search read back under them as a removable chip beside Clear everything."
+/>
 
 ## Categorize automatically
 

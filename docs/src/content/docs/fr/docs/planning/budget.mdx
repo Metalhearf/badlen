@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 `/budget` est le flux de trésorerie de vos **comptes courants**, sur la période de votre
 choix. Rien d'autre ne l'alimente : un livret, un PEA ou un portefeuille n'y figure
@@ -39,6 +40,11 @@ règlent.
 Sur une période de plus d'un mois, les deux premiers chiffres se lisent aussi par mois,
 face au dernier mois de la période. Un mois encore en cours ne compte que pour les jours
 écoulés.
+
+<Screenshot
+  name="budget-flux"
+  alt="Le diagramme de flux : les sources de revenu se ramifiant depuis la gauche vers les postes de dépense à droite, ce qui reste étant dessiné comme une branche à part."
+/>
 
 ## Ce qui ne compte jamais
 

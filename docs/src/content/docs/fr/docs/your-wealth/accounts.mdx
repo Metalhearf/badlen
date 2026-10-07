@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 **Patrimoine**, dans la barre latérale, ouvre `/patrimoine`, l'écran qui liste ce que vous
 détenez. Il dessine une carte par catégorie, sous deux titres : **Actifs**, puis **Passifs**
@@ -14,6 +15,11 @@ d'elle.
 
 Une catégorie où vous ne détenez rien n'a pas de carte, et la barre latérale ne l'imbrique
 pas non plus sous Patrimoine. Son adresse répond toujours, mais il faut la saisir.
+
+<Screenshot
+  name="patrimoine-categories"
+  alt="Quatre cartes de catégorie de la page Patrimoine, chacune donnant le nom de la catégorie, son total, le nombre de comptes qu'elle tient et sa part des actifs."
+/>
 
 ## Les dix catégories
 

@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 Le formulaire de compte demande un montant, et cette case est renommée selon le type que
 vous avez choisi. Le libellé est toute la consigne. Lisez-le avant de saisir.
@@ -30,6 +31,11 @@ Un PEA et un compte-titres portent un compte espèces à côté de leurs titres,
 l'application le dit sous la case : *« Une enveloppe de ce type porte un compte espèces à
 côté de ses titres. Laissez vide si vous n'en avez pas : cela se saisit à tout moment depuis
 le compte. »*
+
+<Screenshot
+  name="ajouter-montant"
+  alt="Le formulaire qui ouvre un PEA : une case Nom, une case Établissement, et une troisième intitulée Solde espèces suivie d'un point d'information, au-dessus du bouton Ajouter."
+/>
 
 Il y a donc deux bonnes réponses pour un PEA tout neuf : les espèces que vous n'avez pas
 encore investies, ou rien du tout si chaque euro est déjà en fonds. Une case vide est ici

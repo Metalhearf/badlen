@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 **Réglages → Données → Vos données.** Une pression vous donne un fichier contenant tout ce
 que ce compte possède : les comptes, les lignes, les soldes, les opérations, les lots, les
@@ -20,6 +21,11 @@ Au-dessus du bouton, deux cases demandent **quel fichier vous voulez**, et chacu
 que son fichier contient et ce qu'il laisse derrière lui. Le fichier clair est choisi à
 l'ouverture de la page, de sorte que le prendre est une décision prise en face de l'autre
 plutôt qu'une étape sautée.
+
+<Screenshot
+  name="donnees-export"
+  alt="La question sur laquelle s'ouvre l'export et les deux cases qui y répondent, côte à côte : sans phrase de passe, cochée, et avec phrase de passe, chacune listant ce que son fichier contient et ce qu'il laisse derrière lui."
+/>
 
 **Sans phrase de passe** vous donne du JSON lisible et modifiable. Il s'ouvre dans un
 éditeur de texte, ce qui est tout l'intérêt, et cela vaut pour vos **adresses de

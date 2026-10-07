@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 `/budget` is the cashflow of your **current accounts**, over a period you choose. Nothing
 else feeds it: a savings passbook, a share plan or a wallet never appears here, whatever
@@ -36,6 +37,11 @@ rules](/docs/your-wealth/categories-and-rules/) is where they are set.
 
 Over a period longer than a month, the first two figures also read per month, against the
 last month of the period. A month still running counts only for the days elapsed.
+
+<Screenshot
+  name="budget-flux"
+  alt="The cash-flow diagram: income sources branching from the left into the spending categories on the right, with what is left over drawn as a branch of its own."
+/>
 
 ## What never counts
 

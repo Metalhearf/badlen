@@ -106,9 +106,18 @@ import screens from '../../assets/icons/gallery-thumbnails.svg?raw';
   `tools/showcase.mjs` takes them, and takes them wide enough for this: the front pane is
   the widest image on the site and still arrives with a pixel to spare.
 */
-import netWorth from '../../../showcase/fr/dashboard-valeur.webp';
-import categories from '../../../showcase/fr/patrimoine-categories.webp';
-import performance from '../../../showcase/fr/performance-investissements.webp';
+/*
+  Each pane is photographed in both languages and the page takes its own, because the
+  product's own words are in the picture. The English half drew the French set until now,
+  so the section called "Screen by screen" sat beside a card headed "Synthèse": the first
+  thing a reader saw of the product contradicted the words they had just been taught.
+*/
+import netWorthEn from '../../../showcase/en/dashboard-valeur.webp';
+import netWorthFr from '../../../showcase/fr/dashboard-valeur.webp';
+import categoriesEn from '../../../showcase/en/patrimoine-categories.webp';
+import categoriesFr from '../../../showcase/fr/patrimoine-categories.webp';
+import performanceEn from '../../../showcase/en/performance-investissements.webp';
+import performanceFr from '../../../showcase/fr/performance-investissements.webp';
 
 interface Props {
   /** Which half of the site this is, which is the only thing that differs between the two. */
@@ -117,6 +126,10 @@ interface Props {
 
 const { lang } = Astro.props;
 const c = copy[lang].hero;
+
+const netWorth = lang === 'fr' ? netWorthFr : netWorthEn;
+const categories = lang === 'fr' ? categoriesFr : categoriesEn;
+const performance = lang === 'fr' ? performanceFr : performanceEn;
 
 /** Each image's own shape: a frame is as tall as what it is of. See `VerrePage.astro`. */
 const shapeOf = (image: ImageMetadata) => image.width / image.height;

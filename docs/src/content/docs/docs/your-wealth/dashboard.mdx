@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 The dashboard is the application's home, at `/`. Nothing is created here: it is four
 readings of what you already hold, and one switch that belongs to no other page.
@@ -14,6 +15,11 @@ readings of what you already hold, and one switch that belongs to no other page.
 
 The large card on the left carries the figure, the change over the period, and the curve.
 Four controls sit on it:
+
+<Screenshot
+  name="dashboard-cartes"
+  alt="The top of the overview: a wide card on the left holding the net-worth figure, the row of ten period chips and the curve, and a narrower card beside it holding the allocation ring and its legend."
+/>
 
 - **Net worth / Gross worth.** Net subtracts your loans and liabilities; gross does not.
 - **The period**, as a row of ten chips: 24h, 7D, 1M, 3M, YTD, 1Y, 2Y, 3Y, 5Y and All.
@@ -42,6 +48,11 @@ The grid at the foot holds up to ten tiles: net worth, change over the year, inv
 gain, allocation, top expense, top category, completeness, and three drawn from your
 investor profile. **Customize** turns each one off and on; the choice is stored on your
 account, and the button then reads *Customize (3 hidden)*.
+
+<Screenshot
+  name="dashboard-vignettes"
+  alt="The foot of the overview: nine small tiles over three rows, each one figure with a sentence under it, from the risk profile and the safety cushion to net worth, the year's change and the biggest spending categories."
+/>
 
 ## Hide amounts
 

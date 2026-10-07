@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 **Settings → Data → Your data.** One press gives you a file holding everything this account
 has: accounts, holdings, balances, operations, lots, categories, rules, your investor
@@ -17,6 +18,11 @@ only half rebuilds: the daily net worth points, the price history and the achiev
 Above the button, two boxes ask **which file you want**, and each lists what its file holds and
 what it leaves behind. The plain one is picked when the page opens, so taking it is a decision
 made in front of the other rather than a step skipped.
+
+<Screenshot
+  name="donnees-export"
+  alt="The question the export opens on and the two boxes answering it, side by side: without a passphrase, picked, and with a passphrase, each listing what its file holds and what it leaves behind."
+/>
 
 **Without a passphrase** gives you readable, editable JSON. It opens in a text editor, which is
 the point of it, and that includes your **wallet addresses**: they are not secrets and they

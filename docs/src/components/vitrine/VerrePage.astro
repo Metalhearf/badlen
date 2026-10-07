@@ -64,14 +64,26 @@ import '../../styles/verre.css';
 // A whole window is still right where a reader has to be told where they would be, which
 // is the first screen and the phone. `tools/showcase.mjs` says what each frame is of;
 // these are the ones it writes.
-import chapters from '../../../showcase/fr/apprendre-chapitres.webp';
-import mobile from '../../../showcase/fr/mobile-dashboard.webp';
-import netWorth from '../../../showcase/fr/dashboard-valeur.webp';
-import categories from '../../../showcase/fr/patrimoine-categories.webp';
-import performance from '../../../showcase/fr/performance-investissements.webp';
-import projections from '../../../showcase/fr/projections-courbe.webp';
-import budget from '../../../showcase/fr/budget-flux.webp';
-import outils from '../../../showcase/fr/outils-interets.webp';
+//
+// Both languages, and the page takes its own: the interface is photographed in whatever
+// language the instance was set to, so an English reader shown the French set reads
+// "Overview -- net worth over time" beside a card headed "Synthese".
+import chaptersEn from '../../../showcase/en/apprendre-chapitres.webp';
+import chaptersFr from '../../../showcase/fr/apprendre-chapitres.webp';
+import mobileEn from '../../../showcase/en/mobile-dashboard.webp';
+import mobileFr from '../../../showcase/fr/mobile-dashboard.webp';
+import netWorthEn from '../../../showcase/en/dashboard-valeur.webp';
+import netWorthFr from '../../../showcase/fr/dashboard-valeur.webp';
+import categoriesEn from '../../../showcase/en/patrimoine-categories.webp';
+import categoriesFr from '../../../showcase/fr/patrimoine-categories.webp';
+import performanceEn from '../../../showcase/en/performance-investissements.webp';
+import performanceFr from '../../../showcase/fr/performance-investissements.webp';
+import projectionsEn from '../../../showcase/en/projections-courbe.webp';
+import projectionsFr from '../../../showcase/fr/projections-courbe.webp';
+import budgetEn from '../../../showcase/en/budget-flux.webp';
+import budgetFr from '../../../showcase/fr/budget-flux.webp';
+import outilsEn from '../../../showcase/en/outils-interets.webp';
+import outilsFr from '../../../showcase/fr/outils-interets.webp';
 
 interface Props {
   /** Which half of the site this is. It picks the words and nothing else. */
@@ -81,14 +93,20 @@ interface Props {
 const { lang } = Astro.props;
 const c = copy[lang];
 
+const fr = lang === 'fr';
+const chapters = fr ? chaptersFr : chaptersEn;
+const mobile = fr ? mobileFr : mobileEn;
+
 /**
  * The screenshots, in the order of the walk, beside the words that belong to each.
  *
  * They are here and not in `copy.ts` because an image is not a sentence: the same six
- * files are shown to both halves, and only their captions change. `copy.ts` holds the
- * captions in the same order, and this zips the two.
+ * frames are shown to both halves, each in that half's own language, and the captions
+ * change with them. `copy.ts` holds the captions in the same order, and this zips the two.
  */
-const shots = [netWorth, categories, performance, projections, budget, outils];
+const shots = fr
+  ? [netWorthFr, categoriesFr, performanceFr, projectionsFr, budgetFr, outilsFr]
+  : [netWorthEn, categoriesEn, performanceEn, projectionsEn, budgetEn, outilsEn];
 const tour = c.tour.stops.map((stop, i) => ({ ...stop, shot: shots[i]! }));
 
 /**
