@@ -33,9 +33,17 @@ You need Node 22.12 or newer, pnpm 12.5.1, and Docker for the local PostgreSQL.
 
 </Steps>
 
-The workspace is four packages: `apps/api` (NestJS, Prisma), `apps/web` (React, Vite,
-Tailwind), `packages/shared` (domain types, the import schema, Decimal money) and
-`packages/mcp`; `tools/` beside them holds the sweeps run against a live instance.
+The workspace is five packages: `apps/api` (NestJS, Prisma), `apps/web` (React, Vite,
+Tailwind), `packages/shared` (domain types, the import schema, Decimal money),
+`packages/mcp`, and `docs` (Astro and Starlight), which is this site; `tools/` beside them
+holds the sweeps run against a live instance.
+
+This site is written in the same repository as the code it describes. Its pages are the
+Markdown files under `docs/src/content/docs/`, nested one level deeper than that path
+suggests: the documentation is in `docs/src/content/docs/docs/`, its French counterpart in
+`docs/src/content/docs/fr/docs/`, and `pnpm --filter @badlen/docs dev` serves the lot.
+English is the master and French follows it; `pnpm translations` says which pages have
+fallen behind. The guide has the rest, under _The documentation site_.
 
 ## The gate
 

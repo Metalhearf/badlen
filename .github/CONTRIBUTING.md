@@ -49,7 +49,7 @@ clear message if a variable is missing or invalid.
 
 ## Monorepo layout
 
-This is a pnpm workspace with four packages.
+This is a pnpm workspace with five packages.
 
 - **`apps/api`**: the backend, built with NestJS, Prisma and PostgreSQL. It follows a ports and
   adapters structure, one module per domain (accounts, transactions, budget, analytics, insights,
@@ -64,8 +64,12 @@ This is a pnpm workspace with four packages.
   compiled output, `shared` must be built before the API or web typechecks or builds.
 - **`packages/mcp`**: a standalone MCP server bridging a Claude client to the scoped `/api/v1`
   surface. It is not part of the app runtime; see its own [README](https://github.com/Metalhearf/badlen/blob/main/packages/mcp/README.md).
+- **`docs`**: the documentation site, built with Astro and Starlight, in English and French. Its
+  pages are Markdown under `docs/src/content/docs/`, nested one level deeper than that path
+  suggests, and the product's front page sits beside them in `docs/src/pages`. It reads no database
+  and calls no API, so a checkout is all it needs (see below).
 
-`tools/` sits beside those four and is not a package: it holds things you run against a live
+`tools/` sits beside those five and is not a package: it holds things you run against a live
 instance when you want to know something. They need a server that is up and take minutes, so none
 of them is part of `pnpm test`, and each has a script at the root:
 
@@ -165,13 +169,6 @@ pnpm api:reference:check    # what the suite does, on its own
 It needs no server and no database; it builds the TypeScript program of `apps/api` and reads it.
 [tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md#api-referencemjs--the-reference-for-the-surface-a-key-opens)
 says where each half of that file comes from, and what makes the generator stop rather than guess.
-
-The documentation site under `docs/` is the one place with a second language. English is the master
-and French derives from it, served under `/fr/` with the English addresses kept. A translation does
-not invent its vocabulary: the product's interface is already French, and
-[docs/TRANSLATION.md](https://github.com/Metalhearf/badlen/blob/main/docs/TRANSLATION.md) carries
-the terms it uses, where each was read, and the writing rules. `pnpm translations` says which
-French pages have fallen behind their English originals; it is a report and never part of the gate.
 
 Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
 `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` from the repository secrets, and generate a
@@ -389,6 +386,91 @@ dynamically, so a reader downloads the language they read and not the other one.
   kilobytes that only the Learn area reads, so `locales/<lang>/index.ts` excludes them and
   `i18n/courseBundles.ts` fetches and registers them when the Learn area is opened. Keep them out of
   the initial bundle.
+
+## The documentation site
+
+`docs/` is the fifth package of the workspace, `@badlen/docs`: the site a reader is sent to for
+everything the README does not answer, written in this repository beside the code it describes. It
+is an [Astro](https://astro.build) site built with [Starlight](https://starlight.astro.build), and
+the only part of the repository that ships in two languages.
+
+```bash
+pnpm --filter @badlen/docs dev       # the site on :4321, or the next free port if it is taken
+pnpm --filter @badlen/docs build     # the whole site into docs/dist, which is what CI builds
+pnpm --filter @badlen/docs preview   # serve what the build wrote, after a build
+```
+
+Nothing has to be up for any of them: the site reads no database and calls no API, so `pnpm install`
+and a checkout are the whole setup. `pnpm dev` at the root brings it up too, beside the API and the
+web app, since that script runs the `dev` of every package that has one. The dev server itself runs
+in the background and prints the address it took, so the terminal comes back;
+`pnpm --filter @badlen/docs exec astro dev stop` ends it, and the same line with `status` in place
+of `stop` says whether one is already running.
+
+### Where the pages are
+
+The content is nested one level deeper than it looks, and this is the detail that costs an hour when
+you meet it alone. Starlight serves its collection from the site root, so the pages sit one level
+inside it to answer under a sub-path: `docs/src/content/docs/` is the collection, and the
+documentation itself is in `docs/src/content/docs/docs/`, which answers at `/docs/...`. The French
+half is `docs/src/content/docs/fr/docs/` and answers at `/fr/docs/...`, the locale segment first.
+
+The root belongs to neither: `docs/src/pages/index.astro` and `docs/src/pages/fr/` are the product's
+front page, in Astro alone, which is why the collection was nested rather than the whole deployment
+moved under a base path. The head of `docs/astro.config.mjs` carries that reasoning in full, with
+the upstream discussion it comes from.
+
+### Adding a page
+
+A page is one Markdown file carrying a `title` in its frontmatter, which Starlight requires, and a
+`description`, which every page here has; drop it into the section directory it belongs to. Use
+`.mdx` when it draws Starlight components such as `<Aside>` or `<Steps>`, `.md` otherwise. Its
+address is its path inside the collection, so `docs/help/faq.md` answers at `/docs/help/faq/`.
+
+What happens then depends on the section, and the sidebar in `docs/astro.config.mjs` is where to
+look:
+
+- eight of the ten sections are autogenerated from their directory, and the new file appears on its
+  own, ordered among its siblings by `sidebar.order` in the frontmatter;
+- two are written out, `Start here` and `Administration`, because each carries a group inside it. A
+  page added to one of those is invisible until its path is listed in that section's `items`, and
+  the frontmatter order is read by nobody there.
+
+A slug in that sidebar naming a page that does not exist stops the build, which is the error you
+want. A link in the prose to an address that does not exist does not: nothing validates those, so
+links between pages are worth clicking once in `pnpm --filter @badlen/docs dev`. They are absolute
+and carry the language, `/docs/...` from an English page and `/fr/docs/...` from a French one.
+
+### The two languages
+
+English is the master and French derives from it: a page is written or corrected in English first,
+and its French counterpart is caught up afterwards. The twin lives at the same path under `fr/`, so
+`docs/help/faq.md` has `fr/docs/help/faq.md` beside it, and keeps the English address with the
+locale segment in front.
+
+A translation does not invent its vocabulary. The product's interface is already French, and
+[docs/TRANSLATION.md](https://github.com/Metalhearf/badlen/blob/main/docs/TRANSLATION.md) carries
+the terms it uses, the file and key each was read from, and the writing rules French prose follows
+here. Read it before translating a page. It is the authority on the words, and this guide does not
+repeat what it says.
+
+```sh
+pnpm translations          # which French pages are late, missing, or about a page that is gone
+pnpm translations:check    # the same report, exit 1 when anything is late
+```
+
+That is a report and never part of the gate, deliberately: a gate would go red on the commit that
+improves an English page, which is the commit that has done nothing wrong.
+[tools/translation-status.mjs](https://github.com/Metalhearf/badlen/blob/main/tools/translation-status.mjs)
+says what it compares and which errors that proxy makes.
+
+### Checking a change to the site
+
+`pnpm --filter @badlen/docs build` is the one that matters, and the gate already runs it: `pnpm -r`
+walks this package like the others, so `pnpm -r build` builds the site. The three other recursive
+commands pass it by, since the package carries no `lint`, `typecheck` or `test` script. Beside the
+build, `pnpm format:check` covers the `.md` pages, Prettier's glob not reaching `.mdx`, and
+`pnpm translations` reports the French side.
 
 ## Where integrations live
 

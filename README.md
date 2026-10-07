@@ -263,6 +263,10 @@ repository layout, the quality gate and the conventions, and please read the
 [code of conduct](.github/CODE_OF_CONDUCT.md). Vulnerabilities go through [SECURITY.md](.github/SECURITY.md), not
 through a public issue.
 
+The documentation site is in this repository too, under `docs/`: an Astro and Starlight site in
+English and French, whose pages are the Markdown files under `docs/src/content/docs/`. The guide
+above has how to run it, add a page and check it.
+
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must share your source.
