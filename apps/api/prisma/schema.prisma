@@ -263,9 +263,9 @@ model Account {
   //
   // Stated and never derived, for the same reason `contributionsEur` above is: no bareme
   // of any bank or broker is in this code, in this schema, in a default or in a field's
-  // placeholder. They differ per platform, they are renegotiated, and a self-hoster has
-  // neither of the maintainer's banks: a shipped table would be wrong for most readers and
-  // stale for the rest.
+  // placeholder. They differ per platform, they are renegotiated, and and no two
+  // self-hosters are with the same ones: a shipped table would be wrong for most readers
+  // and stale for the rest.
   //
   // Null means "not told", never "nothing charged", and the difference is load-bearing:
   // fees.service.ts counts the accounts that say nothing and the fees page prints that

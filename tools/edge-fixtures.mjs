@@ -4,8 +4,8 @@
  *
  * ## Why a generator and not a fixture file
  *
- * The demonstration account proves the bench works, and the owner's own copy proves the
- * bench survives real data. Neither proves anything about the cases a real database
+ * The demonstration account proves the bench works, and a copy of a real database proves
+ * the bench survives real data. Neither proves anything about the cases a real database
  * happens not to hold: a quantity with eighteen decimals, a balance dated 1900, a label
  * carrying a newline, an account nobody ever entered anything into. A gap only shows on
  * a row that exists, so those rows have to be written on purpose.

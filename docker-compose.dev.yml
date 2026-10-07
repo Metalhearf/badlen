@@ -22,8 +22,12 @@ services:
       POSTGRES_USER: badlen
       POSTGRES_PASSWORD: badlen
       POSTGRES_DB: badlen
+    # Published on the loopback only: a developer machine is on somebody's network, and
+    # this database answers to `badlen`/`badlen`. `DEV_DB_BIND` opens it wider for whoever
+    # needs it (a container on another host, a colleague on the LAN), and `DEV_DB_PORT`
+    # moves it off 5432 for a second instance.
     ports:
-      - '${DEV_DB_PORT:-5432}:5432'
+      - '${DEV_DB_BIND:-127.0.0.1}:${DEV_DB_PORT:-5432}:5432'
     # Same mount point as the production stack, and for the same reason: since 18 the
     # official image owns /var/lib/postgresql and writes the cluster into 18/ under it.
     volumes:

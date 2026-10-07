@@ -123,8 +123,8 @@ describe('the estimate built from the buy orders', () => {
   });
 
   it('answers zero and no date on an account with no order at all', async () => {
-    // The owner's own PEA carries 24 orders and no operation, and the account next to it
-    // carries neither. An estimate of nothing is a legitimate answer and must not read as
+    // An ordinary pair: a plan carrying orders and no operation, and beside it an account
+    // carrying neither. An estimate of nothing is a legitimate answer and must not read as
     // a plan nothing was ever paid into: the screen says it has nothing to propose.
     const { svc } = world([]);
     const estimate = await svc.contributionEstimate('u1', 'acc');

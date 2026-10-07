@@ -45,8 +45,8 @@ const account = (id: string, name: string, type: string, valueEur: string): Acco
  * account, the tile divides by both, and the reader was asked to name one of the two.
  */
 const ACCOUNTS = [
-  account('acc-pelican', 'Banque du Toucan', 'checking', '49638.00'),
-  account('acc-livret', 'Livret A', 'savings', '24979.22'),
+  account('acc-pelican', 'Banque du Toucan', 'checking', '18540.00'),
+  account('acc-livret', 'Livret A', 'savings', '9300.00'),
 ];
 
 const CUSHION: Goal = {
@@ -121,14 +121,14 @@ describe('the cushion coverage, on both screens', () => {
     mount(<InsightsGrid />);
     await settled();
     // The account the reader named, down to the French decimal comma.
-    expect(screen.getByText('66,2 mois de charges couverts')).toBeTruthy();
+    expect(screen.getByText('24,7 mois de charges couverts')).toBeTruthy();
     // The figure of both accounts together appears nowhere at all.
-    expect(screen.queryByText(/99/)).toBeNull();
+    expect(screen.queryByText(/37,1/)).toBeNull();
     cleanup();
 
     mount(<Goals />);
     await settled();
-    expect(screen.getByText('Matelas de sécurité, 66,2 mois sur 3 couverts')).toBeTruthy();
+    expect(screen.getByText('Matelas de sécurité, 24,7 mois sur 3 couverts')).toBeTruthy();
   });
 
   it('invites the reader to state the cushion rather than counting every liquid euro', async () => {

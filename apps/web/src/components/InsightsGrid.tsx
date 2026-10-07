@@ -131,8 +131,8 @@ function Bar({ pct, color, title }: { pct: number; color: string; title?: string
  * which of these it is.
  *
  * A reader with no cushion is invited to state one. The tile never falls back to the
- * liquid cash it can see: that silent fallback answers 99 months where
- * /objectifs answers 66,2, and a figure nobody chose is worse than an
+ * liquid cash it can see: that silent fallback answers 37,1 months where
+ * /objectifs answers 24,7, and a figure nobody chose is worse than an
  * invitation on a tile that already links to the page where the choice is made. The
  * other three name what is missing, since the reader mends each in a different field of
  * that same page.
@@ -245,7 +245,7 @@ function useProfileItems(): {
         <>
           <p className="font-display text-xl tracking-tight">
             {/* Through the app's own formatter, as the cushion card does, so the two
-                screens print one figure one way: 66,2 in French, 66.2 in English. */}
+                screens print one figure one way: 24,7 in French, 24.7 in English. */}
             {t('emergencyFund.covered', { months: formatNumber(covered, { maxDecimals: 1 }) })}
           </p>
           <Bar

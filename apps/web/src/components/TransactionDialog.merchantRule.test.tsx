@@ -115,10 +115,10 @@ afterEach(() => {
 /**
  * Filing a merchant by hand, once.
  *
- * The owner's account holds 495 distinct merchants among its uncategorized operations
- * and 490 of them appear exactly once, so the value of this block is not in any one row:
- * it is that the work of filing one is kept. Three of us have filed his operations by
- * hand in SQL and none of that work was reusable.
+ * An account of a few thousand operations holds nearly as many distinct merchants among
+ * the ones nobody has filed, and almost all of them appear exactly once, so the value of
+ * this block is not in any one row: it is that the work of filing one is kept. Filing
+ * them by hand in SQL leaves nothing reusable behind.
  */
 describe('the offer to remember the merchant', () => {
   it('offers a visible, editable pattern when an uncategorised operation is filed', async () => {
@@ -264,7 +264,7 @@ describe('an operation that already carries a category', () => {
 });
 
 /**
- * A merchant the reader has already remembered. It will happen on the owner's account
+ * A merchant the reader has already remembered. It will happen on a real account
  * within a week: the same shop reaches the statement under two shapes of label, and the
  * second one is filed by hand before the rule from the first has been re-run.
  */

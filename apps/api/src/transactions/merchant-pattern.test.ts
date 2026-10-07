@@ -4,11 +4,12 @@ import { normalizeLabel } from './auto-categorize';
 import { suggestMerchantPattern } from './merchant-pattern';
 
 /**
- * What the offer proposes, on the labels the account really carries.
+ * What the offer proposes, on the shapes a statement really carries.
  *
  * The table is the specification: `merchant-pattern.ts` answers to these rows and not to
  * a description of them. They come from the corpus `auto-categorize.test.ts` already
- * holds, plus a handful of other shapes, and every one of them is a real bank label.
+ * holds, plus a handful of other shapes, and every one of them is written in the form a
+ * bank prints: the merchant is invented, the shape around it is not.
  */
 const CASES: Array<[label: string, pattern: string | null]> = [
   // The two shapes that cover most of a card statement: the date and the terminal

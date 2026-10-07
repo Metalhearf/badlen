@@ -107,7 +107,7 @@ describe('the weight a monthly return gives a flow', () => {
 
     // 10 / (1000 x 10/31) = 10/322.58 = 3.10%.
     expect(res.monthly.find((m) => m.year === 2025)!.values[6]).toBeCloseTo(3.1, 2);
-    // Halving the flow instead answered 10/500 = 2.00%, a third less, and on the owner's
+    // Halving the flow instead answered 10/500 = 2.00%, a third less, and on a
     // real history four such months carry the whole gap between the two chains.
     expect(res.monthly.find((m) => m.year === 2025)!.values[6]).not.toBeCloseTo(2.0, 1);
   });

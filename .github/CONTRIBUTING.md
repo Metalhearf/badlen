@@ -42,7 +42,8 @@ It is attaching to it, which is the point; the line is noise and the data is the
 The web app on `:5173` proxies `/api` to the API on `:3001`. A second instance (a parallel branch, a
 screenshot run) can move off that pair with `WEB_PORT` and `API_TARGET`, for example
 `WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web dev`, and off `:5432` with
-`DEV_DB_PORT` on the compose line above. Generate the required secrets with
+`DEV_DB_PORT` on the compose line above. That port is published on `127.0.0.1` alone; set
+`DEV_DB_BIND` if something off the machine has to reach the database. Generate the required secrets with
 `openssl rand -hex 32` (the JWT secret) and `openssl rand -base64 32` (the `SECRET_ENCRYPTION_KEY`,
 which must decode to 32 bytes). The API validates its environment at boot and fails fast with a
 clear message if a variable is missing or invalid.

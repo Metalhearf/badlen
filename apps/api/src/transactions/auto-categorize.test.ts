@@ -36,9 +36,10 @@ describe('the rule table against the default tree', () => {
   });
 
   it('still carries every pattern the flat table did', () => {
-    // The re-accord moved 206 patterns between groups and split groups in two; it
-    // was not allowed to drop any of them along the way.
-    expect(CATEGORY_RULES.flatMap((r) => r.patterns).length).toBe(206);
+    // The table's own inventory. A regrouping that moves patterns between groups and
+    // splits groups in two may not drop any along the way, and a pattern retired on
+    // purpose comes here and says so.
+    expect(CATEGORY_RULES.flatMap((r) => r.patterns).length).toBe(194);
   });
 });
 
@@ -146,7 +147,7 @@ describe('no pattern is shadowed by an earlier one', () => {
     expect(labelsOf('UBER[ *_A-Z]*EATS')).toEqual(['UBEREATS', 'UBER EATS']);
     expect(labelsOf('SPORTS? CLUB')).toEqual(['SPORT CLUB', 'SPORTS CLUB']);
     expect(labelsOf('EUROPA[ -]?PARK')).toEqual(['EUROPAPARK', 'EUROPA PARK']);
-    expect(labelsOf('ULTRA\\.?CC')).toEqual(['NUAGEBOX', 'NUAGE.BOX']);
+    expect(labelsOf('BASIC ?FIT')).toEqual(['BASICFIT', 'BASIC FIT']);
     expect(labelsOf('\\bDISNEY(?!LAND)')).toEqual(['DISNEY']);
   });
 
@@ -216,10 +217,9 @@ describe('matchCategory', () => {
     ['VIR SEPA CAF DE PARIS', 'Revenus > Allocations et aides'],
     // An exchange buys a holding, so it is a placement and not a digital expense
     ['BB12 K40X QPLM ZRTW KRAKEN.COM', 'Épargne et placements > Cryptoactifs'],
-    [
-      'VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394',
-      'Épargne et placements > Placements boursiers',
-    ],
+    // A transfer to a broker: the table names no pattern for one, so it is left
+    // uncategorized rather than filed on a guess.
+    ['VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394', null],
     // PayPal (generic processor) -> the everyday parent for lack of anything better
     ['PRLV PayPal Europe S.a.r.l. et C', 'Vie quotidienne'],
     // Hosting / cloud (national/international brands)
@@ -267,8 +267,8 @@ describe('matchCategory', () => {
  * The bug that brought this in: `\bCAF\b` is the family-benefit agency, and it is also
  * every café whose name the banks truncate. `VIR SEPA CAF DE PARIS` is the institution,
  * `CB CAF DE PARIS FACT` is the brasserie, and after normalizeLabel the merchant
- * substring is character-for-character the institution's. Three of the owner's card
- * payments were sitting in his income.
+ * substring is character-for-character the institution's. Three card payments of one reader
+ * were sitting in their income.
  *
  * Tightening the pattern would have been the wrong fix twice over: it cannot work, the
  * two strings being identical where they overlap, and it would have protected one
@@ -284,8 +284,8 @@ describe('matchCategory', () => {
  * guard runs one way only.
  */
 describe('the sign invariant', () => {
-  it('the café is not income at -390, the agency still is at +290', () => {
-    expect(path(matchCategory('CB CAF DE PARIS FACT', -390))).toBeNull();
+  it('the café is not income at -58, the agency still is at +290', () => {
+    expect(path(matchCategory('CB CAF DE PARIS FACT', -58))).toBeNull();
     expect(path(matchCategory('VIR SEPA CAF DE PARIS', 290))).toBe(
       'Revenus > Allocations et aides',
     );
@@ -303,10 +303,11 @@ describe('the sign invariant', () => {
   });
 
   it('leaves the three card payments that surfaced out of the income', () => {
-    // The owner's own rows, labels and amounts as his bank exported them.
-    expect(matchCategory('CB CAF DE PARIS FACT 180521', -390)).toBeNull();
-    expect(matchCategory('CB CAF DE LA PLACE FACT 070218', -37.6)).toBeNull();
-    expect(matchCategory('CARTE 06/05/23 ZETTLE_*ONDINE CAF CB*0000', -16)).toBeNull();
+    // The three shapes the truncation really arrives in: the bare name, a second café
+    // behind the same four letters, and one reached through a payment terminal.
+    expect(matchCategory('CB CAF DE PARIS FACT 180521', -58)).toBeNull();
+    expect(matchCategory('CB CAF DE LA PLACE FACT 070218', -12.4)).toBeNull();
+    expect(matchCategory('CARTE 06/05/23 ZETTLE_*ONDINE CAF CB*0000', -27)).toBeNull();
   });
 
   it('holds for every pattern of every income rule the table ships', () => {
@@ -367,11 +368,9 @@ describe('the sign invariant', () => {
     // tree, and their nature is to run both ways: a deposit is negative, taking the
     // money back off is positive. This is why the guard is built on INCOME_CATEGORIES
     // and not on NON_EXPENSE_CATEGORIES, which holds those two.
-    const deposit = 'VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394';
-    expect(path(matchCategory(deposit, -1000))).toBe(
-      'Épargne et placements > Placements boursiers',
-    );
-    expect(path(matchCategory(deposit, 1000))).toBe('Épargne et placements > Placements boursiers');
+    const deposit = 'BB12 K40X QPLM ZRTW KRAKEN.COM';
+    expect(path(matchCategory(deposit, -1000))).toBe('Épargne et placements > Cryptoactifs');
+    expect(path(matchCategory(deposit, 1000))).toBe('Épargne et placements > Cryptoactifs');
     const cash = 'RETRAIT DAB 01/03/26 VALFLEURY CE CB*0000';
     expect(path(matchCategory(cash, -60))).toBe("Mouvements internes > Retrait d'espèces");
     expect(path(matchCategory(cash, 60))).toBe("Mouvements internes > Retrait d'espèces");

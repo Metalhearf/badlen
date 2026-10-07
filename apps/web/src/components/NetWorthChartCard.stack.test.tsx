@@ -45,8 +45,8 @@ function card(
       mode={mode}
       onModeChange={() => {}}
       netWorthValue="218669.67"
-      changeAbs={13069.43}
-      changePct={14.8368}
+      changeAbs={9573.03}
+      changePct={12.3714}
       window="1y"
       chartData={POINTS}
       stackCategories={stackCategories}
@@ -129,8 +129,8 @@ describe('NetWorthChartCard: the curve / composition toggle', () => {
 
   /**
    * The curve drawn over the bands is the one the header is set to. On the gross side it
-   * rides the top of the stack; on the net side it runs below it by the debts, and the
-   * maintainer saw it there as a line the legend never mentioned. So it is named, in both
+   * rides the top of the stack; on the net side it runs below it by the debts, and it was
+   * read there as a line the legend never mentioned. So it is named, in both
    * readings, with the header's own words, beside the figure it ends on.
    */
   it.each([

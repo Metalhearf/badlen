@@ -698,7 +698,7 @@ describe('Goals: one screen', () => {
   });
 
   /**
-   * `/objectifs/matelas` is in the owner's bookmarks. App.tsx redirects it to
+   * `/objectifs/matelas` is an address readers bookmarked. App.tsx redirects it to
    * `/objectifs#matelas`, which is only an address if something on the page answers to
    * that name: this is the half that lives here.
    */

@@ -144,15 +144,15 @@ describe('the months the cushion covers', () => {
     });
 
   // Two liquid accounts, only one of which funds the cushion.
-  const accounts = [account('courant', '49638.00'), account('livret', '24979.22')];
+  const accounts = [account('courant', '18540.00'), account('livret', '9300.00')];
 
   it('divides by the linked account, and by it alone', () => {
     const c = cushionCoverage(cushion(), accounts);
-    expect(c.covered).toBe(66.2);
-    expect(c.funding.funded).toBe('49638.00');
+    expect(c.covered).toBe(24.7);
+    expect(c.funding.funded).toBe('18540.00');
     expect(c.target).toBe(3);
     // Counting the passbook the reader did not name would give a far larger figure.
-    expect(c.covered).not.toBe(99.5);
+    expect(c.covered).not.toBe(37.1);
   });
 
   it('does not count zero months when the linked account is gone', () => {
@@ -169,7 +169,7 @@ describe('the months the cushion covers', () => {
 
   it('counts an archived account, which still holds what it holds', () => {
     const archived = [{ ...accounts[0]!, archived: true }, accounts[1]!];
-    expect(cushionCoverage(cushion(), archived).covered).toBe(66.2);
+    expect(cushionCoverage(cushion(), archived).covered).toBe(24.7);
   });
 });
 

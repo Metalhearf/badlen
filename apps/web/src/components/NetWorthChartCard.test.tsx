@@ -25,12 +25,12 @@ function card(changeContributions: number) {
     <NetWorthChartCard
       mode="net"
       onModeChange={() => {}}
-      netWorthValue="105168.85"
-      changeAbs={13069.43}
-      changePct={14.8368}
+      netWorthValue="90183.40"
+      changeAbs={9573.03}
+      changePct={12.3714}
       changeContributions={changeContributions}
       window="ytd"
-      chartData={[{ date: '2026-01-01', value: 82089.3, incomplete: false }]}
+      chartData={[{ date: '2026-01-01', value: 72410.25, incomplete: false }]}
       gradientId="t"
       chartHeightClass="h-72"
     />
@@ -50,11 +50,11 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
   afterEach(cleanup);
 
   it('names the amount of the contributions it excluded', () => {
-    render(card(10010.12));
+    render(card(8200.12));
     // Whole euros: the amount is named inside a sentence, where cents are noise.
     // Intl separates the thousands with a narrow no-break space.
     expect(screen.getByText(/Hors vos versements de/).textContent).toMatch(
-      /Hors vos versements de 10\s010\s€\./,
+      /Hors vos versements de 8\s200\s€\./,
     );
   });
 
@@ -72,9 +72,9 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
   it('says it in English', async () => {
     await speak('en');
     try {
-      render(card(10010.12));
+      render(card(8200.12));
       expect(screen.getByText(/Excluding your/).textContent).toBe(
-        'Excluding your deposits of €10,010.',
+        'Excluding your deposits of €8,200.',
       );
     } finally {
       await speak('fr');
@@ -82,7 +82,7 @@ describe('NetWorthChartCard: the sentence under the variation', () => {
   });
 
   it('speaks in the quiet ink, and not in the alarm one', () => {
-    render(card(10010.12));
+    render(card(8200.12));
     const note = screen.getByText(/Hors vos versements de/);
     expect(note.className).toContain('text-ink-soft');
     expect(note.getAttribute('role')).not.toBe('alert');

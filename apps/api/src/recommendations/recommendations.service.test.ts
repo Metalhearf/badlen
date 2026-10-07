@@ -267,7 +267,7 @@ describe('RecommendationsService.build', () => {
    * instead of one sentence, and a share of the health score. The card was therefore
    * dropped when `/positions` was retired rather than moved, and this test is the claim
    * behind that: the day this metric stops being the top line's weight, the figure the
-   * maintainer was told is "written elsewhere" has stopped being written anywhere.
+   * reader was told is "written elsewhere" has stopped being written anywhere.
    *
    * Derived from the fake rather than written out, which is the whole point: a hardcoded
    * `'70,0 %'` (the assertion above, which checks the formatting) would still pass if the
@@ -489,11 +489,11 @@ describe('RecommendationsService: the months of reserve', () => {
     };
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
-        netWorth: { gross: '74617.22', liabilities: '0', net: '74617.22' },
-        allocation: [{ assetClass: 'cash', valueEur: '74617.22', pct: 100 }],
+        netWorth: { gross: '27840.00', liabilities: '0', net: '27840.00' },
+        allocation: [{ assetClass: 'cash', valueEur: '27840.00', pct: 100 }],
         accounts: [
-          cashAccount('courant', 'Banque du Toucan', 'checking', '49638.00'),
-          cashAccount('livret', 'Livret A', 'savings', '24979.22'),
+          cashAccount('courant', 'Banque du Toucan', 'checking', '18540.00'),
+          cashAccount('livret', 'Livret A', 'savings', '9300.00'),
         ],
       }),
     };
@@ -519,18 +519,18 @@ describe('RecommendationsService: the months of reserve', () => {
     );
     // To the decimal, like every band: rounded to whole months, two figures either side
     // of a threshold print the same words and carry opposite verdicts.
-    expect(card?.metric).toBe('66,2 mois');
-    expect(card?.detail).toContain('66,2 mois');
+    expect(card?.metric).toBe('24,7 mois');
+    expect(card?.detail).toContain('24,7 mois');
     expect(card?.detail).toContain('matelas de sécurité');
     // The figure the two accounts together would give.
-    expect(card?.detail).not.toContain('99');
+    expect(card?.detail).not.toContain('37,1');
   });
 
   it('speaks of every liquid account while no cushion is stated', async () => {
     const card = await liquidity(ownerService(null));
     // Every liquid account over the monthly cost. No other screen states a rival figure
     // while the reader has named no account.
-    expect(card?.metric).toBe('99,5 mois');
+    expect(card?.metric).toBe('37,1 mois');
     expect(card?.detail).toContain('Vos liquidités');
   });
 

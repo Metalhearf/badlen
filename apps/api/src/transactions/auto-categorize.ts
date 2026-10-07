@@ -91,7 +91,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
   {
     parent: 'logement',
     child: 'eau',
-    patterns: [/\bVEOLIA\b/, /\bSUEZ\b/, /EAU DE PARIS/],
+    patterns: [/\bVEOLIA\b/, /\bSUEZ\b/],
   },
 
   // Eating out (before Transport to catch "UBER EATS", before groceries).
@@ -261,19 +261,16 @@ export const CATEGORY_RULES: CategoryRule[] = [
   {
     parent: 'loisirs-et-sorties',
     child: 'club-et-association',
-    patterns: [/\bFITNESS\b/, /GRAND CERF/, /BASIC ?FIT/, /SPORTS? CLUB/, /CMG SPORTS/, /\bGYM\b/],
+    patterns: [/\bFITNESS\b/, /BASIC ?FIT/, /SPORTS? CLUB/, /\bGYM\b/],
   },
 
-  // Hosting, servers, seedbox, dev subscriptions. Before "purchases" to catch
+  // Hosting, servers, cloud subscriptions. Before "purchases" to catch
   // "AMAZON WEB SERVICES" before the generic "AMAZON".
   {
     parent: 'numerique',
     child: 'hebergement-et-services-en-ligne',
     patterns: [
-      /NUAGE\.?BOX/,
-      /SCALEWAY/,
       /\bOVH/,
-      /NUAGEBOX/,
       /AMAZON WEB SERVICES/,
       /\bAWS\b/,
       /GOOGLE CLOUD/,
@@ -387,21 +384,11 @@ export const CATEGORY_RULES: CategoryRule[] = [
   // Savings & investment: a move, not spending, which is why the parent is one of
   // NON_EXPENSE_KEYS. An exchange buys a holding, so it belongs here rather
   // than under `Numérique`, which covers games and hosting.
-  {
-    parent: 'epargne-et-placements',
-    child: 'placements-boursiers',
-    patterns: [/PARQUET DIRECT/],
-  },
-  {
-    parent: 'epargne-et-placements',
-    child: 'epargne-financiere',
-    patterns: [/SPIRICA/, /GENERALI VIE/, /LINXEA/, /\bCNP EV\b/],
-  },
-  {
-    parent: 'epargne-et-placements',
-    child: 'placements-immobiliers',
-    patterns: [/PREMIERE BRIQUE/],
-  },
+  //
+  // The brokers, the life insurers and the lending platforms a transfer names are not
+  // here: a payee reached by transfer is one firm per reader, where a card statement
+  // names the shops a whole country walks into, so those operations are left for the
+  // reader to file and the table carries no pattern for them.
   {
     parent: 'epargne-et-placements',
     child: 'cryptoactifs',

@@ -776,8 +776,8 @@ describe('the category the reader renamed', () => {
 /**
  * The tree the tests below file into, and the merchant they file.
  *
- * `RELAY` is the owner's own case: two shapes of label for one newsagent, and three
- * more of its lines sitting uncategorized behind the one being filed.
+ * `RELAY` is the case this is written on: two shapes of label for one newsagent, and
+ * three more of its lines sitting uncategorized behind the one being filed.
  */
 const OFFER_CATS: CatRow[] = [
   { id: 'c-daily', name: 'Vie quotidienne', parentId: null },

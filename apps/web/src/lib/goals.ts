@@ -138,7 +138,7 @@ export function cushionCoverage(cushion: Goal, accounts: AccountRow[]): CushionC
   };
 }
 
-/** The slider's range, which is the owner's: nothing, up to a year of expenses. */
+/** The slider's range: nothing, up to a year of expenses. */
 export const CUSHION_MIN_MONTHS = 0;
 export const CUSHION_MAX_MONTHS = 12;
 

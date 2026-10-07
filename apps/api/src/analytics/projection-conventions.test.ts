@@ -15,7 +15,7 @@ import { AnalyticsService, monthsToReach } from './analytics.service';
  *   1. `reached` is the FIRST month the history stood at or above the rung, while
  *      `projected` was the month NEAREST the crossing. Roughly half the unreached rungs
  *      were therefore dated a month before the model puts the reader on them. On the
- *      owner's own ladder two of five were, understated by 618 and 324 euros.
+ *      ladder measured, two of five were, understated by 618 and 324 euros.
  *   2. A rate a hair above zero sent the logarithm to a hundred and sixty million years,
  *      which `Date.UTC` cannot hold: `toISOString` threw and GET /analytics answered 500
  *      for the whole page. Measured against the real book with `?rate=0.000001`.

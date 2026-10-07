@@ -92,7 +92,7 @@ describe('CategoriesService.createRule', () => {
   /**
    * A merchant the reader has already filed.
    *
-   * It will happen on the owner's account within a week of this shipping: the offer in
+   * It will happen on a real account within a week of this shipping: the offer in
    * the edit dialog looks the duplicate up and says so instead of offering, but a rule
    * typed on the Categories page, or a pattern edited past the last check, reaches here.
    * Two rules on one pattern cannot both apply, so the second is refused rather than

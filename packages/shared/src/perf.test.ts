@@ -357,10 +357,10 @@ describe('computeWindowChange: edge cases', () => {
 });
 
 /**
- * The owner's own figures: an invested bucket worth 82 089,30 on 1 January and
- * 105 168,85 on 6 August, into which he paid 5 008,64 on 5 February and 5 001,48 on
- * 20 May. Counting those two transfers as a gain reads +23 079,55 and +28 %, which is
- * the answer this fixture exists to rule out.
+ * One reader's book: an invested bucket worth 72 410,25 on 1 January and 90 183,40 on
+ * 6 August, into which they paid 4 220,50 on 5 February and 3 979,62 on 20 May. Counting
+ * those two transfers as a gain reads +17 773,15 and +25 %, which is the answer this
+ * fixture exists to rule out.
  *
  * The two contributions land at different points of the period on purpose. All three
  * conventions agree when everything is paid in on the first day, so a fixture built
@@ -369,59 +369,59 @@ describe('computeWindowChange: edge cases', () => {
 describe("computeWindowChange: the change does not count the reader's own deposits", () => {
   const NOW_YTD = new Date('2026-08-06T12:00:00Z');
   const points = [
-    { date: '2026-01-01', value: '82089.30' },
-    { date: '2026-05-20', value: '95000.00' },
-    { date: '2026-08-06', value: '105168.85' },
+    { date: '2026-01-01', value: '72410.25' },
+    { date: '2026-05-20', value: '80000.00' },
+    { date: '2026-08-06', value: '90183.40' },
   ];
   const deposits = [
-    { date: '2026-02-05', amount: '5008.64' },
-    { date: '2026-05-20', amount: '5001.48' },
+    { date: '2026-02-05', amount: '4220.50' },
+    { date: '2026-05-20', amount: '3979.62' },
   ];
 
   it("subtracts the period's deposits from the amount", () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
-    // 105 168,85 - 82 089,30 = 23 079,55, of which 10 010,12 is his own money.
-    expect(change.startValue).toBe('82089.3');
-    expect(change.endValue).toBe('105168.85');
-    expect(change.contributions).toBe('10010.12');
-    expect(change.abs).toBe('13069.43');
+    // 90 183,40 - 72 410,25 = 17 773,15, of which 8 200,12 is the reader's own money.
+    expect(change.startValue).toBe('72410.25');
+    expect(change.endValue).toBe('90183.4');
+    expect(change.contributions).toBe('8200.12');
+    expect(change.abs).toBe('9573.03');
   });
 
   // Modified Dietz: each contribution weighted by the share of the period it was
-  // there for. 5 008,64 landed 35 days into a 217-day period and counts for 182/217
-  // of itself; 5 001,48 landed on day 139 and counts for 78/217. Average capital at
-  // work: 82 089,30 + 5 998,56 = 88 087,86.
+  // there for. 4 220,50 landed 35 days into a 217-day period and counts for 182/217
+  // of itself; 3 979,62 landed on day 139 and counts for 78/217. Average capital at
+  // work: 72 410,25 + 4 970,24 = 77 380,49.
   it('states the gain against the average capital really invested', () => {
     const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
-    expect(change.pct).toBeCloseTo(14.8368, 4);
+    expect(change.pct).toBeCloseTo(12.3714, 4);
   });
 
   // The point of the fixture. Both rejected conventions are computable from the same
-  // three numbers, and neither gives 14,84: dividing by the opening value alone reads
-  // 15,92, because it credits two mid-year deposits with a whole year of return, and
-  // dividing by the opening value plus the whole contributions reads 14,19, because it
+  // three numbers, and neither gives 12,37: dividing by the opening value alone reads
+  // 13,22, because it credits two mid-year deposits with a whole year of return, and
+  // dividing by the opening value plus the whole contributions reads 11,88, because it
   // charges a 20 May deposit for the seven months before it existed.
   it('gives a figure distinct from the two conventions set aside', () => {
     const { pct } = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
-    const gain = 13069.43;
-    const overStart = (gain / 82089.3) * 100;
-    const overStartPlusAll = (gain / (82089.3 + 10010.12)) * 100;
-    expect(overStart).toBeCloseTo(15.921, 3);
-    expect(overStartPlusAll).toBeCloseTo(14.1906, 4);
+    const gain = 9573.03;
+    const overStart = (gain / 72410.25) * 100;
+    const overStartPlusAll = (gain / (72410.25 + 8200.12)) * 100;
+    expect(overStart).toBeCloseTo(13.2205, 4);
+    expect(overStartPlusAll).toBeCloseTo(11.8757, 4);
     expect(pct).not.toBeCloseTo(overStart, 2);
     expect(pct).not.toBeCloseTo(overStartPlusAll, 2);
-    // And it sits between them, which is the property the owner chose it for.
+    // And it sits between them, which is the property it was chosen for.
     expect(pct).toBeGreaterThan(overStartPlusAll);
     expect(pct).toBeLessThan(overStart);
   });
 
   // A series nothing was paid into is left exactly as it is: same series, same window,
-  // no flow, +23 079,55 over 82 089,30.
+  // no flow, +17 773,15 over 72 410,25.
   it('leaves a period with no deposit exactly where it was', () => {
     const before = computeWindowChange(points, 'ytd', NOW_YTD)!;
     const withEmpty = computeWindowChange(points, 'ytd', NOW_YTD, [])!;
-    expect(before.abs).toBe('23079.55');
-    expect(before.pct).toBeCloseTo(28.1152, 4);
+    expect(before.abs).toBe('17773.15');
+    expect(before.pct).toBeCloseTo(24.5451, 4);
     expect(before.contributions).toBe('0');
     expect(withEmpty).toEqual(before);
   });
@@ -456,10 +456,10 @@ describe("computeWindowChange: the change does not count the reader's own deposi
     const change = computeWindowChange(points, 'ytd', NOW_YTD, [
       { date: '2025-12-20', amount: '1000' },
       { date: '2026-01-01', amount: '900' },
-      { date: '2026-02-05', amount: '5008.64' },
+      { date: '2026-02-05', amount: '4220.50' },
       { date: '2026-09-01', amount: '800' },
     ])!;
-    expect(change.contributions).toBe('5008.64');
+    expect(change.contributions).toBe('4220.5');
   });
 
   // Money and only money: the amounts are decimal strings end to end, so a

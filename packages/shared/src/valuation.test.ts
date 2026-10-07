@@ -363,27 +363,27 @@ describe('dedupKey', () => {
 });
 
 /**
- * The July bank statement, which is the case this function exists for: two card
- * payments to NUAGEBOX.COM for 12.36 EUR on the 30th, identical down to the label. The
- * printed balance proves both are real (49638.00 - 1524.42 + 3998.25 = 52111.83, which
- * only adds up counting the two), and an identity made of date, amount and label cannot
- * name them apart, so without the rank the import keeps one and the account reads 12.36
- * EUR above the bank.
+ * A July bank statement, which is the case this function exists for: two card payments
+ * to one host for 14.95 EUR on the 30th, identical down to the label. The printed
+ * balance proves both are real (18420.00 - 1149.90 + 2850.00 = 20120.10, which only adds
+ * up counting the two), and an identity made of date, amount and label cannot name them
+ * apart, so without the rank the import keeps one and the account reads 14.95 EUR above
+ * the bank.
  */
 describe('batchDedupKeys', () => {
-  const nuagebox = { date: '2026-07-30', amount: '-12.36', label: 'CARTE 26/07/26 NUAGEBOX.COM' };
-  const bare = '2026-07-30|-12.36|carte 26/07/26 nuagebox.com';
+  const hosting = { date: '2026-07-30', amount: '-14.95', label: 'CARTE 26/07/26 NUAGEBOX.COM' };
+  const bare = '2026-07-30|-14.95|carte 26/07/26 nuagebox.com';
 
   it('names an identical repeat apart, leaving the first line its bare key', () => {
-    expect(batchDedupKeys([nuagebox, nuagebox])).toEqual([bare, `dup2:${bare}`]);
+    expect(batchDedupKeys([hosting, hosting])).toEqual([bare, `dup2:${bare}`]);
     // The first one is what `dedupKey` alone would have said, so every row and every
     // gravestone written before the rank existed still answers to its own name.
-    expect(batchDedupKeys([nuagebox])).toEqual([dedupKey(nuagebox)]);
+    expect(batchDedupKeys([hosting])).toEqual([dedupKey(hosting)]);
   });
 
   it('counts each fingerprint on its own, and keeps counting past two', () => {
     const cafe = { date: '2026-07-30', amount: '-3.20', label: 'Café' };
-    expect(batchDedupKeys([nuagebox, cafe, nuagebox, cafe, nuagebox])).toEqual([
+    expect(batchDedupKeys([hosting, cafe, hosting, cafe, hosting])).toEqual([
       bare,
       dedupKey(cafe),
       `dup2:${bare}`,
@@ -401,10 +401,10 @@ describe('batchDedupKeys', () => {
    */
   it('yields the same set of names whatever order the batch arrives in', () => {
     const releve = [
-      { date: '2026-07-02', amount: '3998.25', label: 'VIR SALAIRE' },
-      nuagebox,
-      { date: '2026-07-15', amount: '-1524.42', label: 'PRLV LOYER' },
-      nuagebox,
+      { date: '2026-07-02', amount: '2850.00', label: 'VIR SALAIRE' },
+      hosting,
+      { date: '2026-07-15', amount: '-1120.00', label: 'PRLV LOYER' },
+      hosting,
     ];
     const shuffled = [releve[3]!, releve[2]!, releve[1]!, releve[0]!];
     expect(batchDedupKeys(shuffled).sort()).toEqual(batchDedupKeys(releve).sort());
@@ -416,8 +416,8 @@ describe('batchDedupKeys', () => {
    * date, so no label ever produces a key that starts with `dupN:`.
    */
   it('cannot be imitated by a label that spells a rank out', () => {
-    const impostor = { date: '2026-07-30', amount: '-12.36', label: 'dup2:CARTE NUAGEBOX' };
-    const [first, second] = batchDedupKeys([impostor, nuagebox, nuagebox]);
+    const impostor = { date: '2026-07-30', amount: '-14.95', label: 'dup2:CARTE NUAGEBOX' };
+    const [first, second] = batchDedupKeys([impostor, hosting, hosting]);
     expect(first!.startsWith('2026-07-30|')).toBe(true);
     expect(new Set([first, second, `dup2:${bare}`]).size).toBe(3);
   });

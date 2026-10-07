@@ -11,7 +11,7 @@ import { readSource } from './sources';
  * Several pairs of semantic tokens collapse on some palette, and most of them are never
  * drawn in the same view anywhere in the application, so nothing about them is visible to
  * anybody. That is why this file measures views and not palettes: a palette repaint would
- * spend an owner's arbitration on every pair to fix the two or three a component put next
+ * spend a maintainer's arbitration on every pair to fix the two or three a component put next
  * to each other.
  *
  * The rule it holds: within one flow diagram, no two colours the component names may

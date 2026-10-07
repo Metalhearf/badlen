@@ -40,7 +40,7 @@ import { readSource } from '../common/sources';
  *     seeding writes straight into the row (the password is read out of
  *     `demo-seed.service.ts` here, so changing it there moves this test with it);
  *   - an account created under the older ten-character rule, which is every account on
- *     every instance that has been running for a while, the owner's included.
+ *     every instance that has been running for a while.
  *
  * And the other direction, on the same accounts and in the same file, because a rule
  * that refuses nothing is the other way to get this wrong: neither of them may *choose*

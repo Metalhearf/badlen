@@ -51,7 +51,7 @@ function makeService(snapshots: unknown[], trades: unknown[] = []) {
           id: 'a4',
           type: 'cto',
           assetClass: 'equities',
-          valueEur: '105168.85',
+          valueEur: '90183.40',
           priceAsOf: null,
           pricedHoldings: 0,
           unpricedHoldings: 0,
@@ -226,17 +226,17 @@ describe('DashboardService.build', () => {
 });
 
 /**
- * A real book, and what a variation blind to the flows makes of it. The invested bucket
- * is worth 82 089,30 on 1 January and 105 168,85 on 6 August, with 5 008,64 paid into it
- * on 5 February and 5 001,48 on 20 May. Counted as a plain difference the card reads
- * +23 079,55 and +28 %, which is the reader's own two transfers presented as a
+ * One reader's book, and what a variation blind to the flows makes of it. The invested
+ * bucket is worth 72 410,25 on 1 January and 90 183,40 on 6 August, with 4 220,50 paid
+ * into it on 5 February and 3 979,62 on 20 May. Counted as a plain difference the card
+ * reads +17 773,15 and +25 %, which is the reader's own two transfers presented as a
  * performance.
  */
 describe("DashboardService: the variation does not count the reader's own deposits", () => {
   const ytd = () => [
-    snap('2026-01-01', 166754.95, 0, { investissement: '82089.30', courant: '45953.73' }),
-    snap('2026-05-20', 180000.0, 0, { investissement: '95000.00', courant: '47000.00' }),
-    snap('2026-08-06', 190960.47, 0, { investissement: '105168.85', courant: '49638.00' }),
+    snap('2026-01-01', 118342.6, 0, { investissement: '72410.25', courant: '42018.36' }),
+    snap('2026-05-20', 128000.0, 0, { investissement: '80000.00', courant: '44000.00' }),
+    snap('2026-08-06', 142006.85, 0, { investissement: '90183.40', courant: '45932.35' }),
   ];
 
   beforeEach(() => {
@@ -246,17 +246,17 @@ describe("DashboardService: the variation does not count the reader's own deposi
   afterEach(() => vi.useRealTimers());
 
   it("takes the period's buys out of the gain shown on equities", async () => {
-    const svc = makeService(ytd(), [buy('2026-02-05', '5008.64'), buy('2026-05-20', '5001.48')]);
+    const svc = makeService(ytd(), [buy('2026-02-05', '4220.50'), buy('2026-05-20', '3979.62')]);
     const res = await svc.build('user-1', 'ytd', ['investissement']);
 
-    expect(res.change!.contributions).toBe('10010.12');
-    // 105 168,85 - 82 089,30 - 10 010,12, and not the 23 079,55 that was on screen.
-    expect(res.change!.abs).toBe('13069.43');
-    // Modified Dietz over the capital really at work: 82 089,30 + 5 008,64 x 182/217
-    // + 5 001,48 x 78/217 = 88 087,86. Not the 28,1 % an unweighted denominator gives.
-    expect(res.change!.pct).toBeCloseTo(14.8368, 4);
+    expect(res.change!.contributions).toBe('8200.12');
+    // 90 183,40 - 72 410,25 - 8 200,12, and not the 17 773,15 that was on screen.
+    expect(res.change!.abs).toBe('9573.03');
+    // Modified Dietz over the capital really at work: 72 410,25 + 4 220,50 x 182/217
+    // + 3 979,62 x 78/217 = 77 380,49. Not the 24,5 % an unweighted denominator gives.
+    expect(res.change!.pct).toBeCloseTo(12.3714, 4);
     // The gross curve of a category is the same number, so it gets the same answer.
-    expect(res.changeGross!.abs).toBe('13069.43');
+    expect(res.changeGross!.abs).toBe('9573.03');
   });
 
   it("reads the lots of the requested category's accounts alone", async () => {
@@ -278,11 +278,11 @@ describe("DashboardService: the variation does not count the reader's own deposi
   // did come in from outside carry no date anywhere in this product; the performance
   // page is where that split is named.
   it('subtracts nothing from the whole portfolio, where a buy is an internal transfer', async () => {
-    const svc = makeService(ytd(), [buy('2026-02-05', '5008.64')]);
+    const svc = makeService(ytd(), [buy('2026-02-05', '4220.50')]);
     const res = await svc.build('user-1', 'ytd', null);
 
     expect(res.change!.contributions).toBe('0');
-    expect(res.change!.abs).toBe('24205.52');
+    expect(res.change!.abs).toBe('23664.25');
     expect(
       (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade.findMany,
     ).not.toHaveBeenCalled();
@@ -293,8 +293,8 @@ describe("DashboardService: the variation does not count the reader's own deposi
   it('leaves a category with no movement exactly where it was', async () => {
     const res = await makeService(ytd(), []).build('user-1', 'ytd', ['investissement']);
     expect(res.change!.contributions).toBe('0');
-    expect(res.change!.abs).toBe('23079.55');
-    expect(res.change!.pct).toBeCloseTo(28.1152, 4);
+    expect(res.change!.abs).toBe('17773.15');
+    expect(res.change!.pct).toBeCloseTo(24.5451, 4);
   });
 
   // A sale is money out, so the market made more than the value shows, not less.
@@ -303,7 +303,7 @@ describe("DashboardService: the variation does not count the reader's own deposi
       'investissement',
     ]);
     expect(res.change!.contributions).toBe('-3000');
-    expect(res.change!.abs).toBe('26079.55');
+    expect(res.change!.abs).toBe('20773.15');
   });
 });
 

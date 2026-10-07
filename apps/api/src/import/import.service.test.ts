@@ -124,7 +124,7 @@ describe('ImportService: the ingestion path', () => {
   });
 
   /**
-   * A real bank statement carrying the same card payment twice on one day: two identical
+   * A bank statement carrying the same card payment twice on one day: two identical
    * debits, both real, which the printed balance proves by only coming out right when
    * both are counted.
    *
@@ -136,12 +136,12 @@ describe('ImportService: the ingestion path', () => {
    */
   it('keeps both identical debits of the same day', async () => {
     const { svc, rows } = makeService();
-    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     const releve = [
-      tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'),
-      tx('2026-07-15', '-1499.70', 'PRLV LOYER'),
-      nuagebox,
-      nuagebox,
+      tx('2026-07-02', '2850.00', 'VIR SEPA SALAIRE'),
+      tx('2026-07-15', '-1120.00', 'PRLV LOYER'),
+      hosting,
+      hosting,
     ];
 
     const res = await svc.importCanonical('u1', 'acc-1', releve);
@@ -152,14 +152,14 @@ describe('ImportService: the ingestion path', () => {
     // the three only agree when both debits are counted. With one row kept, the account
     // reads above the bank by exactly the amount of the dropped one.
     const debits = rows.filter((r) => Number(r.amount) < 0);
-    expect(debits.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)).toBe('-1524.42');
-    const solde = rows.reduce((total, r) => total + Number(r.amount), 49638);
-    expect(solde.toFixed(2)).toBe('52111.83');
+    expect(debits.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)).toBe('-1149.90');
+    const solde = rows.reduce((total, r) => total + Number(r.amount), 18420);
+    expect(solde.toFixed(2)).toBe('20120.10');
     // Two fingerprints, one per row: the first keeps the bare key, the second carries its
     // rank. None of it is written into the label, which stays the statement's.
     expect(rows.map((r) => r.dedupHash).filter((h) => h.includes('nuagebox'))).toEqual([
-      '2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
-      'dup2:2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
+      '2026-07-30|-14.95|carte 26/07/26 nuagebox.com cb*0000',
+      'dup2:2026-07-30|-14.95|carte 26/07/26 nuagebox.com cb*0000',
     ]);
     expect(rows.every((r) => !/#\d/.test(r.label))).toBe(true);
   });
@@ -172,13 +172,13 @@ describe('ImportService: the ingestion path', () => {
    */
   it('adds nothing when the same statement, twin rows included, is imported again', async () => {
     const { svc, rows } = makeService();
-    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
-    const releve = [tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'), nuagebox, nuagebox];
+    const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    const releve = [tx('2026-07-02', '2850.00', 'VIR SEPA SALAIRE'), hosting, hosting];
     await svc.importCanonical('u1', 'acc-1', releve);
 
     // And the order of the rows changes nothing: two indistinguishable rows cannot be
     // reordered in a way that counts, so the batch yields the same set of names.
-    const again = await svc.importCanonical('u1', 'acc-1', [nuagebox, releve[0]!, nuagebox]);
+    const again = await svc.importCanonical('u1', 'acc-1', [hosting, releve[0]!, hosting]);
 
     expect(again).toEqual({ received: 3, imported: 0, skipped: 3, duplicates: 3, deleted: 0 });
     expect(rows).toHaveLength(3);
@@ -190,10 +190,10 @@ describe('ImportService: the ingestion path', () => {
    */
   it('completes a statement where only one of two twin rows was already there', async () => {
     const { svc, rows } = makeService();
-    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
-    await svc.importCanonical('u1', 'acc-1', [nuagebox]);
+    const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    await svc.importCanonical('u1', 'acc-1', [hosting]);
 
-    const res = await svc.importCanonical('u1', 'acc-1', [nuagebox, nuagebox]);
+    const res = await svc.importCanonical('u1', 'acc-1', [hosting, hosting]);
 
     expect(res).toMatchObject({ received: 2, imported: 1, skipped: 1, duplicates: 1 });
     expect(rows).toHaveLength(2);
@@ -315,14 +315,14 @@ describe('ImportService.reconcile: the review before writing', () => {
    */
   it('announces two writes on two twin rows, and writes two', async () => {
     const { svc, rows } = makeService();
-    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    const hosting = tx('2026-07-30', '-14.95', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
 
-    const dryRun = await svc.reconcile('u1', 'acc-1', [nuagebox, nuagebox]);
+    const dryRun = await svc.reconcile('u1', 'acc-1', [hosting, hosting]);
     expect(dryRun).toMatchObject({ total: 2, new: 2, duplicates: 0, deleted: 0 });
-    expect(dryRun.totals.outflow).toBe('-24.72');
+    expect(dryRun.totals.outflow).toBe('-29.90');
     expect(rows).toHaveLength(0);
 
-    const real = await svc.importCanonical('u1', 'acc-1', [nuagebox, nuagebox]);
+    const real = await svc.importCanonical('u1', 'acc-1', [hosting, hosting]);
     expect(real.imported).toBe(dryRun.new);
     expect(real.duplicates).toBe(dryRun.duplicates);
     expect(rows).toHaveLength(2);
