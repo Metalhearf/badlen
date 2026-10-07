@@ -647,15 +647,18 @@ describe('Goals: the projects', () => {
   });
 
   /**
-   * An account funds one goal, so the total across the goals counts it once. The API is
+   * An account funds one goal, so the total across the projects counts it once. The API is
    * what makes the double link impossible; this is the page adding up accordingly.
    */
-  it('does not double an account across the cushion and a goal', async () => {
-    mount({ cushion: cushion(), goals: [project()] });
+  it('does not double an account across two projects', async () => {
+    mount({
+      cushion: null,
+      goals: [project(), project({ id: 'goal-2', accountIds: ['acc-pea'] })],
+    });
     await settled();
 
-    // The cushion holds the livret (20 000), the project the current account (2 300).
-    expect(screen.getByText(/22\s?300,00\s?€/)).toBeTruthy();
+    // The first project holds the current account (2 300), the second the PEA (41 000).
+    expect(screen.getByText(/43\s?300,00\s?€/)).toBeTruthy();
   });
 
   it('deletes itself, saying what does not move', async () => {
@@ -763,24 +766,26 @@ describe('Goals: one screen', () => {
 /**
  * "Réuni sur l'ensemble de vos objectifs : 18 000,00 €" sat under the heading "Vos
  * projets", over two projects holding 0 and 6 000: the reader adds what is in front of
- * them and reads 18 000. The figure was right, the cushion above is a goal and its
- * account is counted, so the sentence is what had to name it.
+ * them and reads 18 000. Naming the cushion in the sentence was not enough, because the
+ * page has already set it apart in a card of its own above, under its own title and
+ * described as something else. So the figure came back to what the sentence stands over,
+ * and it says the same thing whether or not a cushion exists.
  */
 describe('Goals: what the total over the projects counts', () => {
   const total = () => screen.getByText(/Réuni sur/).textContent?.replace(/\s/g, ' ') ?? '';
 
-  it('names the cushion while there is one in the figure', async () => {
+  it('leaves the cushion out, card of its own that it is', async () => {
     mount({
       cushion: cushion({ accountIds: ['acc-livret'] }),
       goals: [project({ accountIds: [] }), project({ id: 'goal-2', accountIds: ['acc-courant'] })],
     });
     await settled();
 
-    // 20 000 on the cushion's passbook plus 2 300 on the project's current account.
-    expect(total()).toBe('Réuni sur vos projets et votre matelas : 22 300,00 €');
+    // 2 300 on the project's current account, and not the cushion's 20 000 passbook.
+    expect(total()).toBe('Réuni sur vos projets : 2 300,00 €');
   });
 
-  it('speaks of the projects alone when no cushion is set', async () => {
+  it('says the same thing when there is no cushion at all', async () => {
     mount({ cushion: null, goals: [project({ accountIds: ['acc-courant'] })] });
     await settled();
 

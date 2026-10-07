@@ -277,6 +277,10 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:accounts.assets.colType',
     'wealth:accounts.assets.total',
     'wealth:accounts.assets.filterInstitution',
+    // The sigle of the time-weighted return, which is TWR in both languages: the French
+    // used to write TTWR, a sigle the trade does not use and that its own tooltip
+    // contradicted by spelling out "rendement pondéré dans le temps".
+    'wealth:perf.ttwr.label',
   ].sort(),
 );
 

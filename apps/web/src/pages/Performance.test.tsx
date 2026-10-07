@@ -170,7 +170,7 @@ describe('Performance', () => {
     await screen.findByText('Performance des investissements');
 
     expect(tile('Investi')).toContain('40 000,00 €');
-    expect(tile('Plus-value latente')).toContain('7 000,00 €');
+    expect(tile('Plus-value latente des enveloppes')).toContain('7 000,00 €');
     expect(tile('Volatilité')).toContain('12,2 %');
     expect(screen.queryByText(/lot daté/)).toBeNull();
   });
@@ -234,7 +234,7 @@ describe('Performance', () => {
     // reads a dash rather than a confident figure.
     expect(tile('Valeur investie')).toContain('47 000,00 €');
     expect(tile('Investi')).toContain('—');
-    expect(tile('Plus-value latente')).toContain('—');
+    expect(tile('Plus-value latente des enveloppes')).toContain('—');
     expect(tile('Volatilité')).toContain('—');
     expect(tile('TRI')).toContain('—');
     expect(tile('Sharpe')).toContain('—');
@@ -256,9 +256,9 @@ describe('Performance', () => {
     const invested = tile('Investi');
     expect(invested).toContain('40 000,00 €');
     expect(invested).toContain('prix de revient');
-    expect(tile('Plus-value latente')).toContain('7 000,00 €');
+    expect(tile('Plus-value latente des enveloppes')).toContain('7 000,00 €');
     expect(tile('TRI')).toContain('—');
-    expect(tile('TTWR')).toContain('—');
+    expect(tile('TWR')).toContain('—');
     expect(tile('Volatilité')).toContain('—');
     expect(tile('Sharpe')).toContain('—');
 

@@ -31,12 +31,12 @@
     "2": {
       "name": "Getting started",
       "blurb": "You run the day to day: accounts filled in, spending sorted, tools at hand.",
-      "capability": "Three accounts make the allocation representative, ten sorted transactions pull the budget out of \"Uncategorized\", three months of history give you something to compare."
+      "capability": "Three accounts make the allocation representative, ten sorted operations pull the budget out of \"Uncategorized\", three months of history give you something to compare."
     },
     "3": {
       "name": "Command",
       "blurb": "You tidy up, you lock down, and the history starts to talk.",
-      "capability": "The budget becomes usable, the PEA and life-insurance tax maturity shows up in the advice, and new transactions sort themselves."
+      "capability": "The budget becomes usable, the PEA and life-insurance tax maturity shows up in the advice, and new operations sort themselves."
     },
     "4": {
       "name": "Expert",
@@ -63,7 +63,7 @@
     },
     "account_valued": {
       "label": "Give that account a value",
-      "help": "A balance or a position in it, otherwise there is nothing to value."
+      "help": "A balance or a line in it, otherwise there is nothing to value."
     },
     "course_first_section": {
       "label": "Read one section of the course",
@@ -78,7 +78,7 @@
       "help": "Net worth only reads properly once it is roughly complete."
     },
     "categorized_10": {
-      "label": "Categorize ten transactions",
+      "label": "Categorize ten operations",
       "help": "By hand, or in one go with automatic categorization."
     },
     "privacy_tried": {
@@ -114,7 +114,7 @@
       "help": "To tell apart two expenses from the same family."
     },
     "categorized_80": {
-      "label": "Categorize 80% of your transactions",
+      "label": "Categorize 80% of your operations",
       "help": "Below that, the budget stays an approximation."
     },
     "accounts_opened_at": {
@@ -134,12 +134,12 @@
       "help": "All eight chapters, every section ticked."
     },
     "categorized_95": {
-      "label": "Categorize 95% of your transactions",
+      "label": "Categorize 95% of your operations",
       "help": "The budget becomes reliable down to the line."
     },
     "data_exported": {
       "label": "Export your data",
-      "help": "A backup of your own, outside Badlen, from Settings > Account."
+      "help": "A backup of your own, outside Badlen, from Settings > Data."
     }
   },
   "capability": "What this changes",

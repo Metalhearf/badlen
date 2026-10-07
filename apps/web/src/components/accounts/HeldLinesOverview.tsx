@@ -120,7 +120,15 @@ export function HeldLinesOverview() {
       </div>
 
       <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-        <GainTile title={t('positions.summaryUnrealized')} value={data.summary.unrealized} />
+        <GainTile
+          title={t('positions.summaryUnrealized')}
+          value={data.summary.unrealized}
+          // What this total covers, said here rather than inferred: /performance carries
+          // a gain under a label of the same family, computed over the envelopes and so
+          // including the cash idling in them. Two right figures, and nothing on this
+          // side used to say which one a reader was looking at.
+          note={t('positions.summaryUnrealizedNote')}
+        />
         <GainTile
           title={t('positions.summaryRealized')}
           value={data.summary.realized}

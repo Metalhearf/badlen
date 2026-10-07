@@ -3,7 +3,7 @@
   "subtitle": "The real cost of ownership: fees already paid and fund ongoing charges.",
   "loading": "Loading fees…",
   "kpi.total": "Fees paid",
-  "kpi.totalNote": "Per-line fees plus transaction fees and taxes.",
+  "kpi.totalNote": "Per-line fees plus operation fees and taxes.",
   "kpi.pct": "% of invested portfolio",
   "kpi.pctNote": "Since the beginning, over your invested value today.",
   "kpi.pctNoBase": "No securities line is valued: there is no base to divide by.",

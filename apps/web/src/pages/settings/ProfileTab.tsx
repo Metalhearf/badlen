@@ -191,12 +191,12 @@ export function ProfileTab() {
   return (
     <Card>
       <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
-      {/* What these fields are for, before where they are kept: on a new account this card
-          is a row of empty boxes asking for a salary and a birth date, and the reason to
-          fill them is what a reader needs first. */}
+      {/* What these fields are for: on a new account this card is a row of empty boxes
+          asking for a salary and a birth date, and the reason to fill them is what a
+          reader needs first. Where they are kept used to be said here too, and is not
+          any more: an account that syncs is what a reader already expects. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
-      <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
-      {/* The title and the two sentences stay outside the veil: `inert` would take them
+      {/* The title and the sentence stay outside the veil: `inert` would take them
           out of the accessibility tree along with the fields. What is locked is the
           figures and the button, which are the demonstration's own numbers. */}
       <DemoLock className="mt-4">

@@ -7,7 +7,7 @@
     "title": "Tableau de bord",
     "addAccount": "Ajouter un compte",
     "allCategories": "Toutes les catégories",
-    "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens.",
+    "snapshotNote": "La courbe s'étoffe à mesure que les points d'historique quotidiens s'accumulent.",
     "insightsTitle": "Chiffres clés",
     "blank": {
       "title": "Votre patrimoine commence ici",
@@ -40,7 +40,7 @@
       "info": "Valeur de marché actuelle de vos titres (Actions & Fonds)."
     },
     "unrealizedGain": {
-      "label": "Plus-value latente",
+      "label": "Plus-value latente des enveloppes",
       "info": "Gain non réalisé: valeur actuelle des enveloppes moins le montant investi (tant que vous n'avez pas vendu). Le liquide qui dort dans une enveloppe fait partie de sa valeur, donc de ce gain, alors que Vos lignes ne compte que les lignes détenues."
     },
     "tri": {
@@ -48,7 +48,7 @@
       "info": "Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte du montant de chaque apport et du mois où il a été versé, chaque apport étant placé en fin de mois. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
     },
     "ttwr": {
-      "label": "TTWR",
+      "label": "TWR",
       "info": "Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits, chacun compté au prorata des jours qu'il passe investi. Sert à se comparer à un indice."
     },
     "volatility": {
@@ -544,6 +544,7 @@
   },
   "positions": {
     "summaryUnrealized": "Plus-value latente",
+    "summaryUnrealizedNote": "Somme des gains de chaque ligne détenue, crypto comprise. Le liquide qui dort dans une enveloppe n'y entre pas.",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées : prix de vente moins coût moyen des unités vendues.",
     "summaryRealizedUnknown": "Aucun lot daté enregistré : ce que vous avez réalisé est inconnu, et non nul.",

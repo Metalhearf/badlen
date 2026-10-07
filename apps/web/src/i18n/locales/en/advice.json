@@ -60,7 +60,7 @@
     "yearsAgo_one": "More than {{count}} year ago",
     "yearsAgo_other": "More than {{count}} years ago"
   },
-  "empty": "Not enough data yet. Add accounts and transactions to get started.",
+  "empty": "Not enough data yet. Add accounts and operations to get started.",
   "loading": "Analyzing your portfolio…",
   "pyramid": {
     "title": "Wealth pyramid",

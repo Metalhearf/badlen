@@ -106,7 +106,7 @@ const FR = {
   'account.openedAtInTheFuture': 'Cette date ne peut pas être dans le futur.',
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
-  'holding.notFound': 'Position introuvable',
+  'holding.notFound': 'Ligne introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
   // Once a line carries a lot, its quantity, cost basis and fees come from the lots.
   // Taking one of those figures here would file it in a column nothing reads any longer,
@@ -123,7 +123,7 @@ const FR = {
     "Ces lots vendraient plus que ce que la ligne a acheté : vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
-  'transaction.notFound': 'Transaction introuvable',
+  'transaction.notFound': 'Opération introuvable',
   // Two filters that cannot both hold. Refused rather than resolved in one direction or
   // the other: keeping one in silence answers a question nobody asked, and an empty list
   // reads as "you hold nothing of the kind" when it means the request makes no sense.
@@ -142,7 +142,7 @@ const FR = {
 
   // Import
   'import.noClaudeKey': 'Aucune clé Claude configurée (voir Réglages)',
-  'import.badFormat': 'Transactions au mauvais format (schéma canonique attendu)',
+  'import.badFormat': 'Opérations au mauvais format (schéma canonique attendu)',
   /**
    * Said at the end of every refusal of a batch, and it is the half the caller acts on.
    *
@@ -203,8 +203,8 @@ const FR = {
   'restore.goalWithoutAccount':
     "Compte lié à un objectif et absent du fichier comme de la base: l'objectif est restauré sans lui.",
   'restore.personalFile':
-    "Export « personal »: instantanés de patrimoine, historique des cours et succès n'y figurent pas. " +
-    'Ils se recalculent, un export « full » les porte.',
+    "Export « personal »: les points d'historique du patrimoine, l'historique des cours et les " +
+    "succès n'y figurent pas. Ils se recalculent, un export « full » les porte.",
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
   'restore.namelessAccount': 'Compte sans nom ou sans type: rien ne permet de le restaurer.',
@@ -474,7 +474,7 @@ const EN: Record<keyof typeof FR, string> = {
   'account.openedAtInTheFuture': 'This date cannot be in the future.',
   'account.openedAtNotADay': 'There is no such day in the calendar.',
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
-  'holding.notFound': 'Position not found',
+  'holding.notFound': 'Line not found',
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
   'holding.quantityFromLots':
     'The quantity of this line is the sum of its dated lots: correct the lot instead.',
@@ -488,7 +488,7 @@ const EN: Record<keyof typeof FR, string> = {
     'These lots would sell more than the line ever bought: check the quantity, or enter the matching buy first.',
   'balance.notFound': 'Balance not found',
   'balance.dateTaken': 'This account already carries a balance on that date',
-  'transaction.notFound': 'Transaction not found',
+  'transaction.notFound': 'Operation not found',
   'transaction.categoryFilterConflict': 'Pick a category or the uncategorized operations, not both',
   'transaction.periodReversed': 'The end of the period comes before its start',
 
@@ -501,7 +501,7 @@ const EN: Record<keyof typeof FR, string> = {
   'rule.notFound': 'Rule not found',
 
   'import.noClaudeKey': 'No Claude key configured (see Settings)',
-  'import.badFormat': 'Transactions in the wrong shape (the canonical schema is expected)',
+  'import.badFormat': 'Operations in the wrong shape (the canonical schema is expected)',
   'import.nothingWritten': 'Nothing was written: correct these lines and send the batch again.',
 
   'restore.notAFile': 'This file is not a Badlen export',
@@ -551,8 +551,8 @@ const EN: Record<keyof typeof FR, string> = {
     'An account funding a goal and present in neither the file nor the database: the goal is ' +
     'restored without it.',
   'restore.personalFile':
-    'A "personal" export: net worth snapshots, price history and achievements are not in it. ' +
-    'They recompute on their own, and a "full" export carries them.',
+    'A "personal" export: net worth history points, price history and achievements are not in ' +
+    'it. They recompute on their own, and a "full" export carries them.',
   'restore.noProfile': 'The file carries no investor profile.',
   'restore.noPreferences': 'The file carries no display preferences.',
   'restore.namelessAccount':

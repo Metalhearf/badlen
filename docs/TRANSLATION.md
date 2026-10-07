@@ -190,13 +190,14 @@ d'un écran. Un terme de finance absent d'ici se cherche d'abord dans ce glossai
 
 | Site (anglais)                        | Interface (français)                   | Lu dans                                                       |
 | ------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
-| Unrealized gain                       | Plus-value latente                     | `wealth.json` `perf.unrealizedGain.label`                     |
+| Unrealized gain                       | Plus-value latente                     | `wealth.json` `positions.summaryUnrealized`                   |
+| Unrealized gain on your envelopes     | Plus-value latente des enveloppes      | `wealth.json` `perf.unrealizedGain.label`                     |
 | Realized gain                         | Plus-value réalisée                    | `wealth.json` `positions.summaryRealized`                     |
 | Capital loss                          | Moins-value                            | `learn.json` glossaire                                        |
 | Average cost                          | PRU                                    | `learn.json` glossaire                                        |
 | Invested                              | Investi                                | `wealth.json` `perf.invested.label`                           |
 | Net worth / Gross worth               | Patrimoine net / Patrimoine brut       | `wealth.json` `netWorth.net`, `netWorth.gross`                |
-| TWR (time-weighted return)            | TTWR (rendement pondéré par le temps)  | `learn.json` glossaire                                        |
+| TWR (time-weighted return)            | TWR (rendement pondéré par le temps)   | `learn.json` glossaire                                        |
 | IRR (internal rate of return)         | TRI (taux de rendement interne)        | `learn.json` glossaire                                        |
 | Total return                          | Dividendes réinvestis                  | `learn.json` glossaire                                        |
 | Real return                           | Rendement réel                         | `learn.json` glossaire                                        |
@@ -254,9 +255,9 @@ d'un écran. Un terme de finance absent d'ici se cherche d'abord dans ce glossai
 | Income / Expenses                     | Revenus / Dépenses                     | `pages.json` `budget.trends.income`, `budget.trends.expenses` |
 | Two-factor authentication (2FA)       | Double authentification (2FA)          | `settings.json` `twoFactor.title`                             |
 
-Deux mots du produit à reprendre tels quels même s'ils surprennent : **TTWR** est écrit
-ainsi dans le glossaire français, et **Dividendes réinvestis** y traduit `Total return`.
-Si le mainteneur corrige l'un ou l'autre dans `learn.json`, cette ligne est à reprendre.
+Un mot du produit à reprendre tel quel même s'il surprend : **Dividendes réinvestis**
+traduit `Total return` dans le glossaire français. Si le mainteneur le corrige dans
+`learn.json`, cette ligne est à reprendre.
 
 ### Les messages d'erreur
 

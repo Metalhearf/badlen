@@ -180,7 +180,7 @@
     }
   },
   "insights": {
-    "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions.",
+    "empty": "Pas encore assez de données. Ajoutez des comptes et des opérations.",
     "customize": "Personnaliser",
     "customizeHidden": "Personnaliser ({{count}} masquée)",
     "done": "Terminé",

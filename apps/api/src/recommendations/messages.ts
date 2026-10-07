@@ -171,13 +171,13 @@ const FR: Copy = {
   diversification: {
     highTitle: 'Concentration élevée',
     high: (name, pct) =>
-      `${name} pèse ${pct} de vos positions investies. Même s'il s'agit d'un fonds large, une ligne aussi dominante concentre le risque (émetteur, zone, style). Diversifier sur d'autres supports le réduirait.`,
+      `${name} pèse ${pct} de vos lignes investies. Même s'il s'agit d'un fonds large, une ligne aussi dominante concentre le risque (émetteur, zone, style). Diversifier sur d'autres supports le réduirait.`,
     okTitle: 'Diversification correcte',
     ok: (name, pct) =>
-      `Votre plus grosse ligne (${name}) représente ${pct} des positions. C'est réparti, gardez simplement un oeil sur cette concentration au fil des versements.`,
+      `Votre plus grosse ligne (${name}) représente ${pct} de vos lignes. C'est réparti, gardez simplement un oeil sur cette concentration au fil des versements.`,
     goodTitle: 'Bonne diversification',
     good: (pct) =>
-      `Aucune ligne ne dépasse ${pct} de vos positions investies: le risque est bien réparti.`,
+      `Aucune ligne ne dépasse ${pct} de vos lignes investies: le risque est bien réparti.`,
   },
   liquidity: {
     lowTitle: 'Matelas de sécurité limité',
@@ -267,12 +267,12 @@ const EN: Copy = {
   diversification: {
     highTitle: 'High concentration',
     high: (name, pct) =>
-      `${name} accounts for ${pct} of your invested positions. Even for a broad fund, a line that dominant concentrates risk (issuer, region, style). Spreading across other holdings would reduce it.`,
+      `${name} accounts for ${pct} of your invested lines. Even for a broad fund, a line that dominant concentrates risk (issuer, region, style). Spreading across other lines would reduce it.`,
     okTitle: 'Reasonable diversification',
     ok: (name, pct) =>
-      `Your largest line (${name}) is ${pct} of your positions. That is spread out; just keep an eye on the concentration as you keep investing.`,
+      `Your largest line (${name}) is ${pct} of your lines. That is spread out; just keep an eye on the concentration as you keep investing.`,
     goodTitle: 'Good diversification',
-    good: (pct) => `No line exceeds ${pct} of your invested positions: risk is well spread.`,
+    good: (pct) => `No line exceeds ${pct} of your invested lines: risk is well spread.`,
   },
   liquidity: {
     lowTitle: 'Thin emergency fund',

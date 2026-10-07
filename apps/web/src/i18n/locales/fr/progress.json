@@ -31,12 +31,12 @@
     "2": {
       "name": "Prise en main",
       "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
-      "capability": "Trois comptes rendent l'allocation représentative, dix transactions triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
+      "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
     },
     "3": {
       "name": "Maîtrise",
       "blurb": "Vous rangez, vous sécurisez, et l'historique commence à parler.",
-      "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, et les nouvelles transactions se rangent d'elles-mêmes."
+      "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, et les nouvelles opérations se rangent d'elles-mêmes."
     },
     "4": {
       "name": "Expert",
@@ -78,7 +78,7 @@
       "help": "Le patrimoine ne devient lisible qu'une fois à peu près complet."
     },
     "categorized_10": {
-      "label": "Catégoriser dix transactions",
+      "label": "Catégoriser dix opérations",
       "help": "À la main, ou d'un coup avec la catégorisation automatique."
     },
     "privacy_tried": {
@@ -114,7 +114,7 @@
       "help": "Pour séparer deux dépenses d'une même famille."
     },
     "categorized_80": {
-      "label": "Catégoriser 80 % de vos transactions",
+      "label": "Catégoriser 80 % de vos opérations",
       "help": "En dessous, le budget reste une approximation."
     },
     "accounts_opened_at": {
@@ -134,12 +134,12 @@
       "help": "Les huit chapitres, toutes sections cochées."
     },
     "categorized_95": {
-      "label": "Catégoriser 95 % de vos transactions",
+      "label": "Catégoriser 95 % de vos opérations",
       "help": "Le budget devient fiable à la ligne près."
     },
     "data_exported": {
       "label": "Exporter vos données",
-      "help": "Une sauvegarde à vous, hors de Badlen, depuis Réglages > Compte."
+      "help": "Une sauvegarde à vous, hors de Badlen, depuis Réglages > Données."
     }
   },
   "capability": "Ce que ça change",

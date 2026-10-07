@@ -411,9 +411,9 @@
         "aliases": ["TRI", "taux de rentabilité interne", "taux de rendement interne"]
       },
       {
-        "term": "TTWR (rendement pondéré par le temps)",
+        "term": "TWR (rendement pondéré par le temps)",
         "def": "Performance des supports eux-mêmes, indépendamment de vos versements. Sert à comparer à un indice.",
-        "aliases": ["TTWR", "performance pondérée par le temps", "rendement pondéré par le temps"]
+        "aliases": ["TWR", "performance pondérée par le temps", "rendement pondéré par le temps"]
       },
       {
         "term": "Valeur liquidative",

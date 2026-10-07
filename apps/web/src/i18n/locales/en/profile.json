@@ -17,8 +17,7 @@
   },
   "situation": {
     "title": "My situation",
-    "purpose": "Your age, income and charges personalise the risk profile, the cushion suggested and the Advice page. None of it leaves your instance, and all of it is optional.",
-    "serverHint": "Saved to your account (synced across your devices).",
+    "purpose": "Your age, income and charges personalise the risk profile, the cushion suggested and the Advice page. All of it is optional.",
     "saveFailed": "Could not save.",
     "save": "Save",
     "unsaved": "Unsaved changes",

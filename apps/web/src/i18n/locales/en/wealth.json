@@ -7,7 +7,7 @@
     "title": "Dashboard",
     "addAccount": "Add an account",
     "allCategories": "All categories",
-    "snapshotNote": "The history builds up as daily snapshots accumulate.",
+    "snapshotNote": "The curve builds up as the daily history points accumulate.",
     "insightsTitle": "Key figures",
     "blank": {
       "title": "Your net worth starts here",
@@ -40,7 +40,7 @@
       "info": "Current market value of your securities (Stocks & Funds)."
     },
     "unrealizedGain": {
-      "label": "Unrealized gain",
+      "label": "Unrealized gain on your envelopes",
       "info": "Unrealized gain: the current value of your envelopes less the amount invested (as long as you have not sold). Cash sitting idle in an envelope is part of its value, and so part of this gain, whereas Your lines counts only the lines held."
     },
     "tri": {
@@ -544,6 +544,7 @@
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",
+    "summaryUnrealizedNote": "The sum of each held line's gain, crypto included. Cash sitting idle in an envelope is not in it.",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "From the dated sells: proceeds less the average cost of the units sold.",
     "summaryRealizedUnknown": "No dated lot on file: what you realized by selling is unknown, not zero.",

@@ -180,7 +180,7 @@
     }
   },
   "insights": {
-    "empty": "Not enough data yet. Add accounts and transactions.",
+    "empty": "Not enough data yet. Add accounts and operations.",
     "customize": "Customize",
     "customizeHidden": "Customize ({{count}} hidden)",
     "done": "Done",

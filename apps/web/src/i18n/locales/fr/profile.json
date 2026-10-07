@@ -17,8 +17,7 @@
   },
   "situation": {
     "title": "Ma situation",
-    "purpose": "Votre âge, vos revenus et vos charges personnalisent le profil de risque, le matelas conseillé et la page Conseils. Rien n'en sort de votre instance, et tout est facultatif.",
-    "serverHint": "Enregistré sur votre compte (synchronisé entre vos appareils).",
+    "purpose": "Votre âge, vos revenus et vos charges personnalisent le profil de risque, le matelas conseillé et la page Conseils. Tout est facultatif.",
     "saveFailed": "Enregistrement impossible.",
     "save": "Enregistrer",
     "unsaved": "Modifications non enregistrées",

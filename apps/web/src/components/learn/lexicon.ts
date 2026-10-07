@@ -90,7 +90,7 @@ export const CONCEPT_VOCABULARY: TermPair[][] = [
   // 12. Measuring a holding
   [
     ['TRI (taux de rendement interne)', 'IRR (internal rate of return)'],
-    ['TTWR (rendement pondéré par le temps)', 'TWR (time-weighted return)'],
+    ['TWR (rendement pondéré par le temps)', 'TWR (time-weighted return)'],
     ['PRU', 'Average cost'],
     ['Valeur liquidative', 'Net asset value'],
     ['Écart de suivi', 'Tracking difference'],
