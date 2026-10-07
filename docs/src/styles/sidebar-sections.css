@@ -158,7 +158,7 @@
     --sidebar-section-mark: url('../assets/icons/sidebar/server.svg');
   }
 
-  /* Advanced procedures, inside it -- a wrench, for the five run once or never, by hand. */
+  /* Advanced procedures, inside it -- a wrench, for the three run once or never, by hand. */
   .sidebar-content ul:not(.top-level) > li:has(a[href*='/docs/administration/']) {
     --sidebar-section-mark: url('../assets/icons/sidebar/wrench.svg');
   }

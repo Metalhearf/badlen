@@ -237,8 +237,8 @@ administrator.
 The documentation site has the rest of it.
 [Install](docs/src/content/docs/docs/install) is what the other variables do and running
 behind a reverse proxy; [Administration](docs/src/content/docs/docs/administration) is
-reading the log when the stack does not come up, backups and restores, and moving the
-database to a new PostgreSQL major.
+reading the log when the stack does not come up, backups and restores, and updating an
+instance.
 
 ## Tech stack
 

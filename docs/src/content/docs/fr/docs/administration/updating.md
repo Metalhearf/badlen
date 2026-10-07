@@ -77,7 +77,3 @@ Chaque mise à jour laisse sur la machine l'image qu'elle a remplacée, sans ét
 l'étiquette est passée à la nouvelle, et aussi grosse qu'elle est : près de 800 Mo pièce.
 `docker image prune` emporte celles qui n'ont pas d'étiquette et rien d'autre ; aucune image
 qu'utilise un conteneur n'est sans étiquette.
-
-Quand l'image `postgres` elle-même change de version majeure, cette page ne suffit plus :
-[Montée de version PostgreSQL](/fr/docs/administration/postgresql-major/) est l'opération qui n'est pas
-un `docker compose up`.

@@ -69,7 +69,3 @@ following the tags becomes a choice.
 Every update leaves the image it replaced on the machine, untagged, since only the tag moved to the
 new one, and as big as it is: close to 800 MB apiece. `docker image prune` takes the untagged ones
 away and nothing else; no image any container is using is untagged.
-
-When the `postgres` image itself changes major version, this page is not enough:
-[PostgreSQL major upgrade](/docs/administration/postgresql-major/) is the operation that is not a
-`docker compose up`.
