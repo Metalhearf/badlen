@@ -126,14 +126,14 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
 
   <Hero lang={lang} />
 
-  <!-- ---- The walk ------------------------------------------------------------- -->
-  <!--
+  {/* ---- The walk ------------------------------------------------------------- */}
+  {/*
     `id="tour"` is an address rather than a label: the second button of the first screen
     jumps here, and it is the section that is wanted and not its heading. The heading keeps
     its own id because `aria-labelledby` needs one, and the two are separate on purpose --
     a reader who follows the button lands on the whole block, heading included, and
     `scroll-padding-top` in `verre.css` stops it under the bar rather than behind it.
-  -->
+  */}
   <section
     id="tour"
     class="mx-auto max-w-[82rem] px-6 py-24 sm:py-32"
@@ -169,7 +169,7 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
     </ol>
   </section>
 
-  <!-- ---- The course beside the figures ---------------------------------------- -->
+  {/* ---- The course beside the figures ---------------------------------------- */}
   <section
     class="mx-auto grid max-w-[82rem] items-center gap-12 px-6 pb-24 sm:pb-32 lg:grid-cols-2 lg:gap-20"
     aria-labelledby="aside-title"
@@ -211,7 +211,7 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
     </div>
   </section>
 
-  <!-- ---- How a figure arrives ------------------------------------------------- -->
+  {/* ---- How a figure arrives ------------------------------------------------- */}
   <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="ways-title">
     <h2 id="ways-title" class="text-h2 font-semibold text-balance" data-reveal>
       {c.ways.title}
@@ -250,8 +250,8 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
     </p>
   </section>
 
-  <!-- ---- And now what it does not do ------------------------------------------ -->
-  <!--
+  {/* ---- And now what it does not do ------------------------------------------ */}
+  {/*
     One paragraph and one link, where five limits in two kinds stood. The five are written
     down in `start-here/limits.md`, which is also where this one is argued with its
     citations and is the page this links to; a front page that spends its last section
@@ -263,7 +263,7 @@ const isStrong = (p: Piece): p is { strong: string } => typeof p !== 'string' &&
     it and one paragraph left two thirds of it empty, which reads as a section that lost
     something. The heading takes the left and the answer the right, the way the course
     section above does, and the block is as tall as what is in it.
-  -->
+  */}
   <section class="mx-auto max-w-[82rem] px-6 pb-24 sm:pb-32" aria-labelledby="limits-title">
     <div
       class="grid gap-8 rounded-2xl bg-ground-2 px-6 py-12 ring-1 ring-edge sm:px-12 sm:py-16 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-16"

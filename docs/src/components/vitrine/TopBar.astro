@@ -105,42 +105,42 @@ const b = c.bar;
 
 <header class="bar" data-bar={lifted ? undefined : true} data-lifted={lifted ? true : undefined}>
   <div class="bar__in">
-    <!--
+    {/*
       The mark and the name, as one link home. The name is a word and not a picture, so the
       link is read out as "Badlen" with nothing added; the mark beside it is hidden from
       assistive technology because it says the same thing a second time. Below the narrow
       step the name goes and the mark alone stands, which is why the link carries a label
       of its own: a link whose only content is a hidden glyph has no name at all.
-    -->
+    */}
     <a class="bar__home" href={c.home} aria-label={b.home}>
       <span class="bar__mark" aria-hidden="true" set:html={logo} />
       <span class="bar__name">Badlen</span>
     </a>
 
     <nav class="bar__nav" aria-label={b.nav}>
-      <!--
+      {/*
         The long word, and a short one for the narrowest screens. Only one of the two is
         ever drawn, and the long one is the link's accessible name at every width: it goes
         out of the drawing rather than out of the document, and the short one is hidden
         from assistive technology so the link is never read out twice.
-      -->
+      */}
       <a class="bar__link bar__link--docs" href={b.docs.href}>
         <span class="bar__word">{b.docs.label}</span>
         <span class="bar__short" aria-hidden="true">{b.docsShort}</span>
       </a>
-      <!--
+      {/*
         The repository is the mark and the word side by side at full width, and the mark
         alone below the narrow step. The word is the accessible name at both widths, so
         what is read out never changes with the window.
-      -->
+      */}
       <a class="bar__link bar__link--mark" href={b.source.href}>
         <span class="bar__ico" aria-hidden="true" set:html={github} />
         <span class="bar__word">{b.source.label}</span>
       </a>
     </nav>
 
-    <!-- The links are the page, the two switches are the reader's own settings. A hairline
-         says so without a word, which is the cheapest way to say it. -->
+    {/* The links are the page, the two switches are the reader's own settings. A hairline
+         says so without a word, which is the cheapest way to say it. */}
     <span class="bar__rule" aria-hidden="true"></span>
 
     <div class="bar__ctls">
@@ -150,11 +150,11 @@ const b = c.bar;
   </div>
 </header>
 
-<!--
+{/*
   Only for a bar that has a first screen to float over. A lifted one carries no `data-bar`,
   so this finds nothing and returns: the state is the markup's, and no listener is attached
   to a page that cannot scroll.
--->
+*/}
 <script is:inline>
   (() => {
     const bar = document.querySelector('[data-bar]');

@@ -122,40 +122,40 @@ const c = copy[lang].hero;
 const shapeOf = (image: ImageMetadata) => image.width / image.height;
 ---
 
-<!-- ---- The claim, and the evidence beside it -------------------------------- -->
-<!--
+{/* ---- The claim, and the evidence beside it -------------------------------- */}
+{/*
   A section and not a `<header>`, since `TopBar.astro` arrived. A `<header>` that is a
   child of the body is the document's `banner` landmark, and a page with two banners is a
   page where a reader listing the landmarks is asked which of them is the top of the page.
   The bar is the banner -- it is what every one of the eleven pages measured puts there --
   and this is the first screen of the content.
--->
+*/}
 <section class="split">
   <div class="split__halo" aria-hidden="true"></div>
 
   <div class="split__grid mx-auto max-w-[82rem] px-6">
     <div class="split__say">
-      <!--
+      {/*
         The labels, and nothing before them. The mark and the name stood here until the
         bar took them over: `TopBar.astro` draws both at the top left of every screen of
         this page, 130 pixels above this line and in the same column, and the same lockup
         twice on one screen is a page introducing itself to a reader who has already read
         the introduction. What the first screen owes is the claim; what it is, and who
         made it, the bar says and goes on saying.
-      -->
+      */}
       <p class="font-mono text-micro uppercase text-ink-faint">{c.badge}</p>
 
       <h1 class="mt-7 text-split font-semibold text-balance">{c.title}</h1>
 
       <p class="mt-6 max-w-[34rem] text-base text-ink-soft">{c.lead}</p>
 
-      <!--
+      {/*
         One icon each, both before their words: the terminal qualifies the action, the
         screen and its thumbnails name where the second one lands, and neither is a
         direction. Both are hidden from assistive technology -- each one restates the
         label beside it, and a second reading of the same thing is noise in a screen
         reader.
-      -->
+      */}
       <div class="mt-9 flex flex-wrap items-center gap-3">
         <a
           class="inline-flex items-center gap-2.5 rounded-lg bg-green px-6 py-3.5 text-label font-semibold tracking-wide text-green-ink transition-transform duration-150 hover:-translate-y-px"
@@ -173,25 +173,25 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
         </a>
       </div>
 
-      <!--
+      {/*
         Three facts and no separator between them. A rule or a dot drawn by a `::before` is
         in the flow of the line, and the moment the line wraps it is a mark hanging off the
         left edge with nothing before it. Space is the separator, and it never wraps wrong.
-      -->
+      */}
       <ul class="mt-9 flex flex-wrap gap-x-10 gap-y-2 font-mono text-micro uppercase text-ink-faint">
         {c.facts.map((f) => <li>{f}</li>)}
       </ul>
     </div>
 
     <div class="split__deck">
-      <!--
+      {/*
         The widths are the boxes the deck actually draws, not the ones its columns suggest:
         `.split__deck` is its own column plus 12vw and each pane a share of that, so the
         front one is 828 css pixels at 1440 and 879 at 1920 where the column is 768. A
         `width` under that is not a smaller file, it is the browser enlarging the largest
         file it was given -- which is what these three were doing, at 0.71 to 0.88 of a
         pixel each.
-      -->
+      */}
       <div class="deck__back" aria-hidden="true">
         <GlassFrame
           src={performance}

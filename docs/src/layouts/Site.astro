@@ -110,11 +110,11 @@ const alternates = paths && [
       )
     }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <!--
+    {/*
       `is:inline` because Astro otherwise bundles the script and drops `src` and the
       `data-*` attributes with it. `data-domains` keeps it silent anywhere but badlen.fr,
       so reading this page on localhost measures and sends nothing.
-    -->
+    */}
     <script is:inline defer {...umamiAttrs}></script>
     <slot name="head" />
   </head>
