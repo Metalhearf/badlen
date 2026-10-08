@@ -18,6 +18,16 @@ afterEach(() => {
 });
 
 const flat = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+/**
+ * What one of the screen's information marks says.
+ *
+ * `InfoDot` draws its card on hover and on focus and nowhere else, so a sentence folded
+ * behind one is in no `textContent` at rest. It is in the mark's own accessible name,
+ * which is both where a screen reader finds it and the only reading that proves the mark
+ * is reachable at all: a mark with no name would not answer this query.
+ */
+const behindMark = (name: RegExp) =>
+  flat(screen.getByRole('img', { name }).getAttribute('aria-label'));
 /** The same, with runs of space collapsed: for an assertion that spans two nodes. */
 const said = () => flat(document.body.textContent).replace(/ +/g, ' ');
 
@@ -46,13 +56,24 @@ describe('NetSalary : pour qui le chiffre vaut', () => {
    * self-employed reader must not hold their own payslip against this screen and find it
    * wrong with nothing having told them. The sentence sits with the amount, which is what
    * they are looking at, and it names the two readers it is not for.
+   *
+   * It is split and not folded, which is the whole of what this test is for. Every other
+   * explanation on this screen is behind an information mark; this one is half in print,
+   * because the reader it protects is exactly the reader who has no reason to hover — a
+   * fonctionnaire does not know this figure is not theirs until something says so. What
+   * is in print is who the figure is for; what is behind the mark is the qualification,
+   * which only somebody already inside the private sector is checking.
    */
   it('dit a cote du montant pour qui il vaut, et pour qui il ne vaut pas', () => {
     render();
     const body = flat(document.body.textContent);
     expect(body).toContain('2 374,79 €');
-    expect(body).toContain('salarié du secteur privé affilié au régime général');
-    expect(body).toContain('Ni la fonction publique, ni les indépendants');
+    // In print, never behind the mark: the reader this protects is the one who does not
+    // know they should hover.
+    expect(body).toContain('Pour un salarié du secteur privé');
+    // The qualification is what the mark carries, and it still names the two readers the
+    // figure is not for.
+    expect(behindMark(/Régime général/)).toContain('Ni la fonction publique, ni les indépendants');
   });
 
   /** And nothing asks the question any more, in either of the two shapes it had. */
@@ -80,7 +101,7 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
     expect(box(/Brut par heure/).value).toBe('19.78');
     expect(box(/Brut par mois/).value).toBe('3000');
     expect(box(/Brut par an/).value).toBe('36000');
-    expect(flat(document.body.textContent)).toContain('151,67 h par mois');
+    expect(behindMark(/durée légale/)).toContain('151,67 h par mois');
   });
 
   it('fait suivre les deux autres quand le lecteur tape dans l annuel', () => {
@@ -108,7 +129,7 @@ describe('NetSalary : le brut par heure, par mois et par an', () => {
     render();
     open();
     fireEvent.change(screen.getByLabelText(/Quotité de travail/), { target: { value: '50' } });
-    expect(flat(document.body.textContent)).toContain('75,83 h par mois');
+    expect(behindMark(/durée légale/)).toContain('75,83 h par mois');
 
     // The month the reader typed does not move when the contract does: 3 000 EUR for a
     // half time is simply a higher rate per hour.
@@ -218,10 +239,60 @@ describe('NetSalary : la phrase qui reste', () => {
    */
   it('fait baisser le net d un cadre, prevoyance payee par l employeur comprise', () => {
     render();
-    expect(said()).toContain('la prévoyance de 1,5 % sur la tranche A, payée par ');
+    expect(behindMark(/retraite complémentaire/)).toContain(
+      'la prévoyance de 1,5 % sur la tranche A, payée par ',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Cadre' }));
     // Still 3 000 EUR of gross, and 5.09 EUR less in the hand than a non-cadre: 4.37 of
     // CSG-CRDS on a cover the reader does not pay, and 0.72 of APEC.
     expect(said()).toContain('2 369,71 €');
+  });
+});
+
+/**
+ * Everything else on this screen, folded.
+ *
+ * The explanations were six paragraphs printed under the controls they explain, which is
+ * a form a reader has to read rather than fill. They are behind `InfoDot` now, the one
+ * information mark the rest of the application explains things with — which means two
+ * things have to hold at once and neither is visible at rest: the sentence is no longer
+ * in print, and it is still reachable. A sentence folded behind a mark with no accessible
+ * name would pass the first half and have been deleted as far as a screen reader, or a
+ * keyboard, is concerned.
+ */
+describe('NetSalary : ce qui est replie derriere une marque', () => {
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
+
+  it('ne laisse plus les explications en clair sur la page', () => {
+    render();
+    open();
+    const body = said();
+    for (const sentence of [
+      'heure est comptée sur la durée légale',
+      'Depuis 2019 les deux statuts cotisent',
+      'Alsace-Moselle, temps partiel, mutuelle',
+      'cotisation maladie salariale',
+      'Ce taux est imprimé sur votre bulletin',
+      'Ni la fonction publique, ni les indépendants',
+    ]) {
+      expect(body).not.toContain(sentence);
+    }
+  });
+
+  it('les garde derriere une marque nommee et atteignable au clavier', () => {
+    render();
+    open();
+    for (const name of [
+      /durée légale/,
+      /retraite complémentaire/,
+      /Alsace-Moselle, temps partiel/,
+      /cotisation maladie salariale/,
+      /barème par défaut est voté/,
+      /Régime général/,
+    ]) {
+      // `getByRole` fails on its own when no mark carries the name; the tab stop is the
+      // other half, a named thing nothing can reach being no better than an unnamed one.
+      expect(screen.getByRole('img', { name }).getAttribute('tabindex')).toBe('0');
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { DEFAULT_TAX_RATES, defaultTaxRates } from '@badlen/shared';
 import { WealthSim } from './WealthSim';
@@ -23,13 +23,19 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** The value of one of the simulator's numeric fields, as the reader reads it. */
+/**
+ * The value of one of the simulator's numeric fields, as the reader reads it.
+ *
+ * Found by the name the field carries and not by the shape `NumberField` happens to draw
+ * it in: a label may wrap its box or name it with `htmlFor`, and this file has an opinion
+ * about neither. It used to walk `<label>` elements for a `<span>` holding the words, and
+ * a field that grew an explanation mark beside its label — which moved the words out of
+ * the wrapper and into a label of their own — made it report that no such field exists.
+ */
 function field(label: string): number {
-  const box = Array.from(document.querySelectorAll('label')).find(
-    (l) => l.querySelector('span')?.textContent === label,
-  );
+  const box = screen.queryByLabelText(label) as HTMLInputElement | null;
   if (!box) throw new Error(`aucun champ intitulé « ${label} »`);
-  return Number(box.querySelector('input')!.value);
+  return Number(box.value);
 }
 
 describe("the simulator's opening rates", () => {

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
 import { activeLocale } from '../../lib/format';
@@ -9,6 +9,13 @@ import { InfoDot } from '../HoverCard';
 
 interface NumberFieldShape {
   label: string;
+  /**
+   * The sentence that explains the field, folded behind the house information mark
+   * beside its label rather than printed under the box. A calculator that answers every
+   * question a field could raise in plain text underneath it ends up more explanation
+   * than form; the mark keeps the answer one hover or one tab stop away.
+   */
+  hint?: string;
   step?: number;
   min?: number;
   max?: number;
@@ -44,8 +51,9 @@ type NumberFieldProps =
 
 /** Big editorial number input with unit and up/down steppers (used across calculators). */
 export function NumberField(props: NumberFieldProps) {
-  const { label, value, onChange, step = 1, min = 0, max, unit, decimals = 0 } = props;
+  const { label, hint, value, onChange, step = 1, min = 0, max, unit, decimals = 0 } = props;
   const { t } = useTranslation('tools');
+  const fieldId = useId();
   const clamp = (v: number) => {
     if (Number.isNaN(v)) return min;
     let n = v;
@@ -57,12 +65,20 @@ export function NumberField(props: NumberFieldProps) {
   // nothing, which is the only reading that gives both arrows somewhere to go.
   const stepFrom = (delta: number) => onChange(clamp((value ?? min) + delta));
   return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
+    <div className="block">
+      {/* The label is its own element beside the mark rather than around it, and the
+          field is named through `htmlFor`: an `InfoDot` inside a wrapping `<label>` is
+          part of that label's text alternative, so the whole explanation would be read
+          out as the field's own name. Same shape, and the same reason, as `Field`. */}
+      <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        <label htmlFor={fieldId} className="min-w-0">
+          {label}
+        </label>
+        {hint && <InfoDot text={hint} title={label} />}
       </span>
       <div className="flex items-center gap-2 border-b py-1">
         <input
+          id={fieldId}
           type="number"
           value={value ?? ''}
           step={step}
@@ -103,7 +119,7 @@ export function NumberField(props: NumberFieldProps) {
           </button>
         </div>
       </div>
-    </label>
+    </div>
   );
 }
 

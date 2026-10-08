@@ -14,6 +14,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, SourceNote, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
+import { InfoDot } from '../HoverCard';
 import { IconCaretUp } from '../icons';
 import { Button, Card, Chip, LinkPill, Switch } from '../ui';
 
@@ -21,7 +22,7 @@ import { Button, Card, Chip, LinkPill, Switch } from '../ui';
  * Gross to net, for one employee of the French private sector.
  *
  * The schedule and the arithmetic are in `@badlen/shared`'s `payroll.ts`, pinned there
- * against the Urssaf's own model. This file is the screen, and three of its decisions are
+ * against the Urssaf's own model. This file is the screen, and four of its decisions are
  * the point of the tool rather than details of it:
  *
  * **Who it is for is said beside the figure, not asked before it.** A fonctionnaire and a
@@ -34,6 +35,16 @@ import { Button, Card, Chip, LinkPill, Switch } from '../ui';
  * The sentence under the amount says it instead, and it sits with the amount because that
  * is where the mistake would be made — a reader holding their own payslip against this
  * screen is looking at the figure, not at the field they filled three steps ago.
+ *
+ * **What explains is folded, what warns is not.** Every other sentence this screen used to
+ * print — how the hour is counted, what a cadre pays that a non-cadre does not, what the
+ * special cases hold, why the withholding box is empty — answers a question, and a reader
+ * who is not asking it was reading a form made of paragraphs. They are behind `InfoDot`,
+ * the one information mark the rest of the application explains things with, each on the
+ * control it is about. The sentence above is the exception and is split rather than
+ * folded: who the figure is for stays in print, the qualification goes behind the mark.
+ * A warning nobody sees is not a warning, and the one reader it is for is precisely the
+ * one who does not know they should hover.
  *
  * **The amount is asked three ways at once.** Hourly, monthly and yearly are one number
  * in three units: the monthly figure is the state and the other two are derived, so typing
@@ -97,7 +108,6 @@ export function NetSalary() {
   const [extrasOpen, setExtrasOpen] = useState(false);
   const extrasPanelId = useId();
   const alsaceLabelId = useId();
-  const alsaceHelpId = useId();
 
   /**
    * The hours a month of this contract is, and the bridge between the three amounts.
@@ -179,9 +189,22 @@ export function NetSalary() {
               head between two screens of this one tool; here they type into whichever box
               their own figure is in and read the other two. Each box is a view of
               `monthlyGross`, so there is no unit stored anywhere to disagree with an
-              amount. */}
+              amount.
+
+              The basis of the hour is stated rather than assumed, and it moves with the
+              contractual share because that is the figure the hour is actually counted
+              on. It is behind the mark on the field it is the basis of: it answers a
+              question about this box, and a reader who is not asking it reads three boxes
+              rather than three boxes and a paragraph. The hours are interpolated from
+              `payroll.ts` and never written into the locale files, for the reason
+              `noteValues` gives above. */}
           <NumberField
             label={t('netSalary.field.gross.hour')}
+            hint={t(workingTime === 100 ? 'netSalary.hoursBasis' : 'netSalary.hoursBasisPartTime', {
+              weekly: formatNumber(LEGAL_WEEKLY_HOURS),
+              hours: formatNumber(monthlyHours, { decimals: 2 }),
+              share: formatPercent(workingTime, 0),
+            })}
             value={round2(hourlyGross)}
             onChange={(v) => setMonthlyGross(v * monthlyHours)}
             step={1}
@@ -207,66 +230,61 @@ export function NetSalary() {
             decimals={2}
             unit="€"
           />
-          {/* The basis of the hour, stated rather than assumed, and it moves with the
-              contractual share because that is the figure the hour is actually counted
-              on. The hours are interpolated from `payroll.ts` and never written into the
-              locale files, for the reason `noteValues` gives above. */}
-          <p className="-mt-2 measure-line text-xs leading-relaxed text-ink-faint">
-            {t(workingTime === 100 ? 'netSalary.hoursBasis' : 'netSalary.hoursBasisPartTime', {
-              weekly: formatNumber(LEGAL_WEEKLY_HOURS),
-              hours: formatNumber(monthlyHours, { decimals: 2 }),
-              share: formatPercent(workingTime, 0),
+
+          {/* A field whose effect is almost nil, saying so behind its own mark. A cadre
+              looks for the field, finds it, and finds the reason it changes so little one
+              hover away — which is worth more than the field being absent and the question
+              going unanswered, and costs every other reader no paragraph. */}
+          <ChipGroup
+            label={t('netSalary.field.status')}
+            hint={t('netSalary.statusNote', {
+              apec: formatPercent(PAYROLL_RATES.apecPct, 3),
+              cover: formatPercent(PAYROLL_RATES.executiveDeathCoverT1Pct, 1),
+              cost: formatEur(
+                PAYROLL_RATES.executiveDeathCoverT1Pct *
+                  0.01 *
+                  PAYROLL_RATES.pmss *
+                  csgCrdsPct *
+                  0.01,
+              ),
             })}
-          </p>
+            options={[
+              { value: false, label: t('netSalary.status.nonExecutive') },
+              { value: true, label: t('netSalary.status.executive') },
+            ]}
+            value={executive}
+            onChange={setExecutive}
+          />
 
           <div>
-            <ChipGroup
-              label={t('netSalary.field.status')}
-              options={[
-                { value: false, label: t('netSalary.status.nonExecutive') },
-                { value: true, label: t('netSalary.status.executive') },
-              ]}
-              value={executive}
-              onChange={setExecutive}
-            />
-            {/* A field whose effect is almost nil, saying so. A cadre looks for it, finds
-                it, and learns why it changes so little — which is worth more than the
-                field being absent and the question going unanswered. */}
-            <p className="mt-2 measure-line text-xs leading-relaxed text-ink-faint">
-              {t('netSalary.statusNote', {
-                apec: formatPercent(PAYROLL_RATES.apecPct, 3),
-                cover: formatPercent(PAYROLL_RATES.executiveDeathCoverT1Pct, 1),
-                cost: formatEur(
-                  PAYROLL_RATES.executiveDeathCoverT1Pct *
-                    0.01 *
-                    PAYROLL_RATES.pmss *
-                    csgCrdsPct *
-                    0.01,
-                ),
-              })}
-            </p>
-          </div>
-
-          <div>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-expanded={extrasOpen}
-              aria-controls={extrasOpen ? extrasPanelId : undefined}
-              onClick={() => setExtrasOpen((it) => !it)}
-            >
-              {t('netSalary.extras.toggle')}
-              {/* The caret points at the panel: down while it is closed, up while it is
-                  open. `aria-hidden` because `aria-expanded` on the button already says
-                  the same thing to a reader working by ear. */}
-              <IconCaretUp
-                width={14}
-                height={14}
-                aria-hidden
-                className={extrasOpen ? '' : 'rotate-180'}
-              />
-            </Button>
-            <p className="mt-1.5 text-xs text-ink-faint">{t('netSalary.extras.summary')}</p>
+            {/* What is behind the button, beside the button. It was a line of its own
+                underneath, which is four words a reader has to read every time to learn
+                nothing they could not learn by pressing the button, and which stayed on
+                screen naming the four fields once the panel was open and labelling
+                them. The gap is wider than this app's usual one: under a coarse pointer
+                the mark stretches an invisible 44px square well past its own 14px, and at
+                6px that square would take the last pixels of the button beside it. */}
+            <span className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                aria-expanded={extrasOpen}
+                aria-controls={extrasOpen ? extrasPanelId : undefined}
+                onClick={() => setExtrasOpen((it) => !it)}
+              >
+                {t('netSalary.extras.toggle')}
+                {/* The caret points at the panel: down while it is closed, up while it is
+                    open. `aria-hidden` because `aria-expanded` on the button already says
+                    the same thing to a reader working by ear. */}
+                <IconCaretUp
+                  width={14}
+                  height={14}
+                  aria-hidden
+                  className={extrasOpen ? '' : 'rotate-180'}
+                />
+              </Button>
+              <InfoDot text={t('netSalary.extras.summary')} title={t('netSalary.extras.toggle')} />
+            </span>
             {extrasOpen && (
               <div id={extrasPanelId} className="mt-4 flex flex-col gap-5">
                 <div>
@@ -274,24 +292,21 @@ export function NetSalary() {
                       the switch carrying an `aria-label` nobody with eyes can read: a
                       bare toggle between two labelled fields says nothing about what it
                       turns on. */}
-                  <span
-                    id={alsaceLabelId}
-                    className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint"
-                  >
-                    {t('netSalary.field.alsace')}
+                  <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                    <span id={alsaceLabelId} className="min-w-0">
+                      {t('netSalary.field.alsace')}
+                    </span>
+                    {/* The three departments and the rate they still pay, behind the mark
+                        rather than under the switch: a reader outside them has nothing to
+                        read, and one of them has the whole sentence one hover away. The
+                        mark carries it as its own accessible name, so it no longer has to
+                        be tied to the switch with `aria-describedby`. */}
+                    <InfoDot
+                      text={t('netSalary.field.alsaceHelp', noteValues())}
+                      title={t('netSalary.field.alsace')}
+                    />
                   </span>
-                  <Switch
-                    checked={alsace}
-                    onChange={setAlsace}
-                    labelledBy={alsaceLabelId}
-                    describedBy={alsaceHelpId}
-                  />
-                  <p
-                    id={alsaceHelpId}
-                    className="mt-1.5 measure-line text-xs leading-relaxed text-ink-faint"
-                  >
-                    {t('netSalary.field.alsaceHelp', noteValues())}
-                  </p>
+                  <Switch checked={alsace} onChange={setAlsace} labelledBy={alsaceLabelId} />
                 </div>
                 <NumberField
                   label={t('netSalary.field.workingTime')}
@@ -324,9 +339,12 @@ export function NetSalary() {
                   decimals={2}
                   unit="€"
                 />
+                {/* Why the box is empty and stays empty, behind the mark on the box it
+                    is about. */}
                 <NumberField
                   optional
                   label={t('netSalary.field.withholding')}
+                  hint={t('netSalary.field.withholdingHelp')}
                   value={withholding}
                   onChange={setWithholding}
                   placeholder={t('netSalary.field.unstated')}
@@ -336,9 +354,6 @@ export function NetSalary() {
                   decimals={1}
                   unit="%"
                 />
-                <p className="-mt-2 measure-line text-xs leading-relaxed text-ink-faint">
-                  {t('netSalary.field.withholdingHelp')}
-                </p>
               </div>
             )}
           </div>
@@ -377,9 +392,17 @@ export function NetSalary() {
           {/* What the scheme selector used to say by refusing two of its three values,
               said once where the figure is. A reader checking their own payslip against
               this screen is looking at the amount; a condition three fields above it is a
-              condition they filled in and stopped reading. */}
-          <p className="mt-3 measure-line text-xs leading-relaxed text-ink-faint">
-            {t('netSalary.covers')}
+              condition they filled in and stopped reading.
+
+              It is the one sentence on this screen that is NOT folded away, and the split
+              is where the care goes: who the figure is for stays in print beside the
+              figure, because a fonctionnaire who does not hover reads a private-sector net
+              with nothing on screen saying so. What is behind the mark is the
+              qualification — the scheme, the contract, the place, the month — which only a
+              reader already inside the private sector is checking. */}
+          <p className="mt-3 flex items-center gap-1.5 measure-line text-xs leading-relaxed text-ink-faint">
+            <span>{t('netSalary.covers')}</span>
+            <InfoDot text={t('netSalary.coversDetail')} />
           </p>
 
           <div className="mt-5 mb-5 flex flex-wrap justify-center gap-2">
@@ -563,16 +586,20 @@ function ChipGroup<T extends string | boolean>({
   options,
   value,
   onChange,
+  hint,
 }: {
   label: string;
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  /** The sentence explaining the choice, behind the house mark beside its heading. */
+  hint?: string;
 }) {
   return (
     <div role="group" aria-label={label}>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
+      <span className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        <span className="min-w-0">{label}</span>
+        {hint && <InfoDot text={hint} title={label} />}
       </span>
       <div className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
         {options.map((option) => (

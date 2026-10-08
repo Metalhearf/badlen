@@ -104,7 +104,8 @@
       "summary": "Alsace-Moselle, temps partiel, mutuelle, prélèvement à la source."
     },
     "netTitle": "Net avant impôt, par mois",
-    "covers": "Ce chiffre vaut pour un salarié du secteur privé affilié au régime général : contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Ni la fonction publique, ni les indépendants : leur paie suit un autre modèle, et ce chiffre serait faux pour eux.",
+    "covers": "Pour un salarié du secteur privé.",
+    "coversDetail": "Régime général : contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Ni la fonction publique, ni les indépendants : leur paie suit un autre modèle, et ce chiffre serait faux pour eux.",
     "netAlso": "{{hour}} de l'heure · {{year}} sur douze mois",
     "netAfterTax": "Net à payer après impôt, à {{rate}} : {{amount}}",
     "pill": {

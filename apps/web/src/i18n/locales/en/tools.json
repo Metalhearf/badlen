@@ -104,7 +104,8 @@
       "summary": "Alsace-Moselle, part time, company health cover, tax withholding."
     },
     "netTitle": "Net before tax, per month",
-    "covers": "This figure is for an employee of the private sector under the general scheme: a French contract in mainland France, paid monthly, executive (cadre) or not, full time or part time. Not the public sector and not the self-employed: their pay follows another model, and this figure would be wrong for them.",
+    "covers": "For an employee of the private sector.",
+    "coversDetail": "Under the general scheme: a French contract in mainland France, paid monthly, executive (cadre) or not, full time or part time. Not the public sector and not the self-employed: their pay follows another model, and this figure would be wrong for them.",
     "netAlso": "{{hour}} an hour · {{year}} over twelve months",
     "netAfterTax": "Net after tax, at {{rate}}: {{amount}}",
     "pill": {
