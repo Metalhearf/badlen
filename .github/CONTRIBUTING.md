@@ -579,6 +579,13 @@ says what it starts and why.
 - Write concise, imperative commit subjects (for example, "Add cost basis to positions view").
 - Keep prose in English. Avoid em dashes and en dashes; use commas, parentheses, semicolons or
   separate sentences instead.
+- A section heading names what is under it: a noun phrase, a case (`When a price is old`), a reason
+  (`Why every account is listed`), a mechanism (`How the figure is read back`). Not an interrogative
+  clause standing where its own subject belongs (`What it totals`, `Ce qu'il totalise`). A heading
+  may be a whole question, in the reader's person and with its question mark, on the FAQ and on the
+  troubleshooting page and nowhere else.
+  [`apps/api/src/common/section-headings.test.ts`](https://github.com/Metalhearf/badlen/blob/main/apps/api/src/common/section-headings.test.ts)
+  holds the form and says what it cannot see.
 
 ## License
 

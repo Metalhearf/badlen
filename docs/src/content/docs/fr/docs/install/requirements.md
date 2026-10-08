@@ -1,6 +1,6 @@
 ---
 title: Prérequis
-description: Ce qu'il faut à la machine avant d'installer Badlen, et ce qu'est la pile une fois qu'elle tourne.
+description: La machine qu'il faut avant d'installer Badlen, et la pile qu'il devient une fois en marche.
 sidebar:
   order: 1
 ---
@@ -30,7 +30,7 @@ machine et non un minimum certifié, et ce qu'ils tranchent est l'ordre de grand
 centaines de mégaoctets pour tourner, près d'un gigaoctet pour compiler. La compilation
 est le plancher, pas le service.
 
-## Ce qui tourne
+## Les deux conteneurs
 
 La pile, c'est deux conteneurs. L'un est PostgreSQL 18. L'autre est l'application, qui
 sert l'interface compilée et son API depuis la même origine, si bien qu'il y a une image,

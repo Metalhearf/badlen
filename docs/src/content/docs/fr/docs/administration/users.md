@@ -7,11 +7,11 @@ description: L'onglet d'administration liste chaque compte de l'instance, ce que
 [Inscriptions ouvertes](/fr/docs/administration/registration/) dit d'où vient ce rôle et pourquoi
 l'onglet peut n'être pas là du tout.
 
-## Ce que dit le tableau
+## Une ligne par compte
 
 Une ligne par compte de l'instance, le plus ancien d'abord :
 
-| Colonne            | Ce qu'elle porte                                                                   |
+| Colonne            | Contenu                                                                            |
 | ------------------ | ---------------------------------------------------------------------------------- |
 | Utilisateur        | le nom d'utilisateur, le nom complet et l'email, avec `(vous)` sur votre ligne     |
 | Rôle               | `Admin`, `Utilisateur`, ou `Démo` pour le compte de démonstration en lecture seule |
@@ -40,7 +40,7 @@ Deux suppressions sont refusées net :
   ignore le compte de démonstration, qui est en lecture seule et n'administre rien, si bien qu'un
   badge d'admin sur lui ne tient jamais lieu d'un vrai.
 
-## D'où vient le premier administrateur
+## La promotion automatique au démarrage
 
 Rien n'accorde le rôle depuis l'interface. À chaque démarrage l'application compte les
 administrateurs réels, hors démonstration, et quand il n'y en a aucun elle promeut le plus ancien

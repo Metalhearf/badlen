@@ -20,7 +20,7 @@ JSON export of your whole account over `POST /api/data/import`. See
 [Taking backups](/docs/administration/backups/).
 :::
 
-## What a line has to be
+## The shape of a line
 
 The route takes no raw file. It takes an account id and an array of normalised lines, and
 turning a broker file into them is the caller's work.

@@ -373,7 +373,7 @@ so. The digit counts the patterns hold a field to are the columns' own (two deci
 eighteen for a held quantity, four for a rate), and they live in
 `apps/api/src/common/decimal-input.ts`, one shape per column shape.
 
-## Where the rest of this is written
+## The two directions from here
 
 This page is the map, and stops at the code. Two directions carry on from it. The rest of
 this site runs what is described above: [Docker Compose](/docs/install/docker-compose/) and

@@ -47,7 +47,7 @@ Ne restaurez pas un **autre** fichier dans l'espoir de combler le trou. Les deux
 lieu de se remplacer, et vous liriez un mélange de deux sauvegardes.
 :::
 
-## Ce qu'un compte restauré ne retrouve pas
+## Les deux choses qu'une restauration ne rend pas
 
 Un export ne porte aucune clé API et aucun second facteur, donc ni l'un ni l'autre ne revient.
 Émettez de nouvelles clés, et réenrôlez-vous dans votre application d'authentification ; votre

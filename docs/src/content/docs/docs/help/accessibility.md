@@ -7,7 +7,7 @@ No conformance level is claimed here: not WCAG A, not AA, not AAA. Nobody who de
 screen reader, a switch or magnification has tried this application, and four automated
 measurements are not an audit.
 
-## What is measured, and how to replay it
+## The four measurements, and how to replay them
 
 What is measured is narrower, and you can replay it: four tools in the repository's
 `tools/` directory walk every one of the 54 pages of a running instance and state facts.
@@ -36,7 +36,7 @@ those panels to ask whether focus goes in, stays in, leaves by a key and comes b
 each one measures, what it leaves out, and the measurement errors each has already paid
 for.
 
-## What none of it covers
+## The gaps these four leave
 
 Magnification to 400 % and reflow, cognitive load, error prevention, plain language, and
 most of the criteria an audit reads. The application plays no audio and no video, so

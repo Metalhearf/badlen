@@ -10,7 +10,7 @@ it, which on a household instance is after the second or third sign-up.
 The switch applies at once. A closed instance answers `403 Registration is closed` to a sign-up
 and the login screen stops offering the link; sessions already open are untouched.
 
-## Where the value lives
+## The two places, and their order
 
 Two places, and the order between them is what surprises people.
 

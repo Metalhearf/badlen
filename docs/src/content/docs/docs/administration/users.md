@@ -7,11 +7,11 @@ description: The administration tab lists every account on the instance, what ea
 [Open registration](/docs/administration/registration/) says where that role comes from and why the
 tab may not be there at all.
 
-## What the table says
+## One row per account
 
 One row per account on the instance, oldest first:
 
-| Column       | What it holds                                                           |
+| Column       | Contents                                                                |
 | ------------ | ----------------------------------------------------------------------- |
 | User         | the username, the full name and the email, with `(you)` on your own row |
 | Role         | `Admin`, `User`, or `Demo` for the read-only demonstration account      |
@@ -39,7 +39,7 @@ Two deletions are refused outright:
   demonstration account, which is read-only and administers nothing, so an admin badge on it never
   stands in for a real one.
 
-## Where the first administrator comes from
+## The automatic promotion at start
 
 Nothing grants the role from the interface. On every start the application counts the real,
 non-demonstration administrators, and when there are none it promotes the oldest account on the

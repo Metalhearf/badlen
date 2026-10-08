@@ -20,7 +20,7 @@ de tout votre compte par `POST /api/data/import`. Voyez
 [Sauvegarder](/fr/docs/administration/backups/).
 :::
 
-## Ce qu'une ligne doit être
+## La forme d'une ligne
 
 La route ne prend aucun fichier brut. Elle prend un identifiant de compte et un tableau de lignes
 normalisées, et transformer un fichier de courtier en celles-ci est le travail de l'appelant.

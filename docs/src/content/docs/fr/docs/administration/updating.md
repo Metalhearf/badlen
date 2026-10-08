@@ -21,7 +21,7 @@ et on ne défait pas une migration.
 L'installation se fait une fois, à [Premier démarrage](/fr/docs/install/first-start/). Ceci est la partie
 qui se répète.
 
-## Ce que coûte la seconde commande
+## Le coût de la seconde commande
 
 Pas les secondes d'un redémarrage. Le `pull` a changé les sources, donc l'image est bâtie depuis
 elles de nouveau, ce qui sur une petite machine de maison se compte en minutes plutôt qu'en
@@ -51,7 +51,7 @@ worker, si bien que la page qui revient est la nouvelle construction plutôt que
 la session comme les chiffres y survivent. L'ignorer entièrement ne coûte rien de plus que de rester
 sur l'ancienne interface jusqu'au rechargement suivant.
 
-## Quelle version tourne
+## La version en cours
 
 Réglages → À propos le dit, sur toute installation. Il lit le fichier `VERSION` commité dans le
 dépôt, que l'image emporte, si bien que cela fonctionne sur une construction faite depuis une

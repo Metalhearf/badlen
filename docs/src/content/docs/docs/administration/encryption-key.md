@@ -1,6 +1,6 @@
 ---
 title: Restoring under another key
-description: What a dump restored into an instance carrying a different SECRET_ENCRYPTION_KEY gives back, what it does not, and how to sign in anyway.
+description: The half of a dump that survives a restore into an instance carrying a different SECRET_ENCRYPTION_KEY, the half that does not, and how to sign in anyway.
 ---
 
 A `pg_dump` holds the ciphertext of the two encrypted columns and none of the key: the key is in
@@ -41,7 +41,7 @@ turning 2FA off still takes a code.
 If you would rather keep the second factor as it is, mint a fresh set of recovery codes from the
 same screen before you run out. That needs no code either, only the session you are already in.
 
-## What it costs
+## The cost of a lost key
 
 A key you no longer have costs you your provider keys and one round trip through 2FA for the
 accounts that had it. Neither loses a figure.

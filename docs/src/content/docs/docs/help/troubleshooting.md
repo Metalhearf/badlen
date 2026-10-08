@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: 'What goes wrong once the application is running: refusals, prices that will not move and a session that will not hold, with where each one is settled.'
+description: 'The things that go wrong once the application is running: refusals, prices that will not move and a session that will not hold, with where each one is settled.'
 sidebar:
   order: 2
 ---

@@ -7,7 +7,7 @@ Aucun niveau de conformité n'est revendiqué ici : ni WCAG A, ni AA, ni AAA. P
 dépend d'un lecteur d'écran, d'un contacteur ou d'un agrandissement n'a essayé cette
 application, et quatre mesures automatiques ne font pas un audit.
 
-## Ce qui est mesuré, et comment le rejouer
+## Les quatre mesures, et comment les rejouer
 
 Ce qui est mesuré est plus étroit, et vous pouvez le rejouer : quatre outils du répertoire
 `tools/` du dépôt parcourent chacune des 54 pages d'une instance en marche et énoncent des
@@ -37,7 +37,7 @@ le focus y entre, y reste, en sort par une touche et y revient.
 que chacun mesure, ce qu'il laisse de côté, et les erreurs de mesure que chacun a déjà
 payées.
 
-## Ce que rien de tout cela ne couvre
+## Les trous que ces quatre mesures laissent
 
 L'agrandissement à 400 % et la redistribution du contenu, la charge cognitive, la
 prévention des erreurs, le langage clair, et la plupart des critères que lit un audit.

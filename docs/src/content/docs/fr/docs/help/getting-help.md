@@ -1,6 +1,6 @@
 ---
 title: Obtenir de l'aide
-description: Où ouvrir un signalement, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être une issue publique.
+description: L'endroit où ouvrir un signalement, les cinq choses qui le rendent exploitable, et le seul type de problème qui ne doit jamais être une issue publique.
 sidebar:
   order: 3
 ---

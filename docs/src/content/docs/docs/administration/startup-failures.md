@@ -1,6 +1,6 @@
 ---
 title: Startup failures
-description: Why a misconfigured stack still reports the app as Up, which log to read instead, and the five lines that account for most first starts.
+description: A misconfigured stack that still reports the app as Up, the log to read instead, and the five lines that account for most first starts.
 ---
 
 The application container applies its migrations and then serves, and it takes itself down rather

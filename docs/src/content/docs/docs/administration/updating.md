@@ -20,7 +20,7 @@ undoing one.
 
 Installing happens once, at [First start](/docs/install/first-start/). This is the part that repeats.
 
-## What the second command costs
+## The cost of the second command
 
 Not the seconds a restart takes. The pull changed the sources, so the image is built from them
 again, which on a small home machine is minutes rather than seconds, most of it the interface being
@@ -46,7 +46,7 @@ worker first, so the page that comes back is the new build rather than the cache
 session and the figures survive it. Ignoring it entirely costs nothing beyond staying on the old
 interface until the next reload.
 
-## Which version is running
+## The running version
 
 Settings → About says so, on every installation. It reads the `VERSION` file committed in the
 repository, which the image carries, so it works on a build made from a downloaded source archive

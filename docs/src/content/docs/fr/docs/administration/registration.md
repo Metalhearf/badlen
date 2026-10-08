@@ -11,7 +11,7 @@ L'interrupteur s'applique aussitôt. Une instance fermée répond `403 Les inscr
 désactivées` à une inscription et l'écran de connexion cesse d'en proposer le lien ; les sessions
 déjà ouvertes ne sont pas touchées.
 
-## Où vit la valeur
+## Les deux endroits, et leur ordre
 
 À deux endroits, et c'est l'ordre entre les deux qui surprend.
 

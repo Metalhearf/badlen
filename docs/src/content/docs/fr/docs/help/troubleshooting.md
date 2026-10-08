@@ -1,6 +1,6 @@
 ---
 title: Dépannage
-description: "Ce qui ne va pas une fois l'application en marche : des refus, des cours qui ne bougent pas et une session qui ne tient pas, avec l'endroit où chacun se règle."
+description: "Les ennuis d'une application en marche : des refus, des cours qui ne bougent pas et une session qui ne tient pas, avec l'endroit où chacun se règle."
 sidebar:
   order: 2
 ---

@@ -1,6 +1,6 @@
 ---
 title: Restaurer sous une autre clé
-description: Ce qu'un dump restauré dans une instance portant une autre SECRET_ENCRYPTION_KEY rend, ce qu'il ne rend pas, et comment se connecter quand même.
+description: La moitié d'un dump qui survit à une restauration dans une instance portant une autre SECRET_ENCRYPTION_KEY, celle qui n'y survit pas, et comment se connecter quand même.
 ---
 
 Un `pg_dump` porte le chiffré des deux colonnes chiffrées et rien de la clé : la clé est dans votre
@@ -44,7 +44,7 @@ Si vous préférez garder le second facteur tel quel, frappez un jeu neuf de cod
 depuis le même écran avant d'être à court. Cela ne demande aucun code non plus, seulement la session
 dans laquelle vous êtes déjà.
 
-## Ce que cela coûte
+## Le coût d'une clé perdue
 
 Une clé que vous n'avez plus vous coûte vos clés de fournisseur et un aller-retour par la 2FA pour
 les comptes qui l'avaient. Ni l'un ni l'autre ne perd un chiffre.

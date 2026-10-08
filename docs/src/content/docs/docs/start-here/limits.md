@@ -49,7 +49,7 @@ not one.
 <details>
 <summary>The law, the other projects and the choice, with sources</summary>
 
-#### What the law asks
+#### A regulated activity in the Union
 
 Reading somebody's payment accounts for them is a regulated activity in the European
 Union. Directive (EU) [2015/2366](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32015L2366),
@@ -101,7 +101,7 @@ that free software may not read an account. It organises access around a named,
 registered, insured entity, and the technical standards turn that registration into a
 cryptographic object the bank verifies on every single call.
 
-#### What that asks of software you install yourself
+#### The certificate a self-hosted program cannot hold
 
 A certificate belongs to somebody. It names an entity, that entity is registered, insured
 and supervised continuously, and it answers to its supervisor for every access made
@@ -120,7 +120,7 @@ registration, seeing the accesses, carrying the liability. That is a centralised
 with a self-hosted front end, and it is the opposite of what installing the software on
 your own machine was for.
 
-#### What the other open-source projects do
+#### The three routes the other projects take
 
 The useful check is not what Badlen does. It is what everybody comparable does, and the
 answer is unanimous: **no self-hosted open-source finance project holds an account
@@ -290,7 +290,7 @@ single-reader instance should keep its password somewhere it can be found. One m
 client wired into that one place would settle it; nothing else in the product waits on
 an email.
 
-## What it asks of you each month
+## Your part, each month
 
 The part that moves on its own needs nothing: a nightly run refreshes every quote and
 records the day's net worth, and a wallet's **Synchronise** button reads the chain. The

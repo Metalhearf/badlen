@@ -36,7 +36,7 @@ Eight optional fields, none of which Badlen needs to work:
 They are saved to your account rather than to the browser, so they follow you across devices.
 Nothing in them leaves your instance.
 
-## What reads them
+## The three places that read them
 
 Three places, and they are the reason the questionnaire is worth filling in:
 

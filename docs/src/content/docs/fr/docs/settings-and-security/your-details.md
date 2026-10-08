@@ -37,7 +37,7 @@ Huit champs facultatifs, dont aucun n'est nécessaire à Badlen pour fonctionner
 Ils sont enregistrés sur votre compte et non dans le navigateur, de sorte qu'ils vous
 suivent d'un appareil à l'autre. Rien de ce qu'ils contiennent ne sort de votre instance.
 
-## Ce qui les lit
+## Les trois endroits qui les lisent
 
 Trois endroits, et ce sont eux qui font que le questionnaire vaut d'être rempli :
 

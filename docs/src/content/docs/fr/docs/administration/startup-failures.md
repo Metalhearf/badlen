@@ -1,6 +1,6 @@
 ---
 title: Échecs au démarrage
-description: Pourquoi une pile mal configurée affiche quand même l'application en Up, quel journal lire à la place, et les cinq lignes qui expliquent la plupart des premiers démarrages.
+description: Une pile mal configurée qui affiche quand même l'application en Up, le journal à lire à la place, et les cinq lignes qui expliquent la plupart des premiers démarrages.
 ---
 
 Le conteneur de l'application applique ses migrations puis sert, et il se couche plutôt que de

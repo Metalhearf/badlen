@@ -52,7 +52,7 @@ qu'une adresse publique n'en est pas un.
 <details>
 <summary>Le droit, les autres logiciels et le choix, avec les sources</summary>
 
-#### Ce que la loi exige
+#### Une activité réglementée dans l'Union
 
 Lire les comptes de paiement de quelqu'un pour lui est une activité réglementée dans
 l'Union européenne. La directive (UE) [2015/2366](https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32015L2366),
@@ -109,7 +109,7 @@ l'accès autour d'une entité nommée, enregistrée, assurée, et les normes tec
 transforment cet enregistrement en un objet cryptographique que la banque vérifie à chaque
 appel.
 
-#### Ce que cela implique pour un logiciel qu'on installe chez soi
+#### Le certificat qu'un logiciel auto-hébergé ne peut pas détenir
 
 Un certificat appartient à quelqu'un. Il nomme une entité, cette entité est enregistrée,
 assurée et supervisée en continu, et elle répond devant son superviseur de chaque accès
@@ -128,7 +128,7 @@ l'enregistrement, verrait les accès et porterait la responsabilité. C'est un s
 centralisé avec une façade auto-hébergée, et c'est le contraire de ce pour quoi on
 installe un logiciel sur sa propre machine.
 
-#### Ce que font les autres logiciels libres
+#### Les trois voies que prennent les autres logiciels libres
 
 La vérification utile n'est pas ce que fait Badlen. C'est ce que font tous les logiciels
 comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
@@ -311,7 +311,7 @@ raison pour laquelle une instance à un seul lecteur a intérêt à garder son m
 quelque part où on le retrouve. Un client de messagerie branché à cet endroit unique
 réglerait la question ; rien d'autre dans le produit n'attend un courriel.
 
-## Ce qu'il vous demande chaque mois
+## Votre part, chaque mois
 
 La part qui bouge toute seule ne demande rien : une passe nocturne rafraîchit tous les
 cours et enregistre le patrimoine net du jour, et le bouton **Synchroniser** d'un

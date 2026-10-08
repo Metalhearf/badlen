@@ -1,6 +1,6 @@
 ---
 title: Getting help
-description: Where to open a report, the five things that make one actionable, and the one kind of problem that must never be a public issue.
+description: The place to open a report, the five things that make one actionable, and the one kind of problem that must never be a public issue.
 sidebar:
   order: 3
 ---
