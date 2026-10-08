@@ -107,10 +107,10 @@ const b = c.bar;
   <div class="bar__in">
     {/*
       The mark and the name, as one link home. The name is a word and not a picture, so the
-      link is read out as "Badlen" with nothing added; the mark beside it is hidden from
-      assistive technology because it says the same thing a second time. Below the narrow
-      step the name goes and the mark alone stands, which is why the link carries a label
-      of its own: a link whose only content is a hidden glyph has no name at all.
+      mark beside it is hidden from assistive technology: it says the same thing a second
+      time. The label of its own is what turns "Badlen" into "Badlen, home" -- the name
+      alone says what the product is and not where the link goes, and this is the one link
+      on the bar whose destination is not written in it.
     */}
     <a class="bar__home" href={c.home} aria-label={b.home}>
       <span class="bar__mark" aria-hidden="true" set:html={logo} />
@@ -129,9 +129,20 @@ const b = c.bar;
         <span class="bar__short" aria-hidden="true">{b.docsShort}</span>
       </a>
       {/*
-        The repository is the mark and the word side by side at full width, and the mark
-        alone below the narrow step. The word is the accessible name at both widths, so
-        what is read out never changes with the window.
+        The repository is its mark alone, at every width. The word beside it was saying
+        what the glyph already says, and this is the one piece of furniture on the bar that
+        carries a mark the whole web knows; so the word went out of the drawing and stayed
+        in the document, where it is the link's accessible name. The bar had been drawn
+        this way on every phone since the narrow rules below were written -- mark alone,
+        next to Docs, ahead of the hairline -- so what moved here is the width the drawing
+        starts at, not the drawing.
+
+        It stays among the links rather than moving down beside the two switches, which is
+        the question an icon with no word raises: three icons in a row would read as one
+        group. They are not one thing. The two switches change this page for this reader
+        and leave them on it; this one leaves the page altogether, and it is the only
+        element of the bar that does. That is what the hairline below is for, so the
+        hairline keeps both its place and its meaning.
       */}
       <a class="bar__link bar__link--mark" href={b.source.href}>
         <span class="bar__ico" aria-hidden="true" set:html={github} />
@@ -354,6 +365,19 @@ const b = c.bar;
     height: 1rem;
   }
 
+  /* The repository's word, out of the drawing and still in the document: it is the link's
+     accessible name, and a link whose only content is a hidden glyph has no name at all.
+     These six lines used to sit in the narrow step below, where they had been doing this
+     since the phone rules were written; they are unconditional now. */
+  .bar__link--mark .bar__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .bar__rule {
     flex: none;
     width: 1px;
@@ -426,14 +450,15 @@ const b = c.bar;
   /*
      The phone, where the nine pages measured all fold their links behind a tap and this one
      does not: two links do not need a menu, they need less furniture around them. So the
-     repository keeps its mark and drops its word, the gutters come in to match the page's
-     own, and the name stays -- it is the one word on this bar that says what the page is,
-     and the first screen no longer writes it anywhere.
+     gutters come in to match the page's own, the links lose a little of their padding, the
+     hairline goes, and the name stays -- it is the one word on this bar that says what the
+     page is, and the first screen no longer writes it anywhere. The repository drops
+     nothing here any more; it is a mark at every width, up in the markup.
 
      Measured with a coarse pointer at 390, the width of the phone most readers hold: mark,
      name, the whole word Documentation, the repository's mark and the two switches come to
-     374 of the 390 pixels. That is the bottom of what this step can carry, and the step
-     after it says what gives below.
+     374 of the 390 pixels, gutters counted. That is the bottom of what this step can carry,
+     and the step after it says what gives below.
   */
   @media (width < 34rem) {
     .bar__in {
@@ -443,17 +468,6 @@ const b = c.bar;
 
     .bar__name {
       font-size: 1rem;
-    }
-
-    .bar__link--mark .bar__word {
-      /* Out of the drawing, not out of the document: the word is still the link's
-         accessible name, so a screen reader hears "GitHub" at every width. */
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
 
     .bar__link {
@@ -473,8 +487,9 @@ const b = c.bar;
   /*
      The narrowest screens, where a finger is also asking for 44 pixels of each control.
      Measured with a coarse pointer at 320, which is narrower than any phone this page will
-     meet: the mark, the name, Docs, the repository's mark and the two switches come to 293
-     of the 304 pixels between the gutters.
+     meet: the mark, the name, Docs, the repository's mark and the two switches come to 278
+     of the 288 pixels between the gutters -- a phone draws its scrollbar over the page and
+     takes no width for it, so all 320 less the two 16-pixel gutters are the bar's.
 
      What gives here is the long word and not the name. `Documentation` costs 65 pixels
      more than `Docs` and says nothing more to a reader standing in front of a bar that
