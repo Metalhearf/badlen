@@ -434,7 +434,7 @@ Le nombre de décimales auquel les motifs tiennent un champ est celui des colonn
 (deux décimales pour un montant, dix-huit pour une quantité détenue, quatre pour un taux), et
 ils vivent dans `apps/api/src/common/decimal-input.ts`, une forme par forme de colonne.
 
-## Les deux directions depuis ici
+## Le faire tourner, et le modifier
 
 Cette page est la carte, et elle s'arrête au code. Deux directions la prolongent. Le reste de ce
 site fait tourner ce qui est décrit plus haut : [Docker Compose](/fr/docs/install/docker-compose/)

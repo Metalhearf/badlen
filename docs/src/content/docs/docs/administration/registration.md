@@ -10,7 +10,7 @@ it, which on a household instance is after the second or third sign-up.
 The switch applies at once. A closed instance answers `403 Registration is closed` to a sign-up
 and the login screen stops offering the link; sessions already open are untouched.
 
-## The two places, and their order
+## Default in `.env`, override in the database
 
 Two places, and the order between them is what surprises people.
 
@@ -26,7 +26,7 @@ it, and the override survives restarts, rebuilds and updates.
 
 Close them from the screen, or check the screen after editing the file.
 
-## The other switch on that tab
+## Demonstration mode, the other switch on that tab
 
 **Demonstration mode** sits under it, and is stored the same way: the key `demo_enabled` in the
 database, with `DEMO_SEED_ENABLED` as its default. Turning it on seeds a read-only account filled

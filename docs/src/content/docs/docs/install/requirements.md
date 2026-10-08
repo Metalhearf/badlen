@@ -27,7 +27,7 @@ an idle PostgreSQL around 50 MB. Those are figures from one machine rather than 
 certified minimum, and what they settle is the order of magnitude: hundreds of
 megabytes to run, close to a gigabyte to build. The build is the floor, not the service.
 
-## The two containers
+## Two containers
 
 The stack is two containers. One is PostgreSQL 18. The other is the application, which
 serves the compiled interface and its API from the same origin, so there is one image,

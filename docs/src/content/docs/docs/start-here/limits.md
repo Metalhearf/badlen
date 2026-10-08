@@ -120,7 +120,7 @@ registration, seeing the accesses, carrying the liability. That is a centralised
 with a self-hosted front end, and it is the opposite of what installing the software on
 your own machine was for.
 
-#### The three routes the other projects take
+#### Three routes the other projects take
 
 The useful check is not what Badlen does. It is what everybody comparable does, and the
 answer is unanimous: **no self-hosted open-source finance project holds an account
@@ -240,7 +240,7 @@ else you hold: a euro fund, an SCPI (the French unlisted property fund, shares i
 landlord rather than in a building), a life-insurance contract, a property, a savings
 book, a loan. Those have no listing anywhere, so their value is the figure you state.
 
-## Three things it does not have yet
+## Three gaps
 
 ### One currency, and no conversion
 

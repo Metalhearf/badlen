@@ -30,7 +30,7 @@ machine et non un minimum certifié, et ce qu'ils tranchent est l'ordre de grand
 centaines de mégaoctets pour tourner, près d'un gigaoctet pour compiler. La compilation
 est le plancher, pas le service.
 
-## Les deux conteneurs
+## Deux conteneurs
 
 La pile, c'est deux conteneurs. L'un est PostgreSQL 18. L'autre est l'application, qui
 sert l'interface compilée et son API depuis la même origine, si bien qu'il y a une image,

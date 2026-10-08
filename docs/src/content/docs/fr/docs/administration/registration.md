@@ -11,7 +11,7 @@ L'interrupteur s'applique aussitôt. Une instance fermée répond `403 Les inscr
 désactivées` à une inscription et l'écran de connexion cesse d'en proposer le lien ; les sessions
 déjà ouvertes ne sont pas touchées.
 
-## Les deux endroits, et leur ordre
+## Valeur par défaut dans `.env`, surcharge dans la base
 
 À deux endroits, et c'est l'ordre entre les deux qui surprend.
 
@@ -29,7 +29,7 @@ mises à jour.
 
 Fermez-les depuis l'écran, ou vérifiez l'écran après avoir modifié le fichier.
 
-## L'autre interrupteur de cet onglet
+## Le mode démonstration, l'autre interrupteur de cet onglet
 
 **Mode démonstration** est juste en dessous, et il est rangé de la même façon : la clé
 `demo_enabled` dans la base, avec `DEMO_SEED_ENABLED` pour valeur par défaut. L'activer sème un

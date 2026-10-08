@@ -128,7 +128,7 @@ l'enregistrement, verrait les accès et porterait la responsabilité. C'est un s
 centralisé avec une façade auto-hébergée, et c'est le contraire de ce pour quoi on
 installe un logiciel sur sa propre machine.
 
-#### Les trois voies que prennent les autres logiciels libres
+#### Trois voies que prennent les autres logiciels libres
 
 La vérification utile n'est pas ce que fait Badlen. C'est ce que font tous les logiciels
 comparables, et la réponse est unanime : **aucun logiciel libre auto-hébergé ne détient
@@ -259,7 +259,7 @@ qu'elles ne cotent pas, c'est tout le reste de ce que vous détenez : un fonds e
 SCPI, un contrat d'assurance-vie, un bien, un livret, un prêt. Ceux-là ne sont cotés nulle
 part, donc leur valeur est le chiffre que vous énoncez.
 
-## Trois choses qu'il n'a pas encore
+## Trois manques
 
 ### Une devise, sans conversion
 

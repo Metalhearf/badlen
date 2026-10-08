@@ -45,7 +45,7 @@ Do not restore a **different** file in the hope of filling the gap. The two woul
 replace, and you would be reading a mix of two backups.
 :::
 
-## The two things a restore cannot give back
+## API keys and the second factor
 
 An export carries no API key and no second factor, so neither comes back. Issue new keys, and enrol
 afresh in your authenticator app; your old enrolment still shows codes, but nothing reads them any
