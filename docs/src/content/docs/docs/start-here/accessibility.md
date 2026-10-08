@@ -1,0 +1,50 @@
+---
+title: Accessibility
+description: 'No conformance level is claimed here: what four tools measure on every page of a running instance, what one run of them reported, and the whole half of an audit none of it covers.'
+---
+
+No conformance level is claimed here: not WCAG A, not AA, not AAA. Nobody who depends on a
+screen reader, a switch or magnification has tried this application, and four automated
+measurements are not an audit.
+
+## What is measured, and how to replay it
+
+What is measured is narrower, and you can replay it: four tools in the repository's
+`tools/` directory walk every one of the 54 pages of a running instance and state facts.
+One run of them, on 16 August 2026:
+
+| Command         | What it walks on every page                                                                                                                   | What that run reported                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm contrast` | every piece of text, every field border and every meaningful icon, against the colour actually painted behind it, on all twenty-four palettes | nothing under the WCAG AA floors                                |
+| `pnpm keyboard` | 2 753 stops reached with real `Tab` presses                                                                                                   | none without a focus indicator that changes pixels, and no trap |
+| `pnpm a11y`     | 3 403 controls and images, read off the tree the browser hands to assistive technology                                                        | none without an accessible name                                 |
+| `pnpm touch`    | 4 653 tap targets, on a phone and on a tablet                                                                                                 | none under the 44 px floor                                      |
+
+The twenty-four palettes are the twelve themes of
+[Appearance](/docs/settings-and-security/appearance/), each in its light and its dark
+drawing.
+
+One thing the contrast run states apart rather than counts: text that clears its own
+surface and would not clear a colour its background image paints under it, which here is
+mostly the half-pixel dots of the paper texture.
+
+Those four read a page at rest. Run again with `OVERLAYS=1`, they press the controls of
+each page and ask the same four questions inside the 21 distinct panels a click opens,
+dialogs and dropdowns included; that run reported nothing either. `pnpm dialogs` opens
+those panels to ask whether focus goes in, stays in, leaves by a key and comes back.
+[tools/README.md](https://github.com/Metalhearf/badlen/blob/main/tools/README.md) has what
+each one measures, what it leaves out, and the measurement errors each has already paid
+for.
+
+## What none of it covers
+
+Magnification to 400 % and reflow, cognitive load, error prevention, plain language, and
+most of the criteria an audit reads. The application plays no audio and no video, so
+captions and transcripts have no subject here.
+
+## If something does not work
+
+If something does not work with your assistive technology, please open an
+[issue](https://github.com/Metalhearf/badlen/issues); the bug template has an
+accessibility area, and [Getting help](/docs/help/getting-help/) says what makes a report
+actionable. A defect somebody hits is worth more than a clean report.
