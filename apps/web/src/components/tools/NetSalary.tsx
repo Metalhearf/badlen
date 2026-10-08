@@ -1,5 +1,10 @@
 import { useId, useMemo, useState } from 'react';
-import { PAYROLL_RATES, payrollBreakdown, type PayrollScheme } from '@badlen/shared';
+import {
+  LEGAL_MONTHLY_HOURS,
+  LEGAL_WEEKLY_HOURS,
+  PAYROLL_RATES,
+  payrollBreakdown,
+} from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
@@ -12,21 +17,32 @@ import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { InfoDot } from '../HoverCard';
 import { IconCaretUp } from '../icons';
-import { Button, Card, Chip, EmptyState, Select, Switch } from '../ui';
+import { Button, Card, Chip, Switch } from '../ui';
 
 /**
  * Gross to net, for one employee of the French private sector.
  *
  * The schedule and the arithmetic are in `@badlen/shared`'s `payroll.ts`, pinned there
- * against the Urssaf's own model. This file is the screen, and two of its decisions are
+ * against the Urssaf's own model. This file is the screen, and three of its decisions are
  * the point of the tool rather than details of it:
  *
- * **The scheme is the first field, before any amount.** A reader of the public sector or
- * a self-employed reader picks it and gets no figure at all — not a disclaimer under one,
- * no figure. Their payroll is a different model (retenue pour pension civile, RAFP on
- * bonuses, no Agirc-Arrco; or an assiette that depends on a tax regime), and handing them
- * a private-sector number quietly is the one failure this tool exists to avoid. The
- * refusal is structural: `scheme !== 'private'` never reaches `payrollBreakdown`.
+ * **Who it is for is said beside the figure, not asked before it.** A fonctionnaire and a
+ * self-employed reader are on a different model — retenue pour pension civile, RAFP on
+ * bonuses, no Agirc-Arrco; or an assiette that depends on a tax regime — and handing
+ * either of them a private-sector number quietly is the one failure this tool exists to
+ * avoid. This screen used to ask the scheme first and refuse two of its three answers,
+ * which is a worse way of saying no than not offering the choice: a control whose other
+ * values only ever print a refusal is a question the product already knows the answer to.
+ * The sentence under the amount says it instead, and it sits with the amount because that
+ * is where the mistake would be made — a reader holding their own payslip against this
+ * screen is looking at the figure, not at the field they filled three steps ago.
+ *
+ * **The amount is asked three ways at once.** Hourly, monthly and yearly are one number
+ * in three units: the monthly figure is the state and the other two are derived, so typing
+ * in any of the three moves the other two and nothing can drift. Hourly needs a basis, and
+ * the basis is the legal week (`LEGAL_MONTHLY_HOURS`), named on screen rather than
+ * assumed. The contractual share multiplies the hours once and only once: a half time's
+ * hourly rate is an ordinary hourly rate, it is the month that is half.
  *
  * **Health cover and the withholding rate are empty, not zero.** Company health cover has
  * been compulsory since 2016, so nobody's is zero; the default withholding rate is a scale
@@ -82,14 +98,13 @@ function noteValues() {
 
 export function NetSalary() {
   const { t } = useTranslation('tools');
-  const [scheme, setScheme] = usePersistentState<PayrollScheme>(
-    'badlen:outils:salaire:regime',
-    'private',
-  );
-  const [gross, setGross] = usePersistentState('badlen:outils:salaire:brut', 3000);
-  const [period, setPeriod] = usePersistentState<'month' | 'year'>(
-    'badlen:outils:salaire:periode',
-    'month',
+  // A new key, and not the `…:brut` the chip group used to fill: that one held an amount
+  // whose unit was a second stored value, so reading it now would take a yearly salary
+  // for a monthly one and print a net four times too small. A reader coming back loses a
+  // typed amount once, which is what a convenience is worth against a wrong figure.
+  const [monthlyGross, setMonthlyGross] = usePersistentState(
+    'badlen:outils:salaire:brutMensuel',
+    3000,
   );
   const [executive, setExecutive] = usePersistentState('badlen:outils:salaire:statut', false);
   const [alsace, setAlsace] = usePersistentState('badlen:outils:salaire:alsace', false);
@@ -112,7 +127,16 @@ export function NetSalary() {
   const alsaceLabelId = useId();
   const alsaceHelpId = useId();
 
-  const monthlyGross = period === 'year' ? gross / 12 : gross;
+  /**
+   * The hours a month of this contract is, and the bridge between the three amounts.
+   *
+   * The contractual share enters here and nowhere else on the amount: `payrollBreakdown`
+   * also reads it, but to prorate the *ceiling*, which is a different rule (article
+   * R243-10) on a different quantity. Were the share applied to the salary as well, a
+   * half time typed as an hourly rate would come out at a quarter of a month.
+   */
+  const monthlyHours = LEGAL_MONTHLY_HOURS * (Math.max(0, workingTime) / 100);
+
   const input = {
     monthlyGross,
     executive,
@@ -126,17 +150,8 @@ export function NetSalary() {
   // The dependencies are the fields of `input` spelled out, the object itself being rebuilt
   // on every render.
   const result = useMemo(
-    () => (scheme === 'private' ? payrollBreakdown(input) : null),
-    [
-      scheme,
-      monthlyGross,
-      executive,
-      alsace,
-      workingTime,
-      coverEmployee,
-      coverEmployer,
-      withholding,
-    ],
+    () => payrollBreakdown(input),
+    [monthlyGross, executive, alsace, workingTime, coverEmployee, coverEmployer, withholding],
   );
 
   /**
@@ -148,7 +163,6 @@ export function NetSalary() {
    * gross itself, and the gap between the two lines is the contribution.
    */
   const curve = useMemo(() => {
-    if (!result) return [];
     const ceiling = PAYROLL_RATES.pmss * PAYROLL_RATES.tranche2Ceilings;
     const top = Math.min(Math.max(monthlyGross, 500) * 3, ceiling);
     return Array.from({ length: CURVE_POINTS + 1 }, (_, i) => {
@@ -160,48 +174,19 @@ export function NetSalary() {
     });
     // Same fields as above; the withholding is left out because it scales the whole curve
     // by a constant and the curve does not draw the net after tax.
-  }, [result, monthlyGross, executive, alsace, workingTime, coverEmployee, coverEmployer]);
+  }, [monthlyGross, executive, alsace, workingTime, coverEmployee, coverEmployer]);
 
-  const schemeField = (
-    <div>
-      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {t('netSalary.field.scheme')}
-      </span>
-      <Select<PayrollScheme>
-        value={scheme}
-        onChange={setScheme}
-        fullWidth
-        ariaLabel={t('netSalary.field.scheme')}
-        options={[
-          { value: 'private', label: t('netSalary.scheme.private') },
-          { value: 'public', label: t('netSalary.scheme.public') },
-          { value: 'selfEmployed', label: t('netSalary.scheme.selfEmployed') },
-        ]}
-      />
-    </div>
-  );
-
-  if (!result) {
-    return (
-      <ToolShell
-        inputs={
-          <>
-            {schemeField}
-            <p className="text-xs text-ink-faint">{t('netSalary.stored')}</p>
-          </>
-        }
-        result={
-          <EmptyState
-            className="!border-0 !bg-transparent !p-0 !shadow-none"
-            title={t(`netSalary.refusal.${scheme}.title`)}
-            help={t(`netSalary.refusal.${scheme}.help`)}
-            footnote={t('netSalary.refusal.footnote')}
-          />
-        }
-      />
-    );
-  }
-
+  /**
+   * The same amount, seen by the hour and by the year.
+   *
+   * The month is the stored state and these two are views of it, rounded only where they
+   * are drawn. Typing into either one divides back through `monthlyHours` into the state,
+   * so the three boxes agree at every keystroke and no rounding accumulates: the reader's
+   * own figure is kept whole and the other two are recomputed from it rather than from
+   * each other.
+   */
+  const hourlyGross = monthlyHours > 0 ? monthlyGross / monthlyHours : 0;
+  const hourlyNet = monthlyHours > 0 ? result.netBeforeTax / monthlyHours : 0;
   const annualNet = round2(result.netBeforeTax) * 12;
   const csgOnEmployerCover = (coverEmployer ?? 0) * (csgCrdsPct / 100);
   const coverStated = coverEmployee !== null && coverEmployer !== null;
@@ -217,30 +202,50 @@ export function NetSalary() {
     <ToolShell
       inputs={
         <>
-          {schemeField}
-
+          {/* Three boxes and no unit to pick. A reader comparing a job offer quoted by
+              the year against the net they are paid by the month was converting in their
+              head between two screens of this one tool; here they type into whichever box
+              their own figure is in and read the other two. Each box is a view of
+              `monthlyGross`, so there is no unit stored anywhere to disagree with an
+              amount. */}
           <NumberField
-            label={t(`netSalary.field.gross.${period}`)}
-            value={gross}
-            onChange={setGross}
-            step={period === 'year' ? 1000 : 100}
+            label={t('netSalary.field.gross.hour')}
+            value={round2(hourlyGross)}
+            onChange={(v) => setMonthlyGross(v * monthlyHours)}
+            step={1}
             min={0}
+            decimals={2}
             unit="€"
           />
-          <ChipGroup
-            label={t('netSalary.field.period')}
-            options={[
-              { value: 'month' as const, label: t('netSalary.period.month') },
-              { value: 'year' as const, label: t('netSalary.period.year') },
-            ]}
-            value={period}
-            onChange={(next) => {
-              // The amount follows the unit rather than being reinterpreted under it:
-              // 3 000 a month switched to a year is 36 000, not a yearly salary of 3 000.
-              setGross(Math.round(next === 'year' ? gross * 12 : gross / 12));
-              setPeriod(next);
-            }}
+          <NumberField
+            label={t('netSalary.field.gross.month')}
+            value={round2(monthlyGross)}
+            onChange={setMonthlyGross}
+            step={100}
+            min={0}
+            decimals={2}
+            unit="€"
           />
+          <NumberField
+            label={t('netSalary.field.gross.year')}
+            value={round2(monthlyGross * 12)}
+            onChange={(v) => setMonthlyGross(v / 12)}
+            step={1000}
+            min={0}
+            decimals={2}
+            unit="€"
+          />
+          {/* The basis of the hour, stated rather than assumed, and it moves with the
+              contractual share because that is the figure the hour is actually counted
+              on. The hours are interpolated from `payroll.ts` and never written into the
+              locale files, for the reason `noteValues` gives above. */}
+          <p className="-mt-2 measure-line text-xs leading-relaxed text-ink-faint">
+            {t(workingTime === 100 ? 'netSalary.hoursBasis' : 'netSalary.hoursBasisPartTime', {
+              weekly: formatNumber(LEGAL_WEEKLY_HOURS),
+              hours: formatNumber(monthlyHours, { decimals: 2 }),
+              share: formatPercent(workingTime, 0),
+            })}
+          </p>
 
           <div>
             <ChipGroup
@@ -365,8 +370,6 @@ export function NetSalary() {
               </div>
             )}
           </div>
-
-          <p className="text-xs text-ink-faint">{t('netSalary.stored')}</p>
         </>
       }
       result={
@@ -384,13 +387,27 @@ export function NetSalary() {
             <p className="tnum font-display text-2xl tracking-tight text-brand @[13rem]:text-3xl @[17rem]:text-4xl @[21rem]:text-5xl">
               {formatEur(result.netBeforeTax)}
             </p>
+            {/* The hour and the year, beside the month rather than instead of it: the
+                payslip below, the pills and the curve are all monthly, so the month stays
+                the figure this card is built around and the other two are read off it. */}
             <p className="mt-1 text-xs text-brand">
-              {t('netSalary.netPerYear', { amount: formatEur(annualNet) })}
+              {t('netSalary.netAlso', {
+                hour: formatEur(hourlyNet),
+                year: formatEur(annualNet),
+              })}
             </p>
             {afterTax && (
               <p className="mt-3 border-t border-line pt-3 text-sm text-brand">{afterTax}</p>
             )}
           </div>
+
+          {/* What the scheme selector used to say by refusing two of its three values,
+              said once where the figure is. A reader checking their own payslip against
+              this screen is looking at the amount; a condition three fields above it is a
+              condition they filled in and stopped reading. */}
+          <p className="mt-3 measure-line text-xs leading-relaxed text-ink-faint">
+            {t('netSalary.covers')}
+          </p>
 
           <div className="mt-5 mb-5 flex flex-wrap justify-center gap-2">
             <Pill

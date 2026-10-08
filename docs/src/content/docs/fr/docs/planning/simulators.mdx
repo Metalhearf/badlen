@@ -63,9 +63,8 @@ salaire postérieur est dessiné sur le graphique et laissé hors des chiffres.
 
 ## Brut en net : qui est couvert
 
-**Salaire brut en net** est le seul simulateur dont la réponse dépend de qui la demande,
-alors il le demande d'abord. Son premier champ est votre régime, avant tout montant, et
-une seule des trois valeurs qu'il propose produit un chiffre.
+**Salaire brut en net** est le seul simulateur dont la réponse ne vaut pas pour tout le
+monde, alors il écrit pour qui elle vaut, sous le montant qu'il affiche.
 
 Il couvre un salarié du **secteur privé** affilié au **régime général** : contrat de droit
 français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Pour ce
@@ -74,11 +73,19 @@ lecteur, il reproduit cas par cas le modèle de paie que l'Urssaf publie en logi
 Il ne couvre pas la fonction publique, les indépendants, les contrats d'apprentissage et
 de professionnalisation, les stagiaires, le régime agricole, les départements d'outre-mer,
 les expatriés et les impatriés, ni aucune branche dont la convention ajoute une cotisation
-qui lui est propre. Choisissez l'un des deux régimes refusés et le panneau de résultat ne
-porte aucun chiffre : la paie publique n'est pas celle du privé avec trois taux de plus, et
-les cotisations d'un indépendant sont assises sur le revenu professionnel et non sur un
-salaire. Un chiffre montré avec un avertissement en dessous est un chiffre que le lecteur
-retient ; cet écran n'en montre aucun.
+qui lui est propre. L'écran ne vous demande pas votre régime : il n'en calcule qu'un, et
+une liste dont deux valeurs sur trois ne rendraient qu'un refus dit non plus mal que de ne
+pas poser la question. La phrase sous le résultat nomme le salarié couvert et les deux
+lecteurs pour qui le chiffre serait faux, à l'endroit où ce chiffre est lu : la paie
+publique n'est pas celle du privé avec trois taux de plus, et les cotisations d'un
+indépendant sont assises sur le revenu professionnel et non sur un salaire.
+
+Le brut se saisit **par heure, par mois ou par an**, indifféremment : les trois cases
+portent le même montant, et taper dans l'une déplace les deux autres. L'heure est comptée
+sur la durée légale de 35 h par semaine, soit 151,67 h par mois, et l'écran le dit sous
+les cases. Une quotité de travail inférieure à 100 % réduit ces heures, donc le montant
+mensuel ; elle ne touche pas au taux horaire lui-même. Le net est lisible dans les trois
+unités aussi.
 
 Deux frais restent vides plutôt que mis à zéro, et le résultat le dit tant que vous ne les
 avez pas remplis : votre mutuelle, obligatoire dans le privé depuis 2016 et donc jamais

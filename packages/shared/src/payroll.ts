@@ -16,9 +16,10 @@
  * One employee of the private sector, affiliated to the régime général, on a French
  * contract in metropolitan France, paid monthly, cadre or not, full time or part time.
  * Nothing else: the public sector and the self-employed are a second model rather than
- * three more rates, and the screen that reads this module refuses them by name instead of
- * handing them a private-sector figure. `payrollScheme` is the type that makes that
- * refusal structural — there is no code path from the other two values to an amount.
+ * three more rates, and nothing here computes them. This module has no scheme parameter
+ * to refuse one with, and never had: the scope is the whole module, so the screen that
+ * reads it states it in words beside the figure rather than offering a choice whose other
+ * values only ever say no.
  *
  * ## `number` rather than `Decimal`
  *
@@ -29,10 +30,26 @@
  */
 
 /**
- * Which social scheme a reader belongs to. Only `private` is computed; the two others
- * exist so a caller has to say out loud that it is refusing them.
+ * The legal full-time working week, in hours: article L3121-27 of the code du travail.
+ *
+ * Deliberately outside `PAYROLL_RATES`. That object is a schedule dated by its own
+ * `since`, rewritten whole every 1 January and guarded by a freshness test for exactly
+ * that reason; the 35-hour week is not on that calendar — it has not moved since 2000 and
+ * a reform of it would not be a rate change. Filing it under a `since: '2026-01-01'`
+ * would date a figure that carries no date.
  */
-export type PayrollScheme = 'private' | 'public' | 'selfEmployed';
+export const LEGAL_WEEKLY_HOURS = 35;
+
+/**
+ * The same week as monthly hours: 35 × 52 / 12 = 151.666…, which every French payslip
+ * prints rounded to 151,67 h.
+ *
+ * This is the basis a monthly gross is turned into an hourly rate against, and back. It
+ * is a full time: a part time's own monthly hours are this figure times the contractual
+ * share, and the screen applies that share once — an hourly rate does not change because
+ * the contract is a half time, the monthly amount it makes does.
+ */
+export const LEGAL_MONTHLY_HOURS = (LEGAL_WEEKLY_HOURS * 52) / 12;
 
 /**
  * The rates, ceilings and bases of a private-sector payslip, all at the same date.

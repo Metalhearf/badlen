@@ -67,12 +67,11 @@
   },
   "netSalary": {
     "field": {
-      "scheme": "Votre régime",
       "gross": {
-        "month": "Salaire brut mensuel",
-        "year": "Salaire brut annuel"
+        "hour": "Brut par heure",
+        "month": "Brut par mois",
+        "year": "Brut par an"
       },
-      "period": "Période du montant saisi",
       "status": "Statut",
       "alsace": "Régime local d'Alsace-Moselle",
       "alsaceHelp": "Haut-Rhin, Bas-Rhin et Moselle : une cotisation maladie salariale de {{rate}} que le reste de la France ne paie plus.",
@@ -83,15 +82,8 @@
       "withholdingHelp": "Ce taux est imprimé sur votre bulletin et sur votre avis d'imposition. Il n'est pas deviné ici : le barème par défaut est voté chaque année, et un taux estimé est un chiffre que vous croiriez.",
       "unstated": "non renseigné"
     },
-    "scheme": {
-      "private": "Salarié du privé (régime général)",
-      "public": "Fonction publique",
-      "selfEmployed": "Indépendant, micro-entreprise, libéral"
-    },
-    "period": {
-      "month": "Par mois",
-      "year": "Par an"
-    },
+    "hoursBasis": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine, soit {{hours}} h par mois.",
+    "hoursBasisPartTime": "Les trois montants se suivent. L'heure est comptée sur la durée légale de {{weekly}} h par semaine ramenée à votre quotité de {{share}}, soit {{hours}} h par mois : un temps partiel ne change pas le taux horaire, il change ce qu'il fait par mois.",
     "status": {
       "nonExecutive": "Non-cadre",
       "executive": "Cadre"
@@ -101,20 +93,9 @@
       "toggle": "Cas particuliers",
       "summary": "Alsace-Moselle, temps partiel, mutuelle, prélèvement à la source."
     },
-    "stored": "Ces montants restent dans ce navigateur : ils ne partent sur aucun serveur et ne sont dans aucune sauvegarde.",
-    "refusal": {
-      "public": {
-        "title": "Cet outil ne calcule pas un traitement de la fonction publique.",
-        "help": "La paie publique n'est pas celle du privé avec trois taux de plus : retenue pour pension civile, RAFP assise sur les primes, pas d'Agirc-Arrco, et un traitement indiciaire qui n'est pas un salaire brut. Vous montrer un net du privé serait vous montrer un chiffre faux sans vous le dire."
-      },
-      "selfEmployed": {
-        "title": "Cet outil ne calcule pas un revenu d'indépendant.",
-        "help": "Les cotisations d'un indépendant sont assises sur le revenu professionnel, qui dépend du résultat de l'activité et du régime fiscal choisi. Il n'y a pas de salaire brut d'où partir, et ce qui en tiendrait lieu se calcule autrement."
-      },
-      "footnote": "Ce qu'il couvre : un salarié du secteur privé affilié au régime général, en contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel."
-    },
     "netTitle": "Net avant impôt, par mois",
-    "netPerYear": "{{amount}} sur douze mois",
+    "covers": "Ce chiffre vaut pour un salarié du secteur privé affilié au régime général : contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Ni la fonction publique, ni les indépendants : leur paie suit un autre modèle, et ce chiffre serait faux pour eux.",
+    "netAlso": "{{hour}} de l'heure · {{year}} sur douze mois",
     "netAfterTax": "Net à payer après impôt, à {{rate}} : {{amount}}",
     "pill": {
       "gross": "Brut",

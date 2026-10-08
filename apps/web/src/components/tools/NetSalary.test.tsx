@@ -32,46 +32,99 @@ const render = () =>
  *
  * `packages/shared/src/payroll.test.ts` is where the figures are pinned against the
  * Urssaf's own model. What is checked here is what this product promises on top of being
- * right: that a reader it cannot compute for is told so instead of being handed a number,
- * and that a cost nobody has stated is shown unstated instead of being quietly taken as
- * zero. Both are refusals, and a refusal nothing tests is a refusal one careless render
- * removes.
+ * right: that a reader it cannot compute for is told so beside the figure instead of
+ * being left to assume it is theirs, that a cost nobody has stated is shown unstated
+ * instead of being quietly taken as zero, and that the one amount asked in three units
+ * stays one amount. The first two are refusals, and a refusal nothing tests is a refusal
+ * one careless render removes.
  */
-describe('NetSalary : le refus de calculer', () => {
-  const pick = (label: string) => {
-    fireEvent.click(screen.getByRole('button', { name: /Votre régime/ }));
-    fireEvent.click(screen.getByRole('option', { name: label }));
-  };
-
-  it('ne montre aucun chiffre a un lecteur de la fonction publique', () => {
+describe('NetSalary : pour qui le chiffre vaut', () => {
+  /**
+   * The scheme selector is gone and its reason is not: a reader of the public sector or a
+   * self-employed reader must not hold their own payslip against this screen and find it
+   * wrong with nothing having told them. The sentence sits with the amount, which is what
+   * they are looking at, and it names the two readers it is not for.
+   */
+  it('dit a cote du montant pour qui il vaut, et pour qui il ne vaut pas', () => {
     render();
-    expect(flat(document.body.textContent)).toContain('2 374,79 €');
-
-    pick('Fonction publique');
     const body = flat(document.body.textContent);
-    expect(body).toContain('ne calcule pas un traitement de la fonction publique');
-    // Not the amount dimmed or footnoted: no amount at all, anywhere on the panel.
-    expect(body).not.toMatch(/\d[\d  ]*,\d\d\s*€/);
+    expect(body).toContain('2 374,79 €');
+    expect(body).toContain('salarié du secteur privé affilié au régime général');
+    expect(body).toContain('Ni la fonction publique, ni les indépendants');
   });
 
-  it('ne montre aucun chiffre a un independant', () => {
+  /** And nothing asks the question any more, in either of the two shapes it had. */
+  it('ne demande plus le regime', () => {
     render();
-    pick('Indépendant, micro-entreprise, libéral');
-    const body = flat(document.body.textContent);
-    expect(body).toContain("ne calcule pas un revenu d'indépendant");
-    expect(body).not.toMatch(/\d[\d  ]*,\d\d\s*€/);
+    expect(screen.queryByRole('button', { name: /Votre régime/ })).toBeNull();
+    expect(screen.queryByText(/Fonction publique/)).toBeNull();
+  });
+});
+
+/**
+ * One amount, three boxes.
+ *
+ * The month is the state and the hour and the year are views of it. What is checked is
+ * the bridge: the legal week of 35 h is 151.67 h a month, the contractual share enters
+ * that bridge once and not twice, and typing into any box moves the other two.
+ */
+describe('NetSalary : le brut par heure, par mois et par an', () => {
+  const box = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Cas particuliers' }));
+
+  it('montre le meme brut dans les trois unites', () => {
+    render();
+    // 3 000 a month on a full time: 3 000 / 151.6667 = 19.78 an hour, 36 000 a year.
+    expect(box(/Brut par heure/).value).toBe('19.78');
+    expect(box(/Brut par mois/).value).toBe('3000');
+    expect(box(/Brut par an/).value).toBe('36000');
+    expect(flat(document.body.textContent)).toContain('151,67 h par mois');
+  });
+
+  it('fait suivre les deux autres quand le lecteur tape dans l annuel', () => {
+    render();
+    fireEvent.change(box(/Brut par an/), { target: { value: '60000' } });
+    expect(box(/Brut par mois/).value).toBe('5000');
+    expect(box(/Brut par heure/).value).toBe('32.97');
+  });
+
+  it('fait suivre les deux autres quand le lecteur tape dans l horaire', () => {
+    render();
+    fireEvent.change(box(/Brut par heure/), { target: { value: '20' } });
+    // 20 x 151.6667 = 3 033.33 a month, and the year follows the month and not the hour.
+    expect(box(/Brut par mois/).value).toBe('3033.33');
+    expect(box(/Brut par an/).value).toBe('36400');
   });
 
   /**
-   * The refusal is structural and not a branch of the rendering: the fields that would
-   * produce a figure are not on the screen either, so there is nothing to type into and
-   * no half-answer to misread.
+   * The whole trap of this field. A half time's hourly rate is an ordinary hourly rate —
+   * what is halved is the hours, so the month is halved with them. The contractual share
+   * is applied once to the hours; `payrollBreakdown` applies it again, but to the ceiling,
+   * which is a different rule on a different quantity.
    */
-  it('retire aussi les champs qui produiraient ce chiffre', () => {
+  it('ne multiplie pas la quotite deux fois sur le montant', () => {
     render();
-    expect(screen.getByLabelText(/Salaire brut mensuel/)).toBeTruthy();
-    pick('Fonction publique');
-    expect(screen.queryByLabelText(/Salaire brut mensuel/)).toBeNull();
+    open();
+    fireEvent.change(screen.getByLabelText(/Quotité de travail/), { target: { value: '50' } });
+    expect(flat(document.body.textContent)).toContain('75,83 h par mois');
+
+    // The month the reader typed does not move when the contract does: 3 000 EUR for a
+    // half time is simply a higher rate per hour.
+    expect(box(/Brut par mois/).value).toBe('3000');
+    expect(box(/Brut par heure/).value).toBe('39.56');
+
+    // And an hourly rate typed under a half time makes half the month, not a quarter.
+    fireEvent.change(box(/Brut par heure/), { target: { value: '20' } });
+    expect(box(/Brut par mois/).value).toBe('1516.67');
+  });
+
+  /** The net is read in the same three units as the gross it came from. */
+  it('donne le net dans les trois unites aussi', () => {
+    render();
+    const body = flat(document.body.textContent);
+    expect(body).toContain('2 374,79 €');
+    expect(body).toContain("de l'heure");
+    expect(body).toContain('28 497,48 € sur douze mois');
   });
 });
 

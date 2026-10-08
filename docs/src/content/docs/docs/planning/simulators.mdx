@@ -56,12 +56,11 @@ come from measured history rather than from a rate you type. It never projects a
 price, which is why no inflation field appears on it, and it stops at the last month the
 index has been published for -- the screen names that month, and a salary change made after
 it is drawn on the chart and left out of the figures.
-=======
+
 ## Gross to net: who it covers
 
-**Gross to net salary** is the one simulator whose answer depends on who is asking, so it
-asks first. Its first field is your scheme, before any amount, and only one of the three
-values it offers produces a figure.
+**Gross to net salary** is the one simulator whose answer does not hold for everyone, so
+it says who it holds for, under the amount it shows.
 
 It covers an employee of the **private sector** under the **general scheme**: a French
 contract in mainland France, paid monthly, executive (cadre) or not, full time or part
@@ -71,10 +70,19 @@ software, case for case.
 It does not cover the public sector, the self-employed, apprenticeship and professional
 training contracts, interns, the agricultural scheme, the overseas departments, expatriate
 and inbound assignees, or any industry whose collective agreement adds a contribution of
-its own. Pick one of the two refused schemes and the result panel holds no figure at all:
-public pay is not private pay with three more rates, and a self-employed person's
-contributions are charged on professional income rather than on a salary. A number shown
-with a disclaimer under it is a number the reader keeps; this screen shows none.
+its own. The screen does not ask your scheme: it computes one, and a list whose other two
+values would only ever print a refusal says no worse than not asking does. The sentence
+under the result names the employee it covers and the two readers the figure would be
+wrong for, where that figure is read: public pay is not private pay with three more rates,
+and a self-employed person's contributions are charged on professional income rather than
+on a salary.
+
+The gross is typed **by the hour, by the month or by the year**, whichever you have: the
+three boxes are one amount, and typing in any of them moves the other two. The hour is
+counted on the legal week of 35 h, which is 151.67 h a month, and the screen says so under
+the boxes. A contractual share below 100 % cuts those hours, and with them the monthly
+amount; it leaves the hourly rate itself alone. The net is readable in all three units
+too.
 
 Two costs are left empty rather than set to zero, and the result says so until you fill
 them: your company health cover, which has been compulsory in the private sector since
