@@ -39,7 +39,7 @@ export function AccountActions({
       return api.post(`/accounts/${account.id}/sync`);
     },
     onSuccess: onChanged,
-    onError: (e) => setSyncError(fallback(e, t('accounts.manage.syncFailed'))),
+    onError: (e) => setSyncError(fallback(e, t('common:actionError'))),
   });
 
   const archiveMut = useMutation({
@@ -56,7 +56,7 @@ export function AccountActions({
       setConfirming(false);
       onChanged();
     },
-    onError: (e) => setDeleteError(fallback(e, t('errorFallback'))),
+    onError: (e) => setDeleteError(fallback(e, t('common:actionError'))),
   });
 
   return (

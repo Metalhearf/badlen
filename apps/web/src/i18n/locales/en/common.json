@@ -62,6 +62,7 @@
   "loadError.offline": "Your browser is no longer connected to the network. Check your connection, then try again.",
   "loadError.retry": "Try again",
   "loadError.retrying": "Trying again…",
+  "actionError": "The server could not answer. Nothing is lost: check your connection, then try again.",
   "outage.title": "The server has stopped answering.",
   "outage.since": "The figures shown are those of {{at}}.",
   "outage.retry": "Try again",

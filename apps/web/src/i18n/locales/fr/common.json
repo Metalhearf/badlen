@@ -62,6 +62,7 @@
   "loadError.offline": "Votre navigateur n'est plus connecté au réseau. Vérifiez votre connexion, puis réessayez.",
   "loadError.retry": "Réessayer",
   "loadError.retrying": "Nouvelle tentative…",
+  "actionError": "Le serveur n'a pas pu répondre. Rien n'est perdu : vérifiez votre connexion, puis réessayez.",
   "outage.title": "Le serveur ne répond plus.",
   "outage.since": "Les chiffres affichés sont ceux de {{at}}.",
   "outage.retry": "Réessayer",

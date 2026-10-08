@@ -102,7 +102,7 @@ export function SecurityTab() {
   // at all reads as a session that went away.
   const [revokeError, setRevokeError] = useState<string | null>(null);
   const revokeFailed = (e: unknown) =>
-    setRevokeError(e instanceof ApiError ? e.message : t('common.failure'));
+    setRevokeError(e instanceof ApiError ? e.message : t('common:actionError'));
   const revoked = () => {
     setRevokeError(null);
     void qc.invalidateQueries({ queryKey: qk.sessions() });
@@ -311,7 +311,7 @@ function TwoFactorCard() {
       setCode('');
       setSetup(s);
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.setupFailed')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const enable = useMutation({
@@ -355,7 +355,7 @@ function TwoFactorCard() {
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.regenerateFailed')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   function cancel() {

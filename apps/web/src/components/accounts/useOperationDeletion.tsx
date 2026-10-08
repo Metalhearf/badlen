@@ -36,7 +36,7 @@ export function useOperationDeletion<T extends DeletableOperation>(facts?: (row:
       setRow(null);
       invalidateOperation(qc);
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('transactions.form.error')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   return {

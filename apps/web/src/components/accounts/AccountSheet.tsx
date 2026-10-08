@@ -131,7 +131,7 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
       invalidateAccount(qc, account.id);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const submit = () => {

@@ -73,7 +73,7 @@ export function PriceRefreshButton({
     },
     onError: (e) => {
       setFailed(true);
-      setMessage(e instanceof ApiError ? e.message : t('freshness.refreshFailed'));
+      setMessage(e instanceof ApiError ? e.message : t('common:actionError'));
       // A refusal for being too soon carries the seconds left, so the countdown picks
       // up where the reloaded page had lost it instead of the reader clicking to see.
       const left = e instanceof ApiError ? e.body.retryAfterSeconds : undefined;

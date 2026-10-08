@@ -473,7 +473,7 @@ function StateABalance({
       void qc.invalidateQueries({ queryKey: qk.balances(account.id) });
       onChanged();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const submit = () => {

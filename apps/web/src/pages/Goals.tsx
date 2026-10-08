@@ -77,12 +77,12 @@ export function Goals() {
   const removeCushion = useMutation({
     mutationFn: () => api.del('/goals/cushion'),
     onSuccess: refresh,
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
   const removeGoal = useMutation({
     mutationFn: (id: string) => api.del(`/goals/${id}`),
     onSuccess: refresh,
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const rows = accounts ?? [];

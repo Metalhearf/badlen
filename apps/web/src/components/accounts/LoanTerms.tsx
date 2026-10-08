@@ -154,7 +154,7 @@ function TermsForm({
       onChanged();
     },
     // A write that failed and says nothing reads as a write that worked.
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const submit = () => {

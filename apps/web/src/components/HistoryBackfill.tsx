@@ -66,7 +66,7 @@ export function HistoryBackfill({ gap }: { gap: SeriesGap | null }) {
     },
     onError: (e) => {
       setReport(null);
-      setFailed(e instanceof ApiError ? e.message : t('freshness.backfillFailed'));
+      setFailed(e instanceof ApiError ? e.message : t('common:actionError'));
     },
   });
 

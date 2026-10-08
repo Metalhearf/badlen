@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../../lib/api';
+import { ApiError, api } from '../../../lib/api';
 import { Button } from '../../ui';
 
 interface AutoCategorizeResult {
@@ -35,7 +35,9 @@ export function AutoCategorizeButton({ onCategorized }: { onCategorized: () => v
       )}
       {run.isError && (
         <span role="alert" className="text-xs text-negative">
-          {t('transactions.categorizeError')}
+          {/* The server's own sentence when it sent one: this pass refuses for reasons it
+              can name, and only a dead connection leaves nothing to show. */}
+          {run.error instanceof ApiError ? run.error.message : t('common:actionError')}
         </span>
       )}
       <Button

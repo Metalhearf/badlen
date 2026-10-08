@@ -54,7 +54,7 @@ export function AdminTab() {
   const toggleDemo = useMutation({
     mutationFn: (demoEnabled: boolean) => api.put('/admin/settings', { demoEnabled }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.adminSettings() }),
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const del = useMutation({
@@ -64,7 +64,7 @@ export function AdminTab() {
       setError(null);
       void qc.invalidateQueries({ queryKey: qk.adminUsers() });
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const regOn = settings?.registrationEnabled ?? false;

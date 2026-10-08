@@ -183,7 +183,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     onMutate: () => setQualifyError(null),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.movements() }),
     onError: (e) =>
-      setQualifyError(e instanceof ApiError ? e.message : t('accounts.movements.balance.failed')),
+      setQualifyError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const frame = (children: ReactNode) => (

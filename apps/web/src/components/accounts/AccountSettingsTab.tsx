@@ -175,7 +175,7 @@ function OpeningDate({ account, onChanged }: { account: AccountRow; onChanged: (
     },
     // A write that failed and says nothing reads as a write that worked: the field keeps
     // showing what was typed either way.
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   // After the hooks, which run on every account whatever its type, and before anything is

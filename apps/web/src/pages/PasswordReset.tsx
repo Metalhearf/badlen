@@ -40,7 +40,7 @@ export function ForgotPassword() {
       await api.post('/auth/forgot-password', { identifier });
       setDone(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('error.generic'));
+      setError(err instanceof ApiError ? err.message : t('common:actionError'));
     } finally {
       setBusy(false);
     }
@@ -123,7 +123,7 @@ export function ResetPassword() {
       // expired" over the top of that sends the reader to fix the wrong thing.
       const isLink = err instanceof ApiError && err.status === 410;
       if (isLink) setError(t('reset.invalid'));
-      else setError(err instanceof ApiError ? err.message : t('error.generic'));
+      else setError(err instanceof ApiError ? err.message : t('common:actionError'));
     } finally {
       setBusy(false);
     }

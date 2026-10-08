@@ -12,7 +12,6 @@
   "learnLink": {
     "open": "Lire le passage du cours : {{title}}"
   },
-  "errorFallback": "Enregistrement impossible.",
   "cushion": {
     "base": "Votre socle",
     "title": "Matelas de sécurité",

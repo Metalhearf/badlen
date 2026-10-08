@@ -162,7 +162,7 @@ export function ProfileTab() {
     },
     onError: (e: unknown) => {
       setSavedMsg(false);
-      setSaveError(e instanceof ApiError ? e.message : t('situation.saveFailed'));
+      setSaveError(e instanceof ApiError ? e.message : t('common:actionError'));
     },
   });
   // Any edit puts the card back in the "holding something" state: an answer to the

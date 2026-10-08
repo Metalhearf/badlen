@@ -121,7 +121,7 @@ describe('the cushion coverage, on both screens', () => {
     mount(<InsightsGrid />);
     await settled();
     // The account the reader named, down to the French decimal comma.
-    expect(screen.getByText('24,7 mois de charges couverts')).toBeTruthy();
+    expect(screen.getByText('24,7 mois de dépenses couverts')).toBeTruthy();
     // The figure of both accounts together appears nowhere at all.
     expect(screen.queryByText(/37,1/)).toBeNull();
     cleanup();
@@ -142,7 +142,7 @@ describe('the cushion coverage, on both screens', () => {
     );
     // The invitation leads to the band that answers it, and no figure is put forward.
     expect(invite.closest('a')?.getAttribute('href')).toBe('/objectifs#matelas');
-    expect(screen.queryByText(/mois de charges couverts/)).toBeNull();
+    expect(screen.queryByText(/mois de dépenses couverts/)).toBeNull();
   });
 
   it('says a linked account is gone rather than counting zero months', async () => {

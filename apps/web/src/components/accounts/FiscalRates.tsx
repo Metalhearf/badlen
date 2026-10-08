@@ -231,7 +231,7 @@ function StateRates({
       );
       onChanged();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   // A percentage between zero and a hundred, checked here so the reader is told which of

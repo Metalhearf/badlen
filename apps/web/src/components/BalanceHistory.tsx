@@ -62,7 +62,7 @@ export function BalanceHistory({
     void qc.invalidateQueries({ queryKey: qk.balances(accountId) });
     onChanged();
   };
-  const failed = (e: unknown) => setError(e instanceof ApiError ? e.message : t('errorFallback'));
+  const failed = (e: unknown) => setError(e instanceof ApiError ? e.message : t('common:actionError'));
 
   const save = useMutation({
     mutationFn: (row: BalanceRow) =>

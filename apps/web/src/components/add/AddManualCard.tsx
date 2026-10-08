@@ -78,7 +78,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       setAdded(name);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   function submit(e: FormEvent<HTMLFormElement>) {

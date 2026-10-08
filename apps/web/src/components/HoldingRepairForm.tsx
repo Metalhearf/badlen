@@ -120,7 +120,7 @@ export function HoldingRepairForm({
       setSaved(true);
       invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const remove = useMutation({
@@ -129,7 +129,7 @@ export function HoldingRepairForm({
       invalidate();
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   // A comma is what a French keyboard produces, and the API only speaks dots.

@@ -87,12 +87,7 @@
         "name": "Emergency fund",
         "tag": "The cushion",
         "desc": "Three to six months of expenses, available instantly and risk free, to absorb surprises without breaking your investments.",
-        "examples": [
-          "Instant-access savings",
-          "Regulated savings books",
-          "LEP (income-tested)",
-          "Term deposit"
-        ],
+        "examples": ["Instant-access savings", "LDDS", "LEP (income-tested)", "Term deposit"],
         "risk": "None",
         "liquidity": "Instant",
         "horizon": "Short",
@@ -120,7 +115,7 @@
         "desc": "Long-term growth. Diversified trackers/ETFs held in the right tax wrappers, self-managed or discretionary.",
         "examples": [
           "World / S&P 500 ETFs",
-          "Equity plans, brokerage, life insurance, retirement",
+          "PEA, CTO, life insurance, PER",
           "Discretionary or self-managed"
         ],
         "risk": "High",

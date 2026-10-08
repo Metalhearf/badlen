@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
-import { api } from '../../../lib/api';
+import { ApiError, api } from '../../../lib/api';
 import { formatEur } from '../../../lib/format';
 import { IconEdit, IconNote, IconTrash } from '../../icons';
 import type { TxRow } from '../../../lib/movements';
@@ -245,7 +245,9 @@ export function NoteEditor({
       </div>
       {save.isError && (
         <p role="alert" className="text-xs text-negative">
-          {t('transactions.form.error')}
+          {/* As everywhere else a write can fail: the server's sentence when there is one,
+              and the shared connection sentence when there is not. */}
+          {save.error instanceof ApiError ? save.error.message : t('common:actionError')}
         </p>
       )}
     </div>

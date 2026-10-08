@@ -993,8 +993,10 @@ describe('a step between two stated balances', () => {
 
     await click(screen.getByRole('button', { name: /Intérêts/ }));
 
+    // The shared sentence for a write that never reached the server: the rejection is
+    // not an ApiError, so there is no sentence of its own to show.
     expect(plain(screen.getByRole('alert').textContent)).toContain(
-      "La qualification n'a pas été enregistrée.",
+      plain(i18n.t('common:actionError')),
     );
   });
 });

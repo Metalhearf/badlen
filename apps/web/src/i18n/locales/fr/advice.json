@@ -89,7 +89,7 @@
         "short": "Épargne de précaution",
         "name": "Épargne de précaution",
         "tag": "Le coussin",
-        "desc": "Trois à six mois de charges, disponibles immédiatement et sans risque, pour absorber les imprévus sans casser vos placements.",
+        "desc": "Trois à six mois de dépenses, disponibles immédiatement et sans risque, pour absorber les imprévus sans casser vos placements.",
         "examples": ["Livret A", "LDDS", "LEP (sous conditions)", "Compte à terme"],
         "risk": "Nul",
         "liquidity": "Immédiate",

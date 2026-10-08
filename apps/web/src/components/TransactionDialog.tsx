@@ -207,7 +207,7 @@ export function TransactionDialog({
         return { ruleError: null };
       } catch (e) {
         return {
-          ruleError: e instanceof ApiError ? e.message : t('transactions.merchantRule.ruleFailed'),
+          ruleError: e instanceof ApiError ? e.message : t('common:actionError'),
         };
       }
     },
@@ -222,7 +222,7 @@ export function TransactionDialog({
       }
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('transactions.form.error')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const panel = useDialogFocus<HTMLDivElement>(onClose);

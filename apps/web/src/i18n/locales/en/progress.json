@@ -59,7 +59,7 @@
     },
     "first_account": {
       "label": "Add a first account",
-      "help": "A current account, a savings account, a brokerage account, whatever you have."
+      "help": "A current account, a savings account, a PEA, whatever you have."
     },
     "account_valued": {
       "label": "Give that account a value",

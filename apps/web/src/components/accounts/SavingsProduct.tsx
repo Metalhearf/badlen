@@ -73,7 +73,7 @@ export function SavingsProduct({
       </p>
       {mut.isError && (
         <p role="alert" className="mt-2 text-sm text-negative">
-          {mut.error instanceof ApiError ? mut.error.message : t('errorFallback')}
+          {mut.error instanceof ApiError ? mut.error.message : t('common:actionError')}
         </p>
       )}
     </Card>

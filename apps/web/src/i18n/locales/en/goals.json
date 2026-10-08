@@ -12,7 +12,6 @@
   "learnLink": {
     "open": "Read the course passage: {{title}}"
   },
-  "errorFallback": "Could not save.",
   "cushion": {
     "base": "Your base",
     "title": "Safety cushion",

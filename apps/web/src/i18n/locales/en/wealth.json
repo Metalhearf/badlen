@@ -2,7 +2,6 @@
   "loading": "Loading…",
   "cancel": "Cancel",
   "save": "Save",
-  "errorFallback": "Failed",
   "dashboard": {
     "title": "Dashboard",
     "addAccount": "Add an account",
@@ -337,8 +336,7 @@
         "note": "The application cannot know whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer. Click the taken word again to go back: the month then counts interest apart.",
         "hint": "A balance change is not an operation: say in one click whether it is interest.",
         "question": "What was it?",
-        "say": "The change of {{date}} on {{account}} was: {{kind}}",
-        "failed": "The qualification was not saved."
+        "say": "The change of {{date}} on {{account}} was: {{kind}}"
       },
       "buy": "Buy",
       "sell": "Sell",
@@ -409,7 +407,6 @@
       "hint": "An archived account stays listed and counted, greyed out, but is no longer written to. Deleting it erases everything in it.",
       "sync": "Sync",
       "syncing": "Syncing…",
-      "syncFailed": "The sync failed.",
       "archive": "Archive",
       "unarchive": "Reactivate",
       "delete": "Delete",
@@ -701,7 +698,7 @@
       },
       "savings": {
         "title": "Savings accounts",
-        "subtitle": "Passbook, term deposits and boosted savings."
+        "subtitle": "Livret A, LDDS, LEP, boosted savings, term deposits."
       },
       "pea": {
         "title": "PEA",
@@ -810,7 +807,6 @@
     "refreshWait_other": "Just refreshed: try again in {{count}} seconds.",
     "refreshedElsewhere": "The quote came back in {{currency}}: stored, but no total reads it.",
     "refreshedNothing": "No source has a price for this line.",
-    "refreshFailed": "The refresh failed.",
     "asOf": "Price from {{date}}",
     "foreignCurrency_one": "Including {{count}} line quoted in {{list}}: nothing converts here, its price is unusable.",
     "foreignCurrency_other": "Including {{count}} lines quoted in {{list}}: nothing converts here, their prices are unusable.",
@@ -823,7 +819,6 @@
     "gap_other": "{{count}} points, {{from}} to {{to}}, recorded with at least one line unpriced: understated.",
     "backfill": "Rebuild the missing history",
     "backfilling": "Rebuilding…",
-    "backfillFailed": "The backfill failed.",
     "backfillDone_one": "{{count}} history point recomputed.",
     "backfillDone_other": "{{count}} history points recomputed.",
     "backfillOutageTimeout": "{{source}} did not answer in time.",

@@ -47,7 +47,7 @@ export function Login() {
       await demoLogin();
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('error.generic'));
+      setError(err instanceof ApiError ? err.message : t('common:actionError'));
     } finally {
       setBusy(false);
     }
@@ -91,7 +91,7 @@ export function Login() {
       }
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('error.generic'));
+      setError(err instanceof ApiError ? err.message : t('common:actionError'));
     } finally {
       setBusy(false);
     }

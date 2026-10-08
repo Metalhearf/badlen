@@ -88,7 +88,7 @@ export function GoalDialog({
       onSaved();
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   // A horizon the slider cannot land on, which is what a goal dated under the older

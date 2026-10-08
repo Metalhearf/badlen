@@ -100,7 +100,7 @@ export function CategoriesTab() {
       invalidateOperation(qc);
     },
     onError: (e) =>
-      notify(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed'), true),
+      notify(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
@@ -177,7 +177,7 @@ function OrganisationCard({
       void qc.invalidateQueries({ queryKey: qk.categories() });
     },
     onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed'), true),
+      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const addSub = useMutation({
@@ -189,7 +189,7 @@ function OrganisationCard({
       void qc.invalidateQueries({ queryKey: qk.categories() });
     },
     onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed'), true),
+      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const total = useMemo(() => grouped.reduce((n, g) => n + 1 + g.children.length, 0), [grouped]);
@@ -468,7 +468,7 @@ function RulesCard({
       onRecategorize();
     },
     onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('categories.toast.ruleAddFailed'), true),
+      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const deleteRule = useMutation({
@@ -477,7 +477,7 @@ function RulesCard({
       void invalidateRules();
     },
     onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed'), true),
+      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const { user } = useAuth();

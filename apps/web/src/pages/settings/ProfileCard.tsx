@@ -23,7 +23,7 @@ export function ProfileCard() {
     },
     onError: (e) => {
       setMsg(null);
-      setErr(e instanceof ApiError ? e.message : t('common.failure'));
+      setErr(e instanceof ApiError ? e.message : t('common:actionError'));
     },
   });
 

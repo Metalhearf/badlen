@@ -175,7 +175,7 @@ function ApiKeysCard() {
       setCopied(false);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('apiKeys.createFailed')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const revoke = useMutation({

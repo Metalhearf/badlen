@@ -53,7 +53,7 @@ export function AddEtfCard({
       setAdded(body.isin);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const acctId = accountId || targets[0]?.id || '';

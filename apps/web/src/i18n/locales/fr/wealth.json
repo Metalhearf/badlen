@@ -2,7 +2,6 @@
   "loading": "Chargement…",
   "cancel": "Annuler",
   "save": "Enregistrer",
-  "errorFallback": "Échec",
   "dashboard": {
     "title": "Tableau de bord",
     "addAccount": "Ajouter un compte",
@@ -337,8 +336,7 @@
         "note": "L'application ne peut pas savoir si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement. Recliquez le mot pris pour revenir en arrière : le mois compte alors les intérêts à part.",
         "hint": "Une variation de solde n'est pas une opération : dites d'un clic si c'est un intérêt.",
         "question": "Qu'est-ce que c'était ?",
-        "say": "La variation du {{date}} sur {{account}} était : {{kind}}",
-        "failed": "La qualification n'a pas été enregistrée."
+        "say": "La variation du {{date}} sur {{account}} était : {{kind}}"
       },
       "buy": "Achat",
       "sell": "Vente",
@@ -409,7 +407,6 @@
       "hint": "Un compte archivé reste listé et compté, en grisé, mais ne s'écrit plus. Le supprimer efface tout ce qu'il contient.",
       "sync": "Synchroniser",
       "syncing": "Synchronisation…",
-      "syncFailed": "La synchronisation a échoué.",
       "archive": "Archiver",
       "unarchive": "Réactiver",
       "delete": "Supprimer",
@@ -701,7 +698,7 @@
       },
       "savings": {
         "title": "Livrets",
-        "subtitle": "Livret A, LDD, LEP, livrets boostés, comptes à terme."
+        "subtitle": "Livret A, LDDS, LEP, livrets boostés, comptes à terme."
       },
       "pea": {
         "title": "PEA",
@@ -810,7 +807,6 @@
     "refreshWait_other": "Déjà rafraîchi : réessayez dans {{count}} secondes.",
     "refreshedElsewhere": "Cours obtenu en {{currency}} : stocké, mais aucun total ne le lit.",
     "refreshedNothing": "Aucune source n'a de cours pour cette ligne.",
-    "refreshFailed": "Le rafraîchissement a échoué.",
     "asOf": "Cours du {{date}}",
     "foreignCurrency_one": "Dont {{count}} ligne cotée en {{list}} : rien ne convertit ici, son cours est inutilisable.",
     "foreignCurrency_other": "Dont {{count}} lignes cotées en {{list}} : rien ne convertit ici, leurs cours sont inutilisables.",
@@ -823,7 +819,6 @@
     "gap_other": "{{count}} points, du {{from}} au {{to}}, relevés sans cours sur une ligne au moins : sous-évalués.",
     "backfill": "Relancer le rattrapage",
     "backfilling": "Rattrapage en cours…",
-    "backfillFailed": "Le rattrapage a échoué.",
     "backfillDone_one": "{{count}} point d'historique recalculé.",
     "backfillDone_other": "{{count}} points d'historique recalculés.",
     "backfillOutageTimeout": "{{source}} n'a pas répondu à temps.",

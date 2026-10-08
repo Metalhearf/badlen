@@ -215,7 +215,7 @@ function DangerConfirm({
       downloadBlob(backupFileName(), JSON.stringify(data, null, 2), 'application/json');
       setBackedUp(true);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('common.failure'));
+      setError(e instanceof ApiError ? e.message : t('common:actionError'));
     }
   }
 
@@ -226,7 +226,7 @@ function DangerConfirm({
         ...factor.proof,
       }),
     onSuccess: (message) => onDone(message),
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const ready =

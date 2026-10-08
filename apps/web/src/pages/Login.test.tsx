@@ -146,10 +146,10 @@ describe('a refused sign-in', () => {
       document.querySelector('form')!.requestSubmit();
     });
 
-    // `error.generic`, because the rejection is not an ApiError: what matters here
-    // is the role the sentence is given, whichever sentence it is.
+    // The shared connection sentence, because the rejection is not an ApiError: what
+    // matters here is the role the sentence is given, whichever sentence it is.
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(i18n.t('auth:error.generic'));
+    expect(alert.textContent).toBe(i18n.t('common:actionError'));
   });
 });
 
