@@ -235,6 +235,10 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'tools:netSalary.line.cegT2',
     'tools:netSalary.line.cet',
     'tools:netSalary.pill.net',
+    // The same word again, on the button that says which figure of the payslip the
+    // salary-against-prices tool is being typed: "Net" in both languages, beside a
+    // Brut/Gross that is not, and the two were written in the same pass.
+    'tools:salaryInflation.basis.net',
     'tools:savings.field.horizon',
     'tools:savings.tooltipCapital',
     'tools:budget.node.budget',

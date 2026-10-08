@@ -466,19 +466,52 @@
     }
   },
   "salaryInflation": {
+    "basis": {
+      "label": "Base du salaire",
+      "net": "Net",
+      "gross": "Brut"
+    },
+    "period": {
+      "label": "Période du salaire",
+      "month": "Mensuel",
+      "year": "Annuel"
+    },
+    "togglesNote": "Ces deux choix ne changent que les euros affichés et saisis. L'indice des prix s'applique de la même façon à un brut et à un net, et douze fois un salaire varie exactement comme lui : les pourcentages du résultat sont identiques dans les quatre cas.",
+    "unit": {
+      "net": {
+        "month": "net par mois",
+        "year": "net par an"
+      },
+      "gross": {
+        "month": "brut par mois",
+        "year": "brut par an"
+      }
+    },
     "field": {
-      "current": "Votre salaire net aujourd'hui",
-      "currentHint": "Net et par mois, le chiffre de votre bulletin. L'indice déflate n'importe quel montant de la même façon : seuls les euros affichés changent."
+      "current": {
+        "net": {
+          "month": "Votre salaire net mensuel aujourd'hui",
+          "year": "Votre salaire net annuel aujourd'hui"
+        },
+        "gross": {
+          "month": "Votre salaire brut mensuel aujourd'hui",
+          "year": "Votre salaire brut annuel aujourd'hui"
+        }
+      },
+      "currentHint": "Le chiffre de votre bulletin, dans l'unité choisie ci-dessus.",
+      "toNetSalary": "Convertir un brut en net"
     },
     "history": {
       "title": "Vos salaires, et depuis quand",
       "month": "Mois du salaire {{rank}}",
-      "amount": "Montant du salaire {{rank}}",
+      "amount": "Montant du salaire {{rank}}, {{unit}}",
       "add": "Ajouter un salaire",
       "remove": "Supprimer le salaire commencé en {{month}}",
       "clear": "Effacer l'historique",
       "privacy": "Cet historique reste dans ce navigateur : il n'est pas enregistré dans votre compte et ne fait partie d'aucune sauvegarde.",
-      "bounds": "Les prix connus s'arrêtent en {{month}}."
+      "bounds": "Les prix connus s'arrêtent en {{month}}.",
+      "gap": "{{duration}} plus tard, {{amount}} ({{pct}})",
+      "gapSameMonth": "Le même mois, {{amount}} ({{pct}})"
     },
     "empty": "Donnez un mois et un montant à une ligne au moins pour voir le résultat. Les prix connus s'arrêtent en {{month}}.",
     "changed": {
@@ -494,12 +527,12 @@
     "deflated": "Autrement dit, vos {{current}} en {{until}} achètent ce que {{deflated}} achetaient en {{month}}.",
     "announced": "Annoncé",
     "real": "Réel",
-    "catchUp": "Pour revenir au pouvoir d'achat qu'il avait en {{month}}, et seulement depuis cette date, il faudrait {{pct}}, soit {{amount}} net par mois.",
+    "catchUp": "Pour revenir au pouvoir d'achat qu'il avait en {{month}}, et seulement depuis cette date, il faudrait {{pct}}, soit {{amount}} {{unit}}.",
     "ahead": "Depuis {{month}}, les prix ont varié de {{prices}} et votre salaire de {{salary}}.",
     "pending_one": "Votre changement en {{months}} n'est pas encore comparable : l'indice s'arrête en {{until}}.",
     "pending_other": "Vos changements en {{months}} ne sont pas encore comparables : l'indice s'arrête en {{until}}.",
     "chart": {
-      "name": "Votre salaire et son équivalent indexé sur les prix, entre {{from}} et {{until}}.",
+      "name": "Votre salaire et son équivalent indexé sur les prix, entre {{from}} et {{until}}. Chaque salaire que vous avez saisi y est marqué d'un point.",
       "nominal": "Votre salaire",
       "indexed": "Indexé sur les prix"
     },

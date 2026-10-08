@@ -466,19 +466,52 @@
     }
   },
   "salaryInflation": {
+    "basis": {
+      "label": "Salary basis",
+      "net": "Net",
+      "gross": "Gross"
+    },
+    "period": {
+      "label": "Salary period",
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "togglesNote": "These two choices change the euros shown and typed, and nothing else. The price index applies the same way to a gross and to a net figure, and twelve times a salary moves exactly as the salary does: the percentages in the result are identical in all four cases.",
+    "unit": {
+      "net": {
+        "month": "net per month",
+        "year": "net per year"
+      },
+      "gross": {
+        "month": "gross per month",
+        "year": "gross per year"
+      }
+    },
     "field": {
-      "current": "Your net salary today",
-      "currentHint": "Net, monthly: the figure on your payslip. The index deflates any amount the same way, so only the euros shown change."
+      "current": {
+        "net": {
+          "month": "Your net monthly salary today",
+          "year": "Your net yearly salary today"
+        },
+        "gross": {
+          "month": "Your gross monthly salary today",
+          "year": "Your gross yearly salary today"
+        }
+      },
+      "currentHint": "The figure on your payslip, in the unit chosen above.",
+      "toNetSalary": "Convert a gross into a net"
     },
     "history": {
       "title": "Your salaries, and since when",
       "month": "Month of salary {{rank}}",
-      "amount": "Amount of salary {{rank}}",
+      "amount": "Amount of salary {{rank}}, {{unit}}",
       "add": "Add a salary",
       "remove": "Remove the salary started in {{month}}",
       "clear": "Clear the history",
       "privacy": "This history stays in this browser: it is not saved to your account and is part of no backup.",
-      "bounds": "Known prices stop in {{month}}."
+      "bounds": "Known prices stop in {{month}}.",
+      "gap": "{{duration}} later, {{amount}} ({{pct}})",
+      "gapSameMonth": "The same month, {{amount}} ({{pct}})"
     },
     "empty": "Give at least one line a month and an amount to see the result. Known prices stop in {{month}}.",
     "changed": {
@@ -494,12 +527,12 @@
     "deflated": "Put another way, your {{current}} in {{until}} buy what {{deflated}} bought in {{month}}.",
     "announced": "Announced",
     "real": "Real",
-    "catchUp": "To get back to the purchasing power it had in {{month}}, and only since that date, it would take {{pct}}, or {{amount}} net per month.",
+    "catchUp": "To get back to the purchasing power it had in {{month}}, and only since that date, it would take {{pct}}, or {{amount}} {{unit}}.",
     "ahead": "Since {{month}}, prices have moved by {{prices}} and your salary by {{salary}}.",
     "pending_one": "Your change in {{months}} is not comparable yet: the index stops in {{until}}.",
     "pending_other": "Your changes in {{months}} are not comparable yet: the index stops in {{until}}.",
     "chart": {
-      "name": "Your salary and its price-indexed equivalent, between {{from}} and {{until}}.",
+      "name": "Your salary and its price-indexed equivalent, between {{from}} and {{until}}. Each salary you typed is marked with a dot.",
       "nominal": "Your salary",
       "indexed": "Indexed on prices"
     },
