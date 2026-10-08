@@ -42,11 +42,18 @@ import { MonthField, NumberField, SourceNote, ToolShell } from './toolkit';
  *
  * ## The two buttons change the unit and nothing else
  *
- * Net against gross, and monthly against yearly. Neither moves a single percentage, and
- * the screen says so under them: inflation is a ratio of two published index values, and
- * a ratio does not care which figure it multiplies, so a gross and a net lose purchasing
- * power at exactly the same rate; twelve times a salary varies exactly as the salary
- * does, so every ratio the module computes has its factor of twelve on both sides.
+ * Net against gross, and monthly against yearly. Neither moves a single percentage:
+ * inflation is a ratio of two published index values, and a ratio does not care which
+ * figure it multiplies, so a gross and a net lose purchasing power at exactly the same
+ * rate; twelve times a salary varies exactly as the salary does, so every ratio the
+ * module computes has its factor of twelve on both sides.
+ *
+ * The screen used to say that under the buttons, in three lines. It no longer does, and
+ * the property is not what was removed: a reader pressing "Annuel" is converting a figure
+ * they know, not asking whether the arithmetic survives it, and a paragraph answering an
+ * unasked question is the most expensive thing on a 315px column. The guarantee is held
+ * below, where it is made, and by `SalaryInflation.test.tsx`, which presses all four
+ * combinations and compares every percentage on screen.
  *
  * They exist because a reader types what they know, and plenty of people know their gross
  * -- it is what their contract says -- or their yearly figure rather than their monthly
@@ -195,44 +202,44 @@ export function SalaryInflation() {
     <ToolShell
       inputs={
         <>
-          <div>
-            <div className="flex flex-wrap gap-2">
-              <div
-                role="group"
-                aria-label={t('salaryInflation.basis.label')}
-                className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
-              >
-                {(['net', 'gross'] as const).map((key) => (
-                  <Chip
-                    key={key}
-                    active={basis === key}
-                    aria-pressed={basis === key}
-                    onClick={() => setBasis(key)}
-                  >
-                    {t(`salaryInflation.basis.${key}`)}
-                  </Chip>
-                ))}
-              </div>
-              <div
-                role="group"
-                aria-label={t('salaryInflation.period.label')}
-                className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
-              >
-                {(['month', 'year'] as const).map((key) => (
-                  <Chip
-                    key={key}
-                    active={period === key}
-                    aria-pressed={period === key}
-                    onClick={() => setPeriod(key)}
-                  >
-                    {t(`salaryInflation.period.${key}`)}
-                  </Chip>
-                ))}
-              </div>
+          {/* The two buttons and nothing under them. A note used to say that the four
+              combinations give one set of percentages; the property is still true and
+              still held where it is made -- see the module docblock -- but a reader is
+              not asking that question, and the field directly below already says which
+              unit is on and points back up at these. */}
+          <div className="flex flex-wrap gap-2">
+            <div
+              role="group"
+              aria-label={t('salaryInflation.basis.label')}
+              className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+            >
+              {(['net', 'gross'] as const).map((key) => (
+                <Chip
+                  key={key}
+                  active={basis === key}
+                  aria-pressed={basis === key}
+                  onClick={() => setBasis(key)}
+                >
+                  {t(`salaryInflation.basis.${key}`)}
+                </Chip>
+              ))}
             </div>
-            {/* Right under the buttons, because it is the one thing a reader could get
-                wrong about them: four combinations, one set of percentages. */}
-            <p className="mt-2 text-xs text-ink-faint">{t('salaryInflation.togglesNote')}</p>
+            <div
+              role="group"
+              aria-label={t('salaryInflation.period.label')}
+              className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+            >
+              {(['month', 'year'] as const).map((key) => (
+                <Chip
+                  key={key}
+                  active={period === key}
+                  aria-pressed={period === key}
+                  onClick={() => setPeriod(key)}
+                >
+                  {t(`salaryInflation.period.${key}`)}
+                </Chip>
+              ))}
+            </div>
           </div>
 
           <NumberField
@@ -266,14 +273,28 @@ export function SalaryInflation() {
             <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('salaryInflation.history.title')}
             </span>
-            {/* Two lines a row, at every width. Side by side, a month name, a year and an
-                amount share about 320px in this column and "septembre" is the first thing
-                to go; and the column has room to spare below, which is the cheapest thing
-                in the layout to spend.
+            {/* One line a row, where the line is wide enough to hold one.
 
-                A third line, between rows, is what turns the stack into a chronology: how
-                long the salary above lasted and what the change was worth. That is the
-                reading a timeline would give, in the one shape that survives 320px -- a
+                It took two until the month was named in full. This column is 315px at a
+                1024px window -- the window less the 248px rail, less the page's own
+                px-6, less the card's border, halved, less the panel's p-6 -- and
+                "septembre" asked 215px of it, so the amount went to a line of its own
+                and four salaries filled the panel before the reader had finished typing.
+                Named short ("sept.") and in a `dense` list, the month asks 90px and the
+                year 76, which leaves 108 for the amount and 27 for the cross: a salary
+                is 47px of column where it was 101, and the two the tool opens on are
+                115px where they were 225.
+
+                `flex-wrap` and a 10rem basis under the month rather than a breakpoint,
+                for the reason the account panel's own rows give: this box is the window
+                less about 500px, so a width query asks the wrong question. The row folds
+                back to the two lines it had when it can no longer hold "sept." beside an
+                amount -- under about 295px of row, or 312 under a finger, which is a
+                phone, where the panel is the whole window and the fold costs nothing.
+
+                The line between rows is what turns the stack into a chronology: how long
+                the salary above lasted and what the change was worth. That is the reading
+                a timeline would give, in the one shape that survives 315px -- a
                 proportional axis in this column would have to spend width it does not
                 have, and would make entry worse to make reading better. The time axis the
                 reader can measure against is the chart's, where each typed salary is now
@@ -282,18 +303,19 @@ export function SalaryInflation() {
               {sorted.map((line, i) => {
                 const gap = gapNote(i);
                 return (
-                  <div key={i} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+                  <div key={i} className="flex flex-col gap-1.5 py-2 first:pt-0 last:pb-0">
                     {gap && <p className="text-xs text-ink-faint">{gap}</p>}
-                    <MonthField
-                      label={t('salaryInflation.history.month', { rank: i + 1 })}
-                      labelHidden
-                      value={line.month}
-                      onChange={(month) => setLine(i, { month, amount: line.amount })}
-                      min={PRICE_INDEX.firstMonth}
-                      max={maxMonth}
-                    />
-                    <div className="flex items-center gap-2">
-                      <label className="field-border flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <MonthField
+                        label={t('salaryInflation.history.month', { rank: i + 1 })}
+                        labelHidden
+                        inline
+                        value={line.month}
+                        onChange={(month) => setLine(i, { month, amount: line.amount })}
+                        min={PRICE_INDEX.firstMonth}
+                        max={maxMonth}
+                      />
+                      <label className="field-border flex min-w-0 flex-[1_1_6rem] items-center gap-1 rounded-[var(--radius-sm)] border bg-surface px-2.5 py-2">
                         <span className="sr-only">
                           {t('salaryInflation.history.amount', { rank: i + 1, unit })}
                         </span>
@@ -308,7 +330,7 @@ export function SalaryInflation() {
                               amount: stored(Number(e.target.value)),
                             })
                           }
-                          className="no-spinner tnum w-full bg-transparent text-sm text-ink pointer-coarse:min-h-11"
+                          className="no-spinner tnum w-full min-w-0 bg-transparent text-sm text-ink pointer-coarse:min-h-11"
                         />
                         <span className="shrink-0 text-sm text-ink-soft">€</span>
                       </label>
@@ -319,7 +341,7 @@ export function SalaryInflation() {
                         })}
                         disabled={sorted.length <= 1}
                         onClick={() => setHistory(sorted.filter((_, j) => j !== i))}
-                        className="flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-faint hover:text-ink disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                        className="flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] p-1.5 text-ink-faint hover:text-ink disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         <IconClose width={15} height={15} />
                       </button>
@@ -343,7 +365,6 @@ export function SalaryInflation() {
             <p className="mt-3 text-xs text-ink-faint">
               {t('salaryInflation.history.bounds', { month: name(lastMonth) })}
             </p>
-            <p className="mt-2 text-xs text-ink-faint">{t('salaryInflation.history.privacy')}</p>
             <button
               type="button"
               onClick={() => setHistory(DEFAULT_HISTORY)}

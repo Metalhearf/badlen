@@ -224,16 +224,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // the same word in both languages, as the two entries around this one already are.
     'tools:monteCarlo.controls.horizon',
     'tools:monteCarlo.assumptions.inflationTerm',
-    // Five labels of the gross-to-net payslip. CEG, CET and APEC are the sigles of three
-    // French levies, which no payslip in any language spells out; "tranche" is the band
-    // they sit on and is the same word in both; and "Net" is the pill beside Gross and
-    // Contributions, which were both translated in the same pass. The eight lines around
-    // them that do have English words, Social security, Supplementary pension, Unemployment
-    // insurance, are what says these were looked at rather than skipped.
-    'tools:netSalary.line.apec',
-    'tools:netSalary.line.cegT1',
-    'tools:netSalary.line.cegT2',
-    'tools:netSalary.line.cet',
+    // The pill beside Gross and Contributions on the gross-to-net calculator, the two of
+    // which were translated in the same pass. The four payslip lines that used to sit
+    // here, the sigles APEC, CEG and CET, left with the payslip table itself.
     'tools:netSalary.pill.net',
     // The same word again, on the button that says which figure of the payslip the
     // salary-against-prices tool is being typed: "Net" in both languages, beside a

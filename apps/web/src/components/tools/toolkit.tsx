@@ -127,6 +127,7 @@ export function NumberField(props: NumberFieldProps) {
 export function MonthField({
   label,
   labelHidden = false,
+  inline = false,
   value,
   onChange,
   min,
@@ -135,6 +136,23 @@ export function MonthField({
   label: string;
   /** Keeps the label for a screen reader and takes it off screen: for a row in a list. */
   labelHidden?: boolean;
+  /**
+   * The field as one cell of a row rather than a block of its own.
+   *
+   * Two things change, and both are about the width a row leaves: the month is named
+   * short, "sept." and not "septembre", and the field becomes a flex item with a 10rem
+   * basis instead of a block filling a line. It is the one shape in which a month, a
+   * year, an amount and a button fit on a single line of this app's narrow left column —
+   * see the history rows of `SalaryInflation`, which is the whole reason this exists.
+   *
+   * The basis is load-bearing twice over: it is what the field asks for on a line it
+   * shares, and, in a `flex-wrap` row, the width below which the row folds rather than
+   * squeezing "sept." into an ellipsis.
+   *
+   * The lists themselves are unchanged: an open list is 176px wide whatever the trigger
+   * is, so nothing is shortened where a reader is choosing.
+   */
+  inline?: boolean;
   value: string;
   onChange: (month: string) => void;
   min: string;
@@ -154,9 +172,10 @@ export function MonthField({
   for (let m = firstOfYear; m <= lastOfYear; m += 1) {
     months.push({
       value: String(m).padStart(2, '0'),
-      label: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(
-        new Date(Date.UTC(2000, m - 1, 1)),
-      ),
+      label: new Intl.DateTimeFormat(locale, {
+        month: inline ? 'short' : 'long',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(2000, m - 1, 1))),
     });
   }
 
@@ -169,7 +188,7 @@ export function MonthField({
   };
 
   return (
-    <div>
+    <div className={clsx('min-w-0', inline && 'flex-[1_1_10rem]')}>
       <span
         className={clsx(
           'mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint',
@@ -180,8 +199,10 @@ export function MonthField({
       </span>
       {/* The month takes the room and the year takes what four digits need: left to
           share it equally, "septembre" truncates to an ellipsis on a phone while the
-          year keeps half the line to say "2019". */}
-      <div className="flex gap-2">
+          year keeps half the line to say "2019". Inline, both lists are `dense` and the
+          year is given the 76px four digits and a dense trigger's own chrome come to,
+          because every pixel it does not use is one the amount beside it does. */}
+      <div className={clsx('flex', inline ? 'gap-1.5' : 'gap-2')}>
         <div className="min-w-0 flex-1">
           <Select
             value={String(month).padStart(2, '0')}
@@ -189,15 +210,17 @@ export function MonthField({
             options={months}
             ariaLabel={t('common.month', { field: label })}
             fullWidth
+            dense={inline}
           />
         </div>
-        <div className="w-24 shrink-0">
+        <div className={clsx('shrink-0', inline ? 'w-[4.75rem]' : 'w-24')}>
           <Select
             value={String(year)}
             onChange={pickYear}
             options={years.map((y) => ({ value: y, label: y }))}
             ariaLabel={t('common.year', { field: label })}
             fullWidth
+            dense={inline}
           />
         </div>
       </div>

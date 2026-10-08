@@ -955,6 +955,7 @@ export function Select<T extends string>({
   align = 'left',
   ariaLabel,
   fullWidth = false,
+  dense = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -963,6 +964,17 @@ export function Select<T extends string>({
   align?: 'left' | 'right';
   ariaLabel?: string;
   fullWidth?: boolean;
+  /**
+   * The trigger with the padding of a cell rather than of a field: for a control that
+   * shares a line with two others instead of owning one.
+   *
+   * It takes eight pixels off each side and two off the top and bottom, and nothing else
+   * changes -- the border, the type size, the list and the 44px floor are the ones every
+   * other `Select` draws, because a denser control is still a control a finger has to
+   * hit. Sixteen pixels is what a month name and a year need to stay readable beside an
+   * amount in a 315px column; see the history rows of `SalaryInflation`.
+   */
+  dense?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
@@ -1014,7 +1026,10 @@ export function Select<T extends string>({
               // pick here). A `border-line-strong` here paints `--line` and never
               // `--line-strong`, for the reason the Switch's own comment gives.
               fullWidth
-                ? 'field-border flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink'
+                ? clsx(
+                    'field-border flex w-full items-center justify-between rounded-[var(--radius-sm)] border bg-surface text-sm text-ink',
+                    dense ? 'gap-1 px-2.5 py-2' : 'gap-1.5 px-3.5 py-2.5',
+                  )
                 : 'field-border inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
             ),
         )}

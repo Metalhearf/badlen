@@ -15,7 +15,6 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, SourceNote, ToolShell, TOOL_COLORS } from './toolkit';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
-import { InfoDot } from '../HoverCard';
 import { IconCaretUp } from '../icons';
 import { Button, Card, Chip, Switch } from '../ui';
 
@@ -52,26 +51,6 @@ import { Button, Card, Chip, Switch } from '../ui';
  * already keeps for a holding with no price.
  */
 
-/** The order of a bulletin de paie clarifié (arrêté of 25 February 2016), family by family. */
-const FAMILIES = [
-  { key: 'health', lines: ['sickness', 'healthCover'] },
-  {
-    key: 'pension',
-    lines: [
-      'oldAgeCapped',
-      'oldAgeUncapped',
-      'supplementaryT1',
-      'cegT1',
-      'supplementaryT2',
-      'cegT2',
-      'cet',
-    ],
-  },
-  { key: 'unemployment', lines: ['unemployment'] },
-  { key: 'other', lines: ['apec'] },
-  { key: 'csg', lines: ['csgDeductible', 'csgNonDeductible'] },
-] as const;
-
 /** How many points the curve is drawn from. Enough to look smooth, few enough to be free. */
 const CURVE_POINTS = 48;
 
@@ -87,13 +66,7 @@ const csgCrdsPct =
   PAYROLL_RATES.csgDeductiblePct + PAYROLL_RATES.csgNonDeductiblePct + PAYROLL_RATES.crdsPct;
 
 function noteValues() {
-  return {
-    rate: formatPercent(PAYROLL_RATES.sicknessLocalPct, 2),
-    abated: formatPercent(100 - PAYROLL_RATES.csgAbatementPct, 2),
-    csgNd: formatPercent(PAYROLL_RATES.csgNonDeductiblePct, 2),
-    crds: formatPercent(PAYROLL_RATES.crdsPct, 2),
-    apecCeilings: formatNumber(PAYROLL_RATES.apecCeilings),
-  };
+  return { rate: formatPercent(PAYROLL_RATES.sicknessLocalPct, 2) };
 }
 
 export function NetSalary() {
@@ -388,8 +361,9 @@ export function NetSalary() {
               {formatEur(result.netBeforeTax)}
             </p>
             {/* The hour and the year, beside the month rather than instead of it: the
-                payslip below, the pills and the curve are all monthly, so the month stays
-                the figure this card is built around and the other two are read off it. */}
+                pills, the curve and the sentence below are all monthly, so the month
+                stays the figure this card is built around and the other two are read off
+                it. */}
             <p className="mt-1 text-xs text-brand">
               {t('netSalary.netAlso', {
                 hour: formatEur(hourlyNet),
@@ -514,16 +488,15 @@ export function NetSalary() {
   return (
     <div className="flex flex-col gap-5">
       {shell}
-      {/* The payslip gets the whole width and not the half the result panel has.
-          Measured at 1024 px, where the two columns of `ToolShell` leave 187 px of
-          content each: three columns of line, rate and amount do not fit in that, the
-          rate broke across two lines and the total lost its figure off the side. The
-          other calculators' results are a headline and a chart, which do fit; thirteen
-          rows of a payslip are a document and want a document's width. */}
+      {/* The sentence gets the whole width and not the half the result panel has. It
+          used to sit under a thirteen-row payslip, which is what the width was for; the
+          table is gone — half a bulletin de paie beside a real one is a list of missing
+          lines, and a reader who finds lines missing concludes the figure is wrong — and
+          the sentence it summed up is what the reader was told to keep. A card of its
+          own, below the two columns, because it is the one reading that applies to the
+          whole screen rather than to the panel it would otherwise be squeezed into. */}
       <Card className="animate-rise flex flex-col">
-        <Breakdown result={result} coverEmployee={coverEmployee} />
-
-        <p className="mt-5 measure-line self-center text-center text-sm leading-relaxed text-ink-soft">
+        <p className="measure-line self-center text-center text-sm leading-relaxed text-ink-soft">
           <Trans
             t={t}
             i18nKey="netSalary.summary"
@@ -582,112 +555,6 @@ export function NetSalary() {
 }
 
 /**
- * The payslip, family by family, in the order of the bulletin de paie clarifié.
- *
- * Deliberately not `TooltipRow`: that row is a coloured dot, a label and an amount, which
- * is the right shape for three or four parts of a total and the wrong one for thirteen
- * lines with a rate each. A payslip has no dots, and the whole point of this block is that
- * the reader can hold their own payslip beside it and go down the two together.
- *
- * The lines a reform emptied are printed at zero with the date that emptied them. They
- * left a reader's payslip in 2018 and their silent absence is a question they will ask.
- */
-function Breakdown({
-  result,
-  coverEmployee,
-}: {
-  result: NonNullable<ReturnType<typeof payrollBreakdown>>;
-  coverEmployee: number | null;
-}) {
-  const { t } = useTranslation('tools');
-  const byKey = new Map(result.lines.map((l) => [l.key, l]));
-  return (
-    <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
-      <table className="w-full text-sm">
-        <caption className="sr-only">{t('netSalary.breakdown.caption')}</caption>
-        <thead className="sr-only">
-          <tr>
-            <th scope="col">{t('netSalary.breakdown.colLine')}</th>
-            <th scope="col">{t('netSalary.breakdown.colRate')}</th>
-            <th scope="col">{t('netSalary.breakdown.colAmount')}</th>
-          </tr>
-        </thead>
-        {FAMILIES.map((family) => (
-          <tbody key={family.key} className="border-b border-line last:border-b-0">
-            <tr>
-              <th
-                scope="colgroup"
-                colSpan={3}
-                className="bg-surface-2 px-3 py-1.5 text-left text-xs font-medium uppercase tracking-wider text-ink-faint"
-              >
-                {t(`netSalary.family.${family.key}`)}
-              </th>
-            </tr>
-            {family.lines.map((key) => {
-              const line = byKey.get(key)!;
-              const unstated = key === 'healthCover' && coverEmployee === null;
-              const note = t(`netSalary.lineNote.${key}`, { defaultValue: '', ...noteValues() });
-              return (
-                <tr key={key}>
-                  <td className="px-3 py-1.5 text-ink-soft">
-                    <span className="inline-flex items-baseline gap-1">
-                      {t(`netSalary.line.${key}`)}
-                      {note && <InfoDot text={note} />}
-                    </span>
-                  </td>
-                  <td className="tnum whitespace-nowrap px-3 py-1.5 text-right text-xs text-ink-faint">
-                    {line.ratePct === null
-                      ? ''
-                      : formatPercent(line.ratePct, rateDecimals(line.ratePct))}
-                  </td>
-                  <td className="tnum whitespace-nowrap px-3 py-1.5 text-right text-ink">
-                    {unstated ? (
-                      <span className="text-xs text-ink-faint">
-                        {t('netSalary.field.unstated')}
-                      </span>
-                    ) : (
-                      formatEur(line.amount)
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        ))}
-        <tfoot className="border-t border-line">
-          <tr>
-            <td className="px-3 py-2 font-medium" colSpan={2}>
-              {t('netSalary.breakdown.total')}
-            </td>
-            <td className="tnum whitespace-nowrap px-3 py-2 text-right font-medium">
-              {formatEur(result.employeeContributions)}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-      {result.employerCharges.length > 0 && (
-        /* What the employer pays and the employee still loses, because the CSG counts an
-           employer's welfare contributions with no abatement. It is outside the table
-           above on purpose: added in, the column would stop summing to the total, and it
-           is the total that the reader checks against their payslip. */
-        <div className="border-t border-line bg-surface-2 px-3 py-2">
-          <p className="mb-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
-            {t('netSalary.employer.title')}
-          </p>
-          {result.employerCharges.map((charge) => (
-            <p key={charge.key} className="flex items-baseline gap-1.5 text-sm">
-              <span className="text-ink-soft">{t(`netSalary.employer.${charge.key}`)}</span>
-              <span className="tnum ml-auto text-ink">{formatEur(charge.amount)}</span>
-            </p>
-          ))}
-          <p className="mt-1 text-xs text-ink-faint">{t('netSalary.employer.note')}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
  * A two-state choice drawn as the pair of chips the mortgage simulator already uses for
  * its mode, with `aria-pressed` so the state is announced rather than only drawn.
  */
@@ -728,15 +595,6 @@ function tickTriple(curve: { gross: number }[]): number[] {
   if (curve.length === 0) return [];
   const last = curve[curve.length - 1]!.gross;
   return [0, last / 2, last];
-}
-
-/**
- * How many decimals a rate is worth. The APEC's 0.024 % needs three and the rest need two
- * at most, and a column of "6,900 %" beside it would be three digits of noise on twelve
- * lines to spare one.
- */
-function rateDecimals(rate: number): number {
-  return Math.abs(rate * 100 - Math.round(rate * 100)) > 1e-9 ? 3 : 2;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

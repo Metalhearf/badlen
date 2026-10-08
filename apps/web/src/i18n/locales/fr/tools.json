@@ -103,52 +103,6 @@
       "share": "Du brut",
       "net": "Net"
     },
-    "family": {
-      "health": "Santé",
-      "pension": "Retraite",
-      "unemployment": "Assurance chômage",
-      "other": "Autres contributions",
-      "csg": "CSG et CRDS"
-    },
-    "line": {
-      "sickness": "Sécurité sociale, maladie et maternité",
-      "healthCover": "Complémentaire santé (mutuelle)",
-      "oldAgeCapped": "Sécurité sociale plafonnée",
-      "oldAgeUncapped": "Sécurité sociale déplafonnée",
-      "supplementaryT1": "Complémentaire tranche 1 (Agirc-Arrco)",
-      "cegT1": "CEG tranche 1",
-      "supplementaryT2": "Complémentaire tranche 2 (Agirc-Arrco)",
-      "cegT2": "CEG tranche 2",
-      "cet": "CET",
-      "unemployment": "Assurance chômage",
-      "apec": "APEC",
-      "csgDeductible": "CSG déductible de l'impôt sur le revenu",
-      "csgNonDeductible": "CSG/CRDS non déductible de l'impôt sur le revenu"
-    },
-    "lineNote": {
-      "sickness": "Supprimée au 1er janvier 2018 : la cotisation maladie salariale a été remplacée par 1,7 point de CSG. Elle subsiste dans le seul régime local d'Alsace-Moselle.",
-      "healthCover": "Obligatoire dans le privé depuis 2016, donc jamais nulle. Tant que vous ne l'avez pas renseignée, le net affiché est un net hors mutuelle.",
-      "supplementaryT1": "Taux contractuel de 6,20 % sur la tranche 1, dont 40 % à votre charge, appelé à 127 %.",
-      "supplementaryT2": "Taux contractuel de 17,00 % sur la tranche 2, dont 40 % à votre charge, appelé à 127 %.",
-      "cet": "Due seulement par un salarié dont le brut dépasse le plafond mensuel. En dessous, elle n'est pas appelée du tout.",
-      "unemployment": "Supprimée au 1er octobre 2018, remplacée elle aussi par la CSG. L'employeur, lui, cotise toujours.",
-      "apec": "Association pour l'emploi des cadres. Son assiette s'arrête à {{apecCeilings}} plafonds mensuels, là où les tranches de retraite vont jusqu'à huit.",
-      "csgDeductible": "Assise sur {{abated}} du salaire jusqu'à quatre plafonds annuels, puis sur sa totalité, plus ce que l'employeur verse pour votre mutuelle et votre prévoyance, celui-là sans abattement.",
-      "csgNonDeductible": "{{csgNd}} de CSG et {{crds}} de CRDS, sur la même assiette. Un bulletin de paie les imprime sur une seule ligne."
-    },
-    "breakdown": {
-      "caption": "Le détail des cotisations salariales, dans l'ordre d'un bulletin de paie.",
-      "colLine": "Ligne",
-      "colRate": "Taux",
-      "colAmount": "Montant",
-      "total": "Total des cotisations salariales"
-    },
-    "employer": {
-      "title": "Payé par l'employeur, et dans votre assiette CSG",
-      "executiveDeathCover": "Prévoyance cadre, tranche A",
-      "healthCover": "Mutuelle, part employeur",
-      "note": "Vous ne le payez pas et il abaisse quand même votre net : la CSG-CRDS est assise dessus sans abattement."
-    },
     "chartName": "Le net en fonction du brut",
     "chartAt": "Brut {{amount}}",
     "chartNote": "La part prélevée est presque plate : il n'existe aucun palier où gagner plus laisserait moins.",
@@ -476,7 +430,6 @@
       "month": "Mensuel",
       "year": "Annuel"
     },
-    "togglesNote": "Ces deux choix ne changent que les euros affichés et saisis. L'indice des prix s'applique de la même façon à un brut et à un net, et douze fois un salaire varie exactement comme lui : les pourcentages du résultat sont identiques dans les quatre cas.",
     "unit": {
       "net": {
         "month": "net par mois",
@@ -508,7 +461,6 @@
       "add": "Ajouter un salaire",
       "remove": "Supprimer le salaire commencé en {{month}}",
       "clear": "Effacer l'historique",
-      "privacy": "Cet historique reste dans ce navigateur : il n'est pas enregistré dans votre compte et ne fait partie d'aucune sauvegarde.",
       "bounds": "Les prix connus s'arrêtent en {{month}}.",
       "gap": "{{duration}} plus tard, {{amount}} ({{pct}})",
       "gapSameMonth": "Le même mois, {{amount}} ({{pct}})"
@@ -519,15 +471,15 @@
       "gained": "Votre salaire a gagné"
     },
     "unchanged": {
-      "lost": "Inchangé, votre salaire a perdu",
-      "gained": "Inchangé, votre salaire a gagné"
+      "lost": "À montant inchangé, votre salaire a perdu",
+      "gained": "À montant inchangé, votre salaire a gagné"
     },
-    "ofPurchasingPower": "de son pouvoir d'achat depuis {{month}}",
-    "comparison": "Pour acheter ce que {{from}} achetaient en {{month}}, il faut {{indexed}} en {{until}}. Vous en gagnez {{current}}.",
+    "ofPurchasingPower": "de pouvoir d'achat depuis {{month}}",
+    "comparison": "Pour acheter ce que {{from}} achetaient en {{month}}, il faut {{indexed}} en {{until}}. Vous gagnez {{current}}.",
     "deflated": "Autrement dit, vos {{current}} en {{until}} achètent ce que {{deflated}} achetaient en {{month}}.",
     "announced": "Annoncé",
     "real": "Réel",
-    "catchUp": "Pour revenir au pouvoir d'achat qu'il avait en {{month}}, et seulement depuis cette date, il faudrait {{pct}}, soit {{amount}} {{unit}}.",
+    "catchUp": "Pour revenir au pouvoir d'achat qu'il avait en {{month}}, il faudrait {{pct}}, soit {{amount}} {{unit}}.",
     "ahead": "Depuis {{month}}, les prix ont varié de {{prices}} et votre salaire de {{salary}}.",
     "pending_one": "Votre changement en {{months}} n'est pas encore comparable : l'indice s'arrête en {{until}}.",
     "pending_other": "Vos changements en {{months}} ne sont pas encore comparables : l'indice s'arrête en {{until}}.",

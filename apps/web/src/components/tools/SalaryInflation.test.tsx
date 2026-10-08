@@ -70,7 +70,7 @@ describe('SalaryInflation : les quatre registres du résultat', () => {
     const remove = screen.getAllByRole('button', { name: /Supprimer le salaire/ });
     fireEvent.click(remove[remove.length - 1]!);
     const said = flat(document.body.textContent);
-    expect(said).toContain('Inchangé, votre salaire a perdu');
+    expect(said).toContain('À montant inchangé, votre salaire a perdu');
     expect(said).not.toContain('Annoncé');
   });
 
@@ -151,14 +151,16 @@ describe('SalaryInflation : brut ou net, mensuel ou annuel', () => {
     expect(monthly[monthly.length - 1]!.value).toBe('2500');
   });
 
-  it('says, under the buttons, that they change the unit and no result', () => {
+  /**
+   * And it says none of it on screen. The note that used to sit under the buttons is
+   * gone: the property it announced is the one the test above proves by pressing all
+   * four combinations, which is where a guarantee belongs, and a reader converting a
+   * figure they know was never asking whether the arithmetic survives the conversion.
+   */
+  it('no longer spends three lines announcing that property', () => {
     renderTool();
-    expect(flat(document.body.textContent)).toContain(
-      'Ces deux choix ne changent que les euros affichés et saisis',
-    );
-    expect(flat(document.body.textContent)).toContain(
-      'les pourcentages du résultat sont identiques dans les quatre cas',
-    );
+    expect(flat(document.body.textContent)).not.toContain('Ces deux choix');
+    expect(flat(document.body.textContent)).not.toContain('dans les quatre cas');
   });
 
   it('names the field and the catch-up figure in the unit that is chosen', () => {

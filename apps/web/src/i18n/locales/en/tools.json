@@ -103,52 +103,6 @@
       "share": "Of the gross",
       "net": "Net"
     },
-    "family": {
-      "health": "Health",
-      "pension": "Pension",
-      "unemployment": "Unemployment insurance",
-      "other": "Other contributions",
-      "csg": "CSG and CRDS"
-    },
-    "line": {
-      "sickness": "Social security, sickness and maternity",
-      "healthCover": "Company health cover (mutuelle)",
-      "oldAgeCapped": "Social security pension, capped",
-      "oldAgeUncapped": "Social security pension, uncapped",
-      "supplementaryT1": "Supplementary pension tranche 1 (Agirc-Arrco)",
-      "cegT1": "CEG tranche 1",
-      "supplementaryT2": "Supplementary pension tranche 2 (Agirc-Arrco)",
-      "cegT2": "CEG tranche 2",
-      "cet": "CET",
-      "unemployment": "Unemployment insurance",
-      "apec": "APEC",
-      "csgDeductible": "CSG deductible from income tax",
-      "csgNonDeductible": "CSG/CRDS not deductible from income tax"
-    },
-    "lineNote": {
-      "sickness": "Abolished on 1 January 2018: the employee health contribution was replaced by 1.7 points of CSG. It survives only in the Alsace-Moselle local scheme.",
-      "healthCover": "Compulsory in the private sector since 2016, so never nil. Until you state it, the net shown is a net before health cover.",
-      "supplementaryT1": "A contractual rate of 6.20 % on tranche 1, of which 40 % is yours, called at 127 %.",
-      "supplementaryT2": "A contractual rate of 17.00 % on tranche 2, of which 40 % is yours, called at 127 %.",
-      "cet": "Owed only by an employee whose gross passes the monthly ceiling. Below it, it is not called at all.",
-      "unemployment": "Abolished on 1 October 2018 and replaced by the CSG as well. The employer still pays its own share.",
-      "apec": "The executives' employment agency. Its base stops at {{apecCeilings}} monthly ceilings, where the pension tranches run to eight.",
-      "csgDeductible": "Charged on {{abated}} of the salary up to four annual ceilings and on all of it beyond, plus whatever the employer pays towards your health and death cover, that part with no abatement at all.",
-      "csgNonDeductible": "{{csgNd}} of CSG and {{crds}} of CRDS, on the same base. A payslip prints them as one line."
-    },
-    "breakdown": {
-      "caption": "The employee contributions line by line, in the order of a French payslip.",
-      "colLine": "Line",
-      "colRate": "Rate",
-      "colAmount": "Amount",
-      "total": "Total employee contributions"
-    },
-    "employer": {
-      "title": "Paid by the employer, and in your CSG base",
-      "executiveDeathCover": "Executive death cover, tranche A",
-      "healthCover": "Company health cover, employer share",
-      "note": "You do not pay it and it lowers your net all the same: the CSG-CRDS is charged on it with no abatement."
-    },
     "chartName": "Net against gross",
     "chartAt": "Gross {{amount}}",
     "chartNote": "The share taken is nearly flat: there is no step where earning more would leave less.",
@@ -476,7 +430,6 @@
       "month": "Monthly",
       "year": "Yearly"
     },
-    "togglesNote": "These two choices change the euros shown and typed, and nothing else. The price index applies the same way to a gross and to a net figure, and twelve times a salary moves exactly as the salary does: the percentages in the result are identical in all four cases.",
     "unit": {
       "net": {
         "month": "net per month",
@@ -508,7 +461,6 @@
       "add": "Add a salary",
       "remove": "Remove the salary started in {{month}}",
       "clear": "Clear the history",
-      "privacy": "This history stays in this browser: it is not saved to your account and is part of no backup.",
       "bounds": "Known prices stop in {{month}}.",
       "gap": "{{duration}} later, {{amount}} ({{pct}})",
       "gapSameMonth": "The same month, {{amount}} ({{pct}})"
@@ -519,15 +471,15 @@
       "gained": "Your salary has gained"
     },
     "unchanged": {
-      "lost": "Unchanged, your salary has lost",
-      "gained": "Unchanged, your salary has gained"
+      "lost": "At an unchanged amount, your salary has lost",
+      "gained": "At an unchanged amount, your salary has gained"
     },
-    "ofPurchasingPower": "of its purchasing power since {{month}}",
+    "ofPurchasingPower": "of purchasing power since {{month}}",
     "comparison": "To buy what {{from}} bought in {{month}}, you need {{indexed}} in {{until}}. You earn {{current}}.",
     "deflated": "Put another way, your {{current}} in {{until}} buy what {{deflated}} bought in {{month}}.",
     "announced": "Announced",
     "real": "Real",
-    "catchUp": "To get back to the purchasing power it had in {{month}}, and only since that date, it would take {{pct}}, or {{amount}} {{unit}}.",
+    "catchUp": "To get back to the purchasing power it had in {{month}}, it would take {{pct}}, or {{amount}} {{unit}}.",
     "ahead": "Since {{month}}, prices have moved by {{prices}} and your salary by {{salary}}.",
     "pending_one": "Your change in {{months}} is not comparable yet: the index stops in {{until}}.",
     "pending_other": "Your changes in {{months}} are not comparable yet: the index stops in {{until}}.",

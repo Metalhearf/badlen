@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router';
-import { cleanup, fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
 import { stubElementRect } from '../../test/rect';
 
@@ -18,6 +18,8 @@ afterEach(() => {
 });
 
 const flat = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+/** The same, with runs of space collapsed: for an assertion that spans two nodes. */
+const said = () => flat(document.body.textContent).replace(/ +/g, ' ');
 
 // The result panel ends on a link to another calculator, which needs a router above it.
 const render = () =>
@@ -133,9 +135,10 @@ describe('NetSalary : ce qui est inconnu', () => {
 
   it('montre la mutuelle non renseignee plutot qu a zero', () => {
     render();
-    const row = screen.getByText('Complémentaire santé (mutuelle)').closest('tr')!;
-    expect(flat(row.textContent)).toContain('non renseigné');
-    expect(flat(row.textContent)).not.toContain('0,00 €');
+    open();
+    const field = screen.getByLabelText(/Mutuelle, part salariale/) as HTMLInputElement;
+    expect(field.value).toBe('');
+    expect(field.placeholder).toBe('non renseigné');
     // And the sentence under the result says the net is a net without it.
     expect(flat(document.body.textContent)).toContain(
       'Mutuelle et prévoyance ne sont pas comptées',
@@ -175,56 +178,50 @@ describe('NetSalary : ce qui est inconnu', () => {
   });
 });
 
-describe('NetSalary : le bulletin', () => {
-  /**
-   * The two lines a reform emptied are printed at zero rather than dropped. They left a
-   * reader's payslip in 2018 and their silent absence is a question they will ask.
-   */
-  it('garde les lignes videes en 2018, a zero', () => {
+/**
+ * The one sentence the screen keeps, and the table it replaced.
+ *
+ * The payslip this tool used to print under the two columns was thirteen of the lines a
+ * bulletin de paie carries and not all of them: a reader holding their own beside it
+ * found lines missing and concluded the figure was wrong, which is the opposite of what a
+ * breakdown is for. `packages/shared/src/payroll.test.ts` still pins every one of those
+ * lines against the Urssaf's own model — the arithmetic did not move, the rendering did.
+ *
+ * What is left on screen is the sum, said in words, and these tests are what keeps it
+ * saying the four figures it is a sum of.
+ */
+describe('NetSalary : la phrase qui reste', () => {
+  it('dit le brut, les cotisations, le net et la part, en une phrase', () => {
     render();
-    for (const label of ['Sécurité sociale, maladie et maternité', 'Assurance chômage']) {
-      const row = screen.getAllByText(label).at(-1)!.closest('tr')!;
-      expect(flat(row.textContent)).toContain('0,00 €');
-    }
+    expect(said()).toContain(
+      'Sur 3 000,00 € brut par mois, 625,21 € partent en cotisations salariales et il ' +
+        'vous reste 2 374,79 € net avant impôt, soit 79,2 % du brut. Mutuelle et ' +
+        'prévoyance ne sont pas comptées : elles ne sont dans aucun barème, seulement ' +
+        'sur votre bulletin.',
+    );
+  });
+
+  /** And the table itself is gone, along with the thirteen labels it was built of. */
+  it('ne redessine plus le bulletin ligne a ligne', () => {
+    render();
+    expect(document.querySelector('table')).toBeNull();
+    expect(screen.queryByText('CEG tranche 1')).toBeNull();
+    expect(screen.queryByText(/Total des cotisations/)).toBeNull();
+    expect(screen.queryByText(/Payé par l'employeur/)).toBeNull();
   });
 
   /**
-   * A cadre's own two lines, and the one that is easy to miss: the employer's death cover,
-   * which the employee never pays and which the CSG is charged on. It is listed apart from
-   * the deductions, because adding it in would stop the column summing to the total.
+   * A cadre pays two things a non-cadre does not, and one of them is paid by somebody
+   * else: the employer's death cover, which the employee never sees leave their hand and
+   * which the CSG is charged on all the same. The table used to list it; the sentence
+   * under the status chips says it now, and the net is where it is proved.
    */
-  it('montre ce que l employeur paie et qui entre dans l assiette CSG', () => {
+  it('fait baisser le net d un cadre, prevoyance payee par l employeur comprise', () => {
     render();
-    expect(screen.queryByText(/Payé par l'employeur/)).toBeNull();
+    expect(said()).toContain('la prévoyance de 1,5 % sur la tranche A, payée par ');
     fireEvent.click(screen.getByRole('button', { name: 'Cadre' }));
-
-    const block = screen.getByText(/Payé par l'employeur/).parentElement!;
-    // Tranche A is the salary up to the ceiling, so 1.5 % of 3 000 and not of the 4 005
-    // a salary at or over the ceiling would carry.
-    expect(
-      flat(
-        within(block)
-          .getByText(/Prévoyance cadre/)
-          .closest('p')!.textContent,
-      ),
-    ).toContain('45,00 €');
     // Still 3 000 EUR of gross, and 5.09 EUR less in the hand than a non-cadre: 4.37 of
     // CSG-CRDS on a cover the reader does not pay, and 0.72 of APEC.
-    expect(flat(document.body.textContent)).toContain('2 369,71 €');
-  });
-
-  it('additionne ses propres lignes jusqu au total affiche', () => {
-    render();
-    const rows = [...document.querySelectorAll('tbody tr')]
-      .map((tr) => flat(tr.textContent))
-      .filter((text) => /€/.test(text));
-    const sum = rows.reduce((total, text) => {
-      const amount = text.match(/(-?[\d  ]+,\d\d) €$/);
-      return total + (amount ? Number(amount[1]!.replace(/[  ]/g, '').replace(',', '.')) : 0);
-    }, 0);
-    expect(sum.toFixed(2)).toBe('625.21');
-    expect(flat(screen.getByText(/Total des cotisations/).closest('tr')!.textContent)).toContain(
-      '625,21 €',
-    );
+    expect(said()).toContain('2 369,71 €');
   });
 });
