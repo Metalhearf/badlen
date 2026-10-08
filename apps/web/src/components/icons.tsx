@@ -66,6 +66,7 @@ import {
   Gem,
   Shapes,
   Lock,
+  ReceiptEuro,
   type LucideProps,
 } from 'lucide-react';
 
@@ -146,6 +147,12 @@ export const IconChartArea = make(ChartArea);
  * that rail is already a curve, a bar or a percent sign.
  */
 export const IconDice = make(Dices);
+
+/**
+ * The gross-to-net calculator. A receipt with a euro on it, because what the tool draws
+ * is a payslip: a column of lines and what is left at the bottom.
+ */
+export const IconPayslip = make(ReceiptEuro);
 /**
  * Next to the link to the repository. lucide leaves brand logos out on purpose, so
  * there is no GitHub mark to use; a fork says the half the label does not, that the

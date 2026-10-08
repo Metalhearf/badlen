@@ -279,10 +279,10 @@ const en: Copy = {
       },
       {
         screen: 'Simulators',
-        shows: 'the nine calculators, with compound interest open',
+        shows: 'the ten calculators, with compound interest open',
         says:
-          'Nine calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
-          'monthly budget drawn as an editable Sankey.',
+          'Ten calculators, from compound interest and a Monte-Carlo run to a gross to net ' +
+          'salary, a mortgage and a monthly budget drawn as an editable Sankey.',
       },
     ],
     tail: [
@@ -537,10 +537,11 @@ const fr: Copy = {
       },
       {
         screen: 'Simulateurs',
-        shows: 'les huit calculateurs, celui des intérêts composés ouvert',
+        shows: 'les dix calculateurs, celui des intérêts composés ouvert',
         says:
-          'Huit calculateurs, des intérêts composés et d’un tirage Monte-Carlo à un prêt ' +
-          'immobilier et à un budget mensuel dessiné en Sankey modifiable.',
+          'Dix calculateurs, des intérêts composés et d’un tirage Monte-Carlo à un salaire ' +
+          'brut en net, à un prêt immobilier et à un budget mensuel dessiné en Sankey ' +
+          'modifiable.',
       },
     ],
     tail: [

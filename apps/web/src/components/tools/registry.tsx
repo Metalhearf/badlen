@@ -5,6 +5,7 @@ import {
   IconBarChart,
   IconLandmark,
   IconCalculator,
+  IconPayslip,
   IconScale,
   IconTimer,
   IconTrendDown,
@@ -32,6 +33,7 @@ const RuleOf72 = lazy(() => import('./RuleOf72').then((m) => ({ default: m.RuleO
 const Inflation = lazy(() => import('./Inflation').then((m) => ({ default: m.Inflation })));
 const SavingsGoal = lazy(() => import('./SavingsGoal').then((m) => ({ default: m.SavingsGoal })));
 const MonteCarlo = lazy(() => import('./MonteCarlo').then((m) => ({ default: m.MonteCarlo })));
+const NetSalary = lazy(() => import('./NetSalary').then((m) => ({ default: m.NetSalary })));
 const SalaryInflation = lazy(() =>
   import('./SalaryInflation').then((m) => ({ default: m.SalaryInflation })),
 );
@@ -101,8 +103,17 @@ export const TOOLS: ToolDef[] = [
     icon: IconCalculator,
     render: () => <BudgetSankey />,
   },
-  // After the budget and before monetary erosion: it is about income rather than
-  // capital, and it reads prices that were published rather than a rate typed in.
+  // The two salary tools, after the budget and before monetary erosion: both are about
+  // the income a budget starts from rather than about a capital. Gross to net first,
+  // because it answers what the salary is before the other asks what it still buys.
+  {
+    slug: 'salaire-brut-net',
+    labelKey: 'registry.netSalary.label',
+    titleKey: 'registry.netSalary.title',
+    descKey: 'registry.netSalary.desc',
+    icon: IconPayslip,
+    render: () => <NetSalary />,
+  },
   {
     slug: 'salaire-et-inflation',
     labelKey: 'registry.salaryInflation.label',

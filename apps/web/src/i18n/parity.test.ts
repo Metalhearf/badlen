@@ -216,11 +216,25 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'settings:admin.admin',
     'settings:admin.sessions_one',
     'settings:admin.sessions_other',
+    // The heading over the list of texts a dated schedule comes from, which is the same
+    // word in both languages.
+    'tools:common.sources',
     'tools:inflation.field.horizon',
     // Two one-word labels of the Monte Carlo simulator. "Horizon" and "Inflation" are
     // the same word in both languages, as the two entries around this one already are.
     'tools:monteCarlo.controls.horizon',
     'tools:monteCarlo.assumptions.inflationTerm',
+    // Five labels of the gross-to-net payslip. CEG, CET and APEC are the sigles of three
+    // French levies, which no payslip in any language spells out; "tranche" is the band
+    // they sit on and is the same word in both; and "Net" is the pill beside Gross and
+    // Contributions, which were both translated in the same pass. The eight lines around
+    // them that do have English words, Social security, Supplementary pension, Unemployment
+    // insurance, are what says these were looked at rather than skipped.
+    'tools:netSalary.line.apec',
+    'tools:netSalary.line.cegT1',
+    'tools:netSalary.line.cegT2',
+    'tools:netSalary.line.cet',
+    'tools:netSalary.pill.net',
     'tools:savings.field.horizon',
     'tools:savings.tooltipCapital',
     'tools:budget.node.budget',

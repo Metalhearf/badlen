@@ -54,11 +54,139 @@
       "title": "What if the markets do not average out?",
       "desc": "Replay your wealth across thousands of randomly drawn markets."
     },
+    "netSalary": {
+      "label": "Gross to net salary",
+      "title": "Gross to net salary",
+      "desc": "See what is left of a French private-sector salary once contributions are taken."
+    },
     "salaryInflation": {
       "label": "Salary and inflation",
       "title": "Your salary against inflation",
       "desc": "Measure what your salary still buys, against the prices Insee publishes."
     }
+  },
+  "netSalary": {
+    "field": {
+      "scheme": "Your scheme",
+      "gross": {
+        "month": "Monthly gross salary",
+        "year": "Annual gross salary"
+      },
+      "period": "Period of the amount typed",
+      "status": "Status",
+      "alsace": "Alsace-Moselle local scheme",
+      "alsaceHelp": "Haut-Rhin, Bas-Rhin and Moselle: an employee health contribution of {{rate}} that the rest of France no longer pays.",
+      "workingTime": "Contractual hours",
+      "coverEmployee": "Company health cover, employee share",
+      "coverEmployer": "Company health cover, employer share",
+      "withholding": "Income tax withholding rate",
+      "withholdingHelp": "This rate is printed on your payslip and on your tax assessment. It is not guessed here: the default scale is voted every year, and an estimated rate is a figure you would believe.",
+      "unstated": "not stated"
+    },
+    "scheme": {
+      "private": "Private-sector employee (general scheme)",
+      "public": "Public sector",
+      "selfEmployed": "Self-employed, micro-business, independent profession"
+    },
+    "period": {
+      "month": "Per month",
+      "year": "Per year"
+    },
+    "status": {
+      "nonExecutive": "Non-executive",
+      "executive": "Executive (cadre)"
+    },
+    "statusNote": "Since 2019 both statuses pay into the same supplementary pension. All that still tells them apart is the APEC levy ({{apec}}) and the {{cover}} death cover on tranche A, which the employer pays and which still costs you {{cost}} of CSG-CRDS a month.",
+    "extras": {
+      "toggle": "Special cases",
+      "summary": "Alsace-Moselle, part time, company health cover, tax withholding."
+    },
+    "stored": "These amounts stay in this browser: they reach no server and are in no backup.",
+    "refusal": {
+      "public": {
+        "title": "This calculator does not work out public-sector pay.",
+        "help": "Public pay is not private pay with three more rates: a civil pension deduction, the RAFP charged on bonuses, no Agirc-Arrco, and an index-based salary that is not a gross wage. Showing you a private-sector net would be showing you a wrong figure without saying so."
+      },
+      "selfEmployed": {
+        "title": "This calculator does not work out self-employed income.",
+        "help": "A self-employed person's contributions are charged on professional income, which depends on the result of the business and on the tax regime chosen. There is no gross salary to start from, and what stands in for one is worked out another way."
+      },
+      "footnote": "What it does cover: an employee of the private sector under the general scheme, on a French contract in mainland France, paid monthly, executive or not, full time or part time."
+    },
+    "netTitle": "Net before tax, per month",
+    "netPerYear": "{{amount}} over twelve months",
+    "netAfterTax": "Net after tax, at {{rate}}: {{amount}}",
+    "pill": {
+      "gross": "Gross",
+      "contributions": "Contributions",
+      "share": "Of the gross",
+      "net": "Net"
+    },
+    "family": {
+      "health": "Health",
+      "pension": "Pension",
+      "unemployment": "Unemployment insurance",
+      "other": "Other contributions",
+      "csg": "CSG and CRDS"
+    },
+    "line": {
+      "sickness": "Social security, sickness and maternity",
+      "healthCover": "Company health cover (mutuelle)",
+      "oldAgeCapped": "Social security pension, capped",
+      "oldAgeUncapped": "Social security pension, uncapped",
+      "supplementaryT1": "Supplementary pension tranche 1 (Agirc-Arrco)",
+      "cegT1": "CEG tranche 1",
+      "supplementaryT2": "Supplementary pension tranche 2 (Agirc-Arrco)",
+      "cegT2": "CEG tranche 2",
+      "cet": "CET",
+      "unemployment": "Unemployment insurance",
+      "apec": "APEC",
+      "csgDeductible": "CSG deductible from income tax",
+      "csgNonDeductible": "CSG/CRDS not deductible from income tax"
+    },
+    "lineNote": {
+      "sickness": "Abolished on 1 January 2018: the employee health contribution was replaced by 1.7 points of CSG. It survives only in the Alsace-Moselle local scheme.",
+      "healthCover": "Compulsory in the private sector since 2016, so never nil. Until you state it, the net shown is a net before health cover.",
+      "supplementaryT1": "A contractual rate of 6.20 % on tranche 1, of which 40 % is yours, called at 127 %.",
+      "supplementaryT2": "A contractual rate of 17.00 % on tranche 2, of which 40 % is yours, called at 127 %.",
+      "cet": "Owed only by an employee whose gross passes the monthly ceiling. Below it, it is not called at all.",
+      "unemployment": "Abolished on 1 October 2018 and replaced by the CSG as well. The employer still pays its own share.",
+      "apec": "The executives' employment agency. Its base stops at {{apecCeilings}} monthly ceilings, where the pension tranches run to eight.",
+      "csgDeductible": "Charged on {{abated}} of the salary up to four annual ceilings and on all of it beyond, plus whatever the employer pays towards your health and death cover, that part with no abatement at all.",
+      "csgNonDeductible": "{{csgNd}} of CSG and {{crds}} of CRDS, on the same base. A payslip prints them as one line."
+    },
+    "breakdown": {
+      "caption": "The employee contributions line by line, in the order of a French payslip.",
+      "colLine": "Line",
+      "colRate": "Rate",
+      "colAmount": "Amount",
+      "total": "Total employee contributions"
+    },
+    "employer": {
+      "title": "Paid by the employer, and in your CSG base",
+      "executiveDeathCover": "Executive death cover, tranche A",
+      "healthCover": "Company health cover, employer share",
+      "note": "You do not pay it and it lowers your net all the same: the CSG-CRDS is charged on it with no abatement."
+    },
+    "chartName": "Net against gross",
+    "chartAt": "Gross {{amount}}",
+    "chartNote": "The share taken is nearly flat: there is no step where earning more would leave less.",
+    "chartStops": "The curve stops at {{ceiling}} a month. Past that the tranches of this schedule end and other rules take over.",
+    "summary": "On <b>{{gross}}</b> gross a month, <b>{{contributions}}</b> goes in employee contributions and you are left with <b>{{net}}</b> net before income tax, or <b>{{share}}</b> of the gross.",
+    "summaryNoCover": "Company health and death cover are not counted: they are in no published schedule, only on your own payslip.",
+    "summaryCover": "Health cover included: <b>{{employee}}</b> of your own share, and <b>{{csg}}</b> of CSG-CRDS on your employer's.",
+    "sourceLine": "Rates as at {{date}} · monthly ceiling {{ceiling}}",
+    "sources": [
+      "2026 social security ceiling: ministerial order of 19 December 2025.",
+      "Capped and uncapped pension: French social security code, art. D242-4.",
+      "Supplementary pension, CEG and CET: Chiffr'Agirc-Arrco 2026, contractual rates called at 127 %.",
+      "APEC: the collective agreement of 18 November 1966, as amended.",
+      "Executive death cover of 1.5 % on tranche A: the collective agreement of 14 March 1947, carried over by the national agreement of 17 November 2017.",
+      "CSG: French social security code, art. L136-1 and following. CRDS: ordonnance no. 96-50 of 24 January 1996.",
+      "Alsace-Moselle local scheme: art. D242-10 and D325-8 of the same code.",
+      "Figures cross-checked against the payroll model the Urssaf publishes as free software."
+    ],
+    "toBudget": "Build a monthly budget"
   },
   "compound": {
     "field": {

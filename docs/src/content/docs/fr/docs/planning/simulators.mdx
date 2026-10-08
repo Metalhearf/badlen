@@ -1,6 +1,6 @@
 ---
 title: Simulateurs
-description: "Neuf calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
+description: "Dix calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
 sidebar:
   order: 8
 ---
@@ -8,14 +8,14 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-**Simulateurs**, sur `/outils`, réunit neuf calculatrices au même endroit : un rail les
+**Simulateurs**, sur `/outils`, réunit dix calculatrices au même endroit : un rail les
 liste, celle qui est sélectionnée remplit le panneau à côté, et l'adresse la nomme.
 Chacune a sa propre adresse, donc on peut en marquer une en favori ou y renvoyer
 directement.
 
 Ce sont des brouillons, pas des rapports. Une seule d'entre elles lit vos comptes.
 
-## Neuf calculatrices, une par une
+## Dix calculatrices, une par une
 
 | Simulateur | Ce qu'il répond | Adresse |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Ce sont des brouillons, pas des rapports. Une seule d'entre elles lit vos compte
 | **Monte-Carlo** | La même projection, rejouée sur 3 000 marchés tirés au sort. | `/outils/monte-carlo` |
 | **Prêt immobilier** | Une mensualité et le coût total d'un crédit, ou ce que vous pourriez emprunter : deux modes, qu'une puce fait basculer. | `/outils/pret-immobilier` |
 | **Budget mensuel** | Un budget tracé en flux, à partir de chiffres que vous saisissez. | `/outils/budget-mensuel` |
+| **Salaire brut en net** | Ce qui reste d'un salaire du privé une fois les cotisations salariales retirées. | `/outils/salaire-brut-net` |
 | **Salaire et inflation** | Ce que votre salaire achète encore, face aux prix à la consommation que l'Insee publie depuis 1996. | `/outils/salaire-et-inflation` |
 | **Érosion monétaire** | Ce que l'inflation retire au pouvoir d'achat d'un capital. | `/outils/erosion-monetaire` |
 | **Règle des 72** | À peu près le temps qu'un capital met à doubler. | `/outils/regle-72` |
@@ -35,7 +36,7 @@ livré avec le produit, sur `/apprendre`, que décrit
 
 <Screenshot
   name="outils-interets"
-  alt="La page Simulateurs : un rail des neuf calculatrices avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
+  alt="La page Simulateurs : un rail des dix calculatrices avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
 />
 
 ## Leurs hypothèses
@@ -59,6 +60,36 @@ chiffres viennent d'une histoire mesurée plutôt que d'un taux que vous saisiss
 projette jamais un prix futur, ce qui explique qu'aucun champ d'inflation n'y figure, et il
 s'arrête au dernier mois publié de l'indice. L'écran nomme ce mois, et un changement de
 salaire postérieur est dessiné sur le graphique et laissé hors des chiffres.
+
+## Brut en net : qui est couvert
+
+**Salaire brut en net** est le seul simulateur dont la réponse dépend de qui la demande,
+alors il le demande d'abord. Son premier champ est votre régime, avant tout montant, et
+une seule des trois valeurs qu'il propose produit un chiffre.
+
+Il couvre un salarié du **secteur privé** affilié au **régime général** : contrat de droit
+français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel. Pour ce
+lecteur, il reproduit cas par cas le modèle de paie que l'Urssaf publie en logiciel libre.
+
+Il ne couvre pas la fonction publique, les indépendants, les contrats d'apprentissage et
+de professionnalisation, les stagiaires, le régime agricole, les départements d'outre-mer,
+les expatriés et les impatriés, ni aucune branche dont la convention ajoute une cotisation
+qui lui est propre. Choisissez l'un des deux régimes refusés et le panneau de résultat ne
+porte aucun chiffre : la paie publique n'est pas celle du privé avec trois taux de plus, et
+les cotisations d'un indépendant sont assises sur le revenu professionnel et non sur un
+salaire. Un chiffre montré avec un avertissement en dessous est un chiffre que le lecteur
+retient ; cet écran n'en montre aucun.
+
+Deux frais restent vides plutôt que mis à zéro, et le résultat le dit tant que vous ne les
+avez pas remplis : votre mutuelle, obligatoire dans le privé depuis 2016 et donc jamais
+nulle, et votre taux de prélèvement à la source, imprimé sur votre propre bulletin. Ce
+taux n'est jamais deviné : le barème par défaut est voté chaque année, et un taux estimé
+est un chiffre que vous croiriez.
+
+Le barème, lui, est daté. Les taux de paie bougent chaque 1er janvier, donc le jour où
+celui-ci a pris effet est imprimé sous le résultat, les textes derrière chaque ligne sont
+listés à côté, et un test de la suite rougit quand le barème livré est assez vieux pour
+qu'un nouveau ait certainement été publié.
 
 ## Vos chiffres, et où ils vivent
 

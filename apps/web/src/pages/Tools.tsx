@@ -28,9 +28,10 @@ export function Tools() {
       {/* The rail beside the panel, and above it on a phone: the app's own shape for
           a list of places with no room, rather than a second one written here. The
           rail this replaces scrolled sideways under `md` with no visible edge, and
-          eight calculators do not sit side by side on a phone: measured at 390 px it
-          hid 904 px of itself, six of the eight entirely, so a reader opening the
-          simulators saw a handful of tools and no sign the others existed.
+          ten calculators do not sit side by side on a phone: measured at 390 px, back
+          when there were eight, it hid 904 px of itself and six of those eight
+          entirely, so a reader opening the simulators saw a handful of tools and no
+          sign the others existed.
 
           `min-w-0` on the panel because a simulator holds charts and wide figures,
           and a flex child that will not shrink pushes the page sideways. */}

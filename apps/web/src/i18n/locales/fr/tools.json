@@ -54,11 +54,139 @@
       "title": "Et si les marchés ne font pas la moyenne ?",
       "desc": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort."
     },
+    "netSalary": {
+      "label": "Salaire brut en net",
+      "title": "Salaire brut en net",
+      "desc": "Voyez ce qui reste d'un salaire du privé une fois les cotisations retirées."
+    },
     "salaryInflation": {
       "label": "Salaire et inflation",
       "title": "Votre salaire face à l'inflation",
       "desc": "Mesurez ce que votre salaire achète encore, face aux prix publiés par l'Insee."
     }
+  },
+  "netSalary": {
+    "field": {
+      "scheme": "Votre régime",
+      "gross": {
+        "month": "Salaire brut mensuel",
+        "year": "Salaire brut annuel"
+      },
+      "period": "Période du montant saisi",
+      "status": "Statut",
+      "alsace": "Régime local d'Alsace-Moselle",
+      "alsaceHelp": "Haut-Rhin, Bas-Rhin et Moselle : une cotisation maladie salariale de {{rate}} que le reste de la France ne paie plus.",
+      "workingTime": "Quotité de travail",
+      "coverEmployee": "Mutuelle, part salariale",
+      "coverEmployer": "Mutuelle, part employeur",
+      "withholding": "Taux de prélèvement à la source",
+      "withholdingHelp": "Ce taux est imprimé sur votre bulletin et sur votre avis d'imposition. Il n'est pas deviné ici : le barème par défaut est voté chaque année, et un taux estimé est un chiffre que vous croiriez.",
+      "unstated": "non renseigné"
+    },
+    "scheme": {
+      "private": "Salarié du privé (régime général)",
+      "public": "Fonction publique",
+      "selfEmployed": "Indépendant, micro-entreprise, libéral"
+    },
+    "period": {
+      "month": "Par mois",
+      "year": "Par an"
+    },
+    "status": {
+      "nonExecutive": "Non-cadre",
+      "executive": "Cadre"
+    },
+    "statusNote": "Depuis 2019 les deux statuts cotisent à la même retraite complémentaire. Ne les séparent plus que l'APEC ({{apec}}) et la prévoyance de {{cover}} sur la tranche A, payée par l'employeur et qui vous coûte quand même {{cost}} de CSG-CRDS par mois.",
+    "extras": {
+      "toggle": "Cas particuliers",
+      "summary": "Alsace-Moselle, temps partiel, mutuelle, prélèvement à la source."
+    },
+    "stored": "Ces montants restent dans ce navigateur : ils ne partent sur aucun serveur et ne sont dans aucune sauvegarde.",
+    "refusal": {
+      "public": {
+        "title": "Cet outil ne calcule pas un traitement de la fonction publique.",
+        "help": "La paie publique n'est pas celle du privé avec trois taux de plus : retenue pour pension civile, RAFP assise sur les primes, pas d'Agirc-Arrco, et un traitement indiciaire qui n'est pas un salaire brut. Vous montrer un net du privé serait vous montrer un chiffre faux sans vous le dire."
+      },
+      "selfEmployed": {
+        "title": "Cet outil ne calcule pas un revenu d'indépendant.",
+        "help": "Les cotisations d'un indépendant sont assises sur le revenu professionnel, qui dépend du résultat de l'activité et du régime fiscal choisi. Il n'y a pas de salaire brut d'où partir, et ce qui en tiendrait lieu se calcule autrement."
+      },
+      "footnote": "Ce qu'il couvre : un salarié du secteur privé affilié au régime général, en contrat de droit français en métropole, payé au mois, cadre ou non-cadre, à temps plein ou partiel."
+    },
+    "netTitle": "Net avant impôt, par mois",
+    "netPerYear": "{{amount}} sur douze mois",
+    "netAfterTax": "Net à payer après impôt, à {{rate}} : {{amount}}",
+    "pill": {
+      "gross": "Brut",
+      "contributions": "Cotisations",
+      "share": "Du brut",
+      "net": "Net"
+    },
+    "family": {
+      "health": "Santé",
+      "pension": "Retraite",
+      "unemployment": "Assurance chômage",
+      "other": "Autres contributions",
+      "csg": "CSG et CRDS"
+    },
+    "line": {
+      "sickness": "Sécurité sociale, maladie et maternité",
+      "healthCover": "Complémentaire santé (mutuelle)",
+      "oldAgeCapped": "Sécurité sociale plafonnée",
+      "oldAgeUncapped": "Sécurité sociale déplafonnée",
+      "supplementaryT1": "Complémentaire tranche 1 (Agirc-Arrco)",
+      "cegT1": "CEG tranche 1",
+      "supplementaryT2": "Complémentaire tranche 2 (Agirc-Arrco)",
+      "cegT2": "CEG tranche 2",
+      "cet": "CET",
+      "unemployment": "Assurance chômage",
+      "apec": "APEC",
+      "csgDeductible": "CSG déductible de l'impôt sur le revenu",
+      "csgNonDeductible": "CSG/CRDS non déductible de l'impôt sur le revenu"
+    },
+    "lineNote": {
+      "sickness": "Supprimée au 1er janvier 2018 : la cotisation maladie salariale a été remplacée par 1,7 point de CSG. Elle subsiste dans le seul régime local d'Alsace-Moselle.",
+      "healthCover": "Obligatoire dans le privé depuis 2016, donc jamais nulle. Tant que vous ne l'avez pas renseignée, le net affiché est un net hors mutuelle.",
+      "supplementaryT1": "Taux contractuel de 6,20 % sur la tranche 1, dont 40 % à votre charge, appelé à 127 %.",
+      "supplementaryT2": "Taux contractuel de 17,00 % sur la tranche 2, dont 40 % à votre charge, appelé à 127 %.",
+      "cet": "Due seulement par un salarié dont le brut dépasse le plafond mensuel. En dessous, elle n'est pas appelée du tout.",
+      "unemployment": "Supprimée au 1er octobre 2018, remplacée elle aussi par la CSG. L'employeur, lui, cotise toujours.",
+      "apec": "Association pour l'emploi des cadres. Son assiette s'arrête à {{apecCeilings}} plafonds mensuels, là où les tranches de retraite vont jusqu'à huit.",
+      "csgDeductible": "Assise sur {{abated}} du salaire jusqu'à quatre plafonds annuels, puis sur sa totalité, plus ce que l'employeur verse pour votre mutuelle et votre prévoyance, celui-là sans abattement.",
+      "csgNonDeductible": "{{csgNd}} de CSG et {{crds}} de CRDS, sur la même assiette. Un bulletin de paie les imprime sur une seule ligne."
+    },
+    "breakdown": {
+      "caption": "Le détail des cotisations salariales, dans l'ordre d'un bulletin de paie.",
+      "colLine": "Ligne",
+      "colRate": "Taux",
+      "colAmount": "Montant",
+      "total": "Total des cotisations salariales"
+    },
+    "employer": {
+      "title": "Payé par l'employeur, et dans votre assiette CSG",
+      "executiveDeathCover": "Prévoyance cadre, tranche A",
+      "healthCover": "Mutuelle, part employeur",
+      "note": "Vous ne le payez pas et il abaisse quand même votre net : la CSG-CRDS est assise dessus sans abattement."
+    },
+    "chartName": "Le net en fonction du brut",
+    "chartAt": "Brut {{amount}}",
+    "chartNote": "La part prélevée est presque plate : il n'existe aucun palier où gagner plus laisserait moins.",
+    "chartStops": "La courbe s'arrête à {{ceiling}} par mois. Au-delà, les tranches de ce barème s'arrêtent et d'autres règles prennent le relais.",
+    "summary": "Sur <b>{{gross}}</b> brut par mois, <b>{{contributions}}</b> partent en cotisations salariales et il vous reste <b>{{net}}</b> net avant impôt, soit <b>{{share}}</b> du brut.",
+    "summaryNoCover": "Mutuelle et prévoyance ne sont pas comptées : elles ne sont dans aucun barème, seulement sur votre bulletin.",
+    "summaryCover": "Mutuelle comprise : <b>{{employee}}</b> de part salariale, et <b>{{csg}}</b> de CSG-CRDS sur la part de votre employeur.",
+    "sourceLine": "Taux au {{date}} · plafond mensuel {{ceiling}}",
+    "sources": [
+      "Plafond de la sécurité sociale 2026 : arrêté du 19 décembre 2025.",
+      "Vieillesse plafonnée et déplafonnée : code de la sécurité sociale, art. D242-4.",
+      "Retraite complémentaire, CEG et CET : Chiffr'Agirc-Arrco 2026, taux contractuels et taux d'appel de 127 %.",
+      "APEC : convention du 18 novembre 1966 modifiée.",
+      "Prévoyance cadre de 1,5 % sur la tranche A : convention collective du 14 mars 1947, reprise par l'accord national interprofessionnel du 17 novembre 2017.",
+      "CSG : code de la sécurité sociale, art. L136-1 et suivants. CRDS : ordonnance n° 96-50 du 24 janvier 1996.",
+      "Régime local d'Alsace-Moselle : art. D242-10 et D325-8 du même code.",
+      "Chiffres recoupés contre le modèle de paie que l'Urssaf publie en logiciel libre."
+    ],
+    "toBudget": "Construire un budget mensuel"
   },
   "compound": {
     "field": {

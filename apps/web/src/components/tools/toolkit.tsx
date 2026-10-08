@@ -7,26 +7,44 @@ import { MoneyText } from '../../lib/privacy';
 import { Card, Select } from '../ui';
 import { InfoDot } from '../HoverCard';
 
-/** Big editorial number input with unit and up/down steppers (used across calculators). */
-export function NumberField({
-  label,
-  value,
-  onChange,
-  step = 1,
-  min = 0,
-  max,
-  unit,
-  decimals = 0,
-}: {
+interface NumberFieldShape {
   label: string;
-  value: number;
-  onChange: (v: number) => void;
   step?: number;
   min?: number;
   max?: number;
   unit?: string;
   decimals?: number;
-}) {
+}
+
+/**
+ * The two shapes a number field comes in. They are two types and not one optional flag so
+ * the compiler, and not a convention, keeps a field that can be empty apart from one that
+ * cannot: only the `optional` form ever reports `null`, and only it accepts a setter that
+ * can take one.
+ */
+type NumberFieldProps =
+  | (NumberFieldShape & {
+      value: number;
+      onChange: (v: number) => void;
+      optional?: false;
+      placeholder?: never;
+    })
+  | (NumberFieldShape & {
+      value: number | null;
+      onChange: (v: number | null) => void;
+      /**
+       * An empty box means "not stated" and is reported as `null`, never folded onto
+       * `min`. A cost nobody has told this application is shown unknown, which is the same
+       * habit the holdings screens keep for a position with no price.
+       */
+      optional: true;
+      /** What the empty box says instead of a figure. */
+      placeholder?: string;
+    });
+
+/** Big editorial number input with unit and up/down steppers (used across calculators). */
+export function NumberField(props: NumberFieldProps) {
+  const { label, value, onChange, step = 1, min = 0, max, unit, decimals = 0 } = props;
   const { t } = useTranslation('tools');
   const clamp = (v: number) => {
     if (Number.isNaN(v)) return min;
@@ -35,6 +53,9 @@ export function NumberField({
     if (max !== undefined) n = Math.min(max, n);
     return Math.round(n * 10 ** decimals) / 10 ** decimals;
   };
+  // A stepper pressed on an empty optional field starts from the floor rather than from
+  // nothing, which is the only reading that gives both arrows somewhere to go.
+  const stepFrom = (delta: number) => onChange(clamp((value ?? min) + delta));
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -43,10 +64,14 @@ export function NumberField({
       <div className="flex items-center gap-2 border-b py-1">
         <input
           type="number"
-          value={value}
+          value={value ?? ''}
           step={step}
-          onChange={(e) => onChange(clamp(Number(e.target.value)))}
-          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink pointer-coarse:min-h-11"
+          placeholder={props.optional ? props.placeholder : undefined}
+          onChange={(e) => {
+            if (props.optional && e.target.value === '') return props.onChange(null);
+            onChange(clamp(Number(e.target.value)));
+          }}
+          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-ink-faint pointer-coarse:min-h-11"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
         {/* 12 by 12 each, stacked: two of them at the touch floor would be 88px of column
@@ -63,7 +88,7 @@ export function NumberField({
           <button
             type="button"
             aria-label={t('common.increment')}
-            onClick={() => onChange(clamp(value + step))}
+            onClick={() => stepFrom(step)}
             className="text-ink-faint hover:text-ink"
           >
             <IconCaretUp width={12} height={12} />
@@ -71,7 +96,7 @@ export function NumberField({
           <button
             type="button"
             aria-label={t('common.decrement')}
-            onClick={() => onChange(clamp(value - step))}
+            onClick={() => stepFrom(-step)}
             className="text-ink-faint hover:text-ink"
           >
             <IconCaretUp width={12} height={12} className="rotate-180" />

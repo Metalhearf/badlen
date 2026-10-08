@@ -52,6 +52,14 @@ export default tseslint.config(
                 'outcome of a gesture.',
             },
             {
+              file: 'components/tools/NetSalary.tsx',
+              says: 'afterTax',
+              reason:
+                'the last line of a payslip, shown once the reader has typed their own ' +
+                'withholding rate. It is a figure that appears because a field was ' +
+                'filled, not a verdict on a gesture that succeeded or failed.',
+            },
+            {
               file: 'pages/settings/DataCard.tsx',
               says: "t('data.boxActive')",
               reason:
