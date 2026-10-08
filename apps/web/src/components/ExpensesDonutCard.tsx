@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Cell, Pie, PieChart } from 'recharts';
+import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import { windowStart, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
+import { DonutTooltip, type DonutShare } from './DonutTooltip';
 import { LoadError } from './LoadError';
 import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
@@ -32,6 +33,20 @@ const FEW_OPERATIONS = 5;
 
 /** What names a slice on both sides of the ring. Uncategorised spending has no id. */
 const sliceKey = (r: SummaryRow) => r.categoryId ?? 'none';
+
+/**
+ * A drawn slice: what the arc, the legend row and the hover bubble are all made of.
+ *
+ * `DonutShare` is the allocation ring's own shape, taken as it is rather than copied:
+ * a spending slice knows exactly what it asks for, a name, an amount in euros, and a
+ * share of the window's total spending, which is the denominator the ring itself is
+ * drawn against. The extras are this card's: the key that pairs an arc with its row,
+ * and the hue the two wear.
+ */
+interface ExpenseShare extends DonutShare {
+  key: string;
+  color: string;
+}
 
 /**
  * Where the reader's money went, over the window the page is already set to.
@@ -74,7 +89,7 @@ export function ExpensesDonutCard({
 
   // Everything past the top slices folds into one "other" row, so the ring and its
   // legend never reuse a colour: the palette is a list, not a cycle.
-  const slices = useMemo(() => {
+  const folded = useMemo(() => {
     if (rows.length <= PALETTE.length) return rows;
     const head = rows.slice(0, PALETTE.length - 1);
     const rest = rows.slice(PALETTE.length - 1);
@@ -88,6 +103,22 @@ export function ExpensesDonutCard({
       },
     ];
   }, [rows, t]);
+
+  // The shares computed once, for the arcs, the rows and the bubble alike. The legend
+  // used to work its own percentage out beside the ring, which is one arithmetic in two
+  // places the day a bubble starts printing it: a bubble that disagrees with the list
+  // next to it is worse than no bubble.
+  const shares = useMemo<ExpenseShare[]>(
+    () =>
+      folded.map((r, i) => ({
+        key: sliceKey(r),
+        label: r.name,
+        value: Number(r.total),
+        pct: total > 0 ? (Number(r.total) / total) * 100 : 0,
+        color: PALETTE[i]!,
+      })),
+    [folded, total],
+  );
 
   // The ring, its legend and its heading drawn from the page's sample answer, at the
   // height they will have, rather than one line of "Chargement…" that becomes a 500px
@@ -147,9 +178,9 @@ export function ExpensesDonutCard({
             >
               <PieChart>
                 <Pie
-                  data={slices}
-                  dataKey={(r: SummaryRow) => Number(r.total)}
-                  nameKey="name"
+                  data={shares}
+                  dataKey="value"
+                  nameKey="label"
                   innerRadius={64}
                   outerRadius={96}
                   paddingAngle={2}
@@ -163,15 +194,24 @@ export function ExpensesDonutCard({
                      press `Tab` out of. */
                   rootTabIndex={-1}
                 >
-                  {slices.map((r, i) => (
+                  {shares.map((s) => (
                     <Cell
-                      key={sliceKey(r)}
-                      fill={PALETTE[i]}
-                      fillOpacity={dim(sliceKey(r))}
-                      {...highlight(sliceKey(r))}
+                      key={s.key}
+                      fill={s.color}
+                      fillOpacity={dim(s.key)}
+                      {...highlight(s.key)}
                     />
                   ))}
                 </Pie>
+                {/* The allocation ring's own bubble, hung on this ring unchanged. Pointing
+                    at an arc said nothing at all here, while the ring beside it on the very
+                    same page named what the pointer was on; one bubble rather than a second
+                    one of its own, or the two would look alike until the day one of them
+                    gains a decimal. The share it prints is this card's own, to the tenth
+                    where the row under it is rounded to the unit: the bubble is where the
+                    full figure is read, the same relation the allocation legend has with
+                    its abbreviated amounts. */}
+                <Tooltip isAnimationActive={false} content={<DonutTooltip />} />
               </PieChart>
             </ChartFrame>
             {/* Two columns rather than one row of text across a full-width card:
@@ -187,39 +227,38 @@ export function ExpensesDonutCard({
                 width the columns answer to is this wrapper's. */}
             <div className="@container min-w-0 flex-1 self-stretch">
               <ul className="gap-8 @[42rem]:columns-2">
-                {slices.map((r, i) => {
-                  const pct = total > 0 ? (Number(r.total) / total) * 100 : 0;
-                  return (
-                    <li
-                      key={sliceKey(r)}
-                      {...highlight(sliceKey(r))}
-                      // The row keeps its resting position: the padding the
-                      // background needs is given back as negative margin, so a card
-                      // nobody is pointing at looks exactly as it did. Eight pixels
-                      // each side, against a 32px column gap and the card's own 20px,
-                      // so the two columns never bleed into one another.
-                      className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors ${
-                        active === sliceKey(r) ? 'bg-surface-2' : ''
-                      }`}
-                      style={{ opacity: dim(sliceKey(r)) }}
-                    >
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: PALETTE[i] }}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-ink-soft" title={r.name}>
-                        {r.name}
-                      </span>
-                      {/* Through the shared formatter, so the share carries the
-                          reader's own decimal separator the way every other figure
-                          on this page does. */}
-                      <span className="shrink-0 tnum text-ink-faint">{formatPercent(pct, 0)}</span>
-                      <span className="w-24 shrink-0 text-right tnum font-medium">
-                        <Money>{formatEur(r.total)}</Money>
-                      </span>
-                    </li>
-                  );
-                })}
+                {shares.map((s) => (
+                  <li
+                    key={s.key}
+                    {...highlight(s.key)}
+                    // The row keeps its resting position: the padding the
+                    // background needs is given back as negative margin, so a card
+                    // nobody is pointing at looks exactly as it did. Eight pixels
+                    // each side, against a 32px column gap and the card's own 20px,
+                    // so the two columns never bleed into one another.
+                    className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors ${
+                      active === s.key ? 'bg-surface-2' : ''
+                    }`}
+                    style={{ opacity: dim(s.key) }}
+                  >
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: s.color }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+                      {s.label}
+                    </span>
+                    {/* Through the shared formatter, so the share carries the reader's
+                        own decimal separator the way every other figure on this page
+                        does. To the unit, where the bubble on the arc carries the tenth:
+                        this column is one of four on a row that has to hold a category
+                        name whole. */}
+                    <span className="shrink-0 tnum text-ink-faint">{formatPercent(s.pct, 0)}</span>
+                    <span className="w-24 shrink-0 text-right tnum font-medium">
+                      <Money>{formatEur(s.value)}</Money>
+                    </span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>

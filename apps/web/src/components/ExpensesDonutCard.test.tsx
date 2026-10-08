@@ -3,8 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { TimeWindow } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
+import { stubElementRect } from '../test/rect';
 
 installLocalStorage();
+// jsdom lays nothing out and recharts draws no arc into a box of zero, so the cases
+// that point at an arc need the ring to have been given a size.
+stubElementRect(640, 224);
 
 const { get } = await import('../test/doubles/api');
 
@@ -43,12 +47,31 @@ async function renderCard(win: TimeWindow, rows: Row[] = []) {
   get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <ExpensesDonutCard window={win} />
     </QueryClientProvider>,
   );
   await settle();
+  return container;
+}
+
+/**
+ * The hover bubble of the arc at `index`, opened the way the pointer opens it.
+ *
+ * One `mouseEnter` on the sector and nothing else: a ring is not a plot read by
+ * coordinates, recharts hangs the activation on each sector of its own, so there is no
+ * pointer position to guess and no animation frame to wait for.
+ */
+async function arcBubble(container: HTMLElement, index: number): Promise<HTMLElement> {
+  const sectors = container.querySelectorAll('.recharts-pie-sector');
+  expect(sectors.length, 'the ring is drawn').toBeGreaterThan(index);
+  await act(async () => {
+    fireEvent.mouseEnter(sectors[index]!);
+  });
+  const bubble = container.querySelector('.recharts-tooltip-wrapper');
+  expect(bubble?.textContent, 'the bubble is open and says something').toBeTruthy();
+  return bubble as HTMLElement;
 }
 
 /** The legend row a name sits on, which is the element carrying the highlight. */
@@ -157,5 +180,63 @@ describe('the expenses ring and its legend, linked in both directions', () => {
 
     expect(legendRow('Vie quotidienne').style.opacity).toBe('1');
     expect(legendRow('Logement').className).not.toContain('bg-surface-2');
+  });
+});
+
+/**
+ * Pointing at an arc of this ring said nothing at all, while the allocation ring on the
+ * very same page named what the pointer was on. So the ring took that card's bubble, the
+ * component rather than the look of it, and what these cases hold is the one thing a
+ * second bubble could get wrong: a figure in it that the list beside it does not say.
+ *
+ * 900 and 450 rather than two round shares, so a rounding that drifted would show: two
+ * thirds and one third are 67 % and 33 % on the rows, 66,7 % and 33,3 % in the bubble.
+ */
+describe('the expenses ring, pointed at arc by arc', () => {
+  const rows = [
+    { categoryId: 'home', name: 'Logement', total: '900.00', count: 12 },
+    { categoryId: 'daily', name: 'Vie quotidienne', total: '450.00', count: 22 },
+  ];
+
+  /** The amount a legend row prints, as its own last cell writes it. */
+  const rowAmount = (name: string) =>
+    [...legendRow(name).querySelectorAll('span')].at(-1)!.textContent!;
+
+  it('names the category the pointer is on', async () => {
+    const container = await renderCard('1y', rows);
+
+    expect((await arcBubble(container, 0)).textContent).toContain('Logement');
+    expect((await arcBubble(container, 1)).textContent).toContain('Vie quotidienne');
+  });
+
+  it("prints the row's own amount, character for character", async () => {
+    const container = await renderCard('1y', rows);
+
+    // The one assertion that matters: the bubble and the row are one arithmetic, not two
+    // that agree today. A card whose list said 900,00 € while its bubble said 900 € would
+    // be worse than a card with no bubble.
+    expect((await arcBubble(container, 0)).textContent).toContain(rowAmount('Logement'));
+    expect((await arcBubble(container, 1)).textContent).toContain(rowAmount('Vie quotidienne'));
+  });
+
+  it("prints the row's own share, one decimal further", async () => {
+    const container = await renderCard('1y', rows);
+
+    // The rows are a narrow column and round to the unit; the bubble is where the full
+    // figure is read, the same relation the allocation legend has with its abbreviated
+    // amounts. One figure, two precisions, and never two figures.
+    expect(legendRow('Logement').textContent).toContain('67 %');
+    expect((await arcBubble(container, 0)).textContent).toContain('66,7 %');
+    expect(legendRow('Vie quotidienne').textContent).toContain('33 %');
+    expect((await arcBubble(container, 1)).textContent).toContain('33,3 %');
+  });
+
+  it('takes its share of the window and not of the whole history', async () => {
+    // The denominator is the amount printed in the card's own header, which is what the
+    // ring is the whole of. Over a window holding one category that is 100 %, and the
+    // sentence under it is what keeps that figure from reading as a habit.
+    const container = await renderCard('24h', [rows[0]!]);
+
+    expect((await arcBubble(container, 0)).textContent).toContain('100,0 %');
   });
 });
