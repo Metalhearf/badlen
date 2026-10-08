@@ -198,7 +198,7 @@ const en: Copy = {
     title: 'Badlen keeps your whole estate on your own machine',
     description:
       'A self-hosted personal wealth manager. Accounts, holdings, history, performance and ' +
-      'projections, from two containers on one machine.',
+      'projections, on one machine of your own.',
   },
   other: { lang: 'fr', href: '/fr/', code: 'FR', label: 'Français' },
   bar: {
@@ -230,8 +230,7 @@ const en: Copy = {
     lead:
       'Current and savings accounts, equity plans and securities accounts, life insurance, ' +
       'crypto, crowdlending, property and the loans against it. Badlen values what it can, ' +
-      'keeps the history of the whole, and runs from two containers, with nothing else to ' +
-      'install.',
+      'keeps the history of the whole, and runs with nothing else to install.',
     install: { label: 'Get started', href: '/docs/install/requirements/' },
     screens: { label: 'See the screens', href: '#tour' },
     facts: ['100% on your machine', 'Open source, no subscription', 'Assets and debts'],
@@ -344,9 +343,9 @@ const en: Copy = {
               'operations.',
           ],
           [
-            'It is the one way here that asks for more than the two containers: the server is a ' +
-              'Node script your client starts outside Docker, so the machine your Claude runs on ' +
-              'wants Node, pnpm and a clone of the repository.',
+            'It is the one way here that asks for more than the ordinary install: the server ' +
+              'is a Node script your client starts outside Docker, so the machine your Claude ' +
+              'runs on wants Node, pnpm and a clone of the repository.',
           ],
         ],
       },
@@ -451,7 +450,7 @@ const fr: Copy = {
     title: 'Badlen garde tout votre patrimoine sur votre machine',
     description:
       'Un gestionnaire de patrimoine personnel auto-hébergé. Comptes, lignes, historique, ' +
-      'performance et projections, dans deux conteneurs sur une seule machine.',
+      'performance et projections, sur une seule machine à vous.',
   },
   other: { lang: 'en', href: '/', code: 'EN', label: 'English' },
   bar: {
@@ -483,8 +482,7 @@ const fr: Copy = {
     lead:
       'Comptes courants et comptes d’épargne, PEA et compte-titres, assurance-vie, crypto, ' +
       'crowdlending, immobilier et les emprunts qui le financent. Badlen valorise ce qu’il ' +
-      'peut, garde l’historique de l’ensemble, et tourne dans deux conteneurs, sans rien ' +
-      'd’autre à installer.',
+      'peut, garde l’historique de l’ensemble, et tourne sans rien d’autre à installer.',
     install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
     facts: ['100 % sur votre machine', 'Logiciel libre, aucun abonnement', 'Actifs et dettes'],
@@ -603,9 +601,9 @@ const fr: Copy = {
               'n’atteint la base de données en dehors des opérations.',
           ],
           [
-            'C’est la seule voie d’ici qui demande plus que les deux conteneurs : le serveur ' +
-              'est un script Node que votre client démarre hors de Docker, si bien que la ' +
-              'machine où tourne votre Claude veut Node, pnpm et un clone du dépôt.',
+            'C’est la seule voie d’ici qui demande plus que l’installation ordinaire : le ' +
+              'serveur est un script Node que votre client démarre hors de Docker, si bien ' +
+              'que la machine où tourne votre Claude veut Node, pnpm et un clone du dépôt.',
           ],
         ],
       },
