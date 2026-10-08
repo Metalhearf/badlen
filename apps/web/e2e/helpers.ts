@@ -106,6 +106,16 @@ export const pagesFr = JSON.parse(
   readFileSync(new URL('../src/i18n/locales/fr/pages.json', import.meta.url), 'utf8'),
 ) as Record<string, string>;
 
+/** The goals-page strings, read from the locale for the same reason as `wealthFr`:
+ * the two dialogs that hold a slider are opened by a button name and an aria-label,
+ * and a reworded one should move the anchor with it. */
+export const goalsFr = JSON.parse(
+  readFileSync(new URL('../src/i18n/locales/fr/goals.json', import.meta.url), 'utf8'),
+) as {
+  goal: { add: string };
+  cushion: { filled: { edit: string } };
+};
+
 /**
  * The pages of the app two suites walk, as one list, derived by `routes.ts`.
  *
