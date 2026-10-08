@@ -32,9 +32,7 @@ export function RuleOf72() {
             unit="%"
           />
           <div className="rounded-card bg-brand-soft px-6 py-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-brand">
-              {t('rule72.doublingIn')}
-            </p>
+            <p className="text-xs font-medium text-brand">{t('rule72.doublingIn')}</p>
             <p className="tnum font-display text-5xl tracking-tight text-brand">
               {t('common.yearsLabel', { years: oneDp(years) })}
             </p>

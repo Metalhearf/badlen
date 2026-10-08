@@ -237,13 +237,13 @@
     "field": {
       "rate": "Annual rate"
     },
-    "doublingIn": "Doubles in",
+    "doublingIn": "Your capital doubles in",
     "col": {
       "rate": "Rate",
       "doubling": "Doubling (rule of 72)"
     },
     "resultTitle": "Doubling time by rate",
-    "resultSubtitle": "Rule of 72: capital roughly doubles in 72 / rate years.",
+    "resultSubtitle": "Approximation: 72 / rate, in years.",
     "tooltipLabel": "Doubling"
   },
   "inflation": {

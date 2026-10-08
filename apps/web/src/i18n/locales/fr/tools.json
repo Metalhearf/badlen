@@ -237,13 +237,13 @@
     "field": {
       "rate": "Taux annuel"
     },
-    "doublingIn": "Doublement en",
+    "doublingIn": "Votre capital double en",
     "col": {
       "rate": "Taux",
       "doubling": "Doublement (règle 72)"
     },
     "resultTitle": "Temps de doublement selon le taux",
-    "resultSubtitle": "Règle des 72 : un capital double environ en 72 / taux années.",
+    "resultSubtitle": "Approximation : 72 / taux, en années.",
     "tooltipLabel": "Doublement"
   },
   "inflation": {
