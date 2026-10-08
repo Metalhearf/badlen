@@ -182,8 +182,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       api.patch(`/accounts/${row.accountId}/balance/${row.id}`, { changeKind: kind }),
     onMutate: () => setQualifyError(null),
     onSuccess: () => void qc.invalidateQueries({ queryKey: qk.movements() }),
-    onError: (e) =>
-      setQualifyError(e instanceof ApiError ? e.message : t('common:actionError')),
+    onError: (e) => setQualifyError(e instanceof ApiError ? e.message : t('common:actionError')),
   });
 
   const frame = (children: ReactNode) => (

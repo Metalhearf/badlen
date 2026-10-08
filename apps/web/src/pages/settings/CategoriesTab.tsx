@@ -99,8 +99,7 @@ export function CategoriesTab() {
       // cards showing the totals the run has just moved.
       invalidateOperation(qc);
     },
-    onError: (e) =>
-      notify(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => notify(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
@@ -176,8 +175,7 @@ function OrganisationCard({
       onToast(t('categories.toast.renamed'));
       void qc.invalidateQueries({ queryKey: qk.categories() });
     },
-    onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const addSub = useMutation({
@@ -188,8 +186,7 @@ function OrganisationCard({
       onToast(t('categories.toast.subAdded'));
       void qc.invalidateQueries({ queryKey: qk.categories() });
     },
-    onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const total = useMemo(() => grouped.reduce((n, g) => n + 1 + g.children.length, 0), [grouped]);
@@ -467,8 +464,7 @@ function RulesCard({
       // Re-run categorization so the user sees the rule take effect immediately.
       onRecategorize();
     },
-    onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const deleteRule = useMutation({
@@ -476,8 +472,7 @@ function RulesCard({
     onSuccess: () => {
       void invalidateRules();
     },
-    onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('common:actionError'), true),
   });
 
   const { user } = useAuth();

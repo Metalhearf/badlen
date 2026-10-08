@@ -191,7 +191,8 @@ export function LotDialog({
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t('common:actionError'));
+  const fail = (e: unknown) =>
+    setError(e instanceof ApiError ? e.message : t('common:actionError'));
   const done = () => {
     invalidateLots(qc, holdingId);
     onClose();
