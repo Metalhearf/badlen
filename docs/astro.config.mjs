@@ -421,21 +421,9 @@ export default defineConfig({
           items: [{ autogenerate: { directory: 'docs/help' } }],
         },
         {
-          // The same arrangement as Automation above, for the same reason. The
-          // architecture note is `docs/architecture.md`, which three test files in this
-          // repository cite by that path; a copy carried here would be the one nothing
-          // holds against the code, so the section links out to it instead of holding one.
           label: 'Contributing',
           translations: { fr: 'Contribuer' },
-          items: [
-            { autogenerate: { directory: 'docs/contributing' } },
-            {
-              label: 'Architecture',
-              translations: { fr: 'Architecture' },
-              link: 'https://github.com/Metalhearf/badlen/blob/main/docs/architecture.md',
-              attrs: { target: '_blank' },
-            },
-          ],
+          items: [{ autogenerate: { directory: 'docs/contributing' } }],
         },
       ],
     }),

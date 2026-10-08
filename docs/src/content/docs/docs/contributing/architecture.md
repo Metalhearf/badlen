@@ -1,4 +1,29 @@
-# Architecture
+---
+title: Architecture
+description: 'The map of the codebase for whoever changes it: the NestJS modules and the adapters behind them, the Prisma data model, how a request is authenticated and throttled, how values and history are computed, and where a figure read on two sides is written down once.'
+sidebar:
+  order: 2
+---
+
+<!--
+  This page is written in Markdown and has to stay that way: `.md`, never `.mdx`.
+
+  `apps/api/src/common/cited-routes.test.ts` sweeps the whole `docs/` tree for the routes
+  prose cites and checks each one against the controller decorators, and the filter it
+  sweeps with is `/\.(ts|tsx|md)$/`. An `.mdx` page is outside it. Five routes are named
+  below and all five are held against the decorators today; renaming this file would drop
+  them out of that guard with nothing going red, which is the kind of loss that guard
+  exists to prevent.
+
+  Nothing on this page needs a component, so the extension costs nothing to keep.
+-->
+
+This page is for whoever is changing the code. It is the map: what each module owns, what
+the database holds, how a request is authenticated, how a value is computed, and where a
+figure read on more than one side is written down once. If you came here to use Badlen
+rather than to change it, the [introduction](/docs/introduction/) is the page you want, and
+[Contributing](/docs/contributing/) is the one next door if what you need is a checkout
+that runs.
 
 Badlen is a self-hosted personal wealth manager built as a pnpm monorepo: a NestJS API
 (`apps/api`), a React web app (`apps/web`) and a shared package (`packages/shared`) holding domain
@@ -19,10 +44,10 @@ calculation logic (money arithmetic, valuation, performance, the loan instalment
 A figure read on more than one side lives there too, and only there, so the API and the web app can
 never state it differently: `assumptions.ts` holds the ones the product chose (the projection's
 growth rate, the equity real return, inflation, the withdrawal rate), each saying where it comes
-from — the course passage anchoring it, or that no source is claimed — and `external-rules.ts`
-holds the ones somebody else sets — the HCSF debt-service ceiling — with the text that set them
-and the day it took effect. Those two files carry the rule for which of them a new figure belongs
-in; a figure with a single reader stays beside that reader instead, with the same source and date.
+from, the course passage anchoring it or that no source is claimed; `external-rules.ts` holds the
+ones somebody else sets, the HCSF debt-service ceiling, with the text that set them and the day it
+took effect. Those two files carry the rule for which of them a new figure belongs in; a figure with
+a single reader stays beside that reader instead, with the same source and date.
 
 ## Request and authentication flow
 
@@ -117,8 +142,8 @@ entity through cascading relations.
   A category seeded from the default tree carries a `seedKey`, unique per reader, which is what
   the keyword ruleset and the non-expense exclusion name: the name is the reader's and they may
   rename it, so naming a category by its label made a rename produce a duplicate. The key is
-  derived rather than declared — `adoptSeedKeys` works it out from a row's own name and from the
-  shape of what hangs under it — so a category the reader built themselves is given one when what
+  derived rather than declared (`adoptSeedKeys` works it out from a row's own name and from the
+  shape of what hangs under it), so a category the reader built themselves is given one when what
   it carries says which branch of the tree it is, and a null key means nothing could identify the
   row rather than that the reader created it.
 - **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
@@ -209,9 +234,9 @@ and the preferences of the shared account stay as the seed left them. What passe
 of two routes, and it is a list of routes rather than a rule about verbs because what has to be
 refused is a write and `POST` is only a guess at one: `POST /auth/logout`, so the visitor can sign
 out, and `POST /data/export`, which reads the account's own rows and answers with them under an
-optional passphrase the body keeps out of the URL. That second one writes nothing — its safe twin
+optional passphrase the body keeps out of the URL. That second one writes nothing: its safe twin
 `GET /data/export?scope=full` was never refused, and the one write behind it reads `isDemo` itself
-and returns — and without it the visitor met a refusal on a screen offering them a file, and the
+and returns. Without it the visitor met a refusal on a screen offering them a file, and the
 tier-4 milestone naming the export could never be earned. A route added under `/auth/` tomorrow is
 refused to the demonstration until someone writes it on that list. The screenshots in the README
 come from that account.
@@ -235,7 +260,7 @@ transactions) and combines it with each fund's ongoing charge to project the dra
 charges are fetched from the price source when it publishes one, and are otherwise entered by hand;
 they are informational, since a TER is already reflected in the fund's price.
 
-What the platform itself takes — custody fees, account-keeping charges — is on a statement and on no
+What the platform itself takes (custody fees, account-keeping charges) is on a statement and on no
 operation, so the reader declares it per account: `Account.platformFeeAnnual` and
 `Account.platformFeePerOperation`, both null until they type one. No rate card of any bank or broker
 is shipped, in a default or in a placeholder, because they differ per platform and get renegotiated.
@@ -253,13 +278,13 @@ figures now goes through that table: the estimate on an account's own tab, the a
 maturity card, and the wealth simulator's starting rates. One place is deliberately left literal: the
 teaching material, `course.json` and `learn.json` in both locales, whose chapters explain what a rate
 is and how it came to be what it is rather than computing anything. The line runs inside those files
-rather than around them — the two glossary entries that recite the figures with no history around
+rather than around them: the two glossary entries that recite the figures with no history around
 them are pinned against the table by `apps/web/src/i18n/taxRates.test.ts`, so moving a rate without
 moving them reddens a test, while the chapter bodies stay a residue edited by hand. The docblock at
 the head of `tax.ts` argues that exception and is the note to read before moving a figure.
 
-Those rates are a default and not a rule. Three nullable columns on the account — `taxSocialPct`,
-`taxIncomePct`, `taxMaturedIncomePct` — override them one at a time, null meaning "the ordinary case"
+Those rates are a default and not a rule. Three nullable columns on the account (`taxSocialPct`,
+`taxIncomePct`, `taxMaturedIncomePct`) override them one at a time, null meaning "the ordinary case"
 and never "nothing owed", and the card that draws the estimate says which rates it applied. What is
 deliberately not modelled is the rest of the regime: the date of each premium (the 2017 reform turns
 on 27 September 2017 and on the payment, not on the contract), the household the annual allowance
@@ -328,11 +353,11 @@ required `@Scopes` and bypasses the JWT guard. Reading covers net worth and the 
 `packages/mcp` calls. Keys are created in the settings UI, shown once, stored only as a SHA-256 hash,
 and can carry an expiry and be revoked.
 
-The surface itself is written down route by route -- verb, path, the scope a key must carry, the body
-accepted and the shape answered -- in the documentation site's REST API reference,
-`src/content/docs/docs/automation/api-reference.md` and its French twin. Both are generated from the
-controller by `pnpm api:reference` and regenerated by the API suite on every `pnpm test`, so they are
-the one description of these routes that cannot fall behind them.
+The surface itself is written down route by route in this site's
+[REST API reference](/docs/automation/api-reference/) and its French twin: the verb, the path, the
+scope a key must carry, the body accepted and the shape answered. Both are generated from the
+controller by `pnpm api:reference` and regenerated by the API suite on every `pnpm test`, so they
+are the one description of these routes that cannot fall behind them.
 
 Every total this surface returns carries a `pricing` block saying how many lines it rests on and how
 old the oldest price is, so a caller can tell an outage from a portfolio that shrank.
@@ -344,15 +369,18 @@ with a dot separator and no thousands separator. A string lands in its `Decimal`
 written. A JSON number is refused with a 400 that says why, and the refusal is the point: a number
 has been through a double before the server ever reads it, so taking one would mean storing the
 decimal that double really is, rounded to what the column keeps, with nothing on the way in saying
-so. The digit counts the patterns hold a field to are the columns' own -- two decimals for money,
-eighteen for a held quantity, four for a rate -- and they live in
+so. The digit counts the patterns hold a field to are the columns' own (two decimals for money,
+eighteen for a held quantity, four for a rate), and they live in
 `apps/api/src/common/decimal-input.ts`, one shape per column shape.
 
 ## Where the rest of this is written
 
-This file is the map, and stops at the code. Two directions carry on from it. The documentation
-site under [src/content/docs](src/content/docs) runs what is described here: `Install` is the
-compose file and the environment it reads, `Administration` is updating an instance without losing
-the volume, the JSON export, the `pg_dump` copy and what neither of them carries.
-[CONTRIBUTING.md](../.github/CONTRIBUTING.md) is for changing it: the local setup, the quality gate,
-and the migration rules that keep the schema above from drifting from the database.
+This page is the map, and stops at the code. Two directions carry on from it. The rest of
+this site runs what is described above: [Docker Compose](/docs/install/docker-compose/) and
+[Configuration](/docs/install/configuration/) are the compose file and the environment it
+reads, [Updating an instance](/docs/administration/updating/) moves to a new image without
+losing the volume, and [Taking backups](/docs/administration/backups/) is the JSON export, the
+`pg_dump` copy and what neither of them carries.
+[.github/CONTRIBUTING.md](https://github.com/Metalhearf/badlen/blob/main/.github/CONTRIBUTING.md)
+is for changing it: the local setup, the quality gate, and the migration rules that keep the
+schema above from drifting from the database.

@@ -126,8 +126,9 @@ A pnpm monorepo in TypeScript end to end.
 It deploys as a single application container: the API serves the compiled interface itself, so there
 is one image, one process and one origin to put behind your reverse proxy. Values are always in
 `Decimal`, EUR-based, never floats; auth is an HttpOnly access cookie plus a rotating, hashed
-refresh token; secrets are encrypted at rest. [docs/architecture.md](docs/architecture.md) has the
-module map, the data model and the request flow.
+refresh token; secrets are encrypted at rest. The
+[architecture page](https://badlen.fr/docs/contributing/architecture/) has the module map, the data
+model and the request flow.
 
 ## Contributing
 

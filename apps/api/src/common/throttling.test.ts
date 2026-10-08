@@ -171,10 +171,11 @@ describe('rate limiting the routes that check a secret', () => {
     const body = (await blocked.json()) as { message?: string };
     expect(body.message).toBe('Trop de requêtes. Réessayez dans 1 minute.');
 
-    // app.module.ts and docs/architecture.md both say the 300 is per route per caller
-    // address rather than 300 across the API. Same address, same second, a route that
-    // has spent nothing: it answers. If the counter were keyed on the address alone,
-    // this request would be the 302nd and would come back 429 like the one above.
+    // app.module.ts and docs/src/content/docs/docs/contributing/architecture.md both say
+    // the 300 is per route per caller address rather than 300 across the API. Same
+    // address, same second, a route that has spent nothing: it answers. If the counter
+    // were keyed on the address alone, this request would be the 302nd and would come
+    // back 429 like the one above.
     const elsewhere = await fetch(`${base}/api/probe/read-elsewhere`);
     expect(elsewhere.status).toBe(200);
   });
@@ -286,9 +287,10 @@ describe('the real authentication routes carry the strict limits', () => {
   }
 
   it('splits them five and three, with no ninth route on either', () => {
-    // The counts app.module.ts and docs/architecture.md quote. The list above names
-    // eight routes but would not notice a ninth joining; this reads every handler of
-    // the controller instead, so a new decorated route fails here until both prose
+    // The counts app.module.ts and the architecture page of the documentation site
+    // (docs/src/content/docs/docs/contributing/architecture.md) quote. The list above
+    // names eight routes but would not notice a ninth joining; this reads every handler
+    // of the controller instead, so a new decorated route fails here until both prose
     // sites are corrected, and an undecorated one fails too.
     //
     // The window, not the limit, is what tells the two tiers apart: both allow 10, and
