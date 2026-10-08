@@ -17,7 +17,7 @@ account for most first starts.
 | `… is unreachable right now. No value was made up`            | An outside price source did not answer; nothing was invented in its place             |
 | `The stored key is unreadable`                                | A provider key sealed under a `SECRET_ENCRYPTION_KEY` this instance no longer runs on |
 | `Code required`, with a correct code                          | Same cause, on your two-factor secret                                                 |
-| `403` on everything but reading                               | You are on the [demonstration account](/docs/start-here/try-the-demo/)                |
+| `403` on everything but reading                               | You are on the [demonstration account](/docs/administration/try-the-demo/)            |
 | `This file is too large to be sent in one go (25 MB at most)` | An export bigger than the body limit                                                  |
 
 ## Signing in sends you back to signing in

@@ -82,7 +82,7 @@ serveur le lit. [Premier démarrage](/fr/docs/install/first-start/) montre la co
 
 **Pourquoi la démo refuse-t-elle tout ?** Elle est en lecture seule pour chaque visiteur :
 tout ce qui n'est pas une lecture répond `403`, hormis se déconnecter et l'export JSON.
-[Le compte de démonstration](/fr/docs/start-here/try-the-demo/) énumère les deux exceptions.
+[Le compte de démonstration](/fr/docs/administration/try-the-demo/) énumère les deux exceptions.
 
 **Plusieurs personnes peuvent-elles partager une instance ?** Oui, chacune ne voyant que
 ses propres données et aucune de celles des autres.

@@ -76,7 +76,7 @@ where somebody with server access reads it. [First start](/docs/install/first-st
 command.
 
 **Why does the demo refuse everything?** It is read-only for every visitor: anything but a read
-answers `403`, bar signing out and the JSON export. [The demo account](/docs/start-here/try-the-demo/)
+answers `403`, bar signing out and the JSON export. [The demo account](/docs/administration/try-the-demo/)
 lists the two exceptions.
 
 **Can several people share one instance?** Yes, each seeing their own data and none of anybody

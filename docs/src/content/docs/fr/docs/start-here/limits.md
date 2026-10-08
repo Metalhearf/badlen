@@ -14,6 +14,11 @@ lève. Les connaître avant d'installer est ce qui compte le plus ici.
 pas construits. Aucune version n'a été promise et aucune date n'est annoncée nulle part :
 un manque nommé ici est un chantier possible, pas un chantier programmé.
 
+Essayer avant d'installer n'en fait pas partie, mais ce n'est pas non plus un site public :
+le compte de démonstration en lecture seule est porté par votre propre instance, et
+[Le compte de démonstration](/fr/docs/administration/try-the-demo/) est la page de
+l'administrateur pour l'allumer.
+
 ## Deux limites de structure
 
 La seconde découle de la première, et c'est pourquoi elles vont ensemble : un programme

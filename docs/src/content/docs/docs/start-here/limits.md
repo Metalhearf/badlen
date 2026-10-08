@@ -14,6 +14,11 @@ Knowing them before you install is what matters most here.
 simply not built. No version has been promised and no date is announced anywhere: a gap
 named here is a piece of work that is possible, not one that is scheduled.
 
+Trying it before you install is not among them, but it is not a public site either: the
+read-only demonstration account is one your own instance carries, and
+[The demo account](/docs/administration/try-the-demo/) is the administrator's page for
+switching it on.
+
 ## Two structural limits
 
 The second follows from the first, which is why they are together: a program that cannot

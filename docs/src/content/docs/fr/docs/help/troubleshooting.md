@@ -17,7 +17,7 @@ lignes qui expliquent la plupart des premiers démarrages.
 | `… est injoignable pour l'instant. Aucune valeur n'a été inventée`                    | Une source de cours extérieure n'a pas répondu ; rien n'a été inventé à sa place                           |
 | `La clé enregistrée est illisible`                                                    | Une clé de fournisseur scellée sous une `SECRET_ENCRYPTION_KEY` sur laquelle cette instance ne tourne plus |
 | `Code requis`, avec un code correct                                                   | La même cause, sur votre secret de double authentification                                                 |
-| `403` sur tout sauf la lecture                                                        | Vous êtes sur le [compte de démonstration](/fr/docs/start-here/try-the-demo/)                              |
+| `403` sur tout sauf la lecture                                                        | Vous êtes sur le [compte de démonstration](/fr/docs/administration/try-the-demo/)                          |
 | `Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum)` | Un export plus gros que la limite de corps                                                                 |
 
 ## Se connecter vous renvoie à la connexion
