@@ -351,7 +351,7 @@ export function TabsRail<T extends string>({
             <div
               role="presentation"
               aria-hidden="true"
-              className="px-3 pt-4 pb-1 font-mono text-[11px] tracking-wide text-ink-faint uppercase first:pt-0 max-sm:col-span-2"
+              className="px-3 pt-4 pb-1 text-xs font-medium uppercase tracking-wider text-ink-faint first:pt-0 max-sm:col-span-2"
             >
               {it.groupLabel}
             </div>
