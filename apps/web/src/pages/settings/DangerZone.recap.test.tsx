@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { asRead } from '../../test/text';
 
 const storage = installLocalStorage();
 
@@ -152,7 +153,7 @@ describe('the recap inside a progress confirmation', () => {
     expect(screen.getByText(t('progress:noTierYet'))).toBeTruthy();
     expect(
       screen.getByText(
-        t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS }),
+        asRead(t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS })),
       ),
     ).toBeTruthy();
     // The share is drawn as the arc the sidebar and the progression page draw.
@@ -170,7 +171,7 @@ describe('the recap inside a progress confirmation', () => {
     await open('course');
     expect(
       screen.getByText(
-        t('progress:currentTier', { medal: '🌱', name: t('progress:tiers.1.name') }),
+        asRead(t('progress:currentTier', { medal: '🌱', name: t('progress:tiers.1.name') })),
       ),
     ).toBeTruthy();
   });
@@ -180,7 +181,7 @@ describe('the recap inside a progress confirmation', () => {
     await mount();
     await open('achievements');
 
-    expect(screen.getByText(t('settings:danger.recapEmpty'))).toBeTruthy();
+    expect(screen.getByText(asRead(t('settings:danger.recapEmpty')))).toBeTruthy();
     // No ring at nothing above a destructive button: it reads as a panel that failed.
     expect(screen.queryByText(t('progress:percent', { pct: 25 }))).toBeNull();
     expect(screen.queryByText(t('progress:overall', { done: 1, total: 4 }))).toBeNull();
@@ -196,7 +197,7 @@ describe('the recap inside a progress confirmation', () => {
     await open('course');
     expect(
       screen.getByText(
-        t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS }),
+        asRead(t('settings:danger.recapCourse', { count: first.total, total: COURSE_SECTIONS })),
       ),
     ).toBeTruthy();
 
@@ -208,7 +209,9 @@ describe('the recap inside a progress confirmation', () => {
     // opened on.
     await open('course');
     expect(
-      screen.getByText(t('settings:danger.recapCourse', { count: 0, total: COURSE_SECTIONS })),
+      screen.getByText(
+        asRead(t('settings:danger.recapCourse', { count: 0, total: COURSE_SECTIONS })),
+      ),
     ).toBeTruthy();
   });
 });

@@ -59,7 +59,7 @@ import {
 // Crypto has dated lots too but its value lives in its own category, so its flows would
 // sit without matching value in `invested`.
 const PERF_NOTE: Record<Locale, string> = {
-  fr: 'Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
+  fr: 'Performance du portefeuille investi (Actions & fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
   en: 'Performance of the invested portfolio (Stocks & Funds: PEA, life insurance and securities account, real dated lots). Crypto is excluded from this calculation (separate category).',
 };
 

@@ -875,7 +875,7 @@ describe('a step between two stated balances', () => {
     // Found by the name it would have had unpressed: the state of this control lives in
     // `aria-pressed`, and a name that changed with it made a walk lose the button it had
     // just clicked. Which is what happened, in a real browser, before it was fixed.
-    await click(screen.getByRole('button', { name: /était : Versement$/, pressed: true }));
+    await click(screen.getByRole('button', { name: /était\u202f: Versement$/, pressed: true }));
 
     expect(patch).toHaveBeenCalledWith('/accounts/acc-3/balance/bal-2', { changeKind: null });
   });

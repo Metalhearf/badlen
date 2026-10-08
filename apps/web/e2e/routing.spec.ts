@@ -224,16 +224,16 @@ test.describe('routing', () => {
     await page.goto('/patrimoine');
     // The categories are nested under the sidebar entry that opens this screen, so they
     // are links in that list and no longer a rail of tabs beside the panel.
-    const category = page.getByRole('link', { name: 'Actions & Fonds', exact: true });
+    const category = page.getByRole('link', { name: 'Actions & fonds', exact: true });
     await expect(category).toHaveAttribute('href', '/investissement');
     await category.click();
     await expect(page).toHaveURL('/investissement');
-    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeVisible();
 
     // A bookmark on the long form: same screen, canonical address.
     await page.goto('/investissement/comptes');
     await expect(page).toHaveURL('/investissement');
-    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeVisible();
 
     // One tab lit and not two, though the first tab's address is a prefix of this one's.
     await page.getByRole('tab', { name: 'Mouvements' }).click();

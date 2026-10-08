@@ -13,6 +13,7 @@ import { achievementsFixture } from '../../test/achievements';
 import { AchievementToasts } from '../../components/progress/AchievementToasts';
 import { Progression } from '../Progression';
 import { setDemoSession } from '../../lib/demoSession';
+import { asRead } from '../../test/text';
 
 installLocalStorage();
 installMatchMedia();
@@ -698,7 +699,7 @@ describe('the name of the backup file', () => {
       badlenEncryptedBackup: 1,
       kdf: 'argon2id',
     });
-    expect(screen.getByText(i18n.t('settings:data.sealedFileChosen'))).toBeTruthy();
+    expect(screen.getByText(asRead(i18n.t('settings:data.sealedFileChosen')))).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

@@ -58,7 +58,7 @@
   "sort.toAscending": "Trier par ordre croissant",
   "sort.toDescending": "Trier par ordre décroissant",
   "loadError.title": "Ces données n'ont pas pu être chargées",
-  "loadError.server": "Le serveur n'a pas pu répondre. Rien n'est perdu : réessayez dans un instant.",
+  "loadError.server": "Le serveur n'a pas pu répondre. Rien n'est perdu : réessayez dans un instant.",
   "loadError.offline": "Votre navigateur n'est plus connecté au réseau. Vérifiez votre connexion, puis réessayez.",
   "loadError.retry": "Réessayer",
   "loadError.retrying": "Nouvelle tentative…",
@@ -70,7 +70,7 @@
   "update.later": "Plus tard",
   "update.reload": "Recharger",
   "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés.",
-  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder.",
+  "password.echo": "« {{fragment}} » se devine : c'est ce qu'on essaie en premier. Vous pouvez le garder.",
   "menu.expandWealth": "Déplier les catégories",
   "menu.collapseWealth": "Replier les catégories"
 }

@@ -186,10 +186,10 @@ describe('What a form reads when its body is refused', () => {
 
   it('names the accepted values rather than saying "invalid"', async () => {
     expect(await fr(CreateLotDto, { date: '2026-01-02', side: 'garder' })).toContain(
-      'Le sens du lot se choisit parmi: buy, sell.',
+      'Le sens du lot se choisit parmi\u202f: buy, sell.',
     );
     expect(await fr(UpdatePreferencesDto, { themeMode: 'sepia' })).toContain(
-      'Le thème se choisit parmi: light, dark, system.',
+      'Le thème se choisit parmi\u202f: light, dark, system.',
     );
     expect(await en(UpdatePreferencesDto, { themeMode: 'sepia' })).toContain(
       'The theme is one of: light, dark, system.',
@@ -280,7 +280,7 @@ describe('The JSON number, refused family by family', () => {
     const asNumber = { ...valid, [field]: 12.34 };
     const said = await fr(cls, asNumber);
     expect(said).toContain(
-      'Cette valeur se transmet en texte et non en nombre JSON: « 12.34 » et non 12.34. ' +
+      'Cette valeur se transmet en texte et non en nombre JSON\u202f: « 12.34 » et non 12.34. ' +
         "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
         'chiffres avant même que le serveur ne le lise.',
     );
@@ -349,7 +349,7 @@ describe("A property's kind is chosen from the list", () => {
     // An unknown kind answered 200 and the card drew the translation key itself.
     const said = await fr(PatchAccountDto, { realEstateKind: 'chateau-fort' });
     expect(said).toEqual([
-      'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
+      'Le type de bien se choisit parmi\u202f: residence_principale, residence_secondaire, ' +
         'locatif, lmnp, scpi, autre.',
     ]);
     expect(await en(PatchAccountDto, { realEstateKind: 'chateau-fort' })).toEqual([
@@ -375,7 +375,7 @@ describe("A property's kind is chosen from the list", () => {
     // field accepting two spellings of one clearing soon accepts a third. Nothing sends
     // null: the selector writes the empty string.
     expect(await fr(PatchAccountDto, { realEstateKind: null })).toEqual([
-      'Le type de bien se choisit parmi: residence_principale, residence_secondaire, ' +
+      'Le type de bien se choisit parmi\u202f: residence_principale, residence_secondaire, ' +
         'locatif, lmnp, scpi, autre.',
     ]);
   });

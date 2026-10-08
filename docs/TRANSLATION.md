@@ -42,7 +42,7 @@ parallèle. Chacun est un cas où la correspondance n'est pas un à un.
 | **Stocks**                                       | **Actions** quand ce sont des titres, **Bourse** quand c'est une classe d'actifs dans un simulateur.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Settings**                                     | **Réglages**, jamais « Paramètres ». C'est le nom de l'écran et celui de l'onglet d'un compte.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | **Sign in**                                      | **Connexion** pour le titre de l'écran, **Se connecter** pour le bouton.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **REITs (SCPI)**                                 | L'anglais glose le sigle, le français ne le glose pas : **SCPI** tout court. Même chose pour **PEA**, **PER**, **CTO**.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **PEA, PER, CTO**                                | Le français garde le sigle seul, sans glose : c'est le nom du produit. L'anglais peut le gloser (**Securities account** pour le CTO).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Exotic assets**, deux fois                     | La tuile qui crée un compte s'affiche **Actifs exotiques** (`wealth.json` `add.tiles.exotic.title`) ; l'étage de la pyramide s'affiche **Placements exotiques** (`advice.json` `pyramid.levels.exotic.name`). Même anglais, deux écrans, deux français.                                                                                                                                                                                                                                                                                                                       |
 | L'apostrophe                                     | Les fichiers de langue mélangent `'` et `’` (`Taux d’épargne` et `Taux d'épargne` coexistent). Le site écrit `'`. Reprenez le mot, pas son apostrophe.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **Synchronise**                                  | Le site écrit `Synchronise` dans `start-here/limits.md` ; le bouton s'appelle `Sync` dans le produit et **Synchroniser** en français. Traduisez le bouton, pas la page. C'est l'anglais du site qui a dérivé, et le rattraper est un travail côté anglais.                                                                                                                                                                                                                                                                                                                    |
@@ -91,24 +91,24 @@ Les onglets des réglages : `You` → **Vous**, `Appearance` → **Apparence**, 
 Ce sont les tuiles que le lecteur choisit pour créer un compte, et elles se citent mot pour
 mot. Toutes dans `wealth.json`, `add.tiles.*.title`.
 
-| Site (anglais)     | Interface (français) | Clé               |
-| ------------------ | -------------------- | ----------------- |
-| Checking accounts  | Comptes courants     | `checking`        |
-| Savings accounts   | Comptes d'épargne    | `savings`         |
-| PEA                | PEA                  | `pea`             |
-| Life insurance     | Assurance-vie        | `av`              |
-| Securities account | Compte-titres        | `cto`             |
-| Employee savings   | Épargne salariale    | `employeeSavings` |
-| Loans              | Emprunts             | `loan`            |
-| Stocks & funds     | Actions & fonds      | `securities`      |
-| Crypto             | Crypto               | `crypto`          |
-| Crypto wallet      | Portefeuille crypto  | `cryptoWallet`    |
-| Crowdlending       | Crowdlending         | `crowdlending`    |
-| Startups & SMEs    | Startups & PME       | `startups`        |
-| Real estate        | Immobilier           | `realEstate`      |
-| REITs (SCPI)       | SCPI                 | `scpi`            |
-| Precious metals    | Métaux précieux      | `metals`          |
-| Exotic assets      | Actifs exotiques     | `exotic`          |
+| Site (anglais)      | Interface (français) | Clé               |
+| ------------------- | -------------------- | ----------------- |
+| Current accounts    | Comptes courants     | `checking`        |
+| Savings accounts    | Livrets              | `savings`         |
+| PEA                 | PEA                  | `pea`             |
+| Life insurance      | Assurance-vie        | `av`              |
+| Securities account  | Compte-titres        | `cto`             |
+| Employee savings    | Épargne salariale    | `employeeSavings` |
+| Loans / liabilities | Prêts / passifs      | `loan`            |
+| Stocks & funds      | Actions & fonds      | `securities`      |
+| Crypto              | Crypto               | `crypto`          |
+| Crypto wallet       | Portefeuille crypto  | `cryptoWallet`    |
+| Crowdlending        | Crowdlending         | `crowdlending`    |
+| Startups & SMEs     | Startups & PME       | `startups`        |
+| Real estate         | Immobilier           | `realEstate`      |
+| Paper real estate   | Pierre-papier        | `scpi`            |
+| Precious metals     | Métaux précieux      | `metals`          |
+| Exotic assets       | Actifs exotiques     | `exotic`          |
 
 Les six étages de la pyramide des conseils (`advice.json`, `pyramid.levels.*`, chacun avec
 un `name` et un `tag`) : `Main residence` / `The foundation` → **Résidence principale** /

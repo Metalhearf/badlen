@@ -209,7 +209,6 @@ const MAX_IMPORT_BYTES = MAX_IMPORT_MB * 1024 * 1024;
  * ids collide with nothing.
  */
 const SHAPE_LEGEND_ID = 'data-shape-legend';
-const SHAPE_HELP_ID = 'data-shape-help';
 const PASSPHRASE_ID = 'data-passphrase';
 const PASSPHRASE_ERROR_ID = 'data-passphrase-error';
 
@@ -453,15 +452,11 @@ export function DataCard() {
         // the legend no longer names it on its own, hence aria-labelledby.
         role="radiogroup"
         aria-labelledby={SHAPE_LEGEND_ID}
-        aria-describedby={SHAPE_HELP_ID}
         className="mt-4 min-w-0"
       >
         <legend id={SHAPE_LEGEND_ID} className="font-display text-sm font-medium tracking-tight">
           {t('data.shapeLegend')}
         </legend>
-        <p id={SHAPE_HELP_ID} className="mt-1 text-sm text-ink-soft">
-          {t('data.shapeHelp')}
-        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <BackupChoice
             id="backup-plain"

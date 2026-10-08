@@ -200,7 +200,7 @@ describe('Performance', () => {
     const labels = [...ghost!.querySelectorAll('[aria-label]')].map(
       (n) => n.getAttribute('aria-label') ?? '',
     );
-    expect(labels.some((l) => l.includes('Taux sans risque retenu : 2 % par an'))).toBe(true);
+    expect(labels.some((l) => l.includes('Taux sans risque retenu\u202f: 2 % par an'))).toBe(true);
   });
 
   /**

@@ -177,7 +177,7 @@ const FR: Copy = {
       `Votre plus grosse ligne (${name}) représente ${pct} de vos lignes. C'est réparti, gardez simplement un oeil sur cette concentration au fil des versements.`,
     goodTitle: 'Bonne diversification',
     good: (pct) =>
-      `Aucune ligne ne dépasse ${pct} de vos lignes investies: le risque est bien réparti.`,
+      `Aucune ligne ne dépasse ${pct} de vos lignes investies\u202f: le risque est bien réparti.`,
   },
   liquidity: {
     lowTitle: 'Matelas de sécurité limité',
@@ -188,18 +188,18 @@ const FR: Copy = {
       `Vos liquidités couvrent environ ${months} mois de dépenses (${share} du patrimoine), au-delà d'un matelas de ${CUSHION_SERENE_FROM} à ${CUSHION_SERENE_TO} mois.`,
     goodTitle: 'Matelas de sécurité sain',
     good: (months) =>
-      `Vos liquidités couvrent environ ${months} mois de dépenses: une réserve saine sans excès dormant.`,
+      `Vos liquidités couvrent environ ${months} mois de dépenses\u202f: une réserve saine sans excès dormant.`,
     cushionShortTitle: 'Matelas de sécurité à construire',
     cushionShort: (months, target) =>
       `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, pour une cible de ${target} mois.`,
     cushionNearTitle: 'Matelas de sécurité en approche',
     cushionNear: (months, target) =>
-      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, pour une cible de ${target} mois: vous y êtes presque.`,
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, pour une cible de ${target} mois\u202f: vous y êtes presque.`,
     cushionMetTitle: 'Matelas de sécurité constitué',
     cushionMet: (months, target) =>
-      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses: votre cible de ${target} mois est atteinte.`,
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses\u202f: votre cible de ${target} mois est atteinte.`,
     cushionMetIdle: (months, target, share) =>
-      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses: votre cible de ${target} mois est atteinte, et vos liquidités représentent ${share} du patrimoine.`,
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses\u202f: votre cible de ${target} mois est atteinte, et vos liquidités représentent ${share} du patrimoine.`,
     shareTitle: 'Part de liquidités élevée',
     share: (share) =>
       `Les liquidités représentent ${share} de votre patrimoine. Une fois votre matelas de sécurité constitué, investir l'excédent le ferait travailler.`,
@@ -219,13 +219,13 @@ const FR: Copy = {
   crypto: {
     highTitle: 'Exposition crypto élevée',
     high: (pct) =>
-      `La crypto pèse ${pct} de vos actifs. C'est un actif très volatil: assurez-vous que ce montant reste supportable en cas de forte baisse.`,
+      `La crypto pèse ${pct} de vos actifs. C'est un actif très volatil\u202f: assurez-vous que ce montant reste supportable en cas de forte baisse.`,
     notableTitle: 'Exposition crypto notable',
     notable: (pct) =>
       `La crypto représente ${pct} de vos actifs. Une part mesurée est cohérente, tant qu'elle correspond à votre tolérance au risque.`,
     measuredTitle: 'Exposition crypto mesurée',
     measured: (pct) =>
-      `La crypto reste sous 5 % de vos actifs (${pct}): une exposition satellite raisonnable.`,
+      `La crypto reste sous 5 % de vos actifs (${pct})\u202f: une exposition satellite raisonnable.`,
   },
   tax: {
     wrapper: (type) => (type === 'pea' ? 'PEA' : 'assurance-vie'),
@@ -245,16 +245,16 @@ const FR: Copy = {
   caps: {
     reachedTitle: 'Plafond de versements atteint',
     reached: (name, paid, cap) =>
-      `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}. Vous ne pouvez plus y verser, mais le compte continue de produire: les gains et les dividendes réinvestis ne consomment pas ce plafond et s'ajoutent au-delà.`,
+      `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}. Vous ne pouvez plus y verser, mais le compte continue de produire\u202f: les gains et les dividendes réinvestis ne consomment pas ce plafond et s'ajoutent au-delà.`,
     nearTitle: 'Plafond de versements en vue',
     near: (name, paid, cap, left) =>
       `Vous avez déclaré ${paid} versés sur ${name}, pour un plafond de ${cap}: il reste ${left} à verser. Le plafond ne porte que sur vos versements, les gains ne le consomment pas.`,
     savingsFullTitle: 'Livret au niveau de son plafond',
     savingsFull: (name, balance, cap) =>
-      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Le plafond ne limite que ce que vous versez: les intérêts s'ajoutent au-delà et produisent eux-mêmes des intérêts. Badlen connaît le solde, pas la part que vous avez versée.`,
+      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Le plafond ne limite que ce que vous versez\u202f: les intérêts s'ajoutent au-delà et produisent eux-mêmes des intérêts. Badlen connaît le solde, pas la part que vous avez versée.`,
     savingsNearTitle: 'Plafond du livret en vue',
     savingsNear: (name, balance, cap, atLeast) =>
-      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Il vous reste au moins ${atLeast} à verser: le solde comprend des intérêts, qui n'ont consommé aucune part du plafond.`,
+      `${name} affiche ${balance}, pour un plafond de versements de ${cap}. Il vous reste au moins ${atLeast} à verser\u202f: le solde comprend des intérêts, qui n'ont consommé aucune part du plafond.`,
   },
   fees: {
     title: 'Coût de détention',

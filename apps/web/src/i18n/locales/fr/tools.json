@@ -63,7 +63,7 @@
     "finalCapital": "Capital final",
     "afterYears": "après {{years}} ans",
     "summary": "Avec un capital initial de <b>{{initial}}</b> et en investissant mensuellement <b>{{monthly}}</b> pendant <b>{{years}} ans</b> à <b>{{rate}} %</b>, vous obtenez un capital de <b>{{final}}</b>.",
-    "convention": "Taux nominal : le capital final est en euros de l'année d'arrivée.",
+    "convention": "Taux nominal : le capital final est en euros de l'année d'arrivée.",
     "conventionDetail": "Le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent."
   },
   "sim": {
@@ -96,7 +96,7 @@
       "netValue": "Valeur nette",
       "monthlyIncome": "Revenu mensuel"
     },
-    "inflationNote": "Montants en euros d'aujourd'hui : rendements nets d'inflation ({{inflation}} %)."
+    "inflationNote": "Montants en euros d'aujourd'hui : rendements nets d'inflation ({{inflation}} %)."
   },
   "mortgage": {
     "field": {
@@ -127,7 +127,7 @@
       "doubling": "Doublement (règle 72)"
     },
     "resultTitle": "Temps de doublement selon le taux",
-    "resultSubtitle": "Règle des 72 : un capital double environ en 72 / taux années.",
+    "resultSubtitle": "Règle des 72 : un capital double environ en 72 / taux années.",
     "tooltipLabel": "Doublement"
   },
   "inflation": {
@@ -138,7 +138,7 @@
     },
     "residualPower": "Pouvoir d'achat résiduel",
     "resultTitle": "Érosion du pouvoir d'achat",
-    "resultSubtitle": "{{capital}} sur {{years}} ans à {{rate}} % d'inflation : {{residual}} d'aujourd'hui.",
+    "resultSubtitle": "{{capital}} sur {{years}} ans à {{rate}} % d'inflation : {{residual}} d'aujourd'hui.",
     "pill": {
       "nominal": "Valeur nominale",
       "power": "Pouvoir d'achat",
@@ -155,8 +155,8 @@
     "monthlyRequired": "Épargne mensuelle requise",
     "resultTitle": "Trajectoire vers l'objectif",
     "resultReachable": "Pour atteindre {{target}} en {{years}} ans, épargnez {{monthly}} par mois.",
-    "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
-    "convention": "Taux nominal : les montants sont en euros de l'année d'arrivée.",
+    "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
+    "convention": "Taux nominal : les montants sont en euros de l'année d'arrivée.",
     "conventionDetail": "Le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent.",
     "pill": {
       "start": "Capital de départ",
@@ -181,7 +181,7 @@
       "remainder": "Reste disponible",
       "invest": "Investissements mensuels"
     },
-    "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vous avez un revenu total de <b>{{income}}</b>, des dépenses de <b>{{expenses}}</b> et investissez <b>{{invest}}</b> tous les mois, il vous reste <b>{{left}}</b> disponible.",
+    "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vous avez un revenu total de <b>{{income}}</b>, des dépenses de <b>{{expenses}}</b> et investissez <b>{{invest}}</b> tous les mois, il vous reste <b>{{left}}</b> disponible.",
     "export": "Exporter le graphique",
     "empty": "Ajoutez des montants pour visualiser votre budget.",
     "aria": {
@@ -226,7 +226,7 @@
       "income": "Revenu total",
       "ratio": "Endettement"
     },
-    "note": "Règle HCSF : mensualités au plus {{ratio}} % des revenus nets. Hors reste à vivre et apport."
+    "note": "Règle HCSF : mensualités au plus {{ratio}} % des revenus nets. Hors reste à vivre et apport."
   },
   "property": {
     "modePayment": "Mensualités",
@@ -237,7 +237,7 @@
   },
   "monteCarlo": {
     "intro": "Votre patrimoine rejoué sur {{scenarios}} marchés tirés au sort.",
-    "introWhy": "La règle des {{rate}} % repose sur un rendement moyen, or la moyenne n'arrive presque jamais : deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin.",
+    "introWhy": "La règle des {{rate}} % repose sur un rendement moyen, or la moyenne n'arrive presque jamais : deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin.",
     "loading": "Lecture de votre patrimoine…",
     "yearLabel": "Année {{years}}",
     "range": "{{low}} à {{high}}",
@@ -265,9 +265,9 @@
       },
       "median": "Dans la moitié des scénarios, il reste plus de {{amount}} au bout de {{years}} ans.",
       "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",
-      "lowestDry": "Le dixième le plus défavorable est à sec : {{depleted}} scénarios sur 100 tombent à zéro.",
+      "lowestDry": "Le dixième le plus défavorable est à sec : {{depleted}} scénarios sur 100 tombent à zéro.",
       "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre vie.",
-      "sizeless": "Il ne dépend pas de la taille du capital : dix millions échouent comme dix mille."
+      "sizeless": "Il ne dépend pas de la taille du capital : dix millions échouent comme dix mille."
     },
     "controls": {
       "rate": "Taux de retrait",
@@ -286,11 +286,11 @@
     },
     "ordering": {
       "title": "Le même marché, dans deux ordres",
-      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les {{rate}} % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
+      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons : les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les {{rate}} % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
       "worstFirst": "Les mauvaises années d'abord",
       "bestFirst": "Les bonnes années d'abord",
       "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",
-      "proof": "Sans retrait : {{amount}} des deux côtés. C'est le retrait qui rend l'ordre décisif.",
+      "proof": "Sans retrait : {{amount}} des deux côtés. C'est le retrait qui rend l'ordre décisif.",
       "proofWhy": "Une multiplication ne dépend pas de l'ordre de ses facteurs. Une mauvaise année précoce, elle, ampute un capital dont il reste ensuite moins pour capter le rebond."
     },
     "table": {
@@ -306,16 +306,16 @@
     "assumptions": {
       "title": "Ce que ce calcul suppose",
       "returnTerm": "Rendement réel",
-      "returnDef": "{{rate}} % par an, en médiane composée : le chiffre que le cours retient pour les actions.",
+      "returnDef": "{{rate}} % par an, en médiane composée : le chiffre que le cours retient pour les actions.",
       "volatilityTerm": "Volatilité",
       "volatilityDef": "{{value}} par an. Le cours situe un portefeuille d'actions mondiales entre 15 et 20 %.",
       "inflationTerm": "Inflation",
-      "inflationDef": "Neutralisée : tout est en euros d'aujourd'hui et le retrait la suit.",
+      "inflationDef": "Neutralisée : tout est en euros d'aujourd'hui et le retrait la suit.",
       "withdrawalTerm": "Retrait",
-      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement : le calendrier défavorable.",
+      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement : le calendrier défavorable.",
       "drawTerm": "Tirage",
-      "drawDef": "{{scenarios}} scénarios, graine fixe : seule votre saisie change le dessin.",
-      "ignored": "Comptés nulle part : la fiscalité, les frais, et tout changement de vos dépenses."
+      "drawDef": "{{scenarios}} scénarios, graine fixe : seule votre saisie change le dessin.",
+      "ignored": "Comptés nulle part : la fiscalité, les frais, et tout changement de vos dépenses."
     },
     "limits": {
       "title": "Quand ne pas s'y fier",

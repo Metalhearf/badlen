@@ -814,7 +814,9 @@ describe('the filters', () => {
     );
 
     await act(async () => {
-      screen.getByRole('button', { name: 'Retirer le filtre : Compte : Livret A' }).click();
+      screen
+        .getByRole('button', { name: 'Retirer le filtre\u202f: Compte\u202f: Livret A' })
+        .click();
     });
 
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions?direction=out'));
@@ -856,7 +858,9 @@ describe('the state of the search in the address', () => {
     await renderPage('/operations?compte=a1&sens=sorties');
 
     await act(async () => {
-      screen.getByRole('button', { name: 'Retirer le filtre : Compte : Compte courant' }).click();
+      screen
+        .getByRole('button', { name: 'Retirer le filtre\u202f: Compte\u202f: Compte courant' })
+        .click();
     });
 
     expect(address()).toBe('/operations?sens=sorties');

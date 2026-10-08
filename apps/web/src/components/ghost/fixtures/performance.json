@@ -455,7 +455,7 @@
       "indexReturnPct": 225.38,
       "portfolioReturnPct": 50.65
     },
-    "note": "Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).",
+    "note": "Performance du portefeuille investi (Actions & fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).",
     "seriesGap": null,
     "seriesAssumption": null
   }

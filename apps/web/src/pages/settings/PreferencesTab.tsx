@@ -95,7 +95,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             </select>
           </div>
         </Pref>
-        <Pref label={t('preferences.appearance.label')} help={t('preferences.appearance.help')}>
+        <Pref label={t('preferences.appearance.label')}>
           <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
             {themeModes.map((m) => (
               <Chip key={m.key} active={mode === m.key} onClick={() => setMode(m.key)}>
@@ -104,7 +104,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             ))}
           </div>
         </Pref>
-        <Pref label={t('preferences.language.label')} help={t('preferences.language.help')}>
+        <Pref label={t('preferences.language.label')}>
           {/* Reaching for the selector is the one moment the intent to switch is known.
               Hover and focus both, so the keyboard path is covered. */}
           <div onMouseEnter={prefetchOtherCourse} onFocus={prefetchOtherCourse}>
@@ -133,7 +133,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             {t('common:language.switchFailed')}
           </p>
         )}
-        <Pref label={t('preferences.dateFormat.label')} help={t('preferences.dateFormat.help')}>
+        <Pref label={t('preferences.dateFormat.label')}>
           <Select
             value={dateFmt}
             onChange={setDateFmt}
@@ -274,7 +274,8 @@ function Pref({
   children,
 }: {
   label: string;
-  help: string;
+  /** The line under the label, for a row whose control does not say it all. */
+  help?: string;
   /**
    * The id of a native control in this row. Given one, the visible label becomes a real
    * `<label>`: clicking the text focuses the control and the accessible name is the one
@@ -294,7 +295,7 @@ function Pref({
         ) : (
           <p className="text-sm font-medium">{label}</p>
         )}
-        <p className="text-xs text-ink-faint">{help}</p>
+        {help && <p className="text-xs text-ink-faint">{help}</p>}
       </div>
       {children}
     </div>

@@ -275,7 +275,7 @@ describe('PriceFreshnessMark', () => {
     const mark = said.parentElement!;
     expect(mark.querySelector('[aria-hidden="true"]')!.textContent).toBe('*');
     expect(mark.className).toContain('text-negative');
-    expect(mark.getAttribute('title')).toBe('Valeur incomplète : 1 ligne sans cours connu.');
+    expect(mark.getAttribute('title')).toBe('Valeur incomplète\u202f: 1 ligne sans cours connu.');
     expect(container.querySelector('[aria-label]')).toBeNull();
   });
 

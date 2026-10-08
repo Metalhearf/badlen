@@ -28,7 +28,7 @@ stubElementRect(640, 288);
 function payload(seriesGap: unknown, seriesAssumption: unknown = null, incompleteFeb = false) {
   return {
     rate: 5,
-    categories: [{ key: 'investissement', label: 'Actions & Fonds' }],
+    categories: [{ key: 'investissement', label: 'Actions & fonds' }],
     series: [
       {
         date: '2026-01-31',

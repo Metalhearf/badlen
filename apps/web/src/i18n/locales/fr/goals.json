@@ -3,14 +3,14 @@
   "subtitle": "Ce que vous mettez de côté, et pour quoi.",
   "rule": {
     "short": "Un compte ne finance qu'un objectif à la fois.",
-    "long": "Un compte ne finance qu'un objectif : le lier ici le retire de celui qui le portait.",
+    "long": "Un compte ne finance qu'un objectif : le lier ici le retire de celui qui le portait.",
     "takenBy": "Déjà lié à « {{name}} »",
     "takenByCushion": "Déjà lié à votre matelas de sécurité",
     "moveHere": "Le déplacer ici",
-    "movedFrom": "Ce compte quittera « {{name}} » : un compte ne finance qu'un objectif à la fois."
+    "movedFrom": "Ce compte quittera « {{name}} » : un compte ne finance qu'un objectif à la fois."
   },
   "learnLink": {
-    "open": "Lire le passage du cours : {{title}}"
+    "open": "Lire le passage du cours : {{title}}"
   },
   "errorFallback": "Enregistrement impossible.",
   "cushion": {
@@ -19,7 +19,7 @@
     "lead": "L'argent que vous gardez disponible pour absorber un imprévu, avant tout placement.",
     "empty": {
       "invite": "Renseigner mon matelas de sécurité",
-      "help": "Deux chiffres suffisent : ce que vous coûte un mois, et combien de mois vous voulez couvrir."
+      "help": "Deux chiffres suffisent : ce que vous coûte un mois, et combien de mois vous voulez couvrir."
     },
     "form": {
       "createTitle": "Renseigner mon matelas de sécurité",
@@ -27,14 +27,14 @@
       "expenses": "Dépenses mensuelles",
       "expensesHint": "Ce que vous coûte un mois complet, loyer et courses compris.",
       "months": "Mois couverts",
-      "estimate_one": "Estimation : {{count}} mois",
-      "estimate_other": "Estimation : {{count}} mois",
+      "estimate_one": "Estimation : {{count}} mois",
+      "estimate_other": "Estimation : {{count}} mois",
       "estimateUnknown": "Renseignez votre situation dans vos réglages pour voir une estimation.",
-      "estimateAdvisory": "Indicatif : le nombre de mois que vous choisissez ci-dessous est celui qui compte.",
+      "estimateAdvisory": "Indicatif : le nombre de mois que vous choisissez ci-dessous est celui qui compte.",
       "monthsValue_one": "{{count}} mois",
       "monthsValue_other": "{{count}} mois",
       "monthsZero": "Aucun mois couvert",
-      "targetPreview": "Cible : {{amount}}",
+      "targetPreview": "Cible : {{amount}}",
       "accounts": "Compte qui le finance",
       "accountsHint": "Un seul compte, sans risque sur le capital et disponible tout de suite.",
       "accountsNone": "Vous n'avez aucun compte courant ni livret pour l'instant.",
@@ -48,18 +48,18 @@
       },
       "serene": {
         "label": "Vous êtes couvert",
-        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat se traversent sans toucher à vos placements."
+        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat se traversent sans toucher à vos placements."
       },
       "ample": {
         "label": "C'est beaucoup",
-        "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : sous l'inflation, il recule chaque année sans que la ligne bouge."
+        "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : sous l'inflation, il recule chaque année sans que la ligne bouge."
       }
     },
     "filled": {
       "heading": "Matelas de sécurité, {{covered}} mois sur {{target}} couverts",
-      "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
-      "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
-      "expenses": "Dépenses mensuelles : {{amount}}",
+      "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
+      "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre.",
+      "expenses": "Dépenses mensuelles : {{amount}}",
       "heldLabel": "Déjà réuni",
       "aimLabel": "Ce que vous visez",
       "state": {
@@ -83,7 +83,7 @@
     "section": "Vos projets",
     "empty": {
       "title": "Aucun objectif pour l'instant",
-      "help": "Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des vacances.",
+      "help": "Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des vacances.",
       "examplesTitle": "Exemples à reprendre"
     },
     "add": "Nouvel objectif",
@@ -93,7 +93,7 @@
       "name": "Nom de l'objectif",
       "namePlaceholder": "Sécuriser un apport",
       "icon": "Icône",
-      "iconTrigger": "Icône : {{name}}",
+      "iconTrigger": "Icône : {{name}}",
       "iconNone": "aucune",
       "target": "Objectif cible",
       "targetPlaceholder": "40000",
@@ -105,11 +105,10 @@
       "horizonOffScale_one": "Objectif enregistré à {{count}} mois, hors de ce curseur. Enregistrer le remplacera.",
       "horizonOffScale_other": "Objectif enregistré à {{count}} mois, hors de ce curseur. Enregistrer le remplacera.",
       "contribution": "Versement régulier (optionnel)",
-      "contributionHint": "Vous pouvez laisser ces deux champs vides : un objectif sans versement fonctionne.",
       "contributionAmount": "Montant",
       "frequency": "Fréquence",
       "frequencyNone": "Aucune",
-      "accounts": "Actifs liés",
+      "accounts": "Comptes liés",
       "accountsHint": "Un objectif accepte tous vos comptes, sauf un crédit.",
       "accountsNone": "Vous n'avez encore aucun compte à lier.",
       "save": "Enregistrer",
@@ -145,7 +144,7 @@
       "due": "Échéance {{when}}",
       "overdueText": "L'échéance est passée. Repoussez-la ou ajustez la cible.",
       "projection": "À ce rythme, la cible serait atteinte en {{when}}.",
-      "projectionAssumption": "Ce calcul additionne vos versements et rien d'autre : aucun rendement n'est supposé.",
+      "projectionAssumption": "Ce calcul additionne vos versements et rien d'autre : aucun rendement n'est supposé.",
       "accounts": "Financé par",
       "accountsNone": "Aucun compte lié",
       "missing_one": "{{count}} compte lié n'existe plus.",

@@ -356,7 +356,7 @@ const CATEGORY_LABELS: Localized<Record<string, string>> = {
   fr: {
     courant: 'Comptes courants',
     livret: 'Livrets',
-    investissement: 'Actions & Fonds',
+    investissement: 'Actions & fonds',
     crypto: 'Crypto',
     crowdlending: 'Crowdlending',
     immobilier: 'Immobilier',

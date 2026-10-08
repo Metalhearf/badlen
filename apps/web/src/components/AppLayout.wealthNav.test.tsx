@@ -141,7 +141,7 @@ describe('the categories under the Patrimoine entry', () => {
     const container = await mount('/');
 
     expect(navLink(container, 'Patrimoine').getAttribute('href')).toBe('/patrimoine');
-    expect(navLink(container, 'Actions & Fonds').getAttribute('href')).toBe('/investissement');
+    expect(navLink(container, 'Actions & fonds').getAttribute('href')).toBe('/investissement');
     expect(navLink(container, 'Comptes courants').getAttribute('href')).toBe('/courant');
   });
 
@@ -184,7 +184,7 @@ describe('the categories under the Patrimoine entry', () => {
     const drawn = [...aside.querySelectorAll('a')]
       .filter((a) => ACCOUNT_CATEGORIES.includes(a.getAttribute('href')?.slice(1) ?? ''))
       .map((a) => a.textContent?.trim() ?? '');
-    expect(drawn).toEqual(['Comptes courants', 'Actions & Fonds', 'Immobilier']);
+    expect(drawn).toEqual(['Comptes courants', 'Actions & fonds', 'Immobilier']);
   });
 
   it('carries no Comptes, Positions or Transactions entry', async () => {
@@ -200,14 +200,14 @@ describe('the categories under the Patrimoine entry', () => {
 describe('the fold of that list', () => {
   it('folds the categories when the reader asks, and remembers it', async () => {
     const container = await mount('/');
-    expect(navLink(container, 'Actions & Fonds')).toBeTruthy();
+    expect(navLink(container, 'Actions & fonds')).toBeTruthy();
 
     await act(async () => {
       fireEvent.click(foldHandle(container)!);
     });
 
     const aside = container.querySelector('aside.group') as HTMLElement;
-    expect(within(aside).queryByRole('link', { name: 'Actions & Fonds' })).toBeNull();
+    expect(within(aside).queryByRole('link', { name: 'Actions & fonds' })).toBeNull();
     // The entry itself stays: it is the list under it that folds.
     expect(navLink(container, 'Patrimoine')).toBeTruthy();
     // And the choice is written where the section headers write theirs.
@@ -224,7 +224,7 @@ describe('the fold of that list', () => {
     localStorage.setItem('badlen:nav:sections', JSON.stringify({ 'nav.entry.wealth': true }));
     const container = await mount('/investissement');
 
-    expect(navLink(container, 'Actions & Fonds')).toBeTruthy();
+    expect(navLink(container, 'Actions & fonds')).toBeTruthy();
   });
 
   /**

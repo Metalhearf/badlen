@@ -560,7 +560,7 @@ describe('the wealth screen', () => {
     const cardsUnder = (heading: HTMLElement) =>
       [...heading.parentElement!.querySelectorAll('a')].map((a) => a.textContent ?? '');
 
-    expect(cardsUnder(assets).some((c) => c.includes('Actions & Fonds'))).toBe(true);
+    expect(cardsUnder(assets).some((c) => c.includes('Actions & fonds'))).toBe(true);
     expect(cardsUnder(assets).some((c) => c.includes('Livrets'))).toBe(true);
     // The one thing that must never be counted as something the reader owns.
     expect(cardsUnder(assets).some((c) => c.includes('Prêts'))).toBe(false);
@@ -585,7 +585,7 @@ describe('the wealth screen', () => {
     );
     // The passbooks weigh 5 000 against the equities' 10 000, and still come first.
     expect(drawn.findIndex((c) => c.includes('Livrets'))).toBeLessThan(
-      drawn.findIndex((c) => c.includes('Actions & Fonds')),
+      drawn.findIndex((c) => c.includes('Actions & fonds')),
     );
   });
 
@@ -593,7 +593,7 @@ describe('the wealth screen', () => {
     renderAt('/patrimoine');
     await settle();
 
-    const card = screen.getByRole('link', { name: /Actions & Fonds/ });
+    const card = screen.getByRole('link', { name: /Actions & fonds/ });
     // 8 000 + 2 000, and the two accounts that make it up.
     expect(card.textContent).toContain('10\u202f000,00');
     expect(card.textContent).toContain('2 comptes');
@@ -605,9 +605,9 @@ describe('the wealth screen', () => {
     renderAt('/patrimoine');
     await settle();
 
-    await click(screen.getByRole('link', { name: /Actions & Fonds/ }));
+    await click(screen.getByRole('link', { name: /Actions & fonds/ }));
 
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
     const panel = detailPanel();
     expect(panel.textContent).toContain('PEA Banque du Toucan');
     expect(panel.textContent).toContain('8\u202f000,00');
@@ -713,7 +713,7 @@ describe('the wealth screen', () => {
     renderAt('/investissement');
     await settle();
 
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Retour au patrimoine' })).toBeNull();
   });
 
@@ -804,7 +804,7 @@ describe('an account of the wealth screen', () => {
 
     // The account's own heading, and the category's demoted to the way back.
     expect(screen.getByRole('heading', { name: 'PEA Banque du Toucan', level: 1 })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Retour à Actions & Fonds' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retour à Actions & fonds' })).toBeTruthy();
   });
 
   it('lists in its first tab the lines of that account, and of it alone', async () => {
@@ -1042,16 +1042,16 @@ describe('an account of the wealth screen', () => {
     await settle();
 
     // Up the path the reader came down: the account names its category.
-    await click(screen.getByRole('link', { name: 'Retour à Actions & Fonds' }));
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    await click(screen.getByRole('link', { name: 'Retour à Actions & fonds' }));
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
   });
 
   it('sends an account back to its category when the one asked for is not its own', async () => {
-    // acc-3 is the livret: asked for under Actions & Fonds it must not be drawn there.
+    // acc-3 is the livret: asked for under Actions & fonds it must not be drawn there.
     renderAt('/investissement/compte/acc-3/lignes');
     await settle();
 
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Livret A', level: 1 })).toBeNull();
   });
 });
@@ -1505,7 +1505,9 @@ describe('the first tab, as a table', () => {
 
     await click(choices[0]!);
     // One type kept, and the chip says so rather than going back to reading "+ Type".
-    expect(screen.getByRole('button', { name: 'Filtrer par Type' }).textContent).toBe('Type : 1');
+    expect(screen.getByRole('button', { name: 'Filtrer par Type' }).textContent).toBe(
+      'Type\u202f: 1',
+    );
     expect(screen.getAllByRole('row').length).toBe(3);
   });
 
@@ -1584,7 +1586,7 @@ describe("a category's address", () => {
     await settle();
 
     expect(landedOn).toBe('/investissement');
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -1593,7 +1595,7 @@ describe("a category's address", () => {
     await settle();
 
     expect(landedOn).toBe('/investissement');
-    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeTruthy();
     expect(detailPanel().textContent).toContain('PEA Banque du Toucan');
   });
 
@@ -1605,7 +1607,7 @@ describe("a category's address", () => {
     renderAt('/patrimoine');
     await settle();
 
-    expect(screen.getByRole('link', { name: /Actions & Fonds/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /Actions & fonds/ }).getAttribute('href')).toBe(
       '/investissement',
     );
 

@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { asRead } from '../../test/text';
 import { reachable } from '../../test/inert';
 
 installLocalStorage();
@@ -166,7 +167,7 @@ describe('SecurityTab two-factor flow', () => {
 
     it('says so on arrival, before anything is clicked', async () => {
       mount();
-      expect(await screen.findByText(i18n.t('settings:twoFactor.secretLost'))).toBeTruthy();
+      expect(await screen.findByText(asRead(i18n.t('settings:twoFactor.secretLost')))).toBeTruthy();
     });
 
     it('asks for the password instead of a code, and sends that', async () => {

@@ -135,7 +135,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'advice:pyramid.levels.stocks.horizon',
     'advice:pyramid.levels.property.horizon',
     'advice:pyramid.levels.exotic.examples.1',
-    'analytics:evolution.drawdown.label',
     'analytics:evolution.contrib.gains',
     'analytics:evolution.monthly.months.9',
     'analytics:evolution.monthly.months.10',

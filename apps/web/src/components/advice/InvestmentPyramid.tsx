@@ -210,7 +210,6 @@ export function InvestmentPyramid() {
               );
             })}
           </svg>
-          <p className="mt-1 text-center text-xs text-ink-faint">{t('pyramid.hint')}</p>
         </div>
 
         {/* Detail panel for the selected tier */}

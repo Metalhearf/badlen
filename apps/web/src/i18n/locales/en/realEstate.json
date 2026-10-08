@@ -131,7 +131,7 @@
     "title": "Add a property",
     "loanName": "{{name}} loan",
     "loanOptional": "(optional)",
-    "requiredNote": "Only the name is required (*). Every other field is optional.",
+    "requiredNote": "Only the name is required (*).",
     "openingBalanceUnstated": "The loan's outstanding balance could not be computed: it owes nothing until it is. Try again, or state it on its own page."
   },
   "addButton": "Add a property"

@@ -31,7 +31,7 @@ describe('user-facing messages', () => {
       expect(msgWith('asset.invalidIsin', 'FR00X')).toBe('Invalid ISIN: FR00X');
     });
     runWithLocale('fr', () => {
-      expect(msgWith('asset.invalidIsin', 'FR00X')).toBe('ISIN invalide: FR00X');
+      expect(msgWith('asset.invalidIsin', 'FR00X')).toBe('ISIN invalide\u202f: FR00X');
     });
   });
 

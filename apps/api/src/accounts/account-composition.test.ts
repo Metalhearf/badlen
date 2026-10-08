@@ -7,7 +7,7 @@ import { AccountPerformanceService } from './account-performance.service';
  * A category's curve taken apart into the accounts filed under it.
  *
  * The reader asks it of Livrets ("which of these is the LDDS and which the LEP") and of
- * Actions & Fonds ("how much of this is the PEA and how much the life insurance"), and
+ * Actions & fonds ("how much of this is the PEA and how much the life insurance"), and
  * the stored history cannot answer: a point breaks a day down by category and by nothing
  * finer. So the accounts are valued, and the two things that makes it safe are what this
  * file holds to.

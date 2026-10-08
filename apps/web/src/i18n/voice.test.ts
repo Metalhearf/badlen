@@ -37,10 +37,10 @@ function flatten(value: Json, prefix = ''): [string, Json][] {
  * Two families are deliberately absent, and it is worth saying why so nobody adds
  * them back:
  *
- *  - `tien`, `tiens`, `tienne`, `tiennes` are also `tenir`. `settings:data.shapeHelp`
- *    ends on "pour que la comparaison tienne", which is a subjunctive and perfectly
- *    good vouvoiement. Nobody writes "le tien" in a user interface, so the marker
- *    costs a false positive and buys nothing.
+ *  - `tien`, `tiens`, `tienne`, `tiennes` are also `tenir`. A string ending on "pour
+ *    que la comparaison tienne" is a subjunctive and perfectly good vouvoiement.
+ *    Nobody writes "le tien" in a user interface, so the marker costs a false
+ *    positive and buys nothing.
  *  - a bare imperative, "Découvre Badlen" against "Découvrez Badlen", cannot be told
  *    from a noun by spelling alone: this app's own strings carry "Règle des 72",
  *    "Note (optionnel)" and "Sauvegarde téléchargée", which any imperative pattern

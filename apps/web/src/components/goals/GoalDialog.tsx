@@ -204,7 +204,6 @@ export function GoalDialog({
                 />
               </label>
             </div>
-            <p className="mt-1.5 text-xs text-ink-faint">{t('goal.form.contributionHint')}</p>
           </div>
 
           <div>

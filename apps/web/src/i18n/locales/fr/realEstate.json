@@ -12,9 +12,9 @@
     "noLoan": "Aucun crédit lié"
   },
   "loan": {
-    "monthlyNote": "Mensualité de {{monthly}} : {{capital}} de capital, {{interest}} d'intérêts.",
+    "monthlyNote": "Mensualité de {{monthly}} : {{capital}} de capital, {{interest}} d'intérêts.",
     "scheduleWouldSay": "L'échéancier, lui, en prévoyait {{amount}} à ce jour.",
-    "noSchedule": "Aucun échéancier : il manque le capital, la durée ou le jour de départ.",
+    "noSchedule": "Aucun échéancier : il manque le capital, la durée ou le jour de départ.",
     "capital": "Capital",
     "interest": "Intérêts",
     "progress": "{{pct}} % du capital remboursé",
@@ -49,7 +49,7 @@
   "groups": {
     "physical": "Biens immobiliers",
     "paper": "Pierre-papier",
-    "paperNote": "Parts de SCPI ou d'OPCI : de l'immobilier sans gestion directe d'un bien."
+    "paperNote": "Parts de SCPI ou d'OPCI : de l'immobilier sans gestion directe d'un bien."
   },
   "edit": {
     "button": "Modifier",
@@ -131,8 +131,8 @@
     "title": "Ajouter un bien",
     "loanName": "Prêt {{name}}",
     "loanOptional": "(optionnel)",
-    "requiredNote": "Seul le nom est obligatoire (*). Tous les autres champs sont optionnels.",
-    "openingBalanceUnstated": "Le capital restant dû du prêt n'a pas pu être calculé : ce prêt ne doit rien tant qu'il ne l'est pas. Réessayez, ou saisissez-le sur sa fiche."
+    "requiredNote": "Seul le nom est obligatoire (*).",
+    "openingBalanceUnstated": "Le capital restant dû du prêt n'a pas pu être calculé : ce prêt ne doit rien tant qu'il ne l'est pas. Réessayez, ou saisissez-le sur sa fiche."
   },
   "addButton": "Ajouter un bien"
 }

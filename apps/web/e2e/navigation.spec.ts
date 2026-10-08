@@ -90,9 +90,9 @@ test('the two cross-cutting readings are tabs of the wealth screen', async ({ pa
 // from and the address it lands on have moved before, and a name tied to either goes
 // stale without the walk changing.
 test('a category opens on the accounts it holds', async ({ page }) => {
-  await page.getByRole('link', { name: 'Actions & Fonds', exact: true }).click();
+  await page.getByRole('link', { name: 'Actions & fonds', exact: true }).click();
   await expect(page).toHaveURL(/\/investissement$/);
-  await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Actions & fonds', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Comptes', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',

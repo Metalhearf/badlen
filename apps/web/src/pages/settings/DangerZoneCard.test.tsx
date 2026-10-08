@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { asRead } from '../../test/text';
 
 installLocalStorage();
 
@@ -55,7 +56,7 @@ afterEach(() => {
 describe('the danger zone of the last administrator', () => {
   it('explains the refusal instead of offering the button', async () => {
     await mount({ allowed: false, blockedBy: 'lastAdmin', lastRealUser: false });
-    expect(screen.getByText(t('danger.lastAdminBlocked'))).toBeTruthy();
+    expect(screen.getByText(asRead(t('danger.lastAdminBlocked')))).toBeTruthy();
     expect(screen.queryByRole('button', { name: t('danger.list.account.action') })).toBeNull();
     // No password field anywhere: the refusal is read, not discovered on submit.
     expect(screen.queryByLabelText(t('danger.passwordLabel'))).toBeNull();
@@ -66,7 +67,7 @@ describe('the danger zone of the last administrator', () => {
     await act(async () => {
       screen.getByRole('button', { name: t('danger.list.account.action') }).click();
     });
-    expect(screen.getByText(t('danger.lastUserWarning'))).toBeTruthy();
+    expect(screen.getByText(asRead(t('danger.lastUserWarning')))).toBeTruthy();
     expect(screen.getByLabelText(t('danger.passwordLabel'))).toBeTruthy();
   });
 

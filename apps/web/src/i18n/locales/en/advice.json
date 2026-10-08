@@ -65,7 +65,6 @@
   "pyramid": {
     "title": "Wealth pyramid",
     "subtitle": "Build from the base up: a tier only holds once the one below is solid.",
-    "hint": "Click a tier to learn more.",
     "risk": "Risk",
     "liquidity": "Liquidity",
     "horizon": "Horizon",

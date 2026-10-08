@@ -319,7 +319,7 @@ describe('a rule refused after a successful save', () => {
     expect(onSaved).toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('alert').textContent).toBe(
-      "L'opération est enregistrée, mais la règle n'a pas été créée : Ce motif est déjà enregistré.",
+      "L'opération est enregistrée, mais la règle n'a pas été créée\u202f: Ce motif est déjà enregistré.",
     );
   });
 });

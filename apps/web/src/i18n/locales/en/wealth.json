@@ -693,10 +693,10 @@
       }
     },
     "backToHub": "← All categories",
-    "importNote": "Importing bank statements (CSV, PDF) goes through the MCP integration, not through the web.",
+    "importNote": "Importing bank statements (CSV, PDF) does not happen on this screen: it goes through Badlen's MCP (Model Context Protocol) server, driven from an assistant such as Claude.",
     "tiles": {
       "checking": {
-        "title": "Checking accounts",
+        "title": "Current accounts",
         "subtitle": "Everyday bank account."
       },
       "savings": {
@@ -724,7 +724,7 @@
         "subtitle": "Peer lending and crowdfunding."
       },
       "loan": {
-        "title": "Loans",
+        "title": "Loans / liabilities",
         "subtitle": "Amortizing, bullet or deferred loans."
       },
       "employeeSavings": {
@@ -748,8 +748,8 @@
         "subtitle": "A property with its full sheet and loan."
       },
       "scpi": {
-        "title": "REITs (SCPI)",
-        "subtitle": "Paper real estate (REIT/SCPI shares)."
+        "title": "Paper real estate",
+        "subtitle": "REIT/SCPI shares."
       },
       "metals": {
         "title": "Precious metals",

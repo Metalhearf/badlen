@@ -25,10 +25,10 @@
     "drawdown": {
       "title": "Decline from the peak",
       "current": "Today",
-      "max": "Worst dip",
-      "label": "Drawdown",
+      "max": "Worst drawdown",
+      "label": "Decline from the peak",
       "note": "How far your investments have dropped from their best level.",
-      "info": "“Today”: the current gap to the peak, 0 % at the high. “Worst dip”: the deepest fall so far. Measured on performance, not counting deposits."
+      "info": "“Today”: the current gap to the peak, 0 % at the high. “Worst drawdown”: the deepest fall so far. Measured on performance, not counting deposits."
     },
     "contrib": {
       "title": "Contributions vs gains per year",
@@ -86,8 +86,8 @@
     },
     "summaryNow": "Current net worth",
     "summaryChange": "Change over the period",
-    "summaryDrawdown": "Largest drawdown",
-    "summaryDrawdownInfo": "Biggest drop from a peak over the shown period.",
+    "summaryDrawdown": "Worst drawdown",
+    "summaryDrawdownInfo": "The worst drawdown from a peak over the shown period.",
     "blank": {
       "title": "No history yet",
       "help": "Your net worth over time: its value, its worst drawdown, its split.",

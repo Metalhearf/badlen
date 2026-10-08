@@ -26,7 +26,7 @@ const FR = {
   // Read by a visitor who just tried to change something on the shared demonstration
   // account, so it says what is refused and why rather than naming a guard.
   'auth.demoReadOnly':
-    'La démonstration est en lecture seule : vous pouvez tout consulter, mais rien ne peut être modifié sur ce compte partagé.',
+    'La démonstration est en lecture seule\u202f: vous pouvez tout consulter, mais rien ne peut être modifié sur ce compte partagé.',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
   /**
    * The two halves of a refusal for weakness: what is wrong, and what to do instead.
@@ -37,7 +37,7 @@ const FR = {
    */
   'auth.passwordGuessable': 'Ce mot de passe se devine trop vite.',
   'auth.lastAdminSelfDelete':
-    "Vous êtes le dernier administrateur : promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
+    "Vous êtes le dernier administrateur\u202f: promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
   'auth.totpAlreadyEnabled': '2FA déjà active',
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
@@ -48,7 +48,7 @@ const FR = {
   // secret this instance holds that can no longer be opened. Naming the password here is
   // not an offer made to the caller, it is what the server has already decided to accept.
   'auth.totpSecretUnreadable':
-    'Le secret de double authentification enregistré est illisible: il a été chiffré avec une autre SECRET_ENCRYPTION_KEY que celle de cette instance. Aucun code ne peut plus être vérifié; saisissez votre mot de passe pour désactiver la double authentification.',
+    'Le secret de double authentification enregistré est illisible\u202f: il a été chiffré avec une autre clé de chiffrement que celle de cette instance. Aucun code ne peut plus être vérifié; saisissez votre mot de passe pour désactiver la double authentification.',
   // Said in one sentence because the two cases cannot be told apart: only the hashes of
   // the codes still standing are kept, so a spent code leaves nothing to recognise it by.
   'auth.recoveryCodeSpent': 'Code de récupération inconnu ou déjà utilisé',
@@ -56,7 +56,7 @@ const FR = {
   // The token is well signed but the row it names is gone: a restored backup, a
   // rebuilt database. That is a session that is over, not a failure, so the sentence
   // says the only thing the reader can do about it.
-  'auth.sessionUserGone': 'Votre session ne correspond à aucun compte : reconnectez-vous.',
+  'auth.sessionUserGone': 'Votre session ne correspond à aucun compte\u202f: reconnectez-vous.',
 
   // What the sign-up and password forms refuse, and why. These are the only
   // shape checks a reader meets before they own an account, and the browser
@@ -107,20 +107,20 @@ const FR = {
   'account.openedAtNotADay': "Ce jour n'existe pas au calendrier.",
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Ligne introuvable',
-  'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
+  'holding.quantityZero': 'Une quantité nulle ne se garde pas\u202f: supprimez la ligne',
   // Once a line carries a lot, its quantity, cost basis and fees come from the lots.
   // Taking one of those figures here would file it in a column nothing reads any longer,
   // and the reader would watch their correction have no effect.
   'holding.quantityFromLots':
-    'La quantité de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
+    'La quantité de cette ligne se déduit de ses lots datés\u202f: corrigez le lot concerné.',
   'holding.costBasisFromLots':
-    'Le montant investi de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
+    'Le montant investi de cette ligne se déduit de ses lots datés\u202f: corrigez le lot concerné.',
   'holding.feesFromLots':
-    'Les frais de cette ligne se déduisent de ses lots datés : corrigez les frais du lot concerné.',
+    'Les frais de cette ligne se déduisent de ses lots datés\u202f: corrigez les frais du lot concerné.',
   'lot.notFound': 'Lot introuvable',
-  'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien : indiquez une quantité",
+  'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien\u202f: indiquez une quantité",
   'lot.oversold':
-    "Ces lots vendraient plus que ce que la ligne a acheté : vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
+    "Ces lots vendraient plus que ce que la ligne a acheté\u202f: vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Opération introuvable',
@@ -152,68 +152,68 @@ const FR = {
    * transaction and a refused batch writes nothing, so saying so turns the refusal into
    * an instruction: correct the lines named above and send the same batch again.
    */
-  'import.nothingWritten': "Rien n'a été écrit : corrigez ces lignes et renvoyez le lot.",
+  'import.nothingWritten': "Rien n'a été écrit\u202f: corrigez ces lignes et renvoyez le lot.",
 
   // Restore (POST /data/import). Reasons a restore states instead of dropping in silence.
   'restore.notAFile': "Le fichier n'est pas un export Badlen",
   'restore.legacyFile':
-    "Fichier de version 1: il ne portait ni le profil investisseur, ni les préférences d'affichage, " +
+    "Fichier de version 1\u202f: il ne portait ni le profil investisseur, ni les préférences d'affichage, " +
     'ni le détail des comptes ajouté depuis, ni les ordres, ni les suppressions, ni les tables dérivées. ' +
     "Rien n'a été écarté, il n'y avait rien.",
   'restore.v2File':
-    'Fichier de version 2: il ne portait ni les frais courants des lignes détenues, ni les frais et ' +
+    'Fichier de version 2\u202f: il ne portait ni les frais courants des lignes détenues, ni les frais et ' +
     "taxes des opérations, ni le TER des supports, ni l'empreinte des opérations, ni les règles de " +
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.sharedAccountName':
     'Plusieurs comptes portent le même nom. Chacun a bien été restauré avec ses soldes et ses ' +
-    'opérations, mais un export nomme un compte par son seul nom: un objectif ou un prêt qui ' +
+    'opérations, mais un export nomme un compte par son seul nom\u202f: un objectif ou un prêt qui ' +
     'désigne ce nom a été rattaché au premier des deux.',
   'restore.v3File':
-    'Fichier de version 3: les supports y voyageaient à travers les lignes détenues et les ordres ' +
+    'Fichier de version 3\u202f: les supports y voyageaient à travers les lignes détenues et les ordres ' +
     "qui les nommaient, donc un support que plus rien ne détient n'y figure pas, ni son TER saisi à " +
     "la main, ni son historique de cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.neverCarried':
-    "Un export ne porte jamais les clés d'API: une restauration n'en rend aucune, et il " +
+    "Un export ne porte jamais les clés d'API\u202f: une restauration n'en rend aucune, et il " +
     'faut créer une nouvelle clé pour le client qui utilisait la précédente.',
   'restore.plainFileNoSecrets':
-    "Fichier non chiffré: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
+    "Fichier non chiffré\u202f: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
     'par phrase de passe les porte, et lui seul. Vos adresses de portefeuille, elles, ne sont ' +
-    'pas des secrets stockés: elles voyagent en clair avec vos comptes, dans les deux fichiers.',
+    'pas des secrets stockés\u202f: elles voyagent en clair avec vos comptes, dans les deux fichiers.',
   'restore.secondFactor':
-    'Un export ne porte jamais le second facteur: ni son secret, ni les codes de secours, dans ' +
+    'Un export ne porte jamais le second facteur\u202f: ni son secret, ni les codes de secours, dans ' +
     "un fichier chiffré comme dans un fichier nu. Le compte restauré n'a donc pas de double " +
     'authentification, et la remettre en place demande une nouvelle inscription dans votre ' +
     "application d'authentification.",
   'restore.secretUnreadableAtExport':
     "Secret que l'instance d'origine ne savait plus déchiffrer au moment de l'export, sa " +
-    'SECRET_ENCRYPTION_KEY ayant changé depuis: le fichier ne le porte pas.',
-  'restore.namelessSecret': 'Secret sans fournisseur ou sans valeur: rien à restaurer.',
+    'clé de chiffrement ayant changé depuis\u202f: le fichier ne le porte pas.',
+  'restore.namelessSecret': 'Secret sans fournisseur ou sans valeur\u202f: rien à restaurer.',
 
   // Passphrase-encrypted backup (POST /data/export, POST /data/import).
   'backup.passphraseRequired':
-    'Ce fichier est chiffré: sa phrase de passe est nécessaire pour le lire.',
+    'Ce fichier est chiffré\u202f: sa phrase de passe est nécessaire pour le lire.',
   'backup.wrongPassphrase':
-    "Phrase de passe incorrecte, ou fichier abîmé: rien n'a été restauré. Une sauvegarde " +
+    "Phrase de passe incorrecte, ou fichier abîmé\u202f: rien n'a été restauré. Une sauvegarde " +
     "chiffrée n'a aucun autre moyen d'être ouverte.",
   'backup.unreadableEnvelope':
-    "L'enveloppe chiffrée de ce fichier est illisible: elle ne déclare pas comment sa clé a " +
+    "L'enveloppe chiffrée de ce fichier est illisible\u202f: elle ne déclare pas comment sa clé a " +
     'été dérivée.',
   'restore.ruleWithoutCategory':
-    'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base: non restaurée.',
+    'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base\u202f: non restaurée.',
   'restore.goalWithoutAccount':
-    "Compte lié à un objectif et absent du fichier comme de la base: l'objectif est restauré sans lui.",
+    "Compte lié à un objectif et absent du fichier comme de la base\u202f: l'objectif est restauré sans lui.",
   'restore.personalFile':
-    "Export « personal »: les points d'historique du patrimoine, l'historique des cours et les " +
+    "Export « personal »\u202f: les points d'historique du patrimoine, l'historique des cours et les " +
     "succès n'y figurent pas. Ils se recalculent, un export « full » les porte.",
   'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
   'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
-  'restore.namelessAccount': 'Compte sans nom ou sans type: rien ne permet de le restaurer.',
+  'restore.namelessAccount': 'Compte sans nom ou sans type\u202f: rien ne permet de le restaurer.',
   'restore.orphanParent':
-    'Catégorie parente absente du fichier comme de la base: restaurées à la racine.',
+    'Catégorie parente absente du fichier comme de la base\u202f: restaurées à la racine.',
   'restore.unknownLinkedAccount':
-    'Le compte financé nommé par ce prêt ne figure ni dans le fichier ni dans la base: lien non restauré.',
+    'Le compte financé nommé par ce prêt ne figure ni dans le fichier ni dans la base\u202f: lien non restauré.',
   'restore.buriedTransaction':
-    "Supprimée par l'utilisateur: une pierre tombale de ce compte porte encore cette empreinte.",
+    "Supprimée par l'utilisateur\u202f: une pierre tombale de ce compte porte encore cette empreinte.",
   'restore.repeatedFingerprint':
     "Le fichier nomme deux fois la même opération, et un compte ne tient qu'une ligne par empreinte.",
 
@@ -230,11 +230,13 @@ const FR = {
   'credential.notFound': 'Aucune clé enregistrée pour ce fournisseur',
   // A stored key that no longer opens: the row was written under another
   // SECRET_ENCRYPTION_KEY, which is what a restored dump looks like on a machine that
-  // never had the old key. Naming the variable is the whole message: without it the
-  // reader reads an outage at the provider and goes looking for a fault that is not
-  // theirs, and there is nothing to wait for.
+  // never had the old key. Saying the key is this instance's own is the whole message:
+  // without it the reader reads an outage at the provider and goes looking for a fault
+  // that is not theirs, and there is nothing to wait for. The variable's name is left
+  // out on purpose: a reader on someone else's instance cannot read an environment
+  // variable, and the one who can knows which key the instance runs on.
   'credential.unreadable':
-    'La clé enregistrée est illisible: elle a été chiffrée avec une autre SECRET_ENCRYPTION_KEY que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
+    'La clé enregistrée est illisible\u202f: elle a été chiffrée avec une autre clé de chiffrement que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
 
   // AI extraction
   'ai.unsupportedFileType': 'Type de fichier non supporté (PDF ou image attendus)',
@@ -257,7 +259,7 @@ const FR = {
   // An amount, a quantity, a price. The expected shape is under PARAMETERIZED, one
   // sentence per column; this one answers the single refusal that is not about shape.
   'decimal.numberRefused':
-    'Cette valeur se transmet en texte et non en nombre JSON: « 12.34 » et non 12.34. ' +
+    'Cette valeur se transmet en texte et non en nombre JSON\u202f: « 12.34 » et non 12.34. ' +
     "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
     'chiffres avant même que le serveur ne le lise.',
 
@@ -268,7 +270,7 @@ const FR = {
   // The check digits are named because the reader can verify them: an IBAN refused here
   // carries a typo, and it can be read back digit by digit.
   'account.ibanInvalid':
-    "Cet IBAN n'est pas valide: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
+    "Cet IBAN n'est pas valide\u202f: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
     'ne pas le renseigner.',
   'account.bicInvalid':
     'Un BIC compte 8 ou 11 caractères (banque, pays, place, agence). Laissez le champ ' +
@@ -385,7 +387,7 @@ const FR = {
     'Un versement régulier demande un montant et une fréquence, ou ni l’un ni l’autre.',
   'goal.accountNotYours': "Un des comptes liés n'existe pas dans votre patrimoine.",
   'goal.accountNotEligible':
-    "Le matelas de sécurité n'accepte que des comptes à capital garanti et disponibles immédiatement : compte courant ou livret.",
+    "Le matelas de sécurité n'accepte que des comptes à capital garanti et disponibles immédiatement\u202f: compte courant ou livret.",
 
   // Provider credentials (PUT /credentials/:provider)
   'credential.valueNotText': 'La clé se transmet en texte.',
@@ -402,7 +404,7 @@ const FR = {
     "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
   'body.tooLarge':
     "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent, ou augmentez la limite du serveur.",
-  'body.notJson': "Ce fichier n'est pas lisible : le contenu envoyé n'est pas du JSON valide.",
+  'body.notJson': "Ce fichier n'est pas lisible\u202f: le contenu envoyé n'est pas du JSON valide.",
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
@@ -436,7 +438,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.invalidCode': 'Invalid code',
   'auth.codeRequired': 'Code required',
   'auth.totpSecretUnreadable':
-    'The stored two-factor secret is unreadable: it was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on. No code can be checked any more; enter your password to turn two-factor authentication off.',
+    'The stored two-factor secret is unreadable: it was encrypted with an encryption key other than the one this instance runs on. No code can be checked any more; enter your password to turn two-factor authentication off.',
   'auth.recoveryCodeSpent': 'Unknown or already-used recovery code',
   'auth.sessionNotFound': 'Session not found',
   'auth.sessionUserGone': 'Your session matches no account: sign in again.',
@@ -535,7 +537,7 @@ const EN: Record<keyof typeof FR, string> = {
     'authenticator app.',
   'restore.secretUnreadableAtExport':
     'A secret the original instance could no longer decrypt when the export was taken, its ' +
-    'SECRET_ENCRYPTION_KEY having changed since: the file does not carry it.',
+    'encryption key having changed since: the file does not carry it.',
   'restore.namelessSecret': 'A secret with no provider or no value: there is nothing to restore.',
 
   'backup.passphraseRequired': 'This file is encrypted: its passphrase is needed to read it.',
@@ -576,7 +578,7 @@ const EN: Record<keyof typeof FR, string> = {
   'credential.emptyValue': 'Empty value',
   'credential.notFound': 'No key stored for this provider',
   'credential.unreadable':
-    'The stored key is unreadable: it was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on. Enter it again under Settings > Access.',
+    'The stored key is unreadable: it was encrypted with an encryption key other than the one this instance runs on. Enter it again under Settings > Access.',
 
   'ai.unsupportedFileType': 'Unsupported file type (a PDF or an image is expected)',
   'ai.noContent': 'Nothing to analyse',
@@ -760,15 +762,15 @@ const PARAMETERIZED = {
     en: (fragment: string) => `"${fragment}" reads as a date or a year.`,
   },
   'apiKey.unknownScope': {
-    fr: (scope: string) => `Droit inconnu: ${scope}`,
+    fr: (scope: string) => `Droit inconnu\u202f: ${scope}`,
     en: (scope: string) => `Unknown scope: ${scope}`,
   },
   'apiKey.missingScope': {
-    fr: (scopes: string) => `Droit manquant: ${scopes}`,
+    fr: (scopes: string) => `Droit manquant\u202f: ${scopes}`,
     en: (scopes: string) => `Missing scope: ${scopes}`,
   },
   'credential.unknownProvider': {
-    fr: (provider: string) => `Fournisseur inconnu: ${provider}`,
+    fr: (provider: string) => `Fournisseur inconnu\u202f: ${provider}`,
     en: (provider: string) => `Unknown provider: ${provider}`,
   },
   'asset.unknownCryptoTicker': {
@@ -781,14 +783,14 @@ const PARAMETERIZED = {
   // and quietly taken for euros.
   'account.currencyNotConverted': {
     fr: (currency: string) =>
-      `Les comptes en ${currency} ne sont pas gérés: aucune conversion de devise n'est faite, ` +
+      `Les comptes en ${currency} ne sont pas gérés\u202f: aucune conversion de devise n'est faite, ` +
       `et un solde en ${currency} serait compté en euros. Utilisez EUR.`,
     en: (currency: string) =>
       `Accounts in ${currency} are not supported: no currency conversion happens here, and a ` +
       `${currency} balance would be counted as euros. Use EUR.`,
   },
   'asset.invalidIsin': {
-    fr: (isin: string) => `ISIN invalide: ${isin}`,
+    fr: (isin: string) => `ISIN invalide\u202f: ${isin}`,
     en: (isin: string) => `Invalid ISIN: ${isin}`,
   },
   'asset.noInstrument': {
@@ -800,7 +802,7 @@ const PARAMETERIZED = {
   // is merely down goes looking for a mistake that is not theirs.
   'source.unavailable': {
     fr: (source: string) =>
-      `${source} est injoignable pour l'instant. Aucune valeur n'a été inventée: réessayez plus tard.`,
+      `${source} est injoignable pour l'instant. Aucune valeur n'a été inventée\u202f: réessayez plus tard.`,
     en: (source: string) =>
       `${source} is unreachable right now. No value was made up: try again later.`,
   },
@@ -811,15 +813,15 @@ const PARAMETERIZED = {
     en: (delay: string) => `This price was just refreshed. Try again in ${delay}.`,
   },
   'chain.invalidBtcAddress': {
-    fr: (address: string) => `Adresse BTC invalide: ${address}`,
+    fr: (address: string) => `Adresse BTC invalide\u202f: ${address}`,
     en: (address: string) => `Invalid BTC address: ${address}`,
   },
   'chain.invalidEthAddress': {
-    fr: (address: string) => `Adresse ETH invalide: ${address}`,
+    fr: (address: string) => `Adresse ETH invalide\u202f: ${address}`,
     en: (address: string) => `Invalid ETH address: ${address}`,
   },
   'ai.apiError': {
-    fr: (detail: string) => `Erreur API Claude: ${detail}`,
+    fr: (detail: string) => `Erreur API Claude\u202f: ${detail}`,
     en: (detail: string) => `Claude API error: ${detail}`,
   },
   /**
@@ -844,32 +846,32 @@ const PARAMETERIZED = {
    */
   'accounts.unknownWindow': {
     fr: (sent: string, accepted: string) =>
-      `Fenêtre inconnue: ${sent}. Les fenêtres sont ${accepted}.`,
+      `Fenêtre inconnue\u202f: ${sent}. Les fenêtres sont ${accepted}.`,
     en: (sent: string, accepted: string) => `Unknown window: ${sent}. The windows are ${accepted}.`,
   },
   'dashboard.unknownCategory': {
     fr: (sent: string, accepted: string) =>
-      `Catégorie de comptes inconnue: ${sent}. Les catégories sont ${accepted}.`,
+      `Catégorie de comptes inconnue\u202f: ${sent}. Les catégories sont ${accepted}.`,
     en: (sent: string, accepted: string) =>
       `Unknown account category: ${sent}. The categories are ${accepted}.`,
   },
   'dashboard.unknownComposition': {
     fr: (sent: string, accepted: string) =>
-      `Décomposition inconnue: ${sent}. Ce tableau de bord décompose ${accepted}.`,
+      `Décomposition inconnue\u202f: ${sent}. Ce tableau de bord décompose ${accepted}.`,
     en: (sent: string, accepted: string) =>
       `Unknown decomposition: ${sent}. This dashboard decomposes ${accepted}.`,
   },
   // A signal the registry does not declare. Named, because the caller is a line of
   // web code that spelled a key: the value is the whole diagnosis.
   'achievement.unknownSignal': {
-    fr: (key: string) => `Succès inconnu: ${key}`,
+    fr: (key: string) => `Succès inconnu\u202f: ${key}`,
     en: (key: string) => `Unknown achievement: ${key}`,
   },
   // A file from a version this build cannot read. Refused whole rather than half-read:
   // the keys it does not recognise are exactly the ones it would drop in silence.
   'restore.unknownVersion': {
     fr: (version: string) =>
-      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1, 2, 3 et 4.`,
+      `Version d'export inconnue\u202f: ${version}. Cette version de Badlen lit les versions 1, 2, 3 et 4.`,
     en: (version: string) =>
       `Unknown export version: ${version}. This build of Badlen reads versions 1, 2, 3 and 4.`,
   },
@@ -878,7 +880,7 @@ const PARAMETERIZED = {
   'restore.amountAsNumber': {
     fr: (field: string) =>
       `Le fichier porte un montant en nombre JSON sur « ${field} ». Un montant se transmet ` +
-      `en texte: « 12.34 » et non 12.34, sans quoi ses derniers chiffres sont déjà perdus. ` +
+      `en texte\u202f: « 12.34 » et non 12.34, sans quoi ses derniers chiffres sont déjà perdus. ` +
       "Rien n'a été restauré.",
     en: (field: string) =>
       `The file carries an amount written as a JSON number at "${field}". An amount travels ` +
@@ -892,7 +894,7 @@ const PARAMETERIZED = {
     fr: (figure: string, ceiling: string) =>
       `Le patrimoine calculé (${figure}) dépasse ${ceiling}, le montant le plus large que ` +
       "cette base sache écrire, et le point d'historique du jour n'a donc pas été " +
-      'enregistré. Vos données sont en place: seul ce point manque.',
+      'enregistré. Vos données sont en place\u202f: seul ce point manque.',
     en: (figure: string, ceiling: string) =>
       `The computed net worth (${figure}) is past ${ceiling}, the widest amount this ` +
       "database can write, so today's history point was not recorded. Your data is in " +
@@ -927,7 +929,7 @@ const PARAMETERIZED = {
   // The shapes an amount, a quantity or a rate is allowed to take (decimal-input.ts).
   'decimal.amount': {
     fr: (decimals: string, digits: string) =>
-      `Un montant s'écrit en chiffres, point décimal, sans séparateur de milliers: ` +
+      `Un montant s'écrit en chiffres, point décimal, sans séparateur de milliers\u202f: ` +
       `${decimals} décimales au maximum et ${digits} chiffres au maximum devant le point. ` +
       'Le signe moins est accepté.',
     en: (decimals: string, digits: string) =>
@@ -937,14 +939,14 @@ const PARAMETERIZED = {
   'decimal.positiveAmount': {
     fr: (decimals: string, digits: string) =>
       `Ce montant s'écrit en chiffres, sans signe, point décimal, sans séparateur de ` +
-      `milliers: ${decimals} décimales au maximum et ${digits} chiffres au maximum devant le point.`,
+      `milliers\u202f: ${decimals} décimales au maximum et ${digits} chiffres au maximum devant le point.`,
     en: (decimals: string, digits: string) =>
       `This amount is written in digits, unsigned, dot decimal, no thousands separator: ` +
       `${decimals} decimals at most and ${digits} digits at most before the dot.`,
   },
   'decimal.quantity': {
     fr: (decimals: string, digits: string) =>
-      `Une quantité s'écrit en chiffres, sans signe, point décimal: ${decimals} décimales ` +
+      `Une quantité s'écrit en chiffres, sans signe, point décimal\u202f: ${decimals} décimales ` +
       `au maximum et ${digits} chiffres au maximum devant le point.`,
     en: (decimals: string, digits: string) =>
       `A quantity is written in digits, unsigned, dot decimal: ${decimals} decimals at most ` +
@@ -952,7 +954,7 @@ const PARAMETERIZED = {
   },
   'decimal.lotDecimal': {
     fr: (decimals: string, digits: string) =>
-      `Cette valeur s'écrit en chiffres, sans signe, point décimal: ${decimals} décimales ` +
+      `Cette valeur s'écrit en chiffres, sans signe, point décimal\u202f: ${decimals} décimales ` +
       `au maximum et ${digits} chiffres au maximum devant le point.`,
     en: (decimals: string, digits: string) =>
       `This value is written in digits, unsigned, dot decimal: ${decimals} decimals at most ` +
@@ -1013,25 +1015,25 @@ const PARAMETERIZED = {
     en: (n: string) => `A palette id is ${enChars(n)} at the longest.`,
   },
   'preferences.themeModeUnknown': {
-    fr: (modes: string) => `Le thème se choisit parmi: ${modes}.`,
+    fr: (modes: string) => `Le thème se choisit parmi\u202f: ${modes}.`,
     en: (modes: string) => `The theme is one of: ${modes}.`,
   },
   'preferences.langUnknown': {
-    fr: (langs: string) => `La langue se choisit parmi: ${langs}.`,
+    fr: (langs: string) => `La langue se choisit parmi\u202f: ${langs}.`,
     en: (langs: string) => `The language is one of: ${langs}.`,
   },
   'preferences.windowUnknown': {
-    fr: (windows: string) => `La période se choisit parmi: ${windows}.`,
+    fr: (windows: string) => `La période se choisit parmi\u202f: ${windows}.`,
     en: (windows: string) => `The period is one of: ${windows}.`,
   },
   'preferences.dateFormatUnknown': {
-    fr: (formats: string) => `Le format de date se choisit parmi: ${formats}.`,
+    fr: (formats: string) => `Le format de date se choisit parmi\u202f: ${formats}.`,
     en: (formats: string) => `The date format is one of: ${formats}.`,
   },
   // One sentence for two doors onto the same closed list: the preference itself, and the
   // `?benchmark=` of GET /analytics/performance, which names an index for one answer.
   'preferences.benchmarkUnknown': {
-    fr: (keys: string) => `L'indice de référence se choisit parmi: ${keys}.`,
+    fr: (keys: string) => `L'indice de référence se choisit parmi\u202f: ${keys}.`,
     en: (keys: string) => `The reference index is one of: ${keys}.`,
   },
   'preferences.hiddenTilesTooMany': {
@@ -1053,7 +1055,7 @@ const PARAMETERIZED = {
     en: (n: string) => `The account name is ${enChars(n)} at the longest.`,
   },
   'account.typeUnknown': {
-    fr: (types: string) => `Le type de compte se choisit parmi: ${types}.`,
+    fr: (types: string) => `Le type de compte se choisit parmi\u202f: ${types}.`,
     en: (types: string) => `The account type is one of: ${types}.`,
   },
   'account.institutionTooLong': {
@@ -1065,7 +1067,7 @@ const PARAMETERIZED = {
     en: (n: string) => `The currency is ${enChars(n)} at the longest.`,
   },
   'account.chainUnknown': {
-    fr: (chains: string) => `La chaîne se choisit parmi: ${chains}.`,
+    fr: (chains: string) => `La chaîne se choisit parmi\u202f: ${chains}.`,
     en: (chains: string) => `The chain is one of: ${chains}.`,
   },
   'account.addressTooLong': {
@@ -1073,11 +1075,11 @@ const PARAMETERIZED = {
     en: (n: string) => `The address is ${enChars(n)} at the longest.`,
   },
   'account.realEstateKindUnknown': {
-    fr: (kinds: string) => `Le type de bien se choisit parmi: ${kinds}.`,
+    fr: (kinds: string) => `Le type de bien se choisit parmi\u202f: ${kinds}.`,
     en: (kinds: string) => `The kind of property is one of: ${kinds}.`,
   },
   'account.savingsProductUnknown': {
-    fr: (products: string) => `Le type de livret se choisit parmi: ${products}.`,
+    fr: (products: string) => `Le type de livret se choisit parmi\u202f: ${products}.`,
     en: (products: string) => `The savings product is one of: ${products}.`,
   },
   'account.linkedAccountIdTooLong': {
@@ -1091,7 +1093,7 @@ const PARAMETERIZED = {
 
   // Dated balances.
   'balance.changeKindUnknown': {
-    fr: (kinds: string) => `Ce qu'un écart de solde était se choisit parmi: ${kinds}.`,
+    fr: (kinds: string) => `Ce qu'un écart de solde était se choisit parmi\u202f: ${kinds}.`,
     en: (kinds: string) => `What a balance step was is one of: ${kinds}.`,
   },
 
@@ -1115,7 +1117,7 @@ const PARAMETERIZED = {
 
   // Dated lots.
   'lot.sideUnknown': {
-    fr: (sides: string) => `Le sens du lot se choisit parmi: ${sides}.`,
+    fr: (sides: string) => `Le sens du lot se choisit parmi\u202f: ${sides}.`,
     en: (sides: string) => `The side of the lot is one of: ${sides}.`,
   },
 
@@ -1141,11 +1143,11 @@ const PARAMETERIZED = {
     en: (n: string) => `The search term is ${enChars(n)} at the longest.`,
   },
   'transaction.typeUnknown': {
-    fr: (types: string) => `Le type d'opération se choisit parmi: ${types}.`,
+    fr: (types: string) => `Le type d'opération se choisit parmi\u202f: ${types}.`,
     en: (types: string) => `The kind of operation is one of: ${types}.`,
   },
   'transaction.directionUnknown': {
-    fr: (directions: string) => `Le sens se choisit parmi: ${directions}.`,
+    fr: (directions: string) => `Le sens se choisit parmi\u202f: ${directions}.`,
     en: (directions: string) => `The direction is one of: ${directions}.`,
   },
   'transaction.limitTooSmall': {
@@ -1203,7 +1205,7 @@ const PARAMETERIZED = {
   // refusal is actually asking.
   'rule.duplicate': {
     fr: (pattern: string, where: string) =>
-      `Ce motif est déjà enregistré : « ${pattern} » classe ces opérations dans « ${where} ». ` +
+      `Ce motif est déjà enregistré\u202f: « ${pattern} » classe ces opérations dans « ${where} ». ` +
       `Modifiez cette règle depuis la page Catégories.`,
     en: (pattern: string, where: string) =>
       `This pattern is already saved: "${pattern}" files these operations under "${where}". ` +
@@ -1220,7 +1222,7 @@ const PARAMETERIZED = {
     en: (n: string) => `The key name is ${enChars(n)} at the longest.`,
   },
   'apiKey.scopesUnknown': {
-    fr: (scopes: string) => `Les droits se choisissent parmi: ${scopes}.`,
+    fr: (scopes: string) => `Les droits se choisissent parmi\u202f: ${scopes}.`,
     en: (scopes: string) => `The scopes are chosen among: ${scopes}.`,
   },
 
@@ -1236,11 +1238,11 @@ const PARAMETERIZED = {
 
   // Budget.
   'budget.windowUnknown': {
-    fr: (windows: string) => `La période se choisit parmi: ${windows}.`,
+    fr: (windows: string) => `La période se choisit parmi\u202f: ${windows}.`,
     en: (windows: string) => `The period is one of: ${windows}.`,
   },
   'budget.monthAlignedUnknown': {
-    fr: (values: string) => `Le calage sur les mois pleins se choisit parmi: ${values}.`,
+    fr: (values: string) => `Le calage sur les mois pleins se choisit parmi\u202f: ${values}.`,
     en: (values: string) => `Snapping to whole months is one of: ${values}.`,
   },
   'budget.monthsTooSmall': {
@@ -1324,7 +1326,7 @@ const PARAMETERIZED = {
     en: (n: string) => `The horizon stops at ${n} months, which is thirty years.`,
   },
   'goal.unknownFrequency': {
-    fr: (list: string) => `Fréquence de versement inconnue. Attendu : ${list}.`,
+    fr: (list: string) => `Fréquence de versement inconnue. Attendu\u202f: ${list}.`,
     en: (list: string) => `Unknown contribution frequency. Expected: ${list}.`,
   },
   'goal.tooManyAccounts': {
@@ -1360,7 +1362,7 @@ const PARAMETERIZED = {
   // refuse for it, throws it by hand off the same list. A sentence each would let the
   // two doors of one export describe one refusal differently.
   'backup.scopeUnknown': {
-    fr: (scopes: string) => `La portée de l'export se choisit parmi: ${scopes}.`,
+    fr: (scopes: string) => `La portée de l'export se choisit parmi\u202f: ${scopes}.`,
     en: (scopes: string) => `The scope of the export is one of: ${scopes}.`,
   },
   'backup.passphraseTooShort': {
@@ -1410,7 +1412,7 @@ const PARAMETERIZED = {
   },
   'reconcile.deletedSkipped': {
     fr: (n: string) =>
-      `${n} transaction(s) correspondent à des écritures que vous avez supprimées après un import précédent : elles ne seront pas réécrites.`,
+      `${n} transaction(s) correspondent à des écritures que vous avez supprimées après un import précédent\u202f: elles ne seront pas réécrites.`,
     en: (n: string) =>
       `${n} transaction(s) match entries you deleted after an earlier import: they will not be written again.`,
   },

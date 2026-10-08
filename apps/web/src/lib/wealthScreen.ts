@@ -371,7 +371,7 @@ export function holdsAnyLine(accounts: AccountRow[]): boolean {
  * list repeated here.
  *
  * Ordered by `compareCategories`, the one order the shared package holds: commonest
- * holding first, so a reader meets Comptes courants, Livrets and Actions & Fonds where
+ * holding first, so a reader meets Comptes courants, Livrets and Actions & fonds where
  * they meet them everywhere else in the app. It replaced a sort by weight, which was a
  * true answer to a question nobody asked twice, the amounts are on the cards, and a
  * list whose rows move whenever a figure does is one nobody learns the shape of. The

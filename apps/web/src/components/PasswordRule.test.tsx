@@ -8,6 +8,7 @@ import i18n from '../i18n';
 // refused password by that number, so a stand-in `extends Error` would prove nothing.
 import { ApiError } from '../lib/api';
 import { installLocalStorage } from '../test/localStorage';
+import { asRead } from '../test/text';
 
 installLocalStorage();
 
@@ -202,7 +203,9 @@ describe('the password rule', () => {
     typeInto(screen.getByLabelText(i18n.t('auth:field.username')), 'ada');
     typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'ada-quai-1867');
 
-    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'ada' }))).toBeTruthy();
+    expect(
+      screen.getByText(asRead(i18n.t('common:password.echo', { fragment: 'ada' }))),
+    ).toBeTruthy();
     const submit = screen.getByText(i18n.t('auth:button.createAccount')).closest('button')!;
     expect(submit.disabled).toBe(false);
     // And the note is a remark and not an error: an `alert` would be read out as one and
@@ -231,7 +234,9 @@ describe('the password rule', () => {
     for (const id of ['settings:password.new', 'settings:password.confirm']) {
       typeInto(screen.getByLabelText(i18n.t(id)), 'ada-quai-1867');
     }
-    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'ada' }))).toBeTruthy();
+    expect(
+      screen.getByText(asRead(i18n.t('common:password.echo', { fragment: 'ada' }))),
+    ).toBeTruthy();
     expect(button.disabled).toBe(false);
   });
 
@@ -244,7 +249,9 @@ describe('the password rule', () => {
     inQueries(<ResetPassword />);
     const field = await screen.findByLabelText(i18n.t('auth:reset.password'));
     typeInto(field, 'quai-badlen-186');
-    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'badlen' }))).toBeTruthy();
+    expect(
+      screen.getByText(asRead(i18n.t('common:password.echo', { fragment: 'badlen' }))),
+    ).toBeTruthy();
     typeInto(field, 'ada-quai-186789');
     expect(screen.queryByText(/se devine|gets tried first/)).toBeNull();
   });

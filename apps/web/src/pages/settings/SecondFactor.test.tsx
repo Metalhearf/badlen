@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { asRead } from '../../test/text';
 
 installLocalStorage();
 
@@ -106,7 +107,7 @@ describe.each([
 
   it('refuses to submit until a code is typed, then sends it', async () => {
     await mount(which, true);
-    expect(screen.getByText(t('secondFactor.why'))).toBeTruthy();
+    expect(screen.getByText(asRead(t('secondFactor.why')))).toBeTruthy();
 
     type(t('danger.passwordLabel'), 'correct horse battery');
     if (which === 'account') type(t('danger.confirmLabel', { username: 'ada' }), 'ada');

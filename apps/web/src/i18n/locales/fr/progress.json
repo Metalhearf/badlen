@@ -3,10 +3,10 @@
   "subtitle": "Quatre paliers pour prendre Badlen en main. Rien n'est masqué en attendant.",
   "loading": "Chargement de votre progression...",
   "percent": "{{pct}} %",
-  "currentTier": "Palier terminé : {{medal}} {{name}}",
+  "currentTier": "Palier terminé : {{medal}} {{name}}",
   "noTierYet": "Aucun palier terminé pour l'instant",
   "overall": "{{done}} succès sur {{total}}",
-  "nextUp": "Prochaine étape : {{label}}",
+  "nextUp": "Prochaine étape : {{label}}",
   "allDone": "Tout est débloqué. Il ne reste plus qu'à vous en servir.",
   "unlockedOn": "Obtenu le {{date}}",
   "onboarding": {
@@ -30,7 +30,7 @@
     },
     "2": {
       "name": "Prise en main",
-      "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
+      "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
       "capability": "Trois comptes rendent l'allocation représentative, dix opérations triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
     },
     "3": {
@@ -41,13 +41,13 @@
     "4": {
       "name": "Expert",
       "blurb": "Le cours derrière vous, des données propres, six mois de recul.",
-      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export vous laisse une copie de vos données hors de Badlen."
+      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export vous laisse une copie de vos données hors de Badlen."
     }
   },
   "items": {
     "account_created": {
       "label": "Créer votre compte",
-      "help": "Déjà fait : vous êtes ici."
+      "help": "Déjà fait : vous êtes ici."
     },
     "theme_picked": {
       "label": "Choisir un thème",
@@ -55,7 +55,7 @@
     },
     "profile_filled": {
       "label": "Renseigner votre profil investisseur",
-      "help": "Âge, situation, revenus : c'est ce qui personnalise les conseils."
+      "help": "Âge, situation, revenus : c'est ce qui personnalise les conseils."
     },
     "first_account": {
       "label": "Ajouter un premier compte",
@@ -95,7 +95,7 @@
     },
     "tracked_3m": {
       "label": "Trois mois d'historique",
-      "help": "Rien à cliquer : depuis votre inscription, ou depuis le plus ancien point de votre courbe si elle remonte plus loin."
+      "help": "Rien à cliquer : depuis votre inscription, ou depuis le plus ancien point de votre courbe si elle remonte plus loin."
     },
     "course_chapter_1": {
       "label": "Terminer un chapitre du cours",

@@ -392,7 +392,7 @@ describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real databa
       );
       expect(withCode.status).toBe(400);
       expect(withCode.body.message).toContain('illisible');
-      expect(withCode.body.message).toContain('SECRET_ENCRYPTION_KEY');
+      expect(withCode.body.message).toContain('clé de chiffrement');
       expect(withCode.body.message).not.toBe('Code invalide');
       expect((await rowOf(username)).totpEnabled).toBe(true);
 

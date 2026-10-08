@@ -4,7 +4,7 @@
     "categories": [
       { "key": "courant", "label": "Comptes courants" },
       { "key": "livret", "label": "Livrets" },
-      { "key": "investissement", "label": "Actions & Fonds" },
+      { "key": "investissement", "label": "Actions & fonds" },
       { "key": "immobilier", "label": "Immobilier" },
       { "key": "crypto", "label": "Crypto" },
       { "key": "crowdlending", "label": "Crowdlending" }

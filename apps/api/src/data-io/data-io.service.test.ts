@@ -2248,7 +2248,7 @@ describe('DataIoService, the sealed backup', () => {
       'enc(CG-DEMO-9f2a)',
     );
     // The row the source instance could not read is named rather than missing.
-    const lost = report.skipped.find((s) => s.reason.match(/SECRET_ENCRYPTION_KEY/))!;
+    const lost = report.skipped.find((s) => s.reason.match(/encryption key/))!;
     expect(lost.count).toBe(1);
     // And a second restore of the same file writes nothing new.
     const second = await restore(db.service, { ...sealed, passphrase: PASSPHRASE });

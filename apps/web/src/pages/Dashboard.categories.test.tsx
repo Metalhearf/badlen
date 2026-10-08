@@ -57,7 +57,7 @@ describe('the category filter: what it offers', () => {
     expect(categoryOptions().map((o) => o.label)).toEqual([
       'Comptes courants',
       'Livrets',
-      'Actions & Fonds',
+      'Actions & fonds',
       'Immobilier',
       'Crypto',
       'Pierre-papier',

@@ -11,7 +11,7 @@
     },
     "unknown": {
       "title": "Rien à analyser pour l'instant",
-      "help": "Six axes notés : diversification, liquidités, régularité, crypto, fiscalité, frais.",
+      "help": "Six axes notés : diversification, liquidités, régularité, crypto, fiscalité, frais.",
       "cta": "Ajouter un compte"
     }
   },
@@ -64,8 +64,7 @@
   "loading": "Analyse de votre patrimoine…",
   "pyramid": {
     "title": "Pyramide patrimoniale",
-    "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide.",
-    "hint": "Cliquez sur un étage pour en savoir plus.",
+    "subtitle": "De la base au sommet : un étage ne tient que si celui du dessous est solide.",
     "risk": "Risque",
     "liquidity": "Liquidité",
     "horizon": "Horizon",
@@ -74,7 +73,7 @@
         "short": "Résidence principale",
         "name": "Résidence principale",
         "tag": "Le socle",
-        "desc": "Se loger d'abord. Acheter sa résidence ou rester locataire pour garder des liquidités à investir : ce n'est pas un placement de rendement, c'est votre toit.",
+        "desc": "Se loger d'abord. Acheter sa résidence ou rester locataire pour garder des liquidités à investir : ce n'est pas un placement de rendement, c'est votre toit.",
         "examples": [
           "Achat de la résidence principale",
           "Location (souplesse, capital libre à placer)"
@@ -84,7 +83,7 @@
         "horizon": "Très long",
         "role": "Le logement est d'abord un besoin. L'achat ne devient intéressant que si la durée de détention dépasse le point mort des frais d'acquisition, souvent cinq à huit ans.",
         "before": "Rien, c'est le point de départ. Mais un achat mobilise l'apport et la capacité d'emprunt, donc il conditionne tout ce qui suit.",
-        "watch": "Compter sa résidence dans le patrimoine productif: elle ne verse aucun revenu et se revend lentement."
+        "watch": "Compter sa résidence dans le patrimoine productif : elle ne verse aucun revenu et se revend lentement."
       },
       "precaution": {
         "short": "Épargne de précaution",
@@ -97,7 +96,7 @@
         "horizon": "Court",
         "role": "De l'argent disponible en 48 heures, dimensionné en mois de dépenses courantes, pour absorber un imprévu sans vendre un placement au mauvais moment.",
         "before": "Rien non plus, mais aucun placement risqué ne se justifie tant que ce coussin n'existe pas.",
-        "watch": "Un matelas trop épais coûte cher: au-delà du besoin réel, chaque euro dormant perd du pouvoir d'achat."
+        "watch": "Un matelas trop épais coûte cher : au-delà du besoin réel, chaque euro dormant perd du pouvoir d'achat."
       },
       "funds": {
         "short": "Fonds euros",
@@ -108,7 +107,7 @@
         "risk": "Faible",
         "liquidity": "Moyenne",
         "horizon": "Moyen",
-        "role": "La poche de stabilité: capital garanti, rendement modéré, pour la part du patrimoine qui doit rester prévisible à court et moyen terme.",
+        "role": "La poche de stabilité : capital garanti, rendement modéré, pour la part du patrimoine qui doit rester prévisible à court et moyen terme.",
         "before": "L'épargne de précaution complète et les crédits à la consommation soldés.",
         "watch": "Confondre garantie du capital et protection du pouvoir d'achat. Un rendement sous l'inflation perd en termes réels."
       },
@@ -151,7 +150,7 @@
         "short": "Exotique",
         "name": "Placements exotiques",
         "tag": "Le sommet",
-        "desc": "Le pari : fort potentiel, forte volatilité. À n'ajouter qu'une fois le reste solide, avec de l'argent que vous acceptez de perdre. En règle générale, on évite d'y consacrer plus de 5 % du patrimoine total.",
+        "desc": "Le pari : fort potentiel, forte volatilité. À n'ajouter qu'une fois le reste solide, avec de l'argent que vous acceptez de perdre. En règle générale, on évite d'y consacrer plus de 5 % du patrimoine total.",
         "examples": [
           "Crypto-actifs",
           "Crowdfunding / crowdlending",
@@ -160,7 +159,7 @@
         "risk": "Très élevé",
         "liquidity": "Variable",
         "horizon": "Variable",
-        "role": "La poche où la perte totale est un scénario ordinaire: actifs numériques, sociétés non cotées, objets de collection.",
+        "role": "La poche où la perte totale est un scénario ordinaire : actifs numériques, sociétés non cotées, objets de collection.",
         "before": "Tout le reste. Elle se dimensionne à partir de la somme que l'on accepte de perdre entièrement.",
         "watch": "Un rendement élevé annoncé sans risque cache une illiquidité, un levier, une probabilité de défaut ou une fraude."
       }

@@ -83,7 +83,7 @@ const dashboard = (over: Partial<DashboardData> = {}): DashboardData =>
  */
 const analytics = {
   rate: 5,
-  categories: [{ key: 'investissement', label: 'Actions & Fonds' }],
+  categories: [{ key: 'investissement', label: 'Actions & fonds' }],
   series: [
     {
       date: '2025-01-31',

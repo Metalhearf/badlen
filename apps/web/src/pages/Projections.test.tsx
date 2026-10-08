@@ -464,7 +464,7 @@ describe('Projections: the milestone the reader sets themselves', () => {
     await settle();
 
     // The locale's own narrow spaces, whichever `Intl` chose, rather than one hard-coded.
-    expect(screen.getByRole('button', { name: /^Votre jalon : 250\s?000\s?€$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Votre jalon\u202f: 250\s?000\s?€$/ })).toBeTruthy();
   });
 
   it('accepts an amount that is not a round thousand', async () => {
@@ -674,7 +674,7 @@ describe('Projections: the independence card, relegated and named', () => {
     await settle();
 
     const link = screen.getByRole('link', {
-      name: 'Ouvrir le simulateur : Et si les marchés ne font pas la moyenne ?',
+      name: 'Ouvrir le simulateur\u202f: Et si les marchés ne font pas la moyenne ?',
     });
     expect(link.getAttribute('href')).toBe('/outils/monte-carlo');
   });

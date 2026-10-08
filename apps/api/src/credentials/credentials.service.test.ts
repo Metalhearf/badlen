@@ -158,7 +158,7 @@ describe('the provider keys this service stores, against the ones something read
     expect(other[0]).toMatchObject({ configured: true, readable: false, hint: '3456' });
   });
 
-  it('refuses a wallet sync by naming the variable, rather than by a bare failure', async () => {
+  it('refuses a wallet sync by naming the key, rather than by a bare failure', async () => {
     const db = new FakePrisma();
     seedWalletWithEveryKey(db, makeSecrets());
 
@@ -169,7 +169,7 @@ describe('the provider keys this service stores, against the ones something read
     // A bare AES failure came back as a 500 with no sentence in it, which reads as
     // the provider being down: the one thing that is not happening here.
     await expect(sync).rejects.toMatchObject({ status: 400 });
-    await expect(sync).rejects.toThrow(/SECRET_ENCRYPTION_KEY/);
+    await expect(sync).rejects.toThrow(/clé de chiffrement/);
   });
 
   it('refuses the provider names the screen no longer offers, and keeps their rows', async () => {

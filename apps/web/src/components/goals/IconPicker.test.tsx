@@ -64,7 +64,7 @@ describe('choosing the mark a goal wears', () => {
   it('sets the icon on a pointer click, and the trigger says which', () => {
     render(<Harness />);
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : aucune');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: aucune');
 
     fireEvent.click(trigger());
     expect(trigger()).toHaveProperty('ariaExpanded', 'true');
@@ -74,23 +74,23 @@ describe('choosing the mark a goal wears', () => {
     clickWithPointer(screen.getByRole('radio', { name: 'Parasol' }));
 
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Parasol');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Parasol');
   });
 
   it('changes the icon on a second choice', () => {
     render(<Harness />);
     fireEvent.click(trigger());
     clickWithPointer(screen.getByRole('radio', { name: 'Parasol' }));
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Parasol');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Parasol');
 
     fireEvent.click(trigger());
     clickWithPointer(screen.getByRole('radio', { name: 'Courses' }));
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Courses');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Courses');
   });
 
   it('shows the mark an existing goal already wears', () => {
     render(<Harness initial="Plane" />);
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Avion');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Avion');
 
     fireEvent.click(trigger());
     const chosen = options().filter((r) => r.checked);
@@ -113,11 +113,11 @@ describe('choosing the mark a goal wears', () => {
     // has to stay open, or the walk would end on its first step.
     fireEvent.click(screen.getByRole('radio', { name: 'Voiture' }), { detail: 0 });
     expect(trigger()).toHaveProperty('ariaExpanded', 'true');
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Voiture');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Voiture');
 
     fireEvent.keyDown(screen.getByRole('radio', { name: 'Voiture' }), { key: 'Enter' });
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Voiture');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Voiture');
     expect(document.activeElement).toBe(trigger());
   });
 
@@ -133,7 +133,7 @@ describe('choosing the mark a goal wears', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
-    expect(trigger().getAttribute('aria-label')).toBe('Icône : Avion');
+    expect(trigger().getAttribute('aria-label')).toBe('Icône\u202f: Avion');
     expect(document.activeElement).toBe(trigger());
   });
 
