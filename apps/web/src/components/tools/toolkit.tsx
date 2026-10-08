@@ -1,8 +1,11 @@
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
+import { activeLocale } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
-import { Card } from '../ui';
+import { Card, Select } from '../ui';
+import { InfoDot } from '../HoverCard';
 
 /** Big editorial number input with unit and up/down steppers (used across calculators). */
 export function NumberField({
@@ -76,6 +79,122 @@ export function NumberField({
         </div>
       </div>
     </label>
+  );
+}
+
+/**
+ * A month, picked from two lists.
+ *
+ * Nothing else in the app picks a month: `DateField` picks a day, and a tool whose
+ * question is "since when" would be asking for a precision the index does not have, the
+ * consumer price index being monthly. Two `Select`s instead of a `<input type="month">`,
+ * because that control is Chrome's and Firefox's in two different shapes and neither is
+ * this app's; `Select` already carries the 44px floor on its trigger and on every entry.
+ *
+ * `min` and `max` are months too, and they are the whole answer to "what happens when the
+ * reader asks for a month the series does not reach": the month is not offered. The years
+ * list is clipped to the bounds, and so is the months list of the first and last year, so
+ * no pair outside them can be assembled.
+ *
+ * The month names come from `Intl` in the reader's own language, through `activeLocale`
+ * rather than through i18next, which is what every other figure on screen does.
+ */
+export function MonthField({
+  label,
+  labelHidden = false,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string;
+  /** Keeps the label for a screen reader and takes it off screen: for a row in a list. */
+  labelHidden?: boolean;
+  value: string;
+  onChange: (month: string) => void;
+  min: string;
+  max: string;
+}) {
+  const { t } = useTranslation('tools');
+  const locale = activeLocale();
+  const [minYear, minMonth] = min.split('-').map(Number) as [number, number];
+  const [maxYear, maxMonth] = max.split('-').map(Number) as [number, number];
+  const [year, month] = value.split('-').map(Number) as [number, number];
+
+  const years = [];
+  for (let y = minYear; y <= maxYear; y += 1) years.push(String(y));
+  const firstOfYear = year === minYear ? minMonth : 1;
+  const lastOfYear = year === maxYear ? maxMonth : 12;
+  const months = [];
+  for (let m = firstOfYear; m <= lastOfYear; m += 1) {
+    months.push({
+      value: String(m).padStart(2, '0'),
+      label: new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(
+        new Date(Date.UTC(2000, m - 1, 1)),
+      ),
+    });
+  }
+
+  /** A year picked first can leave the month outside the bounds; it comes back inside. */
+  const pickYear = (y: string) => {
+    const n = Number(y);
+    const low = n === minYear ? minMonth : 1;
+    const high = n === maxYear ? maxMonth : 12;
+    onChange(`${n}-${String(Math.min(high, Math.max(low, month))).padStart(2, '0')}`);
+  };
+
+  return (
+    <div>
+      <span
+        className={clsx(
+          'mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint',
+          labelHidden && 'sr-only',
+        )}
+      >
+        {label}
+      </span>
+      {/* The month takes the room and the year takes what four digits need: left to
+          share it equally, "septembre" truncates to an ellipsis on a phone while the
+          year keeps half the line to say "2019". */}
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <Select
+            value={String(month).padStart(2, '0')}
+            onChange={(m) => onChange(`${year}-${m}`)}
+            options={months}
+            ariaLabel={t('common.month', { field: label })}
+            fullWidth
+          />
+        </div>
+        <div className="w-24 shrink-0">
+          <Select
+            value={String(year)}
+            onChange={pickYear}
+            options={years.map((y) => ({ value: y, label: y }))}
+            ariaLabel={t('common.year', { field: label })}
+            fullWidth
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The foot of a card that says which published figures it computed with, and when they
+ * were published.
+ *
+ * Three cards already carried a line of this shape, each writing it its own way: the tax
+ * glossary, the HCSF tile and the SMIC card. A figure taken from a publisher is only
+ * checkable if the reader can see which publisher and which edition, and a simulator that
+ * does not say it is asking to be believed.
+ */
+export function SourceNote({ text, detail }: { text: string; detail?: string }) {
+  return (
+    <p className="mt-4 flex items-start gap-1.5 text-xs text-ink-faint">
+      <span>{text}</span>
+      {detail && <InfoDot text={detail} align="right" />}
+    </p>
   );
 }
 

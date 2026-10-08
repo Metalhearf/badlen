@@ -279,9 +279,9 @@ const en: Copy = {
       },
       {
         screen: 'Simulators',
-        shows: 'the eight calculators, with compound interest open',
+        shows: 'the nine calculators, with compound interest open',
         says:
-          'Eight calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
+          'Nine calculators, from compound interest and a Monte-Carlo run to a mortgage and a ' +
           'monthly budget drawn as an editable Sankey.',
       },
     ],

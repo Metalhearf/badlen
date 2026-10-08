@@ -9,7 +9,9 @@
     "contributions": "Versements",
     "unitYears": "ans",
     "yearsLabel": "{{years}} ans",
-    "axisFuture": "dans {{years}} ans"
+    "axisFuture": "dans {{years}} ans",
+    "month": "Mois ({{field}})",
+    "year": "Année ({{field}})"
   },
   "registry": {
     "compound": {
@@ -51,6 +53,11 @@
       "label": "Monte-Carlo",
       "title": "Et si les marchés ne font pas la moyenne ?",
       "desc": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort."
+    },
+    "salaryInflation": {
+      "label": "Salaire et inflation",
+      "title": "Votre salaire face à l'inflation",
+      "desc": "Mesurez ce que votre salaire achète encore, face aux prix publiés par l'Insee."
     }
   },
   "compound": {
@@ -347,6 +354,50 @@
       "label": "D'où cela vient",
       "openSection": "Ouvrir le passage du cours « {{title}} »",
       "openTerm": "Voir la définition de « {{title}} » dans le glossaire"
+    }
+  },
+  "salaryInflation": {
+    "field": {
+      "current": "Votre salaire net aujourd'hui",
+      "currentHint": "Net et par mois, le chiffre de votre bulletin. L'indice déflate n'importe quel montant de la même façon : seuls les euros affichés changent."
+    },
+    "history": {
+      "title": "Vos salaires, et depuis quand",
+      "month": "Mois du salaire {{rank}}",
+      "amount": "Montant du salaire {{rank}}",
+      "add": "Ajouter un salaire",
+      "remove": "Supprimer le salaire commencé en {{month}}",
+      "clear": "Effacer l'historique",
+      "privacy": "Cet historique reste dans ce navigateur : il n'est pas enregistré dans votre compte et ne fait partie d'aucune sauvegarde.",
+      "bounds": "Les prix connus s'arrêtent en {{month}}."
+    },
+    "empty": "Donnez un mois et un montant à une ligne au moins pour voir le résultat. Les prix connus s'arrêtent en {{month}}.",
+    "changed": {
+      "lost": "Votre salaire a perdu",
+      "gained": "Votre salaire a gagné"
+    },
+    "unchanged": {
+      "lost": "Inchangé, votre salaire a perdu",
+      "gained": "Inchangé, votre salaire a gagné"
+    },
+    "ofPurchasingPower": "de son pouvoir d'achat depuis {{month}}",
+    "comparison": "Pour acheter ce que {{from}} achetaient en {{month}}, il faut {{indexed}} en {{until}}. Vous en gagnez {{current}}.",
+    "deflated": "Autrement dit, vos {{current}} en {{until}} achètent ce que {{deflated}} achetaient en {{month}}.",
+    "announced": "Annoncé",
+    "real": "Réel",
+    "catchUp": "Pour revenir au pouvoir d'achat qu'il avait en {{month}}, et seulement depuis cette date, il faudrait {{pct}}, soit {{amount}} net par mois.",
+    "ahead": "Depuis {{month}}, les prix ont varié de {{prices}} et votre salaire de {{salary}}.",
+    "pending_one": "Votre changement en {{months}} n'est pas encore comparable : l'indice s'arrête en {{until}}.",
+    "pending_other": "Vos changements en {{months}} ne sont pas encore comparables : l'indice s'arrête en {{until}}.",
+    "chart": {
+      "name": "Votre salaire et son équivalent indexé sur les prix, entre {{from}} et {{until}}.",
+      "nominal": "Votre salaire",
+      "indexed": "Indexé sur les prix"
+    },
+    "source": {
+      "text": "Indice des prix à la consommation publié par l'Insee pour la France, ensemble des ménages, base 2025. Ce n'est pas l'indice européen harmonisé, et les deux diffèrent.",
+      "stops": "Calculs arrêtés en {{month}}.",
+      "detail": "Série Insee {{series}}, mise à jour le {{updated}}. Elle est embarquée dans l'application : cette page n'appelle aucun service extérieur."
     }
   }
 }

@@ -34,6 +34,7 @@ import {
   LineChart,
   Home,
   Calculator,
+  Scale,
   Timer,
   Info,
   AlertTriangle,
@@ -120,6 +121,8 @@ export const IconPercent = make(Percent);
 export const IconLineChart = make(LineChart);
 export const IconHome = make(Home);
 export const IconCalculator = make(Calculator);
+/** The simulator that weighs a salary against the price index. */
+export const IconScale = make(Scale);
 export const IconTimer = make(Timer);
 export const IconInfo = make(Info);
 export const IconTrophy = make(Trophy);

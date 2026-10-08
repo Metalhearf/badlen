@@ -1,6 +1,6 @@
 ---
 title: Simulators
-description: 'Eight standalone calculators at /outils: what each one answers, what they assume, and where their figures are kept.'
+description: 'Nine standalone calculators at /outils: what each one answers, what they assume, and where their figures are kept.'
 sidebar:
   order: 8
 ---
@@ -8,13 +8,13 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Simulators**, at `/outils`, holds eight calculators in one place: a rail lists them, the
+**Simulators**, at `/outils`, holds nine calculators in one place: a rail lists them, the
 selected one fills the panel beside it, and the address names it. Each has its own URL, so
 one can be bookmarked or linked to directly.
 
 They are scratch pads, not reports. Only one of them reads your accounts.
 
-## Eight calculators, one by one
+## Nine calculators, one by one
 
 | Simulator | What it answers | Address |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ They are scratch pads, not reports. Only one of them reads your accounts.
 | **Monte Carlo** | The same projection, replayed across 3,000 randomly drawn markets. | `/outils/monte-carlo` |
 | **Mortgage** | A monthly payment and a loan's total cost, or the amount you could borrow: two modes, one chip switches them. | `/outils/pret-immobilier` |
 | **Monthly budget** | A budget drawn as a flow, from figures you type. | `/outils/budget-mensuel` |
+| **Salary against inflation** | What your salary still buys, against the consumer prices Insee has published since 1996. | `/outils/salaire-et-inflation` |
 | **Monetary erosion** | What inflation takes from a capital's purchasing power. | `/outils/erosion-monetaire` |
 | **Rule of 72** | Roughly how long a capital takes to double. | `/outils/regle-72` |
 
@@ -32,7 +33,7 @@ the product, at `/apprendre`, which [Learn](/docs/planning/learn/) describes.
 
 <Screenshot
   name="outils-interets"
-  alt="The simulators screen: a rail of the eight calculators with Compound interest selected, and its panel beside it holding the fields and the curve they draw."
+  alt="The simulators screen: a rail of the nine calculators with Compound interest selected, and its panel beside it holding the fields and the curve they draw."
 />
 
 ## Their assumptions
@@ -48,6 +49,12 @@ amounts are in today's euros.
 **Monte Carlo** is the answer to the weakness all the others share. They compound one
 average, and an average almost never happens: two portfolios with the same average return
 end one broke and one rich, depending on whether the bad decade falls early or late.
+
+**Salary against inflation** assumes nothing at all: it is the only simulator whose figures
+come from measured history rather than from a rate you type. It never projects a future
+price, which is why no inflation field appears on it, and it stops at the last month the
+index has been published for -- the screen names that month, and a salary change made after
+it is drawn on the chart and left out of the figures.
 
 ## Your figures, and where they live
 
@@ -65,6 +72,27 @@ written back to your accounts.
 `budget-badlen.png`. It is the only simulator that produces a file, and it exports the
 image, never the figures behind it.
 </Aside>
+
+## The one figure that comes from outside
+
+**Salary against inflation** reads a price series published by Insee: *indice des prix à la
+consommation*, series `011814633`, base 2025, all households, one value a month from
+January 1996. It is the French index and not the harmonised European one, which is what a
+reader checking the figure against the news will find; over a seven-year window the two
+have reported cumulative inflation as much as 4.5 points apart.
+
+That series **ships inside the application**. Nothing is fetched when you open the tool, so
+a self-hosted instance with no outbound access keeps it whole, and the list of services
+this server contacts stays what [Limits](/docs/start-here/limits/) says it is. The price of
+that is a file somebody has to refresh: `pnpm price-index` refetches it from Insee and
+rewrites `apps/web/src/components/tools/priceIndex.ts`, `pnpm price-index:check` fails if
+the two have parted company, and a scheduled job runs that check on the 20th of each month.
+A unit test goes red on its own four months after the last month in the file, so a forgotten
+refresh is caught without anyone watching a calendar.
+
+It starts in 1996 because Insee's older index is a different one rather than another scale
+of the same: splicing them would invent a figure at the join and would move the 2022
+inflation peak retroactively. Months before January 1996 are not offered.
 
 This screen is unrelated to [Budget](/docs/planning/budget/), which reads your real current
 accounts. The simulator knows only what you type into it.

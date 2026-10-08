@@ -9,7 +9,9 @@
     "contributions": "Contributions",
     "unitYears": "yrs",
     "yearsLabel": "{{years}} years",
-    "axisFuture": "in {{years}} years"
+    "axisFuture": "in {{years}} years",
+    "month": "Month ({{field}})",
+    "year": "Year ({{field}})"
   },
   "registry": {
     "compound": {
@@ -51,6 +53,11 @@
       "label": "Monte Carlo",
       "title": "What if the markets do not average out?",
       "desc": "Replay your wealth across thousands of randomly drawn markets."
+    },
+    "salaryInflation": {
+      "label": "Salary and inflation",
+      "title": "Your salary against inflation",
+      "desc": "Measure what your salary still buys, against the prices Insee publishes."
     }
   },
   "compound": {
@@ -347,6 +354,50 @@
       "label": "Where this comes from",
       "openSection": "Open the course passage \"{{title}}\"",
       "openTerm": "See the glossary definition of \"{{title}}\""
+    }
+  },
+  "salaryInflation": {
+    "field": {
+      "current": "Your net salary today",
+      "currentHint": "Net, monthly: the figure on your payslip. The index deflates any amount the same way, so only the euros shown change."
+    },
+    "history": {
+      "title": "Your salaries, and since when",
+      "month": "Month of salary {{rank}}",
+      "amount": "Amount of salary {{rank}}",
+      "add": "Add a salary",
+      "remove": "Remove the salary started in {{month}}",
+      "clear": "Clear the history",
+      "privacy": "This history stays in this browser: it is not saved to your account and is part of no backup.",
+      "bounds": "Known prices stop in {{month}}."
+    },
+    "empty": "Give at least one line a month and an amount to see the result. Known prices stop in {{month}}.",
+    "changed": {
+      "lost": "Your salary has lost",
+      "gained": "Your salary has gained"
+    },
+    "unchanged": {
+      "lost": "Unchanged, your salary has lost",
+      "gained": "Unchanged, your salary has gained"
+    },
+    "ofPurchasingPower": "of its purchasing power since {{month}}",
+    "comparison": "To buy what {{from}} bought in {{month}}, you need {{indexed}} in {{until}}. You earn {{current}}.",
+    "deflated": "Put another way, your {{current}} in {{until}} buy what {{deflated}} bought in {{month}}.",
+    "announced": "Announced",
+    "real": "Real",
+    "catchUp": "To get back to the purchasing power it had in {{month}}, and only since that date, it would take {{pct}}, or {{amount}} net per month.",
+    "ahead": "Since {{month}}, prices have moved by {{prices}} and your salary by {{salary}}.",
+    "pending_one": "Your change in {{months}} is not comparable yet: the index stops in {{until}}.",
+    "pending_other": "Your changes in {{months}} are not comparable yet: the index stops in {{until}}.",
+    "chart": {
+      "name": "Your salary and its price-indexed equivalent, between {{from}} and {{until}}.",
+      "nominal": "Your salary",
+      "indexed": "Indexed on prices"
+    },
+    "source": {
+      "text": "This tool measures a French salary against French consumer prices. The series is the one Insee publishes for France, all households, base 2025, and not the harmonised European index. The two are not interchangeable: over a seven-year window the cumulative inflation they report has differed by as much as 4.5 points. If your salary is paid outside France, the figures on this page describe what it would buy in France, not where you live.",
+      "stops": "Figures stop in {{month}}.",
+      "detail": "Insee series {{series}}, last updated {{updated}}. It ships inside the application: this page calls no outside service."
     }
   }
 }

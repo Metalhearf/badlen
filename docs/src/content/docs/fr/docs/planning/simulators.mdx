@@ -1,6 +1,6 @@
 ---
 title: Simulateurs
-description: "Huit calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
+description: "Neuf calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
 sidebar:
   order: 8
 ---
@@ -8,14 +8,14 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-**Simulateurs**, sur `/outils`, réunit huit calculatrices au même endroit : un rail les
+**Simulateurs**, sur `/outils`, réunit neuf calculatrices au même endroit : un rail les
 liste, celle qui est sélectionnée remplit le panneau à côté, et l'adresse la nomme.
 Chacune a sa propre adresse, donc on peut en marquer une en favori ou y renvoyer
 directement.
 
 Ce sont des brouillons, pas des rapports. Une seule d'entre elles lit vos comptes.
 
-## Huit calculatrices, une par une
+## Neuf calculatrices, une par une
 
 | Simulateur | Ce qu'il répond | Adresse |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Ce sont des brouillons, pas des rapports. Une seule d'entre elles lit vos compte
 | **Monte-Carlo** | La même projection, rejouée sur 3 000 marchés tirés au sort. | `/outils/monte-carlo` |
 | **Prêt immobilier** | Une mensualité et le coût total d'un crédit, ou ce que vous pourriez emprunter : deux modes, qu'une puce fait basculer. | `/outils/pret-immobilier` |
 | **Budget mensuel** | Un budget tracé en flux, à partir de chiffres que vous saisissez. | `/outils/budget-mensuel` |
+| **Salaire et inflation** | Ce que votre salaire achète encore, face aux prix à la consommation que l'Insee publie depuis 1996. | `/outils/salaire-et-inflation` |
 | **Érosion monétaire** | Ce que l'inflation retire au pouvoir d'achat d'un capital. | `/outils/erosion-monetaire` |
 | **Règle des 72** | À peu près le temps qu'un capital met à doubler. | `/outils/regle-72` |
 
@@ -34,7 +35,7 @@ livré avec le produit, sur `/apprendre`, que décrit
 
 <Screenshot
   name="outils-interets"
-  alt="La page Simulateurs : un rail des huit calculatrices avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
+  alt="La page Simulateurs : un rail des neuf calculatrices avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
 />
 
 ## Leurs hypothèses
@@ -53,6 +54,12 @@ capitalisent une moyenne, et une moyenne n'arrive presque jamais : deux portefe
 même rendement moyen finissent l'un ruiné et l'autre riche, selon que la mauvaise décennie
 tombe tôt ou tard.
 
+**Salaire et inflation** ne suppose rien du tout : c'est le seul simulateur dont les
+chiffres viennent d'une histoire mesurée plutôt que d'un taux que vous saisissez. Il ne
+projette jamais un prix futur, ce qui explique qu'aucun champ d'inflation n'y figure, et il
+s'arrête au dernier mois publié de l'indice. L'écran nomme ce mois, et un changement de
+salaire postérieur est dessiné sur le graphique et laissé hors des chiffres.
+
 ## Vos chiffres, et où ils vivent
 
 Tous les simulateurs sauf Monte-Carlo partent de valeurs par défaut et gardent ce que vous
@@ -70,6 +77,30 @@ n'est réécrit dans vos comptes.
 sous le nom `budget-badlen.png`. C'est le seul simulateur qui produise un fichier, et il
 exporte l'image, jamais les chiffres qui sont derrière.
 </Aside>
+
+## Le seul chiffre qui vienne du dehors
+
+**Salaire et inflation** lit une série de prix publiée par l'Insee : l'indice des prix à la
+consommation, série `011814633`, base 2025, ensemble des ménages, une valeur par mois
+depuis janvier 1996. C'est l'indice français et non l'indice européen harmonisé, parce que
+c'est celui qu'un lecteur retrouvera en vérifiant le chiffre contre ce qu'il a entendu ;
+sur une fenêtre de sept ans, les deux ont annoncé des inflations cumulées éloignées de
+4,5 points.
+
+Cette série **est embarquée dans l'application**. Rien n'est récupéré à l'ouverture de
+l'outil : une instance auto-hébergée sans accès sortant le garde entier, et la liste des
+services que ce serveur contacte reste celle que donne [Limites](/fr/docs/start-here/limits/).
+Le prix à payer est un fichier que quelqu'un doit rafraîchir : `pnpm price-index` le
+récupère auprès de l'Insee et réécrit `apps/web/src/components/tools/priceIndex.ts`,
+`pnpm price-index:check` échoue si les deux ont divergé, et un travail planifié lance ce
+contrôle le 20 de chaque mois. Un test unitaire rougit tout seul quatre mois après le
+dernier mois du fichier, de sorte qu'un rafraîchissement oublié est vu sans que personne ne
+surveille un calendrier.
+
+Elle commence en 1996 parce que l'indice plus ancien de l'Insee en est un autre, et non une
+autre échelle du même : les raccorder inventerait un chiffre à la jointure et déplacerait
+rétroactivement le pic d'inflation de 2022. Les mois antérieurs à janvier 1996 ne sont pas
+proposés.
 
 Cet écran n'a rien à voir avec [Budget](/fr/docs/planning/budget/), qui lit vos vrais comptes
 courants. Le simulateur ne connaît que ce que vous tapez dedans.

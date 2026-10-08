@@ -40,6 +40,8 @@
     "ts7:check": "node tools/check-ts7-blockers.mjs",
     "api:reference": "node tools/api-reference.mjs",
     "api:reference:check": "node tools/api-reference.mjs --check",
+    "price-index": "node tools/price-index.mjs",
+    "price-index:check": "node tools/price-index.mjs --check",
     "translations": "node tools/translation-status.mjs",
     "translations:check": "node tools/translation-status.mjs --check",
     "knip": "knip",
