@@ -7,6 +7,7 @@ import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/preferences';
 import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
+import { useActiveSegment } from '../lib/useActiveSegment';
 import { ChartFrame } from './ChartFrame';
 import { Chip } from './ui';
 
@@ -149,8 +150,15 @@ export function NetWorthStack({
    * Decoration and nothing else, on purpose, so a thumb with no hover and a reader on the
    * keyboard lose nothing: every amount it could show is already printed on the very row
    * that triggers it.
+   *
+   * The rule itself is the allocation ring's, taken whole: which key is lit, how far the
+   * rest steps back, and the pair of handlers that light it. This stack and that ring are
+   * read on one screen, so a hover that answers differently on one of them reads as two
+   * drawings rather than two readings of the same wealth. What stays local is the ribbons'
+   * own pair of opacities below: a band is a gradient under a stroke and not a filled arc,
+   * and the shared 0,3 on a fill already near a tenth is a band that never stepped back.
    */
-  const [focus, setFocus] = useState<string | null>(null);
+  const { active: focus, dim, highlight } = useActiveSegment();
   /**
    * The bands the reader asked to see alone, by pressing them in the legend. The empty set
    * is every band, which is the dashboard category filter's own reading of "nothing ticked"
@@ -331,7 +339,9 @@ export function NetWorthStack({
         latestGross={latestGross}
         totalLabel={totalLabel}
         marked={marked}
-        onFocus={setFocus}
+        active={focus}
+        dim={dim}
+        highlight={highlight}
         onToggle={toggle}
         onShowAll={() => setPicked([])}
       />
@@ -382,7 +392,9 @@ function StackLegend({
   latestGross,
   totalLabel,
   marked,
-  onFocus,
+  active,
+  dim,
+  highlight,
   onToggle,
   onShowAll,
 }: {
@@ -395,7 +407,10 @@ function StackLegend({
   latestGross: number;
   totalLabel: string;
   marked: boolean;
-  onFocus: (key: string | null) => void;
+  /** The band the pointer is resting on, or null. The allocation ring's own rule. */
+  active: string | null;
+  dim: (key: string) => number;
+  highlight: (key: string) => { onMouseEnter: () => void; onMouseLeave: () => void };
   onToggle: (key: string) => void;
   onShowAll: () => void;
 }) {
@@ -423,10 +438,19 @@ function StackLegend({
               <button
                 type="button"
                 onClick={() => onToggle(band.key)}
-                onMouseEnter={() => onFocus(band.key)}
-                onMouseLeave={() => onFocus(null)}
+                {...highlight(band.key)}
                 aria-pressed={chosen.includes(band.key)}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded text-left pointer-coarse:min-h-11"
+                // Lit and stepped back exactly as the allocation ring's legend is, which
+                // is what the pointer was already doing to the band on the chart and to
+                // nothing here: the row that caused the highlight was the one part of the
+                // card that did not show it. The row keeps its resting position, the
+                // padding the background needs given back as negative margin, so a card
+                // nobody is pointing at looks exactly as it did; four pixels each side
+                // against a 20px column gap, so two columns never bleed into one another.
+                className={`-mx-1 flex min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors pointer-coarse:min-h-11 ${
+                  active === band.key ? 'bg-surface-2' : ''
+                }`}
+                style={{ opacity: dim(band.key) }}
               >
                 {/* Filled while the band is on the drawing, a ring of its own hue once it
                     is off: a hue at rest and a hue put out read the same at 10px, and the
@@ -473,7 +497,12 @@ function StackLegend({
             part of the whole the shares are taken of. */}
         {/* The stroke is the mark of a line that is drawn, so the entry goes when the
             filter takes that line off the chart. The figure itself does not go anywhere:
-            it is the amount in the card's header, right above. */}
+            it is the amount in the card's header, right above.
+
+            It does not step back under a hover either, where the bands' rows do: the
+            total is not one of them, exactly as the allocation legend leaves its red
+            balances at full strength under the shares of the ring. The line it names
+            keeps its full strength on the drawing too, so the two agree. */}
         {latest && !filtered && (
           <li className="flex items-center gap-2">
             <span

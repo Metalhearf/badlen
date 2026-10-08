@@ -430,3 +430,89 @@ describe('NetWorthChartCard: filtering the stack from its legend', () => {
     expect(className).not.toMatch(/(?<![\w:-])min-h-11/);
   });
 });
+
+/**
+ * Pointing at a row of the legend.
+ *
+ * The row was already lighting its band on the drawing and doing nothing to itself, so
+ * the one part of the card that did not show the highlight was the part that caused it.
+ * It now lights and steps back exactly as the allocation ring's legend does, right beside
+ * it on the same page, which is the whole of the request: the same gesture answered the
+ * same way on two cards a reader reads at once.
+ *
+ * Decoration still, and only that: no figure appears and none goes away, so a thumb with
+ * no hover and a reader on the keyboard lose nothing. Every amount a bubble could have
+ * shown here is already printed on the very row the pointer is resting on, and for the
+ * only date that needs no choosing, the latest.
+ */
+describe('NetWorthChartCard: the stack legend under the pointer', () => {
+  beforeAll(async () => {
+    localStorage.setItem(PREF_LANG_KEY, 'fr');
+    await i18n.changeLanguage('fr');
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.removeItem(PREF_NW_VIEW_KEY);
+    localStorage.removeItem(PREF_NW_VIEW_OVERRIDE_KEY);
+  });
+
+  /** A legend row, by the words it starts with. */
+  const row = (label: string) =>
+    screen.getAllByRole('button').find((b) => b.textContent?.startsWith(label))!;
+  /** The total's entry, which is a line of the legend and not one of the bands. */
+  const total = () =>
+    screen.getAllByRole('listitem').find((li) => li.textContent?.startsWith('Patrimoine net'))!;
+
+  it('dims nothing while nobody is pointing at the legend', () => {
+    render(card(THREE));
+
+    for (const label of ['Immobilier', 'Comptes courants']) {
+      expect(row(label).style.opacity).toBe('1');
+      expect(row(label).className).not.toContain('bg-surface-2');
+    }
+  });
+
+  it('lights the hovered row and steps the others back', () => {
+    render(card(THREE));
+
+    fireEvent.mouseEnter(row('Immobilier'));
+
+    expect(row('Immobilier').style.opacity).toBe('1');
+    expect(row('Immobilier').className).toContain('bg-surface-2');
+    // The same 0,3 the allocation ring steps its own rows back by, and that is the point:
+    // one rule rather than two that look alike until one of them is tuned.
+    expect(row('Comptes courants').style.opacity).toBe('0.3');
+  });
+
+  // The curve drawn over the bands is not one of them, so it is not a thing the pointer
+  // is choosing between. It keeps its full strength on the drawing; it keeps it here.
+  it('leaves the total standing while a band is pointed at', () => {
+    render(card(THREE));
+
+    fireEvent.mouseEnter(row('Immobilier'));
+
+    expect(total().style.opacity).toBe('');
+    expect(total().textContent).toMatch(/218\s670\s€/);
+  });
+
+  it('returns the legend to its resting state as soon as the pointer leaves', () => {
+    render(card(THREE));
+
+    fireEvent.mouseEnter(row('Immobilier'));
+    fireEvent.mouseLeave(row('Immobilier'));
+
+    expect(row('Comptes courants').style.opacity).toBe('1');
+    expect(row('Immobilier').className).not.toContain('bg-surface-2');
+  });
+
+  // The highlight is a hover and the press is a filter: pointing at a row must not take
+  // five bands off the drawing, and a row pressed must go on showing it was pressed.
+  it('takes nothing off the drawing, and says nothing was pressed', () => {
+    render(card(THREE));
+
+    fireEvent.mouseEnter(row('Immobilier'));
+
+    expect(row('Immobilier').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Tout afficher' })).toBeNull();
+  });
+});
