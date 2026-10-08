@@ -140,6 +140,12 @@
         "running": "Running",
         "undated": "No date"
       },
+      "trajectory": {
+        "onTime": "On schedule",
+        "close": "Narrow margin",
+        "behind": "Behind the target"
+      },
+      "behindLevers": "A larger contribution or a later date would close the gap.",
       "due": "Due {{when}}",
       "overdueText": "The date has passed. Push it back or adjust the target.",
       "projection": "At this rhythm, the target would be met in {{when}}.",

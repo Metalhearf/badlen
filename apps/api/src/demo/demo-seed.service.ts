@@ -254,7 +254,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.seedManualBalances(accounts, m);
     await this.seedTrades(userId, accounts, assetId, m);
     await this.seedTransactions(accounts, catId, m, now);
-    await this.seedGoals(userId, accounts);
+    await this.seedGoals(userId, accounts, m);
     await this.seedSnapshots(userId, m);
   }
 
@@ -743,10 +743,53 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.prisma.transaction.createMany({ data: tx });
   }
 
-  /** A funded cushion and two projects, one of each state. */
-  private async seedGoals(userId: string, accounts: DemoAccounts): Promise<void> {
-    // The cushion is funded by the Livret A alone, the deposit goal by the LDDS: an
-    // account funds one goal, so the demonstration cannot show the same euros twice.
+  /**
+   * A funded cushion and five projects: every state a goal row can be in, on a plan a
+   * household earning what this one earns could really hold.
+   *
+   * The page draws two things about a project and the demonstration has to show both.
+   * Its **standing** is where the goal is in its own life, and `reached` is the one that
+   * needs money behind it rather than a date. Its **trajectory** is the subtraction
+   * between the rhythm the reader stated and the date they set, which only exists while
+   * the goal is still running: on time, a thin margin (`close`), or landing after the
+   * date. `none` below is the goal that states no rhythm, and so is not projected at all.
+   *
+   * | goal                       | from    | held  | target | set    | months | /month | shows   |
+   * |----------------------------|---------|-------|--------|--------|--------|--------|---------|
+   * | Préparer des vacances      | -       | 0     | 3 000  | 2 ago  | 10     | -      | none    |
+   * | Remplacer le canapé        | -       | 0     | 1 500  | 1 ago  | 24     | 100    | on time |
+   * | Rénover les fenêtres       | crowd   | 5 300 | 12 000 | this   | 60     | 120    | close   |
+   * | Sécuriser un apport        | LDDS    | 6 000 | 10 000 | 12 ago | 48     | 100    | behind  |
+   * | Acheter un vélo électrique | courant | 2 500 | 2 200  | 6 ago  | 12     | -      | reached |
+   *
+   * **Which account funds which goal** is the constraint everything else bends around: an
+   * account funds at most one goal, so the demonstration cannot show the same euros
+   * twice. The cushion holds the Livret A, which leaves the checking account, the LDDS
+   * and the crowdlending wallet, and that is three goals with a bar worth reading out of
+   * five. The two others name no account on purpose rather than for want of one: a plan
+   * the reader has made and not yet decided where to keep is an ordinary goal, and the
+   * row that says "Aucun compte lié" beside a 0 % bar is one a visitor should meet.
+   *
+   * No goal is funded by an account whose value is a priced line. The three it uses are
+   * all read off a typed balance the model lands exactly on today's figure, so each state
+   * above is the same state tomorrow; a goal funded by the PEA would change band whenever
+   * the market the model draws moved under it.
+   *
+   * **The rhythms add up to 320 € a month.** This household takes in 3 080 € and its
+   * operations spend all of it and 85 € more on an average month of the eighteen the
+   * ledger holds, so what it can really put aside is the 550 € of standing orders already
+   * leaving for the two livrets and the PEA, less that overspend: 465 €. A demonstration
+   * declaring a thousand euros a month of contributions would be contradicted by its own
+   * operations, and `demo-seed.test.ts` computes that ceiling off them rather than
+   * trusting this paragraph.
+   *
+   * **Each goal is dated before today**, as a plan made at some point rather than five
+   * plans made this morning, which is also what makes the trajectory worth computing: a
+   * goal set a year ago with a four-year horizon has three years left, and the months
+   * still ahead of it are what its rhythm has to land inside.
+   */
+  private async seedGoals(userId: string, accounts: DemoAccounts, m: DemoModel): Promise<void> {
+    const { monthDate } = m;
     await this.prisma.goal.createMany({
       data: [
         {
@@ -761,22 +804,70 @@ export class DemoSeedService implements OnApplicationBootstrap {
         {
           userId,
           kind: 'project',
-          name: 'Sécuriser un apport',
-          icon: 'House',
-          targetAmount: '40000.00',
-          horizonMonths: 36,
-          contributionAmount: '400.00',
-          contributionFrequency: 'month',
-          accountIds: [accounts.typed.ldds],
-        },
-        {
-          userId,
-          kind: 'project',
           name: 'Préparer des vacances',
           icon: 'Umbrella',
           targetAmount: '3000.00',
           horizonMonths: 10,
           accountIds: [],
+          createdAt: monthDate(2),
+        },
+        {
+          // Nothing set aside yet and fifteen months of contributions to cover it, inside
+          // the twenty-three still ahead: the comfortable state, where the row says the
+          // plan holds and asks for nothing.
+          userId,
+          kind: 'project',
+          name: 'Remplacer le canapé',
+          icon: 'ShoppingCart',
+          targetAmount: '1500.00',
+          horizonMonths: 24,
+          contributionAmount: '100.00',
+          contributionFrequency: 'month',
+          accountIds: [],
+          createdAt: monthDate(1),
+        },
+        {
+          // 6 700 € left at 120 € a month is fifty-six months, against the sixty the
+          // reader asked for: it lands, with four months to spare on a five-year plan,
+          // which is inside the last tenth of it and is the whole of what "thin" means.
+          userId,
+          kind: 'project',
+          name: 'Rénover les fenêtres',
+          icon: 'Wrench',
+          targetAmount: '12000.00',
+          horizonMonths: 60,
+          contributionAmount: '120.00',
+          contributionFrequency: 'month',
+          accountIds: [accounts.typed.crowd],
+          createdAt: monthDate(0),
+        },
+        {
+          // 4 000 € left at 100 € a month is forty months, against the thirty-six still
+          // ahead of a four-year plan made a year ago: four months past the date, which
+          // is a measured gap and not a plan that was never arithmetically possible.
+          userId,
+          kind: 'project',
+          name: 'Sécuriser un apport',
+          icon: 'House',
+          targetAmount: '10000.00',
+          horizonMonths: 48,
+          contributionAmount: '100.00',
+          contributionFrequency: 'month',
+          accountIds: [accounts.typed.ldds],
+          createdAt: monthDate(12),
+        },
+        {
+          // The one goal whose money is already there, which is why it names the checking
+          // account: a purchase waiting to be made rather than an envelope being filled.
+          // It states no rhythm, and needs none, having nothing left to cover.
+          userId,
+          kind: 'project',
+          name: 'Acheter un vélo électrique',
+          icon: 'Bike',
+          targetAmount: '2200.00',
+          horizonMonths: 12,
+          accountIds: [accounts.typed.checking],
+          createdAt: monthDate(6),
         },
       ],
     });

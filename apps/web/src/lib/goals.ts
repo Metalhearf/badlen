@@ -1,8 +1,9 @@
-import type { ContributionFrequency, CushionBand } from '@badlen/shared';
+import type { ContributionFrequency, CushionBand, GoalTrajectory } from '@badlen/shared';
 import {
   amountRatio,
   compareAmounts,
   contributionsPerMonth,
+  goalTrajectory,
   multiplyToCents,
   progressRatio,
   subtractAmounts,
@@ -234,14 +235,61 @@ export function standingOf(goal: Goal, funding: Funding, today: Date): GoalStand
   if (funding.state !== 'under') return 'reached';
   if (goal.horizonMonths === null) return 'undated';
   const due = horizonDate(goal.horizonMonths, new Date(goal.createdAt));
-  const thisMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
-  return due < thisMonth ? 'overdue' : 'running';
+  return due < monthStart(today) ? 'overdue' : 'running';
 }
 
 /** The month a dated goal falls due, counted from the day it was created. */
 export function dueDate(goal: Goal): Date | null {
   if (goal.horizonMonths === null) return null;
   return horizonDate(goal.horizonMonths, new Date(goal.createdAt));
+}
+
+/** The first of the month a day falls in. Every horizon on this page is a month. */
+function monthStart(day: Date): Date {
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1));
+}
+
+/** Whole months from one month to another, both read as the first of their month. */
+function monthsBetween(from: Date, to: Date): number {
+  return (
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Whether the stated rhythm lands on the stated date                         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Where the stated contributions land against the date the reader set: the one subtraction
+ * the two halves of a goal have never been put through.
+ *
+ * `monthsToReach` says when the rhythm covers what is missing, counted from today;
+ * `dueDate` says which month the reader asked for. Both are months, and `goalTrajectory`
+ * is where the subtraction and its one threshold live, beside the cushion's own bands:
+ * this is the half that decides whether there is a question to ask at all.
+ *
+ * Null wherever the subtraction has nothing to work on, and each null is a different
+ * silence rather than a fourth state:
+ *
+ *  - a goal with no contribution cannot be projected at all, and inventing a trajectory
+ *    for it would turn missing data into a judgement on the reader's plan;
+ *  - a goal with no date has no second term;
+ *  - a `reached` goal has nothing left to cover, and `monthsToReach` already returns null
+ *    for it: its standing is the answer;
+ *  - an `overdue` goal has been through its own date and answered the question the hard
+ *    way, so a projection badge beside it would be asking it again.
+ *
+ * Which leaves exactly the goals still running, with a date and a rhythm, which is the
+ * population the three states are about.
+ */
+export function trajectoryOf(goal: Goal, funding: Funding, today: Date): GoalTrajectory | null {
+  if (goal.horizonMonths === null) return null;
+  if (standingOf(goal, funding, today) !== 'running') return null;
+  const projection = monthsToReach(goal, funding);
+  if (projection === null) return null;
+  const due = horizonDate(goal.horizonMonths, new Date(goal.createdAt));
+  return goalTrajectory(projection, monthsBetween(monthStart(today), due), goal.horizonMonths);
 }
 
 /* -------------------------------------------------------------------------- */

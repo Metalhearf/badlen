@@ -22,6 +22,7 @@ import {
   CONTRIBUTION_CAP_EUR,
   cushionBand,
   emergencyFundStatus,
+  goalTrajectory,
   foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
@@ -509,6 +510,64 @@ describe('cushionBand', () => {
     // The ceiling that had no source: eighteen months is not a fourth band.
     expect(cushionBand(18)).toBe('ample');
     expect(cushionBand(99)).toBe('ample');
+  });
+});
+
+/**
+ * The third scale on this page, and the only one about a project rather than a reserve.
+ *
+ * A goal holds two halves nothing compared until now: a rhythm, which projects a landing
+ * month, and a date, which the reader set. The subtraction is the whole rule, and the one
+ * threshold in it is the width of the middle band.
+ *
+ * The slack is read in whole months because both its terms are: a projection counts
+ * contributions and a horizon counts months. So a band of 2.4 months is crossed between a
+ * slack of 2 and a slack of 3, and the tests below pick horizons whose band falls on a
+ * whole month, where the comparison can be pinned rather than approached.
+ */
+describe('goalTrajectory', () => {
+  it('is on time while the landing month keeps more than a tenth of the horizon ahead', () => {
+    // Twenty months of horizon: a tenth of it is exactly two.
+    expect(goalTrajectory(18, 20, 20)).toBe('onTime');
+    expect(goalTrajectory(1, 20, 20)).toBe('onTime');
+    // The money is already there and the date is years off: the widest slack there is.
+    expect(goalTrajectory(1, 240, 240)).toBe('onTime');
+  });
+
+  it('is close from the last tenth of the horizon down to the date itself', () => {
+    // A slack of two is the band itself and stays on time; nineteen months leaves one.
+    expect(goalTrajectory(19, 20, 20)).toBe('close');
+    // Landing in the very month of the date is the thinnest margin that still lands.
+    expect(goalTrajectory(20, 20, 20)).toBe('close');
+  });
+
+  it('is behind from the first month past the date', () => {
+    expect(goalTrajectory(21, 20, 20)).toBe('behind');
+    expect(goalTrajectory(60, 20, 20)).toBe('behind');
+  });
+
+  /**
+   * The band is a share and not a count, which is the whole reason it is a share: four
+   * months of slack is comfortable on a two-year plan and thin on a twenty-year one, and
+   * a fixed three months would have called both the same thing.
+   */
+  it('reads the same slack differently on a short plan and on a long one', () => {
+    expect(goalTrajectory(20, 24, 24)).toBe('onTime');
+    expect(goalTrajectory(236, 240, 240)).toBe('close');
+  });
+
+  /**
+   * The months left and the horizon are two different numbers on any goal that was not
+   * set this month, and the slack is read on the first of them: a four-year plan made a
+   * year ago has three years left, and reading the horizon would credit it with the year
+   * it has already spent.
+   */
+  it('counts the months left, and scales them on the horizon', () => {
+    // Thirty-six months left of a forty-eight month plan, a landing in forty: past the
+    // date, behind. The same figures with the horizon mistaken for the months left would
+    // have read a slack of eight and called it on time.
+    expect(goalTrajectory(40, 36, 48)).toBe('behind');
+    expect(goalTrajectory(40, 48, 48)).toBe('onTime');
   });
 });
 

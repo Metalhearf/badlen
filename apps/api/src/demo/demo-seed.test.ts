@@ -5,7 +5,26 @@ import type { ConfigService } from '@nestjs/config';
 import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
-import { buildDemoModel, ETF_TER, FUND_TER, ORDER_FEE_MIN, ORDER_FEE_PCT } from './demo-model';
+import {
+  buildDemoModel,
+  ETF_TER,
+  FUND_TER,
+  LDDS_DEPOSIT,
+  LIVRET_A_DEPOSIT,
+  ORDER_FEE_MIN,
+  ORDER_FEE_PCT,
+  PEA_MONTHLY,
+} from './demo-model';
+import {
+  compareAmounts,
+  contributionsPerMonth,
+  goalTrajectory,
+  multiplyToCents,
+  subtractAmounts,
+  sumAmounts,
+  unitsToCover,
+  type ContributionFrequency,
+} from '@badlen/shared';
 import { sources } from '../common/sources';
 
 /**
@@ -461,5 +480,141 @@ describe('every account the demonstration seeds', () => {
     expect(
       declared('platformFeePerOperation').some((a) => Number(a.platformFeePerOperation) === 0),
     ).toBe(true);
+  });
+});
+
+/**
+ * The goals of the demonstration, read back as the goals page would read them.
+ *
+ * The page draws two things and the seeding has to show both. A goal's **standing** is
+ * where it is in its own life, and `reached` is the one that needs money behind it. Its
+ * **trajectory** is the subtraction between the rhythm its reader stated and the date
+ * they set, which exists only while the goal is still running.
+ *
+ * Nothing below reads the seeding's own figures back: each state is recomputed from the
+ * rows, with the same shared primitives the web app projects with, so a target or a
+ * contribution edited in the seeding changes an answer here rather than being echoed.
+ * The threshold between on time and a thin margin is `goalTrajectory`'s, the one both
+ * halves of the product read.
+ */
+describe('the goals of the demonstration', () => {
+  /** What an account is worth today: the last balance the seeding typed on it. */
+  const valueOf = (rows: Record<string, Row[]>, accountId: string): string => {
+    const points = rows.manualBalance!.filter((b) => b.accountId === accountId);
+    expect(points.length, 'a goal funded by an account with no typed balance').toBeGreaterThan(0);
+    const last = points.reduce((a, b) => ((a.date as Date) > (b.date as Date) ? a : b));
+    return String(last.balance);
+  };
+
+  /** The month index a date falls in, so two months can be subtracted. */
+  const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+
+  /**
+   * What the row would say about one project: its standing when that is the whole
+   * answer, its trajectory when the two halves can be compared, and `none` when there is
+   * nothing to project, which is the one case that must not become a state of its own.
+   */
+  const readingOf = (rows: Record<string, Row[]>, goal: Row, today: Date) => {
+    const funded = sumAmounts((goal.accountIds as string[]).map((id) => valueOf(rows, id)));
+    const target = String(goal.targetAmount);
+    if (compareAmounts(funded, target) >= 0) return 'reached';
+    if (!goal.contributionAmount || !goal.contributionFrequency) return 'none';
+    const perMonth = multiplyToCents(
+      String(goal.contributionAmount),
+      String(contributionsPerMonth(goal.contributionFrequency as ContributionFrequency)),
+    );
+    const months = unitsToCover(subtractAmounts(target, funded), perMonth);
+    // A rhythm of nothing covers nothing: the same silence as a goal stating none.
+    if (months === null) return 'none';
+    const created = goal.createdAt as Date;
+    const due = new Date(
+      Date.UTC(created.getUTCFullYear(), created.getUTCMonth() + (goal.horizonMonths as number), 1),
+    );
+    return goalTrajectory(
+      months,
+      monthIndex(due) - monthIndex(today),
+      goal.horizonMonths as number,
+    );
+  };
+
+  it('holds one goal in each state a project row can be drawn in', async () => {
+    const rows = await seed();
+    const today = new Date();
+    const projects = rows.goal!.filter((g) => g.kind === 'project');
+    expect(rows.goal!.filter((g) => g.kind === 'cushion')).toHaveLength(1);
+
+    const read = Object.fromEntries(
+      projects.map((g) => [String(g.name), readingOf(rows, g, today)]),
+    );
+    expect(read).toEqual({
+      // A goal stating no rhythm cannot be projected, and the row says so by saying
+      // nothing: its standing, its date and its bar, and no projected month at all.
+      'Préparer des vacances': 'none',
+      'Remplacer le canapé': 'onTime',
+      'Rénover les fenêtres': 'close',
+      'Sécuriser un apport': 'behind',
+      // Green needs money behind it rather than a date: this one's account already holds
+      // more than its target, which is the only way a demonstration can show it.
+      'Acheter un vélo électrique': 'reached',
+    });
+  });
+
+  /**
+   * An account funds at most one goal, which is the rule that makes the funded figures
+   * add up: the same euros cannot be the cushion and a holiday at once. The API enforces
+   * it on the way in and the seeding writes rows straight past that route, so this is the
+   * only thing standing between the demonstration and a portfolio twice its own size.
+   */
+  it('never lets two goals claim the same euros', async () => {
+    const rows = await seed();
+    const claimed = rows.goal!.flatMap((g) => g.accountIds as string[]);
+    expect(claimed.length).toBeGreaterThan(0);
+    expect(new Set(claimed).size).toBe(claimed.length);
+  });
+
+  /**
+   * Every account a goal names is one whose value is a balance somebody typed, and the
+   * seeding lands every run on today's figure. A goal funded by a priced line would hold
+   * its state at the mercy of the random walk the model draws: the thin margin of
+   * `Rénover les fenêtres` is four months wide, and a few hundred euros of market would
+   * move it into another band on a re-anchor nobody asked for.
+   */
+  it('funds its goals from typed balances alone, so a re-anchor moves no state', async () => {
+    const rows = await seed();
+    const claimed = rows.goal!.flatMap((g) => g.accountIds as string[]);
+    for (const id of claimed) {
+      const name = String(rows.account!.find((a) => a.id === id)?.name);
+      expect(
+        rows.holding!.filter((h) => h.accountId === id),
+        `${name} holds priced lines`,
+      ).toHaveLength(0);
+      expect(rows.manualBalance!.filter((b) => b.accountId === id).length, name).toBeGreaterThan(0);
+    }
+  });
+
+  /**
+   * The rhythms the goals declare are money this household could really put aside.
+   *
+   * A demonstration is read against itself: a thousand euros a month of contributions on
+   * a ledger whose operations spend nearly everything that comes in reads as a bug rather
+   * than as a plan. The ceiling is computed from that ledger rather than written down
+   * here: what the operations leave over on an average month, plus the three standing
+   * orders that are themselves savings, since a contribution can be the money already
+   * leaving for a livret.
+   */
+  it('declares no more a month than its own ledger leaves over', async () => {
+    const rows = await seed();
+    const months = new Set(rows.transaction!.map((t) => (t.date as Date).toISOString().slice(0, 7)))
+      .size;
+    const net = rows.transaction!.reduce((s, t) => s + Number(t.amount), 0) / months;
+    const capacity = net + LIVRET_A_DEPOSIT + LDDS_DEPOSIT + PEA_MONTHLY;
+    // Not an empty guard: this household really does live on less than it earns.
+    expect(capacity).toBeGreaterThan(0);
+
+    const declared = rows
+      .goal!.filter((g) => g.contributionFrequency === 'month')
+      .reduce((s, g) => s + Number(g.contributionAmount), 0);
+    expect(declared).toBeGreaterThan(0);
+    expect(declared).toBeLessThanOrEqual(capacity);
   });
 });

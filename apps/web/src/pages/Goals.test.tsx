@@ -601,6 +601,78 @@ describe('Goals: the projects', () => {
     expect(screen.getByText(/aucun rendement n'est supposé/)).toBeTruthy();
   });
 
+  /**
+   * The three ways a running goal's rhythm can land on its date, on the page.
+   *
+   * Dated from the month the test runs in rather than from a written day: the months left
+   * are counted from today, so a fixture carrying a fixed creation date would have
+   * measured a different horizon every month and changed band on its own one day.
+   *
+   * Twenty months of horizon, because a tenth of twenty is a whole two: the band falls
+   * between a slack of two months and a slack of one, where it can be pinned.
+   */
+  const madeThisMonth = () => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  };
+  const plan = (targetAmount: string) =>
+    project({
+      accountIds: [],
+      createdAt: madeThisMonth(),
+      horizonMonths: 20,
+      targetAmount,
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+
+  it('says a plan that lands with room to spare is on time, and leaves it at that', async () => {
+    // Eighteen months of contributions inside twenty: two months of slack, the band.
+    mount({ cushion: null, goals: [plan('1800.00')] });
+    await settled();
+
+    expect(screen.getByText('Dans les temps')).toBeTruthy();
+    expect(screen.queryByText('En cours')).toBeNull();
+    expect(screen.queryByText(/refermerait l'écart/)).toBeNull();
+  });
+
+  it('calls the margin thin one month before that, without a word of advice', async () => {
+    mount({ cushion: null, goals: [plan('1900.00')] });
+    await settled();
+
+    expect(screen.getByText('Marge faible')).toBeTruthy();
+    // A thin margin still lands on the date: there is no gap to close, so nothing is
+    // said about closing one.
+    expect(screen.queryByText(/refermerait l'écart/)).toBeNull();
+  });
+
+  it('measures the gap past the date, and names the two figures that close it', async () => {
+    mount({ cushion: null, goals: [plan('2100.00')] });
+    await settled();
+
+    expect(screen.getByText('En retard sur la cible')).toBeTruthy();
+    // The two levers the data supports, and no third one: the page computes and
+    // displays, so it states what would close the gap rather than telling anyone to.
+    expect(screen.getByText(/Un versement plus élevé ou une échéance plus lointaine/)).toBeTruthy();
+  });
+
+  /**
+   * A goal that states no rhythm cannot be projected, and missing data is not a state:
+   * the row says what it has always said and writes no projection at all.
+   */
+  it('falls back on the standing when there is no rhythm to project', async () => {
+    mount({
+      cushion: null,
+      goals: [project({ accountIds: [], createdAt: madeThisMonth(), horizonMonths: 20 })],
+    });
+    await settled();
+
+    expect(screen.getByText('En cours')).toBeTruthy();
+    expect(screen.queryByText(/la cible serait atteinte en/)).toBeNull();
+    for (const label of ['Dans les temps', 'Marge faible', 'En retard sur la cible']) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+  });
+
   it('says one goal is reached, and another has passed its date', async () => {
     mount({
       cushion: null,

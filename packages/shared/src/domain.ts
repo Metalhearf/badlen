@@ -517,6 +517,50 @@ export function emergencyFundStatus(covered: number, targetMonths: number): Emer
   return covered >= targetMonths * CUSHION_NEAR_SHARE ? 'ok' : 'low';
 }
 
+export type GoalTrajectory = 'onTime' | 'close' | 'behind';
+
+/**
+ * The slack a running goal keeps to read as on time, as a share of its own horizon.
+ *
+ * A share and never a number of months: three months is nothing on a twenty-year goal
+ * and everything on a one-year one, and one figure for both would make every long goal
+ * comfortable and every short one thin.
+ *
+ * A tenth, because that is what one skipped contribution in ten costs. A plan whose
+ * landing month sits inside the last tenth of its horizon no longer lands on the date if
+ * one payment in ten fails to happen; above that it still does. Nothing here claims the
+ * reader will miss one: the share is a scale for the slack, picked so the middle band is
+ * a statement the arithmetic can back rather than a feeling about three months.
+ */
+export const GOAL_CLOSE_SHARE = 0.1;
+
+/**
+ * Where a goal's stated rhythm lands against the date its reader set.
+ *
+ * `monthsToReach` is how many months of contributions still have to be made, counted from
+ * today; `monthsLeft` is how many months are left before the date, counted the same way.
+ * Both are months, so the difference is the slack, and `horizonMonths` is only the scale
+ * the slack is read on.
+ *
+ * `monthsLeft` and not the horizon: a goal set a year ago with a four-year horizon has
+ * three years left, and a rule reading the horizon would credit it with the year it has
+ * already spent.
+ *
+ * Three states and no fourth, because the question has three answers: it lands before the
+ * date with room, it lands inside the last stretch of it, it lands after. A goal with no
+ * rhythm to project, no date to project against, or no money left to cover is not a
+ * fourth answer and never reaches here; its caller says nothing instead.
+ */
+export function goalTrajectory(
+  monthsToReach: number,
+  monthsLeft: number,
+  horizonMonths: number,
+): GoalTrajectory {
+  const slack = monthsLeft - monthsToReach;
+  if (slack < 0) return 'behind';
+  return slack < horizonMonths * GOAL_CLOSE_SHARE ? 'close' : 'onTime';
+}
+
 /**
  * The two requirements a safety cushion account has to meet: no risk to the capital and
  * money available immediately. Everything but a current account and a passbook fails one

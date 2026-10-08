@@ -140,6 +140,12 @@
         "running": "En cours",
         "undated": "Sans échéance"
       },
+      "trajectory": {
+        "onTime": "Dans les temps",
+        "close": "Marge faible",
+        "behind": "En retard sur la cible"
+      },
+      "behindLevers": "Un versement plus élevé ou une échéance plus lointaine refermerait l'écart.",
       "due": "Échéance {{when}}",
       "overdueText": "L'échéance est passée. Repoussez-la ou ajustez la cible.",
       "projection": "À ce rythme, la cible serait atteinte en {{when}}.",

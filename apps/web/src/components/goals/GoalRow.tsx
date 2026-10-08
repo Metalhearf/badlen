@@ -9,6 +9,7 @@ import {
   horizonDate,
   monthsToReach,
   standingOf,
+  trajectoryOf,
   type Funding,
   type Goal,
 } from '../../lib/goals';
@@ -44,6 +45,38 @@ const STANDING_TOKEN = {
 } as const;
 
 /**
+ * The three tones a running goal's trajectory is drawn in, which take the place of the
+ * plain `running` pair above whenever the goal states both a date and a rhythm.
+ *
+ * On time keeps the running pair exactly: body ink for the words, `--brand` for the
+ * mark. A plan that holds asks for nothing, and a colour would have announced something
+ * it does not have to say. Green was tried there and is the one tone this row cannot
+ * lend: `--positive` is already "Objectif atteint", `--brand` is a green of the same
+ * family on every palette, and two greens a shade apart meaning "done" and "not done
+ * yet" is worse than no colour at all.
+ *
+ * `--gold` is the warning token, the same one a passed date wears, because a margin this
+ * thin is the state just before that one. `--negative` for a projection landing after
+ * the date is not a verdict on the reader: the words beside it state a measured gap and
+ * name the two figures that close it, and the tone only puts the row where the eye goes
+ * first, which is where the one goal still worth changing belongs. The passed date keeps
+ * `--gold` above it rather than being promoted with it: that goal has already been
+ * answered and only asks for a new date, while this one is still running and still has
+ * both levers.
+ */
+const TRAJECTORY_CLASS = {
+  onTime: STANDING_CLASS.running,
+  close: 'text-gold',
+  behind: 'text-negative',
+} as const;
+
+const TRAJECTORY_TOKEN = {
+  onTime: STANDING_TOKEN.running,
+  close: 'var(--gold)',
+  behind: 'var(--negative)',
+} as const;
+
+/**
  * One project, on one line: its mark, its name, where it stands, its share, and the two
  * amounts that share comes from.
  *
@@ -67,7 +100,9 @@ export function GoalRow({
 }) {
   const { t } = useTranslation('goals');
   const [confirm, setConfirm] = useState(false);
-  const standing = standingOf(goal, funding, new Date());
+  const today = new Date();
+  const standing = standingOf(goal, funding, today);
+  const trajectory = trajectoryOf(goal, funding, today);
   const due = dueDate(goal);
   const projection = monthsToReach(goal, funding);
 
@@ -77,7 +112,7 @@ export function GoalRow({
         <GoalBubble
           icon={goal.icon}
           size={18}
-          tone={STANDING_TOKEN[standing]}
+          tone={trajectory ? TRAJECTORY_TOKEN[trajectory] : STANDING_TOKEN[standing]}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"
         />
 
@@ -85,8 +120,20 @@ export function GoalRow({
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <h3 className="font-medium break-words">{goal.name}</h3>
-              <p className={clsx('text-xs font-medium', STANDING_CLASS[standing])}>
-                {t(`goal.card.standing.${standing}`)}
+              {/* The trajectory speaks in place of the standing rather than beside it:
+                  "Dans les temps" already says the goal is running, and a second chip
+                  saying so would cost a line of every row to repeat one word. Where there
+                  is no trajectory - no rhythm stated, no date, or a goal whose own
+                  standing is the answer - the standing is what there is to say. */}
+              <p
+                className={clsx(
+                  'text-xs font-medium',
+                  trajectory ? TRAJECTORY_CLASS[trajectory] : STANDING_CLASS[standing],
+                )}
+              >
+                {trajectory
+                  ? t(`goal.card.trajectory.${trajectory}`)
+                  : t(`goal.card.standing.${standing}`)}
                 {due && standing !== 'undated' && (
                   <span className="ml-2 font-normal text-ink-faint">
                     {t('goal.card.due', { when: formatMonthYear(due) })}
@@ -142,9 +189,13 @@ export function GoalRow({
                 <>
                   {standing === 'overdue' && ' '}
                   {t('goal.card.projection', {
-                    when: formatMonthYear(horizonDate(projection, new Date())),
+                    when: formatMonthYear(horizonDate(projection, today)),
                   })}{' '}
                   {t('goal.card.projectionAssumption')}
+                  {/* What would close the gap, and nothing past it: a larger contribution
+                      and a later date are the only two figures this arithmetic is made
+                      of, so they are the only two the page can name without advising. */}
+                  {trajectory === 'behind' && ` ${t('goal.card.behindLevers')}`}
                 </>
               )}
             </p>

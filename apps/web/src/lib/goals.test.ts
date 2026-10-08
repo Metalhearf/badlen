@@ -14,6 +14,7 @@ import {
   monthsToReach,
   standingOf,
   sumFunded,
+  trajectoryOf,
   type Goal,
 } from './goals';
 
@@ -278,6 +279,137 @@ describe('where a goal stands', () => {
         ?.toISOString()
         .slice(0, 7),
     ).toBe('2026-11');
+  });
+});
+
+/**
+ * The subtraction between the two halves of a goal, and the four silences around it.
+ *
+ * Every goal below states its own `createdAt`, because the months left are counted from
+ * today to the date and the date is counted from the day the goal was made: a fixture
+ * reusing one creation day would have tested one horizon over and over.
+ */
+describe('whether the rhythm lands on the date', () => {
+  const today = new Date('2026-08-06T00:00:00.000Z');
+  const empty: AccountRow[] = [];
+  /** A goal made this month, so the months left are its horizon. */
+  const fresh = (patch: Partial<Goal>) =>
+    goal({ createdAt: '2026-08-01T00:00:00.000Z', accountIds: [], ...patch });
+
+  it('is on time when the contributions land well before the date', () => {
+    // Twenty months left, a tenth of them is two, and eighteen months of contributions
+    // cover the target: two months of slack is the band itself, which is still on time.
+    const g = fresh({
+      horizonMonths: 20,
+      targetAmount: '1800.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBe('onTime');
+  });
+
+  it('is close when it lands inside the last tenth of the horizon', () => {
+    const g = fresh({
+      horizonMonths: 20,
+      targetAmount: '1900.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBe('close');
+  });
+
+  it('is behind from the first month past the date', () => {
+    const g = fresh({
+      horizonMonths: 20,
+      targetAmount: '2100.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBe('behind');
+  });
+
+  /**
+   * What the goal already holds shortens the projection, so the state is about the whole
+   * goal and not only about its rhythm. The same plan, with and without a funded account.
+   */
+  it('counts what the linked accounts already hold', () => {
+    const accounts = [account('livret', '1000.00')];
+    const g = goal({
+      createdAt: '2026-08-01T00:00:00.000Z',
+      horizonMonths: 20,
+      targetAmount: '2100.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+      accountIds: ['livret'],
+    });
+    expect(trajectoryOf(g, fundingOf(g, accounts), today)).toBe('onTime');
+  });
+
+  /**
+   * The months left and the horizon part company on any goal not made this month, and it
+   * is the first of the two the slack is read on.
+   */
+  it('counts the months left over the date, not the horizon it was given', () => {
+    // Made two years ago with a four-year horizon: twenty-four months left, not
+    // forty-eight, and twenty-two months of contributions to make. A slack of two
+    // against a band of 4.8 months is thin; read on the horizon it would have been
+    // twenty-six months of slack and comfortably on time.
+    const g = goal({
+      createdAt: '2024-08-01T00:00:00.000Z',
+      horizonMonths: 48,
+      targetAmount: '2200.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+      accountIds: [],
+    });
+    expect(monthsToReach(g, fundingOf(g, empty))).toBe(22);
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBe('close');
+  });
+
+  it('says nothing of a goal that states no rhythm', () => {
+    const g = fresh({ horizonMonths: 20, targetAmount: '1800.00' });
+    // Not a fourth state: there is no projection to compare, and the row falls back on
+    // its standing, which is all a goal with no contribution ever had.
+    expect(monthsToReach(g, fundingOf(g, empty))).toBeNull();
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBeNull();
+  });
+
+  it('says nothing of a goal with no date to land on', () => {
+    const g = fresh({
+      horizonMonths: null,
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+    });
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBeNull();
+  });
+
+  it('says nothing of a goal already reached, whose standing is the answer', () => {
+    const accounts = [account('livret', '20000.00')];
+    const g = goal({
+      createdAt: '2026-08-01T00:00:00.000Z',
+      horizonMonths: 20,
+      targetAmount: '1800.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+      accountIds: ['livret'],
+    });
+    expect(standingOf(g, fundingOf(g, accounts), today)).toBe('reached');
+    expect(trajectoryOf(g, fundingOf(g, accounts), today)).toBeNull();
+  });
+
+  it('says nothing of a goal whose date has already passed', () => {
+    const g = goal({
+      createdAt: '2020-01-01T00:00:00.000Z',
+      horizonMonths: 12,
+      targetAmount: '1800.00',
+      contributionAmount: '100.00',
+      contributionFrequency: 'month',
+      accountIds: [],
+    });
+    expect(standingOf(g, fundingOf(g, empty), today)).toBe('overdue');
+    // The question was asked by the date itself and answered the hard way; a projection
+    // badge beside that row would be asking it again.
+    expect(trajectoryOf(g, fundingOf(g, empty), today)).toBeNull();
   });
 });
 
