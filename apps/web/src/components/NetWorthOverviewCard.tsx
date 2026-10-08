@@ -200,9 +200,15 @@ export function NetWorthOverviewCard({
   const [mode, setMode] = useState<'net' | 'gross'>('net');
 
   const change = mode === 'gross' ? data.changeGross : data.change;
+  // The reading the reader did not pick, handed over with the one they did. The curve is
+  // compared by switching between the two, so the drawing has to frame them on one axis;
+  // given only the chosen one it framed each on itself and the switch moved nothing but
+  // the graduations. See `chartData` on `NetWorthChartCard`.
+  const other = mode === 'net' ? 'gross' : 'net';
   const chartData = data.series.map((s) => ({
     date: s.date,
     value: Number(s[mode]),
+    altValue: Number(s[other]),
     incomplete: s.incomplete,
     // Chart coordinates, which is the one place a decimal string becomes a number in
     // this app: nothing downstream of here is paid, compared or totalled as money.

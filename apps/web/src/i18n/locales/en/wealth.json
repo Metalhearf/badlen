@@ -650,7 +650,7 @@
     "variationSince": "Change since {{date}}",
     "exDeposits": "Excluding your deposits of {{amount}}.",
     "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
-    "tooltipLabel": "Net worth",
+    "otherReading": "{{label}}: the gap to the curve is the amount you owe.",
     "windowLabel": "Period shown",
     "view": {
       "label": "Chart reading",

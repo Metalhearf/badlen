@@ -650,7 +650,7 @@
     "variationSince": "Variation depuis le {{date}}",
     "exDeposits": "Hors vos versements de {{amount}}.",
     "exWithdrawals": "Hors vos retraits de {{amount}}.",
-    "tooltipLabel": "Patrimoine",
+    "otherReading": "{{label}} : l'écart avec la courbe est le montant de vos dettes.",
     "windowLabel": "Période affichée",
     "view": {
       "label": "Lecture du graphique",

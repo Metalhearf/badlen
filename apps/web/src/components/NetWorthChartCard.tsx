@@ -8,8 +8,8 @@ import { IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
-import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
-import { formatEur } from '../lib/format';
+import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
+import { chartNumber, formatEur } from '../lib/format';
 import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
@@ -91,8 +91,20 @@ export function NetWorthChartCard({
    * `incomplete` says the point was taken while at least one line had no price, so its
    * figure is understated for good. The curve draws such a point apart instead of
    * letting the dip it leaves read as a fall that happened.
+   *
+   * `altValue` is the same day read the other way round: the gross worth on a card set to
+   * net, the net worth on a card set to gross. The drawing needs it because the two
+   * readings are compared by switching between them, and a curve framed on its own values
+   * alone comes back in the same place with the same shape under either of them (see the
+   * axis below). Absent where the caller has only one reading to give.
    */
-  chartData: { date: string; value: number; incomplete: boolean; byCat?: Record<string, number> }[];
+  chartData: {
+    date: string;
+    value: number;
+    altValue?: number;
+    incomplete: boolean;
+    byCat?: Record<string, number>;
+  }[];
   /**
    * The asset categories the drawn points can be taken apart into, in the order the API
    * lists them. Null or shorter than two means there is nothing to decompose, and the
@@ -159,12 +171,34 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
-  // The axis frames the data instead of starting at zero, and an axis a few hundred euros
-  // tall on a six-figure wealth would draw the same compact label twice. See `eurAxis`.
+  /* Whether the reading the reader did not choose is a different curve at all.
+     Half a euro, because the two readings of a portfolio carrying no debt are the same
+     figure to the cent, and a rounding apart would lay a second curve exactly over the
+     first under a legend row naming a gap nobody can see. */
+  const altDrawn = useMemo(
+    () => chartData.some((p) => p.altValue !== undefined && Math.abs(p.altValue - p.value) >= 0.5),
+    [chartData],
+  );
+  /* The stretch of euros the drawing uses: both readings, and never only the drawn one.
+     An axis taken from the drawn values alone follows them. Switching from gross to net
+     lowers every point by roughly the same proportion, so the curve came back at the same
+     place with the same shape and only the graduations moved, which is nowhere a reader is
+     looking; on a portfolio carrying two loans the dropdown read as broken. Framed on the
+     two readings together, the switch moves the curve by the debts.
+
+     Still not anchored at zero: an axis a few hundred euros tall on a six-figure wealth
+     would draw the same compact label twice, and widening the frame to hold both readings
+     can only make that resolution easier, never harder. See `eurAxis`. */
   const span = useMemo<[number, number]>(() => {
-    const values = chartData.map((p) => p.value);
+    const values = chartData.flatMap((p) =>
+      altDrawn && p.altValue !== undefined ? [p.value, p.altValue] : [p.value],
+    );
     return values.length ? [Math.min(...values), Math.max(...values)] : [0, 0];
-  }, [chartData]);
+  }, [chartData, altDrawn]);
+  /* What each of the two curves is, in words: the tooltip names both and the legend names
+     the faint one, in the very words the selector above the figure is written with. */
+  const modeLabel = mode === 'net' ? t('netWorth.net') : t('netWorth.gross');
+  const altLabel = mode === 'net' ? t('netWorth.gross') : t('netWorth.net');
   const marked = hasOutagePoint(chartData);
   const stackPoints = useMemo<StackPoint[]>(
     () => chartData.map((p) => ({ ...p, parts: p.byCat ?? {} })),
@@ -304,6 +338,13 @@ export function NetWorthChartCard({
                 // away, and the reason is the same one written there: the axis frames
                 // what is drawn on it.
                 //
+                // `'auto'` on both sides and not the `span` above, although the two now
+                // cover the same euros: the keyword is what makes recharts widen the
+                // domain to its own round graduations, and a pair of numbers here would
+                // pin the top and bottom labels to the raw extremes of the data. What
+                // keeps the frame identical under either reading is that both curves are
+                // handed to the chart, so recharts' own range already spans the two.
+                //
                 // Only this reading of the card. The stacked one beside it is parts of a
                 // whole and its baseline is a real zero, so it keeps recharts' default.
                 domain={['auto', 'auto']}
@@ -313,11 +354,15 @@ export function NetWorthChartCard({
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
-                formatter={eurTooltip(t('netWorth.tooltipLabel'))}
+                // Each row named after its own curve, which is what tells the two
+                // readings apart at a date: a single shared label was enough while the
+                // bubble could only ever hold one amount.
+                formatter={(v: unknown, name: unknown) => [formatEur(chartNumber(v)), String(name)]}
               />
               <Area
                 type="monotone"
                 dataKey="value"
+                name={modeLabel}
                 stroke="var(--brand)"
                 strokeWidth={2}
                 fill={`url(#${gradientId})`}
@@ -329,13 +374,39 @@ export function NetWorthChartCard({
                 baseValue="dataMin"
                 dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
               />
+              {/* The reading the reader did not choose, laid faint over the band so the
+              gap between the two is on screen rather than only in the header: that gap is
+              the debts, which is the same drawing the stacked view beside it makes of the
+              same pair. It is what makes the selector above visibly do something, the
+              bold curve changing track under it; the axis already frames both, so the
+              move is honest rather than a redrawing at a new scale.
+
+              Off the chart entirely where the two readings coincide: a portfolio with no
+              debt would otherwise carry a second curve exactly under the first. */}
+              {altDrawn && (
+                <Line
+                  type="monotone"
+                  dataKey="altValue"
+                  name={altLabel}
+                  stroke="var(--ink-faint)"
+                  strokeWidth={1.5}
+                  dot={false}
+                  activeDot={false}
+                  isAnimationActive={false}
+                />
+              )}
               {/* Laid over the filled band rather than cutting it: an area cannot be
               split the way a line can, so the stretches that touch a point taken
               during an outage are redrawn dashed on top, with a hollow ring on the
-              point itself. Shape and stroke, never a hue. */}
+              point itself. Shape and stroke, never a hue.
+
+              `tooltipType` because this line is the chosen curve a second time, over the
+              marked stretches only: named in the bubble it would print the hovered amount
+              twice on the very points the bubble already has a sentence about. */}
               <Line
                 type="monotone"
                 dataKey="outageValue"
+                tooltipType="none"
                 stroke="var(--ink)"
                 strokeWidth={2}
                 strokeDasharray={outageDash}
@@ -346,11 +417,35 @@ export function NetWorthChartCard({
               />
             </AreaChart>
           </ChartFrame>
-          {/* Only when the curve carries a mark, and right under it, because that is what
-          it explains. A legend for something nobody can see is noise. */}
-          {marked && (
+          {/* Only what is on the drawing, and right under it, because that is what it
+          explains. A legend for something nobody can see is noise. */}
+          {(altDrawn || marked) && (
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">
-              <OutageLegendItem color="var(--ink)" />
+              {altDrawn && (
+                <li className="flex items-center gap-2">
+                  {/* The very stroke used on the curve rather than a colour chip, which is
+                      the rule the outage mark beside it is drawn by: the reader compares a
+                      picture to a picture. */}
+                  <svg
+                    aria-hidden="true"
+                    width="26"
+                    height="10"
+                    viewBox="0 0 26 10"
+                    className="shrink-0 overflow-visible"
+                  >
+                    <line
+                      x1="0"
+                      y1="5"
+                      x2="26"
+                      y2="5"
+                      stroke="var(--ink-faint)"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                  <span>{t('netWorth.otherReading', { label: altLabel })}</span>
+                </li>
+              )}
+              {marked && <OutageLegendItem color="var(--ink)" />}
             </ul>
           )}
         </>
