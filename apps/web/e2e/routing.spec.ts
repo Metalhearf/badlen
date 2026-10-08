@@ -105,6 +105,11 @@ test.describe('routing', () => {
       // no segment either.
       ['/immobilier/biens', '/immobilier'],
       ['/outils', '/outils/simulateur-patrimoine'],
+      // The mortgage calculator became two, one per half of the question it held behind
+      // a chip, so its own address is now an alias rather than a calculator. It is in
+      // bookmarks and in the documentation site, and the fallback it would otherwise
+      // take lands on the wealth simulator, which has nothing to do with a loan.
+      ['/outils/pret-immobilier', '/outils/mensualite-pret'],
       ['/apprendre/cours', '/apprendre'],
       // The categories page is a redirect: its donut is on the dashboard and its tree
       // and rules are a settings tab. There is no sidebar entry, so this address is

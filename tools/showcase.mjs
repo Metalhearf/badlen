@@ -449,7 +449,7 @@ const SHOTS = [
   {
     name: 'outils-interets',
     route: 'outils/interets-composes',
-    about: 'the ten calculators, and the one open: its fields, and the curve they draw',
+    about: 'the eleven calculators, and the one open: its fields, and the curve they draw',
     // The tab bar is in the frame because the sentence beside this image counts the
     // calculators, and a panel on its own would show one.
     frame: {

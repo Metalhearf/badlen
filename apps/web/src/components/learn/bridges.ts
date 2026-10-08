@@ -48,10 +48,11 @@ export const COURSE_BRIDGES: Record<string, Bridge> = {
     anchor: ['Consommer le capital', 'Spending the capital'],
   },
   // Borrowing capacity from the HCSF debt-service ceiling, and the full cost of
-  // the loan: the two modes of the mortgage simulator. The figure is not written
-  // here; `HCSF_MAX_DEBT_RATIO_PCT` holds it, with the decision that set it.
+  // the loan: one calculator each, where the section used to meet a single entry
+  // opening on the instalment. The figure is not written here;
+  // `HCSF_MAX_DEBT_RATIO_PCT` holds it, with the decision that set it.
   'immobilier-et-credit#1': {
-    tools: ['pret-immobilier'],
+    tools: ['mensualite-pret', 'capacite-emprunt'],
     anchor: ['Le levier et le coût complet de la dette', 'Leverage and the full cost of debt'],
   },
   // The savings rate as the one variable a household sets, which is exactly the

@@ -1,6 +1,6 @@
 ---
 title: Simulators
-description: 'Ten standalone calculators at /outils: what each one answers, what they assume, and where their figures are kept.'
+description: 'Eleven standalone calculators at /outils: what each one answers, what they assume, and where their figures are kept.'
 sidebar:
   order: 8
 ---
@@ -8,33 +8,41 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../components/docs/Screenshot.astro';
 
-**Simulators**, at `/outils`, holds ten calculators in one place: a rail lists them, the
-selected one fills the panel beside it, and the address names it. Each has its own URL, so
-one can be bookmarked or linked to directly.
+**Simulators**, at `/outils`, holds eleven calculators in one place: a rail lists them,
+the selected one fills the panel beside it, and the address names it. Each has its own URL,
+so one can be bookmarked or linked to directly.
 
 They are scratch pads, not reports. Only one of them reads your accounts.
 
-## Ten calculators, one by one
+## Eleven calculators, one by one
 
-| Simulator | What it answers | Address |
-| --- | --- | --- |
-| **Wealth simulator** | The monthly passive income your wealth could pay, after tax and inflation. | `/outils/simulateur-patrimoine` |
-| **Compound interest** | What an initial capital plus a monthly effort becomes at a given rate. | `/outils/interets-composes` |
-| **Savings goal** | The monthly saving needed to reach a target by a date. | `/outils/objectif-epargne` |
-| **Monte Carlo** | The same projection, replayed across 3,000 randomly drawn markets. | `/outils/monte-carlo` |
-| **Mortgage** | A monthly payment and a loan's total cost, or the amount you could borrow: two modes, one chip switches them. | `/outils/pret-immobilier` |
-| **Monthly budget** | A budget drawn as a flow, from figures you type. | `/outils/budget-mensuel` |
-| **Gross to net salary** | What is left of a French private-sector salary once employee contributions are taken. | `/outils/salaire-brut-net` |
-| **Salary against inflation** | What your salary still buys, against the consumer prices Insee has published since 1996. | `/outils/salaire-et-inflation` |
-| **Monetary erosion** | What inflation takes from a capital's purchasing power. | `/outils/erosion-monetaire` |
-| **Rule of 72** | Roughly how long a capital takes to double. | `/outils/regle-72` |
+The rail files them under the three questions a reader arrives with, and the table below
+follows it: growing a capital, then an income and what it still buys, then borrowing.
+
+| Family | Simulator | What it answers | Address |
+| --- | --- | --- | --- |
+| Growing a capital | **Wealth simulator** | The monthly passive income your wealth could pay, after tax and inflation. | `/outils/simulateur-patrimoine` |
+| Growing a capital | **Compound interest** | What an initial capital plus a monthly effort becomes at a given rate. | `/outils/interets-composes` |
+| Growing a capital | **Savings goal** | The monthly saving needed to reach a target by a date. | `/outils/objectif-epargne` |
+| Growing a capital | **Monte Carlo** | The same projection, replayed across 3,000 randomly drawn markets. | `/outils/monte-carlo` |
+| Growing a capital | **Rule of 72** | Roughly how long a capital takes to double. | `/outils/regle-72` |
+| Income and purchasing power | **Monthly budget** | A budget drawn as a flow, from figures you type. | `/outils/budget-mensuel` |
+| Income and purchasing power | **Gross to net salary** | What is left of a French private-sector salary once employee contributions are taken. | `/outils/salaire-brut-net` |
+| Income and purchasing power | **Salary against inflation** | What your salary still buys, against the consumer prices Insee has published since 1996. | `/outils/salaire-et-inflation` |
+| Income and purchasing power | **Monetary erosion** | What inflation takes from a capital's purchasing power. | `/outils/erosion-monetaire` |
+| Borrowing | **Loan payment** | A monthly payment and what a loan costs in total. | `/outils/mensualite-pret` |
+| Borrowing | **Borrowing capacity** | How much you could borrow, from your income and your existing debts. | `/outils/capacite-emprunt` |
 
 The addresses stay French: they are bookmarked and linked from the course shipped with
 the product, at `/apprendre`, which [Learn](/docs/planning/learn/) describes.
 
+The last two were one entry, `/outils/pret-immobilier`, with a chip switching between the
+two halves - which meant the rail never named the second one. That address still answers:
+it redirects to `/outils/mensualite-pret`, the half it used to open on.
+
 <Screenshot
   name="outils-interets"
-  alt="The simulators screen: a rail of the ten calculators with Compound interest selected, and its panel beside it holding the fields and the curve they draw."
+  alt="The simulators screen: a rail of the eleven calculators, grouped under three family names, with Compound interest selected, and its panel beside it holding the fields and the curve they draw."
 />
 
 ## Their assumptions

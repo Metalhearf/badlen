@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { TOOLS } from '../components/tools/registry';
+import { TOOLS, TOOL_ALIASES, TOOL_FAMILIES } from '../components/tools/registry';
 import { CardSkeleton, TabsRail } from '../components/ui';
 import { signalAchievement } from '../lib/achievements';
 
@@ -13,7 +13,13 @@ export function Tools() {
   const { t } = useTranslation('tools');
   const { slug } = useParams();
   const tool = TOOLS.find((x) => x.slug === slug);
-  if (!tool) return <Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />;
+  // An address that is no longer a calculator but used to be one goes to the calculator
+  // that took it over (`TOOL_ALIASES`), and only an address that never named anything
+  // falls back to the first entry of the rail.
+  if (!tool) {
+    const moved = slug != null ? TOOL_ALIASES[slug] : undefined;
+    return <Navigate to={`/outils/${moved ?? TOOLS[0]!.slug}`} replace />;
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -28,7 +34,7 @@ export function Tools() {
       {/* The rail beside the panel, and above it on a phone: the app's own shape for
           a list of places with no room, rather than a second one written here. The
           rail this replaces scrolled sideways under `md` with no visible edge, and
-          ten calculators do not sit side by side on a phone: measured at 390 px, back
+          eleven calculators do not sit side by side on a phone: measured at 390 px, back
           when there were eight, it hid 904 px of itself and six of those eight
           entirely, so a reader opening the simulators saw a handful of tools and no
           sign the others existed.
@@ -38,8 +44,16 @@ export function Tools() {
       <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
         <TabsRail
           className="sm:border-r sm:border-line sm:pr-2"
-          items={TOOLS.map(({ slug: s, labelKey, icon: Icon }) => ({
+          items={TOOLS.map(({ slug: s, labelKey, icon: Icon, family }, i) => ({
             key: s,
+            // The family's name, written once, above the first calculator filed under
+            // it. `TOOLS` is sorted by family, so the first of each is the one whose
+            // predecessor is filed somewhere else - and the very first entry has no
+            // predecessor at all.
+            groupLabel:
+              family === TOOLS[i - 1]?.family
+                ? undefined
+                : t(TOOL_FAMILIES.find((f) => f.key === family)!.labelKey),
             label: (
               <>
                 <Icon width={17} height={17} className="shrink-0" />

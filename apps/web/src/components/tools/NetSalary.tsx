@@ -6,7 +6,6 @@ import {
   payrollBreakdown,
 } from '@badlen/shared';
 import { Trans, useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK, IN_FRONT } from '../../lib/chart';
 import { spellDate } from '../../lib/date';
@@ -16,7 +15,7 @@ import { NumberField, Pill, SourceNote, ToolShell, TOOL_COLORS } from './toolkit
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { IconCaretUp } from '../icons';
-import { Button, Card, Chip, Switch } from '../ui';
+import { Button, Card, Chip, LinkPill, Switch } from '../ui';
 
 /**
  * Gross to net, for one employee of the French private sector.
@@ -535,28 +534,29 @@ export function NetSalary() {
           detail={(t('netSalary.sources', { returnObjects: true }) as string[]).join('\n')}
         />
 
-        {/* A link and no pre-fill. A figure carried between two calculators is a figure
-            whose origin the reader can no longer see, and there is no shared store
-            between them to carry it in anyway. */}
-        <p className="mt-3 text-center text-xs">
-          {/* `inline-flex` and not `inline`: an inline box takes the height of its line
-              and the floor cannot grow it, which left this link 15 px tall under a
-              finger. */}
-          <Link
-            to="/outils/budget-mensuel"
-            className="inline-flex items-center text-brand hover:underline pointer-coarse:min-h-11"
-          >
-            {t('netSalary.toBudget')}
-          </Link>
-        </p>
+        {/* A way out and no pre-fill. A figure carried between two calculators is a
+            figure whose origin the reader can no longer see, and there is no shared
+            store between them to carry it in anyway.
+
+            `LinkPill` is the house affordance for a door out of the page: the bordered
+            pill with an arrow the Learn area draws its cross references with, so a
+            reader who has met one anywhere in the application knows this one leads
+            somewhere rather than doing something here. The 44px floor under a thumb
+            comes with it, where the text link this replaces had to ask for it by hand
+            and say why. */}
+        <div className="mt-3 flex justify-center">
+          <LinkPill to="/outils/budget-mensuel">{t('netSalary.toBudget')}</LinkPill>
+        </div>
       </Card>
     </div>
   );
 }
 
 /**
- * A two-state choice drawn as the pair of chips the mortgage simulator already uses for
- * its mode, with `aria-pressed` so the state is announced rather than only drawn.
+ * A two-state choice drawn as the pair of chips the mortgage simulator used to switch
+ * between its two modes, before each of those modes became a calculator of its own and
+ * the chip went with them, with `aria-pressed` so the state is announced rather than
+ * only drawn.
  */
 function ChipGroup<T extends string | boolean>({
   label,

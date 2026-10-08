@@ -1,6 +1,6 @@
 ---
 title: Simulateurs
-description: "Dix calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
+description: "Onze calculatrices autonomes sur /outils : ce que chacune répond, ce qu'elles supposent, et où leurs chiffres sont conservés."
 sidebar:
   order: 8
 ---
@@ -8,35 +8,45 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
-**Simulateurs**, sur `/outils`, réunit dix calculatrices au même endroit : un rail les
+**Simulateurs**, sur `/outils`, réunit onze calculatrices au même endroit : un rail les
 liste, celle qui est sélectionnée remplit le panneau à côté, et l'adresse la nomme.
 Chacune a sa propre adresse, donc on peut en marquer une en favori ou y renvoyer
 directement.
 
 Ce sont des brouillons, pas des rapports. Une seule d'entre elles lit vos comptes.
 
-## Dix calculatrices, une par une
+## Onze calculatrices, une par une
 
-| Simulateur | Ce qu'il répond | Adresse |
-| --- | --- | --- |
-| **Patrimoine futur** | Le revenu passif mensuel que votre patrimoine pourrait verser, après impôt et inflation. | `/outils/simulateur-patrimoine` |
-| **Intérêts composés** | Ce que deviennent un capital initial et un effort mensuel à un taux donné. | `/outils/interets-composes` |
-| **Objectif d'épargne** | L'épargne mensuelle nécessaire pour atteindre une cible à une date. | `/outils/objectif-epargne` |
-| **Monte-Carlo** | La même projection, rejouée sur 3 000 marchés tirés au sort. | `/outils/monte-carlo` |
-| **Prêt immobilier** | Une mensualité et le coût total d'un crédit, ou ce que vous pourriez emprunter : deux modes, qu'une puce fait basculer. | `/outils/pret-immobilier` |
-| **Budget mensuel** | Un budget tracé en flux, à partir de chiffres que vous saisissez. | `/outils/budget-mensuel` |
-| **Salaire brut en net** | Ce qui reste d'un salaire du privé une fois les cotisations salariales retirées. | `/outils/salaire-brut-net` |
-| **Salaire et inflation** | Ce que votre salaire achète encore, face aux prix à la consommation que l'Insee publie depuis 1996. | `/outils/salaire-et-inflation` |
-| **Érosion monétaire** | Ce que l'inflation retire au pouvoir d'achat d'un capital. | `/outils/erosion-monetaire` |
-| **Règle des 72** | À peu près le temps qu'un capital met à doubler. | `/outils/regle-72` |
+Le rail les range sous les trois questions avec lesquelles un lecteur arrive, et le
+tableau ci-dessous le suit : faire grandir un capital, puis un revenu et ce qu'il achète
+encore, puis emprunter.
+
+| Famille | Simulateur | Ce qu'il répond | Adresse |
+| --- | --- | --- | --- |
+| Faire grandir un capital | **Patrimoine futur** | Le revenu passif mensuel que votre patrimoine pourrait verser, après impôt et inflation. | `/outils/simulateur-patrimoine` |
+| Faire grandir un capital | **Intérêts composés** | Ce que deviennent un capital initial et un effort mensuel à un taux donné. | `/outils/interets-composes` |
+| Faire grandir un capital | **Objectif d'épargne** | L'épargne mensuelle nécessaire pour atteindre une cible à une date. | `/outils/objectif-epargne` |
+| Faire grandir un capital | **Monte-Carlo** | La même projection, rejouée sur 3 000 marchés tirés au sort. | `/outils/monte-carlo` |
+| Faire grandir un capital | **Règle des 72** | À peu près le temps qu'un capital met à doubler. | `/outils/regle-72` |
+| Revenus et pouvoir d'achat | **Budget mensuel** | Un budget tracé en flux, à partir de chiffres que vous saisissez. | `/outils/budget-mensuel` |
+| Revenus et pouvoir d'achat | **Salaire brut en net** | Ce qui reste d'un salaire du privé une fois les cotisations salariales retirées. | `/outils/salaire-brut-net` |
+| Revenus et pouvoir d'achat | **Salaire et inflation** | Ce que votre salaire achète encore, face aux prix à la consommation que l'Insee publie depuis 1996. | `/outils/salaire-et-inflation` |
+| Revenus et pouvoir d'achat | **Érosion monétaire** | Ce que l'inflation retire au pouvoir d'achat d'un capital. | `/outils/erosion-monetaire` |
+| Emprunter | **Mensualité de prêt** | Une mensualité, et ce qu'un crédit coûte au total. | `/outils/mensualite-pret` |
+| Emprunter | **Capacité d'emprunt** | Ce que vous pourriez emprunter, depuis vos revenus et vos charges. | `/outils/capacite-emprunt` |
 
 Les adresses restent françaises : elles sont mises en favori et liées depuis le cours
 livré avec le produit, sur `/apprendre`, que décrit
 [Apprendre](/fr/docs/planning/learn/).
 
+Les deux dernières n'en faisaient qu'une, `/outils/pret-immobilier`, avec une puce pour
+passer d'une moitié à l'autre, et le rail ne nommait donc jamais la seconde. Cette adresse
+répond toujours : elle redirige vers `/outils/mensualite-pret`, la moitié sur laquelle
+elle s'ouvrait.
+
 <Screenshot
   name="outils-interets"
-  alt="La page Simulateurs : un rail des dix calculatrices avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
+  alt="La page Simulateurs : un rail des onze calculatrices, rangées sous trois noms de famille, avec Intérêts composés sélectionnée, et à côté son panneau portant les champs et la courbe qu'ils dessinent."
 />
 
 ## Leurs hypothèses

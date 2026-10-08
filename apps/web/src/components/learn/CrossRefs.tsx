@@ -1,7 +1,6 @@
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { IconArrowRight } from '../icons';
+import { LinkPill } from '../ui';
 import { crossRefHref, crossRefLabel, type CrossRef } from './crossRefs';
 
 /**
@@ -38,15 +37,13 @@ export function CrossRefs({ refs, className }: { refs: CrossRef[]; className?: s
       {refs.map((ref) => {
         const label = crossRefLabel(ref, i18n.language);
         return (
-          <Link
+          <LinkPill
             key={`${ref.to}-${label}`}
             to={crossRefHref(ref, i18n.language)}
             aria-label={t(OPENS[ref.to], { title: label })}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
           >
             {label}
-            <IconArrowRight width={12} height={12} className="text-ink-faint" />
-          </Link>
+          </LinkPill>
         );
       })}
     </div>

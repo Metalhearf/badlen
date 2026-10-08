@@ -99,12 +99,16 @@ test('a category opens on the accounts it holds', async ({ page }) => {
   );
 });
 
-// Simulators are one hub page with a rail of tabs; pick the mortgage tool there.
-test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {
+// Simulators are one hub page with a rail of tabs. The two halves of the property
+// question are two entries of that rail, under the family that names them, where they
+// used to be one entry and a chip the rail could not show.
+test('opens each half of the property question from the rail', async ({ page }) => {
   await page.getByRole('link', { name: 'Simulateurs', exact: true }).click();
-  await page.getByRole('tab', { name: 'Prêt immobilier', exact: true }).click();
-  await expect(page).toHaveURL(/\/outils\/pret-immobilier$/);
-  await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();
+  await page.getByRole('tab', { name: 'Mensualité de prêt', exact: true }).click();
+  await expect(page).toHaveURL(/\/outils\/mensualite-pret$/);
+
+  await page.getByRole('tab', { name: "Capacité d'emprunt", exact: true }).click();
+  await expect(page).toHaveURL(/\/outils\/capacite-emprunt$/);
   await expect(page.getByText('Mensualité maximale')).toBeVisible();
 });
 

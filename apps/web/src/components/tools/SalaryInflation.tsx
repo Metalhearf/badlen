@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { Area, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS } from '../../lib/chart';
 import {
@@ -16,7 +15,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 import { IconClose, IconPlus } from '../icons';
-import { Chip } from '../ui';
+import { Chip, LinkPill } from '../ui';
 import { PRICE_INDEX } from './priceIndex';
 import { salaryAgainstPrices, type SalaryLine } from './salaryInflation';
 import { MonthField, NumberField, SourceNote, ToolShell } from './toolkit';
@@ -253,19 +252,26 @@ export function SalaryInflation() {
           />
           <div className="-mt-3 flex flex-col gap-1">
             <p className="text-xs text-ink-faint">{t('salaryInflation.field.currentHint')}</p>
-            {/* A link and no carried figure, and only on the gross: the reader who pressed
-                it is the one the calculator next door was written for, and a figure that
-                travels between two simulators is a figure whose origin the reader can no
-                longer see. The two tools share no store to carry one in either. */}
+            {/* A way out and no carried figure, and only on the gross: the reader who
+                pressed it is the one the calculator next door was written for, and a
+                figure that travels between two simulators is a figure whose origin the
+                reader can no longer see. The two tools share no store to carry one in
+                either.
+
+                `LinkPill` is the house affordance for a door out of the page, the same
+                one the Learn area draws its cross references with.
+
+                `self-start` is not decoration: the column around it is a `flex flex-col`,
+                whose items stretch by default, and a stretched pill is a full-width bar
+                rather than a button. With it the pill is 164px wide wherever it is drawn.
+                The narrowest this column gets is 198px, at a 1024px window: the shell is
+                still two columns there (`max-lg:` turns at 1024) and the app's sidebar is
+                already out, which is a tighter box than the phone's 292px. Measured from
+                390 to 1600px of window: one line, never stretched, never overflowing. */}
             {basis === 'gross' && (
-              <p className="text-xs">
-                <Link
-                  to="/outils/salaire-brut-net"
-                  className="inline-flex items-center text-brand hover:underline pointer-coarse:min-h-11"
-                >
-                  {t('salaryInflation.field.toNetSalary')}
-                </Link>
-              </p>
+              <LinkPill to="/outils/salaire-brut-net" className="self-start">
+                {t('salaryInflation.field.toNetSalary')}
+              </LinkPill>
             )}
           </div>
 

@@ -25,9 +25,14 @@
       "desc": "Voyez le revenu passif mensuel que votre patrimoine peut générer."
     },
     "mortgage": {
-      "label": "Prêt immobilier",
-      "title": "Prêt immobilier et capacité d'emprunt",
-      "desc": "Estimez vos mensualités, le coût d'un crédit, ou ce que vous pouvez emprunter."
+      "label": "Mensualité de prêt",
+      "title": "Mensualité et coût d'un prêt",
+      "desc": "Estimez vos mensualités et ce qu'un crédit coûte au total."
+    },
+    "borrowing": {
+      "label": "Capacité d'emprunt",
+      "title": "Capacité d'emprunt",
+      "desc": "Estimez ce que vous pouvez emprunter, depuis vos revenus et vos charges."
     },
     "budget": {
       "label": "Budget mensuel",
@@ -63,6 +68,11 @@
       "label": "Salaire et inflation",
       "title": "Votre salaire face à l'inflation",
       "desc": "Mesurez ce que votre salaire achète encore, face aux prix publiés par l'Insee."
+    },
+    "family": {
+      "grow": "Faire grandir un capital",
+      "income": "Revenus et pouvoir d'achat",
+      "borrow": "Emprunter"
     }
   },
   "netSalary": {
@@ -297,10 +307,6 @@
       "ratio": "Endettement"
     },
     "note": "Règle HCSF : mensualités au plus {{ratio}} % des revenus nets. Hors reste à vivre et apport."
-  },
-  "property": {
-    "modePayment": "Mensualités",
-    "modeCapacity": "Capacité d'emprunt"
   },
   "hub": {
     "title": "Simulateurs"

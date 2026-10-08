@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { NavLink, useMatch } from 'react-router';
+import { Link, NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
 import {
   dateInputPattern,
@@ -23,7 +23,7 @@ import {
 import { useDateFormat, type DateFormat } from '../lib/preferences';
 import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { useEscapeLayer } from '../lib/useDialogFocus';
-import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
+import { IconArrowRight, IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
@@ -144,9 +144,17 @@ export interface TabItem<T extends string> {
   /**
    * This entry opens a second kind of destination, and the rail says so above it.
    * Honoured by `TabsRail` in its `wrap` shape; ignored by the bar and by the `grid`
-   * rail, neither of which has a group.
+   * rail, which says it with `groupLabel` instead.
    */
   startsGroup?: boolean;
+  /**
+   * This entry opens a family of destinations, and the rail writes the family's name
+   * above it. Honoured by `TabsRail` in its `grid` shape, which has a column to write
+   * one in; ignored by the bar and by the `wrap` rail, where the entries are chips in a
+   * row and a name between two of them would read as a third chip, so that shape draws
+   * the plain rule `startsGroup` asks for instead.
+   */
+  groupLabel?: string;
 }
 /**
  * One entry of the rail beside the content, which is also what a tab of the bar above
@@ -328,6 +336,25 @@ export function TabsRail<T extends string>({
               role="presentation"
               className="max-xl:mx-1 max-xl:w-px max-xl:self-stretch max-xl:bg-line xl:my-1 xl:border-t xl:border-line"
             />
+          )}
+          {/* The named family of the `grid` shape (`groupLabel`), written where the plain
+              rule above would go. It takes the whole width on the phone grid, or it would
+              sit in one of the two columns with a calculator beside it.
+
+              `aria-hidden`, like the rule above it: a `tablist` owns tabs, and a name
+              inside it that is neither a tab nor hidden is counted as content of the list
+              by the ARIA validators and read out between two entries by a screen reader.
+              What it would say is already in the entries - "Capacité d'emprunt" names
+              itself without the heading over it - so the family stays a scanning aid for
+              the eye and the list stays eleven tabs for everyone else. */}
+          {it.groupLabel != null && layout === 'grid' && (
+            <div
+              role="presentation"
+              aria-hidden="true"
+              className="px-3 pt-4 pb-1 font-mono text-[11px] tracking-wide text-ink-faint uppercase first:pt-0 max-sm:col-span-2"
+            >
+              {it.groupLabel}
+            </div>
           )}
           <TabLink
             item={it}
@@ -1438,6 +1465,55 @@ export function Chip({
       )}
       {...props}
     />
+  );
+}
+
+/**
+ * A link that says it leads elsewhere: a bordered pill with an arrow, the house
+ * affordance for "this is a door, not a word".
+ *
+ * It was drawn four times before it was a component - the Learn area's cross-reference
+ * row, the Monte-Carlo sources, the cushion card's way back into the course, and now the
+ * links between two calculators - with the same thirteen utilities copied each time.
+ * Three of those copies had the same reason for not reusing the first: `CrossRefs` reads
+ * its wording from the `learn` namespace, which is registered lazily and carries the whole
+ * course text, so a page outside the Learn area that rendered it would either show raw
+ * keys or pull several hundred kilobytes of chapters into its own bundle. That reason is
+ * about where the words come from and never about how the pill is drawn, which is why the
+ * drawing is the part that moves here: the callers keep their own namespace and their own
+ * data, and stop keeping their own class list.
+ *
+ * The text alone rarely says what it opens - a section title, a glossary term, a
+ * calculator's name - so every caller passes an `aria-label` naming the kind of
+ * destination, in its own words.
+ *
+ * `pointer-coarse:min-h-11` and `inline-flex`, not `inline`: an inline box takes the
+ * height of its line and the 44px floor cannot grow it, which left one of these links
+ * 15px tall under a finger.
+ */
+export function LinkPill({
+  to,
+  children,
+  className,
+  ...props
+}: {
+  to: string;
+  children: ReactNode;
+  className?: string;
+  'aria-label'?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className={clsx(
+        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11',
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <IconArrowRight width={12} height={12} className="text-ink-faint" />
+    </Link>
   );
 }
 

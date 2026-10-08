@@ -24,11 +24,10 @@ import {
   type CalibrationRow,
   type OrderingPoint,
 } from '../../lib/monteCarlo';
-import { Button, Card, Loading, SectionTitle } from '../ui';
+import { Button, Card, LinkPill, Loading, SectionTitle } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
-import { IconArrowRight } from '../icons';
 import {
   MONTE_CARLO_SOURCES,
   crossRefHref,
@@ -399,12 +398,13 @@ export function MonteCarlo() {
 /**
  * The way back to the lesson this simulator puts to the test.
  *
- * Shaped like the Learn area's own `CrossRefs` row and deliberately not using it: that
- * component reads its wording from the `learn` namespace, which is registered lazily by
- * the Learn chunk and carries the whole course text, so rendering it here would either
- * show raw keys or drag several hundred kilobytes of chapters into a simulator. The
- * references themselves are the shared ones, declared where the integrity check lives,
- * exactly as the Objectifs page does it in `goals/LearnLink`.
+ * Drawn by the house `LinkPill`, like the Learn area's own `CrossRefs` row, and
+ * deliberately not using that component: it reads its wording from the `learn`
+ * namespace, which is registered lazily by the Learn chunk and carries the whole course
+ * text, so rendering it here would either show raw keys or drag several hundred
+ * kilobytes of chapters into a simulator. What the two share is the pill, which carries
+ * no words. The references themselves are the shared ones, declared where the integrity
+ * check lives, exactly as the Objectifs page does it in `goals/LearnLink`.
  */
 function Sources() {
   const { t, i18n } = useTranslation('tools');
@@ -416,7 +416,7 @@ function Sources() {
       {MONTE_CARLO_SOURCES.map((reference: CrossRef) => {
         const label = crossRefLabel(reference, i18n.language);
         return (
-          <Link
+          <LinkPill
             key={label}
             to={crossRefHref(reference, i18n.language)}
             // The title alone does not say what it leads to, so the kind is repeated in
@@ -427,11 +427,9 @@ function Sources() {
                 : 'monteCarlo.sources.openTerm',
               { title: label },
             )}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
           >
             {label}
-            <IconArrowRight width={12} height={12} className="text-ink-faint" />
-          </Link>
+          </LinkPill>
         );
       })}
     </div>
