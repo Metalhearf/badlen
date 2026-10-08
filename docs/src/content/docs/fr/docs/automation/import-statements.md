@@ -40,7 +40,7 @@ envoie un est refusé, de même qu'un chiffre qui dépasse ce qu'une colonne mon
 
 Un envoi est pris en entier ou pas du tout. Une seule ligne que le schéma refuse refuse l'envoi, et
 le refus nomme la ligne par son rang dans ce que vous avez envoyé et dit ce qui cloche dans la
-valeur — rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
+valeur. Rien n'a été écrit, les lignes peuvent donc être corrigées et le même envoi renvoyé.
 
 Le schéma accepte aussi `type` et `counterparty`, mais l'import ne les écrit pas sur la ligne. Il
 ne prend aucune catégorie : la façon dont une opération est rangée est le travail de l'application

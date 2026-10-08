@@ -118,11 +118,11 @@ Point your client at the files and ask it, in plain words, to import them into B
 normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
 its questions with you, then calls `import_transactions` once you have answered.
 Re-running the same statement is safe: duplicates are skipped. That covers operations and
-nothing else — a held line added twice is added twice, as above. What that second call does
+nothing else. A held line added twice is added twice, as above. What that second call does
 with the batch is on the [import page](/docs/automation/import-statements/).
 
 **One statement is one call.** Duplicate detection does not cross calls: two identical
-operations on the same day — two card payments to the same merchant, for the same amount —
+operations on the same day (two card payments to the same merchant, for the same amount)
 are told apart by their rank inside the batch. A statement split over several calls
 therefore loses one of each identical pair, and the answer calls it a duplicate it skipped,
 which looks like the protection working. Send a statement whole.
@@ -136,7 +136,7 @@ which looks like the protection working. Send a statement whole.
 | `400` on an amount | Amounts travel as decimal strings; a JSON number is refused outright |
 | `400` on a date | A date is ten characters, `YYYY-MM-DD`, a day the calendar has, and no later than tomorrow |
 | `400` naming a line | One line of the batch was refused. The message gives its rank in the batch and what is wrong with the value, and nothing was written: correct those lines and send the same batch again |
-| `Cannot reach Badlen at …` | Nothing answered at that address. The message quotes the one it tried and says whether it came from `BADLEN_URL` or from the default, so check the instance is running and that the port is the one it serves on — this is the first failure most readers meet |
+| `Cannot reach Badlen at …` | Nothing answered at that address. The message quotes the one it tried and says whether it came from `BADLEN_URL` or from the default, so check the instance is running and that the port is the one it serves on. This is the first failure most readers meet |
 
 Every route the tools reach is written out in the
 [REST API reference](/docs/automation/api-reference/),

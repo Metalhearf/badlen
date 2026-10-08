@@ -40,7 +40,7 @@ is refused, and so is a figure past what a money column holds.
 
 A batch is taken whole or not at all. One line the schema turns down refuses the batch, and
 the refusal names the line by its rank in what you sent and says what is wrong with the
-value — nothing was written, so the lines can be corrected and the same batch sent again.
+value. Nothing was written, so the lines can be corrected and the same batch sent again.
 
 The schema also accepts `type` and `counterparty`, but the import does not write them onto
 the line. It takes no category at all: how an operation is filed is the application's own

@@ -102,7 +102,7 @@ docker compose up -d --build
 Those three lines are empty on purpose, and nothing generates them for you: a secret shipped in an
 example file is a secret every installation shares. The stack refuses to start while any of them is
 empty, and says which one and which command fills it. Back `SECRET_ENCRYPTION_KEY` up with the
-database and keep it — [restoring under another key](https://badlen.fr/docs/administration/encryption-key/)
+database and keep it: [restoring under another key](https://badlen.fr/docs/administration/encryption-key/)
 is what a lost one costs.
 
 Then open **`http://localhost:8080`** and create your account: the first one created becomes the

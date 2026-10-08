@@ -117,12 +117,12 @@ contre la répétition, ce qu'il vaut mieux savoir avant de laisser un client r�
 Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les importer dans
 Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
 poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
-même relevé est sans danger : les doublons sont écartés. Cela ne vaut que pour les opérations —
-une ligne de titres ajoutée deux fois l'est bel et bien deux fois, comme ci-dessus. Ce que ce second
+même relevé est sans danger : les doublons sont écartés. Cela ne vaut que pour les opérations.
+Une ligne de titres ajoutée deux fois l'est bel et bien deux fois, comme ci-dessus. Ce que ce second
 appel fait de l'envoi est sur la [page de l'import](/fr/docs/automation/import-statements/).
 
 **Un relevé, un envoi.** Le dédoublonnage ne franchit pas la frontière d'un envoi : deux opérations
-identiques le même jour — deux paiements par carte chez le même commerçant, du même montant — se
+identiques le même jour (deux paiements par carte chez le même commerçant, du même montant) se
 distinguent par leur rang dans l'envoi. Un relevé découpé en plusieurs appels perd donc une
 opération sur deux identiques, et la réponse annonce un doublon écarté, ce qui ressemble à la
 protection qui fonctionne. Envoyez un relevé d'un seul tenant.
@@ -136,7 +136,7 @@ protection qui fonctionne. Envoyez un relevé d'un seul tenant.
 | `400` sur un montant | Les montants voyagent en chaînes décimales ; un nombre JSON est refusé net |
 | `400` sur une date | Une date fait dix caractères, `YYYY-MM-DD`, c'est un jour qui existe au calendrier, et pas plus tard que demain |
 | `400` nommant une ligne | Une ligne de l'envoi a été refusée. Le message donne son rang dans l'envoi et ce qui cloche dans la valeur, et rien n'a été écrit : corrigez ces lignes et renvoyez le même envoi |
-| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond — c'est la première panne que rencontrent la plupart des lecteurs |
+| `Cannot reach Badlen at …` | Personne n'a répondu à cette adresse. Le message cite celle qu'il a essayée et dit si elle vient de `BADLEN_URL` ou de la valeur par défaut : vérifiez que l'instance tourne et que le port est bien celui où elle répond. C'est la première panne que rencontrent la plupart des lecteurs |
 
 Toutes les routes qu'atteignent ces outils sont écrites dans la
 [référence de l'API REST](/fr/docs/automation/api-reference/),
