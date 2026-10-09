@@ -21,8 +21,23 @@ export const MONTHS = 192;
 /**
  * The recent window gets one point per day instead of one per month. Without it,
  * picking "1 month" on a chart drew a single point.
+ *
+ * A year and not four months, and the reason is the shape of the axis rather than the
+ * size of the window. A performance chart plots its points as categories, evenly spaced
+ * whatever date they carry, so where the grain changes the width of the drawing changes
+ * with it: at 120 days, the default window ("1 an") gave its eight oldest months 8 of its
+ * 129 points, which is 6 % of the chart for 67 % of the period, and the axis labelled the
+ * year as starting in June. A reader looking at a year was looking at four months with a
+ * compressed sliver in front of them.
+ *
+ * At 365 the default window is one grain from end to end and that distortion is gone from
+ * it. It is reduced and not removed on the windows above: "Tout" still draws six percent
+ * of its period on two thirds of its width. The way to remove it there would be a daily
+ * point over sixteen years, 5 844 of them, and that is not what a demonstration is worth.
+ * See `statedBalances` for the invariant that stops the middle answer, a weekly tier:
+ * every balance somebody states has to fall on a day the stored history has a point for.
  */
-export const DAILY_DAYS = 120;
+export const DAILY_DAYS = 365;
 
 // Timeline anchors, in months before the anchor date.
 export const HOUSE_AGE = 132; // main residence bought ~11 years ago
@@ -97,6 +112,25 @@ export const BALANCE_YEARS = 3;
  * the difference.
  */
 export const BALANCE_DAY = 24;
+/**
+ * How often the current account's balance is written down inside the recent window, in
+ * days, on top of the monthly reading every account valued by hand gets.
+ *
+ * A current account is the one holding whose value a monthly reading cannot describe: it
+ * is filled on the first and drawn down every day (`checkingAt`), so twelve readings a
+ * year are twelve readings of the one day of the month that looks like every other, and
+ * the spline between them drew a slow wave with a yearly period. The same account read
+ * off the stored history one click away, on the category page, drew the staircase of a
+ * real statement: one holding, one window, two curves.
+ *
+ * Seven and not one. One would be the prettiest curve and the worst page: the dated
+ * balances are listed in full under the chart, and a daily run over three years is 391
+ * rows, a Détails tab 19 584 px tall. A week is the cadence somebody really looks their
+ * current account up at, it keeps the weekday, and it draws the pay arriving and the
+ * month being spent down -- measured, the account's own curve moves 14,9 % around its
+ * trend against 6,5 % read monthly, on a list of 85 rows against 38.
+ */
+export const CHECKING_READ_EVERY_DAYS = 7;
 /** What that standing order takes off the checking account for each livret every month. */
 export const LIVRET_A_DEPOSIT = 200;
 export const LDDS_DEPOSIT = 100;
@@ -402,8 +436,11 @@ export type DemoBalanceKey =
  * Seeded by how many days back a point is and by which line is asked, never by a clock or
  * a counter: the same anchor date rebuilds the same portfolio, which is what lets a test
  * assert a figure and a rebuild leave yesterday where it was.
+ *
+ * Exported for the ledger, which needs the same property for the same reason: the amount
+ * on a row of the movement list has to be the same amount tomorrow (`seedTransactions`).
  */
-const spread = (seed: number) => {
+export const spread = (seed: number) => {
   let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296;
@@ -870,26 +907,38 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
       every,
       oldest,
       capitalised = false,
+      everyDaysRecently = 0,
       kindOf,
     }: {
       every: number;
       oldest: number;
       capitalised?: boolean;
+      everyDaysRecently?: number;
       kindOf?: (from: Date, to: Date) => BalanceChangeKind | null;
     },
   ): TypedBalance[] => {
-    const days: { date: Date; age: number }[] = [];
+    const days = new Map<number, { date: Date; age: number }>();
+    const at = (date: Date, age: number) => days.set(date.getTime(), { date, age });
     for (let age = Math.floor(oldest / every) * every; age >= 0; age -= every) {
       const date = monthFirst(age);
-      days.push({ date, age });
+      at(date, age);
       // The extra reading carries the age of the month it closes, which is the age every
       // other reading of that month is taken at. It is read off the day and not off that
       // age by the only run that asks for it, so the two never disagree.
       if (capitalised && date.getUTCMonth() === 11)
-        days.push({ date: new Date(Date.UTC(date.getUTCFullYear(), 11, 31)), age });
+        at(new Date(Date.UTC(date.getUTCFullYear(), 11, 31)), age);
     }
+    // A run that is read every day over the recent window, on the very days the stored
+    // history has points for. One account asks for it and the reason is in `checkingAt`:
+    // a current account is filled on the first and drawn down every day, so a reading a
+    // month apart is a reading of the one day of the month that looks like every other.
+    // The month-first reading of such a day is already in the map, and keying on the day
+    // is what stops it being written twice.
+    if (everyDaysRecently)
+      for (let d = DAILY_DAYS; d >= 0; d -= everyDaysRecently) at(dayDate(d), d / DAYS_PER_MONTH);
     const run: TypedBalance[] = [];
-    for (const { date, age } of days.sort((a, b) => a.date.getTime() - b.date.getTime())) {
+    const sorted = [...days.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
+    for (const { date, age } of sorted) {
       if (date.getTime() >= today.getTime()) continue;
       const daysAgo = (today.getTime() - date.getTime()) / MS_PER_DAY;
       const balance = round2(
@@ -974,9 +1023,18 @@ export function buildDemoModel(now: Date, rates: LivretRates = LIVRET_RATES): De
         capitalised: true,
         kindOf: lddsStep,
       }),
+      // The one account read every day over the recent window, and the only one whose
+      // own page drew a curve its category did not. Its value is a share of the month
+      // that is already known day by day (`checkingShape`), and a reading a month apart
+      // sampled the first of the month and nothing else: thirteen points on "1 an",
+      // joined by a spline into a slow wave with a yearly period, where the category
+      // page above it -- the same account, the same window, read off the stored history
+      // -- drew the staircase of a real statement. Measured on the demonstration: the
+      // account's own curve moved 6,5 % around its trend and the category's 17,5 %.
       checking: statedBalances(checkingAt, {
         every: STATED_EVERY_MONTHS,
         oldest: BALANCE_YEARS * 12,
+        everyDaysRecently: CHECKING_READ_EVERY_DAYS,
       }),
       crowd: statedBalances(crowdAt, { every: STATED_EVERY_MONTHS, oldest: BALANCE_YEARS * 12 }),
       scpi: statedBalances(scpiAt, { every: REVALUED_EVERY_MONTHS, oldest: SCPI_AGE }),

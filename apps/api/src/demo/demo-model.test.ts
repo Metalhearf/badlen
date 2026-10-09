@@ -18,6 +18,7 @@ import {
   BTC_VALUE_NOW,
   CHECKING_NOW,
   DAILY_MOVE_PCT,
+  CHECKING_READ_EVERY_DAYS,
   CTO_TOP_UPS,
   DAILY_DAYS,
   ETF_TER,
@@ -512,18 +513,28 @@ describe('the days an account valued by hand was written down on', () => {
   });
 
   it('keeps every run as short as its own depth allows, and no shorter', () => {
-    // Two lengths, and which one an account gets is not a taste: it is whether its
+    // Two depths, and which one an account gets is not a taste: it is whether its
     // category is ever drawn as a stack of its accounts. The checking account and the
     // crowdlending wallet are alone in theirs, so nothing decomposes them and three years
     // is all a reader needs to scroll. Everything else shares a category, so its run has
     // to reach the day the account opened or its band draws a zero under a curve that
     // climbs, which is the defect this whole revision closes.
+    //
+    // Depth is not cadence, which is why the two shallow runs are not the same length:
+    // the current account is read every week inside the recent window on top of its
+    // monthly reading (`CHECKING_READ_EVERY_DAYS`), so it holds its three years in more
+    // rows than the crowdlending wallet does. The ceiling below is still what it was
+    // meant to be -- a list a reader can scroll -- counted from the two cadences rather
+    // than written down.
     const shallow: DemoBalanceKey[] = ['checking', 'crowd'];
     const oldestOf = (key: DemoBalanceKey) =>
       (NOW.getTime() - model.typedBalances[key][0]!.date.getTime()) / (365.25 * 86_400_000);
+    const longest = BALANCE_YEARS * 12 + Math.ceil(DAILY_DAYS / CHECKING_READ_EVERY_DAYS) + 2;
     for (const { name, key } of runs) {
       if (shallow.includes(key)) {
-        expect(model.typedBalances[key].length, name).toBeLessThan(60);
+        expect(model.typedBalances[key].length, name).toBeLessThanOrEqual(
+          key === 'checking' ? longest : 60,
+        );
         expect(near(oldestOf(key), BALANCE_YEARS, 0.2), name).toBe(true);
         continue;
       }
@@ -688,7 +699,11 @@ describe('the days an account valued by hand was written down on', () => {
         .map((b, i) => (run[i + 1]!.date.getTime() - b.date.getTime()) / 86_400_000);
     };
     const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
-    expect(near(median(gapsOf('checking')), 30.4, 2)).toBe(true);
+    // The current account is the third cadence and it is not on the estimate/statement
+    // split this test is about: most of its readings are a week apart, because a month
+    // apart is a reading of the one day of the month that looks like every other and it
+    // drew the account as a slow wave (`CHECKING_READ_EVERY_DAYS`).
+    expect(median(gapsOf('checking'))).toBe(CHECKING_READ_EVERY_DAYS);
     expect(near(median(gapsOf('livretA')), 30.4, 2)).toBe(true);
     expect(near(median(gapsOf('mortgage')), 30.4, 2)).toBe(true);
     expect(near(median(gapsOf('house')), 91.3, 3)).toBe(true);
