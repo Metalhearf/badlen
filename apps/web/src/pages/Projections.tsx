@@ -108,9 +108,9 @@ export function Projections() {
       />
 
       {/* Last, and after the two cards that answer the page's own question. It reads a
-          book most readers do not keep, it speaks to one way of saving rather than to
-          everyone, and it held the top of the page: 236 px at 1280 and 560 px at 390
-          before the projection curve, which is what a reader came here for. */}
+          book most readers do not keep, and it held the top of the page: 236 px at 1280
+          and 560 px at 390 before the projection curve, which is what a reader came here
+          for. */}
       <IndependenceCard latestNet={latestNet} rate={rate} />
     </div>
   );

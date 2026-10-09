@@ -59,7 +59,7 @@ describe('learn to learn cross references', () => {
       'Consommer le capital',
       'Taux de retrait',
       'Risque de séquence',
-      'Et si les marchés ne font pas la moyenne ?',
+      "Votre patrimoine à l'épreuve des marchés",
     ]);
 
     // And the others point back, so no surface is a dead end.
@@ -68,12 +68,12 @@ describe('learn to learn cross references', () => {
     ).toEqual([
       'Taux de retrait',
       'Risque de séquence',
-      'Et si les marchés ne font pas la moyenne ?',
+      "Votre patrimoine à l'épreuve des marchés",
     ]);
     expect(glossaryCrossRefs('Taux de retrait').map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Consommer le capital',
       'Risque de séquence',
-      'Et si les marchés ne font pas la moyenne ?',
+      "Votre patrimoine à l'épreuve des marchés",
     ]);
   });
 
@@ -88,7 +88,7 @@ describe('learn to learn cross references', () => {
     expect(crossRefHref(monteCarlo, 'fr')).toBe('/outils/monte-carlo');
     // A route, so it stays the same path in English; only the label follows the reader.
     expect(crossRefHref(monteCarlo, 'en')).toBe('/outils/monte-carlo');
-    expect(crossRefLabel(monteCarlo, 'en')).toBe('What if the markets do not average out?');
+    expect(crossRefLabel(monteCarlo, 'en')).toBe('Your wealth tested against the markets');
 
     expect(courseCrossRefs('risque-horizon-allocation', 5).at(-1)).toBe(monteCarlo);
     expect(courseCrossRefs('risque-horizon-allocation', 3)).toEqual([monteCarlo]);

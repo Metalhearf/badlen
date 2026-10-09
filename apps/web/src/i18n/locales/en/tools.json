@@ -56,7 +56,7 @@
     },
     "monteCarlo": {
       "label": "Monte Carlo",
-      "title": "What if the markets do not average out?",
+      "title": "Your wealth tested against the markets",
       "desc": "Replay your wealth across thousands of randomly drawn markets."
     },
     "netSalary": {

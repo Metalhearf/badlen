@@ -64,6 +64,14 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
  * the sequence: that is where a reader watches the order of the returns decide the outcome
  * on their own net worth.
  *
+ * Its title names the destination rather than asking the question the simulator answers.
+ * A reference is read out of context, as a chip at the foot of a passage, where "what if
+ * the markets do not average out?" said neither where it led nor, to a reader meeting the
+ * idea for the first time, what it was asking. The tool's own heading was that question,
+ * and it is the anchor of this title, so the two were retitled together: the chip and the
+ * page it lands on still say the same words, and the question itself survives where it
+ * always belonged, in the lead of the simulator (`monteCarlo.introWhy`).
+ *
  * A reference rather than a bridge (`bridges.ts`), even though it points at a tool,
  * because the glossary terms have to offer it too and a bridge only knows how to hang off
  * a course section or a concept card. The financial independence card of Projections
@@ -72,7 +80,7 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
 export const MONTE_CARLO: CrossRef = {
   to: 'tool',
   slug: 'monte-carlo',
-  title: ['Et si les marchés ne font pas la moyenne ?', 'What if the markets do not average out?'],
+  title: ["Votre patrimoine à l'épreuve des marchés", 'Your wealth tested against the markets'],
 };
 
 /** Concept-card cross references, keyed by the index of the card in `learn.concepts.list`. */

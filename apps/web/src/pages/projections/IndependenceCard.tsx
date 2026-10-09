@@ -23,12 +23,13 @@ const FIRE_SEARCH_YEARS = 60;
  * expenses on record there is no figure to be independent of, and a number of years
  * computed from zero would be a promise about a book nobody has kept.
  *
- * It sits last on the page, and names who it is for. The heading is the plain words the
- * glossary defines the acronym with, the line under it says what the movement is after in
- * one sentence, and the acronym itself is a parenthesis rather than the name: a reader who
- * has never seen "FIRE" still knows what the card is about, and one who has recognises it.
- * The way further in is the simulator, which is where the four percent rule stops being a
- * single number.
+ * It sits last on the page, and names the question rather than the movement. What the
+ * tiles compute is what an estate can pay out each year without shrinking, and how far the
+ * reader is from the capital that would cover their spending: that answers "could I stop
+ * working" and "what would this add to a pension" with the same figures, so the sentence
+ * under the heading is written for both and keeps "FIRE" as a word it uses. The way
+ * further in is the simulator, which is where the four percent rule stops being a single
+ * number.
  */
 export function IndependenceCard({ latestNet, rate }: { latestNet: number; rate: number }) {
   const { t, i18n } = useTranslation('analytics');

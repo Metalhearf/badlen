@@ -639,9 +639,10 @@ describe('Projections: the growth rate sits with the curve it redraws', () => {
 });
 
 /**
- * The independence card is for one way of saving rather than for every reader, so it is
- * last, it says whose movement it belongs to, and it offers the simulator to whoever wants
- * the rule taken further.
+ * The independence card reads a book most readers do not keep, so it is last. The two
+ * things it has to say for itself are checked here: the sentence under the heading states
+ * the question the figures answer rather than the movement that made the question famous,
+ * and the way further names the place it opens.
  */
 describe('Projections: the independence card, relegated and named', () => {
   it('comes after the curve and the ladder', async () => {
@@ -656,16 +657,18 @@ describe('Projections: the independence card, relegated and named', () => {
     ]);
   });
 
-  it('names the movement in words a reader who has never seen the acronym can read', async () => {
+  it('frames the card by the question, not by the movement it came from', async () => {
     answer(payload(LADDER), SPENT);
     renderPage();
     await settle();
 
-    // The acronym is in the sentence, and so is what it stands for: the heading stays the
-    // plain words, and nobody has to already know "FIRE" to know what the card is for.
-    expect(
-      screen.getByText(/Le mouvement FIRE : vivre des revenus de son patrimoine/),
-    ).toBeTruthy();
+    // The sentence has to hold both readers: the one who would stop working, and the one
+    // topping up a pension. So it opens on living off an estate, widens to either use of
+    // it, and only then names the acronym - a word the card uses, not the movement it
+    // belongs to.
+    const framing = screen.getByText(/en complément d'un revenu ou à sa place/);
+    expect(framing.textContent?.startsWith('Vivre de son patrimoine')).toBe(true);
+    expect(framing.textContent).toContain('FIRE');
   });
 
   it('offers the Monte Carlo simulator, by the reference the Learn area holds', async () => {
@@ -674,7 +677,7 @@ describe('Projections: the independence card, relegated and named', () => {
     await settle();
 
     const link = screen.getByRole('link', {
-      name: 'Ouvrir le simulateur\u202f: Et si les marchés ne font pas la moyenne ?',
+      name: "Ouvrir le simulateur\u202f: Votre patrimoine à l'épreuve des marchés",
     });
     expect(link.getAttribute('href')).toBe('/outils/monte-carlo');
   });

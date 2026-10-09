@@ -38,7 +38,7 @@ import { ChartFrame } from '../ChartFrame';
 import { ChartTooltip } from '../ChartTooltip';
 
 /**
- * "And what if the markets do not average out?"
+ * Your wealth, tested against the markets: "and what if they do not average out?"
  *
  * A simulator and not a lesson, which is why it sits with the others: it answers "what
  * happens to my money if", from the reader's own net worth and from a rate and a horizon
