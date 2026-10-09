@@ -70,8 +70,8 @@
       "desc": "Mesurez ce que votre salaire achète encore, face aux prix publiés par l'Insee."
     },
     "family": {
-      "grow": "Faire grandir un capital",
-      "income": "Revenus et pouvoir d'achat",
+      "grow": "Épargner et investir",
+      "income": "Pouvoir d'achat",
       "borrow": "Emprunter"
     }
   },

@@ -60,6 +60,12 @@ export type ToolFamily = 'grow' | 'income' | 'borrow';
  * decision in one place and not a side effect of where a calculator was inserted.
  * `registry.test.ts` holds the two together: every family named here carries at least
  * one tool, and `TOOLS` is sorted by this order.
+ *
+ * A family's name is a label and has one line to say itself in. The rail is `sm:w-52`
+ * from `sm` up and no wider at any window (`RAIL_LAYOUTS` in `ui.tsx`), so the heading
+ * has 175px of text column at every width the app is drawn at - about 23 characters of
+ * the uppercase it is set in. Longer than that and the name wraps onto a second line,
+ * which is why these read as three short labels and not as three sentences.
  */
 export const TOOL_FAMILIES: { key: ToolFamily; labelKey: string }[] = [
   { key: 'grow', labelKey: 'registry.family.grow' },
