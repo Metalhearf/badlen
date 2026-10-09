@@ -947,6 +947,24 @@ export function CardSkeleton({ className, lines = 2 }: { className?: string; lin
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
+  /**
+   * One short sentence under the name, saying what the entry means.
+   *
+   * For a list whose entries are not self-evident from two words: the net and gross
+   * readings of a wealth are one subtraction apart, and the name of each is the name of
+   * the other with a different adjective. The trigger never shows it, because the trigger
+   * is a heading and a definition under a heading is a second heading.
+   */
+  hint?: string;
+  /**
+   * An entry the list shows and refuses, its `hint` saying why.
+   *
+   * Shown rather than dropped: a list that is two entries long one minute and one the
+   * next tells a reader nothing about what happened to the other, and the reason is the
+   * one thing they need. `aria-disabled` and not the attribute, so the entry keeps its
+   * place in the tab order and is read out with its sentence instead of being skipped.
+   */
+  disabled?: boolean;
 }
 
 /**
@@ -1005,6 +1023,14 @@ export function Select<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
+  // Whether this list defines its entries, which decides how wide it opens. Asked of the
+  // options rather than passed in, so a caller that writes one definition cannot forget
+  // to say it wrote one.
+  const described = options.some((o) => o.hint);
+  // Where focus lands when the current value is not among the options: the first entry
+  // this list will actually accept. -1 where it would accept none, which autoFocuses
+  // nothing rather than opening on an entry that refuses the click it invites.
+  const firstOffered = options.findIndex((o) => !o.disabled);
   const trigger = useRef<HTMLButtonElement | null>(null);
   // The list's fallback name, and the reason it has an id at all. See the listbox below.
   const triggerId = useId();
@@ -1083,7 +1109,13 @@ export function Select<T extends string>({
             // labelable by) it carries that field's label too.
             aria-labelledby={ariaLabel ? undefined : triggerId}
             className={clsx(
-              'absolute z-20 mt-1 max-h-72 min-w-[11rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              'absolute z-20 mt-1 max-h-72 overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              // Wide enough for a sentence where the entries carry one, and the width the
+              // app's other lists have always had where they do not. 11rem would wrap a
+              // definition onto four lines, which is a paragraph and no longer a label.
+              // 17rem is what the longest of them takes in two, and it still fits inside
+              // the card on a 390px phone.
+              described ? 'min-w-[17rem]' : 'min-w-[11rem]',
               align === 'right' ? 'right-0' : 'left-0',
             )}
           >
@@ -1093,12 +1125,19 @@ export function Select<T extends string>({
                 type="button"
                 role="option"
                 aria-selected={o.value === value}
+                // Announced as refused and still reachable, which is the whole point of
+                // the entry: the sentence under its name is why it is refused, and a
+                // `disabled` attribute would take it out of the tab order and read it to
+                // nobody.
+                aria-disabled={o.disabled || undefined}
                 // The one the list opens on, so focus goes into the list rather than
                 // staying on the trigger with the list floating unreachable above. The
-                // first one when the current value is not among the options, which is
-                // what a placeholder is: otherwise that list opens focused on nothing.
-                autoFocus={current ? o.value === value : i === 0}
+                // first one it can offer when the current value is not among the options,
+                // which is what a placeholder is: otherwise that list opens focused on
+                // nothing, or on the one entry it is about to refuse.
+                autoFocus={current ? o.value === value : i === firstOffered}
                 onClick={() => {
+                  if (o.disabled) return;
                   onChange(o.value);
                   close(true);
                 }}
@@ -1108,13 +1147,19 @@ export function Select<T extends string>({
                   // short of what a finger does. Measured at 166 by 32 in every list of
                   // the app by the overlay run of `tools/touch.mjs`, which is the only
                   // sweep that opens one.
-                  'flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors pointer-coarse:min-h-11',
-                  o.value === value
-                    ? 'bg-surface-2 font-medium text-ink'
-                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                  'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-11',
+                  // A defined entry is two lines and stacks them; the rest keep the one
+                  // row every other list in the app draws.
+                  o.hint ? 'flex-col items-start gap-0.5 py-2' : 'items-center py-1.5',
+                  o.disabled
+                    ? 'cursor-not-allowed text-ink-faint'
+                    : o.value === value
+                      ? 'bg-surface-2 font-medium text-ink'
+                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
                 )}
               >
-                {o.label}
+                <span>{o.label}</span>
+                {o.hint && <span className="text-xs font-normal text-ink-faint">{o.hint}</span>}
               </button>
             ))}
           </div>

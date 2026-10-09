@@ -190,7 +190,20 @@ function subset(overrides: Partial<DashboardData> = {}): DashboardData {
       invested: '40000',
       pct: 37.5,
     },
-    changeGross: null,
+    /* The same figures, because this set holds no debt and the route's two columns are
+       therefore one: `sumOfCategories` sums the ticked categories, so net and gross part
+       company only where one of them carries something negative. The card reads the set
+       as having nothing to subtract and shows it gross (`readingsOf`), which is the pair
+       of figures below. */
+    changeGross: {
+      startValue: '40000',
+      endValue: '55000',
+      from: null,
+      contributions: '0',
+      abs: '15000',
+      invested: '40000',
+      pct: 37.5,
+    },
     flowsKnown: false,
     ...overrides,
   };
@@ -287,7 +300,14 @@ describe('the card under a filter: what it shows and what it withholds', () => {
   // the two the label names is the whole of what the reader has to go on.
   it('names the day the answer measures from, rather than the chip it cannot fill', () => {
     const data = subset();
-    card({ ...data, change: { ...data.change!, from: '2026-08-17' } });
+    // On both readings, because the day comes from the dates the answer covers and not
+    // from either column: the route measures the two over one window.
+    const from = '2026-08-17';
+    card({
+      ...data,
+      change: { ...data.change!, from },
+      changeGross: { ...data.changeGross!, from },
+    });
     expect(screen.getByText(/^Variation depuis le /).textContent).toMatch(/17.*2026/);
     expect(screen.queryByText('Variation sur la période')).toBeNull();
   });

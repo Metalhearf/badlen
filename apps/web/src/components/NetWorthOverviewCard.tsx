@@ -5,7 +5,7 @@ import type { AssetClass, TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
 import { WindowChips } from './WindowChips';
-import { NetWorthChartCard } from './NetWorthChartCard';
+import { NetWorthChartCard, readingsOf, type Reading } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote } from './PriceFreshness';
 import { SeriesAssumptionNote } from './SeriesAssumptionNote';
 import type { Pricing, SeriesAssumption, SeriesGap } from '../lib/provenance';
@@ -197,18 +197,29 @@ export function NetWorthOverviewCard({
   controls?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
-  const [mode, setMode] = useState<'net' | 'gross'>('net');
+  /* The reader's pick and nothing else. What is on screen can be the other one for as
+     long as a filter leaves this one nothing to say (`readingsOf`), and this is what the
+     filter coming off gives back: a selection must not rewrite a choice made outside it,
+     which is the rule the line/stack pair one level down is already built on. */
+  const [chosen, setChosen] = useState<Reading>('net');
 
-  const change = mode === 'gross' ? data.changeGross : data.change;
-  // The reading the reader did not pick, handed over with the one they did. The curve is
-  // compared by switching between the two, so the drawing has to frame them on one axis;
-  // given only the chosen one it framed each on itself and the switch moved nothing but
-  // the graduations. See `chartData` on `NetWorthChartCard`.
-  const other = mode === 'net' ? 'gross' : 'net';
+  /* What the drawing holds, which is what decides the menu. Both questions are asked of
+     the window on screen as well as of today, because the two are different facts: a loan
+     repaid in March is no longer a liability and was one on half the points drawn, so its
+     curve still has two readings. Half a euro, the figure two readings of a debt-free
+     wealth can differ by through rounding alone. */
+  const owed = data.series.some((s) => Math.abs(Number(s.gross) - Number(s.net)) >= 0.5);
+  const owned = data.series.some((s) => Number(s.gross) >= 0.5);
+  const { reading, readings } = readingsOf(chosen, {
+    assets: owned || Number(data.netWorth.gross) >= 0.5,
+    debts: owed || Number(data.netWorth.liabilities) >= 0.5,
+    filtered: data.categories !== null,
+  });
+
+  const change = reading === 'gross' ? data.changeGross : data.change;
   const chartData = data.series.map((s) => ({
     date: s.date,
-    value: Number(s[mode]),
-    altValue: Number(s[other]),
+    value: Number(s[reading]),
     incomplete: s.incomplete,
     // Chart coordinates, which is the one place a decimal string becomes a number in
     // this app: nothing downstream of here is paid, compared or totalled as money.
@@ -217,9 +228,10 @@ export function NetWorthOverviewCard({
 
   return (
     <NetWorthChartCard
-      mode={mode}
-      onModeChange={setMode}
-      netWorthValue={data.netWorth[mode]}
+      mode={reading}
+      onModeChange={setChosen}
+      readings={readings}
+      netWorthValue={data.netWorth[reading]}
       changeAbs={change ? Number(change.abs) : null}
       /* The rate only where there is a capital to take it over. `pctChange` answers 0
          for a zero denominator, which is the one answer it can give a number-returning
@@ -236,7 +248,7 @@ export function NetWorthOverviewCard({
       /* The filter, handed over whole for the card to draw its own conclusion from. Read
          off the answer rather than off the page's filter state, and that is what makes the
          two pages drawing this block behave identically without either of them saying
-         anything: the reading the selection asks for arrives with the very curve it wants
+         anything: the view the selection asks for arrives with the very curve it wants
          taken apart, instead of a render ahead of it. A page with no filter at all, the
          wealth screen, answers `all`, so this is null there and the reader's own choice
          stands. */

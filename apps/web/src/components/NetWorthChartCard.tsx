@@ -2,14 +2,14 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
-import { Card, Chip, Select } from './ui';
+import { Card, Chip, Select, type SelectOption } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackBand, type StackPoint } from './NetWorthStack';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
-import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
-import { chartNumber, formatEur } from '../lib/format';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR } from '../lib/chart';
+import { formatEur } from '../lib/format';
 import { SignedEur, SignedPct } from './SignedFigure';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/preferences';
@@ -17,12 +17,75 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { ChartFrame } from './ChartFrame';
 import { ChartTooltip } from './ChartTooltip';
 
-/** Which of the two readings of the curve the reader last chose, kept where the window
- * preference is kept: the selector beside it survives a reload too. */
+/** One of the two quantities the wealth curve can be: what is owned, or what is left. */
+export type Reading = 'net' | 'gross';
+
+/**
+ * Which of the two readings a drawing can honestly offer, and whether the one on screen
+ * is the reader's own pick or the one left standing. See `readingsOf`.
+ */
+export interface ReadingOffer {
+  net: boolean;
+  gross: boolean;
+  /** True when the reading shown is not the one the reader picked. */
+  forced: boolean;
+}
+
+/**
+ * What a selection lets the card offer, and which reading it therefore shows.
+ *
+ * `net` is a claim about debts, so it may only be offered where the debts are inside what
+ * is drawn. On the whole wealth they always are, zero of them included: "less what you
+ * owe" is a true sentence for a reader who owes nothing, and the product opens on it.
+ * Under a filter they are there only if the ticked set carries one, and that is the
+ * contradiction the pair of labels was quietly showing: a curve filtered to two asset
+ * categories has already put the debts outside the drawing, so an entry offering to
+ * subtract them offers a subtraction the filter has forbidden. What it answered with was
+ * the gross figure under the other name, which is the one thing a reader must never be
+ * handed.
+ *
+ * `gross` is a claim about what is owned, so it needs something owned. A set that is
+ * nothing but loans is worth zero gross on every day by construction, the API's
+ * `sumOfCategories` keeping the positive side only, so the entry would draw a flat line
+ * at nought under a heading naming a wealth.
+ *
+ * Both are offered to a reader with nothing on screen at all, which is the one case the
+ * two rules above would refuse together: a menu that refuses its every entry is a control
+ * nobody can leave.
+ *
+ * Asked by the caller and not inside the card, because the figure over the curve and the
+ * variation under it are read the same way as the curve: one answer, used three times.
+ */
+export function readingsOf(
+  chosen: Reading,
+  shown: {
+    /** Whether anything on screen is owned: the gross of the day, or of any drawn point. */
+    assets: boolean;
+    /** Whether anything on screen is owed, today or on a drawn point. */
+    debts: boolean;
+    /** Whether a category filter is narrowing the drawing. Null categories are no filter. */
+    filtered: boolean;
+  },
+): { reading: Reading; readings: ReadingOffer } {
+  const net = !shown.filtered || shown.debts;
+  const gross = shown.assets;
+  // Neither, which is a reader whose selection holds nothing at all. Offering both leaves
+  // the control usable and claims nothing: the two readings of nothing are one zero.
+  const offered = net || gross ? { net, gross } : { net: true, gross: true };
+  const reading: Reading = offered[chosen] ? chosen : chosen === 'net' ? 'gross' : 'net';
+  return { reading, readings: { ...offered, forced: reading !== chosen } };
+}
+
+/** Which of the two views of the curve the reader last chose, kept where the window
+ * preference is kept: the selector beside it survives a reload too.
+ *
+ * The view and the reading are two different questions and the words for them are kept
+ * apart throughout this file: a view is the shape the curve is drawn in, a `Reading` is
+ * which quantity is drawn. */
 export const PREF_NW_VIEW_KEY = 'badlen:pref:netWorthView';
 
 /**
- * The reading the reader asked for *against* an imposition, and the selection it was asked
+ * The view the reader asked for *against* an imposition, and the selection it was asked
  * against, as `{ selection, view }`.
  *
  * Never folded into the key above, because the two are not the same statement: one is how
@@ -41,6 +104,7 @@ export const PREF_NW_VIEW_OVERRIDE_KEY = 'badlen:pref:netWorthViewFor';
 export function NetWorthChartCard({
   mode,
   onModeChange,
+  readings = { net: true, gross: true, forced: false },
   netWorthValue,
   changeAbs,
   changePct,
@@ -57,8 +121,19 @@ export function NetWorthChartCard({
   note,
   className,
 }: {
-  mode: 'net' | 'gross';
-  onModeChange: (m: 'net' | 'gross') => void;
+  /** The reading on screen. `readingsOf` is what decides it from the reader's own pick. */
+  mode: Reading;
+  /**
+   * The reader's pick, and only ever that: an entry the menu refuses never reaches it, so
+   * a filter can force the drawing for a minute without rewriting what was chosen before
+   * it. Taking the filter off brings the pick back.
+   */
+  onModeChange: (m: Reading) => void;
+  /**
+   * What the menu may offer and why, from `readingsOf`. The default is the pair with
+   * nothing to say against either of them, for a caller holding one series and no filter.
+   */
+  readings?: ReadingOffer;
   netWorthValue: string;
   /**
    * The gain: what the value did over the window, less the two figures below.
@@ -91,24 +166,12 @@ export function NetWorthChartCard({
    * `incomplete` says the point was taken while at least one line had no price, so its
    * figure is understated for good. The curve draws such a point apart instead of
    * letting the dip it leaves read as a fall that happened.
-   *
-   * `altValue` is the same day read the other way round: the gross worth on a card set to
-   * net, the net worth on a card set to gross. The drawing needs it because the two
-   * readings are compared by switching between them, and a curve framed on its own values
-   * alone comes back in the same place with the same shape under either of them (see the
-   * axis below). Absent where the caller has only one reading to give.
    */
-  chartData: {
-    date: string;
-    value: number;
-    altValue?: number;
-    incomplete: boolean;
-    byCat?: Record<string, number>;
-  }[];
+  chartData: { date: string; value: number; incomplete: boolean; byCat?: Record<string, number> }[];
   /**
    * The asset categories the drawn points can be taken apart into, in the order the API
    * lists them. Null or shorter than two means there is nothing to decompose, and the
-   * second reading is not offered rather than offered and empty.
+   * second view is not offered rather than offered and empty.
    */
   stackCategories?: string[] | null;
   /**
@@ -171,34 +234,34 @@ export function NetWorthChartCard({
   // The dashed overlay is a second key on the same rows: `outageValue` carries a
   // figure only around the points that were taken on an incomplete valuation.
   const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
-  /* Whether the reading the reader did not choose is a different curve at all.
-     Half a euro, because the two readings of a portfolio carrying no debt are the same
-     figure to the cent, and a rounding apart would lay a second curve exactly over the
-     first under a legend row naming a gap nobody can see. */
-  const altDrawn = useMemo(
-    () => chartData.some((p) => p.altValue !== undefined && Math.abs(p.altValue - p.value) >= 0.5),
-    [chartData],
-  );
-  /* The stretch of euros the drawing uses: both readings, and never only the drawn one.
-     An axis taken from the drawn values alone follows them. Switching from gross to net
-     lowers every point by roughly the same proportion, so the curve came back at the same
-     place with the same shape and only the graduations moved, which is nowhere a reader is
-     looking; on a portfolio carrying two loans the dropdown read as broken. Framed on the
-     two readings together, the switch moves the curve by the debts.
-
-     Still not anchored at zero: an axis a few hundred euros tall on a six-figure wealth
-     would draw the same compact label twice, and widening the frame to hold both readings
-     can only make that resolution easier, never harder. See `eurAxis`. */
+  // The axis frames the data instead of starting at zero, and an axis a few hundred euros
+  // tall on a six-figure wealth would draw the same compact label twice. See `eurAxis`.
   const span = useMemo<[number, number]>(() => {
-    const values = chartData.flatMap((p) =>
-      altDrawn && p.altValue !== undefined ? [p.value, p.altValue] : [p.value],
-    );
+    const values = chartData.map((p) => p.value);
     return values.length ? [Math.min(...values), Math.max(...values)] : [0, 0];
-  }, [chartData, altDrawn]);
-  /* What each of the two curves is, in words: the tooltip names both and the legend names
-     the faint one, in the very words the selector above the figure is written with. */
+  }, [chartData]);
+  /* What the one curve is, in words. The same string the menu above the figure is showing,
+     because the bubble over a date and the control that chose it name one quantity: a
+     curve that does not move when the menu does is legible only while the two agree. */
   const modeLabel = mode === 'net' ? t('netWorth.net') : t('netWorth.gross');
-  const altLabel = mode === 'net' ? t('netWorth.gross') : t('netWorth.net');
+  /* The menu's two entries. An entry this selection has nothing to say with keeps its
+     place and gives the reason where its definition would go, because a list that is two
+     entries long one minute and one the next says nothing about what happened to the
+     other. */
+  const readingOptions: SelectOption<Reading>[] = [
+    {
+      value: 'net',
+      label: t('netWorth.net'),
+      hint: readings.net ? t('netWorth.reading.net') : t('netWorth.reading.noDebt'),
+      disabled: !readings.net,
+    },
+    {
+      value: 'gross',
+      label: t('netWorth.gross'),
+      hint: readings.gross ? t('netWorth.reading.gross') : t('netWorth.reading.onlyDebt'),
+      disabled: !readings.gross,
+    },
+  ];
   const marked = hasOutagePoint(chartData);
   const stackPoints = useMemo<StackPoint[]>(
     () => chartData.map((p) => ({ ...p, parts: p.byCat ?? {} })),
@@ -231,13 +294,19 @@ export function NetWorthChartCard({
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        {/* The reading, as a menu that says what each of its entries means.
+            Two labels alone could not: the wealth, the net and the gross are three words
+            for one picture, and a reader told the curve was one of them had no way of
+            knowing what the other would have been, nor what the one they were on had
+            taken off. A definition under each name is what makes a single curve that does
+            not move legible, which is the whole of why there is one curve again.
+
+            Entries are refused rather than hidden, and the sentence under a refused name
+            is the reason: see `readingsOf`. */}
         <Select
           value={mode}
           onChange={onModeChange}
-          options={[
-            { value: 'net', label: t('netWorth.net') },
-            { value: 'gross', label: t('netWorth.gross') },
-          ]}
+          options={readingOptions}
           buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-11"
         />
         {/* One wrapping row for every control of this header, the page's own included,
@@ -299,6 +368,16 @@ export function NetWorthChartCard({
         </p>
       )}
 
+      {/* Said only where a hand was overruled. The refused entry carries this very
+          sentence in the menu, but a menu is shut until it is opened, and a reader who
+          ticked two categories and found the heading changed word under them is owed the
+          reason on the screen rather than behind a click. It goes as the filter goes. */}
+      {readings.forced && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {readings.net ? t('netWorth.reading.onlyDebt') : t('netWorth.reading.noDebt')}
+        </p>
+      )}
+
       {note}
 
       {stacked ? (
@@ -338,14 +417,18 @@ export function NetWorthChartCard({
                 // away, and the reason is the same one written there: the axis frames
                 // what is drawn on it.
                 //
-                // `'auto'` on both sides and not the `span` above, although the two now
-                // cover the same euros: the keyword is what makes recharts widen the
-                // domain to its own round graduations, and a pair of numbers here would
-                // pin the top and bottom labels to the raw extremes of the data. What
-                // keeps the frame identical under either reading is that both curves are
-                // handed to the chart, so recharts' own range already spans the two.
+                // `'auto'` on both sides and not the `span` above: the keyword is what
+                // makes recharts widen the domain to its own round graduations, and a
+                // pair of numbers here would pin the top and bottom labels to the raw
+                // extremes of the data.
                 //
-                // Only this reading of the card. The stacked one beside it is parts of a
+                // The frame follows the one curve, and the reader is told which quantity
+                // that is rather than shown it move: switching the menu above lowers
+                // every point by the debts and the frame goes down with them, so the
+                // curve comes back in much the same place. That is why the menu defines
+                // its entries instead of leaving the drawing to say what changed.
+                //
+                // Only this view of the card. The stacked one beside it is parts of a
                 // whole and its baseline is a real zero, so it keeps recharts' default.
                 domain={['auto', 'auto']}
               />
@@ -354,15 +437,14 @@ export function NetWorthChartCard({
                 cursor={LINE_CURSOR}
                 content={<ChartTooltip />}
                 labelFormatter={(label) => formatDate(String(label))}
-                // Each row named after its own curve, which is what tells the two
-                // readings apart at a date: a single shared label was enough while the
-                // bubble could only ever hold one amount.
-                formatter={(v: unknown, name: unknown) => [formatEur(chartNumber(v)), String(name)]}
+                // Named by the reading on screen rather than by the word "Patrimoine"
+                // alone: the menu above is what decides which of the two quantities this
+                // bubble is reporting, so the bubble says which one it got.
+                formatter={eurTooltip(modeLabel)}
               />
               <Area
                 type="monotone"
                 dataKey="value"
-                name={modeLabel}
                 stroke="var(--brand)"
                 strokeWidth={2}
                 fill={`url(#${gradientId})`}
@@ -374,27 +456,6 @@ export function NetWorthChartCard({
                 baseValue="dataMin"
                 dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
               />
-              {/* The reading the reader did not choose, laid faint over the band so the
-              gap between the two is on screen rather than only in the header: that gap is
-              the debts, which is the same drawing the stacked view beside it makes of the
-              same pair. It is what makes the selector above visibly do something, the
-              bold curve changing track under it; the axis already frames both, so the
-              move is honest rather than a redrawing at a new scale.
-
-              Off the chart entirely where the two readings coincide: a portfolio with no
-              debt would otherwise carry a second curve exactly under the first. */}
-              {altDrawn && (
-                <Line
-                  type="monotone"
-                  dataKey="altValue"
-                  name={altLabel}
-                  stroke="var(--ink-faint)"
-                  strokeWidth={1.5}
-                  dot={false}
-                  activeDot={false}
-                  isAnimationActive={false}
-                />
-              )}
               {/* Laid over the filled band rather than cutting it: an area cannot be
               split the way a line can, so the stretches that touch a point taken
               during an outage are redrawn dashed on top, with a hollow ring on the
@@ -417,35 +478,11 @@ export function NetWorthChartCard({
               />
             </AreaChart>
           </ChartFrame>
-          {/* Only what is on the drawing, and right under it, because that is what it
-          explains. A legend for something nobody can see is noise. */}
-          {(altDrawn || marked) && (
+          {/* Only when the curve carries a mark, and right under it, because that is what
+          it explains. A legend for something nobody can see is noise. */}
+          {marked && (
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">
-              {altDrawn && (
-                <li className="flex items-center gap-2">
-                  {/* The very stroke used on the curve rather than a colour chip, which is
-                      the rule the outage mark beside it is drawn by: the reader compares a
-                      picture to a picture. */}
-                  <svg
-                    aria-hidden="true"
-                    width="26"
-                    height="10"
-                    viewBox="0 0 26 10"
-                    className="shrink-0 overflow-visible"
-                  >
-                    <line
-                      x1="0"
-                      y1="5"
-                      x2="26"
-                      y2="5"
-                      stroke="var(--ink-faint)"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                  <span>{t('netWorth.otherReading', { label: altLabel })}</span>
-                </li>
-              )}
-              {marked && <OutageLegendItem color="var(--ink)" />}
+              <OutageLegendItem color="var(--ink)" />
             </ul>
           )}
         </>
@@ -455,10 +492,10 @@ export function NetWorthChartCard({
 }
 
 /**
- * The two readings of one curve: the wealth as a line, and the wealth as the stack
+ * The two views of one curve: the wealth as a line, and the wealth as the stack
  * of asset categories that makes it up.
  *
- * A pair of pressed buttons rather than a switch, because neither reading is the
+ * A pair of pressed buttons rather than a switch, because neither view is the
  * "on" state of the other: both are the same figure, drawn to answer a different
  * question.
  *
@@ -484,7 +521,7 @@ export function ViewToggle({
      therefore all come from one call site rather than from three. */
   lineLabel?: string;
   stackLabel?: string;
-  /* The default reading goes first. The wealth card opens on the composition, so its first
+  /* The default view goes first. The wealth card opens on the composition, so its first
      button is the one already pressed; a category page opens on the line and keeps it
      first. */
   stackFirst?: boolean;

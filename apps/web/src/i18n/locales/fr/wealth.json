@@ -650,7 +650,12 @@
     "variationSince": "Variation depuis le {{date}}",
     "exDeposits": "Hors vos versements de {{amount}}.",
     "exWithdrawals": "Hors vos retraits de {{amount}}.",
-    "otherReading": "{{label}} : l'écart avec la courbe est le montant de vos dettes.",
+    "reading": {
+      "net": "Ce que vous possédez, moins ce que vous devez.",
+      "gross": "Le total de ce que vous possédez, dettes non déduites.",
+      "noDebt": "Rien de ce qui est affiché n'est dû : le net y répéterait le brut.",
+      "onlyDebt": "Rien de ce qui est affiché n'est détenu : le brut y serait nul d'un bout à l'autre."
+    },
     "windowLabel": "Période affichée",
     "view": {
       "label": "Lecture du graphique",

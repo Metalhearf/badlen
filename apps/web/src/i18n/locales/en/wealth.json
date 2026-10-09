@@ -650,7 +650,12 @@
     "variationSince": "Change since {{date}}",
     "exDeposits": "Excluding your deposits of {{amount}}.",
     "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
-    "otherReading": "{{label}}: the gap to the curve is the amount you owe.",
+    "reading": {
+      "net": "What you own, less what you owe.",
+      "gross": "Everything you own, before any debt is taken off.",
+      "noDebt": "Nothing shown here is owed, so the net reading would repeat the gross one.",
+      "onlyDebt": "Nothing shown here is owned, so the gross reading would be zero throughout."
+    },
     "windowLabel": "Period shown",
     "view": {
       "label": "Chart reading",
