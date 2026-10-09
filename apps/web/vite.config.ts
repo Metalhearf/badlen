@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -21,6 +22,37 @@ import { readFileSync } from 'node:fs';
 function appVersion(): string {
   const file = fileURLToPath(new URL('../../VERSION', import.meta.url));
   return readFileSync(file, 'utf8').trim();
+}
+
+/**
+ * Retires a service worker left over from a production build served on this same origin.
+ *
+ * The dev server has no worker of its own, but it answers `/sw.js` with the SPA fallback:
+ * HTML, which the browser refuses as a worker script, so the old worker never updates and
+ * goes on serving its precached build while the dev server has the next one. Answering
+ * with a real script that unregisters itself is what lets the browser replace it.
+ */
+function retireStaleServiceWorker(): Plugin {
+  const script = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    await Promise.all((await caches.keys()).map((key) => caches.delete(key)));
+    await self.registration.unregister();
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url);
+  })());
+});
+`;
+  return {
+    name: 'badlen:retire-stale-service-worker',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/sw.js', (_req, res) => {
+        res.setHeader('Content-Type', 'text/javascript');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(script);
+      });
+    },
+  };
 }
 
 /** Shared by every file: see `isolate` below for what that now means. */
@@ -48,6 +80,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    retireStaleServiceWorker(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
