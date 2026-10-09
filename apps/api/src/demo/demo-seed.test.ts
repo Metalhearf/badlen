@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { DemoSeedService } from './demo-seed.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
@@ -509,15 +509,39 @@ describe('the goals of the demonstration', () => {
   /** The month index a date falls in, so two months can be subtracted. */
   const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
 
+  /** What the linked accounts hold against the target, which is `fundingOf`'s own sign. */
+  const fundingStateOf = (rows: Record<string, Row[]>, goal: Row) => {
+    const funded = sumAmounts((goal.accountIds as string[]).map((id) => valueOf(rows, id)));
+    const sign = compareAmounts(funded, String(goal.targetAmount));
+    return sign > 0 ? 'over' : sign === 0 ? 'met' : 'under';
+  };
+
   /**
-   * What the row would say about one project: its standing when that is the whole
-   * answer, its trajectory when the two halves can be compared, and `none` when there is
-   * nothing to project, which is the one case that must not become a state of its own.
+   * The one label the row writes beside the name, which is what a reader actually sees.
+   *
+   * It is the same two-step the page makes: the standing first, and then, for a goal
+   * still running and only for one, the trajectory that speaks in its place. `none` is
+   * the running goal with nothing to project, and it must not become a state of its own.
+   *
+   * A passed date is read from the horizon and the day the goal was created, exactly as
+   * `standingOf` reads it, so a seeding that moved either end would be caught here rather
+   * than on the screen.
    */
   const readingOf = (rows: Record<string, Row[]>, goal: Row, today: Date) => {
     const funded = sumAmounts((goal.accountIds as string[]).map((id) => valueOf(rows, id)));
     const target = String(goal.targetAmount);
+    // Reached wins over every other standing, over-funded and exactly on target alike:
+    // the row draws no difference between the two, and `Surfinancé` belongs to the
+    // cushion card, which is the only thing on the page that writes a funding state down.
     if (compareAmounts(funded, target) >= 0) return 'reached';
+    if (goal.horizonMonths === null) return 'undated';
+    const created = goal.createdAt as Date;
+    const due = new Date(
+      Date.UTC(created.getUTCFullYear(), created.getUTCMonth() + (goal.horizonMonths as number), 1),
+    );
+    const monthsLeft = monthIndex(due) - monthIndex(today);
+    // Its own date has answered the question, so nothing is projected beside it.
+    if (monthsLeft < 0) return 'overdue';
     if (!goal.contributionAmount || !goal.contributionFrequency) return 'none';
     const perMonth = multiplyToCents(
       String(goal.contributionAmount),
@@ -526,15 +550,7 @@ describe('the goals of the demonstration', () => {
     const months = unitsToCover(subtractAmounts(target, funded), perMonth);
     // A rhythm of nothing covers nothing: the same silence as a goal stating none.
     if (months === null) return 'none';
-    const created = goal.createdAt as Date;
-    const due = new Date(
-      Date.UTC(created.getUTCFullYear(), created.getUTCMonth() + (goal.horizonMonths as number), 1),
-    );
-    return goalTrajectory(
-      months,
-      monthIndex(due) - monthIndex(today),
-      goal.horizonMonths as number,
-    );
+    return goalTrajectory(months, monthsLeft, goal.horizonMonths as number);
   };
 
   it('holds one goal in each state a project row can be drawn in', async () => {
@@ -556,7 +572,74 @@ describe('the goals of the demonstration', () => {
       // Green needs money behind it rather than a date: this one's account already holds
       // more than its target, which is the only way a demonstration can show it.
       'Acheter un vélo électrique': 'reached',
+      'Changer la voiture': 'overdue',
+      'Remplacer le lave-linge': 'undated',
     });
+    // Named rather than counted: the assertion above would still pass with two goals
+    // sharing a label and one of the seven gone, and the point of the set is that the
+    // demonstration shows every one of them.
+    expect(new Set(Object.values(read))).toEqual(
+      new Set(['none', 'onTime', 'close', 'behind', 'reached', 'overdue', 'undated']),
+    );
+  });
+
+  /**
+   * The eighth state, and the one that is not a row label: `Surfinancé`, which is
+   * `funding.state` rather than a standing. The cushion card is the only thing on this
+   * page that writes a funding state down, and the demonstration's cushion has to be the
+   * one carrying it, since a project row folds over-funded and exactly-on-target into the
+   * single `Objectif atteint` above.
+   */
+  it('shows a cushion holding more than it was asked to hold', async () => {
+    const rows = await seed();
+    const cushion = rows.goal!.find((g) => g.kind === 'cushion')!;
+    expect(fundingStateOf(rows, cushion)).toBe('over');
+  });
+
+  /**
+   * A passed date that is still passed tomorrow.
+   *
+   * The demonstration is rebuilt against a new anchor every night, and a goal stores a
+   * horizon in months rather than a date, so a row whose date has gone by is the one the
+   * re-anchor could heal on its own. It cannot here: `monthDate` counts the creation date
+   * back from the same anchor the horizon is then added to, so the gap between the two is
+   * a constant number of months. Seeded against two anchors a year apart below, and the
+   * gap has to be the same both times.
+   */
+  it('keeps a passed date the same number of months behind whatever the anchor', async () => {
+    /** How many whole months the goal's own date sits behind the anchor it was seeded on. */
+    const monthsBehind = async (anchor: Date) => {
+      // Only `Date`: the seeding awaits its own writes, and faking the timers those
+      // promises are resolved on would hang the run rather than move its clock.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      try {
+        vi.setSystemTime(anchor);
+        const rows = await seed();
+        const goal = rows.goal!.find((g) => g.name === 'Changer la voiture')!;
+        const created = goal.createdAt as Date;
+        const due = new Date(
+          Date.UTC(
+            created.getUTCFullYear(),
+            created.getUTCMonth() + (goal.horizonMonths as number),
+            1,
+          ),
+        );
+        return monthIndex(anchor) - monthIndex(due);
+      } finally {
+        // The API suite shares one module registry, so a faked clock left behind here
+        // would be the next file's clock too.
+        vi.useRealTimers();
+      }
+    };
+
+    const behind = await monthsBehind(new Date(Date.UTC(2026, 0, 14)));
+    // Not an empty guard: the date really is behind the anchor, by whole months.
+    expect(behind).toBeGreaterThan(0);
+    // A year later, and the same number of months behind: the creation date is counted
+    // back from the anchor the horizon is then added to, so the re-anchor moves both ends.
+    expect(await monthsBehind(new Date(Date.UTC(2027, 0, 14)))).toBe(behind);
+    // And the gap is the arithmetic itself, not a figure that happens to agree twice.
+    expect(behind).toBe(36 - 24);
   });
 
   /**

@@ -744,15 +744,17 @@ export class DemoSeedService implements OnApplicationBootstrap {
   }
 
   /**
-   * A funded cushion and five projects: every state a goal row can be in, on a plan a
+   * A funded cushion and seven projects: every label a goal row can wear, on a plan a
    * household earning what this one earns could really hold.
    *
    * The page draws two things about a project and the demonstration has to show both.
-   * Its **standing** is where the goal is in its own life, and `reached` is the one that
-   * needs money behind it rather than a date. Its **trajectory** is the subtraction
-   * between the rhythm the reader stated and the date they set, which only exists while
-   * the goal is still running: on time, a thin margin (`close`), or landing after the
-   * date. `none` below is the goal that states no rhythm, and so is not projected at all.
+   * Its **standing** is where the goal is in its own life: reached, past its date,
+   * undated, or still running. Its **trajectory** is the subtraction between the rhythm
+   * the reader stated and the date they set, which only exists while the goal is still
+   * running: on time, a thin margin (`close`), or landing after the date. `none` below is
+   * the goal that states no rhythm, and so is not projected at all. The trajectory speaks
+   * in place of the standing wherever there is one, so the two families compose into
+   * exactly seven labels a row can show, and there is one goal here for each.
    *
    * | goal                       | from    | held  | target | set    | months | /month | shows   |
    * |----------------------------|---------|-------|--------|--------|--------|--------|---------|
@@ -761,21 +763,45 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * | Rénover les fenêtres       | crowd   | 5 300 | 12 000 | this   | 60     | 120    | close   |
    * | Sécuriser un apport        | LDDS    | 6 000 | 10 000 | 12 ago | 48     | 100    | behind  |
    * | Acheter un vélo électrique | courant | 2 500 | 2 200  | 6 ago  | 12     | -      | reached |
+   * | Changer la voiture         | -       | 0     | 6 000  | 36 ago | 24     | -      | overdue |
+   * | Remplacer le lave-linge    | -       | 0     | 700    | 1 ago  | -      | 40     | undated |
+   *
+   * **A passed date survives the nightly re-anchor**, which is the one thing this screen
+   * could not show without thinking about it: a goal stores a horizon in months, not a
+   * date, so the date it falls due is read off the day it was created. Both ends move
+   * together here. `monthDate` counts back from the anchor the whole demonstration is
+   * rebuilt against, so `Changer la voiture` is created thirty-six months before today
+   * and falls due twenty-four months after that: twelve months behind, this morning and
+   * every morning after it. Nothing is back-dated by hand and no field is diverted, which
+   * is why the row cannot heal itself overnight.
+   *
+   * **`Surfinancé` is already on this screen and is not one of the seven.** It is
+   * `funding.state`, what the linked accounts hold against the target, and the cushion
+   * card is the only thing on the page that writes it down: twelve thousand euros of
+   * Livret A against a ten thousand eight hundred euro target. A project row draws its
+   * standing and its trajectory and never its funding state, so a project holding more
+   * than its target and one landing exactly on it read the same - `Acheter un vélo
+   * électrique` holds two thousand five hundred against two thousand two hundred and says
+   * `Objectif atteint`. Seeding a second over-funded project would have added a row and
+   * no state, at the price of an account the model does not have to spare.
    *
    * **Which account funds which goal** is the constraint everything else bends around: an
    * account funds at most one goal, so the demonstration cannot show the same euros
    * twice. The cushion holds the Livret A, which leaves the checking account, the LDDS
    * and the crowdlending wallet, and that is three goals with a bar worth reading out of
-   * five. The two others name no account on purpose rather than for want of one: a plan
+   * seven. The four others name no account on purpose rather than for want of one: a plan
    * the reader has made and not yet decided where to keep is an ordinary goal, and the
-   * row that says "Aucun compte lié" beside a 0 % bar is one a visitor should meet.
+   * row that says "Aucun compte lié" beside a 0 % bar is one a visitor should meet. The
+   * two added for a passed date and a missing one name none either, and they could not:
+   * the four accounts the model types a balance on are spoken for, and a fifth would be a
+   * balance run invented to carry a label rather than to be part of the portfolio.
    *
    * No goal is funded by an account whose value is a priced line. The three it uses are
    * all read off a typed balance the model lands exactly on today's figure, so each state
    * above is the same state tomorrow; a goal funded by the PEA would change band whenever
    * the market the model draws moved under it.
    *
-   * **The rhythms add up to 320 € a month.** This household takes in 3 080 € and its
+   * **The rhythms add up to 360 € a month.** This household takes in 3 080 € and its
    * operations spend all of it and 85 € more on an average month of the eighteen the
    * ledger holds, so what it can really put aside is the 550 € of standing orders already
    * leaving for the two livrets and the PEA, less that overspend: 465 €. A demonstration
@@ -783,7 +809,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * operations, and `demo-seed.test.ts` computes that ceiling off them rather than
    * trusting this paragraph.
    *
-   * **Each goal is dated before today**, as a plan made at some point rather than five
+   * **Each goal is dated before today**, as a plan made at some point rather than seven
    * plans made this morning, which is also what makes the trajectory worth computing: a
    * goal set a year ago with a four-year horizon has three years left, and the months
    * still ahead of it are what its rhythm has to land inside.
@@ -868,6 +894,40 @@ export class DemoSeedService implements OnApplicationBootstrap {
           horizonMonths: 12,
           accountIds: [accounts.typed.checking],
           createdAt: monthDate(6),
+        },
+        {
+          // Three years ago, with two years to do it in, and nothing ever put aside: the
+          // date went by a year back and the row says so rather than quietly projecting
+          // past it. It states no rhythm on purpose, and that is the whole of its
+          // honesty - a goal declaring 50 € a month for three years and holding zero
+          // would be a row contradicting its own arithmetic in front of the reader,
+          // since no account is left to have received those euros.
+          userId,
+          kind: 'project',
+          name: 'Changer la voiture',
+          icon: 'Car',
+          targetAmount: '6000.00',
+          horizonMonths: 24,
+          accountIds: [],
+          createdAt: monthDate(36),
+        },
+        {
+          // The goal with no date at all, which is an ordinary thing to have and which
+          // nothing here showed: an appliance replaced when it gives up rather than on a
+          // month chosen in advance. A rhythm without a date still projects, so the row
+          // carries the one sentence a horizon would have made redundant - at 40 € a
+          // month this lands in eighteen - and wears `Sans échéance` instead of a
+          // trajectory, since there is no second term to subtract from.
+          userId,
+          kind: 'project',
+          name: 'Remplacer le lave-linge',
+          icon: 'PiggyBank',
+          targetAmount: '700.00',
+          horizonMonths: null,
+          contributionAmount: '40.00',
+          contributionFrequency: 'month',
+          accountIds: [],
+          createdAt: monthDate(1),
         },
       ],
     });
