@@ -340,15 +340,9 @@ export default defineConfig({
           //
           // `sidebar.order` is gone from the frontmatters it stood in: the order below is
           // the order, and a number left in a page would be read by nobody.
-          //
-          // The gallery sits between the two because it is the same question answered a
-          // third way: the introduction says what the product is, the gallery shows it,
-          // and the limitations say what it is not. It is a catalogue rather than a
-          // procedure, which is why it belongs to the section a reader deciding is in
-          // and not to `First steps`, where every page is something to do.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: ['docs/introduction', 'docs/start-here/screens', 'docs/start-here/limits'],
+          items: ['docs/introduction', 'docs/start-here/limits'],
         },
         {
           label: 'Install',
@@ -429,6 +423,13 @@ export default defineConfig({
           translations: { fr: 'Aide' },
           items: [{ autogenerate: { directory: 'docs/help' } }],
         },
+        // A page of its own rather than a section: a catalogue of whole windows is an extra
+        // a reader is glad to find, not something to read before anything else, and a
+        // section holding one page promises a second nobody has. It sits last but one
+        // because `Contributing` addresses a developer and this addresses whoever simply
+        // uses Badlen. The label is written out rather than left to the page title, which
+        // is a sentence and would be the only one in a column of nouns.
+        { slug: 'docs/screens', label: 'Screens', translations: { fr: 'Écrans' } },
         {
           label: 'Contributing',
           translations: { fr: 'Contribuer' },

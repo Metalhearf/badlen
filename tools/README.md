@@ -1132,7 +1132,7 @@ is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English, in 
 appearance. The line between the two is drawn now: `docs/screenshots/` holds the five
 pictures the README shows and that recipe takes no more than those unless a shot is named,
 and everything else the world is shown comes from here, in both languages, for the gallery
-at `/screens/`.
+at `/docs/screens/`.
 
 ### Running it in the image
 

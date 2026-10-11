@@ -55,7 +55,7 @@ dark.
   </tr>
 </table>
 
-The [gallery](https://badlen.fr/docs/start-here/screens/) shows every screen the menu opens, in
+The [gallery](https://badlen.fr/docs/screens/) shows every screen the menu opens, in
 the menu's own order and in both languages, and the
 [introduction](https://badlen.fr/docs/introduction/) walks them one section at a time.
 

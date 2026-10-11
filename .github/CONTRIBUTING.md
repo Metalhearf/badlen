@@ -542,7 +542,7 @@ A run with no arguments takes the five the README shows and no more; the script 
 view and takes it when it is named, which is the second line above. `docs/screenshots/` held
 seventeen pictures nothing cited for as long as the default was everything, and showing the rest of
 the application is the documentation site's job now: `tools/showcase.mjs` photographs it in both
-languages for `/docs/start-here/screens/`.
+languages for `/docs/screens/`.
 
 It signs in through the demo button, sets the language, theme and appearance in `localStorage`
 (`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport

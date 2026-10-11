@@ -47,7 +47,7 @@
  * in one appearance. The line between the two is drawn now: `docs/screenshots/` holds the
  * five pictures the README itself shows, and everything else a reader is shown of the
  * application comes from here, in both languages, for the gallery the site serves at
- * `/screens/`.
+ * `/docs/screens/`.
  *
  * ## Why some entries are a frame rather than a screen
  *
