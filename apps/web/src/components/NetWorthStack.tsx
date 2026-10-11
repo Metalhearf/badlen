@@ -425,11 +425,13 @@ function StackLegend({
       {/* auto-fit over the card's own width, not a viewport breakpoint: this card is
           the whole page on a phone and seven tenths of it beside the allocation ring,
           so the same viewport gives the legend two very different widths. */}
-      {/* 16rem is what the longest of these rows measures with its label written out
-          in full ("Comptes courants", a share and an amount), so a column is never
-          narrow enough to cut a category name down to "Comptes c...". A card 990px
-          wide fits three of them, a phone one. */}
-      <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-5 gap-y-1.5 text-sm">
+      {/* 16rem is what the longest of these rows measures on one line with its label
+          written out in full ("Comptes courants", a share and an amount): a card 990px
+          wide fits three such columns, one 745px wide two. `min()` is what stops a phone
+          falling back to one, which measured 320px of legend under a 288px chart — taller
+          than the drawing it explains. Under two 16rem columns the track is half the card
+          and the rows fold instead. */}
+      <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(16rem,calc(50%_-_0.5rem)),1fr))] gap-x-4 gap-y-1.5 text-sm">
         {order.map((band) => {
           const value = last[band.key] ?? 0;
           const on = !filtered || chosen.includes(band.key);
@@ -446,7 +448,7 @@ function StackLegend({
                 // card that did not show it. The row keeps its resting position, the
                 // padding the background needs given back as negative margin, so a card
                 // nobody is pointing at looks exactly as it did; four pixels each side
-                // against a 20px column gap, so two columns never bleed into one another.
+                // against a 16px column gap, so two columns never bleed into one another.
                 className={`-mx-1 flex min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors pointer-coarse:min-h-11 ${
                   active === band.key ? 'bg-surface-2' : ''
                 }`}
@@ -464,26 +466,34 @@ function StackLegend({
                       : { boxShadow: `inset 0 0 0 1.5px ${band.color}` }
                   }
                 />
-                <span
-                  className={`min-w-0 flex-1 truncate ${on ? 'text-ink-soft' : 'text-ink-faint'}`}
-                >
-                  {band.label}
-                </span>
-                {/* A closed account still has a band, because the total above still counts
-                    it. Saying so here is what stops the reader wondering why an account
-                    they shut is in their composition. */}
-                {band.archived && (
-                  <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[0.65rem] text-ink-faint">
-                    {t('netWorth.stack.archived')}
+                {/* `flex-auto` on the name and nothing after it allowed to shrink, so the
+                    fold happens exactly when the column cannot hold both and never sooner.
+                    It is free: two lines are 40px inside the 44px the thumb is owed. */}
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                  <span
+                    className={`min-w-0 flex-auto truncate ${on ? 'text-ink-soft' : 'text-ink-faint'}`}
+                  >
+                    {band.label}
                   </span>
-                )}
-                {/* Printed whether the band is drawn or not: this row is the only tooltip a
-                    thumb has, and hiding a band must not hide what it is worth. */}
-                <span className="tnum shrink-0 text-xs text-ink-faint">
-                  {latestGross > 0 ? formatPercent((value / latestGross) * 100, 1) : '—'}
-                </span>
-                <span className={`tnum shrink-0 ${on ? 'text-ink' : 'text-ink-faint'}`}>
-                  <Money>{formatEur(value, { decimals: 0 })}</Money>
+                  {/* A closed account still has a band, because the total above still counts
+                      it. Saying so here is what stops the reader wondering why an account
+                      they shut is in their composition. */}
+                  {band.archived && (
+                    <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[0.65rem] text-ink-faint">
+                      {t('netWorth.stack.archived')}
+                    </span>
+                  )}
+                  {/* Printed whether the band is drawn or not: this row is the only tooltip a
+                      thumb has, and hiding a band must not hide what it is worth. One box,
+                      so a fold never leaves the share on a line without its amount. */}
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="tnum text-xs text-ink-faint">
+                      {latestGross > 0 ? formatPercent((value / latestGross) * 100, 1) : '—'}
+                    </span>
+                    <span className={`tnum ${on ? 'text-ink' : 'text-ink-faint'}`}>
+                      <Money>{formatEur(value, { decimals: 0 })}</Money>
+                    </span>
+                  </span>
                 </span>
               </button>
             </li>
@@ -509,9 +519,11 @@ function StackLegend({
               className="h-0.5 w-2.5 shrink-0 rounded-full"
               style={{ background: 'var(--ink)' }}
             />
-            <span className="min-w-0 flex-1 truncate text-ink-soft">{totalLabel}</span>
-            <span className="tnum shrink-0 text-ink">
-              <Money>{formatEur(latest.value, { decimals: 0 })}</Money>
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+              <span className="min-w-0 flex-auto truncate text-ink-soft">{totalLabel}</span>
+              <span className="tnum shrink-0 text-ink">
+                <Money>{formatEur(latest.value, { decimals: 0 })}</Money>
+              </span>
             </span>
           </li>
         )}
