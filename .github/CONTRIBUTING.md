@@ -538,11 +538,17 @@ WEB_URL=http://localhost:5173 pnpm --filter @badlen/web screenshots
 pnpm --filter @badlen/web screenshots dashboard theme-gallery
 ```
 
+A run with no arguments takes the five the README shows and no more; the script knows every other
+view and takes it when it is named, which is the second line above. `docs/screenshots/` held
+seventeen pictures nothing cited for as long as the default was everything, and showing the rest of
+the application is the documentation site's job now: `tools/showcase.mjs` photographs it in both
+languages for `/screens/`.
+
 It signs in through the demo button, sets the language, theme and appearance in `localStorage`
-(`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots every page at a 1280x820 viewport
-and a device scale factor of 2, assembles the three composites (`dashboard-split`, `mobile`,
-`theme-gallery`), then runs `pngquant` and `oxipng` over what it wrote. Both must be on `PATH`. A
-page shot lands around 80 kB.
+(`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots each page at a 1280x820 viewport
+and a device scale factor of 2, assembles a composite when one is named (`dashboard-split`,
+`mobile`, `theme-gallery`), then runs `pngquant` and `oxipng` over what it wrote. Both must be on
+`PATH`. A page shot lands around 80 kB.
 
 **Why a script and not a browser driven by hand.** The app self-hosts its two typefaces through
 `@fontsource` (IBM Plex Sans for text, JetBrains Mono for every figure). A capture whose browser

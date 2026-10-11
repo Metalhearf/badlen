@@ -55,8 +55,9 @@ dark.
   </tr>
 </table>
 
-The [introduction](https://badlen.fr/docs/introduction/) walks every screen one section at a time,
-and the [tour](https://badlen.fr/#tour) shows the rest of them.
+The [gallery](https://badlen.fr/screens/) shows every screen the menu opens, in the menu's own
+order and in both languages, and the [introduction](https://badlen.fr/docs/introduction/) walks
+them one section at a time.
 
 ## Your data stays yours
 

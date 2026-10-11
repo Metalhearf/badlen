@@ -1129,8 +1129,10 @@ the total are printed at the end of the run.
 
 `docs/showcase/<language>/`, beside `docs/screenshots/` and never inside it: that directory
 is the README's set, taken by `apps/web/scripts/screenshots.mjs` in English, in one
-appearance, with the composites a README needs and a public page does not. Which of the two
-sets survives is a decision rather than a side effect of a tool run.
+appearance. The line between the two is drawn now: `docs/screenshots/` holds the five
+pictures the README shows and that recipe takes no more than those unless a shot is named,
+and everything else the world is shown comes from here, in both languages, for the gallery
+at `/screens/`.
 
 ### Running it in the image
 

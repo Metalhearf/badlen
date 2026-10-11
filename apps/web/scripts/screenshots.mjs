@@ -20,7 +20,7 @@
  *
  * Usage, against a dev stack seeded with DEMO_SEED_ENABLED=true:
  *
- *   pnpm --filter @badlen/web screenshots                 # every shot
+ *   pnpm --filter @badlen/web screenshots                 # the five the README shows
  *   pnpm --filter @badlen/web screenshots dashboard       # one or more by name
  *
  * Environment:
@@ -238,7 +238,20 @@ const REUSE = process.env.KEEP_WORK ?? null;
 
 const argv = process.argv.slice(2);
 const wanted = argv.filter((a) => !a.startsWith('-'));
-const want = (name) => wanted.length === 0 || wanted.includes(name);
+
+/**
+ * What a run with no arguments takes: the shots the README actually shows.
+ *
+ * It used to be every shot in this file, which is how `docs/screenshots/` came to hold
+ * seventeen pictures nothing cited, re-shot and re-committed on every run. Showing the
+ * rest of the application is the documentation site's job now, in both languages, from
+ * `tools/showcase.mjs`; what this directory holds is the README's set.
+ *
+ * Nothing is unreachable: every shot below is still taken when it is named, so
+ * `pnpm --filter @badlen/web screenshots theme-gallery` writes that one as before.
+ */
+const README_SET = ['dashboard', 'wealth', 'performance', 'budget', 'course'];
+const want = (name) => (wanted.length === 0 ? README_SET.includes(name) : wanted.includes(name));
 
 /* ------------------------------------------------------------------ fonts, */
 
