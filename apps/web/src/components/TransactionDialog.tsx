@@ -53,6 +53,7 @@ function toDecimal(text: string, signed: boolean): string | null {
  */
 export function TransactionDialog({
   tx,
+  recent,
   accounts,
   categories,
   onClose,
@@ -60,18 +61,41 @@ export function TransactionDialog({
 }: {
   /** The operation to edit, or null to enter a new one. */
   tx: TxRow | null;
+  /** What the previous entry of this visit was filed under, or null. See below. */
+  recent?: { accountId: string; date: string } | null;
   accounts: AccountChoice[];
   categories: CategoryChoice[];
   onClose: () => void;
-  onSaved: () => void;
+  /** Called once saved; a new operation carries back what the next one opens on. */
+  onSaved: (entered?: { accountId: string; date: string }) => void;
 }) {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const editing = tx !== null;
   const openAccounts = accounts.filter((a) => !a.archived);
 
-  const [accountId, setAccountId] = useState(tx?.accountId ?? openAccounts[0]?.id ?? '');
-  const [date, setDate] = useState(tx?.date ?? new Date().toISOString().slice(0, 10));
+  /* ---- What the previous entry leaves behind -------------------------------
+   *
+   * Seven Saturday receipts used to be seven times the same account and the same day,
+   * because the form closes on every save and opens again on today and the first
+   * account. They are the two fields a run of entries repeats and the app cannot guess,
+   * so a new entry opens on the one before it.
+   *
+   * Not the category, which is the third repeat and the dangerous one: carried silently
+   * it files ten rows wrong, and `MerchantRuleOffer` below already fills that field from
+   * what the reader filed under this merchant, which is knowledge rather than inertia.
+   *
+   * `recent` dies with the page that holds it (`OperationsOverview`), which is where
+   * remembering stops being a kindness: next month's reader gets today, not last
+   * month's day.
+   */
+  const rememberedAccount = openAccounts.find((a) => a.id === recent?.accountId)?.id;
+  const [accountId, setAccountId] = useState(
+    tx?.accountId ?? rememberedAccount ?? openAccounts[0]?.id ?? '',
+  );
+  const [date, setDate] = useState(
+    tx?.date ?? recent?.date ?? new Date().toISOString().slice(0, 10),
+  );
   const [amount, setAmount] = useState(tx?.amount ?? '');
   const [label, setLabel] = useState(tx?.label ?? '');
   const [type, setType] = useState(tx?.type ?? '');
@@ -212,7 +236,7 @@ export function TransactionDialog({
       }
     },
     onSuccess: ({ ruleError }) => {
-      onSaved();
+      onSaved(editing ? undefined : { accountId, date });
       void qc.invalidateQueries({ queryKey: qk.categories() });
       // The dialog stays open when the rule was refused, so the reason is read rather
       // than flashed. The operation is already saved and the list already refreshed.

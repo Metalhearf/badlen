@@ -173,6 +173,16 @@ export function OperationsOverview() {
   // Null means "no dialog"; a row means edit, and `NEW` means enter a fresh one.
   const NEW = 'new' as const;
   const [dialog, setDialog] = useState<TxRow | typeof NEW | null>(null);
+  /**
+   * What the last operation entered in this visit was filed under, so the next one opens
+   * on it instead of on today and the first account.
+   *
+   * Page state and not `usePersistentState`: that store holds what the reader chose and
+   * would want back, and a half-finished gesture is not that. A stored day would greet
+   * next month's reader with last month's, which is the one field whose silent error
+   * moves a figure into the wrong month. Here it dies with the page.
+   */
+  const [recent, setRecent] = useState<{ accountId: string; date: string } | null>(null);
   /** The row whose note is open for writing, or null when none is. One at a time. */
   const [noting, setNoting] = useState<string | null>(null);
   const deletion = useOperationDeletion<TxRow>();
@@ -334,10 +344,14 @@ export function OperationsOverview() {
       {dialog && (
         <TransactionDialog
           tx={dialog === NEW ? null : dialog}
+          recent={recent}
           accounts={accounts ?? []}
           categories={categories ?? []}
           onClose={() => setDialog(null)}
-          onSaved={invalidate}
+          onSaved={(entered) => {
+            invalidate();
+            if (entered) setRecent(entered);
+          }}
         />
       )}
 

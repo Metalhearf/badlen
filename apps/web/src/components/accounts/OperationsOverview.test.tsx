@@ -6,9 +6,10 @@ import { installLocalStorage } from '../../test/localStorage';
 
 installLocalStorage();
 
-const { get, patch, del, ApiError } = await import('../../test/doubles/api');
+const { get, post, patch, del, ApiError } = await import('../../test/doubles/api');
 
 const { OperationsOverview } = await import('./OperationsOverview');
+const { renderDateInput } = await import('../../lib/date');
 const i18n = (await import('../../i18n')).default;
 
 /**
@@ -1226,5 +1227,130 @@ describe('deleting an operation', () => {
       ),
     );
     expect(rowCount()).toBe(3);
+  });
+});
+
+/**
+ * What the next entry opens on.
+ *
+ * The form closes on every save and used to open again on today and the first account,
+ * so seven Saturday receipts were seven times the same two gestures. The entry before it
+ * is what it opens on now, and these say where that stops: not the category, not an edit,
+ * and not a second visit.
+ */
+describe('what the next entry opens on', () => {
+  const dialog = () => document.querySelector('[role=dialog]') as HTMLElement;
+  /** Inside the dialog, because the page behind it carries the same names. */
+  const field = (label: string) => within(dialog()).getByLabelText(label) as HTMLInputElement;
+  /** A `Select` shows its value on its trigger and its options once that is clicked. */
+  const chosen = (label: string) =>
+    within(dialog()).getByRole('button', { name: label }).textContent;
+
+  async function choose(label: string, option: string) {
+    await act(async () => {
+      within(dialog()).getByRole('button', { name: label }).click();
+    });
+    await act(async () => {
+      within(dialog()).getByRole('option', { name: option }).click();
+    });
+  }
+
+  async function openNew() {
+    await act(async () => {
+      screen.getByRole('button', { name: 'Nouvelle opération' }).click();
+    });
+  }
+
+  /** One operation entered the way a reader does, and saved. */
+  async function enter({
+    account,
+    day,
+    category,
+  }: {
+    account?: string;
+    day?: string;
+    category?: string;
+  }) {
+    await openNew();
+    if (day !== undefined) {
+      await act(async () => {
+        fireEvent.change(field('Date'), { target: { value: day } });
+      });
+    }
+    if (account !== undefined) await choose('Compte', account);
+    await act(async () => {
+      fireEvent.change(field('Montant'), { target: { value: '-12,50' } });
+      fireEvent.change(field('Libellé'), { target: { value: 'Boulangerie' } });
+    });
+    if (category !== undefined) await choose('Catégorie', category);
+    await act(async () => {
+      within(dialog()).getByRole('button', { name: 'Enregistrer' }).click();
+    });
+    expect(post).toHaveBeenCalled();
+    expect(dialog()).toBeNull();
+  }
+
+  it('opens on today and the first account before anything is entered', async () => {
+    answer(3);
+    await renderPage();
+    await openNew();
+    expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
+    expect(chosen('Compte')).toBe('Compte courant');
+  });
+
+  it('opens on the account and the day of the entry before it', async () => {
+    answer(3);
+    post.mockResolvedValue({});
+    await renderPage();
+    await enter({ account: 'Livret A', day: '15/07/2026' });
+
+    await openNew();
+    expect(chosen('Compte')).toBe('Livret A');
+    expect(field('Date').value).toBe('15 juil. 2026');
+  });
+
+  it('never carries the category, which a wrong one would file ten rows under', async () => {
+    answer(3);
+    post.mockResolvedValue({});
+    await renderPage();
+    await enter({ day: '15/07/2026', category: 'Alimentation' });
+
+    await openNew();
+    expect(chosen('Catégorie')).toBe('Non catégorisé');
+  });
+
+  it('is not fed by an edit, which states a row and does not start a run', async () => {
+    answer(3);
+    post.mockResolvedValue({});
+    patch.mockResolvedValue({});
+    await renderPage();
+    await enter({ day: '15/07/2026' });
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Modifier Opération 0' }).click();
+    });
+    await act(async () => {
+      fireEvent.change(field('Libellé'), { target: { value: 'Opération zéro' } });
+    });
+    await act(async () => {
+      within(dialog()).getByRole('button', { name: 'Enregistrer' }).click();
+    });
+    expect(patch).toHaveBeenCalled();
+
+    await openNew();
+    expect(field('Date').value).toBe('15 juil. 2026');
+  });
+
+  it('forgets it on the next visit, so one entry a month opens on today', async () => {
+    answer(3);
+    post.mockResolvedValue({});
+    await renderPage();
+    await enter({ account: 'Livret A', day: '15/07/2026' });
+
+    cleanup();
+    await renderPage();
+    await openNew();
+    expect(field('Date').value).toBe(renderDateInput(new Date().toISOString().slice(0, 10)));
+    expect(chosen('Compte')).toBe('Compte courant');
   });
 });
