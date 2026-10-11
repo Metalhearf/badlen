@@ -1,7 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
-  accountCategoryOf,
   benchmarkOf,
   categoryLabel,
   DEFAULT_GROWTH_RATE_PCT,
@@ -36,6 +35,7 @@ import {
   lotSign,
   readLots,
 } from '../common/lot-quantity';
+import { isInvestedAccount } from '../fees/invested-book';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
@@ -573,7 +573,7 @@ interface DatedFlows {
 
 /** The lines whose value the page counts: the invested category, and nothing else. */
 function investedLinesOf(held: PerfHolding[]): PerfHolding[] {
-  return held.filter((h) => accountCategoryOf({ type: h.account.type }) === 'investissement');
+  return held.filter((h) => isInvestedAccount(h.account.type));
 }
 
 /**

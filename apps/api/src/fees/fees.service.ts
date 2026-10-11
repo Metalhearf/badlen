@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
 import { lotKey, readLots } from '../common/lot-quantity';
 import { round2 } from '../common/num';
-import { INVESTED_KINDS, projectOngoingCharges } from './projection';
+import { projectOngoingCharges } from './projection';
+import { isInvestedAccount, isInvestedLine } from './invested-book';
 
 export interface FeesResponse {
   totalPaid: number;
@@ -14,14 +15,12 @@ export interface FeesResponse {
   investedValue: number;
   /**
    * `totalPaid` over `investedValue`, as a percentage, and null when there is no invested
-   * value to divide by. Null and not zero: a reader holding coins and a livret pays
-   * brokerage and holds no fund, and "0,00 %" would tell them their portfolio costs them
-   * nothing.
+   * value to divide by. Null and not zero: a reader whose securities are all unpriced has
+   * nothing to divide by, and "0,00 %" would tell them their portfolio costs them nothing.
    *
-   * What it is, since the reader will take one figure for a rate: every euro of fee on
-   * file since the beginning over the value of the invested lines today. Not an annual
-   * rate, and not even over the same accounts, since a fee paid on a crypto account counts
-   * above while that account's value counts nowhere below. The screen says both.
+   * What it is, since the reader will take one figure for a rate: every euro of fee the
+   * invested book has paid since the beginning over the value it has today. Not an annual
+   * rate, but over one set of lines on both sides: see `invested-book.ts`.
    */
   pctOfInvested: number | null;
   avgTer: number | null;
@@ -149,6 +148,11 @@ interface AccountRow {
  * per-line fees, the fees and taxes on operations, the funds' ongoing charges and what
  * the reader declared their platforms take.
  *
+ * Every figure of euros paid below is the invested book's, `invested-book.ts`: the fees
+ * of its lines, the fees and taxes of its accounts' operations, the brokerage of its
+ * orders. The declared platform fees are the one block that still lists every account,
+ * for the reason written where they are read.
+ *
  * The per-line fees arrive already resolved on the position rows, under the rule the whole
  * domain holds: the fees a line's dated lots state as soon as one of them states a fee,
  * the amount typed on the line otherwise. Reading `Holding.feesTotal` here instead would
@@ -213,7 +217,9 @@ export class FeesService {
     const byAccount = new Map<string, { name: string; category: string; fees: Decimal }>();
     const funds: FeesResponse['funds'] = [];
 
+    // One gate for the fees and for the base they are divided by: see `invested-book.ts`.
     for (const p of positions) {
+      if (!isInvestedLine(p)) continue;
       if (p.feesTotal) {
         holdingsFees = holdingsFees.plus(p.feesTotal);
         const acc = byAccount.get(p.accountId) ?? {
@@ -224,19 +230,17 @@ export class FeesService {
         acc.fees = acc.fees.plus(p.feesTotal);
         byAccount.set(p.accountId, acc);
       }
-      if (INVESTED_KINDS.includes(p.kind)) {
-        const annualCost =
-          p.ter != null && p.value !== null ? new Decimal(p.value).mul(p.ter).div(100) : null;
-        funds.push({
-          holdingId: p.id,
-          accountId: p.accountId,
-          name: p.name,
-          accountName: p.accountName,
-          ter: p.ter,
-          value: p.value,
-          annualCost: annualCost ? round2(annualCost) : null,
-        });
-      }
+      const annualCost =
+        p.ter != null && p.value !== null ? new Decimal(p.value).mul(p.ter).div(100) : null;
+      funds.push({
+        holdingId: p.id,
+        accountId: p.accountId,
+        name: p.name,
+        accountName: p.accountName,
+        ter: p.ter,
+        value: p.value,
+        annualCost: annualCost ? round2(annualCost) : null,
+      });
     }
 
     // Transaction-level fees and taxes (dated), grouped by year and by account.
@@ -249,12 +253,13 @@ export class FeesService {
         fee: true,
         tax: true,
         date: true,
-        account: { select: { id: true, name: true } },
+        account: { select: { id: true, name: true, type: true } },
       },
     });
     let transactionFees = new Decimal(0);
     const byYear = new Map<number, Decimal>();
     for (const t of txs) {
+      if (!isInvestedAccount(t.account.type)) continue;
       const amount = new Decimal(t.fee?.toString() ?? '0').plus(t.tax?.toString() ?? '0');
       if (amount.isZero()) continue;
       transactionFees = transactionFees.plus(amount);
@@ -276,14 +281,19 @@ export class FeesService {
      * would count them twice. They are read a second time for the one thing a line's
      * cumulative figure cannot answer: the year each euro left.
      *
-     * Restricted to the orders of a line that still exists, because that is what the
-     * reading above counts: deleting a held line leaves its orders on file (see
+     * Restricted to the orders of an invested line that still exists, because that is
+     * what the reading above counts: deleting a held line leaves its orders on file (see
      * accounts.service.ts), and their fees would raise a bar no total here agrees with.
      */
     const [heldLines, orders] = await Promise.all([
       this.prisma.holding.findMany({
         where: { account: { userId } },
-        select: { accountId: true, assetId: true },
+        select: {
+          accountId: true,
+          assetId: true,
+          account: { select: { type: true } },
+          asset: { select: { kind: true } },
+        },
       }),
       // Unordered: this adds up the brokerage stated on the orders of the lines still
       // held, and a total of fees is the same total whichever order the rows arrive in.
@@ -293,7 +303,11 @@ export class FeesService {
         select: { accountId: true, assetId: true, fee: true, date: true },
       }),
     ]);
-    const held = new Set(heldLines.map((h) => lotKey(h.accountId, h.assetId)));
+    const held = new Set(
+      heldLines
+        .filter((h) => isInvestedLine({ accountType: h.account.type, kind: h.asset.kind }))
+        .map((h) => lotKey(h.accountId, h.assetId)),
+    );
     for (const o of orders) {
       if (!o.assetId || !held.has(lotKey(o.accountId, o.assetId))) continue;
       const amount = new Decimal(o.fee?.toString() ?? '0');

@@ -21,10 +21,8 @@ import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity, RecoSubject } from './dto';
 import { monthKey, ymd } from '../common/date-utc';
 import { readLots } from '../common/lot-quantity';
-
-// Account types that make up the invested (equity/fund) bucket, where cost basis
-// and fees are meaningful.
-const INVESTED_TYPES = ['pea', 'av', 'cto'];
+import { INVESTED_ACCOUNT_TYPES, isInvestedLine } from '../fees/invested-book';
+import { projectOngoingCharges } from '../fees/projection';
 
 const SEVERITY_RANK: Record<RecoSeverity, number> = { warning: 0, info: 1, good: 2 };
 
@@ -105,7 +103,7 @@ export class RecommendationsService {
     this.crypto(classShare('crypto'), add, t);
     this.tax(v.accounts, add, t);
     this.contributionCaps(v.accounts, add, t);
-    this.fees(pos.positions, v.accounts, add, t);
+    await this.fees(userId, pos.positions, add, t);
 
     const score = healths.length
       ? Math.round((healths.reduce((a, b) => a + b, 0) / healths.length) * 100)
@@ -680,27 +678,48 @@ export class RecommendationsService {
     }
   }
 
-  /** Cost of ownership on the invested book. */
-  private fees(
+  /**
+   * Cost of ownership on the invested book: the two figures the fees page prints, in a
+   * sentence.
+   *
+   * The same scope and the same arithmetic as `FeesService`, down to the operations'
+   * fees and taxes, because this card writes that page's sentence in other words and a
+   * card that counted its own set is how a reader came to read two totals one click
+   * apart.
+   */
+  private async fees(
+    userId: string,
     positions: Awaited<ReturnType<PositionsService['computeForUser']>>['positions'],
-    accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
     add: (r: Advice, health?: number) => void,
     { c, f }: Copy,
-  ): void {
-    const investedValue = accounts
-      .filter((a) => INVESTED_TYPES.includes(a.type))
-      .reduce((s, a) => s.plus(new Decimal(a.valueEur)), new Decimal(0));
-    if (investedValue.lte(0)) return;
-
+  ): Promise<void> {
     // Off the position rows this run already computed, which is where each line's fees are
     // resolved: its dated lots' fees as soon as it carries one, the amount typed on it
     // otherwise. Read straight from the Holding column instead, this recommendation would
     // name a third total beside the cost-of-ownership page and the performance card, on a
     // line whose lots had taken over: exactly the defect this closes.
-    const fees = positions
-      .filter((p) => INVESTED_TYPES.includes(p.accountType))
-      .reduce((s, p) => s.plus(p.feesTotal ?? 0), new Decimal(0));
+    const lines = positions.filter(isInvestedLine);
+    const operations = await this.prisma.transaction.findMany({
+      where: {
+        account: { userId, type: { in: INVESTED_ACCOUNT_TYPES } },
+        OR: [{ fee: { not: null } }, { tax: { not: null } }],
+      },
+      select: { fee: true, tax: true },
+    });
+    const fees = lines
+      .reduce((s, p) => s.plus(p.feesTotal ?? 0), new Decimal(0))
+      .plus(
+        operations.reduce(
+          (s, t) => s.plus(t.fee?.toString() ?? '0').plus(t.tax?.toString() ?? '0'),
+          new Decimal(0),
+        ),
+      );
     if (fees.lte(0)) return;
+
+    // The base the fees page divides by, read from the rule that owns it rather than
+    // summed again here: the value of the same lines, unpriced ones outside it.
+    const { investedValue } = projectOngoingCharges(lines);
+    if (investedValue.lte(0)) return;
 
     const pct = fees.div(investedValue).mul(100).toNumber();
     add({

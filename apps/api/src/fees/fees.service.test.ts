@@ -31,7 +31,12 @@ function makeService(
   positions: unknown[],
   txs: unknown[],
   orders: unknown[] = [],
-  lines: { accountId: string; assetId: string }[] = [],
+  lines: {
+    accountId: string;
+    assetId: string;
+    account: { type: string };
+    asset: { kind: string };
+  }[] = [],
   accounts: AccountRow[] = [],
   counts: { transactions?: Record<string, number>; trades?: Record<string, number> } = {},
 ) {
@@ -75,7 +80,7 @@ const order = (over: Record<string, unknown> = {}) => ({
   date: new Date('2024-05-01'),
   ...over,
 });
-const held = [{ accountId: 'a1', assetId: 's1' }];
+const held = [{ accountId: 'a1', assetId: 's1', account: { type: 'pea' }, asset: { kind: 'etf' } }];
 
 const acc = (id: string) => ({ id, name: 'PEA', type: 'pea' });
 
@@ -116,14 +121,13 @@ describe('FeesService', () => {
     );
     const r = await svc.build('u');
     expect(r.holdingsFees).toBe(145);
-    expect(r.transactionFees).toBe(10); // 5+2+3
-    expect(r.totalPaid).toBe(155);
+    // 5+2, on the PEA. The 3 of tax on the checking account is outside the invested book
+    // and so outside every figure here, the bar of its year included.
+    expect(r.transactionFees).toBe(7);
+    expect(r.totalPaid).toBe(152);
     // a1 = 120 holding + 7 tx = 127; sorted desc
     expect(r.byAccount[0]).toMatchObject({ accountId: 'a1', fees: 127 });
-    expect(r.byYear).toEqual([
-      { year: 2024, fees: 7 },
-      { year: 2025, fees: 3 },
-    ]);
+    expect(r.byYear).toEqual([{ year: 2024, fees: 7 }]);
   });
 
   it('computes a weighted TER, annual cost and projection', async () => {
@@ -507,16 +511,16 @@ describe('FeesService: edge cases', () => {
     expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0, terAmount: 0, platformAmount: 0 });
   });
 
-  // Fees paid on a line that is not an investment (crypto here) still count as
-  // paid, but there is no invested value to compare them to. The ratio is then absent
-  // and not zero: this reader has paid forty euros to hold five thousand, and a tile
-  // reading "0,00 %" over that is the division by zero answering a figure instead of
-  // saying there is nothing to divide.
-  it("counts an uninvested line's fees without putting it in the denominator", async () => {
+  // A coin is outside this page on both sides of the ratio, and that is the whole of the
+  // rule: its forty euros counted above a base it was absent from is what made the fees
+  // page and the advice card print two totals for one sentence. The ratio is then absent
+  // and not zero, a reader holding nothing else having nothing to divide by.
+  it("leaves a coin's fees out of the total as well as out of the base", async () => {
     const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
       'u',
     );
-    expect(r.totalPaid).toBe(40);
+    expect(r.totalPaid).toBe(0);
+    expect(r.byAccount).toEqual([]);
     expect(r.investedValue).toBe(0);
     expect(r.pctOfInvested).toBeNull();
     expect(r.funds).toEqual([]);
@@ -664,10 +668,14 @@ describe('FeesService: the two fee figures of one line', () => {
  * `real_estate` is one type covering two things, and `realEstateKind` is what tells a
  * share of paper real estate from a set of walls. This screen read the account's type
  * alone until 20 September 2026 and its query did not even select the kind, so an SCPI
- * was labelled "Immobilier" in all three of its category columns while /patrimoine filed
- * the very same account under "Pierre-papier", one account, two categories, on two
- * screens a reader moves between. `accountCategoryOf` is the one answer both now give,
- * and `categoryLabel` is asserted beside it because the label is what the reader compares.
+ * was labelled "Immobilier" in its category columns while /patrimoine filed the very same
+ * account under "Pierre-papier", one account, two categories, on two screens a reader
+ * moves between. `accountCategoryOf` is the one answer both now give, and `categoryLabel`
+ * is asserted beside it because the label is what the reader compares.
+ *
+ * The platform card is where a reader meets these two accounts: what was paid is the
+ * invested book's, and a set of walls is not in it, so neither property pays a euro into
+ * any total on this page.
  */
 describe("FeesService: an account's category, the same as everywhere else", () => {
   const walls = account({
@@ -696,12 +704,10 @@ describe("FeesService: an account's category, the same as everywhere else", () =
       [walls, paper],
     ).build('u');
 
-  it("takes the paper real estate out of the walls' category, in the fees per account", async () => {
+  it('keeps what a property paid off a page about the invested book', async () => {
     const r = await built();
-    expect(r.byAccount).toEqual([
-      { accountId: 'mur', name: 'Studio locatif', category: 'immobilier', fees: 10 },
-      { accountId: 'scpi', name: 'SCPI Pierre Tranquille', category: 'papier', fees: 4 },
-    ]);
+    expect(r.byAccount).toEqual([]);
+    expect(r.totalPaid).toBe(0);
   });
 
   it('says the same word on the platform fees card', async () => {
@@ -716,7 +722,7 @@ describe("FeesService: an account's category, the same as everywhere else", () =
 
   it('shows the paper real estate category where the wealth screen shows it', async () => {
     const r = await built();
-    const onFees = r.byAccount.find((a) => a.accountId === 'scpi')!.category;
+    const onFees = r.platform.accounts.find((a) => a.accountId === 'scpi')!.category;
     // What /patrimoine files the same account under, asked of the shared answer both
     // screens call: the test compares the two readings rather than a word typed twice.
     const onWealth = accountCategoryOf(paper);

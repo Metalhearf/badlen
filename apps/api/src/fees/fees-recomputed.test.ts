@@ -132,15 +132,14 @@ const OPERATIONS = [
 describe('The fees page, recomputed by hand', () => {
   it('adds up what was paid, line by line and operation by operation', async () => {
     const r = await page(IMPORTED, OPERATIONS);
-    expect(r.holdingsFees).toBe(105); // 90 + 12 + 3
+    expect(r.holdingsFees).toBe(102); // 90 + 12, the coin's 3 being on no invested line
     expect(r.transactionFees).toBe(8.5); // (5 + 2) + 1.5
-    expect(r.totalPaid).toBe(113.5); // 105 + 8.5
-    // A coin line has paid brokerage like any other and it counts, on a page about what a
-    // portfolio costs; what it does not do is enter the invested base below.
+    expect(r.totalPaid).toBe(110.5); // 102 + 8.5
+    // The wallet has paid its own brokerage and it is not on this page: counted here, it
+    // would sit above a base its 5 000 is absent from, which is the whole of the defect.
     expect(r.byAccount).toEqual([
       { accountId: 'pea', name: 'PEA', category: 'investissement', fees: 97 }, // 90 + 7
       { accountId: 'cto', name: 'Compte-titres', category: 'investissement', fees: 13.5 },
-      { accountId: 'wallet', name: 'Grimoire', category: 'crypto', fees: 3 },
     ]);
     // The one identity the two halves of the page owe each other.
     expect(r.byAccount.reduce((s, a) => s + a.fees, 0)).toBe(r.totalPaid);
@@ -149,10 +148,9 @@ describe('The fees page, recomputed by hand', () => {
   it("states the cumulative fees against today's invested value, coins excluded", async () => {
     const r = await page(IMPORTED, OPERATIONS);
     expect(r.investedValue).toBe(50000); // 40000 + 10000, the coin is not invested value
-    // 113.5 / 50000 = 0.227 %, and the euros of the coin line are in the numerator while
-    // its value is in no denominator. The tile says so in words rather than leaving the
-    // reader to take a nine-year cumulative for an annual rate.
-    expect(r.pctOfInvested).toBe(0.23);
+    // 110.5 / 50000 = 0.221 %: the same lines above and below, which is what makes the
+    // figure a ratio of anything. The tile still says it is a cumulative and not a rate.
+    expect(r.pctOfInvested).toBe(0.22);
   });
 
   it('projects the whole invested value at the average rate of the lines declaring one', async () => {
@@ -186,7 +184,7 @@ describe('The fees page, recomputed by hand', () => {
     ]);
     const dated = r.byYear.reduce((s, y) => s + y.fees, 0);
     expect(dated).toBe(8.5);
-    expect(r.totalPaid - dated).toBe(105); // exactly what was typed on the lines
+    expect(r.totalPaid - dated).toBe(102); // exactly what was typed on the invested lines
   });
 
   it('projects at the exact average rate, not at the rounded one that is shown', async () => {
