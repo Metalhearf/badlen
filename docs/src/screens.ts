@@ -65,6 +65,8 @@ import fraisFondsEn from '../showcase/en/frais-fonds.webp';
 import fraisFondsFr from '../showcase/fr/frais-fonds.webp';
 import ligneCrayonEn from '../showcase/en/ligne-crayon.webp';
 import ligneCrayonFr from '../showcase/fr/ligne-crayon.webp';
+import objectifsBaseEn from '../showcase/en/objectifs-base.webp';
+import objectifsBaseFr from '../showcase/fr/objectifs-base.webp';
 import objectifsCartesEn from '../showcase/en/objectifs-cartes.webp';
 import objectifsCartesFr from '../showcase/fr/objectifs-cartes.webp';
 import operationsFiltresEn from '../showcase/en/operations-filtres.webp';
@@ -75,6 +77,8 @@ import patrimoineCategoriesEn from '../showcase/en/patrimoine-categories.webp';
 import patrimoineCategoriesFr from '../showcase/fr/patrimoine-categories.webp';
 import performanceMensuelleEn from '../showcase/en/performance-mensuelle.webp';
 import performanceMensuelleFr from '../showcase/fr/performance-mensuelle.webp';
+import projectionsIndependanceEn from '../showcase/en/projections-independance.webp';
+import projectionsIndependanceFr from '../showcase/fr/projections-independance.webp';
 import projectionsJalonsEn from '../showcase/en/projections-jalons.webp';
 import projectionsJalonsFr from '../showcase/fr/projections-jalons.webp';
 
@@ -84,7 +88,7 @@ export type ScreenLang = 'en' | 'fr';
 /**
  * Every screen a documentation page draws, under the name `tools/showcase.mjs` writes it.
  *
- * Twenty-one of the forty-three that run takes. The rest are the whole windows and the
+ * Twenty-three of the forty-five that run takes. The rest are the whole windows and the
  * phone shots the front page is built from, and a whole window drawn at the width of a
  * column of text is unreadable, which is the reason this list is of frames.
  */
@@ -104,11 +108,13 @@ export const SCREENS = {
   'evolution-derive': { en: evolutionDeriveEn, fr: evolutionDeriveFr },
   'frais-fonds': { en: fraisFondsEn, fr: fraisFondsFr },
   'ligne-crayon': { en: ligneCrayonEn, fr: ligneCrayonFr },
+  'objectifs-base': { en: objectifsBaseEn, fr: objectifsBaseFr },
   'objectifs-cartes': { en: objectifsCartesEn, fr: objectifsCartesFr },
   'operations-filtres': { en: operationsFiltresEn, fr: operationsFiltresFr },
   'outils-interets': { en: outilsInteretsEn, fr: outilsInteretsFr },
   'patrimoine-categories': { en: patrimoineCategoriesEn, fr: patrimoineCategoriesFr },
   'performance-mensuelle': { en: performanceMensuelleEn, fr: performanceMensuelleFr },
+  'projections-independance': { en: projectionsIndependanceEn, fr: projectionsIndependanceFr },
   'projections-jalons': { en: projectionsJalonsEn, fr: projectionsJalonsFr },
 } satisfies Record<string, Record<ScreenLang, ImageMetadata>>;
 

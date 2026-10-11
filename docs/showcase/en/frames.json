@@ -28,6 +28,7 @@
   "mobile-dashboard": 414,
   "mobile-patrimoine": 414,
   "objectifs": 1440,
+  "objectifs-base": 1168,
   "objectifs-cartes": 1168,
   "operations": 1440,
   "operations-filtres": 1168,
@@ -41,5 +42,6 @@
   "progression": 1440,
   "projections": 1440,
   "projections-courbe": 1168,
+  "projections-independance": 1168,
   "projections-jalons": 1168
 }

@@ -579,6 +579,12 @@ const SHOTS = [
     frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
   },
   {
+    name: 'objectifs-base',
+    route: 'objectifs',
+    about: 'the safety cushion card, which is the only place the two figures are asked for',
+    frame: { find: (page) => page.locator(CARD).first(), is: 1144 },
+  },
+  {
     name: 'objectifs-cartes',
     route: 'objectifs',
     about: 'the project goals, one per standing the card can read',
@@ -587,6 +593,15 @@ const SHOTS = [
     // the list is 764 css pixels of page that starts below the cushion card.
     height: 1250,
     frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
+  },
+  {
+    name: 'projections-independance',
+    route: 'projections',
+    about: 'the independence card at the foot of the page, and the four tiles it answers with',
+    // The last card rather than an index: three cards precede it today and the page has
+    // gained one before.
+    height: 1250,
+    frame: { find: (page) => page.locator(CARD).last(), is: 1144 },
   },
   {
     name: 'performance-mensuelle',
