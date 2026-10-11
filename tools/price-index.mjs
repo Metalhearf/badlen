@@ -2,9 +2,9 @@
 /**
  * Writes the consumer price index the salary-against-inflation simulator deflates with.
  *
- * The series is Insee's `011814633` -- *indice des prix à la consommation*, base 2025, all
- * households including imputed rents, France, all items -- and it ships in the repository
- * rather than being fetched when a reader opens the tool. Four reasons, in order:
+ * The series is Insee's `011814630` -- *indice des prix à la consommation*, base 2025,
+ * ensemble des ménages, France entière, all items -- and it ships in the repository rather
+ * than being fetched when a reader opens the tool. Four reasons, in order:
  *
  *   1. the app would otherwise contact a sixth outside service (`README.md` names five),
  *      for a figure that moves once a month;
@@ -22,17 +22,22 @@
  *
  * In 2026 both statistics publishers changed the identity of their price series without
  * the old URL ceasing to answer. Insee's `001759970` (base 2015) is now titled "Séries
- * arrêtées" and still returns 200 with data stopping in December 2025; its replacement
- * `011814633` is not a rebasing of it but a different index -- it includes imputed rents,
- * and over their 360 common months their year-on-year rates differ by as much as 0.78
- * point (July 2022: 6.08 % against 5.30 %). A check that only asked "did the request
- * succeed" would have seen nothing and served 2025 prices for months.
+ * arrêtées" and still returns 200 with data stopping in December 2025. A check that only
+ * asked "did the request succeed" would have seen nothing and served 2025 prices for
+ * months.
+ *
+ * Its continuation is `011814630`: a pure rebasing, the two apart by a constant 1.2095
+ * and their year-on-year rates by at most 0.02 point over 360 common months. Three
+ * idbanks later sits `011814633`, same title plus "y compris loyers imputés", a different
+ * index -- 5.30 % against 6.08 % at the July 2022 peak, and 1.3 points of cumulative
+ * inflation apart over six years. That one shipped here by mistake until October 2026,
+ * which is why check 2 holds the whole title and not just its base.
  *
  * So nothing is written until all of this holds:
  *
  *   1. `IDBANK` is exactly the series asked for;
- *   2. `TITLE_FR` still says "Base 2025" -- a rebasing renames it, and a rebased series is
- *      a different index, not a rescaled one;
+ *   2. `TITLE_FR` is still word for word the title asked for -- a rebasing renames it, and
+ *      so does the neighbour that measures something else;
  *   3. the title does not say "Séries arrêtées";
  *   4. the months are contiguous from the first to the last, with no hole;
  *   5. the number of points has not gone down against the file in place;
@@ -71,10 +76,12 @@ const OUT = join(REPO, 'apps', 'web', 'src', 'components', 'tools', 'priceIndex.
  * screen prints, not the tool: the generated file has the same shape either way.
  */
 const SERIES = {
-  id: '011814633',
-  url: 'https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/011814633',
+  id: '011814630',
+  url: 'https://bdm.insee.fr/series/sdmx/data/SERIES_BDM/011814630',
   /** The words that say the file still describes the index it was written for. */
-  titleMustContain: 'Base 2025',
+  titleMustContain:
+    'Indice des prix à la consommation - Base 2025 - Ensemble des ménages - France - ' +
+    'Nomenclature Coicop : 00 - Ensemble',
   base: 2025,
   source: 'Insee',
 };
@@ -125,10 +132,10 @@ function validate(read) {
     );
   if (!read.title?.includes(SERIES.titleMustContain))
     stop(
-      `the title no longer says "${SERIES.titleMustContain}":`,
+      `the title is no longer "${SERIES.titleMustContain}":`,
       `  ${read.title}`,
-      'A rebased index is a different index, not a rescaled one, so the whole embedded',
-      'series would have to be replaced at once rather than extended.',
+      'A rebasing and a neighbouring series both read like this one and measure something',
+      'else, so the whole embedded series would have to be replaced rather than extended.',
     );
   if (/arrêtée/i.test(read.title))
     stop(
@@ -218,11 +225,10 @@ function render(read) {
  * Licence Ouverte / Open Licence 2.0 (Etalab), which asks for the source and that date to
  * be named -- they are, here and on the screen the simulator draws.
  *
- * It starts in ${first} and not earlier on purpose. The base 2015 series that covered
- * 1990 onwards is a different index, not another scale of this one: over their common
- * months their year-on-year rates differ by up to 0.78 point. Splicing them would invent
- * a figure at the join and would move the 2022 inflation peak retroactively, so the
- * simulator refuses months before ${first} instead.
+ * It starts in ${first} because that is where Insee's base 2025 series starts. The base
+ * 2015 series it rebases reaches back to 1990, and stitching the two would ship a figure
+ * computed here rather than one Insee published, so the simulator refuses months before
+ * ${first} instead.
  *
  * It lives beside the simulator, in the chunk loaded on demand, and not in
  * \`packages/shared\`: that package is imported by code on the first paint of every page,

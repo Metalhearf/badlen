@@ -496,7 +496,7 @@
       "indexed": "Indexed on prices"
     },
     "source": {
-      "text": "This tool measures a French salary against French consumer prices. The series is the one Insee publishes for France, all households, base 2025, and not the harmonised European index. The two are not interchangeable: over a seven-year window the cumulative inflation they report has differed by as much as 4.5 points. If your salary is paid outside France, the figures on this page describe what it would buy in France, not where you live.",
+      "text": "This tool measures a French salary against French consumer prices. The series is the one Insee publishes for France, all households, base 2025, and not the harmonised European index. The two are not interchangeable: over a seven-year window the cumulative inflation they report has differed by as much as 3.4 points. If your salary is paid outside France, the figures on this page describe what it would buy in France, not where you live.",
       "stops": "Figures stop in {{month}}.",
       "detail": "Insee series {{series}}, last updated {{updated}}. It ships inside the application: this page calls no outside service."
     }

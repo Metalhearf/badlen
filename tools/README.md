@@ -163,7 +163,7 @@ pnpm price-index --allow-revisions   # accept a past month Insee has revised
 ```
 
 Writes `apps/web/src/components/tools/priceIndex.ts`, the consumer price index
-`/outils/salaire-et-inflation` reads: Insee's series `011814633`, base 2025, all
+`/outils/salaire-et-inflation` reads: Insee's series `011814630`, base 2025, all
 households, one value a month from January 1996. It ships in the repository rather than
 being fetched at runtime, so the application contacts no sixth outside service, a
 self-hosted instance with no outbound access keeps the whole tool, the screen can say
@@ -175,11 +175,11 @@ The seven things it refuses to write past are the point of it, and they come fro
 arrêtées" and still answers 200 with data stopping in December 2025, and Eurostat's
 `prc_hicp_midx` is frozen in the same way. A check that only asked whether the request
 succeeded would have seen neither. So the run stops unless the `IDBANK` is the one asked
-for, the title still says "Base 2025", the title does not say the series is stopped, the
-months are contiguous, the count has not gone down, no year-on-year change exceeds ±15
-points, and every month the file already carried still carries the same value. That last
-one is the only soft refusal: Insee revises the IPC rarely, and a revision is legitimate,
-so it asks for `--allow-revisions` rather than forbidding it.
+for, the title is word for word the one asked for, the title does not say the series is
+stopped, the months are contiguous, the count has not gone down, no year-on-year change
+exceeds ±15 points, and every month the file already carried still carries the same
+value. That last one is the only soft refusal: Insee revises the IPC rarely, and a
+revision is legitimate, so it asks for `--allow-revisions` rather than forbidding it.
 
 Two different staleness failures, two mechanisms. `--check` needs the network and is
 therefore not a unit test: `.github/workflows/price-index.yml` runs it on the 20th of each

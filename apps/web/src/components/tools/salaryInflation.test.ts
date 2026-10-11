@@ -9,7 +9,7 @@ import { priceAt, salaryAgainstPrices } from './salaryInflation';
  * 1,000 EUR from January 2022, read against Insee's base-2025 index. Two of them are the
  * reason the French index was chosen over the European one -- the same history read
  * against the harmonised index gives a 59.0 % real fall and a 1,167 EUR catch-up where
- * this gives 57.5 % and 1,138 EUR, against the month the design measured. A series
+ * this gives 57.9 % and 1,145 EUR, against the month the design measured. A series
  * swapped for another moves every number below, which is the point of pinning them.
  *
  * The expectations are written against the index values rather than typed out, because
@@ -63,8 +63,8 @@ describe('a salary read against the price index', () => {
    */
   it('gives the French answer on the window the two indices were compared over', () => {
     const toMay2026 = priceAt('2026-05')! / priceAt('2022-01')!;
-    expect(1000 * toMay2026).toBeCloseTo(1138.1, 1);
-    expect((priceAt('2026-05')! / priceAt('2019-04')! - 1) * 100).toBeCloseTo(17.66, 2);
+    expect(1000 * toMay2026).toBeCloseTo(1145.3, 1);
+    expect((priceAt('2026-05')! / priceAt('2019-04')! - 1) * 100).toBeCloseTo(18.81, 2);
   });
 
   it('counts a salary that never changed as a loss to prices alone', () => {
