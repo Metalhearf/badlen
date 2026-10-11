@@ -35,6 +35,7 @@ declare global {
 // rebuilt there, which is what those suites already got from the unmocked module.
 const store: Store = (globalThis.__badlenI18nDouble ??= { replacement: null });
 
+/** @double Reached as `i18n`'s own export, through the `vi.mock` in vitest.setup.ts. */
 export const switchLanguage: Switch = (lng, onLoaded) =>
   (store.replacement ?? actual.switchLanguage)(lng, onLoaded);
 

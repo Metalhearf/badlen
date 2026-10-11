@@ -30,7 +30,17 @@
   // Each one is read by its own file, which is the half a tag cannot say: an export
   // nothing imports and nothing beside it uses is dead rather than stated, and a grep for
   // the name in its own module is what tells the two apart.
-  "tags": ["-contract"],
+  //
+  // `@double` marks an export of apps/web/src/test/doubles: its callers import the module
+  // it stands in for, never the double. vitest.setup.ts does the substitution and knip
+  // cannot follow a `vi.mock` factory, so that usage is invisible to it by construction.
+  "tags": ["-contract", "-double"],
+  // Knip's own MDX compiler rather than the looser one the astro plugin registers: that
+  // one reads any `import` in a sentence as a statement, which turns `L'import d'un envoi
+  // d'` on a French page into an unlisted dependency. Twelve pages already feed it a
+  // phantom specifier. The built-in anchors the statement to the start of a line, and
+  // finds every real import these pages have.
+  "compilers": { "mdx": true },
   "workspaces": {
     ".": {
       // Alias of typescript 7 (the native compiler), invoked by every workspace
