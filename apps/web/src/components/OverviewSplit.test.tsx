@@ -88,6 +88,23 @@ describe('the rule between the two panels', () => {
     expect(stacked.style.gridTemplateColumns).toBe('');
   });
 
+  /**
+   * The ring is drawn by a span and no longer by the handle, so delete that span and the
+   * handle keeps its `outline-none` and has no focus indicator at all. Nothing else here
+   * would see it.
+   */
+  it('draws its focus ring on the mark, and nothing on the gutter', () => {
+    installMatchMedia(true);
+    render0();
+    expect(handle().className).toContain('focus-visible:outline-none');
+    const painted = [...handle().querySelectorAll('span')];
+    expect(
+      painted.filter((s) => s.className.includes('group-focus-visible:outline-brand')),
+    ).toHaveLength(1);
+    // The two card borders, and no third thing standing between the panels.
+    expect(painted.filter((s) => s.className.includes('w-px'))).toHaveLength(2);
+  });
+
   it('announces what it splits and where it is', () => {
     installMatchMedia(true);
     render0();

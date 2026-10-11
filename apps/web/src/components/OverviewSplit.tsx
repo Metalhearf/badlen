@@ -130,6 +130,12 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
   const split = clamp(held ?? stored, width);
   const { min, max } = travel(width);
 
+  /* 48px at rest is the ring's own box below, so the ring encloses exactly what it rings
+     instead of standing 4px proud of it at each end. */
+  const mark = `absolute top-1/2 w-px -translate-y-1/2 transition-[height,background-color] duration-150 motion-reduce:transition-none ${
+    held === null ? 'h-12 bg-[var(--line-field)] group-hover:bg-ink' : 'h-full bg-ink'
+  }`;
+
   const commit = () => {
     if (held === null) return;
     setStored(held);
@@ -195,41 +201,29 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
             setStored(DEFAULT_SPLIT);
           }}
           style={{ left: `${split}%` }}
-          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:w-11"
+          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center focus-visible:outline-none pointer-coarse:w-11"
         >
-          {/* The lane: the gutter itself, lit for as long as the rule is pointed at or
-              held. What changes is the ground the stop stands on, never the weight of a
-              line, so the panels either side are drawn the same at every step. */}
+          {/* The house ring, on the marks rather than on the column the hand works:
+              ringing the whole 24 by 640 painted 2 700px² of `--brand` for a resting
+              statement of 96. The hit area itself does not move. */}
           <span
             aria-hidden
-            className={`absolute inset-y-0 w-4 rounded-[var(--radius-sm)] bg-brand-soft shadow-[inset_0_0_0_1px_var(--brand)] transition-opacity duration-150 motion-reduce:transition-none ${
-              held === null ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'
-            }`}
+            className="pointer-events-none absolute left-1/2 top-1/2 h-12 w-4 -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sm)] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand"
           />
-          {/* The stop, which is the whole of the resting state: a sliver of the panels' own
-              material standing in the gutter, scored across like something made to be
-              gripped.
+          {/* Nothing is drawn in the gutter: the two facing card borders take a stronger
+              ink over part of their own length, and that is the whole handle.
 
-              Its edge is drawn in `--line-field` and not in `--line-strong`, for the
-              reason index.css gives that token: an outline that is the entire statement
-              that there is something to work here owes 3:1 against the grounds either
-              side of it (WCAG 1.4.11). Measured on the twenty-four palettes in both
-              schemes (`proof/audit.json`), `--line-strong` on paper is 1.43:1 on the
-              default one and under 3:1 on twenty-two of them; `--line-field` holds 3.24:1
-              at its worst. Every other rule on this row separates and says nothing, and
-              keeps `--line`. */}
-          <span
-            aria-hidden
-            className="relative flex h-10 w-2.5 flex-col items-center justify-center gap-1 rounded-[3px] bg-surface shadow-[inset_0_0_0_1px_var(--line-field)]"
-          >
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className={`h-px w-1.5 transition-colors duration-150 motion-reduce:transition-none ${
-                  held === null ? 'bg-[var(--line-field)] group-hover:bg-brand' : 'bg-brand'
-                }`}
-              />
-            ))}
+              18px and not the gutter's 16, because each card draws its border inside its
+              own box. The marks are offset whole pixels inside an even-width envelope and
+              never translated: a 1px rule landing on a half pixel is painted across two
+              columns at half strength, which costs it most of its contrast.
+
+              `--line-field` and not the cards' `--line`: a mark that is the entire
+              statement that there is something to work here owes 3:1 either side of it
+              (WCAG 1.4.11), which is the floor index.css gives that token. */}
+          <span aria-hidden className="absolute inset-y-0 left-1/2 w-[18px] -translate-x-1/2">
+            <span className={`${mark} left-0`} />
+            <span className={`${mark} right-0`} />
           </span>
         </div>
       )}
