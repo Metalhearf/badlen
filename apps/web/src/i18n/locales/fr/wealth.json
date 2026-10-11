@@ -13,7 +13,8 @@
       "help": "La valeur de tout ce que vous détenez, sa répartition, et où va votre argent."
     },
     "categoryFilter": "Catégories affichées",
-    "someCategories": "{{count}} catégories"
+    "someCategories": "{{count}} catégories",
+    "splitLabel": "Partage de la rangée entre la courbe et la répartition"
   },
   "perf": {
     "title": "Performance des investissements",

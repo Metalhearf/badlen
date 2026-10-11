@@ -1,0 +1,143 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { installLocalStorage } from '../test/localStorage';
+import { installMatchMedia } from '../test/matchMedia';
+import { stubElementRect } from '../test/rect';
+
+installLocalStorage();
+// jsdom lays nothing out, and the bounds are in pixels of the row: without a width the
+// handle would have no travel at all and every case below would read the default.
+stubElementRect(1144, 400);
+
+const { OverviewSplit, splitAt, travel, DEFAULT_SPLIT } = await import('./OverviewSplit');
+const { clearPreferences, getPreferences, setPreference } = await import('../lib/preferences');
+const i18n = (await import('../i18n')).default;
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(() => {
+  cleanup();
+  clearPreferences();
+});
+
+const render0 = () =>
+  render(<OverviewSplit left={<p>courbe</p>} right={<p>répartition</p>} />).container
+    .firstElementChild as HTMLElement;
+
+const handle = () => screen.getByRole('separator');
+const now = () => Number(handle().getAttribute('aria-valuenow'));
+
+/** The row a 1440 window gives this screen, which is what the figures below are of. */
+const ROW = 1144;
+
+describe('how far the rule may travel', () => {
+  it('is what the row has room for, once both panels have their floor', () => {
+    expect(travel(ROW)).toEqual({ min: 28, max: 77 });
+    // A 1024 window, where the breakdown is already drawn narrower than its own floor:
+    // the rule may give it room and never take more away.
+    expect(travel(728)).toEqual({ min: 43, max: DEFAULT_SPLIT });
+  });
+
+  it('leaves the handle where it was on a row too narrow for both floors', () => {
+    expect(travel(420)).toEqual({ min: DEFAULT_SPLIT, max: DEFAULT_SPLIT });
+    // And before anything has been measured, which is the first render.
+    expect(travel(0)).toEqual({ min: DEFAULT_SPLIT, max: DEFAULT_SPLIT });
+  });
+});
+
+describe('where the rule lands under a pointer', () => {
+  it('follows it, in percent of the row, read from where the row starts', () => {
+    expect(splitAt(572, 0, ROW)).toBe(50);
+    expect(splitAt(600, 100, ROW)).toBeCloseTo(43.7, 1);
+  });
+
+  // The magnet: 14px of travel either side of the default.
+  it('holds at the default within the magnet, and lets go past it', () => {
+    const at70 = (DEFAULT_SPLIT / 100) * ROW;
+    expect(splitAt(at70 + 13, 0, ROW)).toBe(DEFAULT_SPLIT);
+    expect(splitAt(at70 - 13, 0, ROW)).toBe(DEFAULT_SPLIT);
+    expect(splitAt(at70 + 15, 0, ROW)).toBeCloseTo(71.3, 1);
+    expect(splitAt(at70 - 15, 0, ROW)).toBeCloseTo(68.7, 1);
+  });
+
+  it('goes no further than the panels stay usable', () => {
+    expect(splitAt(-500, 0, ROW)).toBe(travel(ROW).min);
+    expect(splitAt(9000, 0, ROW)).toBe(travel(ROW).max);
+  });
+});
+
+describe('the rule between the two panels', () => {
+  it('is not in the document at all where the panels stack', () => {
+    installMatchMedia(false);
+    const stacked = render0();
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(stacked.style.gridTemplateColumns).toBe('');
+  });
+
+  it('announces what it splits and where it is', () => {
+    installMatchMedia(true);
+    render0();
+    expect(handle().getAttribute('aria-orientation')).toBe('vertical');
+    expect(now()).toBe(DEFAULT_SPLIT);
+    expect(handle().getAttribute('aria-valuemin')).toBe('28');
+    expect(handle().getAttribute('aria-valuemax')).toBe('77');
+    expect(handle().getAttribute('aria-label')).toMatch(/courbe/i);
+  });
+
+  it('answers the arrow keys, and stops where the pointer stops', () => {
+    installMatchMedia(true);
+    render0();
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(now()).toBe(DEFAULT_SPLIT - 1);
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+    expect(now()).toBe(DEFAULT_SPLIT + 1);
+
+    for (let i = 0; i < 80; i++) fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(now()).toBe(travel(ROW).min);
+  });
+
+  it('comes back to the default on Home and on a double click', () => {
+    installMatchMedia(true);
+    render0();
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(handle(), { key: 'Home' });
+    expect(now()).toBe(DEFAULT_SPLIT);
+
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    fireEvent.keyUp(handle(), { key: 'ArrowLeft' });
+    fireEvent.doubleClick(handle());
+    expect(now()).toBe(DEFAULT_SPLIT);
+  });
+
+  /**
+   * A preference written on every keystroke of a held arrow is thirty PATCHes a second,
+   * which is the same defect a pointer move would cause. The gesture is what is saved,
+   * not each step of it.
+   */
+  it('saves the choice once the gesture ends, and not on every step', () => {
+    installMatchMedia(true);
+    render0();
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(getPreferences().overviewSplit).toBeUndefined();
+
+    fireEvent.keyUp(handle(), { key: 'ArrowLeft' });
+    expect(getPreferences().overviewSplit).toBe(DEFAULT_SPLIT - 2);
+  });
+
+  it('opens where the reader left it, and ignores a figure no layout could use', () => {
+    installMatchMedia(true);
+    setPreference('overviewSplit', 55);
+    const kept = render0();
+    expect(now()).toBe(55);
+    expect(kept.style.gridTemplateColumns).toBe('calc(55% - 12px) minmax(0, 1fr)');
+
+    cleanup();
+    setPreference('overviewSplit', 5000);
+    render0();
+    expect(now()).toBe(travel(ROW).max);
+  });
+});

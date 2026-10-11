@@ -196,6 +196,24 @@ describe('What a form reads when its body is refused', () => {
     );
   });
 
+  /**
+   * The one preference that is a figure rather than a word. The column is JSON, so
+   * without a bound a caller could leave a layout nobody can read, or a shape nothing
+   * downstream expects.
+   */
+  it('quotes the bounds it enforces on the overview split', async () => {
+    expect(await fr(UpdatePreferencesDto, { overviewSplit: 95 })).toContain(
+      'La part de la courbe dans la synthèse fait 90 % au maximum.',
+    );
+    expect(await en(UpdatePreferencesDto, { overviewSplit: 1 })).toContain(
+      "The curve's share of the overview is 10 % at the smallest.",
+    );
+    expect(await fr(UpdatePreferencesDto, { overviewSplit: 70.5 })).toContain(
+      'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
+    );
+    expect(await fr(UpdatePreferencesDto, { overviewSplit: 55 })).toEqual([]);
+  });
+
   it('answers in French outside the wealth forms too', async () => {
     expect(await fr(CreateApiKeyDto, { name: 'clé', scopes: [] })).toContain(
       'Au moins un droit est requis.',

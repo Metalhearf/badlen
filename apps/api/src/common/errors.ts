@@ -84,6 +84,8 @@ const FR = {
   'preferences.hiddenTileNotText': 'Chaque tuile masquée se nomme en texte.',
   'preferences.sidebarCollapsedNotBoolean': "L'état du menu se transmet en booléen.",
   'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
+  'preferences.overviewSplitNotWhole':
+    'La part de la courbe dans la synthèse se transmet en pourcentage entier.',
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
@@ -462,6 +464,8 @@ const EN: Record<keyof typeof FR, string> = {
   'preferences.hiddenTileNotText': 'Each hidden tile is named as text.',
   'preferences.sidebarCollapsedNotBoolean': 'The sidebar state travels as a boolean.',
   'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
+  'preferences.overviewSplitNotWhole':
+    "The curve's share of the overview travels as a whole percentage.",
 
   'admin.only': 'Administrators only',
   'admin.registrationEnabledNotBoolean': 'Opening registration travels as a boolean.',
@@ -1043,6 +1047,14 @@ const PARAMETERIZED = {
   'preferences.hiddenTileTooLong': {
     fr: (n: string) => `Le nom d'une tuile masquée fait ${frChars(n)} au maximum.`,
     en: (n: string) => `The name of a hidden tile is ${enChars(n)} at the longest.`,
+  },
+  'preferences.overviewSplitTooSmall': {
+    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n} % au minimum.`,
+    en: (n: string) => `The curve's share of the overview is ${n} % at the smallest.`,
+  },
+  'preferences.overviewSplitTooLarge': {
+    fr: (n: string) => `La part de la courbe dans la synthèse fait ${n} % au maximum.`,
+    en: (n: string) => `The curve's share of the overview is ${n} % at the largest.`,
   },
 
   // Accounts.

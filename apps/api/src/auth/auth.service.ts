@@ -48,6 +48,9 @@ export interface UserPreferences {
   // Which reference index /performance compares them to, a key of `BENCHMARKS`.
   // `AnalyticsService` is what turns it into a price series.
   benchmark?: string;
+  // What share of the overview's top row the wealth curve takes, in percent. Read by
+  // nothing here: the browser is the only thing that lays that row out.
+  overviewSplit?: number;
 }
 
 export interface PublicUser {

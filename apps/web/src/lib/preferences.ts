@@ -48,6 +48,12 @@ export interface Preferences {
    * anything else, so a stale value here costs a comparison nothing.
    */
   benchmark?: string;
+  /**
+   * How much of the overview's top row the wealth curve takes, in percent. The reader
+   * moves it with the rule between the two panels; `OverviewSplit` holds the bounds and
+   * clamps whatever is stored, so a value from a build with other bounds costs nothing.
+   */
+  overviewSplit?: number;
 }
 
 /**
@@ -68,6 +74,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   amountsHidden: 'badlen:pref:hideAmounts',
   customMilestone: 'badlen:pref:customMilestone',
   benchmark: 'badlen:pref:benchmark',
+  overviewSplit: 'badlen:pref:overviewSplit',
 };
 
 /**

@@ -8,8 +8,11 @@ import {
   Matches,
   IsBoolean,
   IsIn,
+  IsInt,
   IsArray,
   ArrayMaxSize,
+  Min,
+  Max,
 } from 'class-validator';
 import {
   BENCHMARK_KEYS,
@@ -281,4 +284,19 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(BENCHMARK_KEYS as readonly string[], saysLimit('preferences.benchmarkUnknown'))
   benchmark?: string;
+
+  /**
+   * How much of the overview's top row the wealth curve takes, in percent.
+   *
+   * Bounded here to a percentage that still leaves two panels, and not to the range the
+   * reader can actually reach: which widths stay usable is a measurement of the two cards,
+   * which live in the web app, the way the palette catalogue does. `OverviewSplit` holds
+   * that range and clamps what it reads, so the two can move apart without either of them
+   * serving a layout nobody can use.
+   */
+  @IsOptional()
+  @IsInt(says('preferences.overviewSplitNotWhole'))
+  @Min(10, saysLimit('preferences.overviewSplitTooSmall'))
+  @Max(90, saysLimit('preferences.overviewSplitTooLarge'))
+  overviewSplit?: number;
 }

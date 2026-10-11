@@ -7,6 +7,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { useScrollFade } from '../lib/useScrollFade';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
@@ -420,20 +421,6 @@ function UserMenu({
  * would leave 1023.5px, a real width on a scaled display, matching neither side.
  */
 const NARROW_VIEWPORT = '(min-width: 48rem) and (not (min-width: 64rem))';
-
-/** Whether the viewport matches, now and on every later change to it. */
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    // The viewport may have moved between the first render and this effect.
-    setMatches(list.matches);
-    const onChange = (e: MediaQueryListEvent) => setMatches(e.matches);
-    list.addEventListener('change', onChange);
-    return () => list.removeEventListener('change', onChange);
-  }, [query]);
-  return matches;
-}
 
 /**
  * Folded or open, and which of the two is the default here.
