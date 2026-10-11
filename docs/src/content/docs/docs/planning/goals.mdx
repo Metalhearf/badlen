@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../../components/docs/Screenshot.astro';
 
 A goal is an envelope for a one-off project: a deposit, a car, a holiday. It holds a
 target amount, a date, and the accounts whose balances count towards it.
@@ -63,6 +64,11 @@ Each goal shows what its accounts hold against the target, a percentage, and a s
 *Running*, *Goal reached*, *Past its date*, or *No date*. With a contribution entered, it
 adds the month the target would be met: *"At this rhythm… This adds up your contributions
 and nothing else: no return is assumed."*
+
+<Screenshot
+  name="objectifs-cartes"
+  alt="Seven goal cards, one per standing a card can read: past its date, running, on schedule, behind the target, narrow margin, no date, and goal reached."
+/>
 
 That projected month and the date you set are then compared, and the comparison is what
 the standing reads in place of *Running*: *On schedule* when the contributions land with

@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../../../components/docs/Screenshot.astro';
 
 Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des
 vacances. Il porte un montant cible, une échéance, et les comptes dont les soldes
@@ -66,6 +67,11 @@ un état : *En cours*, *Objectif atteint*, *Échéance dépassée*, ou *Sans é
 versement saisi, il ajoute le mois où la cible serait atteinte : *« À ce rythme, la cible
 serait atteinte en… Ce calcul additionne vos versements et rien d'autre : aucun rendement
 n'est supposé. »*
+
+<Screenshot
+  name="objectifs-cartes"
+  alt="Sept cartes d'objectif, une par état qu'une carte peut afficher : échéance dépassée, en cours, dans les temps, en retard sur la cible, marge faible, sans échéance et objectif atteint."
+/>
 
 Ce mois projeté et l'échéance que vous avez fixée sont alors comparés, et c'est cette
 comparaison que l'état affiche à la place d'*En cours* : *Dans les temps* quand les

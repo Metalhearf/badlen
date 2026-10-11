@@ -65,6 +65,8 @@ import fraisFondsEn from '../showcase/en/frais-fonds.webp';
 import fraisFondsFr from '../showcase/fr/frais-fonds.webp';
 import ligneCrayonEn from '../showcase/en/ligne-crayon.webp';
 import ligneCrayonFr from '../showcase/fr/ligne-crayon.webp';
+import objectifsCartesEn from '../showcase/en/objectifs-cartes.webp';
+import objectifsCartesFr from '../showcase/fr/objectifs-cartes.webp';
 import operationsFiltresEn from '../showcase/en/operations-filtres.webp';
 import operationsFiltresFr from '../showcase/fr/operations-filtres.webp';
 import outilsInteretsEn from '../showcase/en/outils-interets.webp';
@@ -82,7 +84,7 @@ export type ScreenLang = 'en' | 'fr';
 /**
  * Every screen a documentation page draws, under the name `tools/showcase.mjs` writes it.
  *
- * Twenty of the forty-two that run takes. The rest are the whole windows and the
+ * Twenty-one of the forty-three that run takes. The rest are the whole windows and the
  * phone shots the front page is built from, and a whole window drawn at the width of a
  * column of text is unreadable, which is the reason this list is of frames.
  */
@@ -102,6 +104,7 @@ export const SCREENS = {
   'evolution-derive': { en: evolutionDeriveEn, fr: evolutionDeriveFr },
   'frais-fonds': { en: fraisFondsEn, fr: fraisFondsFr },
   'ligne-crayon': { en: ligneCrayonEn, fr: ligneCrayonFr },
+  'objectifs-cartes': { en: objectifsCartesEn, fr: objectifsCartesFr },
   'operations-filtres': { en: operationsFiltresEn, fr: operationsFiltresFr },
   'outils-interets': { en: outilsInteretsEn, fr: outilsInteretsFr },
   'patrimoine-categories': { en: patrimoineCategoriesEn, fr: patrimoineCategoriesFr },

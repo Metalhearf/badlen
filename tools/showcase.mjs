@@ -579,6 +579,16 @@ const SHOTS = [
     frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
   },
   {
+    name: 'objectifs-cartes',
+    route: 'objectifs',
+    about: 'the project goals, one per standing the card can read',
+    // Taller than the window the rest are taken in: the demonstration's seven goals are
+    // what make this image, since between them they read every standing a card can, and
+    // the list is 764 css pixels of page that starts below the cushion card.
+    height: 1250,
+    frame: { find: (page) => page.locator(CARD).nth(1), is: 1144 },
+  },
+  {
     name: 'performance-mensuelle',
     route: 'performance',
     about: 'the month-by-month grid, and the switch between its two readings',
