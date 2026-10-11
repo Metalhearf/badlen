@@ -100,17 +100,18 @@ working. Tick all five.
 | `reconcile_transactions` | Dry run: compare a batch against the account without writing |
 | `import_transactions` | Write the batch, deduplicated |
 
-None of them deletes anything. Two of them write with no protection against a repeat,
-which is worth knowing before a client is allowed to retry:
+None of them deletes anything. What a second, identical call does is worth knowing before
+a client is allowed to retry:
 
 - `set_balance` keeps **one balance per account per day**, so a second call for the same
   day replaces the first and the earlier figure is gone. The account is also valued at its
   newest dated balance, which is why a date years ahead is refused rather than stored.
-- `add_holding` **never merges**. Called twice for the same ISIN on the same account it
-  creates two lines, and the portfolio counts both. Nothing in the call distinguishes a
-  second purchase from a call made again after a dropped connection, so the line is
-  written and the answer carries a warning naming the lines that were already there. Read
-  it, and delete the extra one if it was a retry.
+- `add_holding` keeps **one line per security per account**. Called again for an ISIN the
+  account already holds, it refuses and writes nothing, naming the line in place with its
+  quantity and entry day. Nothing in the call distinguishes a second purchase from a call
+  made again after a dropped connection, and the portfolio would count both. If the
+  quantity changed, repair the line already there; a real second entry lot is entered in
+  Badlen itself.
 
 ## Importing a statement
 
@@ -118,8 +119,8 @@ Point your client at the files and ask it, in plain words, to import them into B
 normalises the operations, calls `reconcile_transactions` to see the duplicates and raise
 its questions with you, then calls `import_transactions` once you have answered.
 Re-running the same statement is safe: duplicates are skipped. That covers operations and
-nothing else. A held line added twice is added twice, as above. What that second call does
-with the batch is on the [import page](/docs/automation/import-statements/).
+nothing else; a held line sent twice is refused the second time, as above. What that
+second call does with the batch is on the [import page](/docs/automation/import-statements/).
 
 **One statement is one call.** Duplicate detection does not cross calls: two identical
 operations on the same day (two card payments to the same merchant, for the same amount)

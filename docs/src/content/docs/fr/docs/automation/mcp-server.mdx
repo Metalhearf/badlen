@@ -99,18 +99,19 @@ les autres continuent de fonctionner. Cochez les cinq.
 | `reconcile_transactions` | Simulation : comparer un envoi au compte sans rien écrire |
 | `import_transactions` | Écrire l'envoi, dédoublonné |
 
-Aucun d'eux ne supprime quoi que ce soit. Deux d'entre eux écrivent sans aucune protection
-contre la répétition, ce qu'il vaut mieux savoir avant de laisser un client réessayer :
+Aucun d'eux ne supprime quoi que ce soit. Ce que fait un second appel identique vaut
+d'être su avant de laisser un client réessayer :
 
 - `set_balance` ne garde **qu'un solde par compte et par jour** : un second appel sur le
   même jour remplace le premier, et le chiffre précédent est perdu. Le compte est par
   ailleurs valorisé à son solde daté le plus récent, et c'est pourquoi une date située des
   années en avant est refusée plutôt qu'enregistrée.
-- `add_holding` **ne fusionne jamais**. Appelé deux fois pour le même ISIN sur le même
-  compte, il crée deux lignes, et le portefeuille compte les deux. Rien dans l'appel ne
-  distingue un second achat d'un appel refait après une coupure réseau : la ligne est donc
-  écrite, et la réponse porte un avertissement nommant les lignes déjà présentes. Lisez-le,
-  et supprimez celle en trop si c'était un réessai.
+- `add_holding` ne garde **qu'une ligne par titre et par compte**. Rappelé pour un ISIN
+  que le compte détient déjà, il refuse et n'écrit rien, en nommant la ligne en place avec
+  sa quantité et son jour d'entrée. Rien dans l'appel ne distingue un second achat d'un
+  appel refait après une coupure réseau, et le portefeuille compterait les deux. Si la
+  quantité a changé, corrigez la ligne déjà présente ; un vrai second lot d'entrée se
+  saisit dans Badlen même.
 
 ## Importer un relevé
 
@@ -118,7 +119,7 @@ Pointez votre client sur les fichiers et demandez-lui, en toutes lettres, de les
 Badlen. Il normalise les opérations, appelle `reconcile_transactions` pour voir les doublons et vous
 poser ses questions, puis appelle `import_transactions` une fois que vous avez répondu. Rejouer le
 même relevé est sans danger : les doublons sont écartés. Cela ne vaut que pour les opérations.
-Une ligne de titres ajoutée deux fois l'est bel et bien deux fois, comme ci-dessus. Ce que ce second
+Une ligne de titres envoyée deux fois est refusée la seconde fois, comme ci-dessus. Ce que ce second
 appel fait de l'envoi est sur la [page de l'import](/fr/docs/automation/import-statements/).
 
 **Un relevé, un envoi.** Le dédoublonnage ne franchit pas la frontière d'un envoi : deux opérations

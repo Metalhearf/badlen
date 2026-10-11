@@ -74,7 +74,7 @@ Add to `claude_desktop_config.json`:
 - `get_positions`: holdings by security.
 - `create_account`: create an account to import into (crypto_wallet: pass chain + address).
 - `set_balance`: set a manual account balance (checking, savings, real-estate value, loan outstanding), dated. One balance per account per day: a second call for the same day replaces the first.
-- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis. It never merges: a second call for the same ISIN on the same account creates a second line, and the answer carries a warning naming the lines already there.
+- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis. One line per security per account: a second call for the same ISIN on the same account is refused, naming the line already there, since nothing in it tells a second purchase from a call made again after a dropped connection. A real second entry lot is entered in the application.
 - `reconcile_transactions`: dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you. It does not echo the batch back.
 - `import_transactions`: import canonical transactions into an account (deduplicated).
 

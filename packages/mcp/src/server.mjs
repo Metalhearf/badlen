@@ -291,12 +291,12 @@ server.registerTool(
     description:
     'Add an ETF/fund line to an account by ISIN (price resolved automatically). Optional' +
       ' cost basis and fees.' +
-      ' IT NEVER MERGES: called twice for the same ISIN on the same account it creates two' +
-      ' lines, and the portfolio counts both. Nothing in the call can tell a second purchase' +
-      ' from a call made again after a dropped connection, so the line is written either way' +
-      ' and the answer carries `alreadyHeld` when the account held that ISIN already: the' +
-      ' lines that were there, and a sentence to relay. Report it to the user and let them' +
-      ' decide; it is a warning, not a failure.' +
+      ' ONE LINE PER SECURITY PER ACCOUNT: called again for an ISIN this account already' +
+      ' holds, it REFUSES and writes nothing, naming the lines in place with their' +
+      ' quantity and entry day. Nothing in the call can tell a second purchase from a call' +
+      ' made again after a dropped connection, and the portfolio would count both. Relay' +
+      ' the refusal rather than retrying: a wrong quantity is repaired on the line already' +
+      ' there, and a real second entry lot is entered in the application.' +
       ' It also writes the fund\'s ongoing charge (TER) onto the security itself, which every' +
       ' line of that fund then reads, in this account and in any other.',
     inputSchema: z.strictObject({

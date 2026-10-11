@@ -91,7 +91,11 @@ export class PublicApiController {
   @Post('accounts/:id/holdings')
   @Scopes('accounts:write')
   addHolding(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddHoldingDto) {
-    return this.accountsService.addHolding(user.id, id, dto);
+    // `true`: refuse a security this account already holds, where the app's own route
+    // creates a second line. A second entry lot of one fund is legitimate and is entered
+    // there, by somebody who can see what they already hold; here nobody can, and four
+    // calls that nobody saw turned 1 643 EUR declared into 3 604 EUR displayed.
+    return this.accountsService.addHolding(user.id, id, dto, true);
   }
 
   /**

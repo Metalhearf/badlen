@@ -362,27 +362,6 @@ Response:
   worthlessAt: string (ISO 8601) | null
   entryDate: string (ISO 8601) | null
   assetId: string
-} | {
-  alreadyHeld: {
-    warning: string
-    isin: string
-    lines: {
-      id: string
-      createdAt: string (ISO 8601)
-      quantity: string (decimal)
-      entryDate: string (ISO 8601) | null
-    }[]
-  }
-  id: string
-  costBasis: string (decimal) | null
-  createdAt: string (ISO 8601)
-  updatedAt: string (ISO 8601)
-  accountId: string
-  quantity: string (decimal)
-  feesTotal: string (decimal) | null
-  worthlessAt: string (ISO 8601) | null
-  entryDate: string (ISO 8601) | null
-  assetId: string
 }
 ```
 

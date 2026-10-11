@@ -1429,20 +1429,22 @@ const PARAMETERIZED = {
       `The batch starts on ${from} while the account already holds entries up to ${last}: they may overlap.`,
   },
   /**
-   * Said about a line added to an account that already holds that security.
+   * Why the key surface turned down a line of a security the account already holds.
    *
-   * It warns and does not refuse, and the reason is that nothing in the call can tell the
-   * two cases apart: a client retrying after a dropped connection, and a reader buying
-   * the same fund a second time, send exactly the same thing. Refusing would lose the
-   * second purchase; merging would hide the first, and two dated lots of one fund in one
-   * account are an ordinary portfolio. Only the reader knows which it is, so the line is
-   * written and the answer tells them what they are now holding.
+   * Nothing in the call tells the two cases apart: a client retrying after a dropped
+   * connection and a reader buying the same fund a second time send exactly the same
+   * thing. Merging would hide the first line, and two dated lots of one fund in one
+   * account are an ordinary portfolio, so the refusal names what is there and sends the
+   * decision back to the reader, who has the app's own route for a real second lot. The
+   * caller is a program relaying this to somebody who never saw the account: the lines
+   * are quoted, quantity then entry day, because "already held" alone is not something
+   * they can act on.
    */
   'holding.alreadyOnAccount': {
-    fr: (n: string, isin: string) =>
-      `Ce compte portait déjà ${n} ligne${Number(n) > 1 ? 's' : ''} de ${isin} avant celle-ci, qui s'y ajoute sans les remplacer. Si c'est un second achat, c'est correct ; si c'est un appel refait après une coupure, supprimez la ligne en trop.`,
-    en: (n: string, isin: string) =>
-      `This account already held ${n} line${Number(n) > 1 ? 's' : ''} of ${isin} before this one, which joins them rather than replacing them. A second purchase is right; a call made again after a dropped connection is not, and the extra line should be deleted.`,
+    fr: (isin: string, lines: string) =>
+      `Ce compte détient déjà ${isin}. Ligne(s) en place, quantité puis jour d'entrée\u202f: ${lines}. Rien n'a été écrit\u202f: un second appel pour le même titre est refusé ici, car rien ne l'y distingue d'un appel refait après une coupure. Corrigez la ligne existante si la quantité a changé, ou saisissez le second lot d'entrée depuis l'application.`,
+    en: (isin: string, lines: string) =>
+      `This account already holds ${isin}. The line(s) in place, quantity then entry day: ${lines}. Nothing was written: a second call for the same security is refused here, since nothing in it tells it from a call made again after a dropped connection. Repair the existing line if the quantity changed, or enter the second lot from the application.`,
   },
   /**
    * One refused line of an imported batch, named by its rank and by what is wrong with

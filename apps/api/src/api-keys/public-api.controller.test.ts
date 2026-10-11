@@ -45,6 +45,7 @@ function makeController() {
     performance: record('analytics.performance'),
     build: record('analytics.build'),
   };
+  const accounts = { addHolding: record('accounts.addHolding') };
   const ctrl = new PublicApiController(
     {} as never,
     {} as never,
@@ -52,7 +53,7 @@ function makeController() {
     positions as never,
     analytics as never,
     {} as never,
-    {} as never,
+    accounts as never,
     {} as never,
   );
   return { ctrl, calls };
@@ -74,6 +75,17 @@ describe('PublicApiController write surface', () => {
     expect(scopesOf('setBalance')).toEqual(['accounts:write']);
     expect(scopesOf('addHolding')).toEqual(['accounts:write']);
     expect(scopesOf('importTransactions')).toEqual(['transactions:write']);
+  });
+
+  it('asks the service to refuse a security the account already holds', () => {
+    const { ctrl, calls } = makeController();
+    const dto = { isin: 'ZZTESTETF018', quantity: '12.5' } as never;
+    ctrl.addHolding(user, 'acc-1', dto);
+    // The fourth argument is the whole of the difference between the two doors: the
+    // application's own route writes a second line of a security already held, since a
+    // second entry lot of one fund is ordinary and whoever enters it can see the first.
+    // Through a key nobody sees it, and a client repeating itself doubles the portfolio.
+    expect(calls).toEqual([{ name: 'accounts.addHolding', args: ['u1', 'acc-1', dto, true] }]);
   });
 
   it('asks a write scope for the reconcile dry run too, though it writes nothing', () => {

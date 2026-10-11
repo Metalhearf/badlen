@@ -432,23 +432,32 @@ export class AccountsService {
   /**
    * Add an ETF/stock line to an investment account, resolving its price by ISIN.
    *
-   * Nothing stops a second line of the same security on the same account, and that is on
-   * purpose: two dated lots of one fund are an ordinary portfolio, and nothing in the
-   * call distinguishes a second purchase from a client repeating itself after a dropped
-   * connection. What the answer carries instead is `alreadyHeld`, naming the lines that
-   * were there before this one — so a caller relaying this to a reader can tell them what
-   * they are now holding, and the decision stays theirs. It warns; it never refuses.
+   * Two lines of one fund on one account are an ordinary portfolio, so the app's own
+   * route creates a second one on demand and `refuseHeld` is how the key door says it
+   * will not. Nothing in a programmatic call tells a second purchase from a call made
+   * again after a dropped connection, and guessing cost a measured portfolio 1 643 EUR
+   * declared shown as 3 604 EUR after four calls. So that door refuses and names the
+   * lines that are there, and the reader decides: repair that line, or enter the lot
+   * from the application.
    */
-  async addHolding(userId: string, id: string, dto: AddHoldingDto) {
+  async addHolding(userId: string, id: string, dto: AddHoldingDto, refuseHeld = false) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
       throw this.asOutage(err);
     });
-    // Read before the create, or the new line counts itself among the old ones.
-    const alreadyHeld = await this.prisma.holding.findMany({
-      where: { accountId: id, assetId: asset.id },
-      select: { id: true, quantity: true, entryDate: true, createdAt: true },
-    });
+    if (refuseHeld) {
+      const held = await this.prisma.holding.findMany({
+        where: { accountId: id, assetId: asset.id },
+        select: { quantity: true, entryDate: true, createdAt: true },
+      });
+      if (held.length) {
+        // Before the TER write and the create below, so a refused call leaves nothing.
+        const lines = held
+          .map((h) => `${h.quantity} (${ymd(h.entryDate ?? h.createdAt)})`)
+          .join(', ');
+        throw new ConflictException(msgWith('holding.alreadyOnAccount', [dto.isin, lines]));
+      }
+    }
     // TER is a property of the fund. Use the user value when given, otherwise try
     // to fetch the ongoing charge from Yahoo (best-effort, keyless).
     const ter =
@@ -475,15 +484,7 @@ export class AccountsService {
       if (!(err instanceof SourceUnavailableError)) throw err;
       this.logger.warn(`Holding ${holding.id} created without a first price: ${err.message}`);
     }
-    if (!alreadyHeld.length) return holding;
-    return {
-      ...holding,
-      alreadyHeld: {
-        warning: msgWith('holding.alreadyOnAccount', [String(alreadyHeld.length), dto.isin]),
-        isin: dto.isin,
-        lines: alreadyHeld,
-      },
-    };
+    return holding;
   }
 
   /**

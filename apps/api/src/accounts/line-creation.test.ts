@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ConflictException, ValidationPipe } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import { FakePrisma } from '../common/fake-prisma';
 import { AccountsService } from './accounts.service';
@@ -249,5 +249,44 @@ describe('What the column really receives', () => {
       quantity: '12.345678901234567891',
       costBasis: '900.00',
     });
+  });
+});
+
+/**
+ * A second line of a security the account already holds, which the two doors answer
+ * differently on purpose.
+ *
+ * In the application somebody is looking at what they hold, and a second dated entry lot
+ * of one fund is an ordinary portfolio, so it is written. Behind an API key nobody is
+ * looking: a client that repeats itself after a dropped connection sends exactly what a
+ * reader buying twice sends, and four such calls on one measured account turned 1 643 EUR
+ * declared into 3 604 EUR displayed. So that door refuses, and says what is already there
+ * rather than merging, which would hide the first line.
+ */
+describe('A security the account already holds', () => {
+  const line = { isin: 'ZZTESTETF018', quantity: '12.5', entryDate: '2026-01-02' };
+
+  it('is refused on the key surface, named by its quantity and its entry day', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, line);
+    await service(db).addHolding(me, 'acc-pea', body, true);
+
+    const refused = service(db).addHolding(me, 'acc-pea', body, true);
+    await expect(refused).rejects.toBeInstanceOf(ConflictException);
+    // What the caller has to be able to relay to somebody who never saw the account.
+    // Asserted on the figures rather than on the sentence, which is written in the
+    // reader's language.
+    await expect(refused).rejects.toThrow(/ZZTESTETF018/);
+    await expect(refused).rejects.toThrow(/12\.5 \(2026-01-02\)/);
+    // And nothing was written: the refusal lands before the TER and before the create.
+    expect(db.rows('holding')).toHaveLength(1);
+  });
+
+  it('is written through the application route, where the second lot is legitimate', async () => {
+    const db = world();
+    const { body } = await through(AddHoldingDto, line);
+    await service(db).addHolding(me, 'acc-pea', body);
+    await service(db).addHolding(me, 'acc-pea', body);
+    expect(db.rows('holding')).toHaveLength(2);
   });
 });
