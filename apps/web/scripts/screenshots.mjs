@@ -410,7 +410,23 @@ async function shoot(page, { route, prepare, storage, name }, file) {
   if (page.fontFailures.length) {
     throw new Error(`${name}: font requests failed: ${page.fontFailures.join(', ')}`);
   }
-  await page.screenshot({ path: file });
+  // Through the protocol rather than `page.screenshot()`, which captures beyond the
+  // viewport: that renders the document from its own origin, so a `prepare` that scrolled
+  // is undone in the image and every sticky element is drawn where it sits at the top of
+  // the page. The clip is in the page's own coordinates, and `scale` is the density,
+  // which the protocol does not take from the emulated viewport.
+  const { x, y } = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { data } = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: false,
+      clip: { x, y, ...(page.viewportSize() ?? VIEWPORT), scale: SCALE },
+    });
+    await writeFile(file, Buffer.from(data, 'base64'));
+  } finally {
+    await cdp.detach();
+  }
   return file;
 }
 
