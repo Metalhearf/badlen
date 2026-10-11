@@ -153,6 +153,25 @@ describe('Evolution', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  /* The page carries no period control, and it never will: the summary reads the wealth
+     screen's answer for the whole history. So the label has to name that span itself,
+     rather than point at a selector that is not there. */
+  it('names the span of the change rather than calling it "la période"', async () => {
+    serve(payload(null));
+    renderPage();
+    await screen.findByText('Évolution du portefeuille');
+    expect(screen.getByText('Variation depuis le début')).toBeTruthy();
+    expect(screen.queryByText('Variation sur la période')).toBeNull();
+
+    await i18n.changeLanguage('en');
+    cleanup();
+    renderPage();
+    await screen.findByText('Portfolio evolution');
+    expect(screen.getByText('Change since inception')).toBeTruthy();
+    expect(screen.queryByText('Change over the period')).toBeNull();
+    await i18n.changeLanguage('fr');
+  });
+
   it("says the start of the curve was rebuilt with today's quantity", async () => {
     // The other thing the curve does not say: before the first stored point, the
     // past is rebuilt at the price of the day and, for want of a dated lot, at the
@@ -302,7 +321,7 @@ describe('a history of one point', () => {
     renderWith(ONE_POINT);
     expect(await screen.findByText("Pas encore d'historique")).toBeTruthy();
     expect(screen.queryByText('Évolution du portefeuille')).toBeNull();
-    expect(screen.queryByText('Variation sur la période')).toBeNull();
+    expect(screen.queryByText('Variation depuis le début')).toBeNull();
   });
 
   it('waits for the second point rather than asking for an account again', async () => {

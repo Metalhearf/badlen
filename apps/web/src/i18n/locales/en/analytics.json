@@ -85,7 +85,7 @@
       "noteCurrent": "* the year under way, still incomplete."
     },
     "summaryNow": "Current net worth",
-    "summaryChange": "Change over the period",
+    "summaryChange": "Change since inception",
     "summaryDrawdown": "Worst drawdown",
     "summaryDrawdownInfo": "The worst drawdown from a peak over the shown period.",
     "blank": {

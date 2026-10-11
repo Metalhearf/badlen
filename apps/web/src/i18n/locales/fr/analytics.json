@@ -85,7 +85,7 @@
       "noteCurrent": "* année en cours, encore incomplète."
     },
     "summaryNow": "Patrimoine actuel",
-    "summaryChange": "Variation sur la période",
+    "summaryChange": "Variation depuis le début",
     "summaryDrawdown": "Pire baisse",
     "summaryDrawdownInfo": "La pire baisse depuis un sommet sur la période affichée.",
     "blank": {
