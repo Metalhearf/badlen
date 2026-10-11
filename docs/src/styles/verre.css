@@ -20,9 +20,10 @@
  * Tailwind is read against the files the `@source` lines name and no more -- that is what
  * `source(none)` buys -- so this stylesheet carries the utilities the showcase uses and
  * nothing from the 110 documentation pages, which it never reaches in any case: a page
- * only gets this file if it imports it, and the three that do are `VerrePage.astro`,
- * `NotFound.astro` and `PrivacyPage.astro`. The documentation gets the colour without the
- * rest of it, which is the whole reason the palette was cut out into a file of its own.
+ * only gets this file if it imports it, and the four that do are `VerrePage.astro`,
+ * `NotFound.astro`, `PrivacyPage.astro` and `GalleryPage.astro`. The documentation gets the
+ * colour without the rest of it, which is the whole reason the palette was cut out into a
+ * file of its own.
  *
  * Every file drawing a class against it has to be named below, the shared body and the
  * first screen alike: a file that is in no `@source` line builds with its markup and
@@ -42,6 +43,7 @@
 @source '../components/vitrine/GlassFrame.astro';
 @source '../components/vitrine/NotFound.astro';
 @source '../components/vitrine/PrivacyPage.astro';
+@source '../components/vitrine/GalleryPage.astro';
 
 /* Starlight has its own dark mode and this is not it. The showcase does not pass through
    Starlight, so `dark:` here means only what `Boot.astro` wrote on the document. */

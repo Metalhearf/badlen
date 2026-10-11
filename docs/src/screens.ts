@@ -82,15 +82,54 @@ import projectionsIndependanceFr from '../showcase/fr/projections-independance.w
 import projectionsJalonsEn from '../showcase/en/projections-jalons.webp';
 import projectionsJalonsFr from '../showcase/fr/projections-jalons.webp';
 
+import apparenceWholeEn from '../showcase/en/apparence.webp';
+import apparenceWholeFr from '../showcase/fr/apparence.webp';
+import apprendreWholeEn from '../showcase/en/apprendre.webp';
+import apprendreWholeFr from '../showcase/fr/apprendre.webp';
+import budgetWholeEn from '../showcase/en/budget.webp';
+import budgetWholeFr from '../showcase/fr/budget.webp';
+import compteWholeEn from '../showcase/en/compte.webp';
+import compteWholeFr from '../showcase/fr/compte.webp';
+import conseilsWholeEn from '../showcase/en/conseils.webp';
+import conseilsWholeFr from '../showcase/fr/conseils.webp';
+import dashboardWholeEn from '../showcase/en/dashboard.webp';
+import dashboardWholeFr from '../showcase/fr/dashboard.webp';
+import evolutionWholeEn from '../showcase/en/evolution.webp';
+import evolutionWholeFr from '../showcase/fr/evolution.webp';
+import fraisWholeEn from '../showcase/en/frais.webp';
+import fraisWholeFr from '../showcase/fr/frais.webp';
+import immobilierWholeEn from '../showcase/en/immobilier.webp';
+import immobilierWholeFr from '../showcase/fr/immobilier.webp';
+import lignesWholeEn from '../showcase/en/lignes.webp';
+import lignesWholeFr from '../showcase/fr/lignes.webp';
+import mobileDashboardWholeEn from '../showcase/en/mobile-dashboard.webp';
+import mobileDashboardWholeFr from '../showcase/fr/mobile-dashboard.webp';
+import mobilePatrimoineWholeEn from '../showcase/en/mobile-patrimoine.webp';
+import mobilePatrimoineWholeFr from '../showcase/fr/mobile-patrimoine.webp';
+import objectifsWholeEn from '../showcase/en/objectifs.webp';
+import objectifsWholeFr from '../showcase/fr/objectifs.webp';
+import operationsWholeEn from '../showcase/en/operations.webp';
+import operationsWholeFr from '../showcase/fr/operations.webp';
+import outilsWholeEn from '../showcase/en/outils.webp';
+import outilsWholeFr from '../showcase/fr/outils.webp';
+import patrimoineWholeEn from '../showcase/en/patrimoine.webp';
+import patrimoineWholeFr from '../showcase/fr/patrimoine.webp';
+import performanceWholeEn from '../showcase/en/performance.webp';
+import performanceWholeFr from '../showcase/fr/performance.webp';
+import progressionWholeEn from '../showcase/en/progression.webp';
+import progressionWholeFr from '../showcase/fr/progression.webp';
+import projectionsWholeEn from '../showcase/en/projections.webp';
+import projectionsWholeFr from '../showcase/fr/projections.webp';
+
 /** The two halves of the site, and the directory each one's images come from. */
 export type ScreenLang = 'en' | 'fr';
 
 /**
  * Every screen a documentation page draws, under the name `tools/showcase.mjs` writes it.
  *
- * Twenty-three of the forty-five that run takes. The rest are the whole windows and the
- * phone shots the front page is built from, and a whole window drawn at the width of a
- * column of text is unreadable, which is the reason this list is of frames.
+ * Twenty-three of the forty-five that run takes, and every one of them a frame: a whole
+ * window drawn at the width of a column of text is unreadable, so this list holds none.
+ * The whole windows are `WINDOWS` below, for the pages wide enough to carry one.
  */
 export const SCREENS = {
   'ajouter-groupes': { en: ajouterGroupesEn, fr: ajouterGroupesFr },
@@ -120,6 +159,43 @@ export const SCREENS = {
 
 export type ScreenName = keyof typeof SCREENS;
 
+/**
+ * Every whole window, under the same names, for a page the width of a window.
+ *
+ * Apart from `SCREENS` and not mixed into it, because the two are drawn in places of
+ * different widths and only one of them survives a column of text. Keeping them apart is
+ * what stops a documentation page asking for `dashboard` and getting a 1440-pixel window
+ * at 45 rem: `Screenshot.astro` takes a `ScreenName`, and no whole window is one.
+ *
+ * The seventeen whole screens of the set, plus the pair taken on a phone. They are what
+ * `src/components/vitrine/gallery.ts` walks, and the shell is in every one of them on
+ * purpose: a page whose job is to say where a reader would be needs the sidebar and the
+ * top bar inside the picture.
+ */
+export const WINDOWS = {
+  apparence: { en: apparenceWholeEn, fr: apparenceWholeFr },
+  apprendre: { en: apprendreWholeEn, fr: apprendreWholeFr },
+  budget: { en: budgetWholeEn, fr: budgetWholeFr },
+  compte: { en: compteWholeEn, fr: compteWholeFr },
+  conseils: { en: conseilsWholeEn, fr: conseilsWholeFr },
+  dashboard: { en: dashboardWholeEn, fr: dashboardWholeFr },
+  evolution: { en: evolutionWholeEn, fr: evolutionWholeFr },
+  frais: { en: fraisWholeEn, fr: fraisWholeFr },
+  immobilier: { en: immobilierWholeEn, fr: immobilierWholeFr },
+  lignes: { en: lignesWholeEn, fr: lignesWholeFr },
+  'mobile-dashboard': { en: mobileDashboardWholeEn, fr: mobileDashboardWholeFr },
+  'mobile-patrimoine': { en: mobilePatrimoineWholeEn, fr: mobilePatrimoineWholeFr },
+  objectifs: { en: objectifsWholeEn, fr: objectifsWholeFr },
+  operations: { en: operationsWholeEn, fr: operationsWholeFr },
+  outils: { en: outilsWholeEn, fr: outilsWholeFr },
+  patrimoine: { en: patrimoineWholeEn, fr: patrimoineWholeFr },
+  performance: { en: performanceWholeEn, fr: performanceWholeFr },
+  progression: { en: progressionWholeEn, fr: progressionWholeFr },
+  projections: { en: projectionsWholeEn, fr: projectionsWholeFr },
+} satisfies Record<string, Record<ScreenLang, ImageMetadata>>;
+
+export type WindowName = keyof typeof WINDOWS;
+
 const FRAMES: Record<ScreenLang, Record<string, number>> = { en: enFrames, fr: frFrames };
 
 /**
@@ -130,7 +206,7 @@ const FRAMES: Record<ScreenLang, Record<string, number>> = { en: enFrames, fr: f
  * exactly the complaint these images exist to answer. A set retaken without one of its
  * frames is a missing measurement here, and the build says so by name.
  */
-export function widthOf(name: ScreenName, lang: ScreenLang): number {
+export function widthOf(name: ScreenName | WindowName, lang: ScreenLang): number {
   const width = FRAMES[lang][name];
   if (!width) {
     throw new Error(

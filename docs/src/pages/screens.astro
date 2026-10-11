@@ -1,0 +1,17 @@
+---
+/**
+ * The gallery, in English, at `/screens/`.
+ *
+ * It is one line for the reason its neighbours `index.astro` and `privacy.astro` are:
+ * `GalleryPage.astro` draws it and `src/components/vitrine/gallery.ts` holds every
+ * sentence of it in both languages. Its French twin at `src/pages/fr/screens.astro` is
+ * the same line with the other language.
+ *
+ * `screens` and not a translated word, because addresses on this site stay English --
+ * `docs/TRANSLATION.md` says so, and every documentation page already follows it. The
+ * locale segment is the whole difference between the two halves of this page.
+ */
+import GalleryPage from '../components/vitrine/GalleryPage.astro';
+---
+
+<GalleryPage lang="en" />

@@ -1,0 +1,16 @@
+---
+/**
+ * La galerie, en français, à `/fr/screens/`.
+ *
+ * Elle est courte pour la raison que disent ses voisines : il n'y a qu'une page.
+ * `GalleryPage.astro` la dessine et `src/components/vitrine/gallery.ts` en porte chaque
+ * phrase dans les deux langues.
+ *
+ * L'adresse garde son segment `/fr/` et rien d'autre, comme les 54 pages de documentation
+ * françaises et comme la page de confidentialité : `docs/TRANSLATION.md` dit que les
+ * adresses ne se traduisent pas.
+ */
+import GalleryPage from '../../components/vitrine/GalleryPage.astro';
+---
+
+<GalleryPage lang="fr" />
