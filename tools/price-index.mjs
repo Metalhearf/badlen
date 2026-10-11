@@ -172,7 +172,9 @@ function inPlace() {
   const first = /firstMonth: '([\d-]+)'/.exec(current)?.[1];
   const values = /values: \[([\s\S]*?)\]/.exec(current)?.[1];
   if (!first || !values) return null;
-  return { first, values: values.split(',').map(Number).filter(Number.isFinite) };
+  // The trailing comma prettier leaves before `]` would otherwise count as a value of 0.
+  const written = values.split(',').filter((v) => v.trim() !== '');
+  return { first, values: written.map(Number).filter(Number.isFinite) };
 }
 
 function compare(read, previous) {
