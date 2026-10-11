@@ -5,21 +5,18 @@
  * many, and the four it leaves out -- Advice, Goals, Evolution, Fees -- are the four that
  * make the product more than a ledger. The walk on the front page is an argument and has
  * to stay one; six rows is as long as an argument can be before it becomes a catalogue.
- * So the catalogue is here, at its own address, and the front page links to it.
+ * So the catalogue is a page of the documentation, and the front page links to it.
  *
  * ## Why both languages sit on one line
  *
- * `copy.ts` and `privacy.ts` are two tables each, one per language, behind one interface.
- * That shape is right for a page of prose, where the two halves share nothing but their
- * order. It is wrong for a table of nineteen rows that share an image, a documentation
- * address and a position: written twice, those three drift, and nothing would say so --
- * `tour` in `copy.ts` already zips its captions to its images by index, which is exactly
- * the kind of joint this avoids.
+ * The page's own prose is in its two `.mdx` files, where a documentation page's prose
+ * belongs. What is here is the table under it: nineteen rows that share an image, a
+ * documentation address and a position. Written twice, those three drift and nothing
+ * would say so.
  *
- * So the shape here is `src/screens.ts`'s instead, for its reason: a missing French
- * sentence is a missing property on the line next to the one that has it, and
- * `Record<Lang, string>` makes it a type error rather than an English sentence a French
- * reader meets.
+ * So the shape here is `src/screens.ts`'s, for its reason: a missing French sentence is a
+ * missing property on the line next to the one that has it, and `Record<ScreenLang,
+ * string>` makes it a type error rather than an English sentence a French reader meets.
  *
  * ## Whole windows, including the ones with room to spare
  *
@@ -27,8 +24,8 @@
  * them -- Goals, Settings -- are half empty at 1440x960. That is the screen, and the page
  * whose job is to say what the application looks like is the one page that must not crop
  * it: the shell is how a reader places what they are being shown. `WINDOWS` in
- * `src/screens.ts` holds them; the frames next to it belong to the documentation, where a
- * column of text cannot carry a window.
+ * `src/screens.ts` holds them; the frames next to it belong to the 22 pages that describe
+ * one screen each, where a column of text cannot carry a window.
  *
  * ## What is not here
  *
@@ -36,16 +33,9 @@
  * for reading, and the sign-in screen. None of them is an entry of the menu, and the
  * claim this page makes is the menu's: a reader counting the rows against their own
  * sidebar has to find the same list. `tools/showcase.mjs` takes frames of most of them
- * for the documentation, which is where a reader who wants that detail is sent.
+ * for the pages that describe them, which is where a reader who wants that detail is sent.
  */
-import type { WindowName } from '../../screens';
-import type { Lang } from './copy';
-
-/** The one link a section leads out to, with the arrow the page appends to it. */
-interface Jump {
-  label: string;
-  href: string;
-}
+import type { ScreenLang, WindowName } from './screens';
 
 /** One screen: its picture, the page that documents it, and its words in both languages. */
 interface Shot {
@@ -61,30 +51,19 @@ interface Shot {
    */
   doc?: string;
   /** The product's own name for the screen, as the menu or the heading spells it. */
-  screen: Record<Lang, string>;
+  screen: Record<ScreenLang, string>;
   /** What the picture holds, for a reader who cannot see it. Never the file's name. */
-  shows: Record<Lang, string>;
+  shows: Record<ScreenLang, string>;
   /** What the screen answers, in one sentence, for every reader. */
-  says: Record<Lang, string>;
+  says: Record<ScreenLang, string>;
 }
 
 /** One stretch of the menu, and the screens under it. */
 interface Group {
-  title: Record<Lang, string>;
-  lead: Record<Lang, string>;
+  title: Record<ScreenLang, string>;
+  lead: Record<ScreenLang, string>;
   shots: Shot[];
 }
-
-/**
- * Where each half of this page is served.
- *
- * `screens` in both, for the reason `privacy` is `privacy` in both: addresses on this
- * site stay English and the locale segment is the whole difference. `Site.astro` builds
- * the canonical address and the `hreflang` pair out of this, and `GalleryPage.astro`
- * hands the other half to the language switch so a reader who changes language stays on
- * the gallery instead of being sent home.
- */
-export const galleryPaths: Record<Lang, string> = { en: '/screens/', fr: '/fr/screens/' };
 
 /**
  * The walk, in the order of the application's own sidebar (`apps/web/.../navigation.ts`).
@@ -387,13 +366,8 @@ export const GALLERY: Group[] = [
   },
 ];
 
-/** Everything the page says in its own voice, rather than about one screen. */
+/** The three strings the component says in its own voice, rather than about one screen. */
 interface GalleryCopy {
-  meta: { title: string; description: string };
-  title: string;
-  lead: string;
-  /** The second line: where the pictures come from. */
-  taken: string;
   /** The words under each picture, leading to the page that describes that screen. */
   read: string;
   /**
@@ -405,61 +379,19 @@ interface GalleryCopy {
    * `Label in Name` asks for; what is added is the only thing that tells them apart.
    */
   readOf: (screen: string) => string;
-  /** What the page closes on, and the two ways out of it. */
-  tail: string;
-  ways: [Jump, Jump];
   /** The alternative text of a picture, spelled by the language. */
   alt: (screen: string, shows: string) => string;
 }
 
-export const gallery: Record<Lang, GalleryCopy> = {
+export const gallery: Record<ScreenLang, GalleryCopy> = {
   en: {
-    meta: {
-      title: 'Every screen the menu opens | Badlen',
-      description:
-        'Every screen Badlen’s own menu opens, in the menu’s order: what each one shows and ' +
-        'what it answers, photographed on the demonstration account.',
-    },
-    title: 'Every screen the menu opens',
-    lead:
-      "The front page walks six of them. Here they all are, in the menu's own order, so you " +
-      'can read this page against the sidebar you would have, with the settings, the ' +
-      'achievements and a phone at the end.',
-    taken:
-      'Photographed on the demonstration account, which you can open yourself: its figures ' +
-      'are synthetic and its sixteen years of history are what fill the curves.',
     read: 'What this screen does',
     readOf: (screen) => `What this screen does: ${screen}`,
-    tail: 'Every screen above runs on your own machine, from two containers, against a database you hold.',
-    ways: [
-      { label: 'Get started', href: '/docs/install/requirements/' },
-      { label: 'Documentation', href: '/docs/introduction/' },
-    ],
     alt: (screen, shows) => `The ${screen} screen: ${shows}.`,
   },
   fr: {
-    meta: {
-      title: 'Tous les écrans du menu | Badlen',
-      description:
-        'Tous les écrans que le menu de Badlen ouvre, dans son ordre : ce que chacun ' +
-        'montre et ce à quoi il répond, photographiés sur le compte de démonstration.',
-    },
-    title: 'Tous les écrans du menu',
-    lead:
-      'La page d’accueil en parcourt six. Les voici tous, dans l’ordre du menu, pour que ' +
-      'vous puissiez lire cette page face à la barre latérale que vous auriez, avec les ' +
-      'réglages, les succès et un téléphone à la fin.',
-    taken:
-      'Photographiés sur le compte de démonstration, que vous pouvez ouvrir vous-même : ' +
-      'ses chiffres sont synthétiques et ses seize ans d’historique sont ce qui remplit les ' +
-      'courbes.',
     read: 'Ce que fait cet écran',
     readOf: (screen) => `Ce que fait cet écran : ${screen}`,
-    tail: 'Chacun de ces écrans tourne sur votre machine, depuis deux conteneurs, face à une base de données qui est à vous.',
-    ways: [
-      { label: 'Commencer', href: '/fr/docs/install/requirements/' },
-      { label: 'Documentation', href: '/fr/docs/introduction/' },
-    ],
     alt: (screen, shows) => `L’écran ${screen} : ${shows}.`,
   },
 };

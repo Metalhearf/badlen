@@ -1,0 +1,132 @@
+---
+/**
+ * Every screen the menu opens, drawn at the width the application drew it.
+ *
+ * The one documentation page that carries whole windows. `src/screens.ts` says why the
+ * other 22 carry frames instead -- a 1440-pixel window at the width of a column of text
+ * is unreadable -- and the page this component sits on buys the width back rather than
+ * obeying the column. The two `screens.mdx` files turn the right-hand rail off and this
+ * widens what is left; both halves are needed and neither works alone.
+ *
+ * Everything else is Starlight's. The headings, the paragraphs and the links are ordinary
+ * elements inside `.sl-markdown-content`, so they are drawn and spaced like the prose of
+ * any other page, and the frame below is `Screenshot.astro`'s own -- one hairline and the
+ * same rounding, which is what an image of a screen looks like on this site. No pane of
+ * glass: `GlassFrame.astro` washes the top 38% of what it holds and turns it 0.8 degrees,
+ * which is drawing beside a sales paragraph and noise over a window somebody came to read.
+ *
+ * `src/gallery.ts` holds the walk and every sentence of it in both languages.
+ */
+import Screen from '../Screen.astro';
+import { GALLERY, gallery } from '../../gallery';
+import { WINDOWS, widthOf } from '../../screens';
+
+/** Starlight's own, undefined on the English half because English is the root locale. */
+const lang = Astro.locals.starlightRoute.locale === 'fr' ? 'fr' : 'en';
+const c = gallery[lang];
+
+/** The documentation of this half. Addresses do not translate -- `docs/TRANSLATION.md`. */
+const docs = lang === 'fr' ? '/fr/docs/' : '/docs/';
+
+const groups = GALLERY.map((group) => ({
+  title: group.title[lang],
+  lead: group.lead[lang],
+  shots: group.shots.map((shot) => {
+    const image = WINDOWS[shot.name][lang];
+    return {
+      screen: shot.screen[lang],
+      says: shot.says[lang],
+      alt: c.alt(shot.screen[lang], shot.shows[lang]),
+      href: shot.doc ? `${docs}${shot.doc}/` : null,
+      image,
+      ratio: image.width / image.height,
+      width: widthOf(shot.name, lang),
+    };
+  }),
+}));
+---
+
+<div class="gallery">
+  {
+    groups.map((group, g) => (
+      <section aria-labelledby={`gallery-${g}`}>
+        <h2 id={`gallery-${g}`}>{group.title}</h2>
+        <p>{group.lead}</p>
+
+        <ol>
+          {group.shots.map((shot) => (
+            <li style={`width:min(100%,${shot.width}px)`}>
+              <div class="shot">
+                <Screen src={shot.image} alt={shot.alt} ratio={shot.ratio} width={shot.width} />
+              </div>
+              <h3>{shot.screen}</h3>
+              <p>{shot.says}</p>
+              {shot.href && (
+                <p>
+                  <a href={shot.href} aria-label={c.readOf(shot.screen)}>
+                    {c.read} &rarr;
+                  </a>
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style is:global>
+  /* Global because the property it sets is read on `:root`, by the content panel and by
+     the pane around it (`ContentPanel.astro`, `TwoColumnContent.astro`). It lands on this
+     page only: Astro bundles a component's stylesheet with the pages that render it. */
+  :root {
+    --sl-content-width: 82rem;
+  }
+</style>
+
+<style>
+  /* The numbering runs across the groups rather than restarting inside each, because the
+     claim this page makes is a count of the whole menu and not of five separate lists.
+     A counter and not a string: the list is already numbered to anything that reads it. */
+  .gallery {
+    counter-reset: shot;
+  }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3.5rem 2.5rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0;
+    counter-increment: shot;
+  }
+
+  /* `Screenshot.astro`'s frame, on the element around the image rather than on the image:
+     a whole window is rounded as one pane, shell included. */
+  .shot {
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+  }
+
+  h3 {
+    margin-top: 1rem;
+  }
+
+  h3::before {
+    content: counter(shot, decimal-leading-zero) '\00a0\00a0';
+    color: var(--sl-color-gray-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  li p {
+    margin-top: 0.5rem;
+    max-width: 44rem;
+  }
+</style>

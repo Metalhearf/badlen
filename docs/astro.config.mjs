@@ -340,9 +340,15 @@ export default defineConfig({
           //
           // `sidebar.order` is gone from the frontmatters it stood in: the order below is
           // the order, and a number left in a page would be read by nobody.
+          //
+          // The gallery sits between the two because it is the same question answered a
+          // third way: the introduction says what the product is, the gallery shows it,
+          // and the limitations say what it is not. It is a catalogue rather than a
+          // procedure, which is why it belongs to the section a reader deciding is in
+          // and not to `First steps`, where every page is something to do.
           label: 'Start here',
           translations: { fr: 'Pour commencer' },
-          items: ['docs/introduction', 'docs/start-here/limits'],
+          items: ['docs/introduction', 'docs/start-here/screens', 'docs/start-here/limits'],
         },
         {
           label: 'Install',

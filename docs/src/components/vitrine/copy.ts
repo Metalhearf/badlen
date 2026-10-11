@@ -137,7 +137,7 @@ export interface Copy {
    * The application's menu carries about twice as many screens as there are frames here.
    * Photographing every one would make the longest section of the page twice as long, and
    * a walk that long stops being a walk and becomes a catalogue; so the walk stays six and
-   * the catalogue is a page of its own at `/screens/`, which `tail` leads to. It still
+   * the catalogue is a page of the documentation, which `tail` leads to. It still
    * names the four the frames leave out -- the four a reader would most want to have seen
    * -- because a name and a sentence cost a line where a frame costs a row, and a reader
    * who stops reading here should still learn that those four exist.
@@ -295,7 +295,7 @@ const en: Copy = {
       ' draws allocation drift and portfolio change, and ',
       { strong: 'Fees' },
       ' collects what each platform and each product costs you. ',
-      { link: 'The gallery', href: '/screens/' },
+      { link: 'The gallery', href: '/docs/start-here/screens/' },
       ' shows every screen the menu opens, and ',
       { link: 'the introduction', href: '/docs/introduction/' },
       ' goes through them in words.',
@@ -437,7 +437,7 @@ const en: Copy = {
         'modified version.',
     ],
     links: [
-      { label: 'The screens', href: '/screens/' },
+      { label: 'The screens', href: '/docs/start-here/screens/' },
       { label: 'Install guide', href: '/docs/install/requirements/' },
       { label: 'Documentation', href: '/docs/introduction/' },
       { label: 'Source on GitHub', href: 'https://github.com/Metalhearf/badlen' },
@@ -557,7 +557,7 @@ const fr: Copy = {
       ' dessine la dérive d’allocation et l’évolution du portefeuille, et ',
       { strong: 'Frais' },
       ' rassemble ce que chaque plateforme et chaque produit vous coûtent. ',
-      { link: 'La galerie', href: '/fr/screens/' },
+      { link: 'La galerie', href: '/fr/docs/start-here/screens/' },
       ' montre tous les écrans du menu, et ',
       { link: 'l’introduction', href: '/fr/docs/introduction/' },
       ' les parcourt en mots.',
@@ -708,7 +708,7 @@ const fr: Copy = {
         'personne qui reçoit une version modifiée le peut aussi.',
     ],
     links: [
-      { label: 'Les écrans', href: '/fr/screens/' },
+      { label: 'Les écrans', href: '/fr/docs/start-here/screens/' },
       { label: 'Guide d’installation', href: '/fr/docs/install/requirements/' },
       { label: 'Documentation', href: '/fr/docs/introduction/' },
       { label: 'Le code sur GitHub', href: 'https://github.com/Metalhearf/badlen' },

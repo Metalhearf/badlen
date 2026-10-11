@@ -168,9 +168,9 @@ export type ScreenName = keyof typeof SCREENS;
  * at 45 rem: `Screenshot.astro` takes a `ScreenName`, and no whole window is one.
  *
  * The seventeen whole screens of the set, plus the pair taken on a phone. They are what
- * `src/components/vitrine/gallery.ts` walks, and the shell is in every one of them on
- * purpose: a page whose job is to say where a reader would be needs the sidebar and the
- * top bar inside the picture.
+ * `src/gallery.ts` walks, and the shell is in every one of them on purpose: a page whose
+ * job is to say where a reader would be needs the sidebar and the top bar inside the
+ * picture.
  */
 export const WINDOWS = {
   apparence: { en: apparenceWholeEn, fr: apparenceWholeFr },
