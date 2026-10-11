@@ -1,6 +1,6 @@
 {
   "title": "Progress",
-  "subtitle": "Four tiers to get the hang of Badlen. Nothing is hidden in the meantime.",
+  "subtitle": "Four tiers, in the order we suggest. Nothing is locked: start with whichever you like.",
   "loading": "Loading your progress...",
   "percent": "{{pct}}%",
   "currentTier": "Tier complete: {{medal}} {{name}}",
@@ -144,6 +144,7 @@
   },
   "capability": "What this changes",
   "tierDone": "Tier complete",
+  "youAreHere": "You are here",
   "goThere": "Go to where \"{{label}}\" happens",
   "goNow": "Go there"
 }

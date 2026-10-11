@@ -40,6 +40,12 @@ const mount = () =>
     </MemoryRouter>,
   );
 
+/** The four steps of the rail: the criteria are a `ul`, so only these answer `ol > li`. */
+const steps = (container: HTMLElement) => [...container.querySelectorAll('ol > li')];
+
+const stepNamed = (name: string) =>
+  screen.getByRole('button', { name: new RegExp(name) }).closest('li')!;
+
 describe('Progression', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -73,14 +79,12 @@ describe('Progression', () => {
   });
 
   // Each tier says its own share: four unlabelled bars invite the reader to compare
-  // lengths with nothing to check them against.
+  // lengths with nothing to check them against. The ring now sits on the rail, outside
+  // the card's own button, so the step is what carries it.
   it('gives each tier its own percentage, in the ring the summary card uses', () => {
-    mount();
-    const tiers = screen
-      .getAllByRole('button')
-      .filter((b) => b.getAttribute('aria-expanded') !== null);
+    const { container } = mount();
     // 4/7, 3/7, 1/6 and 2/4 of the demo account, rounded.
-    expect(tiers.map((b) => b.textContent?.match(/\d+%/)?.[0])).toEqual([
+    expect(steps(container).map((li) => li.textContent?.match(/\d+%/)?.[0])).toEqual([
       '57%',
       '43%',
       '17%',
@@ -88,7 +92,7 @@ describe('Progression', () => {
     ]);
     // The mark is still there to tell the cards apart.
     for (const mark of ['🌱', '🌿', '🌳', '🏆']) {
-      expect(tiers.some((b) => b.textContent?.includes(mark))).toBe(true);
+      expect(steps(container).some((li) => li.textContent?.includes(mark))).toBe(true);
     }
   });
 
@@ -96,13 +100,62 @@ describe('Progression', () => {
   // must close fully rather than stop at 99%.
   it('reads at 0 and at 100 percent', () => {
     payload = achievementsFixture(TIER_1_KEYS);
+    const { container } = mount();
+    expect(steps(container).map((li) => li.textContent?.match(/\d+%/)?.[0])).toEqual([
+      '100%',
+      '0%',
+      '0%',
+      '0%',
+    ]);
+    // The empty ring is a drawn track, not a missing one: both circles are there. The
+    // ring is the step's first svg, the criteria below it drawing circles of their own.
+    expect(steps(container)[1]!.querySelector('svg')!.querySelectorAll('circle')).toHaveLength(2);
+  });
+
+  // The order is the point of the drawing, so it has to survive as structure for a
+  // reader who never sees the rail: one ordered list, the four steps in it, in order.
+  it('lists the four tiers in order, as a list', () => {
+    const { container } = mount();
+    expect(container.querySelectorAll('ol')).toHaveLength(1);
+    expect(steps(container).map((li) => li.querySelector('h2')?.textContent)).toEqual([
+      'Découverte',
+      'Prise en main',
+      'Maîtrise',
+      'Expert',
+    ]);
+  });
+
+  // The hierarchy the page was missing: one step marked as the reader's own, read off
+  // the same figure the summary card states, and the closed ones marked behind them.
+  it('marks the step the reader stands on, and only that one', () => {
     mount();
-    const tiers = screen
-      .getAllByRole('button')
-      .filter((b) => b.getAttribute('aria-expanded') !== null);
-    expect(tiers.map((b) => b.textContent?.match(/\d+%/)?.[0])).toEqual(['100%', '0%', '0%', '0%']);
-    // The empty ring is a drawn track, not a missing one: both circles are there.
-    expect(tiers[1]!.querySelectorAll('circle')).toHaveLength(2);
+    // Nothing closed yet, so the path stands the reader on the first step.
+    expect(screen.getAllByText('Vous êtes ici')).toHaveLength(1);
+    expect(stepNamed('Découverte').textContent).toContain('Vous êtes ici');
+
+    cleanup();
+    payload = achievementsFixture(TIER_1_KEYS);
+    mount();
+    expect(stepNamed('Découverte').textContent).toContain('Palier terminé');
+    expect(stepNamed('Prise en main').textContent).toContain('Vous êtes ici');
+    expect(screen.getAllByText('Vous êtes ici')).toHaveLength(1);
+  });
+
+  // The trap the drawing must not fall into: tier 4 is half done while the reader
+  // stands on tier 1, which is an ordinary state. No step may read as held shut.
+  it('leaves a later tier open while an earlier one is unfinished', () => {
+    const { container } = mount();
+    const expert = stepNamed('Expert');
+    expect(expert.textContent).toContain('50%');
+    // Neither a lock nor a label putting it out of reach: a header to open, like the rest.
+    expect(expert.textContent).not.toContain('Vous êtes ici');
+    expect(expert.textContent).not.toContain('Palier terminé');
+    const header = expert.querySelector('button')!;
+    expect(header.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(header);
+    expect(expert.textContent).toContain('Ce que ça change');
+    // The rail is a plain line between the steps, never a share of the path filled in.
+    expect(container.querySelector('ol')!.className).not.toMatch(/\bbg-brand\b/);
   });
 
   // Level 2 because the page title is the h1 and a tier is a section under it.

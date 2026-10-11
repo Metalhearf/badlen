@@ -1,6 +1,6 @@
 {
   "title": "Progression",
-  "subtitle": "Quatre paliers pour prendre Badlen en main. Rien n'est masqué en attendant.",
+  "subtitle": "Quatre paliers, dans l'ordre conseillé. Rien n'est verrouillé : commencez par celui que vous voulez.",
   "loading": "Chargement de votre progression...",
   "percent": "{{pct}} %",
   "currentTier": "Palier terminé : {{medal}} {{name}}",
@@ -144,6 +144,7 @@
   },
   "capability": "Ce que ça change",
   "tierDone": "Palier terminé",
+  "youAreHere": "Vous êtes ici",
   "goThere": "Aller où se fait « {{label}} »",
   "goNow": "Y aller"
 }

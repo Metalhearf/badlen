@@ -67,6 +67,13 @@ export default tseslint.config(
                 'already, and a screen reader reads "1 of 2" from it, so announcing it ' +
                 'again would read the same choice twice.',
             },
+            {
+              file: 'pages/Progression.tsx',
+              says: "t('youAreHere')",
+              reason:
+                'marks which of the four steps the path puts the reader on, read from ' +
+                'the tier reached: a standing state, not the outcome of a gesture.',
+            },
           ],
         },
       ],
