@@ -1,22 +1,19 @@
 ---
+# Cette page est écrite en Markdown et doit le rester : `.md`, jamais `.mdx`.
+#
+# `apps/api/src/common/cited-routes.test.ts` balaie tout l'arbre `docs/` à la recherche des
+# routes que la prose cite et confronte chacune aux décorateurs du contrôleur, et le filtre
+# avec lequel il balaie est `/\.(ts|tsx|md)$/`. Une page `.mdx` lui échappe. Cinq routes
+# sont nommées ci-dessous et toutes les cinq sont tenues contre les décorateurs aujourd'hui ;
+# renommer ce fichier les ferait sortir de ce garde-fou sans que rien ne rougisse, ce qui
+# est exactement la perte que ce garde-fou existe pour empêcher.
+#
+# Rien sur cette page n'a besoin d'un composant : l'extension ne coûte rien à garder.
 title: Architecture
 description: "La carte du code pour qui le modifie : les modules NestJS et les adaptateurs derrière eux, le modèle de données Prisma, comment une requête est authentifiée et limitée, comment les valeurs et l'historique sont calculés, et où un chiffre lu des deux côtés est écrit une seule fois."
 sidebar:
   order: 2
 ---
-
-<!--
-  Cette page est écrite en Markdown et doit le rester : `.md`, jamais `.mdx`.
-
-  `apps/api/src/common/cited-routes.test.ts` balaie tout l'arbre `docs/` à la recherche des
-  routes que la prose cite et confronte chacune aux décorateurs du contrôleur, et le filtre
-  avec lequel il balaie est `/\.(ts|tsx|md)$/`. Une page `.mdx` lui échappe. Cinq routes
-  sont nommées ci-dessous et toutes les cinq sont tenues contre les décorateurs aujourd'hui ;
-  renommer ce fichier les ferait sortir de ce garde-fou sans que rien ne rougisse, ce qui
-  est exactement la perte que ce garde-fou existe pour empêcher.
-
-  Rien sur cette page n'a besoin d'un composant : l'extension ne coûte rien à garder.
--->
 
 Cette page s'adresse à qui modifie le code. C'est la carte : ce que chaque module possède,
 ce que la base contient, comment une requête est authentifiée, comment une valeur est

@@ -1,22 +1,19 @@
 ---
+# This page is written in Markdown and has to stay that way: `.md`, never `.mdx`.
+#
+# `apps/api/src/common/cited-routes.test.ts` sweeps the whole `docs/` tree for the routes
+# prose cites and checks each one against the controller decorators, and the filter it
+# sweeps with is `/\.(ts|tsx|md)$/`. An `.mdx` page is outside it. Five routes are named
+# below and all five are held against the decorators today; renaming this file would drop
+# them out of that guard with nothing going red, which is the kind of loss that guard
+# exists to prevent.
+#
+# Nothing on this page needs a component, so the extension costs nothing to keep.
 title: Architecture
 description: 'The map of the codebase for whoever changes it: the NestJS modules and the adapters behind them, the Prisma data model, how a request is authenticated and throttled, how values and history are computed, and where a figure read on two sides is written down once.'
 sidebar:
   order: 2
 ---
-
-<!--
-  This page is written in Markdown and has to stay that way: `.md`, never `.mdx`.
-
-  `apps/api/src/common/cited-routes.test.ts` sweeps the whole `docs/` tree for the routes
-  prose cites and checks each one against the controller decorators, and the filter it
-  sweeps with is `/\.(ts|tsx|md)$/`. An `.mdx` page is outside it. Five routes are named
-  below and all five are held against the decorators today; renaming this file would drop
-  them out of that guard with nothing going red, which is the kind of loss that guard
-  exists to prevent.
-
-  Nothing on this page needs a component, so the extension costs nothing to keep.
--->
 
 This page is for whoever is changing the code. It is the map: what each module owns, what
 the database holds, how a request is authenticated, how a value is computed, and where a
