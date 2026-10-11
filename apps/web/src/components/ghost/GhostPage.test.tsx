@@ -5,7 +5,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   GHOST_DELAY_MS,
   GhostBlock,
@@ -15,6 +15,11 @@ import {
 } from './GhostPage';
 import { ChartFrame } from '../ChartFrame';
 import { Money, PrivacyProvider, usePrivacy } from '../../lib/privacy';
+import { useTranslation } from 'react-i18next';
+import { ThemeProvider, useTheme } from '../../theme/ThemeProvider';
+import { clearPreferences } from '../../lib/preferences';
+import i18n from '../../i18n';
+import { installMatchMedia } from '../../test/matchMedia';
 
 /**
  * What the skeleton mechanism promises, checked on a page of three lines rather than on
@@ -27,6 +32,14 @@ import { Money, PrivacyProvider, usePrivacy } from '../../lib/privacy';
  * is a render.
  */
 afterEach(cleanup);
+// The amounts switch and both of `ThemeProvider` are preferences, and the store holding
+// them is one module for the whole worker: either side of a test, a value left there is
+// another file's reader making choices for this one.
+beforeEach(clearPreferences);
+afterEach(clearPreferences);
+
+// `ThemeProvider` asks the system for its appearance, and jsdom answers nothing.
+installMatchMedia();
 
 /** The sample answer this page's one query is served in a skeleton. */
 const FIXTURE = { thing: { title: 'Patrimoine net' } };
@@ -315,6 +328,56 @@ describe('GhostPage', () => {
     expect(container.querySelector('.ghost')!.textContent).toContain('Cinéma');
   });
 
+  /**
+   * The same door, held shut against every global switch and not only against that one.
+   *
+   * `HeldPrivacy` closes the way in that `Money` opens, and `Money` is the only component
+   * of the app that renders a bare string in one branch and an element in the other. The
+   * defect is the class, not that component: a skeleton's text nodes have been moved into
+   * spans of their own by then, so any context above a shape switch takes the page down
+   * the day it changes, silently, since `GhostBoundary` swallows what the DOM raises. So
+   * each switch is flipped against a painted skeleton, with a `removeChild` asked of the
+   * wrong parent counted rather than left for an error boundary to eat.
+   *
+   * Adding a context above the routes means adding a line to `SWITCHES`.
+   *
+   * What this does not watch: the session and the address, whose change unmounts the
+   * skeleton rather than redrawing it, and a shape switch in any component this page does
+   * not itself draw.
+   */
+  it('survives every global switch a reader can reach while it is on screen', async () => {
+    const watch = watchMisplacedRemovals();
+    try {
+      const { container } = render(
+        <ThemeProvider>
+          <PrivacyProvider>
+            <QueryClientProvider client={new QueryClient()}>
+              <Switches />
+              <Contexts />
+            </QueryClientProvider>
+          </PrivacyProvider>
+        </ThemeProvider>,
+      );
+      await settle();
+      const ghost = () => container.querySelector('.ghost')!;
+      expect(ghost().querySelectorAll('.ghost-word').length).toBeGreaterThan(0);
+
+      for (const [name, flip] of SWITCHES) {
+        await flip();
+        await frame();
+        expect(watch.misplaced, name).toEqual([]);
+        expect(ghost().textContent, name).toContain('47 554,00 €');
+      }
+
+      // The switches reached the subtree rather than stopping at the page around it,
+      // without which every line above would hold of a skeleton nothing had touched.
+      expect(ghost().textContent).toContain('dark');
+      expect(ghost().textContent).toContain('Loading…');
+    } finally {
+      watch.stop();
+    }
+  });
+
   /** A drawing that throws draws nothing, and the page around it stays up. */
   it('keeps a skeleton that fails to draw from taking the page down', async () => {
     const { container } = render(
@@ -388,6 +451,95 @@ function Rows() {
       </GhostPage>
     );
   return <p>{list.data?.pages.flatMap((page) => page.rows.map((row) => row.label)).join(', ')}</p>;
+}
+
+/**
+ * Every `removeChild` asked of a node the child does not hang from, which is what the DOM
+ * raises `NotFoundError` on. Counted rather than caught: the real call still runs, so the
+ * failure reads the same as in a browser, and an error boundary cannot hide it from here.
+ */
+function watchMisplacedRemovals(): { misplaced: string[]; stop: () => void } {
+  const misplaced: string[] = [];
+  const real = Node.prototype.removeChild;
+  Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
+    if (child.parentNode !== this) misplaced.push(child.textContent ?? '');
+    return real.call(this, child) as T;
+  };
+  return {
+    misplaced,
+    stop: () => {
+      Node.prototype.removeChild = real;
+    },
+  };
+}
+
+/** The switches the app keeps outside its pages: the account menu's, the settings' two. */
+function Switches() {
+  const { toggle } = usePrivacy();
+  const { setMode, setSkin } = useTheme();
+  return (
+    <>
+      <button type="button" onClick={toggle}>
+        Masquer
+      </button>
+      <button type="button" onClick={() => setMode('dark')}>
+        Sombre
+      </button>
+      <button type="button" onClick={() => setSkin('nord')}>
+        Palette
+      </button>
+    </>
+  );
+}
+
+/** Each of them, flipped the way a reader flips it. */
+const SWITCHES: [string, () => Promise<void>][] = [
+  [
+    'the amounts',
+    async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Masquer' }));
+    },
+  ],
+  [
+    'the appearance',
+    async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sombre' }));
+    },
+  ],
+  [
+    'the palette',
+    async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Palette' }));
+    },
+  ],
+  [
+    'the language',
+    () =>
+      act(async () => {
+        await i18n.changeLanguage('en');
+      }),
+  ],
+];
+
+/** A page whose skeleton draws one thing from each context the switches above change. */
+function Contexts() {
+  const { data } = useQuery<{ title: string }>({
+    queryKey: ['thing'],
+    queryFn: () => new Promise<never>(() => {}),
+  });
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  if (!data)
+    return (
+      <GhostPage fixture={FIXTURE} label="Chargement de la page">
+        <Contexts />
+      </GhostPage>
+    );
+  return (
+    <p>
+      <Money>47 554,00 €</Money> {t('loading')} {theme}
+    </p>
+  );
 }
 
 /** Throws on render, whatever it is given. */
