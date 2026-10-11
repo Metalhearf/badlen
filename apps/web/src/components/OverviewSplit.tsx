@@ -131,9 +131,14 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
   const { min, max } = travel(width);
 
   /* 48px at rest is the ring's own box below, so the ring encloses exactly what it rings
-     instead of standing 4px proud of it at each end. */
+     instead of standing 4px proud of it at each end. Held, it stops at the corners: the
+     card's last `--radius-card` at each end is curve, so a straight line drawn there
+     leaves the border it claims to be and stands alone in the empty corner -- 9px of it,
+     measured at each end before this (`proof/corners-avant.json`). */
   const mark = `absolute top-1/2 w-px -translate-y-1/2 transition-[height,background-color] duration-150 motion-reduce:transition-none ${
-    held === null ? 'h-12 bg-[var(--line-field)] group-hover:bg-ink' : 'h-full bg-ink'
+    held === null
+      ? 'h-12 bg-[var(--line-field)] group-hover:bg-ink'
+      : 'h-[calc(100%-2*var(--radius-card))] bg-ink'
   }`;
 
   const commit = () => {

@@ -105,6 +105,27 @@ describe('the rule between the two panels', () => {
     expect(painted.filter((s) => s.className.includes('w-px'))).toHaveLength(2);
   });
 
+  /**
+   * Pinned as a class because jsdom lays nothing out; the pixels it stands for are
+   * `proof/corners-apres.json` (622px of mark on 622px of straight border, 0px adrift).
+   */
+  it('lights the straight run of the border while held, and never the corners', () => {
+    installMatchMedia(true);
+    render0();
+    const marks = () =>
+      [...handle().querySelectorAll('span')].filter((s) => s.className.includes('w-px'));
+    expect(marks().every((s) => s.className.includes('h-12'))).toBe(true);
+
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(marks().every((s) => s.className.includes('h-[calc(100%-2*var(--radius-card))]'))).toBe(
+      true,
+    );
+    expect(marks().some((s) => s.className.includes('h-full'))).toBe(false);
+
+    fireEvent.keyUp(handle(), { key: 'ArrowLeft' });
+    expect(marks().every((s) => s.className.includes('h-12'))).toBe(true);
+  });
+
   it('announces what it splits and where it is', () => {
     installMatchMedia(true);
     render0();
