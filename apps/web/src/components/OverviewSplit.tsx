@@ -13,24 +13,25 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 export const DEFAULT_SPLIT = 70;
 
 /**
- * What each panel needs to go on answering its question, in pixels, measured on the running
- * app at 1024, 1280, 1440 and 1920.
+ * What each panel needs to go on answering its question, in pixels, measured on the
+ * running app at card widths stepped from 190 to 560 (`proof/floors*.json`).
  *
- * The curve: under some 290px its card is more header than chart, the controls taking a
- * fifth wrapped row, and the date axis is down to three labels.
+ * The curve: its headline figure is the one number this screen exists for and it must
+ * never be the thing that truncates. The demonstration's `243 896,26 €` asks 330px of its
+ * own line, and the card spends 78 of its width on padding, the gap and the masking
+ * button, so the figure is whole from 408px of card and clipped below it.
  *
  * The breakdown: a legend row spends 202px on its dot, its share and its amount, and what
- * is left is the name. At 240 the name is abbreviated and still there, its full form in the
- * row's `title`; below it there is none at all, and under 160px the card stops fitting and
- * pushes the whole page into a horizontal scroll.
+ * is left is the name. Every name of the default grouping is whole at 290px of card and
+ * one of them is cut at 285. Below that the legend names colours it no longer spells.
  *
- * In pixels and not in percent because that is what the panels run out of: the same 26 % is
- * 189px on a laptop and 422px on a desk screen. At 1024 the layout as it shipped already
- * draws the breakdown at 206, under its own floor, and `travel` answers that by letting the
- * rule give it room and never take more away.
+ * In pixels and not in percent because that is what the panels run out of: the same 26 %
+ * is 189px on a laptop and 422px on a desk screen. The two floors and the gutter come to
+ * 712px, which a 1024 window's 728px row still holds, so the rule travels at every width
+ * this row is drawn at.
  */
-const CURVE_MIN_PX = 300;
-const BREAKDOWN_MIN_PX = 240;
+const CURVE_MIN_PX = 410;
+const BREAKDOWN_MIN_PX = 290;
 
 /**
  * The magnet, in pixels of travel either side of the default: a 28px hold, about the width
@@ -43,8 +44,8 @@ const MAGNET_PX = 14;
 /** Tailwind's `lg`, where this row becomes two columns. Below it the panels stack. */
 const TWO_COLUMNS = '(min-width: 64rem)';
 
-/** Half of the row's `gap-6`: the handle sits on the centre line of the gutter. */
-const HALF_GAP_PX = 12;
+/** Half of the row's `gap-4`: the handle sits on the centre line of the gutter. */
+const HALF_GAP_PX = 8;
 
 /**
  * The row's two tracks, the right one `minmax(0, 1fr)` rather than `1fr`.
@@ -156,7 +157,17 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
   return (
     <div
       ref={setRow}
-      className="relative grid grid-cols-1 items-stretch gap-6"
+      /* One height for the row, and the panels fit into it. Both of them grow as they
+         narrow -- the curve wraps its header onto four rows and its legend into one
+         column, the breakdown stacks its own header -- so a row that simply stretched to
+         its tallest panel walked the whole page up and down under the reader's hand:
+         806px of row with the rule far left against 532px far right, measured at 1920
+         (`proof/before.json`). 40rem is what the narrowest curve this rule allows needs
+         above its chart, plus the 10rem the chart keeps; what gives inside that card is
+         the chart, which is the one elastic thing on it. A minimum rather than a height,
+         so a reader whose legend runs longer than the demonstration's gets a taller row
+         instead of a clipped one. */
+      className="relative grid grid-cols-1 items-stretch gap-4 lg:min-h-160"
       style={twoColumns ? { gridTemplateColumns: tracks(split) } : undefined}
     >
       {left}
@@ -184,15 +195,42 @@ export function OverviewSplit({ left, right }: { left: ReactNode; right: ReactNo
             setStored(DEFAULT_SPLIT);
           }}
           style={{ left: `${split}%` }}
-          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:w-11"
+          className="group absolute inset-y-0 z-10 flex w-6 -translate-x-1/2 cursor-col-resize touch-none items-center justify-center rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:w-11"
         >
+          {/* The lane: the gutter itself, lit for as long as the rule is pointed at or
+              held. What changes is the ground the stop stands on, never the weight of a
+              line, so the panels either side are drawn the same at every step. */}
           <span
-            className={`rounded-full transition-all duration-150 motion-reduce:transition-none ${
-              held === null
-                ? 'h-16 w-0.5 bg-line group-hover:h-24 group-hover:w-1 group-hover:bg-brand'
-                : 'h-24 w-1 bg-brand'
+            aria-hidden
+            className={`absolute inset-y-0 w-4 rounded-[var(--radius-sm)] bg-brand-soft shadow-[inset_0_0_0_1px_var(--brand)] transition-opacity duration-150 motion-reduce:transition-none ${
+              held === null ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'
             }`}
           />
+          {/* The stop, which is the whole of the resting state: a sliver of the panels' own
+              material standing in the gutter, scored across like something made to be
+              gripped.
+
+              Its edge is drawn in `--line-field` and not in `--line-strong`, for the
+              reason index.css gives that token: an outline that is the entire statement
+              that there is something to work here owes 3:1 against the grounds either
+              side of it (WCAG 1.4.11). Measured on the twenty-four palettes in both
+              schemes (`proof/audit.json`), `--line-strong` on paper is 1.43:1 on the
+              default one and under 3:1 on twenty-two of them; `--line-field` holds 3.24:1
+              at its worst. Every other rule on this row separates and says nothing, and
+              keeps `--line`. */}
+          <span
+            aria-hidden
+            className="relative flex h-10 w-2.5 flex-col items-center justify-center gap-1 rounded-[3px] bg-surface shadow-[inset_0_0_0_1px_var(--line-field)]"
+          >
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                className={`h-px w-1.5 transition-colors duration-150 motion-reduce:transition-none ${
+                  held === null ? 'bg-[var(--line-field)] group-hover:bg-brand' : 'bg-brand'
+                }`}
+              />
+            ))}
+          </span>
         </div>
       )}
       {right}

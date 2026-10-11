@@ -1083,7 +1083,12 @@ export function Select<T extends string>({
                     'field-border flex w-full items-center justify-between rounded-[var(--radius-sm)] border bg-surface text-sm text-ink',
                     dense ? 'gap-1 px-2.5 py-2' : 'gap-1.5 px-3.5 py-2.5',
                   )
-                : 'field-border inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+                : // `max-w-full` is what makes the `truncate` below mean anything: an
+                  // inline-flex box takes its own content's width, so the trigger kept
+                  // its full 158px inside a 104px slot and lay over whatever stood next
+                  // to it -- the breakdown's two view buttons, at every width under 265px
+                  // and so at 1024 in the layout as it shipped.
+                  'field-border inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
             ),
         )}
       >

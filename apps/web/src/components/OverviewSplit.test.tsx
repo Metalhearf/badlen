@@ -34,10 +34,10 @@ const ROW = 1144;
 
 describe('how far the rule may travel', () => {
   it('is what the row has room for, once both panels have their floor', () => {
-    expect(travel(ROW)).toEqual({ min: 28, max: 77 });
+    expect(travel(ROW)).toEqual({ min: 37, max: 73 });
     // A 1024 window, where the breakdown is already drawn narrower than its own floor:
     // the rule may give it room and never take more away.
-    expect(travel(728)).toEqual({ min: 43, max: DEFAULT_SPLIT });
+    expect(travel(728)).toEqual({ min: 58, max: DEFAULT_SPLIT });
   });
 
   it('leaves the handle where it was on a row too narrow for both floors', () => {
@@ -69,6 +69,18 @@ describe('where the rule lands under a pointer', () => {
 });
 
 describe('the rule between the two panels', () => {
+  /**
+   * jsdom lays nothing out, so the height itself is measured in a browser
+   * (`proof/after.json`: 640px at every step of the travel, at 1024, 1280, 1440 and
+   * 1920). What is held here is that the row has a height of its own at all: take it
+   * away and the row goes back to stretching to its tallest panel, which is the walk
+   * this change is about and which no unit test would notice.
+   */
+  it('carries a height of its own, so neither panel sets the row height', () => {
+    installMatchMedia(true);
+    expect(render0().className).toContain('lg:min-h-160');
+  });
+
   it('is not in the document at all where the panels stack', () => {
     installMatchMedia(false);
     const stacked = render0();
@@ -81,8 +93,8 @@ describe('the rule between the two panels', () => {
     render0();
     expect(handle().getAttribute('aria-orientation')).toBe('vertical');
     expect(now()).toBe(DEFAULT_SPLIT);
-    expect(handle().getAttribute('aria-valuemin')).toBe('28');
-    expect(handle().getAttribute('aria-valuemax')).toBe('77');
+    expect(handle().getAttribute('aria-valuemin')).toBe('37');
+    expect(handle().getAttribute('aria-valuemax')).toBe('73');
     expect(handle().getAttribute('aria-label')).toMatch(/courbe/i);
   });
 
@@ -133,7 +145,7 @@ describe('the rule between the two panels', () => {
     setPreference('overviewSplit', 55);
     const kept = render0();
     expect(now()).toBe(55);
-    expect(kept.style.gridTemplateColumns).toBe('calc(55% - 12px) minmax(0, 1fr)');
+    expect(kept.style.gridTemplateColumns).toBe('calc(55% - 8px) minmax(0, 1fr)');
 
     cleanup();
     setPreference('overviewSplit', 5000);

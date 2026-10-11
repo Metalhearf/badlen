@@ -390,7 +390,10 @@ export function NetWorthChartCard({
       {note}
 
       {stacked ? (
-        <div className="mt-4">
+        /* A column, so a caller whose card is one too can hand `chartHeightClass` a chart
+           that grows: the overview's row holds one height and the chart is what fills it.
+           Inert where the card is not a flex column, which is every other caller. */
+        <div className="mt-4 flex flex-auto flex-col">
           <NetWorthStack
             points={stackPoints}
             bands={stackBands}

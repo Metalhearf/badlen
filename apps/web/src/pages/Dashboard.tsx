@@ -113,8 +113,11 @@ export function Dashboard() {
               data={data}
               window={win}
               onWindowChange={setWin}
-              chartHeightClass="h-72"
-              className="h-full"
+              /* The chart is what gives, so the row can keep one height whatever the
+                 reader sets the rule to: a base of 10rem that grows into whatever the
+                 header and the legend leave it. */
+              chartHeightClass="h-40 min-h-40 flex-auto"
+              className="flex h-full flex-col"
               controls={
                 <MultiSelect
                   value={picked}
