@@ -47,7 +47,8 @@ const REPO = join(__dirname, '..', '..', '..', '..');
 const DOCS = join(REPO, 'docs', 'src', 'content', 'docs');
 
 /**
- * The openings refused, by the language of the page carrying them.
+ * The openings refused. Every page is read against both lists: an English heading left
+ * on a French page is the commonest residue of a half-finished translation.
  *
  * French is not the English list translated. It fronts the preposition where English
  * leaves it at the end, so "What the proxy points at" is "Vers quoi pointe le proxy" and
@@ -57,11 +58,10 @@ const DOCS = join(REPO, 'docs', 'src', 'content', 'docs');
  * `Combien` is deliberately absent. Its English twin is "How many", which names its
  * subject and is a heading this rule keeps.
  */
-const REFUSED: { lang: 'en' | 'fr'; opening: RegExp }[] = [
-  { lang: 'en', opening: /^(?:What|Where|Which|Who)(?=[\s,:'’]|$)/ },
-  { lang: 'fr', opening: /^Ce qu(?:e|i|['’])/ },
+const REFUSED: { opening: RegExp }[] = [
+  { opening: /^(?:What|Where|Which|Who)(?=[\s,:'’]|$)/ },
+  { opening: /^Ce qu(?:e|i|['’])/ },
   {
-    lang: 'fr',
     opening:
       /^(?:Quels?|Quelles?|Où|Qui|Vers quoi|D['’]où|À quelle|À quoi|De quoi|En quoi)(?=[\s,:'’]|$)/,
   },
@@ -145,10 +145,9 @@ function headings(): Heading[] {
 }
 
 /** Whether a heading opens on a pronoun standing where its subject belongs. */
-function isClause({ where, text }: Heading): boolean {
+function isClause({ text }: Heading): boolean {
   if (text.endsWith('?')) return false;
-  const lang = where.startsWith('fr/') ? 'fr' : 'en';
-  return REFUSED.some((r) => r.lang === lang && r.opening.test(text));
+  return REFUSED.some((r) => r.opening.test(text));
 }
 
 describe('a section heading', () => {
