@@ -45,8 +45,8 @@
     "translations": "node tools/translation-status.mjs",
     "translations:check": "node tools/translation-status.mjs --check",
     "knip": "knip",
-    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yaml,yml}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yaml,yml}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yaml,yml}\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
