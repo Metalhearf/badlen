@@ -147,9 +147,15 @@ const SKINS = [
   'high-contrast',
 ];
 const MODES = ['light', 'dark'];
-const PALETTES = (
-  process.env.SKINS ? SKINS.filter((s) => process.env.SKINS.split(',').includes(s)) : SKINS
-).flatMap((skin) => MODES.map((mode) => ({ skin, mode })));
+const CHOSEN = process.env.SKINS ? process.env.SKINS.split(',').map((s) => s.trim()) : SKINS;
+const unknownSkin = CHOSEN.find((s) => !SKINS.includes(s));
+if (unknownSkin) {
+  // Refused rather than dropped, for the reason given below `STATES`: a typo would
+  // otherwise measure no palette at all and print a report that looks clean.
+  console.error(`Unknown skin "${unknownSkin}". SKINS takes ${SKINS.join(', ')}.`);
+  process.exit(2);
+}
+const PALETTES = CHOSEN.flatMap((skin) => MODES.map((mode) => ({ skin, mode })));
 
 const ALL_STATES = ['rest', 'hover', 'focus'];
 const STATES = process.env.STATES ? process.env.STATES.split(',') : ['rest'];

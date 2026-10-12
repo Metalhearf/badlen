@@ -323,7 +323,7 @@ about half a minute; the whole app takes minutes.
 | -------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
 | `BASE`                           | `http://localhost:5173`  | The instance to measure. Any address; there is none in the file.                         |
 | `ROUTES`                         | the routes of `App.tsx`  | Comma-separated paths, leading slash or not. Setting it also turns link discovery off.   |
-| `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each.                                         |
+| `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each. An unknown one is refused, not ignored. |
 | `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.       |
 | `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                       |
 | `OVERLAYS`                       | unset                    | `1` measures what a click opens instead of the page at rest. See below.                  |
