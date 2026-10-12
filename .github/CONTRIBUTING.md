@@ -478,8 +478,9 @@ says what it compares and which errors that proxy makes.
 `pnpm --filter @badlen/docs build` is the one that matters, and the gate already runs it: `pnpm -r`
 walks this package like the others, so `pnpm -r build` builds the site. The three other recursive
 commands pass it by, since the package carries no `lint`, `typecheck` or `test` script. Beside the
-build, `pnpm format:check` covers the `.md` pages, Prettier's glob not reaching `.mdx`, and
-`pnpm translations` reports the French side.
+build, `pnpm format:check` covers the `.md` pages, Prettier's glob not reaching `.mdx` -- its MDX
+parser is an MDX 1 parser and breaks four of these pages -- and `pnpm translations` reports the
+French side.
 
 ## Where integrations live
 
