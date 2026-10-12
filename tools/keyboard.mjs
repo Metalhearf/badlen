@@ -113,6 +113,7 @@ import {
   chromium,
   discoverRoutes,
   openRoute,
+  routesFromEnv,
   signInOnce,
   STATIC_ROUTES,
   waitForContent,
@@ -126,7 +127,7 @@ const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
 const OUT_DIR = process.env.OUT_DIR ?? join(HERE, 'keyboard-out');
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
-const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
 const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
 /**

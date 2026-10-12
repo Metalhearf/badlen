@@ -92,6 +92,7 @@ import {
   chromium,
   discoverRoutes,
   openRoute,
+  routesFromEnv,
   SessionLost,
   signInOnce,
   STATIC_ROUTES,
@@ -111,7 +112,7 @@ const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 /** How long a route gets to show real content before it is filed as unmeasured. */
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 /** Set ROUTES to measure a subset; it also turns link discovery off. */
-const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
 /** The floor, in CSS pixels. 44 is the house rule and WCAG 2.5.5. */
 const FLOOR = Number(process.env.FLOOR ?? 44);
 /** Press the controls of each route and measure what they open, instead of the page. */

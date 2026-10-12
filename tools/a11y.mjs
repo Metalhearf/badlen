@@ -78,6 +78,7 @@ import {
   chromium,
   discoverRoutes,
   openRoute,
+  routesFromEnv,
   signInOnce,
   STATIC_ROUTES,
   waitForContent,
@@ -96,7 +97,7 @@ const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 /** How long a route gets to show real content before it is filed as unmeasured. */
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 /** Set ROUTES to measure a subset; it also turns link discovery off. */
-const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
 /** The viewport. Wide by default: a narrow one hides the tables behind a card layout. */
 const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);

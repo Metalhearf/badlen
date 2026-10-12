@@ -55,7 +55,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, discoverRoutes, signInOnce, STATIC_ROUTES } from './lib/badlen-page.mjs';
+import {
+  chromium,
+  discoverRoutes,
+  routesFromEnv,
+  signInOnce,
+  STATIC_ROUTES,
+} from './lib/badlen-page.mjs';
 import {
   closedOverlay,
   openedOverlay,
@@ -69,7 +75,7 @@ const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
 const OUT_DIR = process.env.OUT_DIR ?? join(HERE, 'dialogs-out');
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
-const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
 const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
 /** At most how long an overlay is given to appear, or to close. A ceiling, never a wait. */

@@ -60,6 +60,7 @@ import {
   chromium,
   discoverRoutes,
   openRoute,
+  routesFromEnv,
   SessionLost,
   signInOnce,
   STATIC_ROUTES,
@@ -87,7 +88,7 @@ const WIDTHS = process.env.WIDTHS
   : ALL_WIDTHS;
 
 /** Set ROUTES to measure a subset; it also turns link discovery off. */
-const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const ROUTES_OVERRIDE = routesFromEnv(process.env.ROUTES);
 
 /** How long a route gets to show real content before it is filed as unmeasured. */
 const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);

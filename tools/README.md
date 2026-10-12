@@ -319,19 +319,19 @@ On a machine with the Chromium system libraries installed, the same run without 
 `BASE=http://localhost:5173 pnpm contrast`. One route on all twenty-four palettes takes
 about half a minute; the whole app takes minutes.
 
-| Variable                         | Default                  | What it is                                                                                 |
-| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `BASE`                           | `http://localhost:5173`  | The instance to measure. Any address; there is none in the file.                           |
-| `ROUTES`                         | the routes of `App.tsx`  | Comma-separated paths without the leading slash. Setting it also turns link discovery off. |
-| `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each.                                           |
-| `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.         |
-| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                         |
-| `OVERLAYS`                       | unset                    | `1` measures what a click opens instead of the page at rest. See below.                    |
-| `SIGNED_OUT`                     | unset                    | `1` measures the screens that exist before a session. See below.                           |
-| `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                       |
-| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                            |
-| `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.                |
-| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                              |
+| Variable                         | Default                  | What it is                                                                               |
+| -------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `BASE`                           | `http://localhost:5173`  | The instance to measure. Any address; there is none in the file.                         |
+| `ROUTES`                         | the routes of `App.tsx`  | Comma-separated paths, leading slash or not. Setting it also turns link discovery off.   |
+| `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each.                                         |
+| `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.       |
+| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                       |
+| `OVERLAYS`                       | unset                    | `1` measures what a click opens instead of the page at rest. See below.                  |
+| `SIGNED_OUT`                     | unset                    | `1` measures the screens that exist before a session. See below.                         |
+| `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                     |
+| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                          |
+| `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.              |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                            |
 
 ### Reading the report
 
