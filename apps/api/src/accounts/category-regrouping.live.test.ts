@@ -237,7 +237,9 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
    * disagreeing about what the reader owns.
    *
    * What is asserted is the two readings side by side, on a reader who really holds both
-   * sorts of property, rather than a word typed twice in a fixture.
+   * sorts of property, rather than a word typed twice in a fixture. The platform card is
+   * where that reader now meets them: the per-account table holds the invested book's
+   * euros alone, and a property pays none into it.
    */
   it('files the paper shares under one label on the fees and on the wealth screen', async () => {
     const page = await fees.build(userId);
@@ -268,11 +270,13 @@ describe.skipIf(!LIVE_DB_URL)('a category the stored history was not written und
     );
 
     expect(onWealth.get(ids.paper)).toBe('papier');
-    expect(byAccount.get(ids.paper)).toBe('papier');
     expect(platform.get(ids.paper)).toBe('papier');
     // And the walls stay where they were, so this is a split and not a rename.
-    expect(byAccount.get(ids.walls)).toBe('immobilier');
     expect(platform.get(ids.walls)).toBe('immobilier');
+    // Neither property is in the per-account table: what was paid is the invested book's
+    // since `fca300b3e`, and a property is outside it whichever of the two it is.
+    expect(byAccount.has(ids.paper)).toBe(false);
+    expect(byAccount.has(ids.walls)).toBe(false);
 
     // Said as the one sentence the reader would check: every account the fees screen
     // names carries the category the wealth screen files it under.
