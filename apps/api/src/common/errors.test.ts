@@ -117,6 +117,17 @@ describe('what the request locale is really resolved from', () => {
       .map(({ file }) => file);
     expect(bare).toEqual([]);
 
+    // The other spelling of the same defect, and the one the two scans above would miss:
+    // a route reading the header itself rather than asking the middleware.
+    const header = sources(API_SRC)
+      .filter(
+        ({ file, text }) =>
+          file !== 'common/request-locale.ts' &&
+          /headers\[['"]accept-language['"]\]/i.test(stripped(text)),
+      )
+      .map(({ file }) => file);
+    expect(header).toEqual([]);
+
     // Every handler that renders a sentence asks the middleware for the language.
     const asks = sources(API_SRC)
       .filter(
