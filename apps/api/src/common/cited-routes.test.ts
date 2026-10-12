@@ -66,7 +66,7 @@ function scannable(dir: string, recurse = true): Source[] {
   return tree(
     dir,
     (file) =>
-      /\.(ts|tsx|md)$/.test(file) &&
+      /\.(ts|tsx|mdx?)$/.test(file) &&
       (recurse || !file.includes('/')) &&
       TRACKED.has(join(dir, file)),
   );
@@ -78,7 +78,7 @@ function scannable(dir: string, recurse = true): Source[] {
  * decorator or in a fetch call is not mistaken for something somebody wrote down.
  */
 function prose({ file, text: source }: Source): { line: number; text: string }[] {
-  if (file.endsWith('.md')) return [{ line: 1, text: source }];
+  if (/\.mdx?$/.test(file)) return [{ line: 1, text: source }];
   const out: { line: number; text: string }[] = [];
   for (const m of source.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g)) {
     out.push({ line: source.slice(0, m.index).split('\n').length, text: m[0] });
