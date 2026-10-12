@@ -1010,8 +1010,7 @@ try {
   const pages = new Map();
   const pageFor = async (phone, density, width, height, signedOut) => {
     const key =
-      `${phone ? 'phone' : 'desktop'}@${density}@${width}x${height}` +
-      `${signedOut ? '@out' : ''}`;
+      `${phone ? 'phone' : 'desktop'}@${density}@${width}x${height}` + `${signedOut ? '@out' : ''}`;
     if (pages.has(key)) return pages.get(key);
     const context = await browser.newContext(
       frameFor(session, phone, density, width, height, signedOut),

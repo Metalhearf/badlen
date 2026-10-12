@@ -290,7 +290,9 @@ function installOverlayProbe() {
         b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth;
 
       const scrollers = [document.scrollingElement, ...document.querySelectorAll('*')]
-        .filter((el) => el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth))
+        .filter(
+          (el) => el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth),
+        )
         .map((el) => [el, el.scrollTop, el.scrollLeft]);
 
       const controls = [...overlay.querySelectorAll(FOCUSABLE)].filter(shown);

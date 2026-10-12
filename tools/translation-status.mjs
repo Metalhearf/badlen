@@ -80,7 +80,9 @@ const name = (p) => p.slice(CONTENT.length + 1);
 if (stale.length) {
   console.log(`\n${stale.length} page(s) en retard sur l'anglais :`);
   for (const { en, fr } of stale.sort((a, b) => dates.get(a.en) - dates.get(b.en))) {
-    console.log(`  ${name(en).padEnd(44)} anglais ${day(dates.get(en))}  français ${day(dates.get(fr))}`);
+    console.log(
+      `  ${name(en).padEnd(44)} anglais ${day(dates.get(en))}  français ${day(dates.get(fr))}`,
+    );
   }
 }
 if (missing.length) {

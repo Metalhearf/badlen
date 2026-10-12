@@ -44,16 +44,16 @@ const sectionDirectories = readdirSync(new URL('./src/content/docs/docs', import
 const illustrated = new Set(
   [
     ...readFileSync(new URL(SECTION_STYLESHEET, import.meta.url), 'utf8').matchAll(
-      /href\*='\/docs\/([^/']+)\//g
+      /href\*='\/docs\/([^/']+)\//g,
     ),
-  ].map((match) => match[1])
+  ].map((match) => match[1]),
 );
 
 const unmarked = sectionDirectories.filter((directory) => !illustrated.has(directory));
 if (unmarked.length > 0) {
   throw new Error(
     `${SECTION_STYLESHEET} draws no mark for the sidebar section(s): ${unmarked.join(', ')}. ` +
-      'Add a rule there, or the section ships as the only one without one.'
+      'Add a rule there, or the section ships as the only one without one.',
   );
 }
 
@@ -61,7 +61,7 @@ const orphaned = [...illustrated].filter((directory) => !sectionDirectories.incl
 if (orphaned.length > 0) {
   throw new Error(
     `${SECTION_STYLESHEET} draws a mark for ${orphaned.join(', ')}, which is no longer a ` +
-      'directory of src/content/docs/docs/. Point the rule at the new address or drop it.'
+      'directory of src/content/docs/docs/. Point the rule at the new address or drop it.',
   );
 }
 

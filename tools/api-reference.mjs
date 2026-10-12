@@ -482,9 +482,7 @@ function readable(checks, patterns) {
   }
   // The message key, in the two forms the schema attaches one: a trailing string argument,
   // and zod's `{ error: () => '...' }` for an enum.
-  return out
-    .replace(/, \{ error: \(\) => '[\w.]+' \}/g, '')
-    .replace(/, '[\w]+\.[\w]+'\)/g, ')');
+  return out.replace(/, \{ error: \(\) => '[\w.]+' \}/g, '').replace(/, '[\w]+\.[\w]+'\)/g, ')');
 }
 
 /** The class a `@Body()` parameter is typed with, walked property by property. */

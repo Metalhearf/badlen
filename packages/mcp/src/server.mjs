@@ -165,7 +165,10 @@ const transactionSchema = z.strictObject({
     .enum(TRANSACTION_TYPES)
     .optional()
     .describe('What kind of operation it is, when the source says'),
-  counterparty: z.string().optional().describe('Merchant or counterparty, when distinct from the label'),
+  counterparty: z
+    .string()
+    .optional()
+    .describe('Merchant or counterparty, when distinct from the label'),
   fee: z.string().optional().describe('Non-negative decimal string'),
   tax: z.string().optional().describe('Non-negative decimal string'),
 });
@@ -176,12 +179,12 @@ const BATCH =
   ' ONE STATEMENT IS ONE CALL. Duplicate detection does not cross calls: two identical' +
   ' operations on one day (two card payments to the same merchant) are told apart by' +
   ' their rank within the batch, so splitting a long statement over several calls loses' +
-  " one of each identical pair, and the answer calls it a duplicate it skipped. Send a" +
+  ' one of each identical pair, and the answer calls it a duplicate it skipped. Send a' +
   ' statement whole.' +
   ' A batch refused is a batch written in full or not at all: the answer names the lines' +
   ' at fault, by their rank in the batch and by what is wrong with them, and nothing was' +
   ' written — correct those lines and send the same batch again.' +
-  ' There is no `category` field: how an operation is filed is the application\'s own' +
+  " There is no `category` field: how an operation is filed is the application's own" +
   ' work, over every operation however it arrived.';
 
 const server = new McpServer({ name: 'badlen', version: '0.0.0' });
@@ -203,8 +206,7 @@ const FRESHNESS =
 server.registerTool(
   'list_accounts',
   {
-    description:
-    'List the accounts (id, name, type, value) to know where to import.' + FRESHNESS,
+    description: 'List the accounts (id, name, type, value) to know where to import.' + FRESHNESS,
     inputSchema: z.strictObject({}),
   },
   async () => ok(await call('GET', '/v1/accounts')),
@@ -213,8 +215,7 @@ server.registerTool(
 server.registerTool(
   'get_net_worth',
   {
-    description:
-    'Net worth and allocation by asset class.' + FRESHNESS,
+    description: 'Net worth and allocation by asset class.' + FRESHNESS,
     inputSchema: z.strictObject({}),
   },
   async () => ok(await call('GET', '/v1/net-worth')),
@@ -232,7 +233,7 @@ server.registerTool(
   'get_positions',
   {
     description:
-    'Held lines with latent/realized gains. ONE ENTRY PER LINE HELD, not per security: an' +
+      'Held lines with latent/realized gains. ONE ENTRY PER LINE HELD, not per security: an' +
       ' account holding the same ISIN twice answers twice, and a total per security is the' +
       " caller's own sum." +
       FRESHNESS +
@@ -246,7 +247,7 @@ server.registerTool(
   'create_account',
   {
     description:
-    'Create an account to import into. For a crypto_wallet, pass chain + address to track' +
+      'Create an account to import into. For a crypto_wallet, pass chain + address to track' +
       ' the balance live. Returns the created account (with its id).' +
       ' NO IDEMPOTENCE AND NO NAME CHECK: called twice, it makes two accounts of the same' +
       ' name, indistinguishable afterwards in an export, which names accounts by their name.' +
@@ -254,12 +255,12 @@ server.registerTool(
       ' Accounts are in euros and in no other currency: nothing converts money here, and a' +
       ' balance in another currency would be counted as euros.',
     inputSchema: z.strictObject({
-    name: z.string(),
-    type: z.enum(ACCOUNT_TYPES),
-    institution: z.string().optional(),
-    chain: z.enum(['BTC', 'ETH']).optional().describe('For crypto_wallet accounts'),
-    address: z.string().optional().describe('Crypto address, with chain'),
-  }),
+      name: z.string(),
+      type: z.enum(ACCOUNT_TYPES),
+      institution: z.string().optional(),
+      chain: z.enum(['BTC', 'ETH']).optional().describe('For crypto_wallet accounts'),
+      address: z.string().optional().describe('Crypto address, with chain'),
+    }),
   },
   async (args) => ok(await call('POST', '/v1/accounts', args)),
 );
@@ -268,7 +269,7 @@ server.registerTool(
   'set_balance',
   {
     description:
-    'Set the balance of a manual account (checking, savings, real_estate value, loan' +
+      'Set the balance of a manual account (checking, savings, real_estate value, loan' +
       ' outstanding) on one day. Dated; defaults to today.' +
       ' IT REPLACES, it does not add: one balance per account per day, so a second call for' +
       ' the same day overwrites the first and the earlier figure is gone.' +
@@ -276,10 +277,10 @@ server.registerTool(
       ' unless it is a day of the calendar between 1900 and tomorrow: a balance dated years' +
       ' ahead would stay the newest for ever and the account would show that figure.',
     inputSchema: z.strictObject({
-    accountId: z.string(),
-    balance: z.string().describe(`Balance in euros (a loan outstanding is positive). ${DECIMAL}`),
-    date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
-  }),
+      accountId: z.string(),
+      balance: z.string().describe(`Balance in euros (a loan outstanding is positive). ${DECIMAL}`),
+      date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
+    }),
   },
   async ({ accountId, balance, date }) =>
     ok(await call('POST', `/v1/accounts/${accountId}/balance`, { balance, date })),
@@ -289,7 +290,7 @@ server.registerTool(
   'add_holding',
   {
     description:
-    'Add an ETF/fund line to an account by ISIN (price resolved automatically). Optional' +
+      'Add an ETF/fund line to an account by ISIN (price resolved automatically). Optional' +
       ' cost basis and fees.' +
       ' ONE LINE PER SECURITY PER ACCOUNT: called again for an ISIN this account already' +
       ' holds, it REFUSES and writes nothing, naming the lines in place with their' +
@@ -297,15 +298,15 @@ server.registerTool(
       ' made again after a dropped connection, and the portfolio would count both. Relay' +
       ' the refusal rather than retrying: a wrong quantity is repaired on the line already' +
       ' there, and a real second entry lot is entered in the application.' +
-      ' It also writes the fund\'s ongoing charge (TER) onto the security itself, which every' +
+      " It also writes the fund's ongoing charge (TER) onto the security itself, which every" +
       ' line of that fund then reads, in this account and in any other.',
     inputSchema: z.strictObject({
-    accountId: z.string(),
-    isin: z.string().length(12),
-    quantity: z.string().describe(`Units held, up to 18 decimals. ${DECIMAL}`),
-    costBasis: z.string().optional().describe(`Total amount invested. ${DECIMAL}`),
-    feesTotal: z.string().optional().describe(`Total fees paid on the line. ${DECIMAL}`),
-  }),
+      accountId: z.string(),
+      isin: z.string().length(12),
+      quantity: z.string().describe(`Units held, up to 18 decimals. ${DECIMAL}`),
+      costBasis: z.string().optional().describe(`Total amount invested. ${DECIMAL}`),
+      feesTotal: z.string().optional().describe(`Total fees paid on the line. ${DECIMAL}`),
+    }),
   },
   async ({ accountId, ...body }) =>
     ok(await call('POST', `/v1/accounts/${accountId}/holdings`, body)),
@@ -315,7 +316,7 @@ server.registerTool(
   'reconcile_transactions',
   {
     description:
-    'Dry run before importing: compares a batch of canonical transactions against the' +
+      'Dry run before importing: compares a batch of canonical transactions against the' +
       ' account WITHOUT writing. Returns new/duplicate/deleted/relabeled counts, date range,' +
       ' inflow/outflow totals, the account context (existing count, last date) and suggested' +
       ' questions to ask the user. Call this first, resolve the questions with the user, then' +
@@ -326,9 +327,9 @@ server.registerTool(
       ' are the totals.' +
       BATCH,
     inputSchema: z.strictObject({
-    accountId: z.string(),
-    transactions: z.array(transactionSchema),
-  }),
+      accountId: z.string(),
+      transactions: z.array(transactionSchema),
+    }),
   },
   async ({ accountId, transactions }) =>
     ok(await call('POST', '/v1/import/reconcile', { accountId, transactions })),
@@ -338,7 +339,7 @@ server.registerTool(
   'import_transactions',
   {
     description:
-    'Import canonical transactions into an account. Deduplicated automatically; returns' +
+      'Import canonical transactions into an account. Deduplicated automatically; returns' +
       ' imported/skipped/duplicates counts. Prefer calling reconcile_transactions first to' +
       ' surface duplicates and questions for the user.' +
       ' Deduplication is exact: same day, same amount, same label folded for case and' +
@@ -347,9 +348,9 @@ server.registerTool(
       ' `fuzzy`.' +
       BATCH,
     inputSchema: z.strictObject({
-    accountId: z.string(),
-    transactions: z.array(transactionSchema),
-  }),
+      accountId: z.string(),
+      transactions: z.array(transactionSchema),
+    }),
   },
   async ({ accountId, transactions }) =>
     ok(await call('POST', '/v1/import', { accountId, transactions })),
