@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
+import { INVENTORY } from './backup-inventory';
 import { DataIoService } from './data-io.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BackupCryptoService } from '../crypto/backup-crypto.service';
@@ -139,6 +140,21 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
       })),
       (r) => r.pattern,
     ),
+    goals: by(
+      (await prisma.goal.findMany({ where: { userId } })).map((g) => ({
+        kind: g.kind,
+        name: g.name,
+        icon: g.icon,
+        targetAmount: str(g.targetAmount),
+        monthlyExpenses: str(g.monthlyExpenses),
+        monthsCovered: g.monthsCovered,
+        horizonMonths: g.horizonMonths,
+        contributionAmount: str(g.contributionAmount),
+        contributionFrequency: g.contributionFrequency,
+        accounts: g.accountIds.map((id) => accName.get(id)).sort(),
+      })),
+      (g) => `${g.kind}/${g.name}`,
+    ),
     assets: by(
       assets.map((a) => ({
         kind: a.kind,
@@ -157,11 +173,15 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         type: a.type,
         institution: a.institution,
         currency: a.currency,
+        iban: a.iban,
+        bic: a.bic,
         syncMode: a.syncMode,
         connectorMeta: a.connectorMeta,
         archivedAt: str(a.archivedAt?.toISOString()),
         openedAt: str(a.openedAt?.toISOString()),
         costBasis: str(a.costBasis),
+        contributionsEur: str(a.contributionsEur),
+        contributionsStatedAt: str(a.contributionsStatedAt?.toISOString()),
         platformFeeAnnual: str(a.platformFeeAnnual),
         platformFeePerOperation: str(a.platformFeePerOperation),
         taxSocialPct: str(a.taxSocialPct),
@@ -172,6 +192,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         loanTermMonths: a.loanTermMonths,
         linkedAccount: a.linkedAccountId ? accName.get(a.linkedAccountId) : null,
         realEstateKind: a.realEstateKind,
+        savingsProduct: a.savingsProduct,
         areaSqm: a.areaSqm,
         address: a.address,
         builtYear: a.builtYear,
@@ -194,6 +215,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
             date: b.date.toISOString().slice(0, 10),
             balance: str(b.balance),
             currency: b.currency,
+            changeKind: b.changeKind,
           })),
           (b) => b.date,
         ),
@@ -272,6 +294,11 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
       (await prisma.credential.findMany({ where: { userId } })).map((c) => ({
         provider: c.provider,
         label: c.label,
+        // The secret itself, read through the key of whichever instance holds it: the
+        // three columns it is stored in are one value in the file, and a restore writes
+        // them again under its own key, so the ciphertext is the one thing that
+        // legitimately differs between the two databases.
+        secret: secretCrypto.decrypt(c),
         meta: c.meta,
       })),
       (c) => c.provider,
@@ -285,6 +312,60 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
       (k) => k.name,
     ),
   };
+}
+
+/**
+ * Where each model of `backup-inventory.ts` sits in the projection above, and under which
+ * name where `ownedBy` renames a column: a foreign key is compared by what it points at
+ * rather than by a cuid, and the secret of a credential is three columns in the database
+ * and one value in the file. A model carrying nothing needs no place here.
+ */
+const PROJECTED: Record<string, string> = {
+  User: 'user',
+  CourseProgress: 'courseProgress',
+  Goal: 'goals[]',
+  UserAchievement: 'achievements[]',
+  Account: 'accounts[]',
+  Asset: 'assets[]',
+  Trade: 'accounts[].trades[]',
+  Holding: 'accounts[].holdings[]',
+  ManualBalance: 'accounts[].manualBalances[]',
+  DeletedTransaction: 'accounts[].deletedTransactions[]',
+  Transaction: 'accounts[].transactions[]',
+  Category: 'categories[]',
+  CategoryRule: 'categoryRules[]',
+  PriceHistory: 'prices[]',
+  NetWorthSnapshot: 'snapshots[]',
+  Credential: 'credentials[]',
+};
+
+/** `Model.column` -> the key `ownedBy` compares it under, where the two differ. */
+const RENAMED: Record<string, string> = {
+  'Goal.accountIds': 'accounts',
+  'Account.linkedAccountId': 'linkedAccount',
+  'Holding.assetId': 'asset',
+  'Trade.assetId': 'asset',
+  'Transaction.categoryId': 'category',
+  'Category.parentId': 'parent',
+  'CategoryRule.categoryId': 'category',
+  'PriceHistory.assetId': 'asset',
+  'Credential.ciphertext': 'secret',
+  'Credential.iv': 'secret',
+  'Credential.authTag': 'secret',
+};
+
+/**
+ * The keys `ownedBy` produced at a model's place, over every row it found there. A model
+ * the fixture left empty yields none, and the case below then asks for a row: a column
+ * compared across two empty lists is a column nobody compared.
+ */
+function keysAt(owned: Row, path: string): Set<string> {
+  let nodes: unknown[] = [owned];
+  for (const step of path.split('.')) {
+    nodes = nodes.map((n) => (n as Row)[step.replace('[]', '')]);
+    if (step.endsWith('[]')) nodes = nodes.flat();
+  }
+  return new Set(nodes.filter(Boolean).flatMap((n) => Object.keys(n as Row)));
 }
 
 /**
@@ -365,6 +446,10 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       name: 'Compte courant',
       type: 'checking',
       institution: 'Banque Colibri',
+      // Typed by the reader off their own statement and derivable from nothing else in
+      // the file. Not any bank's: the key is invented and the check digits with it.
+      iban: 'FR7630006000011234567890189',
+      bic: 'COLBFRP1XXX',
       openedAt: new Date('2015-06-01'),
     },
   });
@@ -423,16 +508,58 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       userId,
       name: 'Livret ferme',
       type: 'savings',
+      // Which regulated product it is, and the versements the reader stated with the day
+      // they stated them: three figures no value and no operation can give back, and the
+      // ceiling the screens read comes from the first of them.
+      savingsProduct: 'livret_a',
+      contributionsEur: '19500.00',
+      contributionsStatedAt: new Date('2023-11-04T18:22:00.000Z'),
       archivedAt: new Date('2024-01-15T10:00:00.000Z'),
       syncMode: 'connector',
       connectorMeta: { address: 'bc1qexample', chain: 'btc' },
     },
   });
 
+  // One goal of each kind, because the two do not fill the same columns: a cushion
+  // states monthly expenses and a count of months, a project a horizon. A fixture
+  // holding only one of them compares the other's columns across two nulls.
+  await prisma.goal.createMany({
+    data: [
+      {
+        userId,
+        kind: 'cushion',
+        name: 'Matelas',
+        targetAmount: '12600.00',
+        monthlyExpenses: '2100.00',
+        monthsCovered: 6,
+        contributionAmount: '150.00',
+        contributionFrequency: 'month',
+        accountIds: [courant.id],
+      },
+      {
+        userId,
+        kind: 'project',
+        name: 'Van amenage',
+        icon: 'bus',
+        targetAmount: '28000.00',
+        horizonMonths: 36,
+        contributionAmount: '400.00',
+        contributionFrequency: 'quarter',
+        accountIds: [cto.id],
+      },
+    ],
+  });
   await prisma.manualBalance.createMany({
     data: [
+      // The oldest balance ends no interval and carries no kind; the next one does, and
+      // what the reader said that step was made of is theirs alone to say.
       { accountId: courant.id, date: new Date('2026-01-31'), balance: '4210.55' },
-      { accountId: courant.id, date: new Date('2026-02-28'), balance: '3980.10' },
+      {
+        accountId: courant.id,
+        date: new Date('2026-02-28'),
+        balance: '3980.10',
+        changeKind: 'transfer',
+      },
     ],
   });
   await prisma.holding.createMany({
@@ -640,6 +767,36 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
     } finally {
       await prisma.$disconnect();
     }
+  });
+
+  /**
+   * Before the two comparisons below are believed: everything the inventory says a
+   * backup carries is a column one of them actually looks at.
+   *
+   * `backup-coverage.test.ts` holds that inventory against the schema and never opens an
+   * export, so a column it files as carried and the exporter stops writing stays green
+   * there for ever. Only this file reads an export back, and it reads it through
+   * `ownedBy`, a projection typed by hand: a column missing from that projection is a
+   * column no guard in the repository compares, which is how ten of them stood on the
+   * morning of 2026-10-12. This case is what makes the eleventh red instead.
+   */
+  it.skipIf(SEEDING)('looks at every column the inventory says a backup carries', () => {
+    const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
+    const missing: string[] = [];
+    for (const [model, { carried }] of Object.entries(INVENTORY)) {
+      const columns = Object.keys(carried);
+      if (!columns.length) continue;
+      const path = PROJECTED[model];
+      expect(path, `${model} has no place in the projection`).toBeTypeOf('string');
+      const compared = keysAt(before, path!);
+      // Gathered rather than asserted model by model, so one run names every hole.
+      for (const column of columns) {
+        if (!compared.has(RENAMED[`${model}.${column}`] ?? column)) {
+          missing.push(`${model}.${column}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it.skipIf(SEEDING)(
