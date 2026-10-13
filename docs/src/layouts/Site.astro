@@ -73,6 +73,7 @@ interface Props {
 }
 
 import { umamiAttrs } from '../umami';
+import { SITE_SKIN } from '../components/vitrine/skins';
 
 const { title, description, lang, paths } = Astro.props;
 
@@ -90,8 +91,17 @@ const alternates = paths && [
 ];
 ---
 
+{/*
+  The two attributes the drawing hangs off, written here so they are on the document before
+  anything is fetched. `Boot.astro` overwrites both from what the reader last chose, before
+  the first paint; these are what a reader with no scripting gets, and they are the state the
+  page was drawn for -- night, and the palette the application itself opens on. They were
+  implicit until the first screen carried a panel of the product: the application's palettes
+  are written against `data-theme` with the opposite polarity to this site's, so a document
+  carrying neither attribute left that panel in daylight on a page drawn at night.
+*/}
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-theme="dark" data-skin={SITE_SKIN}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

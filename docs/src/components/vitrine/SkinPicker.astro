@@ -1,0 +1,104 @@
+---
+/**
+ * The third control on the bar: which of the application's twelve palettes the panel in the
+ * first screen is painted in.
+ *
+ * It is the piece that makes the panel worth drawing at all. A screenshot can be fresh and
+ * it can even be taken in two colour modes, but it cannot answer a reader who presses
+ * `Nord` -- and the names in this list are names its readers know, which is the argument the
+ * page is making: this is a product whose appearance you own.
+ *
+ * ## Why a `<select>` wearing a glyph
+ *
+ * Twelve entries is a menu, and a menu is a listbox, a roving focus, an escape key and a
+ * click-away to write. The platform ships all of it. So the control is a real `<select>`,
+ * laid over the disc its two neighbours are drawn as and made invisible: the keyboard, the
+ * screen reader and the phone's own wheel are the browser's, and this page writes a change
+ * handler and nothing else. No library, which is also the brief.
+ *
+ * The palette's name is in the option a reader opens, not beside the glyph: written out,
+ * `Catppuccin` is 90 pixels on a bar measured at 278 of the 288 a 320-wide phone leaves.
+ *
+ * ## What it writes
+ *
+ * `data-skin` on the document, and the same word in `localStorage`, the way
+ * `ThemeToggle.astro` remembers night and day. `Boot.astro` reads it back before the first
+ * paint, so a reader who crosses to another page of this site stays in the palette they
+ * picked. The documentation does not read it: see the note in `skins.ts` and the report.
+ */
+import { SKINS } from './skins';
+import palette from '../../assets/icons/palette.svg?raw';
+
+interface Props {
+  /** The page's own classes for the control, shared with the two switches beside it. */
+  class?: string;
+  /** What it is called. It carries a glyph and no word. */
+  label: string;
+}
+
+const { class: className, label } = Astro.props;
+---
+
+<span class:list={['skin', className]}>
+  <span class="skin__ico" aria-hidden="true" set:html={palette} />
+  <select class="skin__pick" data-skin-pick aria-label={label}>
+    {SKINS.map((skin) => <option value={skin.id}>{skin.label}</option>)}
+  </select>
+</span>
+
+<script is:inline>
+  (() => {
+    const pick = document.querySelector('[data-skin-pick]');
+    if (!pick) return;
+
+    // `Boot.astro` has already put the stored palette on the document; the control opens
+    // showing it rather than showing its own first option.
+    pick.value = document.documentElement.dataset.skin ?? pick.value;
+
+    pick.addEventListener('change', () => {
+      document.documentElement.dataset.skin = pick.value;
+      try {
+        localStorage.setItem('badlen-vitrine-skin', pick.value);
+      } catch {
+        // Blocked site data. The panel still turns; only the memory of it is lost.
+      }
+    });
+  })();
+</script>
+
+<style>
+  .skin {
+    position: relative;
+  }
+
+  .skin__ico :global(svg) {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  /* Over the whole disc and transparent: the browser draws its menu from this box, so the
+     list opens under the glyph rather than beside it. `inherit` on the font so the options
+     are not drawn at the browser's own default size on the platforms that honour it. */
+  .skin__pick {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    opacity: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  /* The ring belongs to the disc, which is what a reader sees; the control under it is the
+     one the keyboard lands on. */
+  .skin:has(.skin__pick:focus-visible) {
+    outline: 2px solid var(--green);
+    outline-offset: 3px;
+    border-radius: 999px;
+  }
+</style>

@@ -4,21 +4,23 @@ Things you run when you want to know something, most of them against a live inst
 Nearly none is part of `pnpm test`: each needs a server that is up and takes minutes,
 which is the opposite of what a test suite is for.
 
-Twelve of the sixteen are in use, and those are the twelve documented below.
+Thirteen of the seventeen are in use, and those are the thirteen documented below.
 [`live-suites.mjs`](#live-suitesmjs--the-live-suites-the-way-ci-runs-them),
 [`api-reference.mjs`](#api-referencemjs--the-reference-for-the-surface-a-key-opens),
 [`check-ts7-blockers.mjs`](#check-ts7-blockersmjs--is-the-typescript-alias-free-to-go-yet)
 [`ghost-fixtures.mjs`](#ghost-fixturesmjs--the-answers-the-loading-skeletons-are-drawn-from),
+[`demo-series.mjs`](#demo-seriesmjs--the-curve-the-front-page-draws),
 [`translation-status.mjs`](#translation-statusmjs--which-french-pages-have-fallen-behind)
 and [`price-index.mjs`](#price-indexmjs--the-price-series-the-salary-simulator-deflates-with)
-are the six to read first, because none of them is a measurement: the first is the half
+are the seven to read first, because none of them is a measurement: the first is the half
 of the gate `pnpm test` silently skips, the second needs nothing running at all, since it
 reads the code and the API suite runs it on every `pnpm test` to refuse a reference that
 has drifted, the third asks the npm registry one question on a schedule and is silent
 until the answer changes, the fourth rewrites six files this repository ships, which
-is why it raises the instance it reads rather than trusting whichever one is up, and the
-fifth reads git rather than the product, and the sixth is the only one that brings a
-figure into the product from outside it. Then
+is why it raises the instance it reads rather than trusting whichever one is up, the fifth
+freezes one household out of the demonstration model so the front page can draw the product
+without re-reading it at every build, the sixth reads git rather than the product, and the
+seventh is the only one that brings a figure into the product from outside it. Then
 come the four sweeps —
 [`contrast`](#contrastmjs-every-page-on-all-twenty-four-palettes),
 [`a11y`](#a11ymjs--what-a-screen-reader-announces-and-what-the-tab-lands-on),
@@ -284,6 +286,34 @@ answers of the code in the tree rather than of a `dist/` from last week.
 | `API_PORT` | a free one | The port this run's own API listens on.     |
 | `KEEP`     | unset      | `1` leaves the container up to look inside. |
 
+## `demo-series.mjs` — the curve the front page draws
+
+The first screen of `docs/` shows the application's wealth card rather than a photograph of
+it (`docs/src/components/vitrine/NetWorthPanel.astro`), and this writes the figures it
+draws: one year of daily points out of `apps/api/src/demo/demo-model.ts`, what each asset
+category was worth on each of them, the three figures the card's header prints and the words
+around them, formatted in both languages by `@badlen/shared`. It lands in
+`docs/src/components/vitrine/demo-series.json`, through Prettier and under this repository's
+own configuration, because `pnpm format:check` reads that file like any other.
+
+Frozen, and that is the decision rather than a shortcut. Calling the model from the Astro
+frontmatter would re-anchor the household at every build, which is a diff of 366 points for
+no reason a reader could name, and it would leave the site agreeing with the live
+demonstration on the day it was built and quietly disagreeing on every day after. A file has
+no such claim to keep: it is one household read on one day, and it says which day.
+
+```sh
+pnpm demo-series              # today
+ANCHOR=2026-10-13 pnpm demo-series
+```
+
+Run it when the model changes shape — a category added, a holding added, the history
+lengthened — or when the figures on the front page should be a younger household. Not on a
+schedule. It needs nothing running: no database, no browser, no instance. It reads
+`demo-model.ts` in Node directly (type stripping, plus one resolve hook for this
+repository's extensionless imports), refuses to write a file whose bands do not add up to
+its own gross wealth, and prints what it wrote.
+
 ## `contrast.mjs`: every page on all twenty-four palettes
 
 Visits every page of a running Badlen and, on each one, measures the contrast of every
@@ -516,11 +546,30 @@ On a machine with the Chromium system libraries installed, the same run without 
 | `BASE`            | `http://localhost:4321`   | The site to measure. Any address; there is none in the file.                 |
 | `ROUTES`          | one page of each shape    | Comma-separated paths, written whole with the leading slash.                 |
 | `MODES`           | `dark,light`              | Which colour modes to read. One name per run of the page, no reload between. |
+| `SKINS`           | the page's own            | The application's palettes to put on `data-skin`. See below.                 |
 | `PREFERS`         | `dark`                    | What the operating system pretends to ask for. See below.                    |
 | `SEARCH`          | on                        | `0` skips the search panel.                                                  |
 | `WIDTH`, `HEIGHT` | `1280`, `900`             | The viewport. Under 50rem the sidebar folds and the table of contents moves. |
 | `OUT_DIR`         | `tools/docs-contrast-out` | Where `docs-contrast.json` goes. Git ignores the default.                    |
 | `CHROMIUM_PATH`   | Playwright's own browser  | A browser binary, when you need a specific one.                              |
+
+### Why `SKINS` exists on a site that has no palette picker
+
+It had none until the front page drew the product in its first screen. That panel is painted
+by the twelve `[data-skin]` blocks of `apps/web/src/index.css` — the application's own
+palettes, sliced out at build time rather than copied — and a bar control switches between
+them, so the front page has twenty-four colour states where the rest of this site has two.
+Unset, nothing touches `data-skin` and the sweep behaves as it always did. Given a list, the
+run multiplies: every named palette in every mode.
+
+```sh
+BASE=http://127.0.0.1:4321 \
+SKINS=badlen,minimal,tokyo-night,catppuccin-mocha,dracula,nord,rose-pine,gruvbox,solarized,github,ayu,high-contrast \
+ROUTES=/,/fr/ SEARCH=0 pnpm docs:contrast
+```
+
+The names are `apps/web/src/theme/skins.ts`'s. The search panel is Starlight's and carries
+no palette, so it is measured in the two modes and nothing else.
 
 ### Why `PREFERS` is a variable and not a constant
 

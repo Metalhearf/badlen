@@ -110,6 +110,23 @@ const PAGES = process.env.ROUTES
 
 const MODES = (process.env.MODES ?? 'dark,light').split(',').map((m) => m.trim());
 
+/**
+ * The application's palettes, when a page of this site carries one.
+ *
+ * The documentation is dressed in `src/styles/tokens.css` and has one palette per mode, so
+ * the default is to leave `data-skin` where the page put it. The front page is the
+ * exception: since it draws the product's own wealth card in the first screen, that card is
+ * painted by the twelve `[data-skin]` blocks of `apps/web/src/index.css`, and a palette
+ * nobody measured is the one way an unreadable panel ships.
+ *
+ *   SKINS=badlen,minimal,... ROUTES=/,/fr/ pnpm docs:contrast
+ *
+ * `tools/contrast.mjs` reads the list off the running build's own stylesheets; here the
+ * list is given from outside, because this sweep has no reason to know the application
+ * exists on any other page.
+ */
+const SKINS = process.env.SKINS ? process.env.SKINS.split(',').map((s) => s.trim()) : [null];
+
 /* --------------------------------------------------------------- the sweep, */
 
 const browser = await chromium.launch({
@@ -131,15 +148,22 @@ const page = await context.newPage();
  * depend on a control's markup to measure a colour. The attribute is read back by the
  * caller.
  */
-async function setMode(mode) {
-  await page.evaluate((m) => {
-    document.documentElement.dataset.theme = m;
-    document.documentElement.style.colorScheme = m;
-  }, mode);
+async function setMode(mode, skin) {
+  await page.evaluate(
+    ([m, s]) => {
+      document.documentElement.dataset.theme = m;
+      document.documentElement.style.colorScheme = m;
+      if (s) document.documentElement.dataset.skin = s;
+    },
+    [mode, skin],
+  );
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  return page.evaluate(() => document.documentElement.dataset.theme);
+  return page.evaluate(() => [
+    document.documentElement.dataset.theme,
+    document.documentElement.dataset.skin,
+  ]);
 }
 
 const results = [];
@@ -155,16 +179,19 @@ for (const path of PAGES) {
     continue;
   }
 
-  for (const mode of MODES) {
-    const applied = await setMode(mode);
-    if (applied !== mode) {
-      row.modes[mode] = { unmeasured: `document is in ${applied}` };
-      continue;
+  for (const skin of SKINS) {
+    for (const mode of MODES) {
+      const key = skin ? `${skin}/${mode}` : mode;
+      const [theme, applied] = await setMode(mode, skin);
+      if (theme !== mode || (skin && applied !== skin)) {
+        row.modes[key] = { unmeasured: `document is in ${applied ?? '-'}/${theme}` };
+        continue;
+      }
+      await page.evaluate(installMeasure);
+      const collected = await page.evaluate(() => window.__contrast.collect());
+      const measure = await page.evaluate(() => window.__contrast.measure());
+      row.modes[key] = { ...collected, ...measure };
     }
-    await page.evaluate(installMeasure);
-    const collected = await page.evaluate(() => window.__contrast.collect());
-    const measure = await page.evaluate(() => window.__contrast.measure());
-    row.modes[mode] = { ...collected, ...measure };
   }
   results.push(row);
 }
@@ -202,9 +229,11 @@ if (SEARCH) {
       .waitFor({ timeout: 15_000 })
       .catch(() => {});
     for (const mode of MODES) {
-      const applied = await setMode(mode);
-      if (applied !== mode) {
-        row.modes[mode] = { unmeasured: `document is in ${applied}` };
+      // The search panel is Starlight's and carries no `[data-skin]` colour, so the
+      // palettes above have nothing to say about it.
+      const [theme] = await setMode(mode, null);
+      if (theme !== mode) {
+        row.modes[mode] = { unmeasured: `document is in ${theme}` };
         continue;
       }
       await page.evaluate(installMeasure);

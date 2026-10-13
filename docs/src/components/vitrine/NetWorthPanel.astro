@@ -1,0 +1,626 @@
+---
+/**
+ * The product itself on the front page: the wealth card of `apps/web`, drawn here.
+ *
+ * It replaces a screenshot, and the three things it does that a screenshot cannot are the
+ * whole reason it exists. It follows the day/night switch. It follows the palette the
+ * reader picks in the bar above, all twelve of them. And it cannot go out of date in the
+ * silent way a picture does -- the one it replaced was photographed on 12 October and
+ * announced `243 896,26 €` next to a page whose model said `243 896 €` the day after.
+ *
+ * ## What it is made of, and where each half comes from
+ *
+ * The figures are `demo-series.json`, written by `tools/demo-series.mjs` out of
+ * `apps/api/src/demo/demo-model.ts` -- the demonstration household, read on one day,
+ * frozen. Not one number, not one label and not one amount is written here: the file
+ * carries them already formatted in both languages, by the product's own formatters, so
+ * this page cannot punctuate an amount differently from the application.
+ *
+ * The colour is `apps/web/src/index.css`, sliced at build time by `skins.ts` and scoped to
+ * the `badlen-ui` class this panel carries. So the hues are the product's own tokens, not
+ * a copy: `--brand` for the curve, `--c-*` for the bands, `--surface`, `--ink`, `--line`,
+ * `--radius` and `--shadow-card` for the card around them.
+ *
+ * The drawing is this file: the paths are computed in the frontmatter and written into the
+ * HTML, so the curve is on screen at the first paint and a reader who blocks scripts sees
+ * the same card. Mounting the real component was measured and refused -- recharts 3 renders
+ * nothing on a server, which left the first screen holding an empty rectangle for three
+ * seconds on a phone, for 162 ko of JavaScript instead of eleven.
+ *
+ * ## Where it stops short of the application, deliberately
+ *
+ *  - one window, the year the card opens on, instead of the ten chips. Each extra window is
+ *    a second set of paths in the HTML, and a chip that did nothing would be worse than
+ *    none;
+ *  - no hover. There is no tooltip and no cursor rule: the legend under the stack already
+ *    prints every amount it would reveal, which is the reason the application prints them
+ *    there in the first place (a thumb has no hover);
+ *  - straight segments where recharts draws a monotone spline. At 366 points across the
+ *    box the two are the same picture;
+ *  - the reading menu is a heading rather than a `<select>`: there is one reading here and
+ *    nothing to choose between.
+ *
+ * The two views are two radio buttons rather than two scripted buttons, so the reader can
+ * switch between them with no JavaScript at all. The labels are drawn as the application's
+ * `Chip` is, and carry the same two icons.
+ */
+import { copy, type Lang } from './copy';
+import series from './demo-series.json';
+import { SKIN_CSS, SKIN_SCOPE } from './skins';
+import chartArea from '../../assets/icons/chart-area.svg?raw';
+import chartLine from '../../assets/icons/chart-line.svg?raw';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the figures are one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const c = copy[lang].panel;
+const head = series.headline[lang];
+const over = series.window.label[lang];
+
+/* ---- The drawing ---------------------------------------------------------------- */
+
+/*
+  The box the paths are computed in. It is stretched to whatever width the card ends up
+  with (`preserveAspectRatio="none"`), which is what lets one build serve a pane 900 px
+  wide on a desktop and 330 on a phone; the strokes are told not to stretch with it, and
+  every word of the axes is HTML beside the picture rather than text inside it -- text in a
+  stretched `<svg>` is text drawn at whatever size the stretch leaves it.
+*/
+const W = 1000;
+const H = 300;
+
+const points = series.points;
+const at = (i: number) => Math.round((i / (points.length - 1)) * W * 10) / 10;
+const scale = ([lo, hi]: number[]) =>
+  (v: number) => Math.round(((hi! - v) / (hi! - lo!)) * H * 10) / 10;
+
+/** A run of points, as one moveto and the implicit linetos that follow it. */
+const run = (ys: number[], from = 0) =>
+  ys.map((y, i) => `${at(from + i)} ${y}`).join(' ');
+/** The band a curve hangs over its own floor, which is what `baseValue="dataMin"` draws. */
+const under = (ys: number[], floor: number) =>
+  `M${run(ys)}L${at(ys.length - 1)} ${floor} ${at(0)} ${floor}Z`;
+/** One ribbon of the stack: its own top edge, and the edge below it walked back. */
+const between = (top: number[], bottom: number[]) =>
+  `M${run(top)}L${bottom
+    .map((y, i) => `${at(i)} ${y}`)
+    .reverse()
+    .join(' ')}Z`;
+
+const lineY = scale(series.axes.line.domain);
+const stackY = scale(series.axes.stack.domain);
+
+const nets = points.map((p) => p.net);
+const lineCurve = nets.map(lineY);
+const lineFloor = lineY(Math.min(...nets));
+
+/** Each band's top edge: the ones below it added up, which is what a stack is. */
+let running = points.map(() => 0);
+const edges = series.bands.map((_band, b) => {
+  running = running.map((total, i) => total + points[i]!.parts[b]!);
+  return running.map(stackY);
+});
+const floor = H;
+
+const totals = nets.map(stackY);
+
+/* The one thing nothing downstream could catch: a band whose top runs under the one below
+   it, which is a stack that is not one. */
+for (const [b, edge] of edges.entries()) {
+  const below = b === 0 ? points.map(() => floor) : edges[b - 1]!;
+  if (edge.length !== points.length || edge.some((y, i) => y > below[i]! + 0.01)) {
+    throw new Error(
+      `the ${series.bands[b]!.key} band does not sit on the one under it. ` +
+        'Regenerate demo-series.json, or the stack is drawing a wealth nobody holds.',
+    );
+  }
+}
+
+/* And the shape of a ribbon, which the figures cannot speak for: it walks its own top edge
+   left to right and the edge under it back again, so the x of its points rises to the right
+   margin and returns to the left one. Reversed in y instead of in x it still draws -- as a
+   bow tie across the whole chart, which is what the first version of this file shipped to a
+   screenshot. */
+const walked = [
+  ...between(edges[0]!, points.map(() => floor)).matchAll(/(-?[\d.]+) (-?[\d.]+)/g),
+].map((pair) => Number(pair[1]));
+const turn = walked.indexOf(W);
+if (
+  walked.length !== points.length * 2 ||
+  turn !== points.length - 1 ||
+  walked.slice(0, turn).some((x, i) => x > walked[i + 1]!) ||
+  walked.slice(turn).some((x, i) => x < walked[turn + i + 1]! && i + turn + 1 < walked.length)
+) {
+  throw new Error('a stacked ribbon does not walk its own edges; see `between` above.');
+}
+
+const views = [
+  { id: 'stack', label: c.view.stack, icon: chartArea },
+  { id: 'line', label: c.view.line, icon: chartLine },
+];
+---
+
+<div class:list={['nw', SKIN_SCOPE]}>
+  {/*
+    The application's palettes, inline and first, so the panel is painted in the first
+    paint rather than after a stylesheet arrives. `is:inline` because the text is read off
+    `apps/web/src/index.css` at build time and Astro only bundles a `<style>` it can see
+    the content of. It is global on purpose: the selectors are the application's own, this
+    page only scoped them.
+  */}
+  <style is:inline set:html={SKIN_CSS}></style>
+
+  {/*
+    The two views, as the one control the page needs no script for. They are first among
+    the panel's children so every rule below can reach what they switch with a sibling
+    combinator; the labels are drawn where the application puts them, under the heading.
+  */}
+  {
+    views.map((view, i) => (
+      <input
+        class="nw__pick"
+        type="radio"
+        name="nw-view"
+        id={`nw-${view.id}`}
+        value={view.id}
+        checked={i === 0}
+      />
+    ))
+  }
+
+  <div class="nw__head">
+    <h2 class="nw__reading">{c.reading}</h2>
+    <fieldset class="nw__views">
+      <legend class="nw__sr">{c.view.label}</legend>
+      {
+        views.map((view) => (
+          <label class="nw__chip" for={`nw-${view.id}`}>
+            <span class="nw__ico" aria-hidden="true" set:html={view.icon} />
+            <span class="nw__sr">{view.label}</span>
+          </label>
+        ))
+      }
+    </fieldset>
+  </div>
+
+  <p class="nw__value">{head.value}</p>
+  <p class="nw__change">
+    <span class="nw__gain">{head.change}</span>
+    <span class="nw__pct">{head.pct}</span>
+    <span class="nw__over">{c.change}</span>
+  </p>
+
+  <div class="nw__plot">
+    {
+      [
+        { id: 'stack', axis: series.axes.stack },
+        { id: 'line', axis: series.axes.line },
+      ].map(({ id, axis }) => (
+        <div class:list={['nw__ticks', `nw__only-${id}`]} aria-hidden="true">
+          {axis.ticks.map((tick) => (
+            <span
+              style={`--at:${Math.round(((axis.domain[1]! - tick.v) / (axis.domain[1]! - axis.domain[0]!)) * 1000) / 10}%`}
+            >
+              {tick.label[lang]}
+            </span>
+          ))}
+        </div>
+      ))
+    }
+
+    <div class="nw__chart">
+      {/*
+        The composition: one ribbon per asset category, stacked in the order the
+        application stacks them, and the net worth drawn over them in the ink colour. The
+        gap between the top of the stack and that line is the debts, which is the one
+        place the application lets a debt be read without pretending it is an asset.
+      */}
+      <svg
+        class="nw__only-stack"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${c.view.stack} — ${over}`}
+      >
+        <defs>
+          {series.bands.map((band) => (
+            <linearGradient id={`nw-${band.key}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color={band.color} stop-opacity="0.32" />
+              <stop offset="30%" stop-color={band.color} stop-opacity="0.1" />
+              <stop offset="100%" stop-color={band.color} stop-opacity="0.015" />
+            </linearGradient>
+          ))}
+        </defs>
+        {edges.map((edge, b) => (
+          <path
+            d={between(edge, b === 0 ? points.map(() => floor) : edges[b - 1]!)}
+            fill={`url(#nw-${series.bands[b]!.key})`}
+          />
+        ))}
+        {edges.map((edge, b) => (
+          <path
+            d={`M${run(edge)}`}
+            fill="none"
+            stroke={series.bands[b]!.color}
+            stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
+          />
+        ))}
+        <path
+          d={`M${run(totals)}`}
+          fill="none"
+          stroke="var(--ink)"
+          stroke-width="1.5"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* The same wealth as one curve, framed on itself: the band hangs from the line down
+          to the lowest figure of the window rather than to a zero that is not on the
+          drawing, which is `baseValue="dataMin"` in the application. */}
+      <svg
+        class="nw__only-line"
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${c.view.line} — ${over}`}
+      >
+        <defs>
+          <linearGradient id="nw-net" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={under(lineCurve, lineFloor)} fill="url(#nw-net)" />
+        <path
+          d={`M${run(lineCurve)}`}
+          fill="none"
+          stroke="var(--brand)"
+          stroke-width="2"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+    </div>
+
+    <div class="nw__dates" aria-hidden="true">
+      {series.axes.x.map((tick) => <span style={`--at:${tick.at}%`}>{tick.label[lang]}</span>)}
+    </div>
+  </div>
+
+  {/* The legend of the stacked view, which is also the only place a reader without a
+      pointer reads what each band is worth. The last row is the curve drawn over them. */}
+  <ul class="nw__legend nw__only-stack">
+    {
+      series.bands.map((band) => (
+        <li>
+          <span class="nw__dot" style={`background:${band.color}`} />
+          <span class="nw__name">{band.label[lang]}</span>
+          <span class="nw__share">{band.share[lang]}</span>
+          <span class="nw__amount">{band.amount[lang]}</span>
+        </li>
+      ))
+    }
+    <li>
+      <span class="nw__rule"></span>
+      <span class="nw__name">{c.reading}</span>
+      <span class="nw__amount">{head.total}</span>
+    </li>
+  </ul>
+</div>
+
+<style>
+  /* The card, as `components/ui.tsx` draws one: the palette's own surface, its hairline,
+     its radius and its shadow. Nothing here is a colour, a radius or a shadow written for
+     this page -- every one of them is a token of `apps/web/src/index.css`, which is why
+     the panel turns with the skin the bar above sets. */
+  .nw {
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
+    font-size: 0.875rem;
+    container-type: inline-size;
+  }
+
+  /* The figures are set in the monospace the application sets every figure in, with
+     tabular numerals, so a column of amounts lines up on its digits. */
+  .nw__value,
+  .nw__gain,
+  .nw__pct,
+  .nw__share,
+  .nw__amount,
+  .nw__ticks,
+  .nw__dates {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nw__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---- The header: what this is, and which of the two views is on ---------------- */
+
+  .nw__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .nw__reading {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .nw__views {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0.125rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+
+  .nw__chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.375rem;
+    border-radius: 0.25rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .nw__chip:hover {
+    color: var(--ink);
+  }
+
+  .nw__ico :global(svg) {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* The radios themselves are never drawn; their labels are. They keep their place in the
+     document so the keyboard reaches the group and the arrow keys move inside it, and the
+     focus ring is drawn on the label the focused radio belongs to. */
+  .nw__pick {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The chosen view's chip, lit the way `Chip` lights a pressed one: an inset ring in the
+     ink rather than a fill, because the only fill it could paint is the one that does not
+     show itself. */
+  #nw-stack:checked ~ * .nw__chip[for='nw-stack'],
+  #nw-line:checked ~ * .nw__chip[for='nw-line'] {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  #nw-stack:focus-visible ~ * .nw__chip[for='nw-stack'],
+  #nw-line:focus-visible ~ * .nw__chip[for='nw-line'] {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* One view at a time, and the other out of the document rather than merely invisible, so
+     a screen reader is never handed two drawings of one wealth. */
+  #nw-stack:checked ~ * .nw__only-line,
+  #nw-stack:checked ~ .nw__only-line,
+  #nw-line:checked ~ * .nw__only-stack,
+  #nw-line:checked ~ .nw__only-stack {
+    display: none;
+  }
+
+  /* ---- The figure, and what it did over the year -------------------------------- */
+
+  .nw__value {
+    margin: 0;
+    font-size: clamp(1.75rem, 5cqw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .nw__change {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+  }
+
+  /* The product's one rule about the direction of a figure: `--positive` is a verdict and
+     goes on a gain, never on a measurement. */
+  .nw__gain {
+    font-weight: 500;
+    color: var(--positive);
+  }
+
+  .nw__pct {
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--positive);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .nw__over {
+    color: var(--ink-faint);
+    font-family: inherit;
+  }
+
+  /* ---- The plot: the picture stretched, every word of it beside it ---------------- */
+
+  .nw__plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-top: 1rem;
+  }
+
+  .nw__ticks {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    width: 3.25rem;
+  }
+
+  .nw__ticks span {
+    position: absolute;
+    top: var(--at);
+    right: 0.5rem;
+    transform: translateY(-50%);
+    color: var(--ink-faint);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* A height taken from the card's own width and never an `aspect-ratio`: a box with a
+     ratio and a floor under its height derives its width back from that floor, which drew a
+     418 px chart inside a 310 px card on a phone. The card is what the height should follow
+     anyway -- it is seven tenths of the page beside a deck and the whole of it on a phone,
+     so the viewport is the wrong thing to ask. The floor is what keeps the drawing a
+     drawing at the narrowest width, and the ceiling is near the 288 px the application
+     gives this chart on a dashboard. */
+  .nw__chart {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    height: clamp(9rem, 31cqw, 18rem);
+  }
+
+  .nw__chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .nw__dates {
+    position: relative;
+    grid-column: 2;
+    grid-row: 2;
+    height: 1.4rem;
+  }
+
+  .nw__dates span {
+    position: absolute;
+    top: 0.5rem;
+    left: var(--at);
+    transform: translateX(-50%);
+    color: var(--ink-faint);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* The last mark is the right edge of the drawing: centred on it, half of it would be
+     outside the card. */
+  .nw__dates span:last-child {
+    transform: translateX(-100%);
+  }
+
+  /* ---- The legend, which is also the phone's only way of reading a band ----------- */
+
+  /* The application's own track, measured on the application's own longest row, and its
+     own guard for the phone where half the card is already narrower than that track. The
+     pane runs off the right edge of the page (`Hero.astro`) and cuts the last column
+     whatever it is, exactly as it cut the screenshot before it; three columns is what puts
+     the two smallest bands in the column the page cuts rather than the second largest. */
+  .nw__legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, calc(50% - 0.5rem)), 1fr));
+    gap: 0.125rem 1rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nw__legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .nw__dot {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 999px;
+  }
+
+  /* The curve over the bands is a stroke and not a disc, because what it names is a line. */
+  .nw__rule {
+    flex: none;
+    width: 0.625rem;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--ink);
+  }
+
+  .nw__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nw__share {
+    flex: none;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+  }
+
+  .nw__amount {
+    flex: none;
+    color: var(--ink);
+  }
+
+  /* Narrow, where the card is the whole page: the axis gutter comes in, the padding with
+     it, and the dates are read every other mark. Six of them inside 300 pixels overlap --
+     measured at 412, `13 Aug` and `13 Oct` share four of their characters' width -- and a
+     date axis nobody can read is worse than a sparser one. The even marks are kept because
+     the last of the six is the right edge of the drawing, which is today. */
+  @container (width < 26rem) {
+    .nw {
+      padding: 1rem;
+    }
+
+    .nw__ticks {
+      width: 2.75rem;
+    }
+
+    .nw__dates span:nth-child(odd) {
+      display: none;
+    }
+  }
+</style>

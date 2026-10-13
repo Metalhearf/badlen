@@ -2,7 +2,7 @@
 /**
  * Everything the front page needs settled before the first paint, in one place.
  *
- * It goes in the `head` slot `Site.astro` opens, and it does three things:
+ * It goes in the `head` slot `Site.astro` opens, and it does four things:
  *
  *  - declares the typefaces. `<Font>` is Astro's own, and what it writes is an
  *    `@font-face` whose `src` is a file under `_astro/fonts/` on this site: the family is
@@ -15,6 +15,11 @@
  *    failing that the mode the page is drawn for, which is the one its stylesheet
  *    writes on `:root`. It has to run before the body is painted or a reader who chose
  *    night sees a white flash of the other mode first;
+ *  - reads the palette, for the same reason and in the same way. It dresses the panel in
+ *    the first screen and nothing else on the page; `SkinPicker.astro` is what writes it,
+ *    and `skins.ts` says where the colours behind the word come from. An unknown word is
+ *    refused rather than written, so a stale or hand-edited entry cannot leave the panel
+ *    with no palette at all;
  *  - marks the document as having scripting. The scroll appearances hide what they are
  *    about to reveal, and hiding it is only safe once something is certain to reveal it;
  *    `data-js` is that certainty, and without it nothing is ever hidden.
@@ -24,6 +29,7 @@
  * its content invisible. Inline, it cannot fail to arrive.
  */
 import { Font } from 'astro:assets';
+import { SITE_SKIN, SKINS } from './skins';
 
 interface Props {
   /** The `cssVariable` of each family this page sets type in, the display one first. */
@@ -31,11 +37,12 @@ interface Props {
 }
 
 const { fonts } = Astro.props;
+const skins = SKINS.map((skin) => skin.id);
 ---
 
 {fonts.map((cssVariable, i) => <Font cssVariable={cssVariable} preload={i === 0} />)}
 
-<script is:inline>
+<script is:inline define:vars={{ SKINS: skins, SITE_SKIN }}>
   (() => {
     const root = document.documentElement;
     root.dataset.js = 'on';
@@ -59,5 +66,14 @@ const { fonts } = Astro.props;
     // So the scrollbar, the form controls and the browser's own chrome agree with the
     // page rather than contradicting it.
     root.style.colorScheme = theme;
+
+    let skin = null;
+    try {
+      skin = localStorage.getItem('badlen-vitrine-skin');
+    } catch {
+      // Blocked site data again. The palette below is a perfectly good answer.
+    }
+
+    root.dataset.skin = SKINS.includes(skin) ? skin : SITE_SKIN;
   })();
 </script>

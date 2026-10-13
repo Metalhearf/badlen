@@ -93,30 +93,29 @@
  * left is one screen under a sentence, which is the right thing for a phone.
  */
 import GlassFrame from './GlassFrame.astro';
+import NetWorthPanel from './NetWorthPanel.astro';
 import type { ImageMetadata } from 'astro';
 import { copy, type Lang } from './copy';
 import terminal from '../../assets/icons/terminal.svg?raw';
 import screens from '../../assets/icons/gallery-thumbnails.svg?raw';
 
 /*
-  Three frames and not three windows, and the deck is the reason rather than an exception
+  Three panes and not three windows, and the deck is the reason rather than an exception
   to it. A pane here is drawn under 900 css pixels wide, the front one is cut by the right
   edge of the page and the two behind are cut by the front one -- a whole 1440-wide window
   put through that is a grey rectangle with a sidebar in it. So each pane carries one thing
   a reader can name at a glance and at a third of the page's width: a total under a curve,
   four accounts with their amounts, a row of figures.
 
-  `tools/showcase.mjs` takes them, and takes them wide enough for this: the front pane is
-  the widest image on the site and still arrives with a pixel to spare.
+  The front one is no longer a photograph: it is the application's own wealth card, built
+  into this page. The two behind are still `tools/showcase.mjs`'s, taken wide enough for
+  this and arriving with a pixel to spare.
+
+  Each of those two is photographed in both languages and the page takes its own, because
+  the product's own words are in the picture. The English half drew the French set until
+  now, so the section called "Screen by screen" sat beside a card headed "Synthèse": the
+  first thing a reader saw of the product contradicted the words they had just been taught.
 */
-/*
-  Each pane is photographed in both languages and the page takes its own, because the
-  product's own words are in the picture. The English half drew the French set until now,
-  so the section called "Screen by screen" sat beside a card headed "Synthèse": the first
-  thing a reader saw of the product contradicted the words they had just been taught.
-*/
-import netWorthEn from '../../../showcase/en/dashboard-valeur.webp';
-import netWorthFr from '../../../showcase/fr/dashboard-valeur.webp';
 import categoriesEn from '../../../showcase/en/patrimoine-categories.webp';
 import categoriesFr from '../../../showcase/fr/patrimoine-categories.webp';
 import performanceEn from '../../../showcase/en/performance-investissements.webp';
@@ -130,7 +129,6 @@ interface Props {
 const { lang } = Astro.props;
 const c = copy[lang].hero;
 
-const netWorth = lang === 'fr' ? netWorthFr : netWorthEn;
 const categories = lang === 'fr' ? categoriesFr : categoriesEn;
 const performance = lang === 'fr' ? performanceFr : performanceEn;
 
@@ -228,8 +226,18 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
           glow={false}
         />
       </div>
+      {/*
+        The front pane is the product and not a photograph of it. `NetWorthPanel.astro`
+        says what it is made of and what it costs; what it buys this screen is the three
+        things the picture could not do -- it follows the day/night switch, it follows the
+        palette the bar offers, and it cannot quietly disagree with the model it is drawn
+        from. The two behind it are still pictures, which is a thing to finish rather than
+        a thing to defend: in daylight the deck is now one lit pane and two dark ones.
+      */}
       <div class="deck__front">
-        <GlassFrame src={netWorth} alt={c.alt} ratio={shapeOf(netWorth)} width={900} turn={3} eager />
+        <GlassFrame turn={3}>
+          <NetWorthPanel lang={lang} />
+        </GlassFrame>
       </div>
     </div>
   </div>
@@ -386,10 +394,24 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
       opacity: 0.58;
     }
 
+    /*
+       The one pane whose right edge is on the page, and it is the only one that has to be:
+       it is the product rather than a picture of it. A reader can press its two view
+       buttons, read the amount of every band in its legend and see the right end of the
+       curve, which is the day the figure above it is for -- and all three sat in the 81
+       pixels the deck used to put past the right edge of a 1440-wide window.
+
+       The fan is untouched. `.split__deck` is still the column plus 12vw and the two panes
+       behind still start outside the column; what changes is that this one gives that 12vw
+       back on its right, which lands its edge exactly on the page's own measure at every
+       width (1000 of 1024, 1256 of 1280, 1592 of 1920). The deck no longer runs off the
+       page, which was a deliberate effect and is the price: see the report of
+       `badlen-vitrine-graphe-fidele`.
+    */
     .deck__front {
       position: relative;
-      width: 88%;
       margin-left: 12%;
+      margin-right: 12vw;
     }
   }
 </style>

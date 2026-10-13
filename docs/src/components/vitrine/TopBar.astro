@@ -30,7 +30,9 @@
  *    the whole point -- the repository is a property of the product, not a page of it;
  *  - the day/night switch at the far right end, after everything else: 4 of the 4 that
  *    have one. Not one of them floats it over the page, and the reason shows as soon as
- *    you try: a control that moves with nothing is a control a reader hunts for;
+ *    you try: a control that moves with nothing is a control a reader hunts for. The
+ *    palette picker sits beside it for the same reason and is counted nowhere: it is this
+ *    product's own, and what it changes is the panel of the product in the first screen;
  *  - a language picker, when there is one, at the same end and outside the switch: 2 of
  *    2. It is also where the 114 documentation pages of this very site put the same pair,
  *    so a reader meets the two controls in the same corner on both halves of badlen.fr.
@@ -63,6 +65,7 @@
  */
 import { copy, type Lang } from './copy';
 import LangToggle from './LangToggle.astro';
+import SkinPicker from './SkinPicker.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import logo from '../../assets/logo.svg?raw';
 import github from '../../assets/icons/github.svg?raw';
@@ -157,6 +160,13 @@ const b = c.bar;
     <div class="bar__ctls">
       <LangToggle lang={lang} href={otherHref} class="bar__ctl" />
       <ThemeToggle class="bar__ctl" label={b.theme} />
+      {/*
+        Last, after the colour mode, because that is the order of the two questions: a
+        reader turns the page to daylight first and picks a palette second. It is the same
+        disc as its two neighbours and `SkinPicker.astro` says why the menu under it is a
+        plain `<select>`.
+      */}
+      <SkinPicker class="bar__ctl" label={b.skin} />
     </div>
   </div>
 </header>

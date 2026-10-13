@@ -97,6 +97,8 @@ export interface Copy {
     source: Jump;
     /** The accessible name of the day/night switch. It carries a glyph and no word. */
     theme: string;
+    /** The accessible name of the palette picker beside it. Same: a glyph, no word. */
+    skin: string;
   };
   /**
    * The error page of this half, which is a page rather than a sentence on one.
@@ -129,7 +131,23 @@ export interface Copy {
     /** The second button: where the screens are, on this same page. */
     screens: Jump;
     facts: string[];
-    alt: string;
+  };
+  /**
+   * The panel of the product in the first screen, which is the application's wealth card
+   * drawn by `NetWorthPanel.astro` rather than photographed.
+   *
+   * Every word here is the application's own, read out of `apps/web/src/i18n/locales/`:
+   * the panel is the product, and a page that renamed its headings would be showing
+   * something else. The figures are not here at all -- they are in `demo-series.json`,
+   * already formatted in both languages by the product's own formatters.
+   */
+  panel: {
+    /** The heading over the figure: which quantity the card is reading. */
+    reading: string;
+    /** The two drawings of one wealth, and what the pair of them is called. */
+    view: { label: string; line: string; stack: string };
+    /** What the two figures under the amount are a change over. */
+    change: string;
   };
   /**
    * The walk, and the way to the screens it stops short of.
@@ -208,6 +226,7 @@ const en: Copy = {
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Switch between the day and night drawing of this page',
+    skin: 'Palette of the panel below, among the ones the application ships',
   },
   notFound: {
     meta: {
@@ -234,9 +253,15 @@ const en: Copy = {
     install: { label: 'Get started', href: '/docs/install/requirements/' },
     screens: { label: 'See the screens', href: '#tour' },
     facts: ['100% on your machine', 'Open source, no subscription', 'Assets and debts'],
-    alt:
-      'The overview screen: net worth over time, its curve by category, and the ten ' +
-      'windows it is read over.',
+  },
+  panel: {
+    reading: 'Net worth',
+    view: {
+      label: 'Chart reading',
+      line: 'Total as a curve',
+      stack: 'Composition by category',
+    },
+    change: 'Change over the period',
   },
   tour: {
     title: 'Screen by screen',
@@ -463,6 +488,7 @@ const fr: Copy = {
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
     theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
+    skin: 'Palette du panneau ci-dessous, parmi celles que propose l’application',
   },
   notFound: {
     meta: {
@@ -489,9 +515,15 @@ const fr: Copy = {
     install: { label: 'Commencer', href: '/fr/docs/install/requirements/' },
     screens: { label: 'Voir les écrans', href: '#tour' },
     facts: ['100 % sur votre machine', 'Logiciel libre, aucun abonnement', 'Actifs et dettes'],
-    alt:
-      'L’écran Synthèse : le patrimoine net dans le temps, sa courbe par catégorie, et les ' +
-      'dix fenêtres sur lesquelles il se lit.',
+  },
+  panel: {
+    reading: 'Patrimoine net',
+    view: {
+      label: 'Lecture du graphique',
+      line: 'Courbe du total',
+      stack: 'Composition par catégorie',
+    },
+    change: 'Variation sur la période',
   },
   tour: {
     title: 'Écran par écran',

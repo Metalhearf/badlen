@@ -17,16 +17,27 @@
  *
  * It paints the frame and nothing inside it: `Screen.astro` still owns the picture, its
  * sizes and its laziness.
+ *
+ * What it hangs is a picture or, since the first screen carries a panel of the running
+ * product, whatever is handed to it: with children and no `src`, the pane hangs its
+ * children. The division of labour moves with it. A picture has no surface and no edge of
+ * its own, so the pane draws both -- the ground under it, the hairline round it and the lit
+ * top edge. A panel of the product draws all three itself, in the product's own tokens, and
+ * a pane that drew them again would put two hairlines three pixels apart at every corner.
+ * What stays the pane's either way is what a screenshot and a panel equally lack: the
+ * shadow that lifts it off the ground, the few degrees out of the plane, and the light
+ * behind.
  */
 import Screen from '../Screen.astro';
 import type { ImageMetadata } from 'astro';
 
 interface Props {
-  src: ImageMetadata;
-  alt: string;
-  ratio: number;
+  /** The picture, when the pane hangs one. Left out, the pane hangs its children. */
+  src?: ImageMetadata;
+  alt?: string;
+  ratio?: number;
   /** The widest this is ever drawn, in CSS pixels. Passed straight through. */
-  width: number;
+  width?: number;
   crop?: boolean;
   eager?: boolean;
   /** Degrees around the vertical. Positive turns the right edge away. */
@@ -47,8 +58,26 @@ const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = tr
       />
     )
   }
-  <div class="pane__glass overflow-hidden rounded-xl bg-ground-2 ring-1 ring-edge">
-    <Screen src={src} alt={alt} ratio={ratio} width={width} crop={crop} eager={eager} />
+  <div
+    class:list={[
+      'pane__glass',
+      src ? 'pane__glass--framed overflow-hidden rounded-xl bg-ground-2 ring-1 ring-edge' : '',
+    ]}
+  >
+    {
+      src ? (
+        <Screen
+          src={src}
+          alt={alt ?? ''}
+          ratio={ratio ?? src.width / src.height}
+          width={width ?? src.width}
+          crop={crop}
+          eager={eager}
+        />
+      ) : (
+        <slot />
+      )
+    }
   </div>
 </div>
 
@@ -85,8 +114,9 @@ const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = tr
 
   /* The top edge, a single pixel of the light the pane is lit by. It is drawn rather than
      bordered because a border would take the turn with the box and go soft on the far
-     side, where this stays a line. */
-  .pane__glass::after {
+     side, where this stays a line. Only over a picture: what the pane hangs instead of one
+     draws its own edge, and this would be a second one at a corner of another radius. */
+  .pane__glass--framed::after {
     content: '';
     position: absolute;
     inset: 0;
