@@ -108,7 +108,9 @@ function tally(audit: PageAudit): Record<Impact, number> {
  */
 async function auditRoute(page: Page, route: string): Promise<PageAudit> {
   await page.goto(route, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#root > *').first()).toBeVisible();
+  // Named, because the walk audits forty-odd pages and a bare `#root > *` timeout
+  // says which assertion failed but never which page was open.
+  await expect(page.locator('#root > *').first(), route).toBeVisible();
   await page.waitForLoadState('networkidle');
   await page.addStyleTag({ content: SETTLED });
 
