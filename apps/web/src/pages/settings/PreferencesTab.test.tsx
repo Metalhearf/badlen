@@ -78,8 +78,8 @@ describe('PreferencesCard: the list of palettes', () => {
 
   it('shows the current skin as the chosen value', () => {
     mount();
-    expect(picker().value).toBe('badlen');
-    expect(document.documentElement.getAttribute('data-skin')).toBe('badlen');
+    expect(picker().value).toBe('tokyo-night');
+    expect(document.documentElement.getAttribute('data-skin')).toBe('tokyo-night');
   });
 
   it('applies the palette as soon as it is chosen', () => {

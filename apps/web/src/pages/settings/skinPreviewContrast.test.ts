@@ -48,7 +48,7 @@ const BLOCKS = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
  *
  * Source order is the whole cascade here: `:root` lays down the light default,
  * `[data-theme='dark']` the dark one, then the skin block, then the skin's own dark
- * block. Which is also why `badlen` needs no dark block of its own.
+ * block. Which is also why `tokyo-night`, the default, needs no block of its own.
  */
 function tokensFor(skin: string, mode: 'light' | 'dark'): Record<string, string> {
   const out: Record<string, string> = {};

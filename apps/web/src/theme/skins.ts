@@ -13,8 +13,10 @@ export interface Skin {
 
 export const SKINS = [
   {
+    // Renamed to Origins when Tokyo Night became the default; the id stays `badlen`
+    // because it is already in stored preferences, in index.css and in the tests.
     id: 'badlen',
-    label: 'Badlen',
+    label: 'Origins',
     modes: ['light', 'dark'],
   },
   {
@@ -75,4 +77,4 @@ export const SKINS = [
 ] as const satisfies readonly Skin[];
 
 export type SkinId = (typeof SKINS)[number]['id'];
-export const DEFAULT_SKIN: SkinId = 'badlen';
+export const DEFAULT_SKIN: SkinId = 'tokyo-night';

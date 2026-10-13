@@ -89,7 +89,7 @@ const SELECTOR = String.raw`(?::root|\[data-theme='dark'\]|\[data-skin='[a-z-]+'
  * Every token block of index.css, as selector -> declarations.
  *
  * A block can carry a comma-separated list of selectors, since the default palette is
- * written under `:root, [data-skin='badlen']` so that a preview box can ask for it by
+ * written under `:root, [data-skin='tokyo-night']` so that a preview box can ask for it by
  * name, and each of them is recorded against the same declarations.
  */
 function tokenBlocks(): Map<string, Record<string, string>> {
@@ -108,7 +108,7 @@ function tokenBlocks(): Map<string, Record<string, string>> {
 
 /**
  * The 24 palettes a reader can be in: every skin in both appearances, resolved the
- * way the cascade resolves them (later block wins). `badlen` is the default skin:
+ * way the cascade resolves them (later block wins). `tokyo-night` is the default skin:
  * its block is the `:root` one, so the chain starts and ends there.
  */
 function palettes(): { name: string; tokens: Record<string, string> }[] {
@@ -119,7 +119,7 @@ function palettes(): { name: string; tokens: Record<string, string> }[] {
       const chain = [
         ':root',
         ...(mode === 'dark' ? ["[data-theme='dark']"] : []),
-        ...(skin.id === 'badlen'
+        ...(skin.id === 'tokyo-night'
           ? []
           : [
               `[data-skin='${skin.id}']`,

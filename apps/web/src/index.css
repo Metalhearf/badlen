@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 /*
- * Badlen design tokens. Refined editorial-financial minimalism:
- * warm paper neutrals, one deep pine-green brand accent, terracotta for losses.
+ * Badlen design tokens. Tokyo Night is the default palette; the warm paper neutrals,
+ * pine green and terracotta the product shipped with live on as the `badlen` skin.
  * IBM Plex Sans (all text) / JetBrains Mono (all figures).
  */
 
@@ -28,50 +28,50 @@
  */
 
 /*
- * The default palette, and `badlen` named explicitly next to it.
+ * The default palette, and `tokyo-night` named explicitly next to it.
  *
  * The skins below are attribute selectors, so any element carrying `data-skin='<id>'`
  * gets that palette's tokens and not just the document, which is what the palette preview
- * in Settings leans on. `badlen` needs the second selector to join that game: reachable
- * only through `:root`, a preview box asking for it would keep the tokens of the skin
- * around it.
+ * in Settings leans on. `tokyo-night` needs the second selector to join that game:
+ * reachable only through `:root`, a preview box asking for it would keep the tokens of
+ * the skin around it.
+ *
+ * Which palette is written here is also the one the first frame is painted in, before
+ * React has put `data-skin` on the document: it has to be `DEFAULT_SKIN`, or the page
+ * flashes another palette on load.
  */
 :root,
-[data-skin='badlen'] {
-  --paper: #f6f4ef;
-  --surface: #fffdf8;
-  --surface-2: #f0ede4;
-  --ink: #1b1b17;
-  --ink-soft: #57564f;
-  --ink-faint: #6d6b62;
-  --line: #e4e0d7;
-  --line-strong: #d3cec1;
-  --line-field: color-mix(in srgb, var(--ink) 55%, var(--surface));
-  --tint-max: 50%;
+[data-skin='tokyo-night'] {
+  --paper: #e1e2e7;
+  --surface: #e9e9ee;
+  --surface-2: #d5d8e3;
+  --ink: #343b58;
+  --ink-soft: #535d86;
+  --ink-faint: #565d7e;
+  --line: #cdd0dd;
+  --line-strong: #bcc0d0;
+  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
+  --tint-max: 37%;
 
-  --brand: #1f6f53;
-  --brand-soft: #e7efe9;
-  --positive: #1f6f53;
-  --negative: #b4462f;
-  --gold: #886627;
+  --brand: #005bc2;
+  --brand-soft: #dde7fa;
+  --positive: #4b672b;
+  --negative: #bd0147;
+  --gold: #79592b;
 
-  /* Categorical palette for asset-class charts: saturated hues chosen so adjacent series
-     stay separable in normal and colour-blind vision. Liabilities get a hue of their own
-     rather than borrowing --negative, which is polarity and lands too close to crypto
-     under simulated colour blindness. */
-  --c-cash: #2a78d6;
-  --c-bonds: #eda100;
-  --c-equities: #1f6f53;
-  --c-crypto: #eb6834;
-  --c-real-estate: #6a4bd0;
-  --c-livret: #c24d84;
-  --c-other: #9a978c;
-  --c-liability: #ab4500;
-  --c-collectible: #0095b9;
+  --c-cash: #2e7de9;
+  --c-bonds: #8c6c3e;
+  --c-equities: #587539;
+  --c-crypto: #b15c00;
+  --c-real-estate: #7847bd;
+  --c-livret: #f52a65;
+  --c-other: #8990b3;
+  --c-liability: #a91d5d;
+  --c-collectible: #0084a7;
 
   --radius: 9px;
   --radius-sm: 6px;
-  --shadow-card: 0 1px 2px rgba(27, 27, 23, 0.04), 0 8px 24px -12px rgba(27, 27, 23, 0.12);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
 
   /*
    * The loading skeleton's two colours: the bar behind a word, and the crest of the wave
@@ -88,34 +88,34 @@
 }
 
 [data-theme='dark'] {
-  --paper: #121210;
-  --surface: #1a1a16;
-  --surface-2: #23231d;
-  --ink: #ece9df;
-  --ink-soft: #a3a092;
-  --ink-faint: #8c8a80;
-  --line: #2c2b25;
-  --line-strong: #3a382f;
-  --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
-  --tint-max: 50%;
+  --paper: #1a1b26;
+  --surface: #1f2335;
+  --surface-2: #24283b;
+  --ink: #c0caf5;
+  --ink-soft: #a9b1d6;
+  --ink-faint: #838dbb;
+  --line: #292e42;
+  --line-strong: #3b4261;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
+  --tint-max: 33%;
 
-  --brand: #57b394;
-  --brand-soft: #172621;
-  --positive: #57b394;
-  --negative: #dd8368;
-  --gold: #cba968;
+  --brand: #7aa2f7;
+  --brand-soft: #24283b;
+  --positive: #9ece6a;
+  --negative: #f7768e;
+  --gold: #e0af68;
 
-  --c-cash: #3987e5;
-  --c-bonds: #c98500;
-  --c-equities: #57b394;
-  --c-crypto: #d95926;
-  --c-real-estate: #9085e9;
-  --c-livret: #d44590;
-  --c-other: #a8a599;
-  --c-liability: #ffbc9e;
-  --c-collectible: #029ab1;
+  --c-cash: #7aa2f7;
+  --c-bonds: #e0af68;
+  --c-equities: #9ece6a;
+  --c-crypto: #ff9e64;
+  --c-real-estate: #bb9af7;
+  --c-livret: #ff007c;
+  --c-other: #565f89;
+  --c-liability: #ba5d61;
+  --c-collectible: #02d3c6;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 
   /* Dark has the room a light appearance does not: the wave brightens here. White rather
      than `--ink` so the crest is neutral against a warm or a tinted ink. */
@@ -190,60 +190,62 @@
   --shadow-card: 0 0 0 1px #3f3f46;
 }
 
-/* Tokyo Night, light (Day) + dark. */
-[data-skin='tokyo-night'] {
-  --paper: #e1e2e7;
-  --surface: #e9e9ee;
-  --surface-2: #d5d8e3;
-  --ink: #343b58;
-  --ink-soft: #535d86;
-  --ink-faint: #565d7e;
-  --line: #cdd0dd;
-  --line-strong: #bcc0d0;
-  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
-  --tint-max: 37%;
-  --brand: #005bc2;
-  --brand-soft: #dde7fa;
-  --positive: #4b672b;
-  --negative: #bd0147;
-  --gold: #79592b;
-  --c-cash: #2e7de9;
-  --c-bonds: #8c6c3e;
-  --c-equities: #587539;
-  --c-crypto: #b15c00;
-  --c-real-estate: #7847bd;
-  --c-livret: #f52a65;
-  --c-other: #8990b3;
-  --c-liability: #a91d5d;
-  --c-collectible: #0084a7;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
+/* The palette Badlen shipped with, labelled Origins in the picker (light + dark). */
+[data-skin='badlen'] {
+  --paper: #f6f4ef;
+  --surface: #fffdf8;
+  --surface-2: #f0ede4;
+  --ink: #1b1b17;
+  --ink-soft: #57564f;
+  --ink-faint: #6d6b62;
+  --line: #e4e0d7;
+  --line-strong: #d3cec1;
+  --line-field: color-mix(in srgb, var(--ink) 55%, var(--surface));
+  --tint-max: 50%;
+  --brand: #1f6f53;
+  --brand-soft: #e7efe9;
+  --positive: #1f6f53;
+  --negative: #b4462f;
+  --gold: #886627;
+  /* Liabilities get a hue of their own rather than borrowing --negative, which is
+     polarity and lands too close to crypto under simulated colour blindness. */
+  --c-cash: #2a78d6;
+  --c-bonds: #eda100;
+  --c-equities: #1f6f53;
+  --c-crypto: #eb6834;
+  --c-real-estate: #6a4bd0;
+  --c-livret: #c24d84;
+  --c-other: #9a978c;
+  --c-liability: #ab4500;
+  --c-collectible: #0095b9;
+  --shadow-card: 0 1px 2px rgba(27, 27, 23, 0.04), 0 8px 24px -12px rgba(27, 27, 23, 0.12);
 }
-[data-skin='tokyo-night'][data-theme='dark'] {
-  --paper: #1a1b26;
-  --surface: #1f2335;
-  --surface-2: #24283b;
-  --ink: #c0caf5;
-  --ink-soft: #a9b1d6;
-  --ink-faint: #838dbb;
-  --line: #292e42;
-  --line-strong: #3b4261;
-  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
-  --tint-max: 33%;
-  --brand: #7aa2f7;
-  --brand-soft: #24283b;
-  --positive: #9ece6a;
-  --negative: #f7768e;
-  --gold: #e0af68;
-  --c-cash: #7aa2f7;
-  --c-bonds: #e0af68;
-  --c-equities: #9ece6a;
-  --c-crypto: #ff9e64;
-  --c-real-estate: #bb9af7;
-  --c-livret: #ff007c;
-  --c-other: #565f89;
-  --c-liability: #ba5d61;
-  --c-collectible: #02d3c6;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+[data-skin='badlen'][data-theme='dark'] {
+  --paper: #121210;
+  --surface: #1a1a16;
+  --surface-2: #23231d;
+  --ink: #ece9df;
+  --ink-soft: #a3a092;
+  --ink-faint: #8c8a80;
+  --line: #2c2b25;
+  --line-strong: #3a382f;
+  --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
+  --tint-max: 50%;
+  --brand: #57b394;
+  --brand-soft: #172621;
+  --positive: #57b394;
+  --negative: #dd8368;
+  --gold: #cba968;
+  --c-cash: #3987e5;
+  --c-bonds: #c98500;
+  --c-equities: #57b394;
+  --c-crypto: #d95926;
+  --c-real-estate: #9085e9;
+  --c-livret: #d44590;
+  --c-other: #a8a599;
+  --c-liability: #ffbc9e;
+  --c-collectible: #029ab1;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
 
 /* Catppuccin, light (Latte) + dark (Mocha). */

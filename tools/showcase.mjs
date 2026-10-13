@@ -113,7 +113,7 @@ const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
 const UI_LANG = process.env.UI_LANG ?? 'fr';
 /** Appearance and palette, as `ThemeProvider` stores them. */
 const THEME = process.env.THEME ?? 'dark';
-const SKIN = process.env.SKIN ?? 'badlen';
+const SKIN = process.env.SKIN ?? 'tokyo-night';
 /** Where the images land. One directory per language, so two runs never overwrite. */
 const OUT_DIR = process.env.OUT_DIR ?? join(HERE, '../docs/showcase', UI_LANG);
 /** Unset means "the browser Playwright installed for itself", which is what the image has. */

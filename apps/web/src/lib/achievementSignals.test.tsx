@@ -6,7 +6,7 @@ import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { installMatchMedia } from '../test/matchMedia';
 import { achievementsFixture } from '../test/achievements';
-import { SKINS } from '../theme/skins';
+import { DEFAULT_SKIN, SKINS } from '../theme/skins';
 import { reloadModuleGraph } from '../test/modules';
 
 /**
@@ -104,7 +104,7 @@ describe('theme_picked: choosing a palette', () => {
     );
     expect(signalled()).toEqual([]);
 
-    const other = SKINS.find((s) => s.id !== 'badlen')!;
+    const other = SKINS.find((s) => s.id !== DEFAULT_SKIN)!;
     await act(async () => {
       fireEvent.change(screen.getByLabelText('Palette'), { target: { value: other.id } });
     });
