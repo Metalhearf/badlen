@@ -22,8 +22,14 @@
  * it cannot miss is the expensive case: an English page edited weeks ago whose French
  * side nobody came back to.
  *
+ * The other direction has a heading of its own: a French page touched after its English
+ * twin, which is how a correction made on one side only leaves the other saying something
+ * false. A translation caught up late looks exactly the same from here, so each pair is
+ * printed with the subject of its last French commit -- that is what tells the two apart.
+ *
  * `--check` exits 1 when anything is late, for whoever wants to wire it into a job of
- * their own. Without it the exit code is 0 whatever the report says.
+ * their own. Not on that last heading, for the reason above: catching a translation up is
+ * the correct act. Without it the exit code is 0 whatever the report says.
  */
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -66,23 +72,32 @@ const french = new Set(pages.filter((p) => p.startsWith(FR)));
 
 const missing = [];
 const stale = [];
+const ahead = [];
 let fresh = 0;
 for (const en of english) {
   const fr = frenchOf(en);
   if (!french.has(fr)) missing.push(en);
   else if ((dates.get(fr) ?? 0) < (dates.get(en) ?? 0)) stale.push({ en, fr });
+  else if ((dates.get(fr) ?? 0) > (dates.get(en) ?? 0)) ahead.push({ en, fr });
   else fresh += 1;
 }
 /** A French page whose English original was renamed or deleted: served, and about nothing. */
 const orphans = [...french].filter((fr) => !english.includes(englishOf(fr)));
 
 const name = (p) => p.slice(CONTENT.length + 1);
+const subject = (p) => git('log', '-1', '--format=%s', '--', p).trim();
 if (stale.length) {
   console.log(`\n${stale.length} page(s) en retard sur l'anglais :`);
   for (const { en, fr } of stale.sort((a, b) => dates.get(a.en) - dates.get(b.en))) {
     console.log(
       `  ${name(en).padEnd(44)} anglais ${day(dates.get(en))}  français ${day(dates.get(fr))}`,
     );
+  }
+}
+if (ahead.length) {
+  console.log(`\n${ahead.length} page(s) française(s) corrigée(s) après leur anglaise :`);
+  for (const { fr } of ahead.sort((a, b) => dates.get(b.fr) - dates.get(a.fr))) {
+    console.log(`  ${name(fr).padEnd(44)} français ${day(dates.get(fr))}  ${subject(fr)}`);
   }
 }
 if (missing.length) {
@@ -96,7 +111,7 @@ if (orphans.length) {
 
 console.log(
   `\n${english.length} pages anglaises · ${fresh} à jour · ${stale.length} en retard · ` +
-    `${missing.length} à traduire · ${orphans.length} orpheline(s)`,
+    `${missing.length} à traduire · ${ahead.length} française(s) en avance · ${orphans.length} orpheline(s)`,
 );
 
 if (process.argv.includes('--check') && stale.length + missing.length + orphans.length > 0) {
