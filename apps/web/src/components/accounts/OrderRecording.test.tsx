@@ -58,21 +58,21 @@ function line(over: Partial<PositionRow> = {}): PositionRow {
     accountName: 'PEA Parquet Direct',
     accountType: 'pea',
     accountOpenedAt: null,
-    quantity: 100,
+    quantity: '100',
     quantityFromLots: false,
-    costBasis: 15000,
-    costBasisUnit: 150,
-    price: 200,
-    value: 20000,
+    costBasis: '15000.00',
+    costBasisUnit: '150.00',
+    price: '200',
+    value: '20000.00',
     priceDate: '2026-08-14',
     worthlessAt: null,
     quoteCurrency: null,
     weight: 100,
-    gainAbs: 5000,
+    gainAbs: '5000.00',
     gainPct: 33.33,
     feesTotal: null,
     feesFromLots: false,
-    spark: [19000, 20000],
+    spark: ['19000.00', '20000.00'],
     editable: {
       quantity: '100',
       costBasis: '15000.00',
@@ -308,7 +308,7 @@ describe('recording an order from that tab', () => {
  */
 describe('what the line carries is on screen, before and after', () => {
   it('shows the quantity, the invested amount and the fees of the chosen line', async () => {
-    serve({ lines: () => [line({ feesTotal: 24 })] });
+    serve({ lines: () => [line({ feesTotal: '24.00' })] });
     const dialog = await openDialog();
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
@@ -323,7 +323,7 @@ describe('what the line carries is on screen, before and after', () => {
     // will: 100 units typed by hand, then 12 decided by the dated order alone.
     let recorded = false;
     serve({
-      lines: () => (recorded ? [line({ quantity: 12, quantityFromLots: true })] : [line()]),
+      lines: () => (recorded ? [line({ quantity: '12', quantityFromLots: true })] : [line()]),
     });
     post.mockImplementation(() => {
       recorded = true;
@@ -353,7 +353,7 @@ describe('the switch of the first lot is announced here too', () => {
   });
 
   it('stops warning once the lots already decide the quantity', async () => {
-    serve({ lines: () => [line({ quantity: 12, quantityFromLots: true })] });
+    serve({ lines: () => [line({ quantity: '12', quantityFromLots: true })] });
     const dialog = await openDialog();
 
     expect(dialog.textContent).not.toContain('Dès votre premier lot');

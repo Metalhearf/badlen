@@ -231,7 +231,7 @@ export function AccountDistribution({
       .map<DistributionItem>((p) => ({
         key: p.id,
         label: p.name,
-        amount: p.value === null ? null : String(p.value),
+        amount: p.value,
         reason: lineReason(p, t),
       }));
     /* The cash is a share like any other: outside the ring it would make this one divide a

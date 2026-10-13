@@ -33,7 +33,7 @@ export const INVESTED_KINDS = ['etf', 'fund', 'stock'];
 /** One line the projection weighs: what it is worth, and what it declares it costs. */
 export interface RatedLine {
   /** EUR, or null when the line has no known price. It is then outside the base. */
-  value: number | null;
+  value: Decimal.Value | null;
   /** Ongoing charge as a percentage per year, or null when nobody entered one. */
   ter: number | null;
 }

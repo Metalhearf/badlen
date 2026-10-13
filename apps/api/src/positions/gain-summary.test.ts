@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sumAmounts } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { PositionsService } from './positions.service';
 
@@ -136,13 +137,13 @@ describe('the unrealized total of the positions page', () => {
     const res = await service(db).computeForUser(USER);
 
     // Each row shows a cent, because half a cent has to be drawn as something.
-    expect(res.positions.map((p) => p.gainAbs)).toEqual([0.01, 0.01, 0.01]);
+    expect(res.positions.map((p) => p.gainAbs)).toEqual(['0.01', '0.01', '0.01']);
     // And the total is those three cents. The exact sum is 0.015, which rounds to two,
     // and two is what this used to answer, the more accurate of the two figures, and
     // the one that reads as an error, because the reader has the three rows in front of
     // them. A valuation becomes an amount when the response states it, `gainAbs` is
     // where that happens for a line, and adding amounts rounds nothing again.
-    expect(res.summary.unrealized).toBe(0.03);
+    expect(res.summary.unrealized).toBe('0.03');
     // The other two stay null: no dated lot on file means nothing was sold, which is
     // unknown and not zero, and the combined total is unknown with it.
     expect(res.summary.realized).toBeNull();
@@ -178,11 +179,10 @@ describe('the unrealized total of the positions page', () => {
 
     const res = await service(db).computeForUser(USER);
 
-    const rows = res.positions.map((p) => p.gainAbs as number);
+    const rows = res.positions.map((p) => p.gainAbs!);
     expect(rows).toHaveLength(60);
-    const summed = Math.round(rows.reduce((s, g) => s + g, 0) * 100) / 100;
-    expect(res.summary.unrealized).toBe(summed);
-    expect(res.summary.unrealized).toBe(0.6);
+    expect(res.summary.unrealized).toBe(sumAmounts(rows));
+    expect(res.summary.unrealized).toBe('0.60');
   });
 });
 
@@ -202,10 +202,10 @@ describe('the realized total of the positions page', () => {
 
     const res = await service(db).computeForUser(USER);
 
-    expect(res.summary.realized).toBe(1.83);
+    expect(res.summary.realized).toBe('1.83');
     // On no line, so on no row of the table: there is nothing left to hold.
     expect(res.positions).toEqual([]);
-    expect(res.summary.unrealized).toBe(0);
+    expect(res.summary.unrealized).toBe('0.00');
   });
 
   it('keeps such a lot out of every other figure', async () => {
@@ -227,10 +227,10 @@ describe('the realized total of the positions page', () => {
 
     const row = (await service(db).computeForUser(USER)).positions[0]!;
 
-    expect(row.quantity).toBe(1);
+    expect(row.quantity).toBe('1');
     expect(row.quantityFromLots).toBe(false);
-    expect(row.costBasis).toBe(90);
-    expect(row.gainAbs).toBe(10);
+    expect(row.costBasis).toBe('90.00');
+    expect(row.gainAbs).toBe('10.00');
     expect(row.feesTotal).toBeNull();
   });
 
@@ -250,7 +250,7 @@ describe('the realized total of the positions page', () => {
 
     const res = await service(db).computeForUser(USER);
 
-    expect(res.summary.realized).toBe(0);
+    expect(res.summary.realized).toBe('0.00');
   });
 
   it('is silent about a lot that names no security at all', async () => {
@@ -269,6 +269,6 @@ describe('the realized total of the positions page', () => {
 
     const res = await service(db).computeForUser(USER);
 
-    expect(res.summary.realized).toBe(0);
+    expect(res.summary.realized).toBe('0.00');
   });
 });

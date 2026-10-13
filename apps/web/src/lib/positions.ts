@@ -27,15 +27,18 @@ export interface PositionRow {
   // How many units are held, and whether that figure is the signed sum of the line's
   // dated lots or the quantity somebody typed. As soon as a lot exists the lots decide,
   // and the screen has to say so rather than let the number change on its own.
-  quantity: number;
+  // Decimal strings, like every amount and every quantity this route states: a quantity
+  // of coins has eighteen decimals and a JSON number is a double, which drops the last
+  // three of them.
+  quantity: string;
   quantityFromLots: boolean;
   /** What the held units cost in total, and per unit. Both from the lots when there are any. */
-  costBasis: number | null;
-  costBasisUnit: number | null;
+  costBasis: string | null;
+  costBasisUnit: string | null;
   // Null when no price is known for the security: the line cannot be valued, and
   // saying zero would read as a line that is worth nothing.
-  price: number | null;
-  value: number | null;
+  price: string | null;
+  value: string | null;
   priceDate: string | null;
   // The day the reader declared the line worth nothing, null when they never did.
   // On such a line there is no price and the value is a real zero: the only place
@@ -48,14 +51,14 @@ export interface PositionRow {
   // rounded once, where it is shown. Null when the lines are worth nothing together,
   // which is a book with no denominator rather than a line that weighs nothing.
   weight: number | null;
-  gainAbs: number | null;
+  gainAbs: string | null;
   gainPct: number | null;
-  feesTotal: number | null;
+  feesTotal: string | null;
   // Whether that brokerage is the lots' own sum or the amount typed on the line. Its own
   // flag beside `quantityFromLots`, because a lot states a fee only when whoever filed it
   // had one: a line whose lots decide what it holds can still owe its fees to the box.
   feesFromLots: boolean;
-  spark: number[];
+  spark: string[];
   // The stored values the correction form starts from, never the rounded ones above.
   editable: EditableHolding;
 }
@@ -88,12 +91,12 @@ export interface PositionDetail {
  */
 export interface PositionsData {
   // realized and total are null when no dated lot is on file: unknown, not zero.
-  summary: { unrealized: number; realized: number | null; total: number | null };
+  summary: { unrealized: string; realized: string | null; total: string | null };
   positions: PositionRow[];
   pricing: Pricing;
 }
 
 /** A quantity of shares or coins: up to 4 decimals, in the reader's punctuation. */
-export function formatQty(q: number): string {
-  return formatNumber(q, { maxDecimals: 4 });
+export function formatQty(q: string): string {
+  return formatNumber(Number(q), { maxDecimals: 4 });
 }

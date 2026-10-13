@@ -51,12 +51,12 @@ function line(over: Record<string, unknown>) {
     accountName: 'PEA Banque du Toucan',
     accountType: 'pea',
     accountOpenedAt: null,
-    quantity: 42.5,
+    quantity: '42.5',
     quantityFromLots: false,
     costBasis: null,
     costBasisUnit: null,
-    price: 188.14,
-    value: 6000,
+    price: '188.14',
+    value: '6000.00',
     priceDate: '2026-08-07',
     worthlessAt: null,
     quoteCurrency: null,
@@ -85,7 +85,7 @@ function groupOf(accounts: ReturnType<typeof account>[], key: string) {
 
 function positions(rows: ReturnType<typeof line>[]) {
   return {
-    summary: { unrealized: 0, realized: null, total: null },
+    summary: { unrealized: '0.00', realized: null, total: null },
     movements: [],
     pricing: { pricedHoldings: rows.length, unpricedHoldings: 0, asOf: null },
     positions: rows,
@@ -312,9 +312,9 @@ describe('the distribution of one account', () => {
     get.mockResolvedValue(
       positions([
         line({}),
-        line({ id: 'pos-2', name: 'Air Solide', value: 2000 }),
+        line({ id: 'pos-2', name: 'Air Solide', value: '2000.00' }),
         // A line of another account, which must weigh in no share here.
-        line({ id: 'pos-3', name: 'Bitcoin', accountId: 'acc-9', value: 50000 }),
+        line({ id: 'pos-3', name: 'Bitcoin', accountId: 'acc-9', value: '50000.00' }),
       ]),
     );
     const { container } = renderCard(<AccountDistribution account={account({})} />);
@@ -331,7 +331,7 @@ describe('the distribution of one account', () => {
     get.mockResolvedValue(
       positions([
         line({}),
-        line({ id: 'pos-2', name: 'Air Solide', value: 2000 }),
+        line({ id: 'pos-2', name: 'Air Solide', value: '2000.00' }),
         line({ id: 'pos-3', name: 'Obligation X', price: null, value: null }),
       ]),
     );
@@ -348,7 +348,7 @@ describe('the distribution of one account', () => {
   // to the amount the heading announces.
   it("gives the account's cash its share of the ring, and warns about nothing", async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: '2000.00' })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '1000.00' })} />,
@@ -365,7 +365,7 @@ describe('the distribution of one account', () => {
   // entry nobody can read.
   it('draws no share for an empty pocket', async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: '2000.00' })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ balanceAsOf: '2026-07-31', cashEur: '0.00' })} />,
@@ -380,7 +380,7 @@ describe('the distribution of one account', () => {
   // contract is a stated balance and nothing else, and calling it cash would invent one.
   it('speaks of a stated balance where the account carries no cash pocket', async () => {
     get.mockResolvedValue(
-      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: 2000 })]),
+      positions([line({}), line({ id: 'pos-2', name: 'Air Solide', value: '2000.00' })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ type: 'av', balanceAsOf: '2026-07-31' })} />,
@@ -394,7 +394,7 @@ describe('the distribution of one account', () => {
     get.mockResolvedValue(
       positions(
         Array.from({ length: 12 }, (_, i) =>
-          line({ id: `pos-${i}`, name: `Ligne ${i}`, value: 1000 - i * 10 }),
+          line({ id: `pos-${i}`, name: `Ligne ${i}`, value: (1000 - i * 10).toFixed(2) }),
         ),
       ),
     );

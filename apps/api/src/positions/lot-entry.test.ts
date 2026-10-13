@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { sumAmounts } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { PositionsController } from './positions.controller';
 import { PositionsService } from './positions.service';
@@ -376,8 +377,8 @@ describe('What the entered lots unlock', () => {
     const after = await api.list(me);
     // Average cost of twelve units bought for 2280 + 2400 = 4680, so 390 each. Two sold
     // at 460 realized 2 x 70.
-    expect(after.summary.realized).toBe(140);
-    expect(after.summary.total).toBe(after.summary.unrealized + 140);
+    expect(after.summary.realized).toBe('140.00');
+    expect(after.summary.total).toBe(sumAmounts([after.summary.unrealized, '140']));
   });
 
   it('the cost basis and the unit cost come from the lots, and the gain with them', async () => {
@@ -386,19 +387,19 @@ describe('What the entered lots unlock', () => {
     // Typed by hand: ten units for 4000, so a unit cost of 400 against a price of 500.
     let row = (await api.list(me)).positions[0]!;
     expect(row.quantityFromLots).toBe(false);
-    expect(row.costBasis).toBe(4000);
-    expect(row.costBasisUnit).toBe(400);
+    expect(row.costBasis).toBe('4000.00');
+    expect(row.costBasisUnit).toBe('400.00');
 
     await threeLots(db);
     row = (await api.list(me)).positions[0]!;
     // Twelve units bought for 4680, so 390 each; the sale of two takes 780 of cost out and
     // leaves ten units at 390. Nothing of the 4000 typed by hand is read any more.
     expect(row.quantityFromLots).toBe(true);
-    expect(row.quantity).toBe(10);
-    expect(row.costBasis).toBe(3900);
-    expect(row.costBasisUnit).toBe(390);
+    expect(row.quantity).toBe('10');
+    expect(row.costBasis).toBe('3900.00');
+    expect(row.costBasisUnit).toBe('390.00');
     // And the gain is the value of those ten units against what those ten units cost.
-    expect(row.gainAbs).toBe(5000 - 3900);
+    expect(row.gainAbs).toBe('1100.00');
     // The amount typed is untouched underneath, ready to come back.
     expect(row.editable.costBasis).toBe('4000.00');
   });
@@ -415,9 +416,9 @@ describe('What the entered lots unlock', () => {
     for (const lot of order) await api.removeLot(me, 'hold-pea', lot.id);
     const row = (await api.list(me)).positions[0]!;
     expect(row.quantityFromLots).toBe(false);
-    expect(row.quantity).toBe(10);
-    expect(row.costBasis).toBe(4000);
-    expect(row.costBasisUnit).toBe(400);
+    expect(row.quantity).toBe('10');
+    expect(row.costBasis).toBe('4000.00');
+    expect(row.costBasisUnit).toBe('400.00');
   });
 
   it("the line's curve starts at its first buy, not at the first known quote", async () => {
@@ -460,7 +461,7 @@ describe('What the entered lots unlock', () => {
     await threeLots(db);
     const row = (await api.list(me)).positions[0]!;
     // Same three prices as the curve, and the same quantities behind them.
-    expect(row.spark).toEqual([4800, 4500, 5000]);
+    expect(row.spark).toEqual(['4800.00', '4500.00', '5000.00']);
   });
 
   it('serves the lots with what it takes to correct them one by one', async () => {

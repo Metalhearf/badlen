@@ -45,21 +45,21 @@ const LINE = {
   accountName: 'Assurance-vie Sérénix',
   accountType: 'av',
   accountOpenedAt: '2015-01-01',
-  quantity: 100,
+  quantity: '100',
   quantityFromLots: false,
-  costBasis: 15000,
-  costBasisUnit: 150,
-  price: 200,
-  value: 20000,
+  costBasis: '15000.00',
+  costBasisUnit: '150.00',
+  price: '200',
+  value: '20000.00',
   priceDate: '2026-08-14',
   worthlessAt: null,
   quoteCurrency: null,
   weight: 100,
-  gainAbs: 5000,
+  gainAbs: '5000.00',
   gainPct: 33.33,
   feesTotal: null,
   feesFromLots: false,
-  spark: [19000, 20000],
+  spark: ['19000.00', '20000.00'],
   editable: {
     quantity: '100',
     costBasis: '15000.00',
@@ -74,7 +74,7 @@ function positions(lines: unknown[] = [LINE]) {
   get.mockImplementation((path: string) => {
     if (path === '/positions') {
       return Promise.resolve({
-        summary: { unrealized: 5000, realized: null, total: null },
+        summary: { unrealized: '5000.00', realized: null, total: null },
         positions: lines,
         pricing: { pricedHoldings: lines.length, unpricedHoldings: 0, asOf: null },
       });
@@ -282,7 +282,15 @@ describe('the tax rates of an account', () => {
    * can set before buying.
    */
   it('announces no estimate when there is none, and is still settable', async () => {
-    positions([{ ...LINE, costBasis: 30000, costBasisUnit: 300, gainAbs: -10000, gainPct: -33.3 }]);
+    positions([
+      {
+        ...LINE,
+        costBasis: '30000.00',
+        costBasisUnit: '300.00',
+        gainAbs: '-10000.00',
+        gainPct: -33.3,
+      },
+    ]);
     const { container } = renderTab({});
     await settle();
 

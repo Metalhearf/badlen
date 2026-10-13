@@ -220,14 +220,15 @@ export class FeesService {
     // One gate for the fees and for the base they are divided by: see `invested-book.ts`.
     for (const p of positions) {
       if (!isInvestedLine(p)) continue;
-      if (p.feesTotal) {
-        holdingsFees = holdingsFees.plus(p.feesTotal);
+      const lineFees = p.feesTotal === null ? null : new Decimal(p.feesTotal);
+      if (lineFees && !lineFees.isZero()) {
+        holdingsFees = holdingsFees.plus(lineFees);
         const acc = byAccount.get(p.accountId) ?? {
           name: p.accountName,
           category: categoryOf.get(p.accountId) ?? 'autre',
           fees: new Decimal(0),
         };
-        acc.fees = acc.fees.plus(p.feesTotal);
+        acc.fees = acc.fees.plus(lineFees);
         byAccount.set(p.accountId, acc);
       }
       const annualCost =
@@ -238,7 +239,10 @@ export class FeesService {
         name: p.name,
         accountName: p.accountName,
         ter: p.ter,
-        value: p.value,
+        // This page states its amounts as numbers; the positions route states them as
+        // decimal strings. `round2` is the conversion, and it rounds nothing: the figure
+        // is already to the cent.
+        value: p.value === null ? null : round2(p.value),
         annualCost: annualCost ? round2(annualCost) : null,
       });
     }

@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from './accounts.service';
+import { PositionsService } from '../positions/positions.service';
 
 /**
  * What the column really does with an amount, against a real PostgreSQL.
@@ -10,9 +11,9 @@ import { AccountsService } from './accounts.service';
  * `line-creation.test.ts` proves the half that belongs to this code: the accepted shape,
  * the conversion of a number, and the string handed to the Prisma client as it is. The
  * other half is written in the column type and no double can settle it: whether an
- * eighteen-decimal string arrives whole, what one decimal too many becomes, and what
- * happens when an amount is wider than its column. Three decisions rest on those three
- * answers, so all three are measured here rather than assumed.
+ * eighteen-decimal string arrives whole, whether it comes back whole, what one decimal too
+ * many becomes, and what happens when an amount is wider than its column. Four decisions
+ * rest on those four answers, so all four are measured here rather than assumed.
  *
  * Skipped while `LIVE_DB_URL` is unset. From the repository root, with a free port and a
  * container of your own so the running instance is never touched:
@@ -32,6 +33,7 @@ const unreachable = null as never;
 
 let prisma: PrismaClient;
 let accounts: AccountsService;
+let positions: PositionsService;
 let userId = '';
 let accountId = '';
 
@@ -57,6 +59,7 @@ beforeAll(async () => {
     unreachable,
     unreachable,
   );
+  positions = new PositionsService(prisma as unknown as PrismaService, unreachable);
   const user = await prisma.user.create({
     data: { email: `decimals-${Date.now()}@example.test`, passwordHash: 'x', username: 'dec' },
   });
@@ -85,6 +88,15 @@ describe.skipIf(!LIVE_DB_URL)('Ce que la colonne garde vraiment', () => {
     // Decimal(38,18): the eighteenth decimal is the last one the column has room for,
     // and the reason the pattern stops there rather than at an arbitrary count.
     expect(await stored('Holding', 'quantity', holding.id)).toBe(exact);
+
+    // And the way back, which is the half a write-only check cannot see: the positions
+    // route states the quantity as a decimal string, so the figure the reader typed is
+    // the figure they are given. As a JSON number it came back 0.12345678901234568,
+    // three digits short, because a number is a double by the time anything reads it.
+    const row = (await positions.computeForUser(userId)).positions.find(
+      (p) => p.id === holding.id,
+    )!;
+    expect(row.quantity).toBe(exact);
   });
 
   it('rounds one decimal too many instead of refusing, which is why the figure is quantized', async () => {

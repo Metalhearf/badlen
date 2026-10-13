@@ -428,7 +428,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     expect(mute.priceDate).toBeNull();
 
     const ok = res.positions.find((p) => p.id === 'h-ok')!;
-    expect(ok.value).toBe(1500);
+    expect(ok.value).toBe('1500.00');
     expect(ok.priceDate).toBe('2026-07-20');
 
     expect(res.pricing).toEqual({
@@ -462,7 +462,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     // both on the line and in the unrealized total under it.
     expect(res.positions[0]!.gainAbs).toBeNull();
     expect(res.positions[0]!.gainPct).toBeNull();
-    expect(res.summary.unrealized).toBe(0);
+    expect(res.summary.unrealized).toBe('0.00');
   });
 });
 

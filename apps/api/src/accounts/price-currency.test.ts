@@ -313,7 +313,7 @@ describe('the positions page carries the reason row by row', () => {
       [{ assetId: 'a1', price: new Decimal('100'), date: new Date('2026-07-30') }],
     );
     expect(res.positions[0]!.quoteCurrency).toBe('USD');
-    expect(res.positions[0]!.value).toBe(1000);
+    expect(res.positions[0]!.value).toBe('1000.00');
     expect(res.pricing.foreignCurrency).toEqual([]);
   });
 });

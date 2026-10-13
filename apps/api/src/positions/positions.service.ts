@@ -58,20 +58,20 @@ interface PositionRow {
    * The two travel together: a quantity from the lots beside a cost from the form gives a
    * unit cost that describes neither.
    */
-  quantity: number;
+  quantity: string;
   quantityFromLots: boolean;
   /**
    * What the held units cost in total, and what one of them cost. The total is what the
    * correction form's box holds, so it is sent rather than reconstructed from the rounded
    * unit cost: a product of two rounded figures is not the figure.
    */
-  costBasis: number | null;
-  costBasisUnit: number | null; // PRU = costBasis / quantity
+  costBasis: string | null;
+  costBasisUnit: string | null; // PRU = costBasis / quantity
   // Latest unit price ("cours") and the line's value, both null when no price is
   // known for the security. Null, not zero: a zero here would read as a line
   // that is worth nothing, which is a different fact from a line we cannot value.
-  price: number | null;
-  value: number | null;
+  price: string | null;
+  value: string | null;
   priceDate: string | null; // day the price is from (YYYY-MM-DD), so its age shows
   /**
    * The day the reader declared this line worth nothing, null when nothing was declared.
@@ -99,7 +99,7 @@ interface PositionRow {
    * valued at all on how well spread they were.
    */
   weight: number | null;
-  gainAbs: number | null;
+  gainAbs: string | null;
   gainPct: number | null;
   /**
    * The cumulative brokerage this line has paid, in euros; null when nothing states any.
@@ -119,15 +119,15 @@ interface PositionRow {
    * `feesTotal` and `ter` off this same row as disjoint quantities, one summed into the fees
    * already paid, the other multiplied by `value` into a forward annual cost.
    */
-  feesTotal: number | null;
+  feesTotal: string | null;
   /** True when a lot of this line states a fee, so `feesTotal` is the lots' own sum. */
   feesFromLots: boolean;
-  spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
+  spark: string[]; // quantity*price since acquisition, downsampled, oldest -> newest
   /**
-   * What the correction form prefills with: the stored values, as the strings they are
-   * in their Decimal columns. The numbers above are rounded for display (`costBasisUnit`
-   * is a division, `quantity` a float), so editing from them would round the line every
-   * time somebody opened the form and saved it back unchanged.
+   * What the correction form prefills with: the stored columns, as the strings they are.
+   * The figures above are the lots' own as soon as the line carries one, and the amounts
+   * among them are stated to the cent, so editing from them would write the lots'
+   * quantity into the stated column the first time somebody saved the form.
    */
   editable: {
     /**
@@ -168,10 +168,10 @@ export interface Movement {
    */
   name: string | null;
   accountName: string;
-  quantity: number;
-  unitPrice: number;
+  quantity: string;
+  unitPrice: string;
   /** Gross cost (buy) or gross proceeds (sell), in the account's currency. */
-  amount: number;
+  amount: string;
 }
 
 export interface PositionsResponse {
@@ -186,13 +186,13 @@ export interface PositionsResponse {
    * money that changed hands.
    *
    * `unrealized` is the sum of the per-line gains as this response states them, to the
-   * cent, and deliberately not `round2` of the exact sum. A valuation becomes an amount
+   * cent, and deliberately not the exact sum rounded. A valuation becomes an amount
    * the moment this response states it, so each line is rounded exactly once and adding
    * those amounts rounds nothing a second time. Rounding the exact sum instead quantises
    * the same money twice, and the card and the Total row of the table under it then differ
    * by a cent on one screen.
    */
-  summary: { unrealized: number; realized: number | null; total: number | null };
+  summary: { unrealized: string; realized: string | null; total: string | null };
   positions: PositionRow[];
   /**
    * The most recent dated orders, newest first, capped at MOVEMENTS_SHOWN. Empty
@@ -336,12 +336,12 @@ export class PositionsService {
     return {
       summary: {
         // `unrealized` is already a whole number of cents: it is the sum of figures this
-        // response states. `round2` here is the Decimal-to-number conversion and not a
-        // second rounding. `realized` has no published parts on any screen: it is over
-        // round trips whose lines are gone, so it is rounded where it is stated, once.
-        unrealized: round2(unrealized),
-        realized: realized === null ? null : round2(realized),
-        total: realized === null ? null : round2(unrealized.plus(new Decimal(round2(realized)))),
+        // response states, so `toFixed(2)` writes it rather than rounds it. `realized`
+        // has no published parts on any screen: it is over round trips whose lines are
+        // gone, so it is rounded where it is stated, once.
+        unrealized: unrealized.toFixed(2),
+        realized: realized === null ? null : realized.toFixed(2),
+        total: realized === null ? null : unrealized.plus(realized.toFixed(2)).toFixed(2),
       },
       positions,
       movements,
@@ -409,9 +409,9 @@ export class PositionsService {
       // above names it, so the two lists say the same word about the same line.
       name: t.asset?.name ?? t.securityName ?? null,
       accountName: t.account.name,
-      quantity: Number(t.quantity.toString()),
-      unitPrice: round2(new Decimal(t.unitPrice.toString())),
-      amount: round2(new Decimal(t.amount.toString())),
+      quantity: new Decimal(t.quantity.toString()).toFixed(),
+      unitPrice: new Decimal(t.unitPrice.toString()).toFixed(),
+      amount: new Decimal(t.amount.toString()).toFixed(2),
     }));
   }
 
@@ -583,20 +583,20 @@ function sparklineOf(
   line: Array<[number, Decimal]> | undefined,
   qty: Decimal,
   worthless: boolean,
-): number[] {
+): string[] {
   const acq = line?.[0]?.[0];
   const since = acq !== undefined ? prices.filter((r) => r.date.getTime() >= acq) : prices;
   const window = since.length ? since : prices;
   const heldAt = line ? lotAccumulator(line) : null;
   const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) => {
     const at = heldAt ? heldAt(r.date.getTime()) : qty;
-    return round2(at.mul(new Decimal(r.price.toString())));
+    return at.mul(new Decimal(r.price.toString())).toFixed(2);
   });
   // A declared-dead line ends at zero. Its stored prices stop on the last day the
   // security still quoted, so without this the curve ends on the value it had
   // before it died, next to a row that says the line is worth nothing. The fall
   // is the history the reader kept the line for.
-  if (worthless) spark.push(0);
+  if (worthless) spark.push('0.00');
   return spark;
 }
 
@@ -645,12 +645,15 @@ function valueLine(
     accountType: h.account.type,
     accountOpenedAt: h.account.openedAt ? ymd(h.account.openedAt) : null,
     ter: h.asset.ter != null ? Number(h.asset.ter) : null,
-    quantity: qty.toNumber(),
+    quantity: qty.toFixed(),
     quantityFromLots: fromLots,
-    costBasis: costBasis ? round2(costBasis) : null,
-    costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
-    price: latest ? round2(price) : null,
-    value: latest || worthless ? round2(value) : null,
+    costBasis: costBasis ? costBasis.toFixed(2) : null,
+    costBasisUnit: costBasisUnit ? costBasisUnit.toFixed(2) : null,
+    // The price keeps every decimal it is stored with, where the amounts around it are
+    // stated to the cent: a coin quoted at 0.00000012 is a real price and rounding it
+    // to two decimals reads as a line that costs nothing.
+    price: latest ? price.toFixed() : null,
+    value: latest || worthless ? value.toFixed(2) : null,
     priceDate: latest ? ymd(latest.date) : null,
     worthlessAt: h.worthlessAt ? ymd(h.worthlessAt) : null,
     // Silent on a declared-dead line: the currency it quotes in is not why it is
@@ -658,9 +661,9 @@ function valueLine(
     // would change nothing.
     quoteCurrency: worthless || isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
     weight: null, // filled by weighLines, once the total is known
-    gainAbs: gainAbs ? round2(gainAbs) : null,
+    gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
     gainPct,
-    feesTotal: fees === null ? null : round2(fees),
+    feesTotal: fees === null ? null : fees.toFixed(2),
     feesFromLots,
     spark: sparklineOf(prices, series.get(lotKey(h.accountId, h.assetId)), qty, worthless),
     editable: {

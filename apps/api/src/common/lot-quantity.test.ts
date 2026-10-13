@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
+import { subtractAmounts } from '@badlen/shared';
 import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
@@ -149,9 +150,9 @@ describe('With no lot at all, the stated quantity stays the truth', () => {
   it('the line is held in the stated quantity, and says so', async () => {
     const db = world();
     const row = (await screens(db).positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(10);
+    expect(row.quantity).toBe('10');
     expect(row.quantityFromLots).toBe(false);
-    expect(row.value).toBe(5000);
+    expect(row.value).toBe('5000.00');
   });
 
   it('the account valuation counts the same quantity', async () => {
@@ -173,9 +174,9 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     const { positions } = screens(db);
     await twelveInLots(positions);
     const row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(12);
+    expect(row.quantity).toBe('12');
     expect(row.quantityFromLots).toBe(true);
-    expect(row.value).toBe(6000);
+    expect(row.value).toBe('6000.00');
   });
 
   it('the account valuation follows, so the two screens cannot contradict each other', async () => {
@@ -198,7 +199,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
       unitPrice: '380',
     });
     const row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(2);
+    expect(row.quantity).toBe('2');
     expect(row.quantityFromLots).toBe(true);
   });
 
@@ -273,7 +274,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     // is what comes back the day no lot states a fee any more.
     expect(db.rows('holding')[0]!.feesTotal).toBe('7.50');
     // And the line answers what its lots say, which is the two euros one of them states.
-    expect((await positions.list(me)).positions[0]!.feesTotal).toBe(2);
+    expect((await positions.list(me)).positions[0]!.feesTotal).toBe('2.00');
   });
 
   it('the stated fees are still written while no lot states any', async () => {
@@ -287,7 +288,7 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' });
     expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
     const row = (await positions.list(me)).positions[0]!;
-    expect(row.feesTotal).toBe(9.9);
+    expect(row.feesTotal).toBe('9.90');
     // The other two are still the lots', and the row says which of the two flags answered.
     expect(row.quantityFromLots).toBe(true);
     expect(row.feesFromLots).toBe(false);
@@ -304,8 +305,8 @@ describe('As soon as one lot exists, the quantity comes from the lots', () => {
       unitPrice: '460',
     });
     const row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(0);
-    expect(row.value).toBe(0);
+    expect(row.quantity).toBe('0');
+    expect(row.value).toBe('0.00');
   });
 });
 
@@ -317,14 +318,14 @@ describe('Deleting the last lot hands the line back to its stated quantity', () 
     await positions.removeLot(me, 'hold-pea', first!);
     // One lot left: still the lots' answer, six units.
     let row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(6);
+    expect(row.quantity).toBe('6');
     expect(row.quantityFromLots).toBe(true);
 
     await positions.removeLot(me, 'hold-pea', second!);
     row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(10);
+    expect(row.quantity).toBe('10');
     expect(row.quantityFromLots).toBe(false);
-    expect(row.value).toBe(5000);
+    expect(row.value).toBe('5000.00');
   });
 
   it('the valuation comes back with it', async () => {
@@ -395,8 +396,8 @@ describe("A line's lots count for that line alone", () => {
     });
     const rows = (await positions.list(me)).positions;
     const byId = new Map(rows.map((r) => [r.id, r]));
-    expect(byId.get('hold-pea')!.quantity).toBe(12);
-    expect(byId.get('hold-cto')!.quantity).toBe(4);
+    expect(byId.get('hold-pea')!.quantity).toBe('12');
+    expect(byId.get('hold-cto')!.quantity).toBe('4');
   });
 
   it('and a line with no lot keeps its stated quantity when its neighbour has some', async () => {
@@ -418,7 +419,7 @@ describe("A line's lots count for that line alone", () => {
     const { positions } = screens(db);
     await twelveInLots(positions);
     const byId = new Map((await positions.list(me)).positions.map((r) => [r.id, r]));
-    expect(byId.get('hold-cto')!.quantity).toBe(3);
+    expect(byId.get('hold-cto')!.quantity).toBe('3');
     expect(byId.get('hold-cto')!.quantityFromLots).toBe(false);
   });
 });
@@ -470,12 +471,13 @@ describe('Positions and Performance say the same figure', () => {
     const { positions, perf, coverage } = await bothPages(db, '6000.00');
     expect(coverage.linesWithoutLots).toBe(0);
     // 6000 of value against 4680 paid in.
-    expect(positions.unrealized).toBe(1320);
-    expect(positions.realized).toBe(0);
-    expect(positions.total).toBe(1320);
+    expect(positions.unrealized).toBe('1320.00');
+    expect(positions.realized).toBe('0.00');
+    expect(positions.total).toBe('1320.00');
     expect(perf.contributionsNet).toBe(4680);
     expect(perf.unrealizedGain).toBe(1320);
-    expect(perf.unrealizedGain).toBe(positions.total);
+    // One figure said twice, in the two shapes the two pages state it in.
+    expect(positions.total).toBe(perf.unrealizedGain!.toFixed(2));
   });
 
   it('and after a sale, where the difference between the two is exactly the realized gain', async () => {
@@ -491,15 +493,15 @@ describe('Positions and Performance say the same figure', () => {
     // Eight units left at 500.
     const { positions, perf } = await bothPages(db, '4000.00');
     // Average cost of 390 a unit: the sale realized 4 x 70, and the book keeps 8 x 390.
-    expect(positions.realized).toBe(280);
-    expect(positions.unrealized).toBe(880);
-    expect(positions.total).toBe(1160);
+    expect(positions.realized).toBe('280.00');
+    expect(positions.unrealized).toBe('880.00');
+    expect(positions.total).toBe('1160.00');
     // The money-in lost the proceeds of the sale, not its cost: 4680 - 1840.
     expect(perf.contributionsNet).toBe(2840);
     expect(perf.unrealizedGain).toBe(1160);
-    expect(perf.unrealizedGain).toBe(positions.total);
+    expect(positions.total).toBe(perf.unrealizedGain!.toFixed(2));
     // And the gap between the page's own figure and the latent half is the realized half.
-    expect(perf.unrealizedGain! - positions.unrealized).toBe(positions.realized);
+    expect(subtractAmounts(perf.unrealizedGain!, positions.unrealized)).toBe(positions.realized);
   });
 
   it('and with no lot at all, the two still say the same figure', async () => {
@@ -513,7 +515,7 @@ describe('Positions and Performance say the same figure', () => {
     expect(perf.contributionsNet).toBe(4000);
     expect(perf.contributionsSource).toBe('costBasis');
     expect(perf.unrealizedGain).toBe(1000);
-    expect(perf.unrealizedGain).toBe(positions.unrealized);
+    expect(positions.unrealized).toBe(perf.unrealizedGain!.toFixed(2));
     expect(positions.realized).toBeNull();
     expect(positions.total).toBeNull();
   });
@@ -624,7 +626,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     const db = world();
     await screens(db).accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
     const seen = await bothFees(db);
-    expect(seen.line).toBe(30);
+    expect(seen.line).toBe('30.00');
     expect(seen.page).toBe(30);
   });
 
@@ -635,8 +637,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     await tenInFees(positions);
 
     const seen = await bothFees(db);
-    expect(seen.line).toBe(10); // 4 + 6, the fees of the two orders
-    expect(seen.line).not.toBe(30); // the typed amount, which this line does not read
+    expect(seen.line).toBe('10.00'); // 4 + 6, the fees of the two orders
+    expect(seen.line).not.toBe('30.00'); // the typed amount, which this line does not read
     // The one figure at stake: the fees page and the lot table say the same number,
     // because they are the same sum.
     expect(seen.page).toBe(10);
@@ -657,7 +659,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     await twelveInLots(positions);
 
     const seen = await bothFees(db);
-    expect(seen.line).toBe(30);
+    expect(seen.line).toBe('30.00');
     expect(seen.page).toBe(30);
     expect(seen.total).toBe(30);
   });
@@ -680,8 +682,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     });
 
     const seen = await bothFees(db);
-    expect(seen.line).toBe(7);
-    expect(seen.line).not.toBe(37); // never both sources added together
+    expect(seen.line).toBe('7.00');
+    expect(seen.line).not.toBe('37.00'); // never both sources added together
     expect(seen.page).toBe(7);
   });
 
@@ -700,7 +702,7 @@ describe('The fees follow the lots like the rest of the line', () => {
     });
 
     const seen = await bothFees(db);
-    expect(seen.line).toBe(0);
+    expect(seen.line).toBe('0.00');
     expect(seen.page).toBe(0);
   });
 
@@ -724,12 +726,12 @@ describe('The fees follow the lots like the rest of the line', () => {
 
     // One lot left: still the lots' answer, the 4 of the order that remains.
     await positions.removeLot(me, 'hold-pea', ids[0]!);
-    expect((await bothFees(db)).line).toBe(6);
+    expect((await bothFees(db)).line).toBe('6.00');
 
     // The last one gone, and the 30 that was typed is the truth again, on both screens.
     await positions.removeLot(me, 'hold-pea', ids[1]!);
     const seen = await bothFees(db);
-    expect(seen.line).toBe(30);
+    expect(seen.line).toBe('30.00');
     expect(seen.page).toBe(30);
   });
 
@@ -773,8 +775,8 @@ describe('The fees follow the lots like the rest of the line', () => {
     });
 
     const row = (await positions.list(me)).positions[0]!;
-    expect(row.quantity).toBe(0);
-    expect(row.costBasis).toBe(0);
-    expect(row.feesTotal).toBe(15); // 4 + 6 + 5
+    expect(row.quantity).toBe('0');
+    expect(row.costBasis).toBe('0.00');
+    expect(row.feesTotal).toBe('15.00'); // 4 + 6 + 5
   });
 });

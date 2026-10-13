@@ -72,17 +72,17 @@ describe('PositionsService.computeForUser', () => {
 
     const etf = res.positions.find((p) => p.id === 'h-etf')!;
     // 10 x 150 = 1500, cost basis 1000 -> +500 (+50%), unit cost = 1000/10 = 100.
-    expect(etf.value).toBe(1500);
-    expect(etf.price).toBe(150);
-    expect(etf.costBasisUnit).toBe(100);
-    expect(etf.gainAbs).toBe(500);
+    expect(etf.value).toBe('1500.00');
+    expect(etf.price).toBe('150');
+    expect(etf.costBasisUnit).toBe('100.00');
+    expect(etf.gainAbs).toBe('500.00');
     expect(etf.gainPct).toBeCloseTo(50, 6);
     // Sparkline: qty x price, from oldest to newest.
-    expect(etf.spark).toEqual([1400, 1500]);
+    expect(etf.spark).toEqual(['1400.00', '1500.00']);
 
     const btc = res.positions.find((p) => p.id === 'h-btc')!;
     // 0.5 x 2000 = 1000, no cost basis.
-    expect(btc.value).toBe(1000);
+    expect(btc.value).toBe('1000.00');
     expect(btc.costBasisUnit).toBeNull();
     expect(btc.gainAbs).toBeNull();
     expect(btc.gainPct).toBeNull();
@@ -119,19 +119,19 @@ describe('PositionsService.computeForUser', () => {
     const spark = res.positions[0]!.spark;
     expect(spark).toHaveLength(40);
     // Oldest first: 2 x 100. Newest last: 2 x 299.
-    expect(spark[0]).toBe(200);
-    expect(spark.at(-1)).toBe(598);
+    expect(spark[0]).toBe('200.00');
+    expect(spark.at(-1)).toBe('598.00');
     // Evenly spaced over the 200 days, so every point is a day's price doubled.
     for (const [i, value] of spark.entries()) {
       const picked = Math.round((i * 199) / 39);
-      expect(value).toBe(2 * (100 + picked));
+      expect(value).toBe((2 * (100 + picked)).toFixed(2));
     }
   });
 
   it('serves the stored values for the correction form, not the displayed ones', async () => {
     // A crypto quantity with eighteen decimals and a cost basis that does not divide:
-    // what the row displays is rounded twice (the quantity through a float, the PRU
-    // through a division), so the correction form starts from the stored strings.
+    // the PRU the row shows is a division rounded to the cent, so the correction form
+    // starts from the stored strings.
     const { svc } = makeService({
       holdings: [
         {
@@ -154,9 +154,13 @@ describe('PositionsService.computeForUser', () => {
       ter: null,
       entryDate: null,
     });
+    // The quantity itself comes back whole, to its eighteenth decimal: it is a decimal
+    // string and never a JSON number, which is a double by the time anything reads it
+    // and drops the last three digits of this very figure.
+    expect(row.quantity).toBe('0.123456789012345678');
     // The displayed PRU is a rounded division of the two: saving it back as the cost
     // basis would move the line by a few cents on every visit.
-    expect(row.costBasisUnit).toBe(8100.08);
+    expect(row.costBasisUnit).toBe('8100.08');
   });
 
   it("carries the fund's TER among the correctable values", async () => {
@@ -188,7 +192,7 @@ describe('PositionsService.computeForUser', () => {
     // by hand has none. Answering 0 would tell them they sold nothing at a gain.
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
-    expect(res.summary.unrealized).toBe(500);
+    expect(res.summary.unrealized).toBe('500.00');
     expect(res.summary.realized).toBeNull();
     expect(res.summary.total).toBeNull();
   });
@@ -215,7 +219,7 @@ describe('PositionsService.computeForUser', () => {
     const { svc } = makeService({ holdings: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.positions).toHaveLength(0);
-    expect(res.summary).toEqual({ unrealized: 0, realized: null, total: null });
+    expect(res.summary).toEqual({ unrealized: '0.00', realized: null, total: null });
   });
 
   it('computes the realized gain at average cost (buy, buy, sell)', async () => {
@@ -246,10 +250,10 @@ describe('PositionsService.computeForUser', () => {
     ];
     const { svc } = makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
-    expect(res.summary.realized).toBe(300);
+    expect(res.summary.realized).toBe('300.00');
     // No holdings -> unrealized 0, total = realized.
-    expect(res.summary.unrealized).toBe(0);
-    expect(res.summary.total).toBe(300);
+    expect(res.summary.unrealized).toBe('0.00');
+    expect(res.summary.total).toBe('300.00');
   });
 
   it('ignores sales with no prior buy', async () => {
@@ -264,8 +268,8 @@ describe('PositionsService.computeForUser', () => {
     ];
     const { svc } = makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
-    expect(res.summary.realized).toBe(0);
-    expect(res.summary.total).toBe(0);
+    expect(res.summary.realized).toBe('0.00');
+    expect(res.summary.total).toBe('0.00');
   });
 
   it('tells a realized zero from an unknown realized gain', async () => {
@@ -280,8 +284,8 @@ describe('PositionsService.computeForUser', () => {
       },
     ];
     const held = await makeService({ ...fixtures(), trades: buyOnly }).svc.computeForUser('u1');
-    expect(held.summary.realized).toBe(0);
-    expect(held.summary.total).toBe(500);
+    expect(held.summary.realized).toBe('0.00');
+    expect(held.summary.total).toBe('500.00');
 
     // Same portfolio, no lot at all: the figure is not zero, it is unknown.
     const typed = await makeService(fixtures()).svc.computeForUser('u1');
@@ -320,9 +324,9 @@ describe('PositionsService.computeForUser', () => {
       side: 'buy',
       name: 'Mappemonde Actions',
       accountName: 'PEA',
-      quantity: 1,
-      unitPrice: 111,
-      amount: 111,
+      quantity: '1',
+      unitPrice: '111',
+      amount: '111.00',
     });
     expect(res.movements.at(-1)?.date).toBe('2026-03-01');
   });
@@ -355,9 +359,9 @@ describe('PositionsService.computeForUser', () => {
         side: 'sell',
         name: 'ORPEA',
         accountName: 'CTO',
-        quantity: 2,
-        unitPrice: 50,
-        amount: 100,
+        quantity: '2',
+        unitPrice: '50',
+        amount: '100.00',
       },
     ]);
   });
@@ -399,13 +403,13 @@ describe('the two fee figures of a position row', () => {
     const row = (await makeService(withBoth()).svc.computeForUser('u1')).positions[0]!;
 
     // 200 x 150 = 30 000 of value, 0.2% of which is 60 a year of charges nobody typed.
-    expect(row.value).toBe(30000);
-    expect(row.feesTotal).toBe(12);
+    expect(row.value).toBe('30000.00');
+    expect(row.feesTotal).toBe('12.00');
     expect(row.ter).toBe(0.2);
     // What a row that really carried "TER + fees" would have answered: the charges of one
     // year on top of the typed fees, or the charges alone on a line with nothing typed.
-    expect(row.feesTotal).not.toBe(72);
-    expect(row.feesTotal).not.toBe(60);
+    expect(row.feesTotal).not.toBe('72.00');
+    expect(row.feesTotal).not.toBe('60.00');
     // The correction form prefills two fields from two columns, and neither is derived
     // from the other: 12 stays a euro amount and 0.2 stays a percentage.
     expect(row.editable.feesTotal).toBe('12');
@@ -422,6 +426,6 @@ describe('the two fee figures of a position row', () => {
     // the fund charges has never been turned into euros already paid anywhere.
     expect(row.feesTotal).toBeNull();
     expect(row.ter).toBe(0.2);
-    expect(row.value).toBe(30000);
+    expect(row.value).toBe('30000.00');
   });
 });

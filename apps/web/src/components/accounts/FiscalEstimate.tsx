@@ -1,6 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
+  multiplyToCents,
+  signAtPrecision,
+  subtractAmounts,
+  sumAmounts,
   taxMaturityYears,
   taxRateOnGains,
   taxRatesFor,
@@ -20,8 +24,8 @@ import { InfoDot } from '../HoverCard';
  * the caller has to know that before it draws a heading over an empty card.
  */
 interface Estimate {
-  taxNow: number;
-  taxMatured: number;
+  taxNow: string;
+  taxMatured: string;
   /** The threshold this envelope carries, in years, or null when it carries none. */
   years: number | null;
   /** True once the threshold is behind us, so the reduced rate already applies. */
@@ -93,21 +97,16 @@ function estimate(
   }
 
   const nowPct = matured ? afterPct : beforePct;
-  let taxNow = 0;
-  let taxMatured = 0;
-  let any = false;
-  for (const line of lines) {
-    if (line.gainAbs == null || line.gainAbs <= 0) continue;
-    any = true;
+  const taxed = lines.flatMap((line) =>
+    line.gainAbs !== null && signAtPrecision(line.gainAbs, 2) > 0 ? [line.gainAbs] : [],
+  );
+  if (!taxed.length) return null;
+  const base = sumAmounts(taxed);
+  return {
     // Today's rate reflects the envelope as it stands; "matured" is the target, which on
     // an envelope with no threshold is the same figure.
-    taxNow += (line.gainAbs * nowPct) / 100;
-    taxMatured += (line.gainAbs * afterPct) / 100;
-  }
-  if (!any) return null;
-  return {
-    taxNow,
-    taxMatured,
+    taxNow: multiplyToCents(base, nowPct / 100),
+    taxMatured: multiplyToCents(base, afterPct / 100),
     years,
     matured,
     rates,
@@ -279,7 +278,7 @@ export function FiscalEstimate({
             <StatTile
               label={t('accounts.fiscal.saving')}
               money
-              value={formatEur(taxNow - taxMatured)}
+              value={formatEur(subtractAmounts(taxNow, taxMatured))}
               valueClass="text-positive"
               info={t('accounts.fiscal.savingInfo', { years })}
             />

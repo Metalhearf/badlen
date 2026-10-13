@@ -216,7 +216,7 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     expect(dead.priceDate).toBeNull();
     // A real zero all the same: the amount is known. That pair, a null price and a
     // non-null value, exists on this line and on no other.
-    expect(dead.value).toBe(0);
+    expect(dead.value).toBe('0.00');
     expect(dead.worthlessAt).toBe('2026-07-28');
 
     const mute = res.positions.find((p) => p.id === 'h-mute')!;
@@ -228,9 +228,9 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     const svc = positions([line('h-dead', 'a-dead', { worthlessAt: DECLARED })], []);
     const res = await svc.computeForUser('u1');
 
-    expect(res.positions[0]!.gainAbs).toBe(-3000);
+    expect(res.positions[0]!.gainAbs).toBe('-3000.00');
     expect(res.positions[0]!.gainPct).toBe(-100);
-    expect(res.summary.unrealized).toBe(-3000);
+    expect(res.summary.unrealized).toBe('-3000.00');
   });
 
   it("separates the two zeros in the total's counters", async () => {
@@ -253,8 +253,8 @@ describe('PositionsService: the dead line shows zero, not a dash', () => {
     // The stored prices stop on the last day the share still quoted, so without the
     // fall the curve would end at 800 EUR next to a row that says the line is worth
     // nothing.
-    expect(spark[spark.length - 1]).toBe(0);
-    expect(spark).toContain(1000);
+    expect(spark[spark.length - 1]).toBe('0.00');
+    expect(spark).toContain('1000.00');
   });
 });
 

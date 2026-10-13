@@ -534,9 +534,9 @@ Response:
 ```
 {
   summary: {
-    unrealized: number
-    realized: number | null
-    total: number | null
+    unrealized: string
+    realized: string | null
+    total: string | null
   }
   positions: {
     id: string
@@ -549,21 +549,21 @@ Response:
     accountType: string
     accountOpenedAt: string | null
     ter: number | null
-    quantity: number
+    quantity: string
     quantityFromLots: boolean
-    costBasis: number | null
-    costBasisUnit: number | null
-    price: number | null
-    value: number | null
+    costBasis: string | null
+    costBasisUnit: string | null
+    price: string | null
+    value: string | null
     priceDate: string | null
     worthlessAt: string | null
     quoteCurrency: string | null
     weight: number | null
-    gainAbs: number | null
+    gainAbs: string | null
     gainPct: number | null
-    feesTotal: number | null
+    feesTotal: string | null
     feesFromLots: boolean
-    spark: number[]
+    spark: string[]
     editable: {
       quantity: string
       costBasis: string | null
@@ -577,9 +577,9 @@ Response:
     side: "buy" | "sell"
     name: string | null
     accountName: string
-    quantity: number
-    unitPrice: number
-    amount: number
+    quantity: string
+    unitPrice: string
+    amount: string
   }[]
   pricing: {
     pricedHoldings: number

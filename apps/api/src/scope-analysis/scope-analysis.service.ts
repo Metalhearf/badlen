@@ -153,7 +153,7 @@ export class ScopeAnalysisService {
     coverage: Decimal;
     asOf: string | null;
   }> {
-    const priced = invested.filter((p) => p.value !== null && p.value > 0);
+    const priced = invested.filter((p) => p.value !== null && new Decimal(p.value).gt(0));
     if (priced.length === 0) return { sectors: [], coverage: new Decimal(0), asOf: null };
 
     const holdings = await this.prisma.holding.findMany({

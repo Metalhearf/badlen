@@ -196,7 +196,7 @@ export function HeldLinesOverview() {
  * That rule is `SignedFigure`'s rule 5 now, and this tile no longer holds its own copy
  * of it, nor of the sign, the ink or the precision beside it.
  */
-function GainTile({ title, value, note }: { title: string; value: number | null; note?: string }) {
+function GainTile({ title, value, note }: { title: string; value: string | null; note?: string }) {
   return (
     <StatTile
       card

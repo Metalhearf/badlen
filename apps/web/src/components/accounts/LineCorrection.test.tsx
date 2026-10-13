@@ -70,20 +70,20 @@ const LINE = {
   accountName: 'PEA Parquet Direct',
   accountType: 'pea',
   accountOpenedAt: null,
-  quantity: 100,
+  quantity: '100',
   quantityFromLots: false,
-  costBasis: 15000,
-  costBasisUnit: 150,
-  price: 200,
-  value: 20000,
+  costBasis: '15000.00',
+  costBasisUnit: '150.00',
+  price: '200',
+  value: '20000.00',
   priceDate: '2026-08-14',
   worthlessAt: null,
   quoteCurrency: null,
   weight: 100,
-  gainAbs: 5000,
+  gainAbs: '5000.00',
   gainPct: 33.33,
   feesTotal: null,
-  spark: [19000, 20000],
+  spark: ['19000.00', '20000.00'],
   editable: {
     quantity: '100',
     costBasis: '15000.00',
@@ -100,7 +100,7 @@ function serve() {
     // filters, so one shape serves both renders.
     if (path === '/positions') {
       return Promise.resolve({
-        summary: { unrealized: 5000, realized: null, total: null },
+        summary: { unrealized: '5000.00', realized: null, total: null },
         positions: [LINE],
         pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
       });

@@ -602,7 +602,7 @@ describe('the opening date of an account', () => {
     const dd = String(opened.getDate()).padStart(2, '0');
     const mm = String(opened.getMonth() + 1).padStart(2, '0');
     const year = opened.getFullYear();
-    heldLines([{ id: 'h1', accountId: 'acc-1', gainAbs: 10000 }]);
+    heldLines([{ id: 'h1', accountId: 'acc-1', gainAbs: '10000.00' }]);
 
     // Before the entry: the card cannot date the threshold, and that is what it says.
     const before = renderDetail({ type: 'av', openedAt: null }, 'fiscal');

@@ -296,7 +296,7 @@ export function linesAsAssets(
   color: (line: PositionRow) => string,
   labelOfKind: (kind: string) => string,
   say: {
-    heldQuantity: (qty: number) => string;
+    heldQuantity: (qty: string) => string;
     openLine: (name: string) => string;
     /**
      * True on the overview, where the name of the account holding a line is what tells two
@@ -326,14 +326,15 @@ export function linesAsAssets(
     // On an account's own tab there is nothing for the filter to tell apart; on the
     // overview the account is what a reader narrows by.
     institution: say.withAccount ? line.accountName : null,
-    value: cents(line.value),
-    gainAbs: cents(line.gainAbs),
+    value: line.value,
+    gainAbs: line.gainAbs,
     gainPct: line.gainPct,
-    gainBase: costOf(cents(line.value), cents(line.gainAbs)),
+    gainBase: costOf(line.value, line.gainAbs),
     ytdAbs: null,
     ytdPct: null,
     ytdBase: null,
-    spark: line.spark.length >= 2 ? line.spark : null,
+    // The curve is drawn, not added up, so its points become the numbers the chart plots.
+    spark: line.spark.length >= 2 ? line.spark.map(Number) : null,
     to: null,
     // Rows named after their own securities announce nothing to a reader who hears them;
     // this says what pressing one does.
@@ -356,14 +357,6 @@ export function linesAsAssets(
 function costOf(value: string | null, gain: string | null): string | null {
   if (value === null || gain === null) return null;
   return subtractAmounts(value, gain);
-}
-
-/**
- * A figure the positions route already rounded to the cent, as the decimal string the rest
- * of this module adds up.
- */
-function cents(value: number | null): string | null {
-  return value === null ? null : value.toFixed(2);
 }
 
 /** Accents and case folded, so a search box does not ask the reader to type them. */

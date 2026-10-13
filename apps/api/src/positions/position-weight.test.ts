@@ -112,7 +112,7 @@ describe("a line's share of the book", () => {
   it('has no share to state either when the whole book is worth zero', async () => {
     const svc = build([line('vide', '0'), line('vide2', '0')]);
     const rows = (await svc.computeForUser('u1')).positions;
-    expect(rows.map((p) => p.value)).toEqual([0, 0]);
+    expect(rows.map((p) => p.value)).toEqual(['0.00', '0.00']);
     expect(rows.map((p) => p.weight)).toEqual([null, null]);
   });
 
