@@ -87,8 +87,8 @@ export default defineConfig({
         name: 'Badlen',
         short_name: 'Badlen',
         description: 'Gestion de patrimoine financier',
-        theme_color: '#1b1b17',
-        background_color: '#f6f4ef',
+        theme_color: '#1a1b26',
+        background_color: '#e1e2e7',
         display: 'standalone',
         start_url: '/',
         icons: [
