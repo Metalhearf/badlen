@@ -95,7 +95,11 @@ export interface Copy {
      */
     docsShort: string;
     source: Jump;
-    /** The accessible name of the day/night switch. It carries a glyph and no word. */
+    /**
+     * The accessible name of the day/night switch. It carries a glyph and no word, and it
+     * names the night drawing rather than the switch: the button carries `aria-pressed`,
+     * which is what says whether that drawing is on.
+     */
     theme: string;
     /** The accessible name of the palette picker beside it. Same: a glyph, no word. */
     skin: string;
@@ -225,7 +229,7 @@ const en: Copy = {
     docs: { label: 'Documentation', href: '/docs/introduction/' },
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
-    theme: 'Switch between the day and night drawing of this page',
+    theme: 'Night drawing of this page',
     skin: 'Palette of the panel below, among the ones the application ships',
   },
   notFound: {
@@ -487,7 +491,7 @@ const fr: Copy = {
     docs: { label: 'Documentation', href: '/fr/docs/introduction/' },
     docsShort: 'Docs',
     source: { label: 'GitHub', href: 'https://github.com/Metalhearf/badlen' },
-    theme: 'Basculer entre le dessin de jour et celui de nuit de cette page',
+    theme: 'Dessin de nuit de cette page',
     skin: 'Palette du panneau ci-dessous, parmi celles que propose l’application',
   },
   notFound: {

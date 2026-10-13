@@ -1,0 +1,56 @@
+---
+/**
+ * The documentation's colour control: the front page's button, where Starlight drew a menu.
+ *
+ * `ThemeSelect` is on Starlight's list of overridable components
+ * (https://starlight.astro.build/reference/overrides/), and what it drew was a `<select>`
+ * offering Dark, Light and Auto. The front page offers one button with two positions, so a
+ * reader crossing between the two halves of the site changed control on the way. This is
+ * that same button, from the same file, placed and coloured for this header.
+ *
+ * `auto` goes with the menu and nothing is lost: it was never a stored word, it is the
+ * absence of one. A reader who has pressed nothing is served by their operating system --
+ * see `ThemeProvider.astro`, which resolves the mode before the first paint, and the
+ * button itself, which follows the system for as long as that reader keeps choosing
+ * nothing.
+ */
+import ThemeToggle from '../ThemeToggle.astro';
+
+// `locale` is undefined on the English half, which is the root locale, as in
+// `SocialIcons.astro` beside it. Two words, so they are here rather than in the front
+// page's `copy.ts`, which is the other override's bargain too.
+const { locale } = Astro.locals.starlightRoute;
+const label = locale === 'fr' ? 'Dessin de nuit de cette page' : 'Night drawing of this page';
+---
+
+<ThemeToggle class="theme-toggle" label={label} />
+
+<style>
+  /* The shape the front page gives it, in the colours of the language picker beside it --
+     `Select.astro` upstream sets those two, and the pair of controls has to read as a
+     pair. */
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover {
+    color: var(--sl-color-white);
+  }
+
+  /* The product's own floor, asked of the pointer rather than of the window: a finger
+     needs 44 pixels and a mouse does not. `vitrine/TopBar.astro` says it at more length. */
+  @media (pointer: coarse) {
+    .theme-toggle {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+</style>

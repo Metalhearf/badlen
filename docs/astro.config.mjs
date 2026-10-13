@@ -241,7 +241,7 @@ export default defineConfig({
       // The second file is the sidebar's section marks, and it comes after the first
       // because the first is what declares the order of the cascade layers both sit in.
       customCss: ['./src/styles/starlight.css', SECTION_STYLESHEET],
-      // Three of Starlight's components replaced, and only three. All are on its own list
+      // Five of Starlight's components replaced, and only five. All are on its own list
       // of overridable components (https://starlight.astro.build/reference/overrides/),
       // and each file says at its head what it changes and what it leaves upstream's:
       //
@@ -250,15 +250,20 @@ export default defineConfig({
       //  - `ThemeProvider` reads the colour mode from the key the front page stores it
       //    under, so a reader who turns one half to daylight does not walk into the other
       //    half still at night;
+      //  - `ThemeSelect` draws the front page's two-position button in place of Starlight's
+      //    three-value menu, so the control is the same one on both halves;
       //  - `SocialIcons` renders Starlight's own and adds the link back to the front page
-      //    beside it, which is the documentation's only way out.
+      //    beside it, which is the documentation's only way out;
+      //  - `Footer` renders Starlight's own and adds the link to the privacy page, which
+      //    every page of this site needs and only the front page's footer carried.
       //
       // Nothing else is overridden. The search, the sidebar, the language picker, the
-      // colour-mode picker, the asides, the tabs and the code frames are Starlight's and
-      // are only recoloured, by the stylesheet above.
+      // asides, the tabs and the code frames are Starlight's and are only recoloured, by
+      // the stylesheet above.
       components: {
         Head: './src/components/docs/Head.astro',
         ThemeProvider: './src/components/docs/ThemeProvider.astro',
+        ThemeSelect: './src/components/docs/ThemeSelect.astro',
         SocialIcons: './src/components/docs/SocialIcons.astro',
         Footer: './src/components/docs/Footer.astro',
       },

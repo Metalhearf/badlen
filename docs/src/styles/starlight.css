@@ -321,16 +321,14 @@
   }
 
   /*
-   * The two pickers in the header are given room for the word they hold.
+   * The language picker in the header is given room for the word it holds.
    *
-   * `Select.astro` sizes them with a width written in `em` -- `6.25em` for the colour mode,
-   * `7em` for the language -- and carries a TODO above it asking the question those numbers
-   * cannot answer: "Can we give this select a width that works well for each language's
-   * strings?". The French colour-mode picker already answered it before this file existed,
-   * by drawing `Sombre` as `Somb...`.
+   * `Select.astro` sizes it with a width written in `em` -- `7em` -- and carries a TODO
+   * above it asking the question that number cannot answer: "Can we give this select a
+   * width that works well for each language's strings?".
    *
-   * Changing the face made the second one bite. `Français` set 53.7 px in the system stack
-   * and 56.0 px in the face this page took instead, and the box gives it 56: a tenth of a
+   * Changing the face made it bite. `Français` set 53.7 px in the system stack and
+   * 56.0 px in the face this page took instead, and the box gives it 56: a tenth of a
    * pixel of overflow, and the `text-overflow: ellipsis` upstream puts on every select
    * turns it into `Franç...`. The face has changed again since, which is exactly why the
    * answer below is a measurement rather than a number.
@@ -340,8 +338,11 @@
    * widest option is what a `<select>` at `width: auto` measures itself against, which is
    * the whole list and not the one on screen -- so switching to French does not resize the
    * header.
+   *
+   * The colour-mode picker was the other half of this rule and drew `Sombre` as `Somb...`.
+   * It is a button with a glyph now -- see `components/docs/ThemeSelect.astro` -- and a
+   * glyph is the same width in every language.
    */
-  starlight-theme-select select,
   starlight-lang-select select {
     width: auto;
     min-width: calc(var(--sl-select-width) + var(--sl-inline-padding) * 2);

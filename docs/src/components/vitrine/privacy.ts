@@ -203,7 +203,7 @@ const en: PrivacyCopy = {
     },
     {
       title: 'What a visit leaves in your browser',
-      body: [['Five things, and these are all of them.']],
+      body: [['Four things, and these are all of them.']],
       items: [
         {
           key: 'cf_clearance',
@@ -215,13 +215,6 @@ const en: PrivacyCopy = {
           what:
             'Local storage. Light or dark, for the whole site. Nothing is written until ' +
             'you touch the switch.',
-          life: 'Until you clear this site’s data',
-        },
-        {
-          key: 'starlight-theme',
-          what:
-            'Local storage. The same choice again, under the name the documentation’s ' +
-            'engine looks for. It is written as soon as you open a documentation page.',
           life: 'Until you clear this site’s data',
         },
         {
@@ -238,7 +231,7 @@ const en: PrivacyCopy = {
         },
       ],
       tail: [
-        'There is no sixth: no advertising cookie, no tracking pixel, no social button. The ' +
+        'There is no fifth: no advertising cookie, no tracking pixel, no social button. The ' +
           'typefaces are served from badlen.fr rather than fetched from a font service. And ' +
           'the search box in the documentation sends nothing anywhere. It downloads pieces ' +
           'of an index from this site and searches them inside your browser, so no server ' +
@@ -431,7 +424,7 @@ const fr: PrivacyCopy = {
     },
     {
       title: 'Ce qu’une visite laisse dans votre navigateur',
-      body: [['Cinq choses, et les voici toutes.']],
+      body: [['Quatre choses, et les voici toutes.']],
       items: [
         {
           key: 'cf_clearance',
@@ -448,14 +441,6 @@ const fr: PrivacyCopy = {
           life: 'Jusqu’à l’effacement des données du site',
         },
         {
-          key: 'starlight-theme',
-          what:
-            'Stockage local. Le même choix une seconde fois, sous le nom que cherche le ' +
-            'moteur de la documentation. Il s’écrit dès que vous ouvrez une page de ' +
-            'documentation.',
-          life: 'Jusqu’à l’effacement des données du site',
-        },
-        {
           key: 'sl-sidebar-state',
           what: 'Stockage de session. Les parties du menu de documentation que vous avez repliées.',
           life: 'Jusqu’à la fermeture de l’onglet',
@@ -469,7 +454,7 @@ const fr: PrivacyCopy = {
         },
       ],
       tail: [
-        'Il n’y en a pas une sixième : pas de cookie publicitaire, pas de pixel de ' +
+        'Il n’y en a pas une cinquième : pas de cookie publicitaire, pas de pixel de ' +
           'traçage, pas de bouton de réseau social. Les polices sont servies depuis ' +
           'badlen.fr au lieu d’être demandées à un service de polices. Et le champ de ' +
           'recherche de la documentation n’envoie rien nulle part. Il télécharge des ' +
