@@ -25,6 +25,11 @@ on:
   schedule:
     - cron: '17 3 * * *'
 
+# The image every job below runs on is named rather than left to `ubuntu-latest`, which
+# GitHub moves to 26.04 between 19 October and 19 November 2026. The move was made here
+# first, with the two heavy jobs dispatched by hand to prove they survive it, so the day
+# the label flips changes nothing. Bumping it again is a deliberate act with a run
+# behind it.
 jobs:
   # Not at night. The schedule above was cut for the two heavy jobs at the bottom of
   # this file, which had no door of their own onto `main`; this job already runs on
@@ -32,7 +37,7 @@ jobs:
   # way for a night to go red for a reason the end-to-end suite never had.
   check:
     if: ${{ github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
@@ -115,7 +120,7 @@ jobs:
   live:
     name: Against a real database
     if: ${{ github.event_name != 'schedule' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     services:
       # The same major the self-hosted stack ships, as in the two jobs below.
       #
@@ -311,7 +316,7 @@ jobs:
         || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
         || contains(github.event.pull_request.labels.*.name, 'e2e') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     services:
       # The same major the self-hosted stack ships (see docker-compose.yml), so the
       # suite runs against the database the app is actually deployed on.
@@ -433,7 +438,7 @@ jobs:
         || github.event_name == 'schedule'
         || startsWith(github.ref, 'refs/tags/v')
         || contains(github.event.pull_request.labels.*.name, 'e2e') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     services:
       db:
         image: postgres:18-alpine

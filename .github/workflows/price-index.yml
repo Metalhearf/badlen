@@ -29,7 +29,8 @@ on:
 jobs:
   freshness:
     name: Does the committed index still match Insee
-    runs-on: ubuntu-latest
+    # Named rather than `ubuntu-latest`; ci.yml says why.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 

@@ -25,7 +25,8 @@ on:
 jobs:
   blockers:
     name: Does typescript-eslint accept a 7 yet
-    runs-on: ubuntu-latest
+    # Named rather than `ubuntu-latest`; ci.yml says why.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
 
