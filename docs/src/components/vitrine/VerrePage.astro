@@ -190,7 +190,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
           <li class="row grid items-center gap-10 lg:gap-16" data-reveal>
             <div class="shot">
               {Panel ? (
-                <GlassFrame turn={i % 2 === 0 ? 3 : -3}>
+                <GlassFrame>
                   <Panel lang={lang} {...t.panel!.props} />
                 </GlassFrame>
               ) : (
@@ -267,7 +267,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
       }
     </div>
     <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-6" data-reveal>
-      <GlassFrame turn={2}>
+      <GlassFrame>
         <LearnPanel lang={lang} />
       </GlassFrame>
       <GlassFrame

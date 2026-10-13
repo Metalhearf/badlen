@@ -13,7 +13,8 @@
  * past that the far edge of a 2880-pixel screenshot starts losing its own content, and a
  * screenshot that cannot be read is a decoration. Below 60rem it is dropped entirely --
  * a turned pane spends width it no longer has, and the phone is where this page is read
- * sitting down.
+ * sitting down. It is dropped for a pane hanging a panel at every width, for the reason
+ * written over the rule itself.
  *
  * It paints the frame and nothing inside it: `Screen.astro` still owns the picture, its
  * sizes and its laziness.
@@ -25,8 +26,8 @@
  * top edge. A panel of the product draws all three itself, in the product's own tokens, and
  * a pane that drew them again would put two hairlines three pixels apart at every corner.
  * What stays the pane's either way is what a screenshot and a panel equally lack: the
- * shadow that lifts it off the ground, the few degrees out of the plane, and the light
- * behind.
+ * shadow that lifts it off the ground and the light behind. The few degrees out of the
+ * plane are the picture's alone.
  */
 import Screen from '../Screen.astro';
 import type { ImageMetadata } from 'astro';
@@ -40,7 +41,7 @@ interface Props {
   width?: number;
   crop?: boolean;
   eager?: boolean;
-  /** Degrees around the vertical. Positive turns the right edge away. */
+  /** Degrees around the vertical, over a picture only. Positive turns the right edge away. */
   turn?: number;
   /** False on the small pair, where three glows in one band would be a light show. */
   glow?: boolean;
@@ -104,12 +105,21 @@ const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = tr
 
   .pane__glass {
     position: relative;
-    transform: rotateY(var(--pane-turn)) rotateX(0.8deg);
-    transform-origin: center;
     box-shadow:
       0 2px 4px var(--shade-near),
       0 24px 60px -16px var(--shade-far),
       0 60px 140px -40px var(--shade-far);
+  }
+
+  /* The turn, over a picture only. Under a perspective the compositor rasters the pane
+     flat and resamples the texture, which a picture absorbs and text does not: the panel's
+     own text measured 74% of its untransformed sharpness at 1x and 45% at 2x, where the
+     layer rasters at 1x and is scaled up. Nothing recovers it -- not a smaller angle (0.001
+     degree costs the same 45%), not `will-change`, `backface-visibility` or `translateZ`,
+     which change nothing at all. Only having no 3D transform does. */
+  .pane__glass--framed {
+    transform: rotateY(var(--pane-turn)) rotateX(0.8deg);
+    transform-origin: center;
   }
 
   /* The top edge, a single pixel of the light the pane is lit by. It is drawn rather than
@@ -129,7 +139,7 @@ const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = tr
   }
 
   @media (max-width: 60rem) {
-    .pane__glass {
+    .pane__glass--framed {
       transform: none;
     }
   }
