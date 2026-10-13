@@ -182,8 +182,6 @@ export interface Copy {
   aside: {
     title: string;
     body: Piece[][];
-    altChapters: string;
-    altMobile: string;
   };
   ways: {
     title: string;
@@ -359,8 +357,6 @@ const en: Copy = {
           'product, and this is its only switch.',
       ],
     ],
-    altChapters: 'Four chapters of the Learn course, each with its summary and its progress.',
-    altMobile: 'The overview on a phone.',
   },
   ways: {
     title: 'How the figures get in',
@@ -632,8 +628,6 @@ const fr: Copy = {
           'du produit, et c’est son seul interrupteur.',
       ],
     ],
-    altChapters: 'Quatre chapitres du cours Apprendre, chacun avec son résumé et sa progression.',
-    altMobile: 'La Synthèse sur un téléphone.',
   },
   ways: {
     title: 'Comment les chiffres entrent',
