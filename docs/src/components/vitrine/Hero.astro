@@ -172,14 +172,14 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
       */}
       <div class="mt-9 flex flex-wrap items-center gap-3">
         <a
-          class="inline-flex items-center gap-2.5 rounded-lg bg-green px-6 py-3.5 text-label font-semibold tracking-wide text-green-ink transition-transform duration-150 hover:-translate-y-px"
+          class="inline-flex items-center gap-2.5 rounded-lg bg-accent px-6 py-3.5 text-label font-semibold tracking-wide text-accent-ink transition-transform duration-150 hover:-translate-y-px"
           href={c.install.href}
         >
           <span class="ico" aria-hidden="true" set:html={terminal} />
           {c.install.label}
         </a>
         <a
-          class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-green hover:ring-green"
+          class="inline-flex items-center gap-2.5 rounded-lg px-6 py-3.5 text-label font-semibold tracking-wide text-ink ring-1 ring-edge transition-colors duration-150 hover:text-accent hover:ring-accent"
           href={c.screens.href}
         >
           <span class="ico" aria-hidden="true" set:html={screens} />
@@ -270,7 +270,7 @@ const shapeOf = (image: ImageMetadata) => image.width / image.height;
 
   /*
      The light is off-centre here, because what it lights is. Behind the deck and level
-     with it rather than overhead: a wash across the top of the page would be a green
+     with it rather than overhead: a wash across the top of the page would be an accent
      patch of sky above a picture, which is a second thing in the frame and not a light
      on the first one.
   */

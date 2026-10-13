@@ -11,20 +11,24 @@
  * measurement tag from the `head` option -- is still written by upstream, here.
  *
  * `<Font>` is Astro's fonts API, configured in `astro.config.mjs`. It emits the
- * `@font-face` rules for the family and the `:root` declaration of `--font-inter` that
- * `styles/starlight.css` hands to `--sl-font`. The files it points at are under
- * `_astro/fonts/` on this site: the family is downloaded once at build time and served
- * from here, and a product whose first promise is that nothing leaves your machine cannot
- * ask a font service for a file on the way to making that promise.
+ * `@font-face` rules for a family and the `:root` declaration of its variable --
+ * `--font-plex-sans`, which `styles/starlight.css` hands to `--sl-font`, and
+ * `--font-jetbrains-mono`, which `styles/tokens.css` hands to `--mono` and so to
+ * `--sl-font-mono`. The files they point at are under `_astro/fonts/` on this site: both
+ * families are downloaded once at build time and served from here, and a product whose
+ * first promise is that nothing leaves your machine cannot ask a font service for a file
+ * on the way to making that promise.
  *
- * `preload` because this is the family every word of the page is set in, including the
- * title a reader reads first. It is the same call `vitrine/Boot.astro` makes for the front
- * page, and the two halves fetch the same files from the same addresses: a reader who
- * arrives through the front page already holds them.
+ * `preload` on the reading face only, because it is what the title and every paragraph are
+ * set in; the monospace is a code span and a code block, which a reader meets below the
+ * fold. It is the same call `vitrine/Boot.astro` makes for the front page, and the two
+ * halves fetch the same files from the same addresses: a reader who arrives through the
+ * front page already holds them.
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
 ---
 
 <Default><slot /></Default>
-<Font cssVariable="--font-inter" preload />
+<Font cssVariable="--font-plex-sans" preload />
+<Font cssVariable="--font-jetbrains-mono" />

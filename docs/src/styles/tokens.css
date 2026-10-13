@@ -13,64 +13,91 @@
  * Tailwind side of the arrangement -- `@source`, `@theme inline`, the type scale -- stays in
  * `verre.css`, which is the only file that asks for Tailwind.
  *
+ * ## The colour is the product's, token for token
+ *
+ * The site frames screenshots of Badlen, so it is drawn in Badlen's own palette: Tokyo
+ * Night, which is the application's default skin. Every value below is copied from the
+ * group that declares it in `apps/web/src/index.css` -- `:root, [data-skin='tokyo-night']`
+ * for the day values and `[data-theme='dark']` for the night ones -- and each line says
+ * which application token it is. A hex invented here, or taken from anywhere else, is a
+ * second palette: the site would drift from the captures it hangs, which is the defect
+ * this arrangement exists to prevent.
+ *
+ * The site's three grounds are the application's three surfaces and keep their meaning in
+ * both modes: `--ground` is its paper, `--ground-2` the surface a card is drawn on, and
+ * `--ground-3` the second surface. Their order flips with the mode, as the application's
+ * does, and the two halves of the site read that order in opposite directions -- the front
+ * page hangs panes of `--ground-2` over a room of `--ground`, the documentation reads a
+ * page of `--ground-2` with its chrome in `--ground-3`. `starlight.css` says which job each
+ * one takes there.
+ *
  * Night is what the drawing was made for, so the night values sit on `:root` and a reader
- * with no scripting gets them. Day is a second drawing rather than an inversion: the glow
- * becomes a wash, every shadow turns from black to the ink's own colour at a tenth of the
- * opacity, the green goes four steps darker to carry text on white, and the pane's lit top
- * edge becomes the highlight of a sheet in daylight.
+ * with no scripting gets them. Day is a second drawing rather than an inversion, and it is
+ * the application's own second drawing: the glow becomes a wash, every shadow turns from
+ * black to the ink's own colour at a tenth of the opacity, the accent goes from a pale blue
+ * that carries text on near-black to a deep one that carries it on near-white, and the
+ * pane's lit top edge becomes the highlight of a sheet in daylight.
  *
  * `data-theme` is written on the document before the first paint, by `vitrine/Boot.astro`
  * on the front page and by `components/docs/ThemeProvider.astro` in the documentation. Both
  * read the same key in `localStorage`, which is what keeps a reader's choice from being
  * forgotten on the way between the two halves.
  *
- * One thing here is not a colour. `--mono` is the monospace stack, and it is shared for
- * the same reason the colours are: the front page sets its addresses and its counters in
- * it, the documentation sets every code span and every code block in it, and two copies
- * of a font stack is two fonts the day one of them gains a face. The reading face is not
- * here -- it is `--font-inter`, which Astro's fonts API declares and names, so neither
- * half could write it down even if it wanted to.
+ * Four tokens are not the application's: `--edge`, `--sheen`, `--shade-near` and
+ * `--shade-far` are effects of this drawing rather than colours of the product -- the
+ * hairline round a pane, the light on its top edge, and the two depths of its shadow. They
+ * are shares of the light or of the ink, so they follow the palette without naming it.
+ *
+ * The typefaces are not here either. They are `--font-plex-sans` and `--font-jetbrains-mono`,
+ * which Astro's fonts API declares and names from `astro.config.mjs`, so neither half could
+ * write them down even if it wanted to. `--mono` below is the one stack both halves set
+ * type in -- the front page its addresses and its counters, the documentation every code
+ * span and every code block -- and it is shared for the same reason the colours are.
  */
 
 /* ---- Night, the drawing this site was made for ---------------------------------- */
+/* Tokyo Night, `[data-theme='dark']` in `apps/web/src/index.css`. */
 :root {
-  --ground: #07090a;
-  --ground-2: #0d1012;
-  --ground-3: #141719;
-  --ink: #e9efec;
-  --ink-soft: #99a7a2;
-  --ink-faint: #717f7b;
-  --green: #3fd99a;
-  --green-ink: #04231a;
+  --ground: #1a1b26; /* --paper */
+  --ground-2: #1f2335; /* --surface */
+  --ground-3: #24283b; /* --surface-2 */
+  --ink: #c0caf5;
+  --ink-soft: #a9b1d6;
+  --ink-faint: #838dbb;
+  --accent: #7aa2f7; /* --brand */
+  /* The ink the accent carries, which the application states nowhere: it writes no text on
+     `--brand` at this size. The page itself is what a pale blue carries, at 6.8:1. */
+  --accent-ink: var(--ground);
   --edge: rgb(255 255 255 / 9%);
-  --line: rgb(255 255 255 / 8%);
+  --line: #292e42;
 
-  --glow-a: color-mix(in oklab, var(--green) 44%, transparent);
+  --glow-a: color-mix(in oklab, var(--accent) 44%, transparent);
   --sheen: rgb(255 255 255 / 13%);
   --shade-near: rgb(0 0 0 / 55%);
   --shade-far: rgb(0 0 0 / 72%);
 }
 
 /* ---- Day, drawn rather than inverted -------------------------------------------- */
+/* Tokyo Night, `:root, [data-skin='tokyo-night']` in `apps/web/src/index.css`. */
 [data-theme='light'] {
-  --ground: #eef1f0;
-  --ground-2: #ffffff;
-  --ground-3: #f7f9f8;
-  --ink: #0e1513;
-  --ink-soft: #4b5a55;
-  --ink-faint: #63706b;
-  --green: #0f7250;
-  --green-ink: #ffffff;
-  --edge: rgb(14 21 19 / 11%);
-  --line: rgb(14 21 19 / 9%);
+  --ground: #e1e2e7; /* --paper */
+  --ground-2: #e9e9ee; /* --surface */
+  --ground-3: #d5d8e3; /* --surface-2 */
+  --ink: #343b58;
+  --ink-soft: #535d86;
+  --ink-faint: #565d7e;
+  --accent: #005bc2; /* --brand */
+  --accent-ink: var(--ground-2); /* 5.3:1 on the accent; see the note at night */
+  --edge: rgb(52 59 88 / 11%); /* --ink */
+  --line: #cdd0dd;
 
-  --glow-a: color-mix(in oklab, var(--green) 13%, transparent);
+  --glow-a: color-mix(in oklab, var(--accent) 13%, transparent);
   --sheen: rgb(255 255 255 / 85%);
-  --shade-near: rgb(14 21 19 / 7%);
-  --shade-far: rgb(14 21 19 / 15%);
+  --shade-near: rgb(52 59 88 / 7%); /* --ink */
+  --shade-far: rgb(52 59 88 / 15%); /* --ink */
 }
 
 /* ---- The one thing both halves set type in, and neither of them owns -------------- */
 :root {
-  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono: var(--font-jetbrains-mono);
 }

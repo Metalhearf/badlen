@@ -6,7 +6,7 @@
  * picture framed, shadowed and turned a few degrees reads as a product, and this is the
  * page's answer to it. A hairline edge the colour of the light rather
  * than of a border, a shadow deep enough to put the pane in front of the ground instead of
- * on it, and a wash of the product's green behind, blurred past recognition, so the pane
+ * on it, and a wash of the product's accent behind, blurred past recognition, so the pane
  * looks lit rather than pasted.
  *
  * `turn` is the perspective, in degrees around the vertical. Three is the whole budget:
@@ -119,9 +119,12 @@ const { src, alt, ratio, width, crop = false, eager = false, turn = 0, glow = tr
   .pane__glass--framed::after {
     content: '';
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(to bottom, var(--sheen), transparent 38%);
+    /* A line, not a wash. This was a gradient over the whole pane fading out at 38 %, which
+       at `--sheen`'s daylight opacity read as a frosted overlay on the top third of every
+       screenshot. The pane clips to its own radius, which is what rounds the ends. */
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--sheen);
     pointer-events: none;
   }
 

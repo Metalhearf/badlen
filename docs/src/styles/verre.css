@@ -2,12 +2,12 @@
  * The front page's drawing -- "Verre".
  *
  * What it tries: to look like software rather than like a brochure about software. Night
- * ground, one light in the room and it is the product's own green, screens hung as panes
- * of glass turned a few degrees out of the plane. Type is one grotesque at six weights,
- * set tight and large, with the addresses and the counters in a monospace so the page
- * reads as something built rather than something written.
+ * ground, one light in the room and it is the product's own accent, screens hung as panes
+ * of glass turned a few degrees out of the plane. Type is the product's own, set tight and
+ * large, with the addresses and the counters in the product's monospace so the page reads
+ * as something built rather than something written.
  *
- * What it refuses: paper, serifs, illustration, and any colour that is not the green or a
+ * What it refuses: paper, serifs, illustration, and any colour that is not the accent or a
  * grey. No drawn icon, no gradient anyone could name a second colour in, no decoration
  * that is not a shadow or a rule.
  *
@@ -77,14 +77,14 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-faint: var(--ink-faint);
-  --color-green: var(--green);
-  --color-green-ink: var(--green-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-edge: var(--edge);
   --color-line: var(--line);
 }
 
 @theme {
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-plex-sans);
   /* The stack itself is `--mono` in `tokens.css`, because the documentation sets its code
      in the same one and a font stack written twice is two stacks the day one of them
      gains a face. Pointed at rather than copied, exactly as the family above is. */
@@ -149,12 +149,12 @@
   }
 
   ::selection {
-    background: var(--green);
-    color: var(--green-ink);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--green);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
     border-radius: 2px;
   }

@@ -127,29 +127,46 @@ export default defineConfig({
   // nothing leaves the machine it runs on, and a front page that asks a font service for
   // a file would break that promise on the way to making it.
   //
-  // One variable family in one file, so the page can use six weights for the price of one
-  // request. The `latin` subset only: the page is English, and French accents and the OE
-  // ligature are inside it.
+  // The two families are the application's own, declared in `apps/web/src/main.tsx` and
+  // named in `apps/web/src/index.css`: IBM Plex Sans for every word, JetBrains Mono for
+  // every figure. The site frames screenshots of the product, and a page that set its own
+  // numbers in whatever the reader's machine offered showed them in one face directly above
+  // a capture of the same numbers in another.
+  //
+  // One variable file each, so a page can use the whole weight axis for the price of one
+  // request; the application pulls three static weights of each instead, which is the
+  // bundler it has rather than a different decision. The `latin` subset only: the site is
+  // English and French, and both alphabets are inside it.
   //
   // Two more families stood here, a serif and its companion, for a second drawing of this
   // page that was not picked. They are gone with it rather than left declared: a family
   // nothing draws is still downloaded at build time and still written into the site.
   //
-  // It reaches the documentation too, since the two halves are set in one family: a
-  // family is only loaded by the page that draws `<Font>` in its head, and the Starlight
-  // pages draw it through `src/components/docs/Head.astro`. Both halves ask for the same
-  // files at the same addresses, so a reader who arrives through the front page already
-  // holds them.
+  // Both reach the documentation too: a family is only loaded by the page that draws
+  // `<Font>` in its head, and the Starlight pages draw them through
+  // `src/components/docs/Head.astro`. Both halves ask for the same files at the same
+  // addresses, so a reader who arrives through the front page already holds them.
   fonts: [
-    // The front page sets everything in it -- display, prose and labels.
+    // Display, prose and labels, on both halves.
     {
       provider: fontProviders.fontsource(),
-      name: 'Inter',
-      cssVariable: '--font-inter',
-      weights: ['100 900'],
+      name: 'IBM Plex Sans',
+      cssVariable: '--font-plex-sans',
+      weights: ['100 700'],
       styles: ['normal'],
       subsets: ['latin'],
       fallbacks: ['ui-sans-serif', 'system-ui', 'sans-serif'],
+    },
+    // Addresses and counters on the front page, every code span and code block in the
+    // documentation.
+    {
+      provider: fontProviders.fontsource(),
+      name: 'JetBrains Mono',
+      cssVariable: '--font-jetbrains-mono',
+      weights: ['100 800'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
     },
   ],
   integrations: [
@@ -271,6 +288,15 @@ export default defineConfig({
       // the site reads French for it, like the rest of its chrome.
       editLink: { baseUrl: 'https://github.com/Metalhearf/badlen/edit/main/docs/' },
       expressiveCode: {
+        // The syntax colouring is the one thing on a documentation page that `starlight.css`
+        // cannot reach: Expressive Code ships its own themes and writes their colours as
+        // inline custom properties. Left at Starlight's default it painted a code block in
+        // a gamut the rest of the site had left, so it is given the palette by name --
+        // `tokyo-night` is one of the themes Shiki bundles, and it is the application's
+        // own. One theme and not a pair: Shiki bundles no daylight Tokyo Night, and a code
+        // block drawn in the night palette on a daylight page is a frame rather than an
+        // accident.
+        themes: ['tokyo-night'],
         defaultProps: {
           wrap: true,
           hangingIndent: 2,
