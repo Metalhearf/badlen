@@ -1,4 +1,10 @@
-import { DEFAULT_TAXONOMY, seedKeyOf, type TaxonomyNode } from './default-taxonomy';
+import { LOCALES } from '@badlen/shared';
+import {
+  DEFAULT_TAXONOMY,
+  seedKeyOf,
+  type TaxonomyName,
+  type TaxonomyNode,
+} from './default-taxonomy';
 
 /**
  * How many children of a branch a parent must carry before its shape is evidence.
@@ -26,6 +32,16 @@ const SHAPE_IS_PROOF = 2;
 export function foldName(name: string): string {
   return name.trim().toLocaleLowerCase();
 }
+
+/**
+ * Every name a node is seeded under, folded, whatever language it was seeded in.
+ *
+ * The catch-up recognizes a row by the name the tree gave it, and which language that
+ * was is not recorded anywhere: an account seeded in English carries English names, an
+ * account older than the column carries French ones. Asking one language would leave
+ * half of them unrecognized, so every one of them answers.
+ */
+const seededNames = (name: TaxonomyName) => LOCALES.map((locale) => foldName(name[locale]));
 
 /** A category row as this reads it, and as it hands it back to its caller. */
 export interface SeedKeyRow {
@@ -96,7 +112,7 @@ export async function adoptSeedKeys(
    * The one measure of a shape here: both places below that weigh one call it.
    */
   const shape = (parent: SeedKeyRow, node: TaxonomyNode) => {
-    const wanted = new Set((node.children ?? []).map((c) => foldName(c.name)));
+    const wanted = new Set((node.children ?? []).flatMap((c) => seededNames(c.name)));
     const carried = childrenOf(parent.id)
       .map((c) => foldName(c.name))
       .filter((n) => wanted.has(n));
@@ -132,8 +148,8 @@ export async function adoptSeedKeys(
   // majority of every account, and the only pass that would have been easy in SQL.
   for (const node of DEFAULT_TAXONOMY) {
     if (taken.has(node.key)) continue;
-    const wanted = foldName(node.name);
-    const match = parents.find((p) => p.seedKey === null && foldName(p.name) === wanted);
+    const wanted = seededNames(node.name);
+    const match = parents.find((p) => p.seedKey === null && wanted.includes(foldName(p.name)));
     if (match && !outshone(match, node)) assign(match, node.key);
   }
 
@@ -192,7 +208,9 @@ export async function adoptSeedKeys(
     if (!node) continue;
     for (const child of childrenOf(parent.id)) {
       if (child.seedKey !== null) continue;
-      const match = (node.children ?? []).find((c) => foldName(c.name) === foldName(child.name));
+      const match = (node.children ?? []).find((c) =>
+        seededNames(c.name).includes(foldName(child.name)),
+      );
       if (!match) continue;
       const key = seedKeyOf(node.key, match.key);
       if (!taken.has(key)) assign(child, key);

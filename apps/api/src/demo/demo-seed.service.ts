@@ -252,9 +252,16 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await this.seedSnapshots(userId, m);
   }
 
-  /** The defaults a new account gets, and the way to name one of them afterwards. */
+  /**
+   * The defaults a new account gets, and the way to name one of them afterwards.
+   *
+   * French, because the demonstration is one account with one ledger and its categories
+   * are its data: a visitor reading it in English reads a French reader's budget, the
+   * way they would read a real one. The showcase is the English reader's own tree, and
+   * `tools/demo-series.mjs` writes its panels from the taxonomy in both languages.
+   */
   private async seedCategories(userId: string): Promise<CategoryLookup> {
-    await seedDefaultCategories(this.prisma.category, userId);
+    await seedDefaultCategories(this.prisma.category, userId, 'fr');
     const cats = await this.prisma.category.findMany({ where: { userId } });
     /**
      * A category by its seed key, which is a whole key and never a name: the tree has an

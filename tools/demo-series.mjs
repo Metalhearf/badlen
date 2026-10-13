@@ -37,18 +37,22 @@
  *
  * ## Where the two halves read the same word
  *
- * Nineteen of the strings in `demo-panels.json` are byte-identical in `en` and `fr`, and
- * none of them is a missing translation. Eight are words the product's own locale files
+ * A handful of the strings in `demo-panels.json` are byte-identical in `en` and `fr`, and
+ * none of them is a missing translation. Some are words the product's own locale files
  * spell the same way in both -- `Central`, `Gains`, `TWR`, `Sharpe`, `{{count}} points`,
- * and `Budget`, which is one of the five labels `budget-math.ts` invents.
+ * and `Budget`, which is one of the five labels `budget-math.ts` invents. Some are
+ * category names the seeded tree spells the same way in both, `Parking` and `Taxis`
+ * among them.
  *
- * The other eleven are eleven of the budget's fourteen nodes: nine category names and two
- * counterparties. Those are the demonstration household's data rather than the product's
- * wording, and `default-taxonomy.ts` says why a category is shown in whatever language it
- * was created in and never translated. So the French words in the English flow are what
- * an English reader of the running demonstration sees too, and giving this file a
- * translation table of its own would make the showcase promise something the product does
- * not do. If they are to read as English anywhere, it is the seeded tree that has to.
+ * The budget's counterparties are the last ones, and they stay: `Prime Annuelle` is a
+ * line off the household's bank statement, read by `normalizeIncomeSource` off the label
+ * itself. A bank does not translate what it printed, and neither does this.
+ *
+ * The category names themselves are no longer among them. `default-taxonomy.ts` names
+ * every node in both languages and the seeding writes one of them, so each half here is
+ * the tree an account seeded in that language carries. A category is still shown in
+ * whatever language it was created in and never retranslated: that rule did not move,
+ * the tree simply has two languages to be created in now.
  *
  * Every number in it is the product's: `buildDemoModel` for the household,
  * `categoriesHoldingAssets` for which categories earn a band, `computeWindowChange` for
@@ -805,8 +809,8 @@ function performance() {
 function budget() {
   const families = new Map(DEFAULT_TAXONOMY.map((node) => [node.key, node.name]));
   const counted = demoTransactions(model, anchor).map((row, i) => {
-    const name = families.get(row.parent);
-    if (!name) {
+    const names = families.get(row.parent);
+    if (!names) {
       throw new Error(
         `the demonstration files "${row.label}" under ${row.parent}, which is not a family ` +
           'of the shipped tree.',
@@ -818,7 +822,9 @@ function budget() {
       amount: new Decimal(row.amount.toFixed(2)),
       label: row.label,
       categoryId: row.parent,
-      top: { id: row.parent, name, seedKey: row.parent },
+      // The name is swapped per language below. The exclusion that reads this answers by
+      // seed key, so which language sits here does not decide what counts as spending.
+      top: { id: row.parent, name: names.fr, seedKey: row.parent },
     };
   });
   const spending = counted.filter((tx) => !isNonExpense(tx.top));
@@ -831,8 +837,22 @@ function budget() {
 
   const period = computePeriod('1m', anchor);
   const inPeriod = spending.filter((tx) => tx.date >= period.start && tx.date <= period.end);
+  // One flow per language, over the same operations under the names the tree hands out in
+  // that language: an account seeded in English carries those words, so that is what the
+  // English half of the showcase prints.
   const flows = Object.fromEntries(
-    LANGS.map((lang) => [lang, budgetFlow(inPeriod, period, anchor, lang)]),
+    LANGS.map((lang) => [
+      lang,
+      budgetFlow(
+        inPeriod.map((tx) => ({
+          ...tx,
+          top: { ...tx.top, name: families.get(tx.categoryId)[lang] },
+        })),
+        period,
+        anchor,
+        lang,
+      ),
+    ]),
   );
   const { links } = flows.en.sankey;
   // The hue each node is drawn in, by the product's own rule rather than by a list here.
@@ -845,8 +865,9 @@ function budget() {
     return into || links.filter((l) => l.source === i).reduce((sum, l) => sum + l.value, 0);
   });
 
-  // One shape, two sets of words: only the five labels the product invents differ between
-  // the halves, and a category keeps whatever language the reader wrote it in.
+  // One shape, two sets of words: the five labels the product invents, and the category
+  // names the tree hands out in each language. A counterparty read off an operation's own
+  // label is the same string in both, the way the bank printed it.
   //
   // `exact` is what the hover reading says, where the label beside the node says the
   // compact `amount`: `SankeyTooltip.tsx` prints a plain `formatEur`, to the cent.

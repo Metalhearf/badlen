@@ -1178,6 +1178,27 @@ describe('the seed key across a backup', () => {
     expect(isNonExpense(byName.get('Notes de frais') as never)).toBe(false);
   });
 
+  it('writes the names the file carries, whatever language the request is in', async () => {
+    // A tree seeded in English, restored by a reader whose interface is in French. A
+    // category is the reader's data from the day it was seeded, and the seeding is the
+    // only place its language is decided, so a restore puts back the words the file
+    // holds and translates none of them -- in either direction.
+    const file = await exportedFile('personal');
+    file.categories = [
+      ...file.categories,
+      { name: 'Housing', parentName: null, seedKey: 'logement' },
+      { name: 'Energy', parentName: 'Housing', seedKey: 'logement/energie' },
+    ];
+
+    const { service, rows } = fakeDb();
+    await runWithLocale('fr', () => service.import(MINE, file as never));
+
+    const byName = new Map(rows.category.map((c) => [c.name as string, c]));
+    expect([...byName.keys()].sort()).toEqual(['Energy', 'Epargne', 'Housing', 'Livret A']);
+    expect(byName.get('Housing')!.seedKey).toBe('logement');
+    expect(byName.get('Energy')!.seedKey).toBe('logement/energie');
+  });
+
   it('restores an older file exactly as before, by name and the catch-up alone', async () => {
     // A backup taken before the key travelled. It has to keep working untouched, which
     // is the condition this addition was accepted on: the format's version does not move.

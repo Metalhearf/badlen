@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
+import { currentLocale } from '../common/request-locale';
 import { CategoriesService } from './categories.service';
 
 class CreateCategoryDto {
@@ -48,9 +49,14 @@ class CreateRuleDto {
 export class CategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 
+  // The language reaches the seeding through here because this route is where an account
+  // first gets its categories, and `currentLocale()` is the language on screen, which is
+  // the one the account is reading in. `User.preferences.lang` is not that answer: it is
+  // written only when the reader picks a language, and registration writes none, so a
+  // brand-new English account would be seeded in French.
   @Get()
   list(@CurrentUser() user: AuthUser) {
-    return this.categories.list(user.id);
+    return this.categories.list(user.id, currentLocale());
   }
 
   @Get('summary')

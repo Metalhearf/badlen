@@ -110,16 +110,20 @@ function labelsOf(source: string): string[] {
  * on purpose: `Logement > Énergie` is what the table is about and `logement/energie` is
  * not, and going through `defaultName` makes every case check the key against the tree
  * as a side effect. A key the tree lost raises there and fails its case.
+ *
+ * In French, and the ruleset has no language: it matches a bank's wording against a seed
+ * key and never reads a category name. The tree is read here only to put the cases in
+ * words, so one language is enough and French is the one they were written in.
  */
 const path = (t: { parent: string; child?: string } | null) =>
   t
     ? t.child
-      ? `${defaultName(t.parent)} > ${defaultName(t.parent, t.child)}`
-      : defaultName(t.parent)
+      ? `${defaultName('fr', t.parent)} > ${defaultName('fr', t.parent, t.child)}`
+      : defaultName('fr', t.parent)
     : null;
 
 /** The names of the income families, for the cases below, which are stated in names. */
-const INCOME_FAMILY_NAMES = new Set([...INCOME_CATEGORIES].map((k) => defaultName(k)));
+const INCOME_FAMILY_NAMES = new Set([...INCOME_CATEGORIES].map((k) => defaultName('fr', k)));
 
 /**
  * Every label a pattern was written for reaches the rule that carries it.
@@ -355,7 +359,7 @@ describe('the sign invariant', () => {
   });
 
   for (const family of INCOME_CATEGORIES) {
-    it(`${defaultName(family)}: refused at -100, filed at +100`, () => {
+    it(`${defaultName('fr', family)}: refused at -100, filed at +100`, () => {
       const label = labelByFamily[family]!;
       const rules = [{ parent: family, patterns: [new RegExp(normalizeLabel(label))] }];
       expect(matchCategoryIn(rules, label, -100)).toBeNull();

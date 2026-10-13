@@ -380,7 +380,7 @@
         "kind": "expense",
         "color": "var(--c-equities)",
         "value": 1234.88,
-        "label": { "en": "Logement", "fr": "Logement" },
+        "label": { "en": "Housing", "fr": "Logement" },
         "amount": { "en": "€1.2k", "fr": "1,2 k €" },
         "exact": { "en": "€1,234.88", "fr": "1 234,88 €" }
       },
@@ -388,7 +388,7 @@
         "kind": "expense",
         "color": "var(--c-crypto)",
         "value": 885.07,
-        "label": { "en": "Vie quotidienne", "fr": "Vie quotidienne" },
+        "label": { "en": "Everyday spending", "fr": "Vie quotidienne" },
         "amount": { "en": "€885.1", "fr": "885,1 €" },
         "exact": { "en": "€885.07", "fr": "885,07 €" }
       },
@@ -396,7 +396,7 @@
         "kind": "expense",
         "color": "var(--c-real-estate)",
         "value": 130.16,
-        "label": { "en": "Loisirs et sorties", "fr": "Loisirs et sorties" },
+        "label": { "en": "Leisure and going out", "fr": "Loisirs et sorties" },
         "amount": { "en": "€130.2", "fr": "130,2 €" },
         "exact": { "en": "€130.16", "fr": "130,16 €" }
       },
@@ -404,7 +404,7 @@
         "kind": "expense",
         "color": "var(--c-bonds)",
         "value": 123,
-        "label": { "en": "Voyages et transports", "fr": "Voyages et transports" },
+        "label": { "en": "Travel and transport", "fr": "Voyages et transports" },
         "amount": { "en": "€123", "fr": "123 €" },
         "exact": { "en": "€123.00", "fr": "123,00 €" }
       },
@@ -412,7 +412,7 @@
         "kind": "expense",
         "color": "#8a6f5c",
         "value": 101.47,
-        "label": { "en": "Éducation et famille", "fr": "Éducation et famille" },
+        "label": { "en": "Education and family", "fr": "Éducation et famille" },
         "amount": { "en": "€101.5", "fr": "101,5 €" },
         "exact": { "en": "€101.47", "fr": "101,47 €" }
       },
@@ -420,7 +420,7 @@
         "kind": "expense",
         "color": "#6f8a5c",
         "value": 79.02,
-        "label": { "en": "Auto et moto", "fr": "Auto et moto" },
+        "label": { "en": "Car and motorbike", "fr": "Auto et moto" },
         "amount": { "en": "€79", "fr": "79 €" },
         "exact": { "en": "€79.02", "fr": "79,02 €" }
       },
@@ -428,7 +428,7 @@
         "kind": "expense",
         "color": "#8a5c6f",
         "value": 71.98,
-        "label": { "en": "Abonnements et téléphonie", "fr": "Abonnements et téléphonie" },
+        "label": { "en": "Subscriptions and phone", "fr": "Abonnements et téléphonie" },
         "amount": { "en": "€72", "fr": "72 €" },
         "exact": { "en": "€71.98", "fr": "71,98 €" }
       },
@@ -436,7 +436,7 @@
         "kind": "expense",
         "color": "var(--c-equities)",
         "value": 67.8,
-        "label": { "en": "Santé", "fr": "Santé" },
+        "label": { "en": "Health", "fr": "Santé" },
         "amount": { "en": "€67.8", "fr": "67,8 €" },
         "exact": { "en": "€67.80", "fr": "67,80 €" }
       },
@@ -444,7 +444,7 @@
         "kind": "expense",
         "color": "var(--c-crypto)",
         "value": 34.99,
-        "label": { "en": "Numérique", "fr": "Numérique" },
+        "label": { "en": "Digital", "fr": "Numérique" },
         "amount": { "en": "€35", "fr": "35 €" },
         "exact": { "en": "€34.99", "fr": "34,99 €" }
       },

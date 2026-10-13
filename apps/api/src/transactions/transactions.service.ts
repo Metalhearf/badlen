@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  DEFAULT_LOCALE,
   foldForSearch,
   transactionSearchText,
   TRANSACTIONS_MAX_PAGE_SIZE,
   TRANSACTIONS_PAGE_SIZE,
+  type Locale,
   type TransactionDirection,
 } from '@badlen/shared';
 import type { Prisma } from '../generated/prisma/client';
@@ -656,7 +658,7 @@ export class TransactionsService {
    */
   async autoCategorize(
     userId: string,
-    opts: { overwrite?: boolean; pattern?: string } = {},
+    opts: { overwrite?: boolean; pattern?: string; locale?: Locale } = {},
   ): Promise<AutoCategorizeResult> {
     const scope = normalizeLabel(opts.pattern?.trim() ?? '');
     const [candidates, rules] = await Promise.all([
@@ -720,7 +722,11 @@ export class TransactionsService {
 
     // Generic ruleset: resolve keys to (existing or created) ids.
     if (idsByCategoryKey.size > 0) {
-      const resolved = await this.resolveCategoryIds(userId, [...targetByKey.entries()]);
+      const resolved = await this.resolveCategoryIds(
+        userId,
+        [...targetByKey.entries()],
+        opts.locale ?? DEFAULT_LOCALE,
+      );
       for (const [key, ids] of idsByCategoryKey) {
         const category = resolved.get(key);
         if (!category) continue;
@@ -808,6 +814,7 @@ export class TransactionsService {
   private async resolveCategoryIds(
     userId: string,
     targets: [string, CategoryTarget][],
+    locale: Locale,
   ): Promise<Map<string, { id: string; label: string }>> {
     const rows = await adoptSeedKeys(this.prisma.category, userId);
     const byKey = new Map(rows.filter((r) => r.seedKey).map((r) => [r.seedKey!, r]));
@@ -842,7 +849,7 @@ export class TransactionsService {
       // The name is only ever asked of a root nothing has identified. A root already
       // carrying another family's key answers for that family, and this branch has no
       // claim on it: `undefined` here leaves the operations uncategorized.
-      const named = keyed ? undefined : nameHeldBy(null, defaultName(key));
+      const named = keyed ? undefined : nameHeldBy(null, defaultName(locale, key));
       const row = keyed ?? named;
       const answer =
         named && named.seedKey !== null
@@ -855,7 +862,7 @@ export class TransactionsService {
                   // have. It is created under the tree's own name, since there is no name
                   // of the reader's to keep, and with the key, so this happens once and no
                   // rename undoes it.
-                  data: { userId, name: defaultName(key), parentId: null, seedKey: key },
+                  data: { userId, name: defaultName(locale, key), parentId: null, seedKey: key },
                   select: { id: true, name: true },
                 })
                 .then((c) => ({ id: c.id, label: c.name, root: true }));
@@ -879,7 +886,7 @@ export class TransactionsService {
         resolved.set(pathKey, { id: top.id, label: top.label });
         continue;
       }
-      const name = defaultName(target.parent, target.child);
+      const name = defaultName(locale, target.parent, target.child);
       const held = nameHeldBy(top.id, name);
       // Only a key of ANOTHER family disqualifies the row, and the difference with the
       // storey above is the point. Up there a name can only turn up another family's key,

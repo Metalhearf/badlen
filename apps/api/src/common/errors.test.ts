@@ -128,7 +128,9 @@ describe('what the request locale is really resolved from', () => {
       .map(({ file }) => file);
     expect(header).toEqual([]);
 
-    // Every handler that renders a sentence asks the middleware for the language.
+    // Every handler that renders a sentence asks the middleware for the language. The two
+    // category ones render no sentence: they hand the language to the seeding, which
+    // writes the default tree in it once and for the life of the account.
     const asks = sources(API_SRC)
       .filter(
         ({ file, text }) =>
@@ -139,8 +141,10 @@ describe('what the request locale is really resolved from', () => {
       'analytics/analytics.controller.ts',
       'api-keys/public-api.controller.ts',
       'budget/budget.controller.ts',
+      'categories/categories.controller.ts',
       'insights/insights.controller.ts',
       'recommendations/recommendations.controller.ts',
+      'transactions/transactions.controller.ts',
     ]);
 
     // The declared ones: every exported class in the API holding a `lang` property.

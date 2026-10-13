@@ -1,3 +1,5 @@
+import { LOCALES, type Locale } from '@badlen/shared';
+
 /**
  * The categories a new account is given, on two levels, taken from the taxonomy a French
  * bank exports and normalized: no "X - Others" suffix, since an operation filed under the
@@ -15,9 +17,12 @@
  * a gift. Putting money on a savings book is a move too, so `Épargne et placements` is
  * not an expense either; both are named in NON_EXPENSE_KEYS.
  *
- * The names are French literals, because a category is the reader's data rather than the
- * product's wording and is displayed in whatever language it was created in (see the
- * SYNTHETIC_LABELS note in budget.service.ts).
+ * Every node carries a name per language, and `seedDefaultCategories` writes one of them
+ * on the day the account is seeded. That is the only moment the language of a category is
+ * decided: a category is the reader's data rather than the product's wording, so it is
+ * displayed in whatever language it was created in and is never retranslated afterwards
+ * (see the SYNTHETIC_LABELS note in budget.service.ts, the five labels the product does
+ * own).
  *
  * Which is why every node also carries a `key`, written into `Category.seedKey` when the
  * tree is seeded: the name is the reader's, the key is the product's, and the key is what
@@ -33,10 +38,19 @@
  * The order below is the one the taxonomy was agreed in: spending first, then income,
  * then the moves that are neither. `list()` sorts by name, so the screen does not show it.
  */
+/**
+ * What a node is called, in each language the product ships.
+ *
+ * A record and not a French literal with an English one beside it, so adding a language
+ * to `Locale` is a type error on all 106 nodes rather than a silent half-translation,
+ * which is the defect this second language exists to close.
+ */
+export type TaxonomyName = Record<Locale, string>;
+
 /** A second-level category: the stable key it is seeded with, and the name it is shown under. */
 interface TaxonomyChild {
   key: string;
-  name: string;
+  name: TaxonomyName;
 }
 
 export interface TaxonomyNode {
@@ -47,7 +61,7 @@ export interface TaxonomyNode {
    * `parent/child`, composed by `seedKeyOf` and never spelled out below.
    */
   key: string;
-  name: string;
+  name: TaxonomyName;
   /**
    * Set on the parents of the income section below, so the section survives as data and
    * not only as the comment that opens it. Read by INCOME_CATEGORIES, which the keyword
@@ -64,208 +78,319 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   // --- Dépenses ---
   {
     key: 'abonnements-et-telephonie',
-    name: 'Abonnements et téléphonie',
+    name: { fr: 'Abonnements et téléphonie', en: 'Subscriptions and phone' },
     children: [
-      { key: 'journaux-et-magazines', name: 'Journaux et magazines' },
-      { key: 'internet-et-television', name: 'Internet et télévision' },
-      { key: 'telephonie', name: 'Téléphonie' },
+      {
+        key: 'journaux-et-magazines',
+        name: { fr: 'Journaux et magazines', en: 'Newspapers and magazines' },
+      },
+      {
+        key: 'internet-et-television',
+        name: { fr: 'Internet et télévision', en: 'Internet and television' },
+      },
+      { key: 'telephonie', name: { fr: 'Téléphonie', en: 'Phone' } },
     ],
   },
   {
     key: 'auto-et-moto',
-    name: 'Auto et moto',
+    name: { fr: 'Auto et moto', en: 'Car and motorbike' },
     children: [
-      { key: 'assurance', name: 'Assurance' },
-      { key: 'carburant', name: 'Carburant' },
-      { key: 'contraventions', name: 'Contraventions' },
-      { key: 'entretien-et-reparation', name: 'Entretien et réparation' },
-      { key: 'financement', name: 'Financement' },
-      { key: 'parking', name: 'Parking' },
-      { key: 'peages', name: 'Péages' },
+      { key: 'assurance', name: { fr: 'Assurance', en: 'Insurance' } },
+      { key: 'carburant', name: { fr: 'Carburant', en: 'Fuel' } },
+      { key: 'contraventions', name: { fr: 'Contraventions', en: 'Fines' } },
+      {
+        key: 'entretien-et-reparation',
+        name: { fr: 'Entretien et réparation', en: 'Servicing and repairs' },
+      },
+      { key: 'financement', name: { fr: 'Financement', en: 'Financing' } },
+      { key: 'parking', name: { fr: 'Parking', en: 'Parking' } },
+      { key: 'peages', name: { fr: 'Péages', en: 'Tolls' } },
     ],
   },
   {
     key: 'cadeaux-et-solidarite',
-    name: 'Cadeaux et solidarité',
+    name: { fr: 'Cadeaux et solidarité', en: 'Gifts and giving' },
     children: [
-      { key: 'dons', name: 'Dons' },
-      { key: 'cadeaux', name: 'Cadeaux' },
-      { key: 'aide-a-un-proche', name: 'Aide à un proche' },
+      { key: 'dons', name: { fr: 'Dons', en: 'Donations' } },
+      { key: 'cadeaux', name: { fr: 'Cadeaux', en: 'Gifts' } },
+      { key: 'aide-a-un-proche', name: { fr: 'Aide à un proche', en: 'Support for a relative' } },
     ],
   },
   {
     key: 'education-et-famille',
-    name: 'Éducation et famille',
+    name: { fr: 'Éducation et famille', en: 'Education and family' },
     children: [
-      { key: 'argent-de-poche', name: 'Argent de poche' },
-      { key: 'garde-d-enfants', name: "Garde d'enfants" },
-      { key: 'etudes-et-fournitures', name: 'Études et fournitures' },
-      { key: 'pensions-versees', name: 'Pensions versées' },
+      { key: 'argent-de-poche', name: { fr: 'Argent de poche', en: 'Pocket money' } },
+      { key: 'garde-d-enfants', name: { fr: "Garde d'enfants", en: 'Childcare' } },
+      {
+        key: 'etudes-et-fournitures',
+        name: { fr: 'Études et fournitures', en: 'Tuition and supplies' },
+      },
+      { key: 'pensions-versees', name: { fr: 'Pensions versées', en: 'Maintenance paid' } },
     ],
   },
   {
     key: 'emprunts-hors-immobilier',
-    name: 'Emprunts hors immobilier',
+    name: { fr: 'Emprunts hors immobilier', en: 'Loans excluding mortgage' },
     children: [
-      { key: 'credit-a-la-consommation', name: 'Crédit à la consommation' },
-      { key: 'pret-etudiant', name: 'Prêt étudiant' },
+      {
+        key: 'credit-a-la-consommation',
+        name: { fr: 'Crédit à la consommation', en: 'Consumer credit' },
+      },
+      { key: 'pret-etudiant', name: { fr: 'Prêt étudiant', en: 'Student loan' } },
     ],
   },
   {
     key: 'frais-professionnels',
-    name: 'Frais professionnels',
+    name: { fr: 'Frais professionnels', en: 'Work expenses' },
   },
   {
     key: 'impots-et-taxes',
-    name: 'Impôts et taxes',
+    name: { fr: 'Impôts et taxes', en: 'Taxes and contributions' },
     children: [
-      { key: 'csg-et-crds', name: 'CSG et CRDS' },
-      { key: 'impot-sur-le-revenu', name: 'Impôt sur le revenu' },
-      { key: 'impot-sur-la-fortune-immobiliere', name: 'Impôt sur la fortune immobilière' },
-      { key: 'taxe-d-habitation', name: "Taxe d'habitation" },
-      { key: 'taxe-fonciere', name: 'Taxe foncière' },
-      { key: 'cotisations-sociales', name: 'Cotisations sociales' },
+      { key: 'csg-et-crds', name: { fr: 'CSG et CRDS', en: 'CSG and CRDS' } },
+      { key: 'impot-sur-le-revenu', name: { fr: 'Impôt sur le revenu', en: 'Income tax' } },
+      {
+        key: 'impot-sur-la-fortune-immobiliere',
+        name: { fr: 'Impôt sur la fortune immobilière', en: 'Property wealth tax' },
+      },
+      { key: 'taxe-d-habitation', name: { fr: "Taxe d'habitation", en: 'Residence tax' } },
+      { key: 'taxe-fonciere', name: { fr: 'Taxe foncière', en: 'Property tax' } },
+      {
+        key: 'cotisations-sociales',
+        name: { fr: 'Cotisations sociales', en: 'Social contributions' },
+      },
     ],
   },
   {
     key: 'logement',
-    name: 'Logement',
+    name: { fr: 'Logement', en: 'Housing' },
     children: [
-      { key: 'loyer-et-charges', name: 'Loyer et charges' },
-      { key: 'emprunt-immobilier', name: 'Emprunt immobilier' },
-      { key: 'assurance-habitation', name: 'Assurance habitation' },
-      { key: 'eau', name: 'Eau' },
-      { key: 'energie', name: 'Énergie' },
-      { key: 'travaux-et-entretien', name: 'Travaux et entretien' },
-      { key: 'services-a-domicile', name: 'Services à domicile' },
-      { key: 'frais-exceptionnels', name: 'Frais exceptionnels' },
+      { key: 'loyer-et-charges', name: { fr: 'Loyer et charges', en: 'Rent and service charges' } },
+      { key: 'emprunt-immobilier', name: { fr: 'Emprunt immobilier', en: 'Mortgage' } },
+      { key: 'assurance-habitation', name: { fr: 'Assurance habitation', en: 'Home insurance' } },
+      { key: 'eau', name: { fr: 'Eau', en: 'Water' } },
+      { key: 'energie', name: { fr: 'Énergie', en: 'Energy' } },
+      {
+        key: 'travaux-et-entretien',
+        name: { fr: 'Travaux et entretien', en: 'Repairs and maintenance' },
+      },
+      { key: 'services-a-domicile', name: { fr: 'Services à domicile', en: 'Home services' } },
+      { key: 'frais-exceptionnels', name: { fr: 'Frais exceptionnels', en: 'One-off costs' } },
     ],
   },
   {
     key: 'loisirs-et-sorties',
-    name: 'Loisirs et sorties',
+    name: { fr: 'Loisirs et sorties', en: 'Leisure and going out' },
     children: [
-      { key: 'restaurants-et-bars', name: 'Restaurants et bars' },
-      { key: 'sorties-culturelles', name: 'Sorties culturelles' },
-      { key: 'club-et-association', name: 'Club et association' },
-      { key: 'jeux-et-paris', name: 'Jeux et paris' },
+      {
+        key: 'restaurants-et-bars',
+        name: { fr: 'Restaurants et bars', en: 'Restaurants and bars' },
+      },
+      {
+        key: 'sorties-culturelles',
+        name: { fr: 'Sorties culturelles', en: 'Culture and entertainment' },
+      },
+      {
+        key: 'club-et-association',
+        name: { fr: 'Club et association', en: 'Clubs and memberships' },
+      },
+      { key: 'jeux-et-paris', name: { fr: 'Jeux et paris', en: 'Gambling and betting' } },
     ],
   },
   {
     key: 'numerique',
-    name: 'Numérique',
+    name: { fr: 'Numérique', en: 'Digital' },
     children: [
-      { key: 'jeux-video', name: 'Jeux vidéo' },
-      { key: 'logiciels-et-applications', name: 'Logiciels et applications' },
-      { key: 'hebergement-et-services-en-ligne', name: 'Hébergement et services en ligne' },
-      { key: 'contenus-en-ligne', name: 'Contenus en ligne' },
+      { key: 'jeux-video', name: { fr: 'Jeux vidéo', en: 'Video games' } },
+      {
+        key: 'logiciels-et-applications',
+        name: { fr: 'Logiciels et applications', en: 'Software and apps' },
+      },
+      {
+        key: 'hebergement-et-services-en-ligne',
+        name: { fr: 'Hébergement et services en ligne', en: 'Hosting and online services' },
+      },
+      { key: 'contenus-en-ligne', name: { fr: 'Contenus en ligne', en: 'Online content' } },
     ],
   },
   {
     key: 'sante',
-    name: 'Santé',
+    name: { fr: 'Santé', en: 'Health' },
     children: [
-      { key: 'medecin-et-frais-medicaux', name: 'Médecin et frais médicaux' },
-      { key: 'pharmacie-et-laboratoire', name: 'Pharmacie et laboratoire' },
-      { key: 'complementaire-sante', name: 'Complémentaire santé' },
-      { key: 'optique-et-audition', name: 'Optique et audition' },
+      {
+        key: 'medecin-et-frais-medicaux',
+        name: { fr: 'Médecin et frais médicaux', en: 'Doctors and medical fees' },
+      },
+      {
+        key: 'pharmacie-et-laboratoire',
+        name: { fr: 'Pharmacie et laboratoire', en: 'Pharmacy and lab tests' },
+      },
+      { key: 'complementaire-sante', name: { fr: 'Complémentaire santé', en: 'Health insurance' } },
+      {
+        key: 'optique-et-audition',
+        name: { fr: 'Optique et audition', en: 'Optical and hearing' },
+      },
     ],
   },
   {
     key: 'services-financiers-et-professionnels',
-    name: 'Services financiers et professionnels',
+    name: {
+      fr: 'Services financiers et professionnels',
+      en: 'Financial and professional services',
+    },
     children: [
-      { key: 'frais-bancaires', name: 'Frais bancaires' },
-      { key: 'services-professionnels', name: 'Services professionnels' },
-      { key: 'transfert-d-argent-a-l-etranger', name: "Transfert d'argent à l'étranger" },
+      { key: 'frais-bancaires', name: { fr: 'Frais bancaires', en: 'Bank charges' } },
+      {
+        key: 'services-professionnels',
+        name: { fr: 'Services professionnels', en: 'Professional services' },
+      },
+      {
+        key: 'transfert-d-argent-a-l-etranger',
+        name: { fr: "Transfert d'argent à l'étranger", en: 'Money transfers abroad' },
+      },
     ],
   },
   {
     key: 'vie-quotidienne',
-    name: 'Vie quotidienne',
+    name: { fr: 'Vie quotidienne', en: 'Everyday spending' },
     children: [
-      { key: 'alimentation', name: 'Alimentation' },
-      { key: 'vetements-et-accessoires', name: 'Vêtements et accessoires' },
-      { key: 'bien-etre-et-soins', name: 'Bien-être et soins' },
-      { key: 'mobilier-et-electromenager', name: 'Mobilier et électroménager' },
-      { key: 'electronique-et-informatique', name: 'Électronique et informatique' },
-      { key: 'bricolage-et-jardinage', name: 'Bricolage et jardinage' },
-      { key: 'animaux', name: 'Animaux' },
-      { key: 'livres-disques-et-jouets', name: 'Livres, disques et jouets' },
-      { key: 'equipement-sportif', name: 'Équipement sportif' },
-      { key: 'pressing-et-laverie', name: 'Pressing et laverie' },
-      { key: 'tabac', name: 'Tabac' },
+      { key: 'alimentation', name: { fr: 'Alimentation', en: 'Groceries' } },
+      {
+        key: 'vetements-et-accessoires',
+        name: { fr: 'Vêtements et accessoires', en: 'Clothing and accessories' },
+      },
+      { key: 'bien-etre-et-soins', name: { fr: 'Bien-être et soins', en: 'Personal care' } },
+      {
+        key: 'mobilier-et-electromenager',
+        name: { fr: 'Mobilier et électroménager', en: 'Furniture and appliances' },
+      },
+      {
+        key: 'electronique-et-informatique',
+        name: { fr: 'Électronique et informatique', en: 'Electronics and computing' },
+      },
+      {
+        key: 'bricolage-et-jardinage',
+        name: { fr: 'Bricolage et jardinage', en: 'DIY and gardening' },
+      },
+      { key: 'animaux', name: { fr: 'Animaux', en: 'Pets' } },
+      {
+        key: 'livres-disques-et-jouets',
+        name: { fr: 'Livres, disques et jouets', en: 'Books, music and toys' },
+      },
+      { key: 'equipement-sportif', name: { fr: 'Équipement sportif', en: 'Sports equipment' } },
+      {
+        key: 'pressing-et-laverie',
+        name: { fr: 'Pressing et laverie', en: 'Dry cleaning and laundry' },
+      },
+      { key: 'tabac', name: { fr: 'Tabac', en: 'Tobacco' } },
     ],
   },
   {
     key: 'voyages-et-transports',
-    name: 'Voyages et transports',
+    name: { fr: 'Voyages et transports', en: 'Travel and transport' },
     children: [
-      { key: 'transports-quotidiens', name: 'Transports quotidiens' },
-      { key: 'transports-longue-distance', name: 'Transports longue distance' },
-      { key: 'taxis', name: 'Taxis' },
-      { key: 'hebergement', name: 'Hébergement' },
-      { key: 'location-de-vehicule', name: 'Location de véhicule' },
-      { key: 'agence-de-voyages', name: 'Agence de voyages' },
+      {
+        key: 'transports-quotidiens',
+        name: { fr: 'Transports quotidiens', en: 'Everyday transport' },
+      },
+      {
+        key: 'transports-longue-distance',
+        name: { fr: 'Transports longue distance', en: 'Long-distance travel' },
+      },
+      { key: 'taxis', name: { fr: 'Taxis', en: 'Taxis' } },
+      { key: 'hebergement', name: { fr: 'Hébergement', en: 'Accommodation' } },
+      { key: 'location-de-vehicule', name: { fr: 'Location de véhicule', en: 'Car hire' } },
+      { key: 'agence-de-voyages', name: { fr: 'Agence de voyages', en: 'Travel agency' } },
     ],
   },
   // --- Recettes ---
   {
     key: 'revenus',
-    name: 'Revenus',
+    name: { fr: 'Revenus', en: 'Income' },
     income: true,
     children: [
-      { key: 'salaire', name: 'Salaire' },
-      { key: 'revenus-independants', name: 'Revenus indépendants' },
-      { key: 'primes-et-bonus', name: 'Primes et bonus' },
-      { key: 'allocations-et-aides', name: 'Allocations et aides' },
-      { key: 'pensions-recues', name: 'Pensions reçues' },
+      { key: 'salaire', name: { fr: 'Salaire', en: 'Salary' } },
+      {
+        key: 'revenus-independants',
+        name: { fr: 'Revenus indépendants', en: 'Self-employed income' },
+      },
+      { key: 'primes-et-bonus', name: { fr: 'Primes et bonus', en: 'Bonuses' } },
+      {
+        key: 'allocations-et-aides',
+        name: { fr: 'Allocations et aides', en: 'Benefits and allowances' },
+      },
+      { key: 'pensions-recues', name: { fr: 'Pensions reçues', en: 'Pensions received' } },
     ],
   },
   {
     key: 'revenus-du-patrimoine',
-    name: 'Revenus du patrimoine',
+    name: { fr: 'Revenus du patrimoine', en: 'Investment income' },
     income: true,
     children: [
-      { key: 'loyers-percus', name: 'Loyers perçus' },
-      { key: 'dividendes-et-coupons', name: 'Dividendes et coupons' },
-      { key: 'interets', name: 'Intérêts' },
-      { key: 'plus-values-realisees', name: 'Plus-values réalisées' },
+      { key: 'loyers-percus', name: { fr: 'Loyers perçus', en: 'Rent received' } },
+      {
+        key: 'dividendes-et-coupons',
+        name: { fr: 'Dividendes et coupons', en: 'Dividends and coupons' },
+      },
+      { key: 'interets', name: { fr: 'Intérêts', en: 'Interest' } },
+      { key: 'plus-values-realisees', name: { fr: 'Plus-values réalisées', en: 'Realised gains' } },
     ],
   },
   {
     key: 'remboursements',
-    name: 'Remboursements',
+    name: { fr: 'Remboursements', en: 'Refunds' },
     income: true,
     children: [
-      { key: 'remboursement-de-sante', name: 'Remboursement de santé' },
-      { key: 'remboursement-de-frais', name: 'Remboursement de frais' },
-      { key: 'remboursement-entre-particuliers', name: 'Remboursement entre particuliers' },
+      {
+        key: 'remboursement-de-sante',
+        name: { fr: 'Remboursement de santé', en: 'Medical refunds' },
+      },
+      {
+        key: 'remboursement-de-frais',
+        name: { fr: 'Remboursement de frais', en: 'Expense refunds' },
+      },
+      {
+        key: 'remboursement-entre-particuliers',
+        name: { fr: 'Remboursement entre particuliers', en: 'Refunds from individuals' },
+      },
     ],
   },
   // --- Ni dépense ni recette ---
   {
     key: 'epargne-et-placements',
-    name: 'Épargne et placements',
+    name: { fr: 'Épargne et placements', en: 'Savings and investments' },
     children: [
-      { key: 'epargne-bancaire', name: 'Épargne bancaire' },
-      { key: 'epargne-financiere', name: 'Épargne financière' },
-      { key: 'placements-boursiers', name: 'Placements boursiers' },
-      { key: 'placements-immobiliers', name: 'Placements immobiliers' },
+      { key: 'epargne-bancaire', name: { fr: 'Épargne bancaire', en: 'Bank savings' } },
+      { key: 'epargne-financiere', name: { fr: 'Épargne financière', en: 'Financial savings' } },
+      {
+        key: 'placements-boursiers',
+        name: { fr: 'Placements boursiers', en: 'Stock market investments' },
+      },
+      {
+        key: 'placements-immobiliers',
+        name: { fr: 'Placements immobiliers', en: 'Property investments' },
+      },
       // Buying a coin is buying an asset, so it belongs here and not under
       // `Numérique`, which covers games and hosting, not the purchase of a holding.
-      { key: 'cryptoactifs', name: 'Cryptoactifs' },
+      { key: 'cryptoactifs', name: { fr: 'Cryptoactifs', en: 'Crypto-assets' } },
     ],
   },
   {
     key: 'mouvements-internes',
-    name: 'Mouvements internes',
+    name: { fr: 'Mouvements internes', en: 'Internal transfers' },
     children: [
-      { key: 'virement-entre-mes-comptes', name: 'Virement entre mes comptes' },
-      { key: 'retrait-d-especes', name: "Retrait d'espèces" },
-      { key: 'cheque', name: 'Chèque' },
-      { key: 'carte-a-debit-differe', name: 'Carte à débit différé' },
-      { key: 'solde-initial', name: 'Solde initial' },
+      {
+        key: 'virement-entre-mes-comptes',
+        name: { fr: 'Virement entre mes comptes', en: 'Transfer between my accounts' },
+      },
+      { key: 'retrait-d-especes', name: { fr: "Retrait d'espèces", en: 'Cash withdrawal' } },
+      { key: 'cheque', name: { fr: 'Chèque', en: 'Cheque' } },
+      {
+        key: 'carte-a-debit-differe',
+        name: { fr: 'Carte à débit différé', en: 'Deferred debit card' },
+      },
+      { key: 'solde-initial', name: { fr: 'Solde initial', en: 'Opening balance' } },
     ],
   },
 ];
@@ -379,9 +504,13 @@ export const INCOME_CATEGORIES = new Set(
  * typed, including a default one they renamed". A renamed sub-category counts as a made
  * one there, which is a decision about the badge and not the accident this key is
  * closing everywhere else.
+ *
+ * Every language's name, not the one the account was seeded in: this list is asked
+ * whether a name was ever handed out, and an account seeded in English holds names
+ * French seeding never wrote.
  */
 export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) =>
-  (n.children ?? []).map((c) => c.name),
+  (n.children ?? []).flatMap((c) => LOCALES.map((locale) => c.name[locale])),
 );
 
 /**
@@ -419,25 +548,29 @@ function taxonomyNode(parentKey: string): TaxonomyNode | undefined {
 }
 
 /**
- * The name the tree gives a key, for the one thing a key cannot do: be shown.
+ * The name the tree gives a key in one language, for the one thing a key cannot do: be
+ * shown.
  *
  * Read where a category has to be *created* from a rule that names a key, and by the
  * tests that state a path in the words the screen uses. Everywhere a category already
  * exists, its own name is the one to show, whatever it was seeded as: the reader
  * renamed it because they wanted to read their own word.
  *
+ * The language is the caller's and has no default, so a caller creating a row beside a
+ * tree that was seeded in English has to say so rather than fall through to French.
+ *
  * Total, and it throws rather than answering nothing: every caller comes here holding a
  * key the tree gave it, so a key with no name is a tree and a ruleset that have fallen
  * out of step, not an input to accept. Answering a fallback name there would file the
  * reader's operations under a category nobody wrote, in silence.
  */
-export function defaultName(parentKey: string, childKey?: string): string {
+export function defaultName(locale: Locale, parentKey: string, childKey?: string): string {
   const node = taxonomyNode(parentKey);
   const name = childKey ? node?.children?.find((c) => c.key === childKey)?.name : node?.name;
   if (name === undefined) {
     throw new Error(`No default category carries the seed key ${seedKeyOf(parentKey, childKey)}`);
   }
-  return name;
+  return name[locale];
 }
 
 /**
@@ -465,15 +598,22 @@ interface CategoryWriter {
  * It only ever creates. Nothing here reads, renames or removes a category the
  * account already has, which is what lets an account seeded with the older flat
  * names keep them untouched.
+ *
+ * `locale` is where the language of a tree is decided, once and for the life of the
+ * account. A seeded category is the reader's data from the moment it is written: they
+ * may rename it, and nothing here or anywhere else may translate it afterwards. So
+ * switching the interface to English leaves a French tree French, restoring a backup
+ * restores the names it carries, and this is the only place the question is asked.
  */
 export async function seedDefaultCategories(
   category: CategoryWriter,
   userId: string,
+  locale: Locale,
 ): Promise<void> {
   await category.createMany({
     data: DEFAULT_TAXONOMY.map((node) => ({
       userId,
-      name: node.name,
+      name: node.name[locale],
       parentId: null,
       seedKey: node.key,
     })),
@@ -490,7 +630,7 @@ export async function seedDefaultCategories(
   const children = DEFAULT_TAXONOMY.flatMap((node) =>
     (node.children ?? []).map((child) => ({
       userId,
-      name: child.name,
+      name: child.name[locale],
       parentId: idByKey.get(node.key),
       seedKey: seedKeyOf(node.key, child.key),
     })),

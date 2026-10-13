@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { says, saysLimit } from '../common/dto-message';
+import { currentLocale } from '../common/request-locale';
 import { TransactionsService } from './transactions.service';
 import {
   CreateTransactionDto,
@@ -53,6 +54,10 @@ export class TransactionsController {
     return this.transactions.autoCategorize(user.id, {
       overwrite: dto.overwrite ?? false,
       pattern: dto.pattern,
+      // A branch of the tree this account never got is created here, under the tree's
+      // own name: in the language on screen, so it reads like the rest of the tree
+      // rather than in French beside an English one.
+      locale: currentLocale(),
     });
   }
 

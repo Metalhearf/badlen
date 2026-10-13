@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LOCALES } from '@badlen/shared';
 import {
   DEFAULT_SUB_CATEGORY_NAMES,
   DEFAULT_TAXONOMY,
@@ -20,16 +21,16 @@ import { NON_EXPENSE_CATEGORIES } from './default-taxonomy';
  * twice without a word, and the reader would get two identical lines each carrying
  * part of the same spending. This test is the half the index cannot hold.
  */
-describe('the default category tree', () => {
+describe.each(LOCALES)('the default category tree, in %s', (locale) => {
   it('carries no duplicate name among the parents', () => {
-    const names = DEFAULT_TAXONOMY.map((n) => n.name);
+    const names = DEFAULT_TAXONOMY.map((n) => n.name[locale]);
     expect(names).toEqual([...new Set(names)]);
   });
 
   it('carries no duplicate name among the children of one parent', () => {
     for (const node of DEFAULT_TAXONOMY) {
-      const children = (node.children ?? []).map((c) => c.name);
-      expect([node.name, children]).toEqual([node.name, [...new Set(children)]]);
+      const children = (node.children ?? []).map((c) => c.name[locale]);
+      expect([node.key, children]).toEqual([node.key, [...new Set(children)]]);
     }
   });
 
@@ -37,13 +38,25 @@ describe('the default category tree', () => {
     // A child named like a top-level category reads as that category in every
     // place that shows the leaf name alone, so the two would be told apart by
     // nothing the reader can see.
-    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.name));
+    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.name[locale]));
     const clashes = DEFAULT_TAXONOMY.flatMap((n) => n.children ?? [])
-      .map((c) => c.name)
+      .map((c) => c.name[locale])
       .filter((name) => parents.has(name));
     expect(clashes).toEqual([]);
   });
 
+  it('names every node, with no stray space at either end', () => {
+    // A language added to the record and left half filled seeds an account with empty
+    // category names, which no screen can show and no rename undoes.
+    const named = [...DEFAULT_TAXONOMY, ...DEFAULT_TAXONOMY.flatMap((n) => n.children ?? [])];
+    expect(named.filter((n) => n.name[locale] !== n.name[locale].trim()).map((n) => n.key)).toEqual(
+      [],
+    );
+    expect(named.filter((n) => n.name[locale] === '').map((n) => n.key)).toEqual([]);
+  });
+});
+
+describe('the default category tree', () => {
   it('is two levels deep, and both of them are populated', () => {
     // Not an empty guard: the taxonomy is the point of the model's `parentId`, and
     // a seeding that quietly wrote a flat list would still pass every test above.
@@ -88,18 +101,25 @@ describe('the seed keys of the tree', () => {
     ).toEqual([]);
   });
 
-  it('answers a name for every one of them, and refuses a key the tree lost', () => {
-    for (const node of DEFAULT_TAXONOMY) {
-      expect([node.key, defaultName(node.key)]).toEqual([node.key, node.name]);
-      for (const child of node.children ?? []) {
-        expect([child.key, defaultName(node.key, child.key)]).toEqual([child.key, child.name]);
+  it('answers a name for every one of them, in every language, and refuses a key the tree lost', () => {
+    for (const locale of LOCALES) {
+      for (const node of DEFAULT_TAXONOMY) {
+        expect([node.key, defaultName(locale, node.key)]).toEqual([node.key, node.name[locale]]);
+        for (const child of node.children ?? []) {
+          expect([child.key, defaultName(locale, node.key, child.key)]).toEqual([
+            child.key,
+            child.name[locale],
+          ]);
+        }
       }
     }
     // A key the tree no longer carries is a ruleset and a tree out of step, and the only
     // callers are holding a key the tree gave them. Answering a made-up name there would
     // file operations under a category nobody wrote, so it raises instead.
-    expect(() => defaultName('logement-ancien-nom')).toThrow(/logement-ancien-nom/);
-    expect(() => defaultName('logement', 'energie-ancienne')).toThrow(/logement\/energie-ancienne/);
+    expect(() => defaultName('fr', 'logement-ancien-nom')).toThrow(/logement-ancien-nom/);
+    expect(() => defaultName('fr', 'logement', 'energie-ancienne')).toThrow(
+      /logement\/energie-ancienne/,
+    );
   });
 
   it('is what the non-expense exclusion names', () => {
@@ -133,12 +153,14 @@ describe('the income families of the tree', () => {
     // guard built on the non-expense families would refuse half of what it files. The two
     // sets answer different questions and must not be merged.
     expect([...INCOME_CATEGORIES].filter((k) => NON_EXPENSE_KEYS.has(k))).toEqual([]);
-    const names = [...INCOME_CATEGORIES].map((k) => defaultName(k));
+    const names = LOCALES.flatMap((locale) =>
+      [...INCOME_CATEGORIES].map((k) => defaultName(locale, k)),
+    );
     expect(names.filter((n) => NON_EXPENSE_CATEGORIES.has(n))).toEqual([]);
   });
 });
 
-describe('seeding the default tree', () => {
+describe.each(LOCALES)('seeding the default tree, in %s', (locale) => {
   /** Records what is written, and answers the one read with the parents written so far. */
   function recordingCategory() {
     const rows: {
@@ -170,7 +192,7 @@ describe('seeding the default tree', () => {
 
   it('hangs every child from its own parent', async () => {
     const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1');
+    await seedDefaultCategories(cat, 'u1', locale);
 
     const idByKey = new Map(cat.rows.filter((r) => !r.parentId).map((r) => [r.seedKey, r.id]));
     for (const node of DEFAULT_TAXONOMY) {
@@ -179,7 +201,7 @@ describe('seeding the default tree', () => {
         const written = cat.rows.filter((r) => r.seedKey === key);
         expect([key, written.map((r) => [r.name, r.parentId])]).toEqual([
           key,
-          [[child.name, idByKey.get(node.key)]],
+          [[child.name[locale], idByKey.get(node.key)]],
         ]);
       }
     }
@@ -190,15 +212,17 @@ describe('seeding the default tree', () => {
     // the tree ever drift apart, a name the seeding does write falls outside it and
     // the badge is handed to an account that has done nothing to earn it.
     const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1');
+    await seedDefaultCategories(cat, 'u1', locale);
     const written = cat.rows.filter((r) => r.parentId).map((r) => r.name);
     expect(written.filter((n) => !DEFAULT_SUB_CATEGORY_NAMES.includes(n))).toEqual([]);
-    expect(written.length).toBe(DEFAULT_SUB_CATEGORY_NAMES.length);
+    // The list holds every language's name, since it is asked whether a name was ever
+    // handed out and not which language this account was seeded in.
+    expect(written.length * LOCALES.length).toBe(DEFAULT_SUB_CATEGORY_NAMES.length);
   });
 
   it('writes every name of the tree and nothing else', async () => {
     const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1');
+    await seedDefaultCategories(cat, 'u1', locale);
     const expected =
       DEFAULT_TAXONOMY.length + DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []).length;
     expect(cat.rows.length).toBe(expected);
@@ -207,10 +231,10 @@ describe('seeding the default tree', () => {
 
   it('writes a seed key on every row it lays down', async () => {
     // The whole point of the column: a category that comes out of the seeding without
-    // one is a category the ruleset can only find again by its French label, which is
-    // the link a rename breaks.
+    // one is a category the ruleset can only find again by its label, which is the link
+    // a rename breaks.
     const cat = recordingCategory();
-    await seedDefaultCategories(cat, 'u1');
+    await seedDefaultCategories(cat, 'u1', locale);
     expect(cat.rows.filter((r) => !r.seedKey).map((r) => r.name)).toEqual([]);
   });
 });

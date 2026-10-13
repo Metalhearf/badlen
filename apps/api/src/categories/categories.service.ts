@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg, msgWith } from '../common/errors';
 import { normalizeLabel } from '../transactions/auto-categorize';
@@ -104,8 +105,8 @@ export interface CategoryRuleRow {
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userId: string) {
-    await this.ensureDefaults(userId);
+  async list(userId: string, locale: Locale) {
+    await this.ensureDefaults(userId, locale);
     return this.prisma.category.findMany({ where: { userId }, orderBy: { name: 'asc' } });
   }
 
@@ -328,7 +329,7 @@ export class CategoriesService {
    * categories keeps every name it has, whichever list it was seeded from, so the
    * older flat names survive this one arriving.
    */
-  private async ensureDefaults(userId: string): Promise<void> {
+  private async ensureDefaults(userId: string, locale: Locale): Promise<void> {
     const count = await this.prisma.category.count({ where: { userId } });
     if (count > 0) {
       // An account that has categories keeps every one of them, and gets the one thing
@@ -338,6 +339,6 @@ export class CategoriesService {
       await adoptSeedKeys(this.prisma.category, userId);
       return;
     }
-    await seedDefaultCategories(this.prisma.category, userId);
+    await seedDefaultCategories(this.prisma.category, userId, locale);
   }
 }

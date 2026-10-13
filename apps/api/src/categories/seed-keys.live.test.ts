@@ -85,7 +85,7 @@ async function reader(opts: { beforeColumn?: boolean; flat?: string[]; labels?: 
       data: opts.flat.map((name) => ({ userId: user.id, name, parentId: null })),
     });
   } else {
-    await categories.list(user.id);
+    await categories.list(user.id, 'fr');
   }
   if (opts.beforeColumn) {
     await prisma.category.updateMany({ where: { userId: user.id }, data: { seedKey: null } });
@@ -296,7 +296,7 @@ describe.skipIf(!LIVE_DB_URL)('a category renamed on a database the migration ju
       flat: ['Logement', 'Autre'],
       labels: ['PRLV EDF FACTURE'],
     });
-    await categories.list(userId);
+    await categories.list(userId, 'fr');
     const home = await prisma.category.findFirstOrThrow({
       where: { userId, seedKey: 'logement' },
     });
