@@ -83,7 +83,8 @@ const RENDER_CHECKS = [
 
 const LOCAL_STORAGE = {
   'badlen:pref:lang': '"en"',
-  'badlen-skin': 'badlen',
+  // The palette the application serves by default (DEFAULT_SKIN in theme/skins.ts).
+  'badlen-skin': 'tokyo-night',
   'badlen-theme-mode': 'dark',
   'badlen-sidebar': 'expanded',
   // The first-run card covers the top of every page, so dismiss it up front rather

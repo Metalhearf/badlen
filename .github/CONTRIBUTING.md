@@ -568,9 +568,7 @@ missing whichever way they go missing.
 The composites are laid out in a headless page served from a temporary directory, with the app's own
 woff2 files copied next to it, so a caption is set in the same typeface as the interface it labels.
 `KEEP_WORK=/some/dir` keeps and reuses the intermediate captures, which is how a composite's layout
-can be reworked without driving the browser through every page again. `theme-gallery.png` is sized
-against the width GitHub renders the README at (880 CSS px, the `width` attribute on the `img`): the
-file is exactly twice that, so check any change to it at 880 px rather than at full resolution.
+can be reworked without driving the browser through every page again.
 
 ### The loading skeletons
 
