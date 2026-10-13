@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
-import { AnalyticsService, trailingMonthIsPartial } from './analytics.service';
+import { AnalyticsService } from './analytics.service';
+import { trailingMonthIsPartial } from './perf-math';
 import { fakePriceHistory } from '../common/fake-prices';
 
 /**

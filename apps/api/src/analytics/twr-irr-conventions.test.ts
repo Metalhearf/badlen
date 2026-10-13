@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
-import { AnalyticsService, ttwrSpanDays } from './analytics.service';
+import { AnalyticsService } from './analytics.service';
+import { ttwrSpanDays } from './perf-math';
 import { fakePriceHistory } from '../common/fake-prices';
 
 /**

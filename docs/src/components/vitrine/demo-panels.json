@@ -280,5 +280,69 @@
       [592000, 1054106, 1856601],
       [609760, 1106811, 1986563]
     ]
+  },
+  "performance": {
+    "title": { "en": "Investment performance", "fr": "Performance des investissements" },
+    "scope": {
+      "en": "Invested portfolio (Stocks & Funds)",
+      "fr": "Portefeuille investi (Actions & fonds)"
+    },
+    "tiles": [
+      {
+        "value": { "en": "€66,000.00", "fr": "66 000,00 €" },
+        "label": { "en": "Invested", "fr": "Investi" }
+      },
+      {
+        "value": { "en": "€86,795.92", "fr": "86 795,92 €" },
+        "label": { "en": "Invested value", "fr": "Valeur investie" }
+      },
+      {
+        "value": { "en": "€20,795.92", "fr": "20 795,92 €" },
+        "sub": { "en": "31.5 %", "fr": "31,5 %" },
+        "sign": true,
+        "label": {
+          "en": "Unrealized gain on your envelopes",
+          "fr": "Plus-value latente des enveloppes"
+        }
+      },
+      {
+        "value": { "en": "+5.1 %", "fr": "+5,1 %" },
+        "sign": true,
+        "label": { "en": "IRR", "fr": "TRI" }
+      },
+      {
+        "value": { "en": "+4.5 %", "fr": "+4,5 %" },
+        "sign": true,
+        "label": { "en": "TWR", "fr": "TWR" }
+      },
+      {
+        "value": { "en": "14.1 %", "fr": "14,1 %" },
+        "label": { "en": "Volatility", "fr": "Volatilité" }
+      },
+      { "value": { "en": "0.17", "fr": "0,17" }, "label": { "en": "Sharpe", "fr": "Sharpe" } }
+    ],
+    "bridge": {
+      "scope": { "en": "Net worth 2026", "fr": "Patrimoine 2026" },
+      "figures": [
+        {
+          "label": { "en": "Change", "fr": "Variation" },
+          "color": null,
+          "value": { "en": "+€18,989.09", "fr": "+18 989,09 €" },
+          "sign": true
+        },
+        {
+          "label": { "en": "Net contributions", "fr": "Apports nets" },
+          "color": "var(--c-other)",
+          "value": { "en": "+€16,519.36", "fr": "+16 519,36 €" },
+          "sign": true
+        },
+        {
+          "label": { "en": "Gains", "fr": "Gains" },
+          "color": "var(--positive)",
+          "value": { "en": "+€2,469.73", "fr": "+2 469,73 €" },
+          "sign": true
+        }
+      ]
+    }
   }
 }

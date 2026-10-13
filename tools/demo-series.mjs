@@ -70,7 +70,11 @@ const { categoriesHoldingAssets } = await import(
   join(ROOT, 'apps/api/src/accounts/snapshot-breakdown.ts')
 );
 const { CATEGORY_COLOR } = await import(join(ROOT, 'apps/web/src/lib/assetClasses.ts'));
-const { SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
+const { PEA_CASH_NOW, SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
+// The arithmetic of the performance page, in the module it was lifted into so this script
+// and the Nest service could share it rather than each hold a copy of a Modified Dietz.
+const { DEFAULT_RISK_FREE_PCT, annualTable, datedFlows, derivedMeasures, lastPerMonth, monthGrid } =
+  await import(join(ROOT, 'apps/api/src/analytics/perf-math.ts'));
 // A script outside the workspaces reaches a workspace's dependency through a `require`
 // rooted in that workspace, which is how `edge-fixtures` and `roundtrip` reach theirs.
 const {
@@ -653,6 +657,103 @@ function projections() {
   };
 }
 
+/**
+ * The performance card of `/performance`, on the demonstration household's own book.
+ *
+ * Every figure is `apps/api/src/analytics/perf-math.ts`, called with what the model holds
+ * rather than with what a database would hold: the month ends come from the snapshots the
+ * seeding service writes verbatim, the dated money-in from the very lots it writes as
+ * trades. So the panel prints what the running demonstration prints, and there is one
+ * implementation of the Modified Dietz, the chained TWR, the deviation and the IRR for
+ * both.
+ *
+ * The invested bucket is the three securities lines plus the cash sitting on the plan,
+ * which is what `investedAt` in the model adds up; the check below is what stops that
+ * agreement from going quiet if a holding is ever filed elsewhere.
+ */
+function performance() {
+  const INVESTED = ['etf', 'fund', 'stock'];
+  const investedNow = INVESTED.reduce((sum, key) => sum + model.valueNow[key], 0) + PEA_CASH_NOW;
+  if (Math.abs(investedNow - last.byCat.investissement) > 0.01) {
+    throw new Error(
+      `the invested bucket (${last.byCat.investissement}) is no longer the three traded ` +
+        `lines and the plan's cash (${investedNow}). The performance panel reads the ` +
+        'bucket and the lots of those lines, and the two have to describe the same money.',
+    );
+  }
+
+  const held = new Set(INVESTED);
+  const flows = datedFlows(
+    model.lots.map((lot) => ({
+      assetId: lot.asset,
+      date: model.monthDate(lot.age),
+      side: 'buy',
+      amount: lot.amount,
+    })),
+    held,
+  );
+  const months = monthGrid(
+    lastPerMonth(model.snapshots).map((s) => ({
+      date: s.date,
+      net: s.net,
+      invested: s.byCat.investissement ?? 0,
+    })),
+    flows,
+  );
+  const investedValue = months.at(-1).invested;
+  const measures = derivedMeasures(months, flows, investedValue, DEFAULT_RISK_FREE_PCT);
+  const gain = investedValue - flows.total;
+  const year = annualTable(months, flows.byYear, true).at(-1);
+
+  const eur = (v) => both((lang) => formatEur(v, { locale: lang }));
+  const signedEur = (v) =>
+    both((lang) => `${v >= 0 ? '+' : '-'}${formatEur(Math.abs(v), { locale: lang })}`);
+  /** `perfPctSigned` and `perfPct` in `lib/portfolioPerformance.ts`: one decimal either way. */
+  const pct = (v, sign) =>
+    v === null
+      ? both(() => '\u2014')
+      : both((lang) => formatPct(v, { decimals: 1, sign, locale: lang }));
+
+  return {
+    title: both((lang) => say('wealth', 'perf.title', lang)),
+    scope: both((lang) => say('wealth', 'perf.subtitle', lang)),
+    // The seven tiles of `InvestmentsCard.tsx`, in its own order. `sign` is what the card
+    // colours a figure by, and `--positive` is the only one the demonstration ever shows.
+    tiles: [
+      { label: 'perf.invested.label', value: eur(flows.total) },
+      { label: 'perf.investedValue.label', value: eur(investedValue) },
+      {
+        label: 'perf.unrealizedGain.label',
+        value: eur(gain),
+        sub: pct((gain / flows.total) * 100, false),
+        sign: gain >= 0,
+      },
+      { label: 'perf.tri.label', value: pct(measures.tri, true), sign: measures.tri >= 0 },
+      { label: 'perf.ttwr.label', value: pct(measures.ttwr, true), sign: measures.ttwr >= 0 },
+      { label: 'perf.volatility.label', value: pct(measures.volatility, false) },
+      {
+        label: 'perf.sharpe.label',
+        value: both((lang) => formatNumber(measures.sharpe, { decimals: 2, locale: lang })),
+      },
+    ].map(({ label, ...tile }) => ({ ...tile, label: both((lang) => say('wealth', label, lang)) })),
+    // The whole estate in euros under the portfolio in percent, which is `NetWorthBridge`
+    // in that same file: the year under way, its variation, and the two it splits into.
+    bridge: {
+      scope: both((lang) => say('analytics', 'bridge.scope', lang, { year: year.year })),
+      figures: [
+        ['bridge.variation', null, year.end - year.start],
+        ['evolution.contrib.netContributions', 'var(--c-other)', year.apports],
+        ['evolution.contrib.gains', 'var(--positive)', year.gainEur],
+      ].map(([key, color, value]) => ({
+        label: both((lang) => say('analytics', key, lang)),
+        color,
+        value: signedEur(value),
+        sign: value >= 0,
+      })),
+    },
+  };
+}
+
 const panels = {
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
@@ -661,6 +762,7 @@ const panels = {
   tools: compoundInterest(),
   learn: { chapters: courseChapters() },
   projections: projections(),
+  performance: performance(),
 };
 
 const panelsJson = await format(JSON.stringify(panels), {

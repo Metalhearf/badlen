@@ -1,0 +1,221 @@
+---
+/**
+ * The performance card of `/performance`, drawn rather than photographed.
+ *
+ * `NetWorthPanel.astro` says why a panel beats a picture. What held this one back until
+ * now was the figures: a TRI, un TWR, une volatilité and a Sharpe are not in the frozen
+ * model and are not derivable from it -- they were computed by a Nest service reading a
+ * database. They are now `apps/api/src/analytics/perf-math.ts`, the pure half of that
+ * service, which `tools/demo-series.mjs` calls with the demonstration household's own
+ * month ends and lots. One implementation, two callers: the seven figures below are the
+ * ones the running demonstration prints, to the cent.
+ *
+ * The row this stop sits in promises two readings, and the card carries both: the invested
+ * portfolio in percent across the tiles, and the whole estate in euros on the line under
+ * them -- which is `NetWorthBridge` in `pages/performance/InvestmentsCard.tsx`, the same
+ * three figures in the same two colours.
+ *
+ * What it leaves out is the two notes: the freshness caveat and the lot-coverage sentence
+ * are answers to a state the demonstration is never in -- every invested line is priced and
+ * carries dated lots -- so on this book the application draws neither.
+ */
+import panels from './demo-panels.json';
+import { SKIN_SCOPE } from './skins';
+import type { Lang } from './copy';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the figures are one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const perf = panels.performance;
+---
+
+<div class:list={['pf', SKIN_SCOPE]}>
+  <div class="pf__head">
+    <h2 class="pf__title">{perf.title[lang]}</h2>
+    <span class="pf__scope">{perf.scope[lang]}</span>
+  </div>
+
+  <ul class="pf__tiles">
+    {
+      perf.tiles.map((tile) => (
+        <li class="pf__tile">
+          <p class="pf__label">{tile.label[lang]}</p>
+          <p class:list={['pf__value', tile.sign === true && 'pf__up']}>{tile.value[lang]}</p>
+          {tile.sub && (
+            <p class:list={['pf__sub', tile.sign === true && 'pf__up']}>{tile.sub[lang]}</p>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="pf__bridge">
+    <span class="pf__bscope">{perf.bridge.scope[lang]}</span>
+    {
+      perf.bridge.figures.map((figure) => (
+        <span class="pf__fig">
+          {figure.color && (
+            <span class="pf__dot" style={`background:${figure.color}`} aria-hidden="true" />
+          )}
+          <span class="pf__fname">{figure.label[lang]}</span>
+          <span class:list={['pf__famount', figure.sign && 'pf__up']}>{figure.value[lang]}</span>
+        </span>
+      ))
+    }
+  </p>
+</div>
+
+<style>
+  /* The card, as `components/ui.tsx` draws one. Every colour, radius and shadow is a token
+     of `apps/web/src/index.css`, which is why this turns with the palette the bar sets. */
+  .pf {
+    container-type: inline-size;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+  }
+
+  .pf__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .pf__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .pf__scope {
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Two tiles across and one below the step, asked of the card and not of the window: this
+     one is a pane three fifths of the page wide on a desk and the whole of it on a phone.
+     Two and not the application's four: four of these tiles want eleven hundred pixels and
+     the widest this pane is ever drawn is seven hundred and fifty. */
+  .pf__tiles {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @container (width >= 18rem) {
+    .pf__tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .pf__tile {
+    container-type: inline-size;
+    min-width: 0;
+    padding: 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+
+  .pf__label {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* The amount scaled to the tile's own width, as `StatTile` scales it: a euro figure is
+     unbreakable in French, so one written at a desk size bleeds past a tile on a phone. */
+  .pf__value {
+    margin: 0.375rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  @container (width >= 10rem) {
+    .pf__value {
+      font-size: 1.125rem;
+    }
+  }
+
+  @container (width >= 13rem) {
+    .pf__value {
+      font-size: 1.375rem;
+    }
+  }
+
+  .pf__sub {
+    margin: 0.125rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* `signClass` in `lib/format.ts`. Only the rise is ever drawn here: every figure of the
+     demonstration's own book is one, and a colour written for a case this page cannot show
+     is a colour nothing checks. */
+  .pf__up {
+    color: var(--positive);
+  }
+
+  .pf__bridge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+  }
+
+  .pf__bscope {
+    color: var(--ink-faint);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .pf__fig {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .pf__dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+  }
+
+  .pf__fname {
+    color: var(--ink-soft);
+  }
+
+  .pf__famount {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+</style>

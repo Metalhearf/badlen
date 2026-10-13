@@ -57,6 +57,7 @@ import ChartHover from './ChartHover.astro';
 import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
 import LearnPanel from './LearnPanel.astro';
+import PerformancePanel from './PerformancePanel.astro';
 import PhonePanel from './PhonePanel.astro';
 import ProjectionsPanel from './ProjectionsPanel.astro';
 import ToolsPanel from './ToolsPanel.astro';
@@ -76,8 +77,6 @@ import '../../styles/verre.css';
 // Both languages, and the page takes its own: the interface is photographed in whatever
 // language the instance was set to, so an English reader shown the French set reads
 // "Overview -- net worth over time" beside a card headed "Synthese".
-import performanceEn from '../../../showcase/en/performance-investissements.webp';
-import performanceFr from '../../../showcase/fr/performance-investissements.webp';
 import budgetEn from '../../../showcase/en/budget-flux.webp';
 import budgetFr from '../../../showcase/fr/budget-flux.webp';
 
@@ -106,14 +105,14 @@ const panels = [
   // draws it, and two instances sharing an id would be one control in two places.
   { draw: NetWorthPanel, props: { id: 'walk-net-worth' } },
   { draw: WealthPanel, props: {} },
-  null,
+  { draw: PerformancePanel, props: {} },
   { draw: ProjectionsPanel, props: {} },
   null,
   { draw: ToolsPanel, props: {} },
 ];
 const shots = fr
-  ? [null, null, performanceFr, null, budgetFr, null]
-  : [null, null, performanceEn, null, budgetEn, null];
+  ? [null, null, null, null, budgetFr, null]
+  : [null, null, null, null, budgetEn, null];
 const tour = c.tour.stops.map((stop, i) => ({ ...stop, panel: panels[i], shot: shots[i] }));
 
 /**
