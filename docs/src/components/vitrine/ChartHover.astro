@@ -58,10 +58,7 @@
  *
  * The keyboard moves the same reading a day at a time, a twelfth of the series on page up
  * and down, and the bubble itself is `aria-hidden`: it is a picture of a reading, and what
- * is announced is the one sentence under it, which is that same bubble read out flat. The
- * wealth card carries two of those bubbles, one per view, and the announced one is
- * whichever the radios left on screen -- the other is `display: none` and so has no
- * `offsetParent`.
+ * is announced is the one sentence under it, which is that same bubble read out flat.
  *
  * Nothing in the script below carries a comment, and that is the budget rather than
  * carelessness: `is:inline` means every byte of it is a byte of the page, and the file it
@@ -114,7 +111,7 @@
       const cells = layer.querySelectorAll('[data-v]');
       const titles = layer.querySelectorAll('[data-when]');
       const said = layer.querySelector('[data-said]');
-      const bubbles = layer.querySelectorAll('[data-bubble]');
+      const bubble = layer.querySelector('[data-bubble]');
       let at = -1;
 
       const draw = (i) => {
@@ -137,10 +134,7 @@
         layer.style.setProperty('--hv-at', ((from + i * step) / span) * 100 + '%');
         layer.classList.toggle('hv--flip', i * 2 > last);
         if (first) layer.dataset.hvOn = '';
-        said.textContent = [...bubbles]
-          .filter((node) => node.offsetParent)
-          .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
-          .join(' ');
+        said.textContent = bubble.textContent.replace(/\s+/g, ' ').trim();
       };
 
       const hide = () => {

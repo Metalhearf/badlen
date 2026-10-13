@@ -32,6 +32,10 @@
  *  - one window, the year the card opens on, instead of the ten chips. Each extra window is
  *    a second set of paths in the HTML, and a chip that did nothing would be worse than
  *    none;
+ *  - one reading per instance, where the application switches between the two. `view` picks
+ *    it, and the panel then carries that view alone -- its paths, its axis and its hover
+ *    column. The page draws each view once rather than the same card twice behind a
+ *    control: the curve in the first screen, the stack at the first stop of the walk;
  *  - no `activeDot` on the hovered point. There is a rule and a bubble, which
  *    `ChartHover.astro` adds over the finished drawing; the disc recharts puts on the
  *    curve under them would need the y of the point, and the whole of the reading is in
@@ -40,33 +44,25 @@
  *    box the two are the same picture;
  *  - the reading menu is a heading rather than a `<select>`: there is one reading here and
  *    nothing to choose between.
- *
- * The two views are two radio buttons rather than two scripted buttons, so the reader can
- * switch between them with no JavaScript at all. The labels are drawn as the application's
- * `Chip` is, and carry the same two icons.
  */
 import { copy, type Lang } from './copy';
 import series from './demo-series.json';
 import { SKIN_SCOPE } from './skins';
-import chartArea from '../../assets/icons/chart-area.svg?raw';
-import chartLine from '../../assets/icons/chart-line.svg?raw';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
   lang: Lang;
   /**
-   * What this instance's ids and its radio group are named after.
-   *
-   * The page draws this card twice -- the first screen and the first stop of the walk --
-   * and an id or a radio name repeated would make the two one control, so the second one's
-   * chips would switch the first one's drawing. The rules below never name an id: they
-   * select a radio by its `value` and a chip by its own class, so one block of CSS serves
-   * every instance.
+   * Which of the application's two readings of this card to draw: the net worth as one
+   * curve, or the same wealth stacked by category. There is no default: a caller that did
+   * not say would get whichever was written here first, and the page's point is that the
+   * two instances show different things.
    */
-  id?: string;
+  view: 'line' | 'stack';
 }
 
-const { lang, id = 'nw' } = Astro.props;
+const { lang, view } = Astro.props;
+const stacked = view === 'stack';
 const c = copy[lang].panel;
 const hover = copy[lang].hover;
 const head = series.headline[lang];
@@ -102,6 +98,7 @@ const between = (top: number[], bottom: number[]) =>
     .reverse()
     .join(' ')}Z`;
 
+const axis = stacked ? series.axes.stack : series.axes.line;
 const lineY = scale(series.axes.line.domain);
 const stackY = scale(series.axes.stack.domain);
 
@@ -149,11 +146,6 @@ if (
   throw new Error('a stacked ribbon does not walk its own edges; see `between` above.');
 }
 
-const views = [
-  { id: 'stack', label: c.view.stack, icon: chartArea },
-  { id: 'line', label: c.view.line, icon: chartLine },
-];
-
 /* ---- What the hover bubble reads -------------------------------------------------- */
 
 /*
@@ -170,6 +162,9 @@ const views = [
   It is read from the end and not from the start, so the point the header is printing --
   today, the figure a reader hovering the right edge is looking for -- is one of the ones
   kept. The first day of the window is the one that goes.
+
+  A curve carries the net and nothing else: the bands are what the stack's bubble names,
+  and a panel that does not draw them has no row to put them in.
 */
 const STEP = 2;
 const first = (points.length - 1) % STEP;
@@ -179,7 +174,7 @@ const hoverCols = [
   // card prints above the chart, and the two may not disagree on the last point. The
   // bands are drawn in whole euros wherever the application prints them.
   read.map((p) => p.net * 100),
-  ...series.bands.map((_band, b) => read.map((p) => p.parts[b]!)),
+  ...(stacked ? series.bands.map((_band, b) => read.map((p) => p.parts[b]!)) : []),
 ].map((col) => col.map((v, i) => Math.round(v) - (i === 0 ? 0 : Math.round(col[i - 1]!))));
 
 /*
@@ -222,38 +217,7 @@ if (sameRule !== head.value) {
 ---
 
 <div class:list={['nw', SKIN_SCOPE]}>
-  {/*
-    The two views, as the one control the page needs no script for. They are first among
-    the panel's children so every rule below can reach what they switch with a sibling
-    combinator; the labels are drawn where the application puts them, under the heading.
-  */}
-  {
-    views.map((view, i) => (
-      <input
-        class="nw__pick"
-        type="radio"
-        name={`${id}-view`}
-        id={`${id}-${view.id}`}
-        value={view.id}
-        checked={i === 0}
-      />
-    ))
-  }
-
-  <div class="nw__head">
-    <h2 class="nw__reading">{c.reading}</h2>
-    <fieldset class="nw__views">
-      <legend class="nw__sr">{c.view.label}</legend>
-      {
-        views.map((view) => (
-          <label class:list={['nw__chip', `nw__chip--${view.id}`]} for={`${id}-${view.id}`}>
-            <span class="nw__ico" aria-hidden="true" set:html={view.icon} />
-            <span class="nw__sr">{view.label}</span>
-          </label>
-        ))
-      }
-    </fieldset>
-  </div>
+  <h2 class="nw__reading">{c.reading}</h2>
 
   <p class="nw__value">{head.value}</p>
   <p class="nw__change">
@@ -263,102 +227,98 @@ if (sameRule !== head.value) {
   </p>
 
   <div class="nw__plot">
-    {
-      [
-        { id: 'stack', axis: series.axes.stack },
-        { id: 'line', axis: series.axes.line },
-      ].map(({ id, axis }) => (
-        <div class:list={['nw__ticks', `nw__only-${id}`]} aria-hidden="true">
-          {axis.ticks.map((tick) => (
-            <span
-              style={`--at:${Math.round(((axis.domain[1]! - tick.v) / (axis.domain[1]! - axis.domain[0]!)) * 1000) / 10}%`}
-            >
-              {tick.label[lang]}
-            </span>
-          ))}
-        </div>
-      ))
-    }
+    <div class="nw__ticks" aria-hidden="true">
+      {
+        axis.ticks.map((tick) => (
+          <span
+            style={`--at:${Math.round(((axis.domain[1]! - tick.v) / (axis.domain[1]! - axis.domain[0]!)) * 1000) / 10}%`}
+          >
+            {tick.label[lang]}
+          </span>
+        ))
+      }
+    </div>
 
     <div class="nw__chart">
-      {/*
-        The composition: one ribbon per asset category, stacked in the order the
-        application stacks them, and the net worth drawn over them in the ink colour. The
-        gap between the top of the stack and that line is the debts, which is the one
-        place the application lets a debt be read without pretending it is an asset.
-      */}
-      <svg
-        class="nw__only-stack"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`${c.view.stack} — ${over}`}
-      >
-        <defs>
-          {series.bands.map((band) => (
-            <linearGradient id={`${id}-${band.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color={band.color} stop-opacity="0.32" />
-              <stop offset="30%" stop-color={band.color} stop-opacity="0.1" />
-              <stop offset="100%" stop-color={band.color} stop-opacity="0.015" />
-            </linearGradient>
-          ))}
-        </defs>
-        {edges.map((edge, b) => (
-          <path
-            d={between(edge, b === 0 ? points.map(() => floor) : edges[b - 1]!)}
-            fill={`url(#${id}-${series.bands[b]!.key})`}
-          />
-        ))}
-        {edges.map((edge, b) => (
-          <path
-            d={`M${run(edge)}`}
-            fill="none"
-            stroke={series.bands[b]!.color}
-            stroke-width="1.5"
-            vector-effect="non-scaling-stroke"
-          />
-        ))}
-        <path
-          d={`M${run(totals)}`}
-          fill="none"
-          stroke="var(--ink)"
-          stroke-width="1.5"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
+      {
+        stacked ? (
+          /*
+            The composition: one ribbon per asset category, stacked in the order the
+            application stacks them, and the net worth drawn over them in the ink colour.
+            The gap between the top of the stack and that line is the debts, which is the
+            one place the application lets a debt be read without pretending it is an asset.
+          */
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`${c.view.stack} — ${over}`}
+          >
+            <defs>
+              {series.bands.map((band) => (
+                <linearGradient id={`nw-${band.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color={band.color} stop-opacity="0.32" />
+                  <stop offset="30%" stop-color={band.color} stop-opacity="0.1" />
+                  <stop offset="100%" stop-color={band.color} stop-opacity="0.015" />
+                </linearGradient>
+              ))}
+            </defs>
+            {edges.map((edge, b) => (
+              <path
+                d={between(edge, b === 0 ? points.map(() => floor) : edges[b - 1]!)}
+                fill={`url(#nw-${series.bands[b]!.key})`}
+              />
+            ))}
+            {edges.map((edge, b) => (
+              <path
+                d={`M${run(edge)}`}
+                fill="none"
+                stroke={series.bands[b]!.color}
+                stroke-width="1.5"
+                vector-effect="non-scaling-stroke"
+              />
+            ))}
+            <path
+              d={`M${run(totals)}`}
+              fill="none"
+              stroke="var(--ink)"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        ) : (
+          /* The same wealth as one curve, framed on itself: the band hangs from the line
+             down to the lowest figure of the window rather than to a zero that is not on
+             the drawing, which is `baseValue="dataMin"` in the application. */
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`${c.view.line} — ${over}`}
+          >
+            <defs>
+              <linearGradient id="nw-net" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={under(lineCurve, lineFloor)} fill="url(#nw-net)" />
+            <path
+              d={`M${run(lineCurve)}`}
+              fill="none"
+              stroke="var(--brand)"
+              stroke-width="2"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        )
+      }
 
-      {/* The same wealth as one curve, framed on itself: the band hangs from the line down
-          to the lowest figure of the window rather than to a zero that is not on the
-          drawing, which is `baseValue="dataMin"` in the application. */}
-      <svg
-        class="nw__only-line"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`${c.view.line} — ${over}`}
-      >
-        <defs>
-          <linearGradient id={`${id}-net`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22" />
-            <stop offset="100%" stop-color="var(--brand)" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={under(lineCurve, lineFloor)} fill={`url(#${id}-net)`} />
-        <path
-          d={`M${run(lineCurve)}`}
-          fill="none"
-          stroke="var(--brand)"
-          stroke-width="2"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
-
       {/*
-        The reading under the pointer, over both drawings: one layer and one rule, and a
-        bubble per view, which the rules above already show and hide with the radios. Every
-        word of it is written here at build time and only the figures are filled in;
-        `ChartHover.astro` says how, and why the layer rather than the panel owns the
-        script.
+        The reading under the pointer: one layer, one rule and the bubble this view's rows
+        belong to. Every word of it is written here at build time and only the figures are
+        filled in; `ChartHover.astro` says how, and why the layer rather than the panel owns
+        the script.
       */}
       <div class="hv" data-hv aria-label={hover.day}>
         <script
@@ -371,41 +331,43 @@ if (sameRule !== head.value) {
             s: STEP,
             c: hoverCols,
             cents: [0],
-            g: series.bands.map((_band, b) => b + 1),
+            ...(stacked ? { g: series.bands.map((_band, b) => b + 1) } : {}),
           })}
         />
         <div class="hv__rule"></div>
 
-        <div class="hv__bub nw__only-stack" data-bubble aria-hidden="true">
-          <p class="hv__when" data-when></p>
-          <div class="hv__row hv__total">
-            <span class="hv__what">{c.reading}</span>
-            <span class="hv__amount" data-v="0" data-d="2"></span>
-          </div>
-          {
-            series.bands.map((band, b) => (
-              <div class="hv__row">
-                <span class="hv__dot" style={`background:${band.color}`} />
-                <span class="hv__what">{band.label[lang]}</span>
-                <span class="hv__pct" data-v={String(b + 1)} data-pct />
-                <span class="hv__amount" data-v={String(b + 1)} />
+        {
+          stacked ? (
+            <div class="hv__bub" data-bubble aria-hidden="true">
+              <p class="hv__when" data-when />
+              <div class="hv__row hv__total">
+                <span class="hv__what">{c.reading}</span>
+                <span class="hv__amount" data-v="0" data-d="2" />
               </div>
-            ))
-          }
-          <div class="hv__row hv__debts">
-            <span class="hv__what">{series.debts[lang]}</span>
-            <span class="hv__amount" data-v="d"></span>
-          </div>
-        </div>
-
-        <div class="hv__bub nw__only-line" data-bubble aria-hidden="true">
-          <p class="hv__when" data-when></p>
-          <div class="hv__row">
-            <span class="hv__dot" style="background:var(--brand)"></span>
-            <span class="hv__what">{c.reading}</span>
-            <span class="hv__amount" data-v="0" data-d="2"></span>
-          </div>
-        </div>
+              {series.bands.map((band, b) => (
+                <div class="hv__row">
+                  <span class="hv__dot" style={`background:${band.color}`} />
+                  <span class="hv__what">{band.label[lang]}</span>
+                  <span class="hv__pct" data-v={String(b + 1)} data-pct />
+                  <span class="hv__amount" data-v={String(b + 1)} />
+                </div>
+              ))}
+              <div class="hv__row hv__debts">
+                <span class="hv__what">{series.debts[lang]}</span>
+                <span class="hv__amount" data-v="d" />
+              </div>
+            </div>
+          ) : (
+            <div class="hv__bub" data-bubble aria-hidden="true">
+              <p class="hv__when" data-when />
+              <div class="hv__row">
+                <span class="hv__dot" style="background:var(--brand)" />
+                <span class="hv__what">{c.reading}</span>
+                <span class="hv__amount" data-v="0" data-d="2" />
+              </div>
+            </div>
+          )
+        }
 
         <span class="hv__said" data-said role="status"></span>
       </div>
@@ -416,33 +378,35 @@ if (sameRule !== head.value) {
     </div>
   </div>
 
-  {/* The legend of the stacked view, which is also the only place a reader without a
-      pointer reads what each band is worth. The last row is the curve drawn over them. */}
-  <ul class="nw__legend nw__only-stack">
-    {
-      series.bands.map((band) => (
+  {
+    /* The legend of the stacked view, which is also the only place a reader without a
+       pointer reads what each band is worth. The last row is the curve drawn over them. */
+    stacked && (
+      <ul class="nw__legend">
+        {series.bands.map((band) => (
+          <li>
+            <span class="nw__dot" style={`background:${band.color}`} />
+            <span class="nw__row">
+              <span class="nw__name">{band.label[lang]}</span>
+              <span class="nw__figures">
+                <span class="nw__share">{band.share[lang]}</span>
+                <span class="nw__amount">{band.amount[lang]}</span>
+              </span>
+            </span>
+          </li>
+        ))}
         <li>
-          <span class="nw__dot" style={`background:${band.color}`} />
+          <span class="nw__rule" />
           <span class="nw__row">
-            <span class="nw__name">{band.label[lang]}</span>
+            <span class="nw__name">{c.reading}</span>
             <span class="nw__figures">
-              <span class="nw__share">{band.share[lang]}</span>
-              <span class="nw__amount">{band.amount[lang]}</span>
+              <span class="nw__amount">{head.total}</span>
             </span>
           </span>
         </li>
-      ))
-    }
-    <li>
-      <span class="nw__rule"></span>
-      <span class="nw__row">
-        <span class="nw__name">{c.reading}</span>
-        <span class="nw__figures">
-          <span class="nw__amount">{head.total}</span>
-        </span>
-      </span>
-    </li>
-  </ul>
+      </ul>
+    )
+  }
 </div>
 
 <style>
@@ -476,111 +440,15 @@ if (sameRule !== head.value) {
     font-variant-numeric: tabular-nums;
   }
 
-  .nw__sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* ---- The header: what this is, and which of the two views is on ---------------- */
-
-  .nw__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
+  /* ---- The heading, the figure, and what it did over the year -------------------- */
 
   .nw__reading {
-    margin: 0;
+    margin: 0 0 0.5rem;
     font-size: 1.125rem;
     font-weight: 600;
     letter-spacing: -0.015em;
     color: var(--ink);
   }
-
-  .nw__views {
-    display: flex;
-    gap: 0.25rem;
-    margin: 0;
-    padding: 0.125rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-  }
-
-  .nw__chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.375rem;
-    border-radius: 0.25rem;
-    color: var(--ink-soft);
-    cursor: pointer;
-    transition: color 0.15s;
-  }
-
-  .nw__chip:hover {
-    color: var(--ink);
-  }
-
-  /* The product's own floor, asked of the pointer rather than of the window, which is the
-     rule `apps/web` holds itself to in `touchFloor.test.ts` and the one the bar above
-     follows. These two labels are the only thing on this panel a thumb has to hit. */
-  @media (pointer: coarse) {
-    .nw__chip {
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-    }
-  }
-
-  .nw__ico :global(svg) {
-    display: block;
-    width: 1rem;
-    height: 1rem;
-  }
-
-  /* The radios themselves are never drawn; their labels are. They keep their place in the
-     document so the keyboard reaches the group and the arrow keys move inside it, and the
-     focus ring is drawn on the label the focused radio belongs to. */
-  .nw__pick {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* The chosen view's chip, lit the way `Chip` lights a pressed one: an inset ring in the
-     ink rather than a fill, because the only fill it could paint is the one that does not
-     show itself. */
-  .nw__pick[value='stack']:checked ~ * .nw__chip--stack,
-  .nw__pick[value='line']:checked ~ * .nw__chip--line {
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
-  }
-
-  .nw__pick[value='stack']:focus-visible ~ * .nw__chip--stack,
-  .nw__pick[value='line']:focus-visible ~ * .nw__chip--line {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
-  }
-
-  /* One view at a time, and the other out of the document rather than merely invisible, so
-     a screen reader is never handed two drawings of one wealth. */
-  .nw__pick[value='stack']:checked ~ * .nw__only-line,
-  .nw__pick[value='stack']:checked ~ .nw__only-line,
-  .nw__pick[value='line']:checked ~ * .nw__only-stack,
-  .nw__pick[value='line']:checked ~ .nw__only-stack {
-    display: none;
-  }
-
-  /* ---- The figure, and what it did over the year -------------------------------- */
 
   .nw__value {
     margin: 0;

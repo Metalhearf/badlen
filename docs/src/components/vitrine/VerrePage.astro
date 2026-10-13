@@ -86,9 +86,9 @@ const c = copy[lang];
  * the product's own model and the product's own arithmetic.
  */
 const panels = [
-  // The wealth card again, and the one prop it needs: the first screen above already
-  // draws it, and two instances sharing an id would be one control in two places.
-  { draw: NetWorthPanel, props: { id: 'walk-net-worth' } },
+  // The wealth card again, in the other of its two readings: the first screen above draws
+  // the net as one curve, and this stop is where the composition by category is shown.
+  { draw: NetWorthPanel, props: { view: 'stack' } },
   { draw: WealthPanel, props: {} },
   { draw: PerformancePanel, props: {} },
   { draw: ProjectionsPanel, props: {} },

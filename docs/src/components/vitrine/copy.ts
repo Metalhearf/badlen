@@ -146,8 +146,8 @@ export interface Copy {
   panel: {
     /** The heading over the figure: which quantity the card is reading. */
     reading: string;
-    /** The two drawings of one wealth, and what the pair of them is called. */
-    view: { label: string; line: string; stack: string };
+    /** The two drawings of one wealth, each naming the chart it is the label of. */
+    view: { line: string; stack: string };
     /** What the two figures under the amount are a change over. */
     change: string;
   };
@@ -262,7 +262,6 @@ const en: Copy = {
   panel: {
     reading: 'Net worth',
     view: {
-      label: 'Chart reading',
       line: 'Total as a curve',
       stack: 'Composition by category',
     },
@@ -519,7 +518,6 @@ const fr: Copy = {
   panel: {
     reading: 'Patrimoine net',
     view: {
-      label: 'Lecture du graphique',
       line: 'Courbe du total',
       stack: 'Composition par catégorie',
     },
