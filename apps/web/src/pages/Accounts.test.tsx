@@ -1154,28 +1154,38 @@ describe('the Performance tab of the wealth screen', () => {
     await settle();
 
     // The ten the shared selector offers, "Tout" included: the same control as the bar
-    // at the top of the screen, so a reader whose stored default is Tout finds it lit.
-    const chips = screen.getByRole('group', { name: 'Période mesurée' });
-    expect([...chips.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      '24h',
-      '7J',
-      '1M',
-      '3M',
-      'YTD',
-      '1A',
-      '2A',
-      '3A',
-      '5A',
+    // at the top of the screen, so a reader whose stored default is Tout finds it chosen.
+    // Spelt-out names, because a list has the room a chip never had.
+    const open = async () => {
+      await click(screen.getByRole('button', { name: 'Période mesurée' }));
+      return screen.getByRole('listbox', { name: 'Période mesurée' });
+    };
+    const list = await open();
+    const options = [...list.querySelectorAll('[role="option"]')];
+    expect(options.map((o) => o.firstElementChild?.textContent)).toEqual([
+      '24 heures',
+      '7 jours',
+      '1 mois',
+      '3 mois',
+      'Depuis janvier',
+      '1 an',
+      '2 ans',
+      '3 ans',
+      '5 ans',
       'Tout',
     ]);
-    expect(screen.getByRole('button', { name: '1A' }).getAttribute('aria-pressed')).toBe('true');
+    expect(
+      options.find((o) => o.getAttribute('aria-selected') === 'true')?.firstElementChild
+        ?.textContent,
+    ).toBe('1 an');
 
-    await click(screen.getByRole('button', { name: '3M' }));
+    await click(screen.getByRole('option', { name: /3 mois/ }));
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=3m');
 
     // A window added to the shared list is a window this route has to answer for, and the
     // three long ones are new addresses on an API that refuses what it has no window for.
-    await click(screen.getByRole('button', { name: '5A' }));
+    await open();
+    await click(screen.getByRole('option', { name: /5 ans/ }));
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=5y');
   });
 });

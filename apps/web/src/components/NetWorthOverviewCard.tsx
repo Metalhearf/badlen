@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { AssetClass, TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { qk } from '../lib/queryKeys';
-import { WindowChips } from './WindowChips';
+import { WindowSelect } from './WindowSelect';
 import { NetWorthChartCard, readingsOf, type Reading } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote } from './PriceFreshness';
 import { SeriesAssumptionNote } from './SeriesAssumptionNote';
@@ -265,7 +265,7 @@ export function NetWorthOverviewCard({
       controls={
         <>
           {controls}
-          <WindowChips window={window} onChange={onWindowChange} />
+          <WindowSelect window={window} onChange={onWindowChange} />
         </>
       }
       note={

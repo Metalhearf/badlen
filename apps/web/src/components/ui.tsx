@@ -3,6 +3,7 @@ import {
   Fragment,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -1001,6 +1002,7 @@ export function Select<T extends string>({
   ariaLabel,
   fullWidth = false,
   dense = false,
+  hintBeside = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -1020,6 +1022,19 @@ export function Select<T extends string>({
    * amount in a 315px column; see the history rows of `SalaryInflation`.
    */
   dense?: boolean;
+  /**
+   * Put each entry's `hint` beside its name instead of under it, for a list whose hints
+   * are facts rather than definitions.
+   *
+   * The ten windows carry a date, and a date is three words. Measured in the card:
+   * stacked, an entry is 54px and the list is 272 by 550, which is a menu that fills a
+   * phone from the trigger to the fold; beside the name, an entry is 32px and the same
+   * list is 272 by 330. The same ten, the same dates, 220px less of screen.
+   *
+   * Not for a hint that is a sentence: the net/gross readings define themselves in a
+   * clause each, and a clause beside a name is a line nobody finishes reading.
+   */
+  hintBeside?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
@@ -1034,6 +1049,31 @@ export function Select<T extends string>({
   const trigger = useRef<HTMLButtonElement | null>(null);
   // The list's fallback name, and the reason it has an id at all. See the listbox below.
   const triggerId = useId();
+  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const [shift, setShift] = useState(0);
+  const [tallest, setTallest] = useState<number>();
+  /* A list is placed from one edge of its trigger and sized by its own content, so a
+     wide list on a trigger near an edge hangs off it: the ten windows are 272px on a
+     trigger 37px from the left of a 390px phone, and `align="right"` put two thirds of
+     them past the screen. Pulled back inside the window, and inside the card, because
+     `.animate-rise` makes every `Card` a stacking context -- a list spilling past that
+     edge is painted *under* the next card, and the press meant for it lands there.
+
+     The correction is added to the one in force, so reopening measures the list where
+     it is rather than where it was first drawn. */
+  useLayoutEffect(() => {
+    if (!list) return;
+    const r = list.getBoundingClientRect();
+    const card = list.closest('.rounded-card')?.getBoundingClientRect();
+    const right = Math.min(window.innerWidth - 8, card ? card.right - 4 : Infinity);
+    const left = Math.max(8, card ? card.left + 4 : -Infinity);
+    const delta = Math.round(Math.max(left - r.left, Math.min(0, right - r.right)));
+    if (delta) setShift((s) => s + delta);
+    // And as tall as the window below it allows, rather than the one height that suits
+    // every list: ten windows are 328px under a mouse and 448 under a thumb, and the
+    // phone that gives the thumb its floor has the room for them.
+    setTallest(Math.max(200, Math.round(window.innerHeight - r.top - 8)));
+  }, [list]);
   const close = (giveFocusBack: boolean) => {
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
@@ -1083,12 +1123,20 @@ export function Select<T extends string>({
                     'field-border flex w-full items-center justify-between rounded-[var(--radius-sm)] border bg-surface text-sm text-ink',
                     dense ? 'gap-1 px-2.5 py-2' : 'gap-1.5 px-3.5 py-2.5',
                   )
-                : // `max-w-full` is what makes the `truncate` below mean anything: an
+                : // 34px tall under a fine pointer, which is the height of the chip
+                  // groups this trigger shares a card header with (`ViewToggle`, and
+                  // the window chips before it). It was 38px on `py-2`, four short of
+                  // nothing and six short of the 44px floor a thumb puts under it, so a
+                  // row read with a mouse was drawn at very nearly the size a thumb
+                  // asks for. The floor above is untouched: 44px is still what a coarse
+                  // pointer gets, at every width.
+                  //
+                  // `max-w-full` is what makes the `truncate` below mean anything: an
                   // inline-flex box takes its own content's width, so the trigger kept
                   // its full 158px inside a 104px slot and lay over whatever stood next
                   // to it -- the breakdown's two view buttons, at every width under 265px
                   // and so at 1024 in the layout as it shipped.
-                  'field-border inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+                  'field-border inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink',
             ),
         )}
       >
@@ -1103,7 +1151,9 @@ export function Select<T extends string>({
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
+            ref={setList}
             role="listbox"
+            style={{ transform: `translateX(${shift}px)`, maxHeight: tallest }}
             aria-label={ariaLabel}
             // `listbox` takes its name from the author and from nothing else: with no
             // `ariaLabel`, sixteen of this app's twenty-six lists opened as "list box"
@@ -1114,6 +1164,8 @@ export function Select<T extends string>({
             // labelable by) it carries that field's label too.
             aria-labelledby={ariaLabel ? undefined : triggerId}
             className={clsx(
+              // `max-h-72` until the layout effect below has measured the room there
+              // actually is under the trigger, which is the height that then applies.
               'absolute z-20 mt-1 max-h-72 overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               // Wide enough for a sentence where the entries carry one, and the width the
               // app's other lists have always had where they do not. 11rem would wrap a
@@ -1155,7 +1207,10 @@ export function Select<T extends string>({
                   'flex w-full rounded-[var(--radius-sm)] px-3 text-left text-sm transition-colors pointer-coarse:min-h-11',
                   // A defined entry is two lines and stacks them; the rest keep the one
                   // row every other list in the app draws.
-                  o.hint ? 'flex-col items-start gap-0.5 py-2' : 'items-center py-1.5',
+                  o.hint && !hintBeside
+                    ? 'flex-col items-start gap-0.5 py-2'
+                    : 'items-center gap-4 py-1.5',
+                  o.hint && hintBeside && 'justify-between',
                   o.disabled
                     ? 'cursor-not-allowed text-ink-faint'
                     : o.value === value
@@ -1164,7 +1219,17 @@ export function Select<T extends string>({
                 )}
               >
                 <span>{o.label}</span>
-                {o.hint && <span className="text-xs font-normal text-ink-faint">{o.hint}</span>}
+                {o.hint && (
+                  <span
+                    className={clsx(
+                      'text-xs font-normal text-ink-faint',
+                      // A fact fits on its line or the row it shares stops being one row.
+                      hintBeside && 'whitespace-nowrap',
+                    )}
+                  >
+                    {o.hint}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -1239,7 +1304,8 @@ export function MultiSelect<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="field-border pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink"
+        // `Select`'s inline trigger, utility for utility and for the reasons given there.
+        className="field-border pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-ink"
       >
         <span className="min-w-0 truncate">
           {picked.length === 0 ? emptyLabel : summarize(picked)}
@@ -1477,15 +1543,9 @@ export function Switch({
  *
  * The width takes the minimum too, and every row of chips in the app has room for
  * it: three modes in Preferences, two on Performance, two in the Sankey, five plus
- * a sixth in Budget, which comes to 244px of the 308px a 390px card offers.
- *
- * The ten windows over the wealth curve are the one row that does not, and they
- * are handled where they are laid out rather than here: ten 44px chips are 448px
- * with no gaps and no padding at all, against the 318px a 390px card offers.
- * `WindowChips` gives that row the card's full width, drops the pill's own padding
- * to pay for it, and wraps it onto two lines of five, where the floor applies and
- * the card is narrow enough to need it. A chip that is given no room to reach 44px
- * shrinks as it always did, which is the honest failure mode.
+ * a sixth in Budget, which comes to 244px of the 308px a 390px card offers. A chip
+ * that is given no room to reach 44px shrinks as it always did, which is the honest
+ * failure mode.
  *
  * `icon` is for the chip whose whole label is a glyph. The horizontal padding a word
  * needs makes a 16px glyph sit in a squat 40x24 lozenge, so such a chip takes the

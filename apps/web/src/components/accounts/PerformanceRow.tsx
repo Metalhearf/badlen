@@ -10,7 +10,7 @@ import {
 import { Card, Loading } from '../ui';
 import { GhostBlock, useGhostBlock } from '../ghost/GhostPage';
 import { InfoDot } from '../HoverCard';
-import { WindowChips } from '../WindowChips';
+import { WindowSelect } from '../WindowSelect';
 import {
   OutageDot,
   OutageLegendItem,
@@ -148,7 +148,7 @@ export function PerformanceRow({ scope }: { scope: PerformanceScope }) {
               stackLabel={t('accounts.perf.view.stack')}
             />
           )}
-          <WindowChips window={win} onChange={setWin} label={t('accounts.perf.windowLabel')} />
+          <WindowSelect window={win} onChange={setWin} label={t('accounts.perf.windowLabel')} />
         </div>
       </div>
 

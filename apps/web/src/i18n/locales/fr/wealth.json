@@ -658,6 +658,8 @@
       "onlyDebt": "Rien de ce qui est affiché n'est détenu : le brut y serait nul d'un bout à l'autre."
     },
     "windowLabel": "Période affichée",
+    "windowSince": "depuis le {{date}}",
+    "windowAll": "tout l'historique",
     "view": {
       "label": "Lecture du graphique",
       "line": "Courbe du total",

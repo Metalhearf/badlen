@@ -658,6 +658,8 @@
       "onlyDebt": "Nothing shown here is owned, so the gross reading would be zero throughout."
     },
     "windowLabel": "Period shown",
+    "windowSince": "since {{date}}",
+    "windowAll": "the whole history",
     "view": {
       "label": "Chart reading",
       "line": "Total as a curve",
