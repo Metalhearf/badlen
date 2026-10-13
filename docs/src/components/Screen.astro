@@ -28,7 +28,7 @@ import type { ImageMetadata } from 'astro';
 interface Props {
   /** The imported image. Imported by the page, so Astro can read its real size. */
   src: ImageMetadata;
-  /** What the screen is, for a reader who cannot see it. */
+  /** What the screen is, for a reader who cannot see it. Empty says it is decoration. */
   alt: string;
   /** The box's width / height. Pass the file's own ratio to show the whole screen. */
   ratio: number;
@@ -44,9 +44,23 @@ const { src, alt, ratio, crop = false, width, eager = false } = Astro.props;
 ---
 
 <figure class="screen" style={`--screen-ratio:${ratio}`} data-crop={crop ? '' : undefined}>
+  {/*
+    `role="presentation"` on an image with nothing to say, which is the two panes stacked
+    behind the first screen's live panel: they are turned and mostly covered, the screens
+    they show are drawn in full further down the page, and `Hero.astro` already hides them
+    from assistive technology at their container.
+
+    Written out because the empty alt cannot be seen. Astro renders any empty attribute
+    value as the bare name (`addAttribute`, runtime/server/render/util.js), so `alt=""`
+    reaches the page as `alt` -- valid HTML, which a parser reads as the empty string and
+    as the statement that this image is decoration, and which every checker that reads the
+    markup as text counts as an image with no alternative at all. This is the same
+    statement in the one form that survives being written down.
+  */}
   <Image
     src={src}
     alt={alt}
+    role={alt === '' ? 'presentation' : undefined}
     widths={[Math.round(width / 2), width, width * 2]}
     sizes={`(max-width: ${width}px) 100vw, ${width}px`}
     loading={eager ? 'eager' : 'lazy'}

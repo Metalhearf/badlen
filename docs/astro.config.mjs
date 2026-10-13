@@ -6,6 +6,7 @@ import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap';
 import { umamiAttrs } from './src/umami';
 import { errorPages } from './src/errorPages';
+import { llmsTxt } from './src/llmsTxt';
 
 import tailwindcss from '@tailwindcss/vite';
 
@@ -494,6 +495,9 @@ export default defineConfig({
     // integrations, which Starlight splices in immediately after itself, so the search
     // index and the sitemap are both finished before a file moves.
     errorPages(),
+    // After the sitemap, which is what it is written from: `src/llmsTxt.ts` says why that
+    // one file and not a list of its own.
+    llmsTxt(),
   ],
 
   // Tailwind, as `astro add tailwind` wires it: version 4 is a Vite plugin and no longer

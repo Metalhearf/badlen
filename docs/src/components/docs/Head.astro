@@ -1,7 +1,7 @@
 ---
 /**
- * Starlight's `<head>`, plus the one thing the documentation now needs in it: the family
- * the whole site is set in.
+ * Starlight's `<head>`, plus the three things the documentation now needs in it: the
+ * family the whole site is set in, the picture of its link preview, and what the page is.
  *
  * `Head` is on Starlight's list of overridable components
  * (https://starlight.astro.build/reference/overrides/), and the pattern below is the one
@@ -24,11 +24,45 @@
  * fold. It is the same call `vitrine/Boot.astro` makes for the front page, and the two
  * halves fetch the same files from the same addresses: a reader who arrives through the
  * front page already holds them.
+ *
+ * `<ShareCard>` is the one tag missing from the card Starlight already declares. Upstream
+ * writes `twitter:card` as `summary_large_image` and every open-graph tag but the image,
+ * which is a card with a hole in it: a network asked for a large picture and given none
+ * falls back to the bare address. One picture for all 114 pages, in the page's own
+ * language -- a card per page would be 114 pictures nobody would keep current.
+ *
+ * The JSON-LD says what the page is, and `src/structuredData.ts` says what it is allowed
+ * to claim. The breadcrumb is read off the sidebar Starlight has already built for this
+ * page, so it is the config's sections in the config's order, in the page's own language.
  */
 import Default from '@astrojs/starlight/components/Head.astro';
 import { Font } from 'astro:assets';
+
+import ShareCard from '../ShareCard.astro';
+import { shareCard } from '../../share';
+import { sidebarTrail, techArticle } from '../../structuredData';
+
+const route = Astro.locals.starlightRoute;
+const lang = route.locale === 'fr' ? 'fr' : 'en';
+const card = await shareCard(lang);
+
+// The two documentation error pages are rendered through `StarlightPage` and stand in no
+// section, so they get no breadcrumb rather than one that starts and ends at the root.
+const trail = sidebarTrail(route.sidebar);
+const article =
+  trail.length > 0 &&
+  techArticle({
+    lang: route.lang,
+    url: new URL(Astro.url.pathname, Astro.site),
+    title: route.entry.data.title,
+    description: route.entry.data.description,
+    image: { url: new URL(card.src, Astro.site), alt: card.alt },
+    trail: [{ label: route.siteTitle, href: route.siteTitleHref }, ...trail],
+  });
 ---
 
 <Default><slot /></Default>
 <Font cssVariable="--font-plex-sans" preload />
 <Font cssVariable="--font-jetbrains-mono" />
+<ShareCard lang={lang} />
+{article && <script type="application/ld+json" is:inline set:html={JSON.stringify(article)} />}

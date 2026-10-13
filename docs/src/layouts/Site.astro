@@ -2,7 +2,8 @@
 /**
  * The shell the front page sits in, and deliberately the thinnest one that can hold it.
  *
- * It owns the document -- doctype, charset, viewport, title, description, favicon -- and
+ * It owns the document -- doctype, charset, viewport, title, description, link preview,
+ * favicon -- and
  * it owns no colour, no type and no layout. Everything a reader will judge is written by
  * the page itself and by `src/components/vitrine/`.
  *
@@ -74,6 +75,7 @@ interface Props {
 
 import { umamiAttrs } from '../umami';
 import { SITE_SKIN } from '../components/vitrine/skins';
+import ShareCard from '../components/ShareCard.astro';
 
 const { title, description, lang, paths } = Astro.props;
 
@@ -119,6 +121,35 @@ const alternates = paths && [
         <meta name="robots" content="noindex" />
       )
     }
+    {/*
+      The link preview, which these six pages had none of while every documentation page
+      had one: a reader pasting `badlen.fr` into a message got the bare address back.
+
+      The title and the description are the ones above rather than a second pair, so the
+      card and the search result cannot say different things about the same page, and the
+      address is the canonical one for the reason the canonical one is what it is -- the
+      address this half is served at, never the one the reader typed.
+
+      The error document declares no address, because it has none: it answers wherever the
+      site has nothing, and `og:url` is the one tag on this card that would have to name a
+      page. The rest of the card still stands, so a missed address shared in a message
+      still looks like this site rather than like nothing.
+
+      `og:locale` carries the language and no territory, the way `hreflang` above does and
+      the way Starlight writes it on the documentation: this site is published in English
+      and in French, and it has never claimed a country.
+    */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Badlen" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={lang} />
+    {paths && <meta property="og:url" content={new URL(paths[lang], Astro.site)} />}
+    {paths && <meta property="og:locale:alternate" content={lang === 'en' ? 'fr' : 'en'} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <ShareCard lang={lang} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {/*
       `is:inline` because Astro otherwise bundles the script and drops `src` and the

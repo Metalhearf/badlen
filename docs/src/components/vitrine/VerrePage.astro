@@ -65,6 +65,8 @@ import ToolsPanel from './ToolsPanel.astro';
 import WealthPanel from './WealthPanel.astro';
 import { SKIN_CSS } from './skins';
 import { copy, type Lang, type Piece } from './copy';
+import { shareCard } from '../../share';
+import { softwareApplication } from '../../structuredData';
 import '../../styles/verre.css';
 
 interface Props {
@@ -74,6 +76,14 @@ interface Props {
 
 const { lang } = Astro.props;
 const c = copy[lang];
+
+const card = await shareCard(lang);
+const software = softwareApplication({
+  lang,
+  url: new URL(c.home, Astro.site),
+  description: c.meta.description,
+  image: { url: new URL(card.src, Astro.site), alt: card.alt },
+});
 
 /**
  * What each stop of the walk hangs: the panel of the product that stop is about.
@@ -130,6 +140,22 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
     carries.
   */}
   <style slot="head" is:inline set:html={SKIN_CSS}></style>
+
+  {/*
+    What the page is about, for a reader that is a program: the software itself, named,
+    classified, priced at nothing and pointed at its own source. `src/structuredData.ts`
+    holds every value and the rule none of them escapes -- nothing is claimed here that
+    the repository does not already carry.
+
+    The description is `c.meta.description`, the one the `<head>` above already carries, so
+    the card, the search result and this cannot say three different things about one page.
+  */}
+  <script
+    slot="head"
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(software)}
+  />
 
   <TopBar lang={lang} />
 
