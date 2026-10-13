@@ -356,7 +356,7 @@
         "kind": "income",
         "color": "var(--c-cash)",
         "value": 912,
-        "label": { "en": "Prime Annuelle", "fr": "Prime Annuelle" },
+        "label": { "en": "Annual Bonus", "fr": "Prime Annuelle" },
         "amount": { "en": "€912", "fr": "912 €" },
         "exact": { "en": "€912.00", "fr": "912,00 €" }
       },
@@ -364,7 +364,7 @@
         "kind": "income",
         "color": "var(--c-cash)",
         "value": 480,
-        "label": { "en": "Loyer Studio", "fr": "Loyer Studio" },
+        "label": { "en": "Studio Rent", "fr": "Loyer Studio" },
         "amount": { "en": "€480", "fr": "480 €" },
         "exact": { "en": "€480.00", "fr": "480,00 €" }
       },

@@ -44,9 +44,9 @@
  * category names the seeded tree spells the same way in both, `Parking` and `Taxis`
  * among them.
  *
- * The budget's counterparties are the last ones, and they stay: `Prime Annuelle` is a
- * line off the household's bank statement, read by `normalizeIncomeSource` off the label
- * itself. A bank does not translate what it printed, and neither does this.
+ * The budget's counterparties are no longer among them: `INCOME_LABEL_EN`, in `budget()`
+ * below, gives each income row of the ledger the words an English statement would print,
+ * and says why the showcase diverges from the product there.
  *
  * The category names themselves are no longer among them. `default-taxonomy.ts` names
  * every node in both languages and the seeding writes one of them, so each half here is
@@ -793,6 +793,26 @@ function performance() {
 }
 
 /**
+ * The words an English bank statement would print for each income row of the ledger.
+ *
+ * `normalizeIncomeSource` reads the flow diagram's source names off an operation's own
+ * label, so without this the English half of the site would name a visitor's income in
+ * French. It is the one place the showcase knowingly diverges from the product: the live
+ * demonstration still prints these in French, because the product never translates a
+ * label a reader's bank wrote. Here nobody's bank wrote them -- the ledger is ours -- and
+ * an English reader's own statement would be in English. Not a defect; do not remove it.
+ */
+const INCOME_LABEL_EN = {
+  'Virement salaire': 'Salary transfer',
+  'Loyer studio': 'Studio rent',
+  'Prime annuelle': 'Annual bonus',
+  'Remboursement mutuelle': 'Health insurance refund',
+  'Remboursement soins dentaires': 'Dental care refund',
+  'Intérêts crowdlending': 'Crowdlending interest',
+  'Note de frais': 'Expense claim',
+};
+
+/**
  * The cash-flow diagram of `/budget`, over the month that page opens on.
  *
  * Every rule is the application's: `demo-transactions.ts` writes the very ledger the
@@ -827,6 +847,14 @@ function budget() {
       top: { id: row.parent, name: names.fr, seedKey: row.parent },
     };
   });
+  const missing = counted.find((tx) => tx.amount.gt(0) && !INCOME_LABEL_EN[tx.label]);
+  if (missing) {
+    throw new Error(
+      `the demonstration books "${missing.label}" as income with no entry in ` +
+        'INCOME_LABEL_EN, so the English diagram would name that counterparty in French.',
+    );
+  }
+
   const spending = counted.filter((tx) => !isNonExpense(tx.top));
   if (spending.length === counted.length) {
     throw new Error(
@@ -846,6 +874,7 @@ function budget() {
       budgetFlow(
         inPeriod.map((tx) => ({
           ...tx,
+          label: lang === 'en' ? (INCOME_LABEL_EN[tx.label] ?? tx.label) : tx.label,
           top: { ...tx.top, name: families.get(tx.categoryId)[lang] },
         })),
         period,
@@ -865,9 +894,8 @@ function budget() {
     return into || links.filter((l) => l.source === i).reduce((sum, l) => sum + l.value, 0);
   });
 
-  // One shape, two sets of words: the five labels the product invents, and the category
-  // names the tree hands out in each language. A counterparty read off an operation's own
-  // label is the same string in both, the way the bank printed it.
+  // One shape, three sets of words: the five labels the product invents, the category
+  // names the tree hands out in each language, and the counterparties of INCOME_LABEL_EN.
   //
   // `exact` is what the hover reading says, where the label beside the node says the
   // compact `amount`: `SankeyTooltip.tsx` prints a plain `formatEur`, to the cent.
