@@ -297,16 +297,24 @@ const views = [
       series.bands.map((band) => (
         <li>
           <span class="nw__dot" style={`background:${band.color}`} />
-          <span class="nw__name">{band.label[lang]}</span>
-          <span class="nw__share">{band.share[lang]}</span>
-          <span class="nw__amount">{band.amount[lang]}</span>
+          <span class="nw__row">
+            <span class="nw__name">{band.label[lang]}</span>
+            <span class="nw__figures">
+              <span class="nw__share">{band.share[lang]}</span>
+              <span class="nw__amount">{band.amount[lang]}</span>
+            </span>
+          </span>
         </li>
       ))
     }
     <li>
       <span class="nw__rule"></span>
-      <span class="nw__name">{c.reading}</span>
-      <span class="nw__amount">{head.total}</span>
+      <span class="nw__row">
+        <span class="nw__name">{c.reading}</span>
+        <span class="nw__figures">
+          <span class="nw__amount">{head.total}</span>
+        </span>
+      </span>
     </li>
   </ul>
 </div>
@@ -393,6 +401,16 @@ const views = [
 
   .nw__chip:hover {
     color: var(--ink);
+  }
+
+  /* The product's own floor, asked of the pointer rather than of the window, which is the
+     rule `apps/web` holds itself to in `touchFloor.test.ts` and the one the bar above
+     follows. These two labels are the only thing on this panel a thumb has to hit. */
+  @media (pointer: coarse) {
+    .nw__chip {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 
   .nw__ico :global(svg) {
@@ -585,6 +603,20 @@ const views = [
     background: var(--ink);
   }
 
+  /* The name and the figures in one wrapping box, which is the application's own
+     arrangement and the reason for it: the name takes what is left and the figures never
+     shrink, so a column too narrow for both folds the figures onto a second line instead of
+     eating the name. Written as an ellipsis it read `R... 71,5 % 285 000 €` at 412, where a
+     legend that cannot be named is a row of coloured dots. */
+  .nw__row {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    column-gap: 0.5rem;
+  }
+
   .nw__name {
     flex: 1 1 auto;
     min-width: 0;
@@ -594,14 +626,19 @@ const views = [
     white-space: nowrap;
   }
 
-  .nw__share {
+  .nw__figures {
+    display: flex;
     flex: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nw__share {
     color: var(--ink-faint);
     font-size: 0.75rem;
   }
 
   .nw__amount {
-    flex: none;
     color: var(--ink);
   }
 

@@ -472,7 +472,7 @@ const b = c.bar;
   */
   @media (width < 34rem) {
     .bar__in {
-      gap: 0.5rem;
+      gap: 0.4rem;
       padding-inline: 1rem;
     }
 
@@ -481,7 +481,7 @@ const b = c.bar;
     }
 
     .bar__link {
-      padding-inline: 0.45rem;
+      padding-inline: 0.35rem;
     }
 
     .bar__rule {
@@ -495,18 +495,21 @@ const b = c.bar;
   }
 
   /*
-     The narrowest screens, where a finger is also asking for 44 pixels of each control.
-     Measured with a coarse pointer at 320, which is narrower than any phone this page will
-     meet: the mark, the name, Docs, the repository's mark and the two switches come to 278
-     of the 288 pixels between the gutters -- a phone draws its scrollbar over the page and
-     takes no width for it, so all 320 less the two 16-pixel gutters are the bar's.
+     Every phone, where a finger is also asking for 44 pixels of each of three controls.
+     This step was `width < 23rem` -- a width narrower than any phone, kept as a margin --
+     for as long as the bar carried two switches. The palette picker is the third, and with
+     a coarse pointer three 44-pixel discs and their gaps are 145 of the row: measured at
+     390, the bar wanted 421 pixels of the 358 between the gutters and clipped the link it
+     could still shrink.
 
-     What gives here is the long word and not the name. `Documentation` costs 65 pixels
-     more than `Docs` and says nothing more to a reader standing in front of a bar that
-     carries two links; the name is the only word on the bar that says what the page is,
-     and the first screen no longer writes it anywhere.
+     What gives is the long word and not the name. `Documentation` costs 64 pixels more
+     than `Docs` and says nothing more to a reader standing in front of a bar that carries
+     two links; the name is the only word on the bar that says what the page is, and the
+     first screen no longer writes it anywhere. 30rem rather than the width of a particular
+     phone, because that is where the long word stops fitting rather than where a device
+     happens to be.
   */
-  @media (width < 23rem) {
+  @media (width < 30rem) {
     .bar__link--docs .bar__word {
       position: absolute;
       width: 1px;
@@ -518,6 +521,22 @@ const b = c.bar;
 
     .bar__short {
       display: block;
+    }
+  }
+
+  /*
+     And under 368 pixels, with a finger, one link too many. That is a 320- or a 360-wide
+     phone, not a width no device has: measured at 320, the mark, the name, Docs, the
+     repository and three 44-pixel discs come to 338 of the 288 pixels between the gutters,
+     and at 360 they clear 328 by two. The repository is what goes:
+     it is the one element of the bar that leaves the page altogether, and the footer
+     carries it in words at every width. The two switches and the picker change this page
+     for this reader, Docs is where the rest of the site is, and the mark is what says what
+     the page is -- none of those is written anywhere else above the fold.
+  */
+  @media (pointer: coarse) and (width < 23rem) {
+    .bar__link--mark {
+      display: none;
     }
   }
 </style>
