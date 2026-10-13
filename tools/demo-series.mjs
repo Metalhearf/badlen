@@ -35,6 +35,23 @@
  * holds no formatting rule of its own and cannot punctuate an amount differently from the
  * product.
  *
+ * ## Where the two halves read the same word
+ *
+ * Twenty of the strings in `demo-panels.json` are byte-identical in `en` and `fr`, and
+ * none of them is a missing translation. Nine are words the product's own locale files
+ * spell the same way in both -- `Central`, `Gains`, `TWR`, `Sharpe`, `{{count}} points`,
+ * and `Budget`, which is one of the five labels `budget-math.ts` invents -- or a figure
+ * it formats the same way in both, `1 M€` being `formatThreshold` in
+ * `pages/projections/milestone.ts`.
+ *
+ * The other eleven are eleven of the budget's fourteen nodes: nine category names and two
+ * counterparties. Those are the demonstration household's data rather than the product's
+ * wording, and `default-taxonomy.ts` says why a category is shown in whatever language it
+ * was created in and never translated. So the French words in the English flow are what
+ * an English reader of the running demonstration sees too, and giving this file a
+ * translation table of its own would make the showcase promise something the product does
+ * not do. If they are to read as English anywhere, it is the seeded tree that has to.
+ *
  * Every number in it is the product's: `buildDemoModel` for the household,
  * `categoriesHoldingAssets` for which categories earn a band, `computeWindowChange` for
  * the variation, `CATEGORY_COLOR` for the hue each band is drawn in.
@@ -831,6 +848,9 @@ function budget() {
 
   // One shape, two sets of words: only the five labels the product invents differ between
   // the halves, and a category keeps whatever language the reader wrote it in.
+  //
+  // `exact` is what the hover reading says, where the label beside the node says the
+  // compact `amount`: `SankeyTooltip.tsx` prints a plain `formatEur`, to the cent.
   return {
     title: both((lang) => say('pages', 'budget.cashflow', lang)),
     nodes: nodes.map((node, i) => ({
@@ -839,8 +859,12 @@ function budget() {
       value: cents(worth[i]),
       label: both((lang) => flows[lang].sankey.nodes[i].name),
       amount: both((lang) => formatEur(worth[i], { compact: true, locale: lang })),
+      exact: both((lang) => formatEur(worth[i], { locale: lang })),
     })),
-    links,
+    links: links.map((link) => ({
+      ...link,
+      exact: both((lang) => formatEur(link.value, { locale: lang })),
+    })),
   };
 }
 

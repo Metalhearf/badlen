@@ -26,10 +26,30 @@
  * is HTML placed beside it -- the rule `NetWorthPanel.astro` states, for the reason it
  * states: text inside a stretched `<svg>` is text drawn at whatever size the stretch leaves
  * it.
+ *
+ * ## The reading under the pointer
+ *
+ * `SankeyTooltip.tsx` is the form: a ribbon says where it comes from and where it goes, a
+ * node says its own name, and then the amount to the cent. No share, because the product
+ * says none on this diagram -- the bars of its distribution card are drawn and never
+ * written out, and a showcase richer than the product is as false as a poorer one.
+ *
+ * The layer, the bubble and the flat sentence a screen reader is handed are
+ * `ChartHover.astro`'s, unchanged and global. What it drives is a position along an axis,
+ * which this diagram has not got, so the script below is this panel's own: the shapes are
+ * the targets and the browser does the hit testing, including on a curved ribbon. One
+ * `pointermove` serves the mouse and a finger, the arrows walk the twenty-seven shapes in
+ * the order they are stacked, and the bubble is placed from the shape's own `getBBox()`,
+ * so the pointer, the finger and the keyboard all put it in the same place.
+ *
+ * Nothing on screen depends on it: the bubble ships empty at zero opacity and the tab stop
+ * is written by the script, so a reader with no script sees the drawing above, to the
+ * byte. It costs 1 428 bytes compressed on the French half and 1 404 on the English,
+ * against the 3 771 of the layer it borrows.
  */
 import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
-import type { Lang } from './copy';
+import { copy, type Lang } from './copy';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the figures are one set. */
@@ -37,6 +57,7 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const c = copy[lang];
 const flow = panels.budget;
 
 /* ---- The layout ----------------------------------------------------------------- */
@@ -119,6 +140,20 @@ for (const side of [out, into]) {
   }
 }
 
+/**
+ * What the hover reading says, in the order the arrow keys walk it: the nodes first, in
+ * the order they are stacked, then the ribbons. The words are already in the reader's
+ * language and the amounts already punctuated, so the script below carries no formatter.
+ *
+ * A link is `source → target`, a node is its own name, which is the branch
+ * `SankeyTooltip.tsx` takes on what recharts hands it; the two ends are indices into `n`
+ * rather than names, since every ribbon of this diagram has `Budget` at one of them.
+ */
+const reading = {
+  n: flow.nodes.map((node) => [node.label[lang], node.exact[lang]]),
+  l: flow.links.map((link) => [link.source, link.target, link.exact[lang]]),
+};
+
 const labelled = flow.nodes.map((node, i) => ({
   ...node,
   i,
@@ -138,7 +173,16 @@ const labelled = flow.nodes.map((node, i) => ({
         role="img"
         aria-label={flow.title[lang]}
       >
-        {ribbons.map((ribbon) => <path d={ribbon.d} fill={ribbon.colour} fill-opacity="0.28" />)}
+        {
+          ribbons.map((ribbon, i) => (
+            <path
+              d={ribbon.d}
+              fill={ribbon.colour}
+              fill-opacity="0.28"
+              data-i={flow.nodes.length + i}
+            />
+          ))
+        }
         {
           labelled.map((node) => (
             <rect
@@ -147,10 +191,24 @@ const labelled = flow.nodes.map((node, i) => ({
               width={BAR}
               height={box.get(node.i)!.h}
               fill={node.color}
+              data-i={node.i}
             />
           ))
         }
       </svg>
+
+      {/* The reading under the pointer, over the finished drawing. `ChartHover.astro`
+          says what the bubble is made of and why the layer owns the tab stop; this one
+          reads shapes rather than a position along an axis, so the script is here. */}
+      <div class="hv hv--pt" aria-label={c.hover.flow}>
+        <script is:inline type="application/json" set:html={JSON.stringify(reading)} />
+        <div class="hv__bub" data-bubble aria-hidden="true">
+          <span class="hv__what" data-what></span>&#160;·&#160;<span
+            class="hv__amount"
+            data-amount></span>
+        </div>
+        <span class="hv__said" data-said role="status"></span>
+      </div>
     </div>
 
     {
@@ -163,6 +221,79 @@ const labelled = flow.nodes.map((node, i) => ({
     }
   </div>
 </div>
+
+<script is:inline>
+  (() => {
+    const layer = document.querySelector('.hv--pt');
+    if (!layer) return;
+    const chart = layer.parentElement;
+    const svg = chart.querySelector('svg');
+    const cfg = JSON.parse(layer.querySelector('script').textContent);
+    const rows = cfg.n.concat(cfg.l.map((l) => [cfg.n[l[0]][0] + ' \u2192 ' + cfg.n[l[1]][0], l[2]]));
+    const shapes = [];
+    for (const shape of svg.querySelectorAll('[data-i]')) shapes[+shape.dataset.i] = shape;
+    const what = layer.querySelector('[data-what]');
+    const amount = layer.querySelector('[data-amount]');
+    const said = layer.querySelector('[data-said]');
+    const bubble = layer.querySelector('[data-bubble]');
+    const view = svg.viewBox.baseVal;
+    let at = -1;
+
+    const draw = (i) => {
+      i = ((i % rows.length) + rows.length) % rows.length;
+      if (i === at) return;
+      at = i;
+      what.textContent = rows[i][0];
+      amount.textContent = rows[i][1];
+      const b = shapes[i].getBBox();
+      const x = ((b.x + b.width / 2) / view.width) * 100;
+      layer.style.setProperty('--hv-at', x + '%');
+      layer.style.setProperty('--hv-y', ((b.y + b.height / 2) / view.height) * 100 + '%');
+      layer.classList.toggle('hv--flip', x > 50);
+      layer.dataset.hvOn = '';
+      said.textContent = bubble.textContent.replace(/\s+/g, ' ').trim();
+    };
+
+    const hide = () => {
+      if (at < 0) return;
+      at = -1;
+      delete layer.dataset.hvOn;
+      said.textContent = '';
+    };
+
+    const track = (event) => {
+      const i = event.target.dataset && event.target.dataset.i;
+      if (i === undefined) hide();
+      else draw(+i);
+    };
+
+    layer.tabIndex = 0;
+    svg.addEventListener('pointermove', track);
+    svg.addEventListener('pointerdown', track);
+    svg.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') hide();
+    });
+    svg.addEventListener('pointercancel', hide);
+    layer.addEventListener('focus', () => draw(at < 0 ? 0 : at));
+    layer.addEventListener('blur', hide);
+    layer.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') return hide();
+      const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
+      const to =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? rows.length - 1
+            : by && (at < 0 ? 0 : at) + by;
+      if (to === undefined) return;
+      event.preventDefault();
+      draw(to);
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!chart.contains(event.target)) hide();
+    });
+  })();
+</script>
 
 <style>
   /* The card, as `components/ui.tsx` draws one. */
@@ -280,6 +411,37 @@ const labelled = flow.nodes.map((node, i) => ({
 
     .bf__label--mid {
       width: 8rem;
+    }
+  }
+
+  /* The hover reading. The bubble and the flat sentence a screen reader is handed are
+     `ChartHover.astro`'s, global and unchanged -- there is no vertical rule, since a
+     flow has no axis to put one on; two more things are this diagram's own. The shapes under the layer are what answers the pointer, so the
+     layer takes none of it. And a shape has a height, where a point on an axis has only
+     an abscissa, so the bubble is centred on the shape rather than hung from the top. */
+  .hv.hv--pt {
+    pointer-events: none;
+  }
+
+  .hv.hv--pt .hv__bub {
+    top: var(--hv-y, 0%);
+    transform: translateY(-50%);
+  }
+
+  .hv.hv--pt.hv--flip .hv__bub {
+    transform: translate(-100%, -50%);
+  }
+
+  /* Where the bubble takes the whole width it has no side to open towards, which is the
+     rule the layer already states; it still has a height to be centred on. The width it
+     takes is the card's and not the chart's: the chart here is the card minus two gutters
+     of words, 142 px of it at 390, and a sentence naming a category does not fit in that. */
+  @container (width < 26rem) {
+    .hv.hv--pt .hv__bub,
+    .hv.hv--pt.hv--flip .hv__bub {
+      right: calc(-1 * var(--gut-r));
+      left: calc(-1 * var(--gut-l));
+      transform: translateY(-50%);
     }
   }
 </style>

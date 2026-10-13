@@ -155,10 +155,10 @@ export interface Copy {
   /**
    * What the tab stop over a live panel's chart announces, which is also the whole of
    * what the keyboard needs told: the arrows are the only keys the reading answers to,
-   * and the two sentences differ by the step, since one chart is a year of days and the
-   * other four decades of years.
+   * and the sentences differ by the step -- one chart is a year of days, one four decades
+   * of years, and the flow diagram has neither axis, only its own nodes and ribbons.
    */
-  hover: { day: string; year: string };
+  hover: { day: string; year: string; flow: string };
   /**
    * The walk, and the way to the screens it stops short of.
    *
@@ -271,6 +271,7 @@ const en: Copy = {
   hover: {
     day: 'Amounts day by day. Use the left and right arrow keys.',
     year: 'Amounts year by year. Use the left and right arrow keys.',
+    flow: 'Amounts flow by flow. Use the left and right arrow keys.',
   },
   tour: {
     title: 'Screen by screen',
@@ -527,6 +528,7 @@ const fr: Copy = {
   hover: {
     day: 'Les montants jour par jour. Utilisez les flèches gauche et droite.',
     year: 'Les montants année par année. Utilisez les flèches gauche et droite.',
+    flow: 'Les montants flux par flux. Utilisez les flèches gauche et droite.',
   },
   tour: {
     title: 'Écran par écran',
