@@ -296,12 +296,32 @@ export default defineConfig({
         // The syntax colouring is the one thing on a documentation page that `starlight.css`
         // cannot reach: Expressive Code ships its own themes and writes their colours as
         // inline custom properties. Left at Starlight's default it painted a code block in
-        // a gamut the rest of the site had left, so it is given the palette by name --
-        // `tokyo-night` is one of the themes Shiki bundles, and it is the application's
-        // own. One theme and not a pair: Shiki bundles no daylight Tokyo Night, and a code
-        // block drawn in the night palette on a daylight page is a frame rather than an
-        // accident.
-        themes: ['tokyo-night'],
+        // a gamut the rest of the site had left, so it is given the palette by name.
+        //
+        // A pair, the night one first. Expressive Code draws both and switches between them
+        // on the document's `data-theme`, which `components/docs/ThemeProvider.astro` writes
+        // before the first paint; Starlight's preprocessor is what turns a pair of opposite
+        // types into the `[data-theme='dark']` and `[data-theme='light']` selectors that
+        // reads. A daylight page carried night-coloured code until this second entry.
+        //
+        // `tokyo-night` is the application's own palette and the one Shiki bundles. The
+        // daylight half had to be chosen, and it was chosen by measurement on these pages'
+        // own blocks, which are bash and unlabelled fences:
+        //
+        //  - a hand-made Tokyo Night Day is not it. Measured on its own ground, the
+        //    published palette puts its comment grey at 2.5:1 and nine of its eleven hues
+        //    between 3.0 and 4.3 -- under the floor the rest of the site holds at 4.5;
+        //  - of the twenty-one daylight themes Shiki bundles, four clear 4.5:1 on every
+        //    character of these blocks: `github-light`, `github-light-default`,
+        //    `github-light-high-contrast` and `light-plus`. The other seventeen fail on
+        //    their comment grey before anything else;
+        //  - of those four, `github-light` is the nearest to this palette. Its blue is
+        //    `#005cc5` against the application's `--brand` `#005bc2` and its violet
+        //    `#6f42c1` against `#7847bd`, and its worst character measures 4.57:1.
+        //
+        // Its ground is white where the page is `--ground-2`, so a block reads as a sheet
+        // laid on the page -- which is what it is at night too, one step the other way.
+        themes: ['tokyo-night', 'github-light'],
         defaultProps: {
           wrap: true,
           hangingIndent: 2,
