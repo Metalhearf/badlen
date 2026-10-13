@@ -148,7 +148,8 @@ export interface Copy {
     reading: string;
     /** The two drawings of one wealth, each naming the chart it is the label of. */
     view: { line: string; stack: string };
-    /** What the two figures under the amount are a change over. */
+    /** What the two figures under the amount are a change over; the panel appends the
+     *  window's own name to it, there being no chip here to show which window it is. */
     change: string;
   };
   /**
@@ -265,7 +266,7 @@ const en: Copy = {
       line: 'Total as a curve',
       stack: 'Composition by category',
     },
-    change: 'Change over the period',
+    change: 'Change over',
   },
   hover: {
     day: 'Amounts day by day. Use the left and right arrow keys.',
@@ -521,7 +522,7 @@ const fr: Copy = {
       line: 'Courbe du total',
       stack: 'Composition par catégorie',
     },
-    change: 'Variation sur la période',
+    change: 'Variation sur',
   },
   hover: {
     day: 'Les montants jour par jour. Utilisez les flèches gauche et droite.',

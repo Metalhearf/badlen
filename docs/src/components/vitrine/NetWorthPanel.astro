@@ -31,7 +31,10 @@
  *
  *  - one window, the year the card opens on, instead of the ten chips. Each extra window is
  *    a second set of paths in the HTML, and a chip that did nothing would be worse than
- *    none;
+ *    none. The line under the amount therefore names that window itself, as `/evolution`
+ *    names its own for want of the same control; the two charts keep it in their
+ *    `aria-label` as well, since the name of a drawing is all a reader who reaches it
+ *    alone is given;
  *  - one reading per instance, where the application switches between the two. `view` picks
  *    it, and the panel then carries that view alone -- its paths, its axis and its hover
  *    column. The page draws each view once rather than the same card twice behind a
@@ -223,7 +226,7 @@ if (sameRule !== head.value) {
   <p class="nw__change">
     <span class="nw__gain">{head.change}</span>
     <span class="nw__pct">{head.pct}</span>
-    <span class="nw__over">{c.change}</span>
+    <span class="nw__over">{`${c.change} ${over}`}</span>
   </p>
 
   <div class="nw__plot">
