@@ -154,6 +154,13 @@ export interface Copy {
     change: string;
   };
   /**
+   * What the tab stop over a live panel's chart announces, which is also the whole of
+   * what the keyboard needs told: the arrows are the only keys the reading answers to,
+   * and the two sentences differ by the step, since one chart is a year of days and the
+   * other four decades of years.
+   */
+  hover: { day: string; year: string };
+  /**
    * The walk, and the way to the screens it stops short of.
    *
    * The application's menu carries about twice as many screens as there are frames here.
@@ -266,6 +273,10 @@ const en: Copy = {
       stack: 'Composition by category',
     },
     change: 'Change over the period',
+  },
+  hover: {
+    day: 'Amounts day by day. Use the left and right arrow keys.',
+    year: 'Amounts year by year. Use the left and right arrow keys.',
   },
   tour: {
     title: 'Screen by screen',
@@ -528,6 +539,10 @@ const fr: Copy = {
       stack: 'Composition par catégorie',
     },
     change: 'Variation sur la période',
+  },
+  hover: {
+    day: 'Les montants jour par jour. Utilisez les flèches gauche et droite.',
+    year: 'Les montants année par année. Utilisez les flèches gauche et droite.',
   },
   tour: {
     title: 'Écran par écran',

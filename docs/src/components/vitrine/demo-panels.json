@@ -1,6 +1,7 @@
 {
   "anchor": "2026-10-13",
   "generator": "tools/demo-series.mjs",
+  "bcp47": { "en": "en-GB", "fr": "fr-FR" },
   "wealth": {
     "cards": [
       {
@@ -210,6 +211,11 @@
       "en": "This rate also dates the milestones below that you have not reached.",
       "fr": "Ce taux date aussi vos jalons non atteints, plus bas."
     },
+    "scenarios": [
+      { "en": "Central", "fr": "Central" },
+      { "en": "Optimistic", "fr": "Optimiste" },
+      { "en": "Conservative", "fr": "Prudent" }
+    ],
     "legend": [
       { "en": "Central (5 %)", "fr": "Central (5 %)" },
       { "en": "Conservative / Optimistic (±2 %)", "fr": "Prudent / Optimiste (±2 %)" }

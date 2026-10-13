@@ -11,10 +11,13 @@
  * What it leaves out is the rate field, which here is a figure rather than an input: there
  * is one curve and nothing to recompute, and a field that moved nothing would be worse
  * than none. The sentence under it stays, because it says what the rate reaches.
+ *
+ * It does read at the pointer, as the card does: `ChartHover.astro` is the layer, added
+ * over the finished `<path>` rather than in place of it.
  */
 import panels from './demo-panels.json';
 import { SKIN_SCOPE } from './skins';
-import type { Lang } from './copy';
+import { copy, type Lang } from './copy';
 
 interface Props {
   /** Which half of the site this is: it picks the words, the curve is one set. */
@@ -23,6 +26,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const p = panels.projections;
+const c = copy[lang];
 
 /* ---- The drawing ------------------------------------------------------------------ */
 
@@ -38,6 +42,17 @@ const run = (ys: number[]) => ys.map((v, i) => `${at(i)} ${v}`).join(' ');
 const curve = (pick: (point: number[]) => number) => run(p.points.map((point) => y(pick(point))));
 
 const mid = curve((point) => point[1]!);
+
+/*
+  The three curves as the hover bubble reads them, as first differences; `ChartHover.astro`
+  adds them back up. In the order the card's own bubble lists them, which is the order the
+  chart declares its series in -- the central line first, then the two edges of the band --
+  and not the order `points` stores them in.
+*/
+const startYear = Number(p.x[0]!.label);
+const hoverCols = [1, 2, 0].map((which) =>
+  p.points.map((point, i) => point[which]! - (i === 0 ? 0 : p.points[i - 1]![which]!)),
+);
 ---
 
 <div class:list={['pp', SKIN_SCOPE]}>
@@ -122,6 +137,35 @@ const mid = curve((point) => point[1]!);
             <span style={`--at:${share(milestone.v)}%`}>{milestone.label[lang]}</span>
           ))
         }
+      </div>
+
+      {/* The reading under the pointer, over the finished drawing, and last of the
+          chart's children so nothing of it sits between the pointer and this surface --
+          the rungs above are positioned text and would swallow a move across them.
+          `ChartHover.astro` says what the layer is made of. */}
+      <div class="hv" data-hv aria-label={c.hover.year}>
+        <script
+          is:inline
+          type="application/json"
+          set:html={JSON.stringify({ loc: panels.bcp47[lang], from: startYear, c: hoverCols })}
+        />
+        <div class="hv__rule"></div>
+        <div class="hv__bub" data-bubble aria-hidden="true">
+          <p class="hv__when" data-when></p>
+          {
+            p.scenarios.map((name, row) => (
+              <div class="hv__row">
+                <span
+                  class="hv__dot"
+                  style={`background:${row === 0 ? 'var(--brand)' : 'var(--ink-faint)'}`}
+                />
+                <span class="hv__what">{name[lang]}</span>
+                <span class="hv__amount" data-v={String(row)} />
+              </div>
+            ))
+          }
+        </div>
+        <span class="hv__said" data-said role="status"></span>
       </div>
     </div>
 

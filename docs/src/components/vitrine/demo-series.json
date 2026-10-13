@@ -1,6 +1,7 @@
 {
   "anchor": "2026-10-13",
   "generator": "tools/demo-series.mjs",
+  "bcp47": { "en": "en-GB", "fr": "fr-FR" },
   "window": { "key": "1y", "label": { "en": "1 year", "fr": "1 an" } },
   "headline": {
     "en": {
@@ -98,6 +99,7 @@
       "amount": { "en": "€1,000", "fr": "1 000 €" }
     }
   ],
+  "debts": { "en": "Of which debts", "fr": "Dont dettes" },
   "points": [
     {
       "date": "2025-10-13",

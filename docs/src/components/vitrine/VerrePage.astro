@@ -53,6 +53,7 @@ import Boot from './Boot.astro';
 import TopBar from './TopBar.astro';
 import Hero from './Hero.astro';
 import Reveal from './Reveal.astro';
+import ChartHover from './ChartHover.astro';
 import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
 import LearnPanel from './LearnPanel.astro';
@@ -420,6 +421,7 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
   </footer>
 
   <Reveal />
+  <ChartHover />
 </Site>
 
 <style>

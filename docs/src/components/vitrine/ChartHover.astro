@@ -1,0 +1,343 @@
+---
+/**
+ * The hover reading of the front page's live panels. It draws nothing of its own and goes
+ * at the end of the body, next to `Reveal.astro`; what it drives is every element the
+ * panels marked `data-hv`.
+ *
+ * ## Why the layer is here and the markup is in the panels
+ *
+ * The paths of `NetWorthPanel.astro` and `ProjectionsPanel.astro` are computed in the
+ * frontmatter and written as `<path>`, which is what puts them on screen at the first
+ * paint and keeps them there with scripts off. Nothing about that moves: this is a layer
+ * over a finished drawing, and a reader whose browser runs no script sees exactly the page
+ * they saw before it existed -- the bubble is already in the HTML, empty and at zero
+ * opacity, and the one thing that makes it reachable at all, the `tabindex`, is written by
+ * this script rather than by the markup. Without it there is no tab stop leading nowhere.
+ *
+ * Each panel writes its own bubble because a bubble's rows are that panel's: the band
+ * names and their colours are known at build time and are printed into the HTML once,
+ * where they cost nothing to redraw and nothing to translate at runtime. This file fills
+ * in the figures, which are the only part that changes with the pointer.
+ *
+ * ## What a panel hands over
+ *
+ * A `data-hv` element holding a `<script type="application/json">` of:
+ *
+ *  - `loc`, the BCP 47 tag of the half of the site this is. It comes from the generated
+ *    file, which reads it from `@badlen/shared`, so the amounts written here are
+ *    punctuated by the rule the application punctuates its own with;
+ *  - `from`, the first point: an ISO day for a daily series, a number for a yearly one.
+ *    It is what the title of the bubble is read off, and the panels never write a date
+ *    twice;
+ *  - `c`, one array per series, as first-differences. A year of daily figures is seven
+ *    columns of three hundred and sixty-six, and written plainly that is four times what
+ *    the whole of this layer is allowed to weigh;
+ *  - `o` and `s`, where the first point sits on the drawn path and how many of its points
+ *    a step of this series covers. A panel that reads every other point of its own path
+ *    says so here rather than placing the rule a step off the figure it is naming; both
+ *    default to the path's own grid;
+ *  - `g`, optionally, which of those columns add up to the gross wealth. It is what a
+ *    share is a share of, and what the gap to the first column calls a debt;
+ *  - `cents`, optionally, the columns written in cents rather than whole euros. A figure
+ *    the card also prints in its header has to come back the same down to the cent, and
+ *    a column of differences in cents is a fifth of a kilobyte where a whole series is
+ *    four.
+ *
+ * and, inside it, the cells to fill: `data-v` names a column by its index, or `g` for that
+ * total and `d` for the gap under it; `data-d` is how many decimals the amount takes, and
+ * `data-pct` asks for the share instead of the amount. `data-when` is the title.
+ *
+ * ## Pointer, finger and keyboard
+ *
+ * One `pointermove` serves the mouse and a finger dragging across the chart, and a
+ * `pointerdown` anywhere else in the document closes what is open -- which is how a tap
+ * opens a reading on a phone and a tap beside it puts it away. `touch-action` is left
+ * alone on purpose: a chart that swallowed the vertical scroll would trap a reader half
+ * way down the page, and `pointercancel` is what closes the reading a finger opened on
+ * its way to scrolling, since the browser takes that gesture back.
+ *
+ * The keyboard moves the same reading a day at a time, a twelfth of the series on page up
+ * and down, and the bubble itself is `aria-hidden`: it is a picture of a reading, and what
+ * is announced is the one sentence under it, which is that same bubble read out flat. The
+ * wealth card carries two of those bubbles, one per view, and the announced one is
+ * whichever the radios left on screen -- the other is `display: none` and so has no
+ * `offsetParent`.
+ *
+ * Nothing in the script below carries a comment, and that is the budget rather than
+ * carelessness: `is:inline` means every byte of it is a byte of the page, and the file it
+ * is written in is right here.
+ *
+ * `is:inline` for the reason `Boot.astro` gives, and one more: this is the whole of the
+ * layer, and a budget stated in kilobytes is a budget that has to be readable in the page
+ * it lands in.
+ */
+---
+
+<script is:inline>
+  (() => {
+    const layers = document.querySelectorAll('[data-hv]');
+    const shut = new Map();
+
+    for (const layer of layers) {
+      const cfg = JSON.parse(layer.querySelector('script').textContent);
+      const cols = cfg.c.map((col, k) => {
+        let total = 0;
+        const run = col.map((d) => (total += d));
+        return cfg.cents && cfg.cents.includes(k) ? run.map((v) => v / 100) : run;
+      });
+      const last = cols[0].length - 1;
+      const step = cfg.s || 1;
+      const from = cfg.o || 0;
+      const span = from + step * last;
+      const day = typeof cfg.from === 'string' ? Date.parse(cfg.from + 'T00:00:00Z') : null;
+      const when =
+        day === null
+          ? null
+          : new Intl.DateTimeFormat(cfg.loc, {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              timeZone: 'UTC',
+            });
+      const money = {};
+      const eur = (d) =>
+        (money[d] ||= new Intl.NumberFormat(cfg.loc, {
+          style: 'currency',
+          currency: 'EUR',
+          minimumFractionDigits: d,
+          maximumFractionDigits: d,
+        }));
+      const share = new Intl.NumberFormat(cfg.loc, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      const cells = layer.querySelectorAll('[data-v]');
+      const titles = layer.querySelectorAll('[data-when]');
+      const said = layer.querySelector('[data-said]');
+      const bubbles = layer.querySelectorAll('[data-bubble]');
+      let at = -1;
+
+      const draw = (i) => {
+        i = i < 0 ? 0 : i > last ? last : i;
+        if (i === at) return;
+        const first = at < 0;
+        at = i;
+        const gross = cfg.g ? cfg.g.reduce((sum, k) => sum + cols[k][i], 0) : 0;
+        for (const cell of cells) {
+          const key = cell.dataset.v;
+          const v = key === 'g' ? gross : key === 'd' ? cols[0][i] - gross : cols[+key][i];
+          cell.textContent = cell.hasAttribute('data-pct')
+            ? gross
+              ? share.format((v / gross) * 100) + ' %'
+              : '—'
+            : eur(+(cell.dataset.d || 0)).format(v);
+        }
+        const title = when ? when.format(day + i * step * 86400000) : String(cfg.from + i);
+        for (const node of titles) node.textContent = title;
+        layer.style.setProperty('--hv-at', ((from + i * step) / span) * 100 + '%');
+        layer.classList.toggle('hv--flip', i * 2 > last);
+        if (first) layer.dataset.hvOn = '';
+        said.textContent = [...bubbles]
+          .filter((node) => node.offsetParent)
+          .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
+          .join(' ');
+      };
+
+      const hide = () => {
+        if (at < 0) return;
+        at = -1;
+        delete layer.dataset.hvOn;
+        said.textContent = '';
+      };
+      shut.set(layer, hide);
+
+      const track = (event) => {
+        const box = layer.getBoundingClientRect();
+        if (box.width === 0) return;
+        draw(Math.round((((event.clientX - box.left) / box.width) * span - from) / step));
+      };
+
+      layer.tabIndex = 0;
+      layer.addEventListener('pointermove', track);
+      layer.addEventListener('pointerdown', track);
+      layer.addEventListener('pointerleave', (event) => {
+        if (event.pointerType === 'mouse') hide();
+      });
+      layer.addEventListener('pointercancel', hide);
+      layer.addEventListener('focus', () => draw(at < 0 ? last : at));
+      layer.addEventListener('blur', hide);
+      layer.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') return hide();
+        const page = Math.max(1, Math.round(last / 12));
+        const by = { ArrowLeft: -1, ArrowRight: 1, PageDown: -page, PageUp: page }[event.key];
+        const to =
+          event.key === 'Home' ? 0 : event.key === 'End' ? last : by && (at < 0 ? last : at) + by;
+        if (to === undefined) return;
+        event.preventDefault();
+        draw(to);
+      });
+    }
+
+    if (shut.size) {
+      document.addEventListener('pointerdown', (event) => {
+        for (const [layer, hide] of shut) if (!layer.contains(event.target)) hide();
+      });
+    }
+  })();
+</script>
+
+<style is:global>
+  /*
+     The bubble as `lib/chart.ts` draws one -- `TOOLTIP_CARD`, which is the palette's own
+     surface, its hairline, its small radius and its card shadow -- and the rows as
+     `analytics/chartKit.tsx` draws them: the series colour on a dot, where it owes 3:1
+     rather than 4.5:1, and every word of the row in theme ink.
+
+     Global because there is one of it and three panels draw it. A `<style>` of this
+     component would be scoped to this component, which renders no element at all.
+  */
+  .hv {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hv:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* The vertical rule at the hovered point, which is `LINE_CURSOR` in the application. */
+  .hv__rule {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--hv-at, 0%);
+    width: 1px;
+    background: var(--line-strong);
+  }
+
+  .hv__bub {
+    position: absolute;
+    top: 0;
+    left: var(--hv-at, 0%);
+    width: max-content;
+    max-width: min(18rem, 100%);
+    margin-left: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    font-size: 0.75rem;
+    /* Over the axis labels under the chart, which are later siblings and would otherwise
+       be painted through it. */
+    z-index: 1;
+  }
+
+  /* Past the middle the bubble opens the other way, or it leaves the card. */
+  .hv--flip .hv__bub {
+    margin-left: -0.5rem;
+    transform: translateX(-100%);
+  }
+
+  /* Where the card is the whole page there is no side to open towards: a bubble half as
+     wide as the chart and turned at the two thirds mark lands outside the card. It takes
+     the chart's own width instead, which is the one place it is certain to fit. */
+  @container (width < 26rem) {
+    .hv__bub,
+    .hv--flip .hv__bub {
+      left: 0;
+      right: 0;
+      width: auto;
+      max-width: none;
+      margin-left: 0;
+      transform: none;
+    }
+  }
+
+  /* Nothing is painted until the script has something to say, which is also what a reader
+     with no script sees: the rule and the bubble are in the HTML and neither shows. */
+  .hv__rule,
+  .hv__bub {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hv[data-hv-on] .hv__rule,
+  .hv[data-hv-on] .hv__bub {
+    opacity: 1;
+  }
+
+  .hv__when {
+    margin: 0 0 0.25rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .hv__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hv__row + .hv__row {
+    margin-top: 0.125rem;
+  }
+
+  .hv__dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+  }
+
+  .hv__what {
+    flex: 1;
+    color: var(--ink-soft);
+  }
+
+  .hv__pct {
+    color: var(--ink-faint);
+  }
+
+  .hv__pct,
+  .hv__amount {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hv__amount {
+    color: var(--ink);
+  }
+
+  /* The total the card's header is showing, and the debts between it and the stack: the
+     two figures the rows are read against, so each takes a rule of its own. */
+  .hv__total {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--line);
+    gap: 0.75rem;
+    font-weight: 500;
+  }
+
+  .hv__total .hv__what,
+  .hv__total .hv__amount {
+    color: var(--ink);
+  }
+
+  .hv__debts {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  /* What a screen reader is handed: the bubble above, read out flat. */
+  .hv__said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

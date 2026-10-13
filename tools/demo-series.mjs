@@ -93,6 +93,29 @@ const {
 const WINDOW = '1y';
 const LANGS = ['en', 'fr'];
 
+/**
+ * The words the application prints around a figure, read out of its own locale files.
+ *
+ * i18next interpolation and its `_one`/`_other` plural suffixes, which is all these
+ * sentences use. Anything cleverer belongs in the application, not here.
+ */
+const locales = Object.fromEntries(
+  LANGS.map((lang) => [
+    lang,
+    (ns) => JSON.parse(readFileSync(join(ROOT, `apps/web/src/i18n/locales/${lang}/${ns}.json`))),
+  ]),
+);
+const say = (ns, path, lang, vars = {}) => {
+  let node = locales[lang](ns);
+  for (const step of path.split('.')) node = node?.[step];
+  if (typeof node !== 'string') throw new Error(`${ns}:${path} is not in the ${lang} locale.`);
+  return node.replace(/{{(\w+)}}/g, (_m, key) => vars[key]);
+};
+/** The same key with i18next's plural suffix picked, since these files carry both forms. */
+const plural = (ns, path, lang, count) =>
+  say(ns, `${path}_${count === 1 ? 'one' : 'other'}`, lang, { count });
+const both = (fn) => Object.fromEntries(LANGS.map((lang) => [lang, fn(lang)]));
+
 const anchor = process.env.ANCHOR ? new Date(`${process.env.ANCHOR}T00:00:00Z`) : new Date();
 if (Number.isNaN(anchor.getTime())) {
   console.error(`ANCHOR is not a date: ${process.env.ANCHOR}`);
@@ -225,6 +248,12 @@ const data = {
   // what moves when it is regenerated.
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
+  /**
+   * The tag each language's figures are punctuated with, so the one amount the site
+   * formats in the browser -- the hover bubble's, which cannot be written down three
+   * thousand times -- asks `Intl` the same question `formatEur` asks it here.
+   */
+  bcp47: Object.fromEntries(LANGS.map((lang) => [lang, BCP47[lang]])),
   window: {
     key: WINDOW,
     label: Object.fromEntries(LANGS.map((lang) => [lang, windowLabelLong(WINDOW, lang)])),
@@ -251,6 +280,8 @@ const data = {
     x: xTicks,
   },
   bands,
+  /** The row the hover bubble ends on where the stack stands above the net line. */
+  debts: both((lang) => say('wealth', 'netWorth.stack.debts', lang)),
   // `parts` follows `bands`, so a point is one date and seven numbers rather than a map
   // repeating six keys three hundred and sixty-six times.
   points: points.map((p) => ({
@@ -296,29 +327,6 @@ console.log(
 );
 
 /* ---- The panels under the first screen ------------------------------------------- */
-
-/**
- * The words the application prints around a figure, read out of its own locale files.
- *
- * i18next interpolation and its `_one`/`_other` plural suffixes, which is all these
- * sentences use. Anything cleverer belongs in the application, not here.
- */
-const locales = Object.fromEntries(
-  LANGS.map((lang) => [
-    lang,
-    (ns) => JSON.parse(readFileSync(join(ROOT, `apps/web/src/i18n/locales/${lang}/${ns}.json`))),
-  ]),
-);
-const say = (ns, path, lang, vars = {}) => {
-  let node = locales[lang](ns);
-  for (const step of path.split('.')) node = node?.[step];
-  if (typeof node !== 'string') throw new Error(`${ns}:${path} is not in the ${lang} locale.`);
-  return node.replace(/{{(\w+)}}/g, (_m, key) => vars[key]);
-};
-/** The same key with i18next's plural suffix picked, since these files carry both forms. */
-const plural = (ns, path, lang, count) =>
-  say(ns, `${path}_${count === 1 ? 'one' : 'other'}`, lang, { count });
-const both = (fn) => Object.fromEntries(LANGS.map((lang) => [lang, fn(lang)]));
 
 /**
  * The thirteen accounts of the demonstration, read out of the seeding service's source.
@@ -616,6 +624,11 @@ function projections() {
     perYear: both((lang) => say('analytics', 'projections.perYear', lang)),
     rate: formatNumber(rate, { maxDecimals: 2, locale: 'en' }),
     alsoDates: both((lang) => say('analytics', 'projections.growthAlsoDates', lang)),
+    // The three curves as the bubble names them, which is the series name alone: the
+    // legend below the chart is what carries the rate and the "±2 %" beside them.
+    scenarios: ['scenarioMid', 'scenarioHigh', 'scenarioLow'].map((key) =>
+      both((lang) => say('analytics', `projections.${key}`, lang)),
+    ),
     legend: [
       both(
         (lang) =>
@@ -643,6 +656,7 @@ function projections() {
 const panels = {
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
+  bcp47: data.bcp47,
   wealth: { cards: wealthCards() },
   tools: compoundInterest(),
   learn: { chapters: courseChapters() },

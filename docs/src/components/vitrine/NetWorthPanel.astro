@@ -32,9 +32,10 @@
  *  - one window, the year the card opens on, instead of the ten chips. Each extra window is
  *    a second set of paths in the HTML, and a chip that did nothing would be worse than
  *    none;
- *  - no hover. There is no tooltip and no cursor rule: the legend under the stack already
- *    prints every amount it would reveal, which is the reason the application prints them
- *    there in the first place (a thumb has no hover);
+ *  - no `activeDot` on the hovered point. There is a rule and a bubble, which
+ *    `ChartHover.astro` adds over the finished drawing; the disc recharts puts on the
+ *    curve under them would need the y of the point, and the whole of the reading is in
+ *    the bubble beside it;
  *  - straight segments where recharts draws a monotone spline. At 366 points across the
  *    box the two are the same picture;
  *  - the reading menu is a heading rather than a `<select>`: there is one reading here and
@@ -67,6 +68,7 @@ interface Props {
 
 const { lang, id = 'nw' } = Astro.props;
 const c = copy[lang].panel;
+const hover = copy[lang].hover;
 const head = series.headline[lang];
 const over = series.window.label[lang];
 
@@ -151,6 +153,72 @@ const views = [
   { id: 'stack', label: c.view.stack, icon: chartArea },
   { id: 'line', label: c.view.line, icon: chartLine },
 ];
+
+/* ---- What the hover bubble reads -------------------------------------------------- */
+
+/*
+  Every other point of the path, as whole euros and as first differences; `ChartHover.astro`
+  adds them back up and places the rule on the point it is naming rather than on the
+  pointer.
+
+  Both halves of that are the weight. Seven columns of three hundred and sixty-six written
+  out plainly is 15.4 kB, and brotli still makes 2.4 kB of it -- more than half of what the
+  whole layer may cost, against a budget of four. Every other point halves it, and the
+  reading it costs is a day: the rule lands within one day of the pointer, which on the
+  widest this card is ever drawn is two pixels and a half.
+
+  It is read from the end and not from the start, so the point the header is printing --
+  today, the figure a reader hovering the right edge is looking for -- is one of the ones
+  kept. The first day of the window is the one that goes.
+*/
+const STEP = 2;
+const first = (points.length - 1) % STEP;
+const read = points.filter((_point, i) => i >= first && (i - first) % STEP === 0);
+const hoverCols = [
+  // The net in cents, and the bands in whole euros: the bubble's head is the figure the
+  // card prints above the chart, and the two may not disagree on the last point. The
+  // bands are drawn in whole euros wherever the application prints them.
+  read.map((p) => p.net * 100),
+  ...series.bands.map((_band, b) => read.map((p) => p.parts[b]!)),
+].map((col) => col.map((v, i) => Math.round(v) - (i === 0 ? 0 : Math.round(col[i - 1]!))));
+
+/*
+  The bubble names the bands in the order `bands` holds them, which is the order of the
+  last day, because the rows are written into the HTML once rather than sorted per point
+  (`StackTooltip` sorts, having nothing written down). It is the same list all year on this
+  household and the guard is what says so: a regenerated file whose bands cross would make
+  the bubble name them out of order, in silence.
+*/
+for (const point of points) {
+  const parts = point.parts.map((v) => Math.round(v));
+  if (parts.some((v, i) => i > 0 && v > parts[i - 1]!)) {
+    throw new Error(
+      `on ${point.date} the bands do not run largest first, so the hover bubble would list ` +
+        'them out of order. Sort each point in `ChartHover.astro`, or re-cut the window.',
+    );
+  }
+}
+
+/*
+  And the one claim the browser makes that nothing else here could: the amounts in the
+  bubble are formatted by `Intl` at hover time, three thousand of them being more than this
+  page may carry written out. `formatEur` is that same `Intl` call, so the two agree -- and
+  this is where that stops being an assumption, measured against a figure the product's own
+  formatter wrote into the file.
+*/
+const sameRule = new Intl.NumberFormat(series.bcp47[lang], {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+}).format(series.net);
+if (sameRule !== head.value) {
+  throw new Error(
+    `this runtime punctuates ${series.net} as "${sameRule}" where the product's formatter ` +
+      `wrote "${head.value}". The hover bubble formats in the browser; it may not spell an ` +
+      'amount the page spells another way.',
+  );
+}
 ---
 
 <div class:list={['nw', SKIN_SCOPE]}>
@@ -284,6 +352,63 @@ const views = [
           vector-effect="non-scaling-stroke"
         />
       </svg>
+
+      {/*
+        The reading under the pointer, over both drawings: one layer and one rule, and a
+        bubble per view, which the rules above already show and hide with the radios. Every
+        word of it is written here at build time and only the figures are filled in;
+        `ChartHover.astro` says how, and why the layer rather than the panel owns the
+        script.
+      */}
+      <div class="hv" data-hv aria-label={hover.day}>
+        <script
+          is:inline
+          type="application/json"
+          set:html={JSON.stringify({
+            loc: series.bcp47[lang],
+            from: read[0]!.date,
+            o: first,
+            s: STEP,
+            c: hoverCols,
+            cents: [0],
+            g: series.bands.map((_band, b) => b + 1),
+          })}
+        />
+        <div class="hv__rule"></div>
+
+        <div class="hv__bub nw__only-stack" data-bubble aria-hidden="true">
+          <p class="hv__when" data-when></p>
+          <div class="hv__row hv__total">
+            <span class="hv__what">{c.reading}</span>
+            <span class="hv__amount" data-v="0" data-d="2"></span>
+          </div>
+          {
+            series.bands.map((band, b) => (
+              <div class="hv__row">
+                <span class="hv__dot" style={`background:${band.color}`} />
+                <span class="hv__what">{band.label[lang]}</span>
+                <span class="hv__pct" data-v={String(b + 1)} data-pct />
+                <span class="hv__amount" data-v={String(b + 1)} />
+              </div>
+            ))
+          }
+          <div class="hv__row hv__debts">
+            <span class="hv__what">{series.debts[lang]}</span>
+            <span class="hv__amount" data-v="d"></span>
+          </div>
+        </div>
+
+        <div class="hv__bub nw__only-line" data-bubble aria-hidden="true">
+          <p class="hv__when" data-when></p>
+          <div class="hv__row">
+            <span class="hv__dot" style="background:var(--brand)"></span>
+            <span class="hv__what">{c.reading}</span>
+            <span class="hv__amount" data-v="0" data-d="2"></span>
+          </div>
+        </div>
+
+        <span class="hv__said" data-said role="status"></span>
+      </div>
     </div>
 
     <div class="nw__dates" aria-hidden="true">
