@@ -3,7 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import { CategoriesService, isNonExpense } from './categories.service';
+import { CategoriesService } from './categories.service';
+import { isNonExpense } from './default-taxonomy';
 import { TransactionsService } from '../transactions/transactions.service';
 
 /**

@@ -1,0 +1,285 @@
+---
+/**
+ * The cash-flow diagram of `/budget`, drawn rather than photographed.
+ *
+ * `NetWorthPanel.astro` says why a panel beats a picture, and `PerformancePanel.astro` says
+ * what it cost to get the figures here: the same route, through `budget-math.ts` and
+ * `demo-transactions.ts`, the pure halves of the budget service and of the demonstration
+ * seeding. `tools/demo-series.mjs` builds the ledger, cuts the window with the application's
+ * own `computePeriod`, drops the moves with its own `isNonExpense` and sums the rest with
+ * its own `budgetFlow`. Fourteen nodes and thirteen links come out, and they are the ones
+ * the running demonstration draws.
+ *
+ * ## The layout, which recharts does and this has to do itself
+ *
+ * A Sankey is one scale and three columns. The scale is a number of pixels per euro, and it
+ * is the smallest the columns agree on, so a euro is the same height wherever it is drawn:
+ * ten leaves need nine gaps between them and three sources need two, so the crowded column
+ * is the one that sets it. Each column is then stacked in the order the API returned, which
+ * is heaviest first, and the short ones are centred on the tall one.
+ *
+ * No relaxation pass. recharts runs one, and on a diagram with a single node in its middle
+ * column there is nothing for it to relax: every link already leaves and arrives at that
+ * one trunk.
+ *
+ * The picture is an `<svg>` stretched to whatever width the pane has, and every word of it
+ * is HTML placed beside it -- the rule `NetWorthPanel.astro` states, for the reason it
+ * states: text inside a stretched `<svg>` is text drawn at whatever size the stretch leaves
+ * it.
+ */
+import panels from './demo-panels.json';
+import { SKIN_SCOPE } from './skins';
+import type { Lang } from './copy';
+
+interface Props {
+  /** Which half of the site this is: it picks the words, the figures are one set. */
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const flow = panels.budget;
+
+/* ---- The layout ----------------------------------------------------------------- */
+
+const H = 1000;
+/** The gap between two nodes of a column, in the same units as the box. */
+const PAD = 22;
+/** How wide a node bar is, and how far the two ribbon fields reach. */
+const BAR = 2.6;
+
+const columns = [
+  flow.nodes.map((node, i) => ({ ...node, i })).filter((node) => node.kind === 'income'),
+  flow.nodes.map((node, i) => ({ ...node, i })).filter((node) => node.kind === 'budget'),
+  flow.nodes.map((node, i) => ({ ...node, i })).filter((node) => node.kind !== 'income' && node.kind !== 'budget'),
+];
+
+/** Pixels per euro: the tightest column decides, so one euro is one height everywhere. */
+const scale = Math.min(
+  ...columns.map((column) => {
+    const total = column.reduce((sum, node) => sum + node.value, 0);
+    return (H - PAD * (column.length - 1)) / total;
+  }),
+);
+
+/** Every node's box, keyed by its index in the flow. */
+const box = new Map<number, { y: number; h: number; x: number }>();
+columns.forEach((column, c) => {
+  const height = column.reduce((sum, node) => sum + node.value * scale, 0) + PAD * (column.length - 1);
+  let y = (H - height) / 2;
+  const x = c === 0 ? 0 : c === 1 ? 50 - BAR / 2 : 100 - BAR;
+  for (const node of column) {
+    const h = node.value * scale;
+    box.set(node.i, { y, h, x });
+    y += h + PAD;
+  }
+});
+
+/**
+ * One ribbon, as wide at both ends as the link is worth.
+ *
+ * Its two edges are cubic curves with their control points at the half-way mark, which is
+ * `linkCurvature={0.5}` on the application's own chart; it is a filled shape rather than a
+ * stroked line, because a stroke that wide is cut square at its ends and leaves a notch
+ * where it meets the bar.
+ */
+const out = new Map<number, number>();
+const into = new Map<number, number>();
+const ribbons = flow.links.map((link) => {
+  const from = box.get(link.source)!;
+  const to = box.get(link.target)!;
+  const h = link.value * scale;
+  // Two counters and not one: the trunk is the target of every income link and the source
+  // of every expense one, so a single offset would stack the two halves on top of each
+  // other and send the lower ribbons off the bottom of it.
+  const y0 = from.y + (out.get(link.source) ?? 0);
+  const y1 = to.y + (into.get(link.target) ?? 0);
+  out.set(link.source, (out.get(link.source) ?? 0) + h);
+  into.set(link.target, (into.get(link.target) ?? 0) + h);
+  const x0 = from.x + BAR;
+  const x1 = to.x;
+  const mid = (x0 + x1) / 2;
+  const r = (a: number, b: number) =>
+    `C${mid} ${a} ${mid} ${b} ${x1} ${b}`;
+  return {
+    colour: flow.nodes[link.target]!.color,
+    d: `M${x0} ${y0}${r(y0, y1)}V${y1 + h}${`C${mid} ${y1 + h} ${mid} ${y0 + h} ${x0} ${y0 + h}`}Z`,
+  };
+});
+
+/* A link that landed outside its own node is a diagram that adds up to something else. */
+for (const side of [out, into]) {
+  for (const [i, used] of side) {
+    const node = box.get(i)!;
+    if (used > node.h + 0.5) {
+      throw new Error(
+        `node ${i} (${flow.nodes[i]!.label.en}) carries ${used} of ribbon on a box ${node.h} ` +
+          'tall. Regenerate demo-panels.json, or the flow does not balance.',
+      );
+    }
+  }
+}
+
+const labelled = flow.nodes.map((node, i) => ({
+  ...node,
+  i,
+  at: ((box.get(i)!.y + box.get(i)!.h / 2) / H) * 100,
+  side: node.kind === 'income' ? 'left' : node.kind === 'budget' ? 'mid' : 'right',
+}));
+---
+
+<div class:list={['bf', SKIN_SCOPE]}>
+  <h2 class="bf__title">{flow.title[lang]}</h2>
+
+  <div class="bf__plot">
+    <div class="bf__chart">
+      <svg
+        viewBox={`0 0 100 ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={flow.title[lang]}
+      >
+        {ribbons.map((ribbon) => <path d={ribbon.d} fill={ribbon.colour} fill-opacity="0.28" />)}
+        {
+          labelled.map((node) => (
+            <rect
+              x={box.get(node.i)!.x}
+              y={box.get(node.i)!.y}
+              width={BAR}
+              height={box.get(node.i)!.h}
+              fill={node.color}
+            />
+          ))
+        }
+      </svg>
+    </div>
+
+    {
+      labelled.map((node) => (
+        <span class:list={['bf__label', `bf__label--${node.side}`]} style={`--at:${node.at}%`}>
+          <span class="bf__name">{node.label[lang]}</span>
+          <span class="bf__amount">{node.amount[lang]}</span>
+        </span>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  /* The card, as `components/ui.tsx` draws one. */
+  .bf {
+    container-type: inline-size;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    color: var(--ink);
+  }
+
+  .bf__title {
+    margin: 0 0 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  /*
+    The picture between two gutters of words, which is the shape of the application's own
+    margins (120 pixels left, 150 right). The height is that card's `h-96` and it is fixed
+    on purpose: a Sankey is a scale, so the box may not shrink with the words beside it.
+  */
+  .bf__plot {
+    --gut-l: 4.75rem;
+    --gut-r: 6.25rem;
+    position: relative;
+    height: 24rem;
+    font-size: 0.625rem;
+    line-height: 1.3;
+  }
+
+  .bf__chart {
+    position: absolute;
+    top: 0;
+    right: var(--gut-r);
+    bottom: 0;
+    left: var(--gut-l);
+  }
+
+  .bf__chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Each name at the middle of the node it belongs to. `translateY(-50%)` and not a line
+     box, because a node is a share of the picture and the word has to follow it. The name
+     is what gives way when the gutter is too narrow; the amount never is. */
+  .bf__label {
+    position: absolute;
+    top: var(--at);
+    display: flex;
+    gap: 0.35em;
+    align-items: baseline;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+
+  .bf__label--left {
+    left: 0;
+    width: calc(var(--gut-l) - 0.35rem);
+    justify-content: flex-end;
+  }
+
+  .bf__label--right {
+    right: 0;
+    width: calc(var(--gut-r) - 0.35rem);
+  }
+
+  /* The trunk names itself to its own left: it stands in the middle of the picture, and a
+     word to its right would sit under ten ribbons. */
+  .bf__label--mid {
+    right: calc(50% + 0.4rem);
+    width: 6rem;
+    justify-content: flex-end;
+  }
+
+  .bf__name {
+    overflow: hidden;
+    min-width: 0;
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .bf__amount {
+    flex: none;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Room for the names, in two steps: a category of the shipped tree can be called
+     `Abonnements et téléphonie`, and the amount beside it never gives way. */
+  @container (width >= 34rem) {
+    .bf__plot {
+      --gut-l: 8rem;
+      --gut-r: 10.5rem;
+      font-size: 0.6875rem;
+    }
+
+    .bf__label--mid {
+      width: 7rem;
+    }
+  }
+
+  @container (width >= 46rem) {
+    .bf__plot {
+      --gut-l: 9.5rem;
+      --gut-r: 12.5rem;
+      font-size: 0.75rem;
+    }
+
+    .bf__label--mid {
+      width: 8rem;
+    }
+  }
+</style>

@@ -55,8 +55,6 @@ interface Jump {
 interface Stop {
   /** The screen's name, as the application's own interface writes it. */
   screen: string;
-  /** What the frame beside it shows, for the alternative text of that frame. */
-  shows: string;
   /** What that screen settles, in two sentences at most. */
   says: string;
 }
@@ -173,8 +171,6 @@ export interface Copy {
    */
   tour: {
     title: string;
-    /** The alternative text of a frame in the walk, spelled by the language. */
-    alt: (stop: Stop) => string;
     stops: Stop[];
     /** What the frames leave out, named rather than drawn. */
     tail: Piece[];
@@ -278,46 +274,39 @@ const en: Copy = {
   },
   tour: {
     title: 'Screen by screen',
-    alt: (s) => `The ${s.screen} screen: ${s.shows}.`,
     stops: [
       {
         screen: 'Overview',
-        shows: 'the net-worth card: the figure, its curve by category and the ten windows',
         says:
           'Net worth over time, the split across categories and the recent movement. The curve ' +
           'is read over ten windows, from the last 24 hours to everything you hold history for.',
       },
       {
         screen: 'Wealth',
-        shows: 'four of the category cards, each with its total, its accounts and its share',
         says:
           'A category per family of holdings, each opening a tab of accounts and a tab of ' +
           'movements. Each account then opens a sheet of its own.',
       },
       {
         screen: 'Performance',
-        shows: 'the two readings side by side: the portfolio in percent, the estate in euros',
         says:
           'Two readings that answer different questions: the whole estate in euros, and the ' +
           'invested portfolio as a percentage.',
       },
       {
         screen: 'Projections',
-        shows: 'the projection curve, with the milestones drawn as dotted lines across it',
         says:
           'What you hold, compounded against milestones you set, with a financial-independence ' +
           'figure stated at the end.',
       },
       {
         screen: 'Budget',
-        shows: 'the month drawn as a flow, from what came in to each thing it went to',
         says:
           'The month read against 1, 3, 6 or 12-month windows, over a perimeter of accounts you ' +
           'choose.',
       },
       {
         screen: 'Simulators',
-        shows: 'the eleven calculators, with compound interest open',
         says:
           'Eleven calculators, from compound interest and a Monte-Carlo run to a gross to ' +
           'net salary, a loan payment and a monthly budget drawn as an editable Sankey.',
@@ -542,13 +531,9 @@ const fr: Copy = {
   },
   tour: {
     title: 'Écran par écran',
-    alt: (s) => `L’écran ${s.screen} : ${s.shows}.`,
     stops: [
       {
         screen: 'Synthèse',
-        shows:
-          'la carte du patrimoine net, avec le chiffre, sa courbe par catégorie et les dix ' +
-          'fenêtres',
         says:
           'Le patrimoine net dans le temps, sa répartition par catégorie et les mouvements ' +
           'récents. La courbe se lit sur dix fenêtres, des dernières 24h à tout l’historique ' +
@@ -556,38 +541,30 @@ const fr: Copy = {
       },
       {
         screen: 'Patrimoine',
-        shows: 'quatre cartes de catégorie, chacune avec son total, ses comptes et sa répartition',
         says:
           'Une catégorie par famille de placements, chacune ouvrant un onglet Comptes et un ' +
           'onglet Mouvements. Chaque compte ouvre ensuite sa propre fiche.',
       },
       {
         screen: 'Performance',
-        shows:
-          'les deux lectures côte à côte, le portefeuille en pourcentage et le patrimoine en ' +
-          'euros',
         says:
           'Deux lectures qui répondent à deux questions différentes : le patrimoine entier en ' +
           'euros, et le portefeuille investi en pourcentage.',
       },
       {
         screen: 'Projections',
-        shows: 'la courbe de projection, les jalons tracés en pointillés au travers',
         says:
           'Ce que vous détenez, capitalisé face aux jalons que vous posez, avec un chiffre ' +
           'd’indépendance financière énoncé à la fin.',
       },
       {
         screen: 'Budget',
-        shows:
-          'le mois dessiné comme un flux, de ce qui est entré vers chaque poste où il est allé',
         says:
           'Le mois lu sur des fenêtres de 1, 3, 6 ou 12 mois, sur un périmètre de comptes que ' +
           'vous choisissez.',
       },
       {
         screen: 'Simulateurs',
-        shows: 'les onze calculateurs, celui des intérêts composés ouvert',
         says:
           'Onze calculateurs, des intérêts composés et d’un tirage Monte-Carlo à un salaire ' +
           'brut en net, à une mensualité de prêt et à un budget mensuel dessiné en Sankey ' +

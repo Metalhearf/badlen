@@ -57,6 +57,7 @@ import ChartHover from './ChartHover.astro';
 import GlassFrame from './GlassFrame.astro';
 import NetWorthPanel from './NetWorthPanel.astro';
 import LearnPanel from './LearnPanel.astro';
+import BudgetPanel from './BudgetPanel.astro';
 import PerformancePanel from './PerformancePanel.astro';
 import PhonePanel from './PhonePanel.astro';
 import ProjectionsPanel from './ProjectionsPanel.astro';
@@ -64,21 +65,7 @@ import ToolsPanel from './ToolsPanel.astro';
 import WealthPanel from './WealthPanel.astro';
 import { SKIN_CSS } from './skins';
 import { copy, type Lang, type Piece } from './copy';
-import type { ImageMetadata } from 'astro';
 import '../../styles/verre.css';
-
-// Every image below the first screen is a frame -- one card, one chart, one grid of four,
-// with the sidebar and the top bar outside the picture -- because a 1440-wide window drawn
-// 760 wide is halved, and that is where the figures in these shots stopped being readable.
-// A whole window is still right where a reader has to be told where they would be, which
-// is the first screen and the phone. `tools/showcase.mjs` says what each frame is of;
-// these are the ones it writes.
-//
-// Both languages, and the page takes its own: the interface is photographed in whatever
-// language the instance was set to, so an English reader shown the French set reads
-// "Overview -- net worth over time" beside a card headed "Synthese".
-import budgetEn from '../../../showcase/en/budget-flux.webp';
-import budgetFr from '../../../showcase/fr/budget-flux.webp';
 
 interface Props {
   /** Which half of the site this is. It picks the words and nothing else. */
@@ -88,17 +75,15 @@ interface Props {
 const { lang } = Astro.props;
 const c = copy[lang];
 
-const fr = lang === 'fr';
-
 /**
- * What each stop of the walk hangs: a panel of the running product where there is one,
- * and the photograph of that screen where there is not yet.
+ * What each stop of the walk hangs: the panel of the product that stop is about.
  *
- * They are here and not in `copy.ts` because neither an image nor a component is a
- * sentence: the same six stops are shown to both halves, each in that half's own language,
- * and the captions change with them. `copy.ts` holds the captions in the same order, and
- * this zips the two. A stop that has gained a panel keeps its place and loses its picture:
- * the frames the walk draws are the same six screens in the same order either way.
+ * They are here and not in `copy.ts` because a component is not a sentence: the same six
+ * stops are shown to both halves, each in that half's own language, and the captions change
+ * with them. `copy.ts` holds the captions in the same order, and this zips the two. Nothing
+ * below the first screen is a photograph any more -- the six panels are drawn from
+ * `demo-series.json` and `demo-panels.json`, which `tools/demo-series.mjs` writes out of
+ * the product's own model and the product's own arithmetic.
  */
 const panels = [
   // The wealth card again, and the one prop it needs: the first screen above already
@@ -107,23 +92,10 @@ const panels = [
   { draw: WealthPanel, props: {} },
   { draw: PerformancePanel, props: {} },
   { draw: ProjectionsPanel, props: {} },
-  null,
+  { draw: BudgetPanel, props: {} },
   { draw: ToolsPanel, props: {} },
 ];
-const shots = fr
-  ? [null, null, null, null, budgetFr, null]
-  : [null, null, null, null, budgetEn, null];
-const tour = c.tour.stops.map((stop, i) => ({ ...stop, panel: panels[i], shot: shots[i] }));
-
-/**
- * Each image's own shape, read from the file rather than written down.
- *
- * The two constants this replaces were one number for every screen, which held while every
- * image was a whole 1440x960 window. A frame is as tall as what it is of, so the number is
- * now the file's: Astro reads the real size at build time and hands it over with the
- * import, which means a retaken set cannot letterbox or stretch a single picture here.
- */
-const shapeOf = (image: ImageMetadata) => image.width / image.height;
+const tour = c.tour.stops.map((stop, i) => ({ ...stop, panel: panels[i]! }));
 
 /**
  * A sentence made of plain words, code spans, emphasised words and linked words.
@@ -183,23 +155,13 @@ const isLink = (p: Piece): p is { link: string; href: string; name?: string } =>
     <ol class="mt-16 flex flex-col gap-24 sm:mt-20 sm:gap-32">
       {
         tour.map((t, i) => {
-          const Panel = t.panel?.draw;
+          const Panel = t.panel.draw;
           return (
           <li class="row grid items-center gap-10 lg:gap-16" data-reveal>
             <div class="shot">
-              {Panel ? (
-                <GlassFrame>
-                  <Panel lang={lang} {...t.panel!.props} />
-                </GlassFrame>
-              ) : (
-                <GlassFrame
-                  src={t.shot!}
-                  alt={c.tour.alt(t)}
-                  ratio={shapeOf(t.shot!)}
-                  width={760}
-                  turn={i % 2 === 0 ? 3 : -3}
-                />
-              )}
+              <GlassFrame>
+                <Panel lang={lang} {...t.panel.props} />
+              </GlassFrame>
             </div>
             <div>
               <span class="block font-mono text-micro uppercase text-accent">

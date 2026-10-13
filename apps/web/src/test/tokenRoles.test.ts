@@ -23,7 +23,6 @@ import { readSource } from './sources';
  */
 
 const ASSET_CLASSES = readSource('lib/assetClasses.ts');
-const BUDGET_PAGE = readSource('pages/Budget.tsx');
 const SIMULATOR = readSource('components/tools/BudgetSankey.tsx');
 
 /** `var(--x)` and bare `'#rrggbb'` alike: `PALETTE` holds three of the latter. */
@@ -34,9 +33,9 @@ const PALETTE = [
   ...(/const PALETTE = \[([\s\S]*?)\];/.exec(ASSET_CLASSES)?.[1] ?? '').matchAll(COLOURS),
 ].map((m) => m[1]!);
 
-/** `KIND_COLOR` on the Budget page: the three nodes that flow names. */
+/** `KIND_COLOR` beside the rotation: the three nodes the cash-flow diagram names. */
 const BUDGET_NAMED = [
-  ...(/const KIND_COLOR: Record<[\s\S]*?\{([\s\S]*?)\};/.exec(BUDGET_PAGE)?.[1] ?? '').matchAll(
+  ...(/const KIND_COLOR: Record<[\s\S]*?\{([\s\S]*?)\};/.exec(ASSET_CLASSES)?.[1] ?? '').matchAll(
     COLOURS,
   ),
 ].map((m) => m[1]!);
@@ -70,7 +69,7 @@ describe('the named colours of the flow diagrams', () => {
   it('reads them out of the components that draw them', () => {
     // Without these four, a rewritten component would run this file on nothing.
     expect(PALETTE, 'const PALETTE dans lib/assetClasses.ts').toHaveLength(10);
-    expect(BUDGET_NAMED, 'const KIND_COLOR dans pages/Budget.tsx').toHaveLength(3);
+    expect(BUDGET_NAMED, 'const KIND_COLOR dans lib/assetClasses.ts').toHaveLength(3);
     expect(SIM_NAMED, 'les const COL_* dans BudgetSankey.tsx').toHaveLength(4);
     expect(PALETTES).toHaveLength(24);
   });

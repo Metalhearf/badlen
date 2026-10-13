@@ -69,14 +69,26 @@ const { buildDemoModel } = await import(join(ROOT, 'apps/api/src/demo/demo-model
 const { categoriesHoldingAssets } = await import(
   join(ROOT, 'apps/api/src/accounts/snapshot-breakdown.ts')
 );
-const { CATEGORY_COLOR } = await import(join(ROOT, 'apps/web/src/lib/assetClasses.ts'));
+const { CATEGORY_COLOR, colourNodes } = await import(
+  join(ROOT, 'apps/web/src/lib/assetClasses.ts')
+);
 const { PEA_CASH_NOW, SCPI_NOW } = await import(join(ROOT, 'apps/api/src/demo/demo-model.ts'));
 // The arithmetic of the performance page, in the module it was lifted into so this script
 // and the Nest service could share it rather than each hold a copy of a Modified Dietz.
 const { DEFAULT_RISK_FREE_PCT, annualTable, datedFlows, derivedMeasures, lastPerMonth, monthGrid } =
   await import(join(ROOT, 'apps/api/src/analytics/perf-math.ts'));
+// And the budget's, which took the same route out of `budget.service.ts`.
+const { budgetFlow, computePeriod } = await import(
+  join(ROOT, 'apps/api/src/budget/budget-math.ts')
+);
+const { DEFAULT_TAXONOMY, isNonExpense } = await import(
+  join(ROOT, 'apps/api/src/categories/default-taxonomy.ts')
+);
+const { demoTransactions } = await import(join(ROOT, 'apps/api/src/demo/demo-transactions.ts'));
 // A script outside the workspaces reaches a workspace's dependency through a `require`
 // rooted in that workspace, which is how `edge-fixtures` and `roundtrip` reach theirs.
+const requireFromApi = createRequire(join(ROOT, 'apps/api/package.json'));
+const { Decimal } = requireFromApi('decimal.js');
 const {
   BCP47,
   DEFAULT_GROWTH_RATE_PCT,
@@ -91,7 +103,7 @@ const {
   realToNominalPct,
   windowLabelLong,
   windowStart,
-} = await import(createRequire(join(ROOT, 'apps/api/package.json')).resolve('@badlen/shared'));
+} = await import(requireFromApi.resolve('@badlen/shared'));
 
 /** The window the application's wealth card opens on. */
 const WINDOW = '1y';
@@ -110,8 +122,14 @@ const locales = Object.fromEntries(
   ]),
 );
 const say = (ns, path, lang, vars = {}) => {
-  let node = locales[lang](ns);
-  for (const step of path.split('.')) node = node?.[step];
+  const file = locales[lang](ns);
+  // A flat key with dots in it first: `pages.json` writes `budget.cashflow` whole, where
+  // `wealth.json` nests the same shape of path.
+  let node = file[path];
+  if (node === undefined) {
+    node = file;
+    for (const step of path.split('.')) node = node?.[step];
+  }
   if (typeof node !== 'string') throw new Error(`${ns}:${path} is not in the ${lang} locale.`);
   return node.replace(/{{(\w+)}}/g, (_m, key) => vars[key]);
 };
@@ -754,6 +772,78 @@ function performance() {
   };
 }
 
+/**
+ * The cash-flow diagram of `/budget`, over the month that page opens on.
+ *
+ * Every rule is the application's: `demo-transactions.ts` writes the very ledger the
+ * seeding service puts in a visitor's database, `computePeriod` cuts the window,
+ * `isNonExpense` drops the moves that are not spending, and `budgetFlow` sums what is left
+ * into the nodes and the links. Nothing about a budget is decided here.
+ *
+ * The one rule left out is the pairing of a transfer between two of the reader's own
+ * accounts, and it is left out because it cannot fire: every operation of the
+ * demonstration is on the one checking account and the pairing only matches two different
+ * ones. What replaces it is the check below, so the day that stops being true the build
+ * stops too.
+ */
+function budget() {
+  const families = new Map(DEFAULT_TAXONOMY.map((node) => [node.key, node.name]));
+  const counted = demoTransactions(model, anchor).map((row, i) => {
+    const name = families.get(row.parent);
+    if (!name) {
+      throw new Error(
+        `the demonstration files "${row.label}" under ${row.parent}, which is not a family ` +
+          'of the shipped tree.',
+      );
+    }
+    return {
+      id: `demo-${i}`,
+      date: row.date,
+      amount: new Decimal(row.amount.toFixed(2)),
+      label: row.label,
+      categoryId: row.parent,
+      top: { id: row.parent, name, seedKey: row.parent },
+    };
+  });
+  const spending = counted.filter((tx) => !isNonExpense(tx.top));
+  if (spending.length === counted.length) {
+    throw new Error(
+      'no operation of the demonstration is filed as a move any more. The budget panel is ' +
+        'drawn after that exclusion, so it would silently start counting transfers as spending.',
+    );
+  }
+
+  const period = computePeriod('1m', anchor);
+  const inPeriod = spending.filter((tx) => tx.date >= period.start && tx.date <= period.end);
+  const flows = Object.fromEntries(
+    LANGS.map((lang) => [lang, budgetFlow(inPeriod, period, anchor, lang)]),
+  );
+  const { links } = flows.en.sankey;
+  // The hue each node is drawn in, by the product's own rule rather than by a list here.
+  const nodes = colourNodes(flows.en.sankey.nodes);
+
+  // What a node is worth: what reaches it, or for a source what leaves it. The same
+  // quantity recharts hands `SankeyNode` as `payload.value`.
+  const worth = nodes.map((_node, i) => {
+    const into = links.filter((l) => l.target === i).reduce((sum, l) => sum + l.value, 0);
+    return into || links.filter((l) => l.source === i).reduce((sum, l) => sum + l.value, 0);
+  });
+
+  // One shape, two sets of words: only the five labels the product invents differ between
+  // the halves, and a category keeps whatever language the reader wrote it in.
+  return {
+    title: both((lang) => say('pages', 'budget.cashflow', lang)),
+    nodes: nodes.map((node, i) => ({
+      kind: node.kind,
+      color: node.color,
+      value: cents(worth[i]),
+      label: both((lang) => flows[lang].sankey.nodes[i].name),
+      amount: both((lang) => formatEur(worth[i], { compact: true, locale: lang })),
+    })),
+    links,
+  };
+}
+
 const panels = {
   anchor: ymd(anchor),
   generator: 'tools/demo-series.mjs',
@@ -763,6 +853,7 @@ const panels = {
   learn: { chapters: courseChapters() },
   projections: projections(),
   performance: performance(),
+  budget: budget(),
 };
 
 const panelsJson = await format(JSON.stringify(panels), {

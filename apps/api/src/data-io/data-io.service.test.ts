@@ -22,7 +22,7 @@ import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
-import { isNonExpense } from '../categories/categories.service';
+import { isNonExpense } from '../categories/default-taxonomy';
 
 /** Stands for a Prisma Decimal column: the export must read it through toString(), never Number(). */
 class Dec {

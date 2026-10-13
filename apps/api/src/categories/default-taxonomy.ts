@@ -297,12 +297,55 @@ export const NON_EXPENSE_KEYS = new Set(['epargne-et-placements', 'mouvements-in
  * with their keys intact, and every cash withdrawal and every transfer filed under one of
  * them then read as spending.
  */
-export const NON_EXPENSE_SEED_KEYS = new Set(
+const NON_EXPENSE_SEED_KEYS = new Set(
   DEFAULT_TAXONOMY.filter((n) => NON_EXPENSE_KEYS.has(n.key)).flatMap((n) => [
     n.key,
     ...(n.children ?? []).map((c) => seedKeyOf(n.key, c.key)),
   ]),
 );
+
+// Money-movement categories that are not consumption: excluded from the Dépenses
+// view so it reflects actual spending, not transfers between your own accounts.
+//
+// The two families of the tree are named by their seed key in NON_EXPENSE_SEED_KEYS, so
+// the exclusion survives a rename: a reader who calls `Mouvements internes` something
+// else has not turned their transfers into spending, and naming them by label here made
+// that exactly what happened. Every key of those families is in that set, a child's
+// included, so a child left at the root by the deletion of its parent still answers.
+//
+// Below is the same pair by name, for the accounts no key has reached: the ten flat
+// categories, whose two names are on the second line, and any account whose categories
+// `adoptSeedKeys` has not run over yet. An account created before the taxonomy has
+// thousands of operations filed under these names, and dropping them from this set would
+// move every one of those into its owner's spending overnight.
+export const NON_EXPENSE_CATEGORIES = new Set([
+  'Épargne et placements',
+  'Mouvements internes',
+  'Virements internes',
+  'Épargne & investissement',
+]);
+
+/**
+ * Is this the category of a move rather than of spending? Key first, then name.
+ *
+ * The one form of the question, always asked of a top-level row: every caller hands it
+ * the answer of `topLevelCategory`.
+ *
+ * Writing the same rule a second time as a Prisma `where`, so a query can filter in the
+ * database, costs more than it saves. Renaming is cosmetic and moving is semantic, so a
+ * child the reader moved has to answer through whoever it now hangs from on both sides,
+ * or the same euro is spending on one screen and a move on the other. A `where` is also
+ * only half the rule: it excludes the categories and says nothing about a transfer
+ * between the reader's own accounts, which is the half that makes a figure a third too
+ * high.
+ */
+export function isNonExpense(
+  category: { name: string; seedKey?: string | null } | null | undefined,
+): boolean {
+  if (!category) return false;
+  if (category.seedKey && NON_EXPENSE_SEED_KEYS.has(category.seedKey)) return true;
+  return NON_EXPENSE_CATEGORIES.has(category.name);
+}
 
 /**
  * The tree's income families, by the seed key of the parent.

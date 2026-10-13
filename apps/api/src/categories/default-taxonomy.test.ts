@@ -8,7 +8,7 @@ import {
   seedDefaultCategories,
   seedKeyOf,
 } from './default-taxonomy';
-import { NON_EXPENSE_CATEGORIES } from './categories.service';
+import { NON_EXPENSE_CATEGORIES } from './default-taxonomy';
 
 /**
  * The shape the tree has to keep, and the two ways a written-out list of a hundred

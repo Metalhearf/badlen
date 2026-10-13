@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
-  BudgetService,
   averagingWindow,
   computePeriod,
   monthsBetween,
   normalizeIncomeSource,
-} from './budget.service';
+} from './budget-math';
+import { BudgetService } from './budget.service';
 import { FakePrisma } from '../common/fake-prisma';
 
 const NOW = new Date('2026-07-21T10:30:00.000Z');

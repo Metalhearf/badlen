@@ -23,7 +23,7 @@ import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
-import { PALETTE } from '../lib/assetClasses';
+import { colourNodes, type NodeKind } from '../lib/assetClasses';
 import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
 import { ChartTooltip } from '../components/ChartTooltip';
@@ -64,8 +64,6 @@ function trendSpan(w: Window): { months: number; reason: 'follows' | 'floor' | '
     : { months: asked, reason: 'follows' };
 }
 
-type NodeKind = 'income' | 'budget' | 'expense' | 'available';
-
 /**
  * The second reading of one side of the flow: the same money per month, and the gap between
  * that and the last month of the period. Both are decimal strings the API divided and
@@ -94,41 +92,6 @@ interface BudgetData {
     nodes: { name: string; kind: NodeKind }[];
     links: { source: number; target: number; value: number }[];
   };
-}
-
-/**
- * The three nodes this flow names, in the same colours the budget simulator gives the same
- * three things, and in none the expense rotation below can reach, otherwise a structural
- * node comes out the same hue as a spending category beside it.
- *
- * Not `--brand` for the trunk either: that is the accent this product speaks in and not a
- * series, and on several palettes it equals one of the chart hues. The trunk is a sum, so
- * it takes the neutral residual grey.
- */
-const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
-  income: 'var(--c-cash)',
-  budget: 'var(--c-other)',
-  available: 'var(--c-livret)',
-};
-
-/**
- * The rotation the expense nodes turn through: the shared palette, less the colours the
- * named nodes hold. A reader with more categories than colours sees one repeat, which is
- * what a rotation does and costs nothing, each node carrying its category's name beside
- * it; a structural node sharing a category's colour would carry nothing to tell them apart.
- */
-const EXPENSE_PALETTE = PALETTE.filter((c) => !Object.values(KIND_COLOR).includes(c));
-
-/** Colour a node by its kind, rotating through the palette for expenses. */
-function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
-  let expenseIdx = 0;
-  return nodes.map((n) => ({
-    ...n,
-    color:
-      n.kind === 'expense'
-        ? EXPENSE_PALETTE[expenseIdx++ % EXPENSE_PALETTE.length]!
-        : KIND_COLOR[n.kind],
-  }));
 }
 
 export function Budget() {

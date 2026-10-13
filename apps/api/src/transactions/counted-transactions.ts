@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { PrismaService } from '../prisma/prisma.service';
-import { isNonExpense } from '../categories/categories.service';
+import { isNonExpense } from '../categories/default-taxonomy';
 import { subMonths } from '../common/date-utc';
 
 /**
