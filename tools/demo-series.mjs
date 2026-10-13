@@ -661,8 +661,9 @@ function projections() {
     title: both((lang) => say('analytics', 'projections.curveTitle', lang)),
     growth: both((lang) => say('analytics', 'projections.growth', lang)),
     perYear: both((lang) => say('analytics', 'projections.perYear', lang)),
+    // `growthAlsoDates` is left out: it guides a reader setting the rate, and the panel
+    // prints the rate rather than offering it.
     rate: formatNumber(rate, { maxDecimals: 2, locale: 'en' }),
-    alsoDates: both((lang) => say('analytics', 'projections.growthAlsoDates', lang)),
     // The three curves as the bubble names them, which is the series name alone: the
     // legend below the chart is what carries the rate and the "±2 %" beside them.
     scenarios: ['scenarioMid', 'scenarioHigh', 'scenarioLow'].map((key) =>

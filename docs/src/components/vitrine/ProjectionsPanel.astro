@@ -10,7 +10,8 @@
  *
  * What it leaves out is the rate field, which here is a figure rather than an input: there
  * is one curve and nothing to recompute, and a field that moved nothing would be worse
- * than none. The sentence under it stays, because it says what the rate reaches.
+ * than none. The sentence under it goes with it, since it told a reader what their own
+ * setting reaches.
  *
  * It does read at the pointer, as the card does: `ChartHover.astro` is the layer, added
  * over the finished `<path>` rather than in place of it.
@@ -58,14 +59,11 @@ const hoverCols = [1, 2, 0].map((which) =>
 <div class:list={['pp', SKIN_SCOPE]}>
   <div class="pp__head">
     <h2 class="pp__title">{p.title[lang]}</h2>
-    <div class="pp__rate">
-      <p class="pp__set">
-        {p.growth[lang]}
-        <span class="pp__box">{p.rate}</span>
-        <span>{p.perYear[lang]}</span>
-      </p>
-      <p class="pp__also">{p.alsoDates[lang]}</p>
-    </div>
+    <p class="pp__set">
+      {p.growth[lang]}
+      <span class="pp__box">{p.rate}</span>
+      <span>{p.perYear[lang]}</span>
+    </p>
   </div>
 
   <div class="pp__plot">
@@ -210,13 +208,6 @@ const hoverCols = [1, 2, 0].map((which) =>
     letter-spacing: -0.015em;
   }
 
-  .pp__rate {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.25rem;
-  }
-
   .pp__set {
     display: flex;
     align-items: center;
@@ -236,13 +227,6 @@ const hoverCols = [1, 2, 0].map((which) =>
     color: var(--ink);
     font-family: var(--mono);
     font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-
-  .pp__also {
-    margin: 0;
-    color: var(--ink-faint);
-    font-size: 0.75rem;
     text-align: right;
   }
 

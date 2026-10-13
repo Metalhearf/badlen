@@ -207,10 +207,6 @@
     "growth": { "en": "Growth", "fr": "Croissance" },
     "perYear": { "en": "%/yr", "fr": "%/an" },
     "rate": "5",
-    "alsoDates": {
-      "en": "This rate also dates the milestones below that you have not reached.",
-      "fr": "Ce taux date aussi vos jalons non atteints, plus bas."
-    },
     "scenarios": [
       { "en": "Central", "fr": "Central" },
       { "en": "Optimistic", "fr": "Optimiste" },
